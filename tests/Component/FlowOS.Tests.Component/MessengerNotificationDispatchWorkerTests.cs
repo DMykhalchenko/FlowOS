@@ -1,0 +1,473 @@
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Messenger.Application.Ports;
+using FlowOS.Modules.Messenger.Application.Queries;
+using FlowOS.Modules.Messenger.Application.Registry;
+using FlowOS.Modules.Messenger.Domain.Entities;
+using FlowOS.Modules.Messenger.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Web.Notifications;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #3710: MessengerNotificationDispatchWorker.ProcessOneAsync per-item branching — recipient resolution,
+// the tenant page-connection gate, the 24h messaging-window pre-check, and provider-outcome mapping.
+public sealed class MessengerNotificationDispatchWorkerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly MetaPageId Page = new("page-1");
+    private const string Psid = "psid-1";
+
+    private static NotificationRequest MakeRequest(string recipientRef, string templateKey = "booking.confirmed") =>
+        NotificationRequest.Create(Tenant, NotificationChannel.Messenger, templateKey, recipientRef, $"corr-{Guid.NewGuid():N}", true, false);
+
+    private static Client MakeClient() =>
+        Client.CreateLinked(Tenant, new PlatformActorId(Guid.NewGuid()), $"{Guid.NewGuid():N}@example.com");
+
+    private static MessengerIdentityBinding MakeBinding(PlatformActorId actor, bool insideWindow) =>
+        MakeBinding(actor, insideWindow, MessengerSurface.Facebook);
+
+    private static MessengerIdentityBinding MakeBinding(PlatformActorId actor, bool insideWindow, MessengerSurface surface)
+    {
+        var binding = MessengerIdentityBinding.CreateActive(Tenant, Page, Psid, surface, actor, "Person", "uk");
+        // LastMessageAtUtc is null on a fresh binding — that IS the outside-the-window case (the person has
+        // never written to the Page). UpdateLastMessageSeen stamps UtcNow, i.e. squarely inside it.
+        if (insideWindow) binding.UpdateLastMessageSeen();
+        return binding;
+    }
+
+    private static MessengerPageConnection MakeConnection(MessengerSurface surface = MessengerSurface.Facebook) =>
+        MessengerPageConnection.Connect(Tenant, Page, surface, "encrypted-token", DateTimeOffset.UtcNow);
+
+    private static async Task<(bool Outcome, NotificationRequest Notification)> RunAsync(
+        NotificationRequest notification,
+        MessengerIdentityBinding? binding,
+        MessengerPageConnection? connection,
+        MessengerTemplate? template,
+        Client? client,
+        MessengerSendResult sendResult)
+    {
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+
+        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(binding),
+            connection is null ? new FakePageConnectionRepository() : new FakePageConnectionRepository(connection),
+            new FakeTemplateRegistry(template),
+            new FakeClientRepository(client),
+            new FakeMessengerSender(sendResult),
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            CancellationToken.None);
+
+        return (outcome, notification);
+    }
+
+    private static readonly MessengerTemplate TaggedTemplate =
+        new("Ваше заняття підтверджено.", MessengerMessageTags.ConfirmedEventUpdate);
+
+    [Fact]
+    public async Task ProcessOneAsync_UnparseableRecipientRef_MarksFailedNotResolved()
+    {
+        var (outcome, notification) = await RunAsync(
+            MakeRequest("not-a-typed-ref"), binding: null, MakeConnection(), TaggedTemplate, client: null,
+            MessengerSendResult.Sent("ignored"));
+
+        Assert.False(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientNotResolved, notification.FailureCode);
+    }
+
+    [Fact]
+    public async Task ProcessOneAsync_NoActiveBinding_MarksFailedNotResolved()
+    {
+        var client = MakeClient();
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"client:{client.Id.Value}"), binding: null, MakeConnection(), TaggedTemplate, client,
+            MessengerSendResult.Sent("ignored"));
+
+        Assert.False(outcome);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientNotResolved, notification.FailureCode);
+    }
+
+    // A revoked binding is not a deliverable one, and FindAllForActorAsync does not filter by status.
+    [Fact]
+    public async Task ProcessOneAsync_RevokedBinding_MarksFailedNotResolved()
+    {
+        var client = MakeClient();
+        var binding = MakeBinding(client.LinkedActorId!.Value, insideWindow: true);
+        binding.Revoke("person disconnected");
+
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"client:{client.Id.Value}"), binding, MakeConnection(), TaggedTemplate, client,
+            MessengerSendResult.Sent("ignored"));
+
+        Assert.False(outcome);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientNotResolved, notification.FailureCode);
+    }
+
+    // AC2 — `actor:` is the form a teacher or host is addressed by; they hold no CRM client at all.
+    [Fact]
+    public async Task ProcessOneAsync_ActorRecipientRef_ResolvesAndSends()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), MakeConnection(),
+            TaggedTemplate, client: null, MessengerSendResult.Sent("provider-msg-actor"));
+
+        Assert.True(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.Equal("provider-msg-actor", notification.ProviderMessageId);
+    }
+
+    // AC2 + AC5 — `client:` resolves THROUGH the CRM row to the person behind it.
+    [Fact]
+    public async Task ProcessOneAsync_ClientRecipientRef_SendSucceeds_MarksSentWithProviderMessageId()
+    {
+        var client = MakeClient();
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"client:{client.Id.Value}"), MakeBinding(client.LinkedActorId!.Value, insideWindow: true),
+            MakeConnection(), TaggedTemplate, client, MessengerSendResult.Sent("provider-msg-1"));
+
+        Assert.True(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.Equal("provider-msg-1", notification.ProviderMessageId);
+    }
+
+    // AC3 — an honest, actionable failure code instead of a generic one.
+    [Fact]
+    public async Task ProcessOneAsync_TenantHasNoPageConnection_MarksFailedPageNotConnected()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection: null,
+            TaggedTemplate, client: null, MessengerSendResult.Sent("never-sent"));
+
+        Assert.False(outcome);
+        Assert.Equal(DomainErrorCodes.Messenger.PageNotConnected, notification.FailureCode);
+    }
+
+    [Fact]
+    public async Task ProcessOneAsync_PageConnectionDisconnected_MarksFailedPageNotConnected()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var connection = MakeConnection();
+        connection.Disconnect(DateTimeOffset.UtcNow);
+
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
+            TaggedTemplate, client: null, MessengerSendResult.Sent("never-sent"));
+
+        Assert.False(outcome);
+        Assert.Equal(DomainErrorCodes.Messenger.PageNotConnected, notification.FailureCode);
+    }
+
+    // AC4 — an unresolvable template is its own answer, not a generic delivery failure.
+    [Fact]
+    public async Task ProcessOneAsync_TemplateDoesNotResolve_MarksFailedTemplateNotApproved()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), MakeConnection(),
+            template: null, client: null, MessengerSendResult.Sent("never-sent"));
+
+        Assert.False(outcome);
+        Assert.Equal(DomainErrorCodes.Messenger.TemplateNotApproved, notification.FailureCode);
+    }
+
+    // A tag Meta does not recognise is rejected whether or not the person is inside the 24h window,
+    // because the adapter always posts messaging_type: MESSAGE_TAG. Refusing it here spends no HTTP call
+    // and names the actual remedy — fix the template's tag — rather than blaming the clock.
+    [Theory]
+    [InlineData("NOT_A_REAL_TAG")]
+    [InlineData("")]
+    // Case-sensitive: Meta matches these exactly, so a lowercased tag must not pass the local check.
+    [InlineData("account_update")]
+    public async Task ProcessOneAsync_UnrecognisedMessageTag_MarksFailedTemplateNotApproved_WithoutCallingAdapter(string tag)
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var sender = new FakeMessengerSender(MessengerSendResult.Sent("must-not-be-called"));
+        var notification = MakeRequest($"actor:{actor.Value}");
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+
+        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(MakeBinding(actor, insideWindow: true)),
+            new FakePageConnectionRepository(MakeConnection()),
+            new FakeTemplateRegistry(new MessengerTemplate("text", tag)),
+            new FakeClientRepository(),
+            sender,
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            CancellationToken.None);
+
+        Assert.False(outcome);
+        Assert.Equal(DomainErrorCodes.Messenger.TemplateNotApproved, notification.FailureCode);
+        Assert.Equal(0, sender.CallCount);
+    }
+
+    // A recognised tag carries the message across the window, so a person who has never written to the
+    // Page (LastMessageAtUtc null — which is every binding until #3858's webhook lands) is still reachable.
+    [Theory]
+    [InlineData(MessengerMessageTags.ConfirmedEventUpdate)]
+    [InlineData(MessengerMessageTags.PostPurchaseUpdate)]
+    [InlineData(MessengerMessageTags.AccountUpdate)]
+    [InlineData(MessengerMessageTags.HumanAgent)]
+    public async Task ProcessOneAsync_RecognisedTag_SendsEvenWithNoRecordedInboundMessage(string tag)
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: false), MakeConnection(),
+            new MessengerTemplate("text", tag), client: null, MessengerSendResult.Sent("provider-msg-tagged"));
+
+        Assert.True(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.Equal("provider-msg-tagged", notification.ProviderMessageId);
+    }
+
+    // Each provider reason keeps its own code. WillRetry is uniform on purpose: the due-query retries on
+    // RetryCount alone and never reads the flag, so reporting false here would promise a finality the
+    // persistence layer does not deliver.
+    [Theory]
+    [InlineData(MessengerSendFailureReason.OutsideWindow, DomainErrorCodes.Messenger.OutsideMessagingWindow)]
+    [InlineData(MessengerSendFailureReason.PageNotConnected, DomainErrorCodes.Messenger.PageNotConnected)]
+    [InlineData(MessengerSendFailureReason.TemplateNotApproved, DomainErrorCodes.Messenger.TemplateNotApproved)]
+    [InlineData(MessengerSendFailureReason.ProviderError, DomainErrorCodes.Notification.DeliveryFailed)]
+    public async Task ProcessOneAsync_AdapterFailure_MapsToItsOwnCode(
+        MessengerSendFailureReason reason, string expectedCode)
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), MakeConnection(),
+            TaggedTemplate, client: null, MessengerSendResult.Failed(reason));
+
+        Assert.False(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.Equal(expectedCode, notification.FailureCode);
+        Assert.True(notification.WillRetry);
+    }
+
+    // The gate is the binding's OWN Page, not "any Page on this surface": a studio that moved from Page A
+    // to Page B leaves bindings naming A, and sending to A's URL with B's token fails at Meta.
+    [Fact]
+    public async Task ProcessOneAsync_ConnectionIsForADifferentPage_MarksFailedPageNotConnected()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var otherPage = MessengerPageConnection.Connect(
+            Tenant, new MetaPageId("page-2"), MessengerSurface.Facebook, "token", DateTimeOffset.UtcNow);
+
+        var (outcome, notification) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), otherPage,
+            TaggedTemplate, client: null, MessengerSendResult.Sent("never-sent"));
+
+        Assert.False(outcome);
+        Assert.Equal(DomainErrorCodes.Messenger.PageNotConnected, notification.FailureCode);
+    }
+
+    // The dispatcher addresses the person by the BINDING's page and surface — the notification carries
+    // neither, so a binding on Instagram must not be sent through a Facebook address.
+    [Fact]
+    public async Task ProcessOneAsync_SendsWithTheBindingsPsidPageAndSurface()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var sender = new FakeMessengerSender(MessengerSendResult.Sent("ok"));
+        var notification = MakeRequest($"actor:{actor.Value}");
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+
+        await MessengerNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(MakeBinding(actor, insideWindow: true, MessengerSurface.Instagram)),
+            new FakePageConnectionRepository(MakeConnection(MessengerSurface.Instagram)),
+            new FakeTemplateRegistry(TaggedTemplate),
+            new FakeClientRepository(),
+            sender,
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            CancellationToken.None);
+
+        Assert.Equal(Psid, sender.LastPsid);
+        Assert.Equal(Page, sender.LastPageId);
+        Assert.Equal(MessengerSurface.Instagram, sender.LastSurface);
+        Assert.Equal(1, sender.CallCount);
+    }
+
+    // AC3's second half — a tenant's broken Messenger config isolates to the Messenger batch. The other
+    // channels' requests are not even returned by the poll this worker makes.
+    [Fact]
+    public async Task MessengerPoll_DoesNotTouchOtherChannelsRequests()
+    {
+        var notifications = new FakeNotificationRepository();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var messenger = MakeRequest($"actor:{actor.Value}");
+        var email = NotificationRequest.Create(Tenant, NotificationChannel.Email, "booking.confirmed", $"actor:{actor.Value}", "corr-email", true, false);
+        var telegram = NotificationRequest.Create(Tenant, NotificationChannel.Telegram, "booking.confirmed", $"actor:{actor.Value}", "corr-tg", true, false);
+        await notifications.TryAddAsync(messenger, CancellationToken.None);
+        await notifications.TryAddAsync(email, CancellationToken.None);
+        await notifications.TryAddAsync(telegram, CancellationToken.None);
+
+        var due = await notifications.GetDueForDeliveryAsync(NotificationChannel.Messenger, 3, 25, CancellationToken.None);
+        Assert.Equal([messenger.Id], due.Select(n => n.Id));
+
+        // The Messenger one fails for want of a Page; the other two are untouched by that.
+        foreach (var notification in due)
+        {
+            await MessengerNotificationDispatchWorker.ProcessOneAsync(
+                notification,
+                new FakeBindingRepository(MakeBinding(actor, insideWindow: true)),
+                new FakePageConnectionRepository(),
+                new FakeTemplateRegistry(TaggedTemplate),
+                new FakeClientRepository(),
+                new FakeMessengerSender(MessengerSendResult.Sent("never")),
+                new MarkNotificationSentHandler(notifications),
+                new MarkNotificationFailedHandler(notifications),
+                CancellationToken.None);
+        }
+
+        Assert.Equal(DomainErrorCodes.Messenger.PageNotConnected, messenger.FailureCode);
+        Assert.Equal(NotificationDeliveryStatus.Requested, email.Status);
+        Assert.Equal(NotificationDeliveryStatus.Requested, telegram.Status);
+    }
+
+    // A person bound on two surfaces whose studio connected only one of them is reachable — the
+    // unconnected binding must not decide the outcome just by sorting first.
+    [Fact]
+    public async Task ProcessOneAsync_OneBindingHasNoConnectedPage_FallsThroughToTheOneThatDoes()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var instagram = MakeBinding(actor, insideWindow: true, MessengerSurface.Instagram);
+        var facebook = MakeBinding(actor, insideWindow: true, MessengerSurface.Facebook);
+        var sender = new FakeMessengerSender(MessengerSendResult.Sent("provider-msg-fb"));
+        var notification = MakeRequest($"actor:{actor.Value}");
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+
+        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(instagram, facebook),
+            new FakePageConnectionRepository(MakeConnection(MessengerSurface.Facebook)), // Instagram is not connected
+            new FakeTemplateRegistry(TaggedTemplate),
+            new FakeClientRepository(),
+            sender,
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            CancellationToken.None);
+
+        Assert.True(outcome);
+        Assert.Equal(MessengerSurface.Facebook, sender.LastSurface);
+    }
+
+    private sealed class FakeMessengerSender(MessengerSendResult result) : IMessengerSender
+    {
+        public int CallCount { get; private set; }
+        public string? LastPsid { get; private set; }
+        public MetaPageId LastPageId { get; private set; }
+        public MessengerSurface LastSurface { get; private set; }
+
+        public Task<MessengerSendResult> SendAsync(
+            TenantId tenantId, string psid, MetaPageId pageId, MessengerSurface surface,
+            string templateKey, string? userLocale, CancellationToken ct)
+        {
+            CallCount++;
+            LastPsid = psid;
+            LastPageId = pageId;
+            LastSurface = surface;
+            return Task.FromResult(result);
+        }
+    }
+
+    private sealed class FakeTemplateRegistry(MessengerTemplate? template) : IMessengerTemplateRegistry
+    {
+        public MessengerTemplate? Resolve(string templateKey, string locale) => template;
+    }
+
+    private sealed class FakeBindingRepository(params MessengerIdentityBinding?[] bindings) : IMessengerIdentityBindingRepository
+    {
+        private readonly MessengerIdentityBinding[] _bindings = [.. bindings.Where(b => b is not null)!];
+
+        public Task<MessengerIdentityBinding?> FindAsync(TenantId tenantId, MetaPageId pageId, MessengerSurface surface, string pageScopedUserId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<MessengerIdentityBinding?> FindActiveByActorIdAsync(TenantId tenantId, PlatformActorId actorId, MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        // Deliberately unordered, like the real repository: the worker must impose its own order.
+        public Task<IReadOnlyList<MessengerIdentityBinding>> FindAllForActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<MessengerIdentityBinding>>(
+                [.. _bindings.Where(b => b.TenantId == tenantId && b.ActorId == actorId)]);
+
+        public Task AddAsync(MessengerIdentityBinding b, CancellationToken ct) => Task.CompletedTask;
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakePageConnectionRepository(params MessengerPageConnection[] connections) : IMessengerPageConnectionRepository
+    {
+        // Matches by page AND surface, exactly as the real query does — including returning Disconnected
+        // rows, which is why the worker checks Status itself rather than trusting this lookup.
+        public Task<MessengerPageConnection?> FindAsync(TenantId tenantId, MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult(connections.FirstOrDefault(c =>
+                c.TenantId == tenantId && c.PageId == pageId && c.Surface == surface));
+
+        public Task<MessengerPageConnection?> FindConnectedByTenantAsync(TenantId tenantId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult(connections.FirstOrDefault(c =>
+                c.TenantId == tenantId && c.Surface == surface && c.Status != MessengerPageConnectionStatus.Disconnected));
+
+        // #3858's inbound-webhook lookup — resolves the tenant FROM the page, so deliberately not
+        // tenant-scoped. The dispatcher never calls it; implemented because the interface declares it.
+        public Task<MessengerPageConnection?> FindByPageIdAcrossTenantsAsync(MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult(connections.FirstOrDefault(c => c.PageId == pageId && c.Surface == surface));
+
+        public Task AddAsync(MessengerPageConnection c, CancellationToken ct) => Task.CompletedTask;
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakeNotificationRepository : INotificationRepository
+    {
+        private readonly List<NotificationRequest> _store = [];
+
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) =>
+            Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantId == tenantId));
+        public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
+        public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.TenantId == tenantId)]);
+        public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.Channel == channel)]);
+        public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
+        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
+            Task.FromResult(false);
+        public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => recipientRefs.Contains(n.RecipientRef))]);
+        public Task<int> GetUnreadCountByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => Task.FromResult(0);
+        public Task MarkReadByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
+        public Task<int> MarkReadByIdForRecipientRefsAsync(NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct) => Task.FromResult(0);
+        public Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken ct) { _store.Add(notification); return Task.FromResult(true); }
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakeClientRepository(Client? client = null) : IClientRepository
+    {
+        public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken ct) =>
+            Task.FromResult(client is not null && client.Id == id && client.TenantId == tenantId ? client : null);
+
+        public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ClientId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(Client c, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+}

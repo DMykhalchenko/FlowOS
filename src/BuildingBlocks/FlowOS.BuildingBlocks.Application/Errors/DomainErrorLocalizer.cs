@@ -62,6 +62,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.NotFound] = "Сповіщення не знайдено.",
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього каналу сповіщень.",
 
+        [DomainErrorCodes.Messenger.PageNotConnected] = "Сторінку Facebook або Instagram не підключено.",
+        [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "Минуло понад 24 години з останнього повідомлення — Messenger не дозволяє надіслати це сповіщення.",
+        [DomainErrorCodes.Messenger.TemplateNotApproved] = "Шаблон повідомлення Messenger недоступний.",
+
         [DomainErrorCodes.Membership.VisitsInvalid] = "Кількість відвідувань повинна бути більше нуля.",
         [DomainErrorCodes.Membership.InvalidValidityPeriod] = "Недійсний термін дії абонементу.",
         [DomainErrorCodes.Membership.VisitsExhausted] = "На абонементі не залишилось відвідувань.",
@@ -195,6 +199,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.DeliveryFailed] = "Failed to deliver the notification.",
         [DomainErrorCodes.Notification.NotFound] = "Notification not found.",
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Invalid recipient for this notification channel.",
+
+        [DomainErrorCodes.Messenger.PageNotConnected] = "No Facebook or Instagram Page is connected.",
+        [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "More than 24 hours have passed since the last message — Messenger will not deliver this notification.",
+        [DomainErrorCodes.Messenger.TemplateNotApproved] = "The Messenger message template is unavailable.",
 
         [DomainErrorCodes.Membership.VisitsInvalid] = "Visit count must be greater than zero.",
         [DomainErrorCodes.Membership.InvalidValidityPeriod] = "Membership validity period is invalid.",

@@ -12,4 +12,16 @@ public static class MessengerMessageTags
     public const string PostPurchaseUpdate = "POST_PURCHASE_UPDATE";
     public const string AccountUpdate = "ACCOUNT_UPDATE";
     public const string HumanAgent = "HUMAN_AGENT";
+
+    private static readonly HashSet<string> Recognised =
+        new(StringComparer.Ordinal) { ConfirmedEventUpdate, PostPurchaseUpdate, AccountUpdate, HumanAgent };
+
+    // #3710 — the tag is what permits a send outside the 24h standard messaging window, so the
+    // dispatcher must be able to ask whether a configured template carries one Meta will actually
+    // accept. Templates come from configuration (MessengerTemplateOptions), which is exactly where an
+    // unrecognised or empty tag can appear without anything failing to start.
+    //
+    // Case-sensitive on purpose: Meta matches these values exactly, so treating "account_update" as
+    // valid here would send it and let Meta reject it, which is the check failing open.
+    public static bool IsRecognised(string messageTag) => Recognised.Contains(messageTag);
 }

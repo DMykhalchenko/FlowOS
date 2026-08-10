@@ -116,6 +116,10 @@ builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 builder.Services.AddHostedService<TelegramNotificationDispatchWorker>();
+// #3710 — the Messenger channel's dispatcher. Registered here rather than in the module, like Telegram's:
+// composing Notifications with Messenger is a Web-layer job, since module Application projects never
+// reference each other directly.
+builder.Services.AddHostedService<FlowOS.Web.Notifications.MessengerNotificationDispatchWorker>();
 
 // #1967 — the email channel. Declared since the beginning, implemented by nobody: every notification ever
 // requested on Email was queued, retried, and delivered to no one. It is also the FIRST channel that can reach
