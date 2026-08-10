@@ -50,6 +50,49 @@ Consequences that shape the rest of this document for this channel:
 - A tenant with no connected Page fails only its own Messenger requests; the same notification's
   Email/Telegram/InApp siblings are dispatched by other workers from other batches.
 
+#### The template catalogue (#3864)
+
+Messenger copy is FlowOS's own — Meta hosts no message text — so it lives in the platform-level
+`Messenger:Templates` configuration section, one catalogue for every tenant (DEC-064: one shared Meta
+App). Each entry carries the copy per locale and the Meta **Message Tag** that entry qualifies for:
+
+```jsonc
+"Messenger": {
+  "Templates": {
+    "booking.confirmed": {
+      "MessageTag": "CONFIRMED_EVENT_UPDATE",
+      "Text": { "en": "Your booking is confirmed!", "uk": "…", "uk-UA": "…" }
+    }
+  }
+}
+```
+
+Resolution mirrors the Telegram resolver: exact locale → language → `en`. Because `en` is the last step
+of that chain, a template without it resolves to nothing for any locale it does not name explicitly.
+
+**A key is matched verbatim, and that is where this goes wrong.** The registry looks up the
+`TemplateKey` the notification carries, with no normalisation — so the catalogue must use the spelling
+the *handler* requests, not the tidy one a reader would write. Today that means `booking.confirmed`,
+`booking.host_notified` and `telegram.waitlist.promoted`, the last keeping a `telegram.` prefix that
+looks like a mistake and is not (`NotificationTaxonomy` registers it under that name, and renaming it is
+delivery-affecting). The same mismatch in the opposite direction once left a booking confirmation
+undelivered on every tenant — see `TelegramMessageTemplateResolver`'s own note.
+`MessengerTemplateCatalogueGuardTests` pins both the required keys and that prefix.
+
+The tag matters as much as the copy: it is what carries a message past Meta's 24h standard-messaging
+window, and Meta penalises a Page for off-purpose tags. All three launch templates are updates about a
+specific class the person signed up for, so all three are `CONFIRMED_EVENT_UPDATE` (owner ruling,
+2026-08-11). `HUMAN_AGENT` is reserved for a human replying and must not be used for automated sends.
+
+Both a bad tag and missing `en` copy are deployment mistakes rather than runtime ones, so they are
+validated **on startup** (`MessengerTemplateOptionsValidator` + `ValidateOnStart`) instead of surfacing
+one undelivered notification at a time. An empty catalogue stays valid — most environments do not use
+the channel, and failing their startup over it would be the validator causing the outage it prevents.
+
+Note that a configured catalogue does **not** by itself send anything: the channel is switched on by
+adding `NotificationChannel.Messenger` to the `Channels` array of each dispatching handler, which is
+deliberately not done while Meta App Review is outstanding.
+
 ## Architecture Rules
 
 - Trigger notifications from domain/integration events.
