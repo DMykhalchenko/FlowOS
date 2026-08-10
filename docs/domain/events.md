@@ -286,6 +286,34 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per membership
 
+### MembershipPurchaseRequested
+- Classification: Domain Event
+- Description: A client asked to buy a `MembershipPlan` online (#3733). The purchase attempt exists; no membership does yet.
+- Producer Context: Memberships
+- Consumer Contexts: Payments (#3736 raises the order), Analytics
+- Required Data: TenantId, PurchaseId, ClientId, PlanId, PlanName, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: unique purchase identity
+- Notes: carries the full **snapshot** of the plan's terms, not the plan id alone. A consumer must charge and grant what this event says, never what the live plan says now — the plan can be re-priced or withdrawn between the request and the payment landing.
+
+### MembershipPurchaseCompleted
+- Classification: Domain Event
+- Description: Payment succeeded and the membership was issued (#3733). Carries the id of the membership created through the ordinary `Membership.Create` factory.
+- Producer Context: Memberships
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, PurchaseId, ClientId, MembershipId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: emitted once per purchase. A redelivery completing with the **same** membership id is a silent no-op; a **different** id is refused (`membership.purchase_already_completed`) because it means two memberships were created for one payment.
+
+### MembershipPurchaseCancelled
+- Classification: Domain Event
+- Description: The purchase attempt was abandoned — payment failed, expired, or the client walked away (#3733). Terminal; no membership was created.
+- Producer Context: Memberships
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, PurchaseId, ClientId, ReasonCode, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: cancellation idempotent per purchase; refused on an already-completed purchase (undoing that is a refund, in Payments)
+
 ## Payments
 
 ### PaymentCreated

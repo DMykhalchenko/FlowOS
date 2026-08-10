@@ -223,11 +223,8 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// This module treats a membership boundary as a DATE, never an instant (#3066), which is why the
     /// argument is the first DAY and not a purchase timestamp.</para>
     /// </summary>
-    public (DateTimeOffset ValidFrom, DateTimeOffset ValidUntil) ValidityWindowFrom(DateOnly firstDay)
-    {
-        var from = new DateTimeOffset(firstDay.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        return (from, from.AddDays(ValidityDays - 1));
-    }
+    public (DateTimeOffset ValidFrom, DateTimeOffset ValidUntil) ValidityWindowFrom(DateOnly firstDay) =>
+        MembershipValidity.WindowFrom(firstDay, ValidityDays);
 
     /// <summary>
     /// The visit balance a membership issued from this plan starts with — 0 for an unlimited plan, matching
