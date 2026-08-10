@@ -26,6 +26,14 @@ An **order with an outstanding balance** — `Order.OutstandingKopecks(settlemen
 
 Debt rows are **merged into the same list** as pending payment rows, above «зараз» — not a separate section. A host's money view is one list of what needs attention; splitting it into «payments» and «debts» would make the two competing places to look, and the whole point of #3478 is that money the studio has **not** received belongs in the same view as money it has.
 
+### But an order with a settlement attempt in flight is NOT a debt row (#3638)
+
+A `Pending` payment settles nothing — deliberately (`SettlementLine.SettledKopecks`: *an attempt in flight is not a payment*) — so its order still reads as outstanding and **both** queries return it. Every unfinished online checkout therefore produced two rows for one obligation: «Очікує» and «Не оплачено», named through different id spaces (`booking.client_id` is the CRM client, `payments.client_id` the linked actor), so they did not even read as the same student.
+
+The payment row wins, and not merely because two rows are one too many. **This sheet's key cannot work on such an order.** «Записати» calls `RecordOfflineAsync` under the order's subject reference, and `RecordOfflinePaymentHandler` refuses with `payment.order_already_recorded` when **any** row already exists there — which the in-flight attempt is. So the debt row was offering a key that would be refused: §6b's named failure, the same one the partial-settlement case below is written around. Suppressing the row deletes a broken key; it hides nothing, because the payment row states the same obligation and carries the move that actually applies to it.
+
+The debt row **returns on its own** once the attempt expires or fails — the order is outstanding again with no live row against it, and «Записати» works again. Nothing needs to remember to put it back.
+
 ## API
 
 | Parameter | Type | Default | Purpose |

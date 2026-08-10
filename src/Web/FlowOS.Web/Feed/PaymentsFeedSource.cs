@@ -38,8 +38,22 @@ internal sealed class PaymentsFeedSource
         var debts = await _payments
             .GetOutstandingInWindowAsync(tenantId.Value, from, to, cancellationToken).ConfigureAwait(false);
 
+        // #3638 — ONE OBLIGATION IS ONE ROW. A Pending payment settles nothing by design (an attempt in
+        // flight is not a payment), so its order is still outstanding and BOTH queries returned it: the
+        // host saw «Очікує» and «Не оплачено» for one student's one unpaid class — and, because the two
+        // rows name the client through different id spaces (booking.client_id is the CRM client,
+        // payments.client_id the linked actor), they did not even read as the same person.
+        //
+        // The payment row is kept because it carries the live attempt and the move that follows it. The
+        // debt row is dropped because its key CANNOT WORK here: DebtDetail's «Записати» calls
+        // RecordOfflineAsync under the order's subject ref, and RecordOfflinePaymentHandler refuses with
+        // payment.order_already_recorded when any row already exists there — which the in-flight attempt
+        // is. So this removes a key that would be offered and then refused (§6b), not information.
+        //
+        // Nothing has to put the debt back: once the attempt expires or fails it settles nothing and is
+        // no longer in flight, so the order returns to this list on the next read.
         return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p)))
-            .Concat(debts.Select(d => (IEventFeedItem)new DebtFeedItem(d)))
+            .Concat(debts.Where(d => !d.HasSettlementInFlight).Select(d => (IEventFeedItem)new DebtFeedItem(d)))
             .OrderByDescending(i => i.FeedTime)
             .ToList();
     }

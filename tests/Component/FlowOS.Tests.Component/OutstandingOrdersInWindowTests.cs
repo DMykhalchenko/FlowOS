@@ -83,6 +83,53 @@ public sealed class OutstandingOrdersInWindowTests
 
         var debt = Assert.Single(result);
         Assert.Equal(25000, debt.OutstandingKopecks);
+
+        // #3638 — and it is REPORTED as in flight. The balance is genuinely owed, so the row stays here;
+        // what changes is what a surface may offer on it, which the surface decides. The feed drops such
+        // a row because DebtDetail's «Записати» would be refused (payment.order_already_recorded).
+        Assert.True(debt.HasSettlementInFlight);
+    }
+
+    // The control: without it, HasSettlementInFlight could be hard-true and the assertion above would
+    // still pass, while the feed silently stopped showing every debt it exists to show (#3478).
+    [Fact]
+    public async Task AnOrderWithNoAttempt_IsNotReportedAsInFlight()
+    {
+        var order = Order.Create(_tenant, _client, "booking-6", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+
+        var result = await Handler(orders: [order], settlements: []).HandleAsync(Query(), CancellationToken.None);
+
+        Assert.False(Assert.Single(result).HasSettlementInFlight);
+    }
+
+    // An attempt that ENDED is not in flight. This is what brings the debt row back with no one having to
+    // remember to restore it — and it is the case the host actually waits through, since a first checkout
+    // expiring is ordinary traffic (PaymentExpiryWorker on a timer).
+    [Fact]
+    public async Task AnEndedAttempt_IsNotInFlight()
+    {
+        var order = Order.Create(_tenant, _client, "booking-7", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var expired = Settlement(order, 25000, SettlementKind.Charge, accepted: false);
+        expired.Expire(DateTimeOffset.UtcNow);
+
+        var result = await Handler(orders: [order], settlements: [expired]).HandleAsync(Query(), CancellationToken.None);
+
+        var debt = Assert.Single(result);
+        Assert.Equal(25000, debt.OutstandingKopecks);
+        Assert.False(debt.HasSettlementInFlight);
+    }
+
+    // A refund in flight is money going the OTHER way — it is not an attempt to settle this order, and
+    // reading it as one would hide a real debt behind a payout.
+    [Fact]
+    public async Task APendingRefund_IsNotASettlementAttempt()
+    {
+        var order = Order.Create(_tenant, _client, "booking-8", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var refund = Settlement(order, 25000, SettlementKind.Refund, accepted: false);
+
+        var result = await Handler(orders: [order], settlements: [refund]).HandleAsync(Query(), CancellationToken.None);
+
+        Assert.False(Assert.Single(result).HasSettlementInFlight);
     }
 
     private GetOutstandingOrdersInWindowQuery Query() => new(_tenant, _from, _to);

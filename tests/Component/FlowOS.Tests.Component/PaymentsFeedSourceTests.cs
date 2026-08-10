@@ -75,11 +75,65 @@ public sealed class PaymentsFeedSourceTests
         Assert.Equal(To, client.LastTo);
     }
 
+    // #3638 — ONE OBLIGATION IS ONE ROW. A Pending payment settles nothing (an attempt in flight is not a
+    // payment), so its order is still outstanding and both queries return it: the host saw «Очікує» and
+    // «Не оплачено» for one student's one unpaid class, named through different id spaces so they did not
+    // even read as the same person. The payment row stays — it carries the live attempt and its next move.
+    [Fact]
+    public async Task GetAsync_AnOrderWithASettlementInFlight_ContributesItsPaymentRowOnly()
+    {
+        var pending = View("Хатха-йога", 25000, "Марта Дорошенко", "Pending");
+        var client = new FakePaymentClient([pending], [Debt("Хатха-йога", 25000, inFlight: true)]);
+        var source = new PaymentsFeedSource(client);
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        var item = Assert.Single(items);
+        Assert.IsType<PaymentFeedItem>(item);
+    }
+
+    // The control, and it is not optional: without it the assertion above passes just as well on a source
+    // that dropped EVERY debt row, which would re-open #3478 — money the studio has not received falling
+    // out of the only view that names it.
+    [Fact]
+    public async Task GetAsync_AnOrderWithNoAttemptInFlight_StillContributesItsDebtRow()
+    {
+        var client = new FakePaymentClient([], [Debt("Хатха-йога", 25000, inFlight: false)]);
+        var source = new PaymentsFeedSource(client);
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        var item = Assert.Single(items);
+        Assert.IsType<DebtFeedItem>(item);
+    }
+
+    // The other half of the same rule: an attempt that ENDED (expired, failed) settles nothing and is no
+    // longer in flight, so the debt comes back on its own. Nothing has to remember to restore it.
+    [Fact]
+    public async Task GetAsync_WhenTheAttemptHasEnded_TheDebtRowReturnsAlongsideIt()
+    {
+        var expired = View("Хатха-йога", 25000, "Марта Дорошенко", "Expired");
+        var client = new FakePaymentClient([expired], [Debt("Хатха-йога", 25000, inFlight: false)]);
+        var source = new PaymentsFeedSource(client);
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        Assert.Equal(2, items.Count);
+        Assert.Contains(items, i => i is DebtFeedItem);
+        Assert.Contains(items, i => i is PaymentFeedItem);
+    }
+
+    private static HostDebtView Debt(string description, long outstandingKopecks, bool inFlight) => new(
+        Guid.NewGuid(), $"booking-{Guid.NewGuid():N}", Guid.NewGuid(), description,
+        outstandingKopecks, 0, outstandingKopecks, DateTimeOffset.UtcNow, "Марта Дорошенко", inFlight);
+
     private static HostPaymentView View(string description, long amountKopecks, string clientDisplayName, string status) => new(
         Guid.NewGuid(), $"order-{Guid.NewGuid():N}", amountKopecks, description, status,
         clientDisplayName, DateTimeOffset.UtcNow, null, null, null, null, null);
 
-    private sealed class FakePaymentClient(IReadOnlyList<HostPaymentView> payments) : IHostPaymentClient
+    private sealed class FakePaymentClient(
+        IReadOnlyList<HostPaymentView> payments,
+        IReadOnlyList<HostDebtView>? debts = null) : IHostPaymentClient
     {
         public Guid? LastTenantId { get; private set; }
         public DateTimeOffset? LastFrom { get; private set; }
@@ -102,7 +156,7 @@ public sealed class PaymentsFeedSourceTests
         public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<HostDebtView>>([]);
+            => Task.FromResult<IReadOnlyList<HostDebtView>>(debts ?? []);
 
 
 

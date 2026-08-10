@@ -24,7 +24,12 @@ public sealed record OutstandingOrderDto(
     long SettledKopecks,
     long OutstandingKopecks,
     DateTimeOffset CreatedAt,
-    string? ClientDisplayName);
+    string? ClientDisplayName,
+    // #3638 — a settlement attempt is already running against this order (a Pending charge or cash row).
+    // The balance is genuinely outstanding, so the order still belongs to this result: an attempt in
+    // flight is not a payment. What it changes is what a SURFACE may offer on it, which is the surface's
+    // decision and not this query's — so the fact is reported, not acted on here.
+    bool HasSettlementInFlight);
 
 public sealed class GetOutstandingOrdersInWindowQueryHandler
 {
@@ -64,6 +69,13 @@ public sealed class GetOutstandingOrdersInWindowQueryHandler
                 .Select(s => s.ClientDisplayName)
                 .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
 
+            // A Refund or CreditOwed row in flight is not an attempt to SETTLE this order — it documents
+            // money going the other way — so only the settling kinds count as an attempt.
+            var inFlight = settlements.Any(s =>
+                s.Status is PaymentStatus.Pending
+                && s.Kind is SettlementKind.Charge or SettlementKind.Cash
+                          or SettlementKind.Comp or SettlementKind.WriteOff);
+
             outstanding.Add(new OutstandingOrderDto(
                 order.Id.Value,
                 order.CurrentSubjectRef,
@@ -73,7 +85,8 @@ public sealed class GetOutstandingOrdersInWindowQueryHandler
                 order.AmountDueKopecks - remaining,
                 remaining,
                 order.CreatedAt,
-                displayName));
+                displayName,
+                inFlight));
         }
 
         return outstanding;
