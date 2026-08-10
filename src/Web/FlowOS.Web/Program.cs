@@ -301,6 +301,8 @@ builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHand
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostNotifiedNotificationHandler>();
+// Shared by both host-facing booking handlers so the recipient chain cannot drift between them (#3871).
+builder.Services.AddScoped<BookingHostRecipientResolver>();
 // #2559 — a cancelled booking offers its seat to the queue, and the person it went to is told. Two
 // reactions, not one: a failed message must not un-promote them, and must not promote the next one.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromotionOnCancellationHandler>();
@@ -311,6 +313,20 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPo
 // DEC-069 (#3415) — cancelling a paid booking now records a refund-owed obligation instead of leaving
 // the money silently kept. Second subscriber to BookingCancelled, alongside the waitlist promotion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler>();
+// #3871 — the studio side of BookingCancelled: until this, a seat was seen to be taken and never seen to
+// come back.
+//
+// REGISTERED LAST OF THE THREE BookingCancelled SUBSCRIBERS, AND THAT ORDER IS LOAD-BEARING.
+// OutboxDrainer runs every subscriber for one message inside a SINGLE try (OutboxDrainer.cs:68-78) — there
+// is no per-handler isolation — and DI resolves IEnumerable<IOutboxEventHandler> in registration order. So
+// a handler that throws skips every handler after it for that attempt, and after MaxAttempts = 5 the
+// message is poisoned outright. Put a best-effort NOTIFICATION ahead of the waitlist promotion (#2559) and
+// the refund-owed obligation (DEC-069/#3415) and a transient repository failure silently costs a person
+// their seat and a studio its refund record. Notification last, money and seats first.
+//
+// The handler also catches its own unexpected exceptions for the same reason — order alone protects the
+// handlers after it, not the ones before it, and this is the layer that must never gate them.
+builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificationHandler>();
 // #3699 — the race-independent twin of the handler above: fires after Order.Void's own commit and
 // re-reads settlements fresh, so it catches a payment that settled between the void's read and its
 // commit (and every other future path that voids an order), not only the cancellation-vs-callback race

@@ -1,0 +1,275 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #3871 — the studio side of BookingCancelled. Two things are under test and only one of them is wiring:
+// that the recipient resolves through the same chain as the booking sibling, and that the REASON CODE
+// selects the right template — because a host told "someone cancelled" when in truth an unpaid hold lapsed
+// has been given a false fact, which is the failure this split exists to prevent.
+public sealed class BookingHostCancellationNotificationHandlerTests
+{
+    private static readonly TimeRange AFutureRange = new(
+        DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1));
+
+    private sealed record Built(
+        BookingHostCancellationNotificationHandler Handler,
+        List<(NotificationChannel Channel, string RecipientRef, string TemplateKey)> Attempted);
+
+    private static Built Build(
+        ScheduleSlot? slot,
+        StudioInstructor? instructor,
+        PlatformActorId? hostFallback,
+        Func<NotificationChannel, bool>? tryAddSucceeds = null)
+    {
+        tryAddSucceeds ??= _ => true;
+        var attempted = new List<(NotificationChannel, string, string)>();
+
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(slot));
+
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.FindAsync(Arg.Any<StudioInstructorId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(instructor));
+
+        var hostResolver = Substitute.For<ITenantHostResolver>();
+        hostResolver.ResolveHostActorAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(hostFallback));
+
+        var notifications = Substitute.For<INotificationRepository>();
+        notifications.ExistsForCorrelationAsync(
+            Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                var request = ci.ArgAt<NotificationRequest>(0);
+                attempted.Add((request.Channel, request.RecipientRef, request.TemplateKey));
+                return Task.FromResult(tryAddSucceeds(request.Channel));
+            });
+
+        var request = new RequestNotificationHandler(
+            notifications,
+            Substitute.For<INotificationPreferenceRepository>(),
+            Substitute.For<IPlatformNotificationPreferenceRepository>(),
+            Substitute.For<IQuietHoursRepository>(),
+            Substitute.For<IDigestPreferenceRepository>(),
+            Substitute.For<ITenantNotificationDefaultsRepository>());
+
+        var handler = new BookingHostCancellationNotificationHandler(
+            new BookingHostRecipientResolver(slots, instructors, hostResolver),
+            request,
+            NullLogger<BookingHostCancellationNotificationHandler>.Instance);
+
+        return new Built(handler, attempted);
+    }
+
+    private static OutboxMessage ACancellationMessage(
+        TenantId tenantId, Guid bookingId, Guid slotId, string reasonCode) =>
+        OutboxMessage.For(
+            tenantId,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+            JsonSerializer.Serialize(new
+            {
+                TenantId = new { Value = tenantId.Value },
+                BookingId = new { Value = bookingId },
+                ClientId = new { Value = Guid.NewGuid() },
+                SlotId = new { Value = slotId },
+                OccurredAtUtc = DateTimeOffset.UtcNow,
+                ReasonCode = reasonCode,
+            }),
+            DateTimeOffset.UtcNow);
+
+    private static ScheduleSlot ASlot(TenantId tenantId, StudioInstructorId? instructorId = null) =>
+        ScheduleSlot.Create(
+            tenantId, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New(), instructorId);
+
+    [Fact]
+    public async Task HandleAsync_LinkedInstructor_AddressesTheInstructorsActor_OnBothChannels()
+    {
+        var tenantId = TenantId.New();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var instructor = StudioInstructor.Create(tenantId, "Instructor Name");
+        instructor.LinkActor(actorId);
+        var slot = ASlot(tenantId, instructor.Id);
+
+        var built = Build(slot, instructor, hostFallback: null);
+
+        await built.Handler.HandleAsync(
+            ACancellationMessage(tenantId, Guid.NewGuid(), slot.Id.Value, "client_request"), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+    }
+
+    [Fact]
+    public async Task HandleAsync_NoLinkedInstructor_FallsBackToHostResolver()
+    {
+        var tenantId = TenantId.New();
+        var hostActorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ASlot(tenantId);
+
+        var built = Build(slot, instructor: null, hostFallback: hostActorId);
+
+        await built.Handler.HandleAsync(
+            ACancellationMessage(tenantId, Guid.NewGuid(), slot.Id.Value, "client_request"), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{hostActorId.Value}", a.RecipientRef));
+    }
+
+    [Fact]
+    public async Task HandleAsync_NobodyResolvable_RequestsNothing_DoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+        var slot = ASlot(tenantId);
+
+        var built = Build(slot, instructor: null, hostFallback: null);
+
+        await built.Handler.HandleAsync(
+            ACancellationMessage(tenantId, Guid.NewGuid(), slot.Id.Value, "client_request"), CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
+
+    // The isolation property, and the reason it is the opposite of the booking sibling's.
+    //
+    // BookingHostNotifiedNotificationHandler THROWS on an unreadable payload, and that is right for it: its
+    // co-subscribers on BookingCreated are notifications too, so a poisoned message costs messages only.
+    // BookingCancelled is different — the same message also gives a person their seat back (#2559) and
+    // records a studio's refund obligation (DEC-069/#3415), and OutboxDrainer runs every subscriber inside
+    // ONE try with no per-handler isolation. So on THIS event a throwing notification handler can cost a
+    // client their seat release. It must swallow instead, and these two tests are what hold that in place.
+    [Fact]
+    public async Task HandleAsync_UnreadablePayload_DoesNotThrow_SoItCannotPoisonTheSeatRelease()
+    {
+        var built = Build(slot: null, instructor: null, hostFallback: null);
+        var message = OutboxMessage.For(
+            TenantId.New(), "FlowOS.Modules.Booking.Domain.Events.BookingCancelled", "{}", DateTimeOffset.UtcNow);
+
+        await built.Handler.HandleAsync(message, CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
+
+    // The other half: an unexpected failure DEEP in the recipient chain (a transient repository fault, not
+    // a domain rejection) must also be contained. Without this, only the payload path is covered and the
+    // far likelier runtime failure walks straight out of the handler.
+    [Fact]
+    public async Task HandleAsync_RecipientLookupThrows_IsContained_SoTheOtherSubscribersStillRun()
+    {
+        var tenantId = TenantId.New();
+
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ScheduleSlot?>>(_ => throw new TimeoutException("transient database fault"));
+
+        var notifications = Substitute.For<INotificationRepository>();
+        var handler = new BookingHostCancellationNotificationHandler(
+            new BookingHostRecipientResolver(
+                slots,
+                Substitute.For<IStudioInstructorRepository>(),
+                Substitute.For<ITenantHostResolver>()),
+            new RequestNotificationHandler(
+                notifications,
+                Substitute.For<INotificationPreferenceRepository>(),
+                Substitute.For<IPlatformNotificationPreferenceRepository>(),
+                Substitute.For<IQuietHoursRepository>(),
+                Substitute.For<IDigestPreferenceRepository>(),
+                Substitute.For<ITenantNotificationDefaultsRepository>()),
+            NullLogger<BookingHostCancellationNotificationHandler>.Instance);
+
+        await handler.HandleAsync(
+            ACancellationMessage(tenantId, Guid.NewGuid(), Guid.NewGuid(), "client_request"),
+            CancellationToken.None);
+
+        await notifications.DidNotReceive().TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    // The reason-code split, end to end through the handler rather than only through TemplateKeyFor: the
+    // mapping being right is worth nothing if the handler reads a different field.
+    [Theory]
+    [InlineData("client_request", BookingHostCancellationNotificationHandler.CancelledTemplateKey)]
+    [InlineData("reschedule", BookingHostCancellationNotificationHandler.CancelledTemplateKey)]
+    [InlineData("studio_closed_class", BookingHostCancellationNotificationHandler.CancelledTemplateKey)]
+    [InlineData("payment_expired", BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey)]
+    [InlineData("payment_failed", BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey)]
+    public async Task HandleAsync_ReasonCode_SelectsTheTemplateThatTellsTheTruth(
+        string reasonCode, string expectedTemplateKey)
+    {
+        var tenantId = TenantId.New();
+        var hostActorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ASlot(tenantId);
+
+        var built = Build(slot, instructor: null, hostFallback: hostActorId);
+
+        await built.Handler.HandleAsync(
+            ACancellationMessage(tenantId, Guid.NewGuid(), slot.Id.Value, reasonCode), CancellationToken.None);
+
+        Assert.NotEmpty(built.Attempted);
+        Assert.All(built.Attempted, a => Assert.Equal(expectedTemplateKey, a.TemplateKey));
+    }
+
+    // An unrecognised reason code must degrade to "a person cancelled", never to a false expiry claim.
+    // Stated as its own test rather than folded into the theory above, because it is a DEFAULT and the
+    // theory would otherwise read as an exhaustive list of the codes that exist.
+    [Fact]
+    public void TemplateKeyFor_UnknownReasonCode_DegradesToCancelled_NotToAFalseExpiry()
+    {
+        Assert.Equal(
+            BookingHostCancellationNotificationHandler.CancelledTemplateKey,
+            BookingHostCancellationNotificationHandler.TemplateKeyFor("some_future_reason_nobody_has_written_yet"));
+    }
+
+    // Outbox delivery is at-least-once, so a replay is normal traffic, not an error: the duplicate is
+    // refused by the database and swallowed. The half that matters is the SECOND channel — a refusal on
+    // Email must not abandon Telegram, or a redelivery would leave the host with one channel silently
+    // dropped. The sibling handler has the same shape and no test for it.
+    [Fact]
+    public async Task HandleAsync_DuplicateOnOneChannel_StillAttemptsTheOther_AndDoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+        var hostActorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ASlot(tenantId);
+
+        var built = Build(
+            slot, instructor: null, hostFallback: hostActorId,
+            tryAddSucceeds: channel => channel != NotificationChannel.Email);
+
+        await built.Handler.HandleAsync(
+            ACancellationMessage(tenantId, Guid.NewGuid(), slot.Id.Value, "client_request"), CancellationToken.None);
+
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+    }
+
+    // Both keys must be classified, or they silently fall to the taxonomy's Operational/Normal DEFAULT and
+    // the classification above is a claim nothing enforces. The control is in the assertion itself: an
+    // unregistered key resolves too, so asserting Classify(...) alone would pass for a key that does not
+    // exist — IsRegistered is what distinguishes the two.
+    [Fact]
+    public void BothTemplateKeys_AreRegisteredInTheTaxonomy_NotJustResolvableByDefault()
+    {
+        Assert.True(NotificationTaxonomy.IsRegistered(BookingHostCancellationNotificationHandler.CancelledTemplateKey));
+        Assert.True(NotificationTaxonomy.IsRegistered(BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey));
+        Assert.False(NotificationTaxonomy.IsRegistered("booking.host_definitely_not_a_real_key"));
+    }
+}

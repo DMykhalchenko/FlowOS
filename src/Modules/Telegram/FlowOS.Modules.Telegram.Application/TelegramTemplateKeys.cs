@@ -17,6 +17,10 @@ public static class TelegramTemplateKeys
     public const string BookingConfirmed = "telegram.booking.confirmed";
     // #3645 — the studio side of the same event: addressed to the instructor/host, not the client.
     public const string BookingHostNotified = "telegram.booking.host_notified";
+    // #3871 — the studio side of BookingCancelled, split by what actually happened. Distinct from
+    // BookingCancelled below, which is the CLIENT's own confirmation that their cancellation went through.
+    public const string BookingHostCancelled = "telegram.booking.host_cancelled";
+    public const string BookingHostSeatReleased = "telegram.booking.host_seat_released";
     public const string BookingClassFull = "telegram.booking.class_full";
     public const string BookingAlreadyBooked = "telegram.booking.already_booked";
     public const string BookingCancelled = "telegram.booking.cancelled";

@@ -471,6 +471,25 @@ else
                 NotificationChannel.Email,
                 IsPlatformScoped: true,
                 SecondaryChannel: NotificationChannel.Telegram));
+
+            // #3871 — the same facet, the other direction: a seat given back. Two rows and not one because
+            // they are two separate preferences over two separate template keys, and a host may reasonably
+            // want to hear that someone LEFT (a seat worth refilling) while muting the unpaid holds that
+            // lapse on their own. Same gate and same platform scope as the row above — the effect follows
+            // the person across whichever studio resolved them, not the active facet (#2762 rule).
+            _types.Add(new NotificationTypeOption(
+                "booking.host_cancelled",
+                "Notifications.Type.BookingHostCancelled",
+                NotificationChannel.Email,
+                IsPlatformScoped: true,
+                SecondaryChannel: NotificationChannel.Telegram));
+
+            _types.Add(new NotificationTypeOption(
+                "booking.host_seat_released",
+                "Notifications.Type.BookingHostSeatReleased",
+                NotificationChannel.Email,
+                IsPlatformScoped: true,
+                SecondaryChannel: NotificationChannel.Telegram));
         }
 
         // _tenantId/_recipientId were already resolved from `studios` above, before the delivery rows.

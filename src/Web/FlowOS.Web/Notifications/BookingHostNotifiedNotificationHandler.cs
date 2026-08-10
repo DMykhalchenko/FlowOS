@@ -1,14 +1,11 @@
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
-using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
-using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
-using FlowOS.Web.Attendance;
 
 namespace FlowOS.Web.Notifications;
 
@@ -23,37 +20,26 @@ namespace FlowOS.Web.Notifications;
 // Web layer is the sanctioned place for two modules to meet at handler time (ADR-0015 / #1904, same
 // reasoning BookingConfirmedNotificationHandler's own header already gives).
 //
-// Recipient resolution, in order:
-//   1. The slot's assigned instructor (ScheduleSlot.InstructorId), if any, resolved to their LINKED actor
-//      (StudioInstructor.LinkedActorId — set only once the practitioner accepts the studio's collaboration,
-//      DEC-032). An instructor who hasn't linked yet has no notifiable identity.
-//   2. Otherwise (no instructor assigned, or assigned but not yet linked): the tenant's Host-role account,
-//      via ITenantHostResolver — the same "who represents the studio when there's no named human" fallback
-//      #3142 already built, applied here for the same reason.
-//   3. If neither resolves to anybody (a studio with zero Host accounts), there is nobody to notify — logged,
-//      not thrown: an empty studio configuration is not a bug in this event's handling.
+// Recipient resolution — the chain and the reasoning now live in BookingHostRecipientResolver (#3871),
+// shared with this handler's cancellation sibling so the two cannot drift apart. If neither an instructor
+// nor a Host account resolves, there is nobody to notify — logged, not thrown: an empty studio
+// configuration is not a bug in this event's handling.
 public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
 {
     public const string TemplateKey = "booking.host_notified";
 
     private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
 
-    private readonly IScheduleSlotRepository _slots;
-    private readonly IStudioInstructorRepository _instructors;
-    private readonly ITenantHostResolver _hostResolver;
+    private readonly BookingHostRecipientResolver _recipients;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly ILogger<BookingHostNotifiedNotificationHandler> _logger;
 
     public BookingHostNotifiedNotificationHandler(
-        IScheduleSlotRepository slots,
-        IStudioInstructorRepository instructors,
-        ITenantHostResolver hostResolver,
+        BookingHostRecipientResolver recipients,
         RequestNotificationHandler requestNotification,
         ILogger<BookingHostNotifiedNotificationHandler> logger)
     {
-        _slots = slots;
-        _instructors = instructors;
-        _hostResolver = hostResolver;
+        _recipients = recipients;
         _requestNotification = requestNotification;
         _logger = logger;
     }
@@ -67,7 +53,8 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
 
         var tenantId = new TenantId(payload.TenantId.Value);
 
-        var actorId = await ResolveHostActorAsync(tenantId, new ScheduleSlotId(payload.SlotId.Value), cancellationToken)
+        var actorId = await _recipients
+            .ResolveAsync(tenantId, new ScheduleSlotId(payload.SlotId.Value), cancellationToken)
             .ConfigureAwait(false);
 
         if (actorId is null)
@@ -109,20 +96,6 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
                     channel, message.Id, ex.Message);
             }
         }
-    }
-
-    private async Task<PlatformActorId?> ResolveHostActorAsync(
-        TenantId tenantId, ScheduleSlotId slotId, CancellationToken cancellationToken)
-    {
-        var slot = await _slots.FindAsync(slotId, tenantId, cancellationToken).ConfigureAwait(false);
-        if (slot?.InstructorId is { } instructorId)
-        {
-            var instructor = await _instructors.FindAsync(instructorId, tenantId, cancellationToken).ConfigureAwait(false);
-            if (instructor?.LinkedActorId is { } linkedActorId)
-                return linkedActorId;
-        }
-
-        return await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
     }
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.

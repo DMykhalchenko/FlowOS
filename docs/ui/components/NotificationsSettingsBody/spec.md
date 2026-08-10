@@ -80,6 +80,25 @@ Order, top to bottom:
      or **Teacher** facet — the two facets the resolved recipient can actually be (assigned, linked
      instructor or Host-role fallback); a Student-only person never receives this type and gets no row for
      it.
+   - **`booking.host_cancelled` and `booking.host_seat_released` (#3871) complete that row's picture** —
+     same gate, same facets, same platform scope and same composed-label form as `booking.host_notified`.
+     **Two rows, not one**, because they are two preferences over two template keys and they ask different
+     things of a host: someone **left** a class (a seat that may be worth refilling) versus an **unpaid
+     hold that lapsed** on its own. A host may reasonably mute the second and keep the first.
+     **What that mute currently reaches, stated plainly:** the toggle persists a preference for the row's
+     **primary** channel only (`OnToggleAsync` saves `type.Channel`, i.e. Email). `SecondaryChannel` drives
+     the composed **label** and nothing else, so a host with Telegram connected who switches a row off stops
+     the e-mail and keeps receiving the Telegram message. This is **pre-existing and not specific to these
+     rows** — `booking.confirmed` (#3671) and `booking.host_notified` (#3645) behave identically — but it is
+     written here rather than left implied, because the paragraph above otherwise promises a mute the
+     surface does not yet deliver. Tracked as **#3874**; the per-channel preference matrix is the fix, not
+     a change to these three rows.
+     The split is forced as well as useful: `RequestNotificationCommand` carries no parameters, so a
+     template is static per (key, locale) and the only way to say *which* thing happened is to choose a
+     different key. The lapse row exists rather than being suppressed as noise because `BookingCreated` is
+     raised at **reservation**, before payment — so `booking.host_notified` already announced every hold,
+     including the ones never paid for. Without the lapse message those bookings vanish in silence and the
+     host's picture of their own class is wrong, not merely incomplete.
 
 ## Connected-channel gating (#2860 AC)
 
