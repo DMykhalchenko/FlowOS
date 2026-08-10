@@ -295,7 +295,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.NotNull(disconnectButton);
     }
 
-    // #3708 — the three honest states of the Facebook/Instagram row, same law as Telegram's.
+    // #3854 — two honest states of the Facebook/Instagram row now, not #3708's three: the
+    // "connectable" OAuth link was removed (docs/architecture/messenger-identity-binding.md — it could
+    // never produce a real Send-API PSID), so anything short of an existing connected binding renders
+    // as unavailable, whatever ConnectRouteSurface the client reports.
     [Fact]
     public void MessengerUnavailable_ShowsNoAction()
     {
@@ -307,19 +310,6 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         Assert.Contains(Shared("Notifications.Messenger.Unavailable"), cut.Markup);
         Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
-    }
-
-    [Fact]
-    public void MessengerConnectable_OffersAFullPageLinkToTheStartRoute()
-    {
-        Services.RemoveAll<FlowOS.Web.Messenger.IMessengerConnectClient>();
-        Services.AddSingleton<FlowOS.Web.Messenger.IMessengerConnectClient>(
-            new FakeMessenger(new FlowOS.Web.Messenger.MessengerConnectionDto(false, null, "facebook")));
-
-        var cut = RenderFor(teacher: false, isClient: true);
-
-        var link = cut.Find("a[href='/connect/messenger/facebook/start']");
-        Assert.Contains("Facebook", link.TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
