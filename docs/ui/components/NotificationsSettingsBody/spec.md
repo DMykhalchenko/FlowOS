@@ -29,26 +29,28 @@ Order, top to bottom:
 1. **Delivery rows** (render first — *where*, above *which*, #2570):
    - **Telegram** `AssistRow` — Connected → Disconnect (with a confirm step); connectable → a Connect
      deep-link; no working bot → an honest "unavailable" detail, no action.
-   - **Facebook/Instagram** `AssistRow` (**#3708**) — same three-honest-states law as Telegram, adapted
-     to a real OAuth round-trip instead of a deep link:
+   - **Facebook/Instagram** `AssistRow` — **#3854 correction, supersedes #3708's OAuth-connectable
+     state.** #3708 shipped a "connectable" state that navigated to a plain Meta OAuth login
+     (`/connect/messenger/{surface}/start`) and stored the login's `GET /me` id as the binding's
+     Send-API `PageScopedUserId`. #3854 confirmed against Meta's own Messenger Platform docs that this
+     id is never a real PSID: a PSID/IGSID only exists once the person has messaged the studio's
+     Page/IG account first (Meta's own account-linking flow "can only be started via Log In buttons"
+     sent *inside* an existing conversation — never from a URL, a persistent menu, or a settings page).
+     The OAuth round-trip (`/connect/messenger/{surface}/start` and its callback) has been removed —
+     it could not have worked. The row is therefore **two-state, not three**, until the corrected
+     design (`docs/architecture/messenger-identity-binding.md`) ships:
      - **connected** → binding's `DisplayName` (or a generic label if none was returned) + a
-       **Відключити** action (inline confirm, same shape as Telegram's).
-     - **connectable** → a **Підключити Facebook/Instagram** action that navigates (full-page, not a
-       Blazor click handler — an OAuth dialog cannot open inside a `@onclick`) to
-       `/connect/messenger/{surface}/start`, which redirects to Meta's consent screen and back.
-     - **unavailable** → no Meta Page is connected for this studio yet (#3709 not shipped) — nothing to
-       bind *to*, so the row states that instead of offering a dead link, mirroring Telegram's
-       "studio has no working bot" case exactly.
+       **Відключити** action (inline confirm, same shape as Telegram's). Reachable today only for a
+       binding created before this correction; no code path can create a new one.
+     - **unavailable** → always, for a person with no existing binding — same detail text as "no Meta
+       Page connected for this studio," since either way there is currently nothing to connect *to*.
+       The corrected design reintroduces a **connectable** state (a link-code deep link, mirroring
+       Telegram's, not an OAuth redirect) once its follow-up Feature issue ships.
      - Only **one** row for both surfaces, matching the issue's single «Підключити Facebook/Instagram»
        action (AC1): the client resolves whichever surface (Facebook, then Instagram) the studio has a
        connected Page for and connects that one — there is no per-surface picker in this pass. A studio
        with both connected is a two-Page/two-binding case with no design yet; deferred, not silently
        guessed at.
-     - **Open item, not resolved by this pass**: the identifier the OAuth login returns (`GET /me`) is
-       the best available from a standard login and is stored as the binding's `PageScopedUserId`, but a
-       true Messenger Send API page-scoped id may need different resolution once a live Page is connected
-       and Meta's redirect URIs are configured — the issue's own test plan defers live verification for
-       the same reason. See `IMetaOAuthClient.GetProfileAsync`'s XML doc.
    - **Email** `AssistRow` (`Static`) — the address the person signed in with; no action (nothing to bind).
 2. **Preference sections**, one per taxonomy `NotificationCategory` that has ≥1 delivered type for this
    person, in order **Transactional → Operational → Marketing**. Each section is a small eyebrow header
@@ -92,9 +94,8 @@ receipt arrives — it still will, by email.
 
 - **Loading** — `aria-busy` muted line.
 - **Telegram**: connected · connectable · unavailable (three honest details, never one hopeful one).
-- **Facebook/Instagram (#3708)**: connected · connectable · unavailable — same three-state law; OAuth
-  failure (denied consent, provider error) returns to the settings page via `?messenger=error` and
-  surfaces the shared inline error message, not a page-level crash.
+- **Facebook/Instagram (#3854)**: connected · unavailable — two states only, per the *Layout* note
+  above, until the corrected link-code design ships.
 - **Per-row saving** — the row's checkbox is `Disabled` while its write is in flight.
 - **Channel not connected** — Telegram rows' toggles disabled + hint; Transactional shows always-on + hint.
 - **Save error** — a single inline `role="status"` message line (shared by the toggles and the disconnect).

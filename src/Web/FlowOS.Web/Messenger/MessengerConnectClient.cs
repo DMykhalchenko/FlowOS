@@ -7,11 +7,12 @@ using FlowOS.Modules.Messenger.Domain.Entities;
 
 namespace FlowOS.Web.Messenger;
 
-/// Whether this person's Facebook/Instagram is connected, the display name shown on-record, and (when
-/// connectable) which surface's OAuth start route the settings row should link to.
-/// <param name="ConnectRouteSurface">Lowercase route segment ("facebook"/"instagram") for
-/// `/connect/messenger/{surface}/start`. Null when connected (nothing to start) or unavailable (nothing
-/// to connect TO — no studio Page for either surface, #3709 not shipped in this tenant yet).</param>
+/// Whether this person's Facebook/Instagram is connected, and the display name shown on-record.
+/// <param name="ConnectRouteSurface">#3854 — always null. #3708's OAuth connect route
+/// (`/connect/messenger/{surface}/start`) was removed: it could never produce a real Send-API PSID
+/// (see docs/architecture/messenger-identity-binding.md). Kept as a field, not deleted, so the settings
+/// row's existing "connectable" branch does not need touching twice — the corrected design (a link-code
+/// deep link, not an OAuth route) will repopulate it once its follow-up Feature issue ships.</param>
 public sealed record MessengerConnectionDto(bool IsConnected, string? DisplayName, string? ConnectRouteSurface);
 
 public interface IMessengerConnectClient
@@ -22,10 +23,11 @@ public interface IMessengerConnectClient
     Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken);
 }
 
-// The settings-row caller for #3708 — mirrors TelegramConnectClient's shape exactly (ADR-0014: each
-// operation resolves a FRESH DI child scope, never the circuit's, to avoid racing the circuit's shared
-// DbContext, #2453), swapping Telegram's deep-link mint for an OAuth-start route hint, since a Meta
-// consent dialog cannot be opened from a Blazor @onclick — it needs a real full-page navigation.
+// The settings-row caller for #3708 — mirrors TelegramConnectClient's shape (ADR-0014: each operation
+// resolves a FRESH DI child scope, never the circuit's, to avoid racing the circuit's shared DbContext,
+// #2453). #3854 removed the OAuth-start route hint this used to mint here: it could never produce a real
+// Send-API PSID (docs/architecture/messenger-identity-binding.md), so GetAsync now only ever reports an
+// EXISTING binding as connected — there is currently no code path that creates a new one.
 //
 // Only one row for both surfaces (component-canon spec, #3708 open item): the first surface (Facebook,
 // then Instagram) with a connected studio Page wins, both for reading connection state and for the
@@ -50,8 +52,8 @@ public sealed class MessengerConnectClient : IMessengerConnectClient
         var pages = scope.ServiceProvider.GetRequiredService<IMessengerPageConnectionRepository>();
         var bindings = scope.ServiceProvider.GetRequiredService<IMessengerIdentityBindingRepository>();
 
-        string? firstConnectableSurface = null;
-
+        // #3854 — no OAuth route to offer any more, so this no longer looks for "the first connectable
+        // surface": only an EXISTING binding (created before the correction) can still report connected.
         foreach (var surface in SurfaceOrder)
         {
             var page = await pages.FindConnectedByTenantAsync(tenant, surface, cancellationToken).ConfigureAwait(false);
@@ -64,11 +66,9 @@ public sealed class MessengerConnectClient : IMessengerConnectClient
 
             if (active is not null)
                 return new MessengerConnectionDto(true, active.DisplayName, null);
-
-            firstConnectableSurface ??= RouteSegment(surface);
         }
 
-        return new MessengerConnectionDto(false, null, firstConnectableSurface);
+        return new MessengerConnectionDto(false, null, null);
     }
 
     public async Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
@@ -104,11 +104,4 @@ public sealed class MessengerConnectClient : IMessengerConnectClient
 
         return false;
     }
-
-    private static string RouteSegment(MessengerSurface surface) => surface switch
-    {
-        MessengerSurface.Facebook => "facebook",
-        MessengerSurface.Instagram => "instagram",
-        _ => throw new InvalidOperationException("messenger.surface_unsupported"),
-    };
 }

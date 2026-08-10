@@ -6,12 +6,18 @@ using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Messenger.Domain.Entities;
 
-// A person's Facebook/Instagram binding — OAuth-initiated only (owner decision, 2026-08-06).
+// A person's Facebook/Instagram binding.
 //
-// Unlike TelegramIdentityBinding, there is no Pending state and no link-code flow: a person
-// connects through FlowOS's own Settings UI (Meta login), so the PlatformActorId is always
-// known at creation. There is no organic-inbound-first case to correlate later, because #3680
-// deliberately does not support it for the 15.08 launch.
+// #3854 correction: this used to say "OAuth-initiated only (owner decision, 2026-08-06) — no Pending
+// state, no link-code flow, no organic-inbound-first case to correlate later." That rested on a
+// technically unachievable premise. Meta's own Messenger Platform docs confirm a real Send-API
+// PSID/IGSID only exists once the person has messaged the studio's Page/IG account first — there is no
+// other way to acquire one. `CreateActive` below therefore has no legitimate caller today: the OAuth
+// flow that used to call it (#3708's `CompleteMessengerPersonConnectHandler`) fed it a plain Graph API
+// `GET /me` id, which is NOT a PSID, and has been removed. The method itself is still correct — "create
+// an Active binding given a real page-scoped id" — for whichever caller eventually has one. See
+// docs/architecture/messenger-identity-binding.md for the corrected design (Pending + link-code,
+// mirroring TelegramIdentityBinding below) and its follow-up Feature issue.
 //
 // Keyed on the PERSON (PlatformActorId), like Telegram post-ADR-0016 — never on a CRM client.
 public sealed class MessengerIdentityBinding : ITenantOwned, IHasDomainEvents

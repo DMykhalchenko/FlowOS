@@ -1,0 +1,93 @@
+# Messenger (Facebook/Instagram) Identity Binding
+
+Trace IDs: TRC-NOTIFICATIONS-001, TRC-INT-001
+Related: #3680 (parent), #3708 (superseded design), #3709, #3710, #3854 (this correction)
+
+## Status today (post-#3854)
+
+There is currently **no code path that can create a `MessengerIdentityBinding`.** #3708 shipped an
+OAuth-login flow (`/connect/messenger/{surface}/start` → Meta consent → `GET /me`) that stored the
+returned Graph API user id as the binding's `PageScopedUserId` and activated it immediately. #3854
+confirmed against Meta's own Messenger Platform documentation that this id is **never** a valid Send API
+page-scoped id (PSID) — the OAuth flow could not have worked, and has been removed (see
+`MessengerIdentityBinding.cs`, `IMetaOAuthClient.cs` for the retained comments explaining why).
+
+`MessengerIdentityBinding.CreateActive`/`Reconnect` and `CreateActiveMessengerIdentityBindingHandler`
+remain in the codebase — the *operation* they implement ("create/reconnect an Active binding given a
+real page-scoped id") is still correct. They have no caller today (tracked in
+`OrphanedHandlerGuardTests.KnownOrphans`) pending the corrected design below.
+
+## The confirmed Meta constraint
+
+Verified live against Meta's Messenger Platform "Account Linking and PSID Acquisition" docs during
+#3854:
+
+- A PSID (Facebook Messenger) or IGSID (Instagram) is the *only* identifier the Send API accepts.
+- It is minted **only once the person has an inbound conversation open** with the studio's Page / IG
+  professional account — there is no way to acquire one from a person who has never messaged the
+  account.
+- Meta's own "Log In with Messenger" account-linking flow "can only be started via Log In buttons" sent
+  **inside** an active Messenger conversation — never from a persistent menu, a URL button, or an
+  already-opened webview/settings page.
+
+Also verified live (Meta's "m.me Links" and "ig.me Links" docs): both surfaces support a **deep link with
+a `ref` parameter** —
+- Facebook: `https://m.me/<page-id-or-username>?ref=<code>`. The `ref` is delivered via the
+  `messaging_postbacks` webhook event (new conversation, "Get Started" pressed) or `messaging_referrals`
+  (existing conversation) — always alongside the sender's real PSID.
+- Instagram: `https://ig.me/<username>?ref=<code>`, delivered via the inbound message's `referral` object
+  (`source: "SHORTLINKS"`, `type: "OPEN_THREAD"`) alongside the sender's real IGSID.
+
+This is the direct analog of Telegram's `t.me/<bot>?start=<code>` deep link + `/start <payload>` webhook
+handling — both platforms support organic-inbound-first correlation via a one-time code, they just deliver
+it through a `ref` field instead of a command payload.
+
+## Corrected design (for the follow-up Feature issue — not yet implemented)
+
+Mirror `TelegramIdentityBinding` / `TelegramLinkCode` exactly:
+
+- `MessengerBindingStatus` gains `Pending = 3` (appended, ordinal-persisted — never renumber `Active`/
+  `Revoked`).
+- `MessengerIdentityBinding.ActorId` becomes nullable (`PlatformActorId?`) — a Pending binding may exist
+  before FlowOS knows which person it is (organic inbound with no correlating code).
+- New factory `CreatePending(tenantId, pageId, surface, pageScopedUserId, displayName, localeCode)` —
+  raised on first inbound contact from an unrecognized PSID/IGSID (new event
+  `MessengerIdentityBindingCreated`, mirroring `TelegramIdentityBindingCreated`).
+- New transition `Activate(actorId)` — Pending → Active once a link code correlates the PSID/IGSID to a
+  FlowOS person.
+- `Reconnect`'s allow-list gains `Pending` alongside `Revoked` (a returning-but-not-yet-linked contact can
+  reconnect too).
+- New aggregate `MessengerLinkCode` (mirrors `TelegramLinkCode`): `Id`, `TenantId`, `ActorId`, `Surface`,
+  `Code`, `IssuedAtUtc`, `ExpiresAtUtc`, `ConsumedAtUtc?`. `IsRedeemable(now)`, `Consume(now) →
+  ActorId`. Minted when a person clicks "Підключити" in Settings; the actor is already known (they're
+  signed in) — only their platform identity on Messenger/Instagram is not yet known.
+- Settings UI: mint a `MessengerLinkCode`, return the `m.me`/`ig.me` deep link carrying its code —
+  replacing #3708's OAuth-start route.
+- New inbound webhook endpoint (does not exist for Messenger today, unlike Telegram's bot webhook):
+  verify the request (HMAC-SHA256 per DEC-065, same discipline as `meta-social-blueprint.md`'s Pattern
+  A/B), resolve `TenantId` from the Page/IG account id, look up or `CreatePending` the binding by PSID/
+  IGSID, consume the `ref` code if present, `Activate`/`Reconnect`.
+
+### Open questions for the owner (carried from #3854, not yet answered)
+
+1. Which mechanism to build first/only — Messenger's `m.me?ref=` (verified) is materially simpler than
+   the "Log In with Messenger" button-in-conversation flow #3854's original research named; both solve
+   the same constraint, but only the deep-link route has been live-doc-verified end to end.
+2. Ship Instagram alongside Messenger, or defer — `ig.me?ref=` is confirmed to exist and work the same
+   way, so there is no longer a technical reason to split them, only a scope/sequencing one.
+3. Whether `MessengerPageConnection` (#3709) needs the `messaging_referrals`/inbox webhook subscription
+   added to the shared Meta App's configuration, and whether that is covered by the existing App Review
+   scope grant (DEC-064) or needs additional review.
+4. This entire channel remains gated on Meta App Review, which was not granted as of 2026-08-10 (#3680's
+   own checkpoint date) — the corrected design does not change that external dependency.
+
+## References
+
+- `docs/architecture/domain/integrations/meta-social-blueprint.md` — a **different** Meta integration
+  (Pattern A lead-ads, Pattern B Instagram content posting). Confirmed to contain no Messenger
+  identity-binding content; do not conflate the two.
+- `docs/architecture/telegram-identity-binding.md` — the pattern this design mirrors.
+- `docs/architecture/meta-integration-blueprint.md` — capability scope, consent, audit model this
+  specializes.
+- `.tmp/flowos/diagrams/modules/Messenger.mmd` — regenerate (`flowos diagram generate Messenger`) once
+  the corrected design lands; the current diagram predates it.

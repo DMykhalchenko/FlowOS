@@ -32,9 +32,13 @@ public static class MessengerInfrastructureExtensions
 
         services.AddScoped<IMessengerIdentityBindingRepository, MessengerIdentityBindingRepository>();
         services.AddScoped<IMessengerPageConnectionRepository, MessengerPageConnectionRepository>();
+        // #3854 — kept registered though its OAuth-based caller (CompleteMessengerPersonConnectHandler)
+        // was removed: the domain method it wraps is still correct (create/reconnect an Active binding
+        // given a REAL page-scoped id), only the retired caller supplied a non-PSID value. The follow-up
+        // Feature issue's inbound-webhook handler is the intended next caller. See
+        // OrphanedHandlerGuardTests.KnownOrphans and docs/architecture/messenger-identity-binding.md.
         services.AddScoped<CreateActiveMessengerIdentityBindingHandler>();
         services.AddScoped<RevokeMessengerIdentityBindingHandler>();
-        services.AddScoped<CompleteMessengerPersonConnectHandler>();
         services.AddScoped<ConnectMessengerPageHandler>();
         services.AddScoped<DisconnectMessengerPageHandler>();
         services.AddScoped<MarkMessengerPageDegradedHandler>();

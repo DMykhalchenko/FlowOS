@@ -51,11 +51,18 @@ public sealed class OrphanedHandlerGuardTests
         // Messenger module foundation (#3706) — domain+application scaffold only, deliberately
         // scoped to stop short of UI/OAuth wiring (owner decision, see #3680's decomposition).
         // Each is wired by a specific tracked issue, not left open-ended:
-        //   CreateActiveMessengerIdentityBindingHandler, RevokeMessengerIdentityBindingHandler
-        //     — WIRED (#3708): MessengerConnectClient/CompleteMessengerPersonConnectHandler now call them.
+        //   CreateActiveMessengerIdentityBindingHandler
+        //     — orphaned again by #3854: its sole caller, CompleteMessengerPersonConnectHandler, was
+        //     removed because the OAuth flow it drove could never produce a real Send-API PSID (Meta
+        //     requires the person to message the Page first — see
+        //     docs/architecture/messenger-identity-binding.md). The domain operation itself is still
+        //     correct; the follow-up Feature issue's inbound-webhook handler is its intended next caller.
+        //   RevokeMessengerIdentityBindingHandler
+        //     — still WIRED (#3708): MessengerConnectClient.DisconnectAsync calls it directly.
         //   ConnectMessengerPageHandler, DisconnectMessengerPageHandler,
         //   MarkMessengerPageDegradedHandler, MarkMessengerPageHealthyHandler
         //     — wired by #3709 (studio page connection UI) and #3707 (adapter calls MarkDegraded/Healthy)
+        "CreateActiveMessengerIdentityBindingHandler",
         "ConnectMessengerPageHandler",
         "DisconnectMessengerPageHandler",
         "MarkMessengerPageDegradedHandler",
