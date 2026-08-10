@@ -130,6 +130,51 @@ public sealed class MembershipPurchaseCancellationHandlerTests
         Assert.False(order.IsVoided);
     }
 
+    // #3821 — the settled money must be recorded as OWED BACK, not merely left alone. This branch used to
+    // log "left standing for the refund path" and return, naming a path that did not exist: nothing
+    // re-examines the order afterwards, so the money sat captured with no obligation anywhere.
+    //
+    // It is the interleaving #3821's own handler cannot reach — that one keys on the order being VOIDED,
+    // and this is exactly the case where the void is REFUSED because money is on it. Reached whenever the
+    // late callback commits before PaymentExpired drains, a routine five-second window.
+    [Fact]
+    public async Task PurchaseWhoseOrderCarriesASettledPayment_RecordsThatMoneyAsRefundOwed()
+    {
+        var purchase = Purchase();
+        var order = OrderFor(purchase);
+        var charge = CompletedCharge(order);
+        var settled = Substitute.For<IPaymentRepository>();
+        settled.GetByOrderAsync(order.Id, _tenant, Arg.Any<CancellationToken>()).Returns([charge]);
+
+        await Handler(purchase, order, expired: false, payments: settled)
+            .HandleAsync(Message(purchase, expired: false), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
+        Assert.Equal("membership_purchase.cancelled_after_settlement", charge.RefundReason);
+        await settled.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The control for the assertion above: a row that moved NO money is not owed back. A comp settles the
+    // order with nothing changing hands, so flagging it would invent a debt to the client (#3444).
+    [Fact]
+    public async Task AnOrderSettledByACompOnly_OwesNothingBack()
+    {
+        var purchase = Purchase();
+        var order = OrderFor(purchase);
+        var comp = Payment.Create(
+            _tenant, order.Id, new PaymentClientId(_clientId),
+            MembershipPurchaseOrderId.For(Guid.NewGuid()), 0, "Безліміт на місяць", SettlementKind.Comp);
+        comp.Accept("comp", DateTimeOffset.UtcNow);
+        var settled = Substitute.For<IPaymentRepository>();
+        settled.GetByOrderAsync(order.Id, _tenant, Arg.Any<CancellationToken>()).Returns([comp]);
+
+        await Handler(purchase, order, expired: false, payments: settled)
+            .HandleAsync(Message(purchase, expired: false), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Accepted, comp.Status);
+        Assert.False(order.IsVoided);
+    }
+
     // #3736's handler may not have drained yet, or may never have run. Nothing to void, and the purchase
     // must still be cancelled rather than the whole handler failing on the missing order.
     [Fact]
