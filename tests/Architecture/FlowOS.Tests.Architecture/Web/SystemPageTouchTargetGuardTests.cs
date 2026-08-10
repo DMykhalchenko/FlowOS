@@ -86,6 +86,27 @@ public sealed class SystemPageTouchTargetGuardTests
         Assert.Contains("min-height: 44px", rule);
     }
 
+    [Fact]
+    // #3755 — `rem` resolves against HTML's font-size. `app.css` used to set `html, body { font-size:
+    // var(--text-base) }` (14px), which silently rescaled every rem-sized value app-wide — including
+    // canon's 44px touch targets — to 87.5% of its declared px (measured live at 38.5px). The token
+    // belongs on `body` (default text size) only; `html`'s font-size must stay at the browser default
+    // so rem-based sizing means what its literal px value says.
+    public void RootFontSize_IsNotOverridden_SoRemStaysAt16px()
+    {
+        var appCss = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/css/app.css"));
+
+        var htmlRule = ExtractRuleBlock(appCss, "html, body");
+        Assert.DoesNotContain("font-size", htmlRule);
+
+        // ExtractRuleBlock's selector match isn't anchored to the start of a rule, so a plain "body"
+        // lookup would match inside "html, body {" above instead of the standalone rule below it —
+        // anchor to line start so it targets the body-only rule.
+        var bodyOnlyMatch = Regex.Match(appCss, @"(?m)^body\s*\{(?<body>[^}]*)\}");
+        Assert.True(bodyOnlyMatch.Success, "standalone 'body' CSS rule not found");
+        Assert.Contains("font-size: var(--text-base)", bodyOnlyMatch.Groups["body"].Value);
+    }
+
     private static string Read(string relative) =>
         File.ReadAllText(Path.Combine(RepoRoot, Pages, relative));
 
