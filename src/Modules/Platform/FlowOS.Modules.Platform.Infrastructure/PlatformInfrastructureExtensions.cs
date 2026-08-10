@@ -98,7 +98,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<IPrivacyRequestRepository, PrivacyRequestRepository>();
         services.AddScoped<RequestDataExportHandler>();
         services.AddScoped<RequestAccountDeletionHandler>();
+        // #3855 — the idempotent variant the Meta data-deletion callback needs (Meta retries).
+        services.AddScoped<EnsureAccountDeletionRequestedHandler>();
         services.AddScoped<GetMyPrivacyRequestsQueryHandler>();
+        services.AddScoped<GetPrivacyRequestByIdQueryHandler>();
 
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();

@@ -121,6 +121,11 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         public Task<IReadOnlyList<PrivacyRequestDto>> GetMyRequestsAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<PrivacyRequestDto>>(_requests);
 
+        // #3855 — the anonymous by-code lookup behind /data-deletion. This surface never calls it;
+        // DataDeletionPage does, and it has its own coverage.
+        public Task<PrivacyRequestStatusDto?> FindRequestByIdAsync(Guid requestId, CancellationToken ct)
+            => Task.FromResult<PrivacyRequestStatusDto?>(null);
+
         public Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken ct)
         {
             ExportRequested = true;

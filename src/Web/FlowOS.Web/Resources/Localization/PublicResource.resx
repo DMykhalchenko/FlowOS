@@ -2602,4 +2602,46 @@ Submitted: {4:u}</value>
   <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
     <value>Pages</value>
   </data>
+  <data name="DataDeletion.Title" xml:space="preserve">
+    <value>Deleting your data</value>
+  </data>
+  <data name="DataDeletion.Status.Heading" xml:space="preserve">
+    <value>Your request</value>
+  </data>
+  <data name="DataDeletion.Status.Loading" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="DataDeletion.Status.Error" xml:space="preserve">
+    <value>We could not look up this request right now. Please try again later — the instructions below still apply.</value>
+  </data>
+  <data name="DataDeletion.Status.Unknown" xml:space="preserve">
+    <value>No open request under this code. Either it has already been completed, or there was no data linked to this account.</value>
+  </data>
+  <data name="DataDeletion.Status.Recorded" xml:space="preserve">
+    <value>Your deletion request was recorded on {0}. It is processed by a person, and we will contact you about it.</value>
+  </data>
+  <data name="DataDeletion.Status.Code" xml:space="preserve">
+    <value>Confirmation code: {0}</value>
+  </data>
+  <data name="DataDeletion.How.Heading" xml:space="preserve">
+    <value>How to request deletion</value>
+  </data>
+  <data name="DataDeletion.How.SignedIn.Heading" xml:space="preserve">
+    <value>If you can sign in to FlowOS</value>
+  </data>
+  <data name="DataDeletion.How.SignedIn.Body" xml:space="preserve">
+    <value>Open Settings → Privacy and choose “Delete account”. You can also request a copy of your data there.</value>
+  </data>
+  <data name="DataDeletion.How.Facebook.Heading" xml:space="preserve">
+    <value>If you only ever signed in with Facebook</value>
+  </data>
+  <data name="DataDeletion.How.Facebook.Body" xml:space="preserve">
+    <value>You do not need a FlowOS password. In Facebook, open Settings → Apps and Websites, find FlowOS and remove it — Facebook then tells us to delete the data linked to that login, and you will get a confirmation code that works on this page.</value>
+  </data>
+  <data name="DataDeletion.Timing" xml:space="preserve">
+    <value>Requests are processed by a person, not instantly. We will contact you if anything needs clarifying.</value>
+  </data>
+  <data name="DataDeletion.SeePrivacy" xml:space="preserve">
+    <value>Read the Privacy Policy</value>
+  </data>
 </root>

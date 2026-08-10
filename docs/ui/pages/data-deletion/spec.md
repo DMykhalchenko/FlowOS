@@ -1,0 +1,73 @@
+# Data deletion (`/data-deletion`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/data-deletion` (optional `?code=<confirmation code>`) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/DataDeletionPage.razor` |
+| **Layout** | LandingLayout |
+| **Auth** | anon (`[AllowAnonymous]`) — **structurally required, not a convenience** |
+| **Archetype** | Public-Marketing (document render + one status lookup) |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Эталон** | TRC-SEC-SOCIAL-AUTH-001 |
+| **Status** | new (#3855) |
+
+## Purpose
+
+The public end of Meta's data-deletion callback, and the answer to *"how do I get my data deleted?"*
+for someone who cannot sign in to ask.
+
+**Why it cannot be behind auth.** `/privacy` already describes the deletion procedure — *«попросити
+копію своїх даних або видалення облікового запису на вкладці Приватність»* — and that instruction is
+useless to the person who needs it most: someone who only ever signed in through Facebook holds no
+FlowOS password, so "open your account settings" is a door they cannot reach. Meta's own requirement
+is shaped around exactly this case. So the route is anonymous by design; putting it behind a login
+would restore the defect it exists to fix.
+
+**Why it is not a ContentHub legal document** (unlike `/privacy` and `/terms`, which are): those
+render text someone authored in the CMS, and an unauthored document renders an error state. This
+surface must exist unconditionally — Meta validates the URL, and a page whose presence depends on
+whether an editor wrote a document is a page that can silently stop existing. It also renders a
+per-request **status**, which is data, not copy.
+
+## Two states, decided by the query string
+
+| state | condition | content |
+|---|---|---|
+| **instructions** | no `?code` | how to request deletion, by both routes — in-app for someone who can sign in, and via Facebook's app settings for someone who cannot |
+| **status** | `?code=<code>` | the outcome of that specific request |
+
+The status state resolves the code against `PrivacyRequest.Id` (hex, no dashes). Three outcomes, and
+the third is the one worth writing down:
+
+| outcome | shown as |
+|---|---|
+| an open request exists | requested, with the date it was recorded |
+| the request completed | completed |
+| **the code resolves to nothing** | **an honest "no request under this code"** — never a fabricated "in progress" |
+
+**The unknown-code case is normal, not an error.** `MetaDataDeletionEndpoints` answers a signed
+request that names no local account with a valid confirmation code that intentionally resolves to
+nothing (the person may have never linked Facebook here, or may already be deleted). Two reasons it
+must not read as a failure: it is the expected outcome for a large share of real callbacks, and a
+response that differed by whether the account existed would make the callback an **account-existence
+oracle** keyed by Facebook user id. The page therefore says the same thing for "never existed" and
+"already gone", and that uniformity is the feature.
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| initial loading | brief — one lookup by id; skeleton consistent with the legal pages |
+| empty data | the unknown-code copy above; it is a legitimate answer, not an empty state |
+| error | if the lookup throws, say so plainly and keep the instructions visible — the person still needs to know how to ask |
+| unauthorized (401) | N/A — anonymous by design (see Purpose) |
+| forbidden / tenant missing | N/A — platform-scoped; `PrivacyRequest` is `IPlatformOwned`, not tenant-owned |
+| mutation pending / failure | N/A — the page performs no mutation; the deletion is requested by the callback or in settings |
+
+## Related
+
+- `src/Web/FlowOS.Web/Account/MetaDataDeletionEndpoints.cs` — the callback that mints these codes.
+- `src/Web/FlowOS.Web/Account/MetaSignedRequest.cs` — the signature check that is the callback's only
+  authentication.
+- `docs/security/social-auth.md` → *Meta (Facebook)* — the standing requirement this implements.
+- [`../privacy/spec.md`](../privacy/spec.md) — the in-app deletion path, for users who can sign in.

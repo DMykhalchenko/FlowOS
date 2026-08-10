@@ -50,6 +50,14 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
     private static readonly Dictionary<string, string> Terminal = new(StringComparer.Ordinal)
     {
         ["LegalDocumentPage.razor"] = "/privacy — a platform instrument, not a storefront page: it belongs to no studio or practitioner, so there is no 'back' that is anywhere in particular",
+
+        // #3855 — same shape as its sibling above: a platform compliance instrument, owned by no studio or
+        // practitioner, so it owes no storefront edge. It is not a landing page in the sense this guard
+        // protects — nobody arrives here from Instagram or search (it is excluded from the sitemap for
+        // exactly that reason); they arrive holding a confirmation code Meta gave them. It does carry a
+        // link to /privacy, but that is a sibling document rather than an onward step in the funnel, so
+        // classifying it as an edge would overstate what it is.
+        ["DataDeletionPage.razor"] = "/data-deletion — a platform compliance instrument reached by confirmation code, belonging to no studio or practitioner; its /privacy link is a sibling document, not a funnel edge",
         // Terminal because of WHO it addresses — a prospective host, not a visitor browsing the
         // storefront — and NOT because "the submission is the onward movement", which was this entry's
         // first justification and rested on a mechanism that does not exist: `ConversionLeadCaptured`

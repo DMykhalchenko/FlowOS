@@ -639,6 +639,7 @@ app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
 app.MapAccountEndpoints();
+app.MapMetaDataDeletionEndpoints();
 app.MapConversionEndpoints();
 app.MapInvitationEndpoints();
 app.MapCultureEndpoints();

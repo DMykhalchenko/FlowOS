@@ -12,6 +12,10 @@ internal sealed class FakePrivacyRequestRepository : IPrivacyRequestRepository
         => Task.FromResult(_stored.FirstOrDefault(r =>
             r.ActorId == actorId && r.RequestType == requestType && r.Status == PrivacyRequestStatus.Requested));
 
+    // #3855 — the by-id lookup the anonymous /data-deletion status page needs.
+    public Task<PrivacyRequest?> FindByIdAsync(PrivacyRequestId id, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.FirstOrDefault(r => r.Id == id));
+
     public Task<IReadOnlyList<PrivacyRequest>> GetAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<PrivacyRequest>>([.. _stored.Where(r => r.ActorId == actorId)]);
 
