@@ -68,4 +68,49 @@ public sealed class MetaGraphOAuthClient : IMetaOAuthClient
 
         return new MetaOAuthTokenResult(accessToken, expiresIn);
     }
+
+    public async Task<MetaProfileResult> GetProfileAsync(string userAccessToken, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userAccessToken);
+
+        var query = HttpUtility.ParseQueryString(string.Empty);
+        query["fields"] = "id,name,locale";
+        query["access_token"] = userAccessToken;
+
+        var requestUri = $"{_options.GraphApiBaseUrl}/me?{query}";
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.GetAsync(requestUri, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            throw new InvalidOperationException("messenger.meta_profile_unreachable", ex);
+        }
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+        JsonElement root;
+        try
+        {
+            root = JsonDocument.Parse(body).RootElement;
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException("messenger.meta_profile_unparseable", ex);
+        }
+
+        if (!response.IsSuccessStatusCode || root.TryGetProperty("error", out _))
+            throw new InvalidOperationException("messenger.meta_profile_rejected");
+
+        var id = root.TryGetProperty("id", out var idProp) ? idProp.GetString() : null;
+        if (string.IsNullOrWhiteSpace(id))
+            throw new InvalidOperationException("messenger.meta_profile_rejected");
+
+        var name = root.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+        var locale = root.TryGetProperty("locale", out var localeProp) ? localeProp.GetString() : null;
+
+        return new MetaProfileResult(id, name, locale);
+    }
 }

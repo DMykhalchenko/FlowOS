@@ -138,6 +138,10 @@ public abstract class FlowOSTestContext : BunitContext
         // want. In a component test nobody has connected Telegram, and the studio has no bot.
         Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, NullTelegramConnectClient>();
 
+        // #3708 — the second delivery row, same default-unavailable shape as Telegram above: no studio
+        // Page connected in a component test.
+        Services.AddScoped<FlowOS.Web.Messenger.IMessengerConnectClient, NullMessengerConnectClient>();
+
         // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
         Services.AddScoped<IPractitionerScheduleClient, NullPractitionerScheduleClient>();
@@ -462,6 +466,14 @@ public abstract class FlowOSTestContext : BunitContext
     {
         public Task<FlowOS.Web.Telegram.TelegramConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(new FlowOS.Web.Telegram.TelegramConnectionDto(false, null));
+
+        public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+    }
+    private sealed class NullMessengerConnectClient : FlowOS.Web.Messenger.IMessengerConnectClient
+    {
+        public Task<FlowOS.Web.Messenger.MessengerConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Messenger.MessengerConnectionDto(false, null, null));
 
         public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(false);

@@ -72,6 +72,8 @@ using FlowOS.Modules.Telegram.Infrastructure.Persistence;
 using FlowOS.Web.Telegram;
 using FlowOS.Modules.Telegram.Application.MiniApp;
 using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Modules.Messenger.Infrastructure;
+using FlowOS.Web.Messenger;
 using FlowOS.Web.Account;
 using FlowOS.Web.SEO;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -107,6 +109,7 @@ builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);
 builder.Services.AddRelationshipsInfrastructure(builder.Configuration);
 builder.Services.AddTelegramModule(builder.Configuration);
+builder.Services.AddMessengerModule(builder.Configuration);
 builder.Services.AddScoped<ITelegramSchedulePort, TelegramScheduleAdapter>();
 builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
@@ -349,6 +352,8 @@ builder.Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, FlowOS.Web.
 // #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke
 // handler that was registered and called by nobody).
 builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.Web.Telegram.TelegramConnectClient>();
+// #3708 — the same caller shape as Telegram above, for the Facebook/Instagram delivery row.
+builder.Services.AddScoped<IMessengerConnectClient, MessengerConnectClient>();
 // Serializes concurrent entity-picker loads on the per-circuit DbContext (#2015).
 builder.Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();
@@ -642,6 +647,7 @@ app.MapTelegramWebhookEndpoints();
 app.MapTelegramMiniAppEndpoints();
 app.MapTelegramMiniAppReadEndpoints();
 app.MapTelegramAdminEndpoints();
+app.MapMessengerConnectEndpoints();
 app.MapContentAdminEndpoints();
 app.MapPublicContentEndpoints();
 app.MapLearningPathAdminEndpoints();
