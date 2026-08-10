@@ -58,6 +58,27 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(expectedClass, cut.Markup));
     }
 
+    // #3780 — the back-to-author link is labelled with the author's DISPLAY NAME, not the ActorSlug
+    // route parameter. Distinct slug/name values so a fix that merely stopped duplicating the slug
+    // (without switching to the profile's name) would still fail this.
+    [Fact]
+    public void BackLink_IsLabelledWithDisplayName_NotTheSlug()
+    {
+        _practitionerClient.Profile = MakeProfile("marharyta-mykhalchenko", "Маргарита Михальченко");
+        _contentClient.Page = MakePage([]);
+
+        var cut = Render<PlatformContentPublicPage>(p => p
+            .Add(c => c.ActorSlug, "marharyta-mykhalchenko")
+            .Add(c => c.PageSlug, "about"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var back = cut.Find("a.pub-content-back");
+            Assert.Equal("← Маргарита Михальченко", back.TextContent);
+            Assert.Equal("/p/marharyta-mykhalchenko", back.GetAttribute("href"));
+        });
+    }
+
     [Fact]
     public void UnknownProfile_ShowsStyledNotFound()
     {
@@ -87,8 +108,8 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("pub-not-found", cut.Markup));
     }
 
-    private static PublicPractitionerProfileDto MakeProfile(string slug) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Someone", slug, [], [], null);
+    private static PublicPractitionerProfileDto MakeProfile(string slug, string displayName = "Someone") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), displayName, slug, [], [], null);
 
     private static PublicContentPageDto MakePage(IReadOnlyList<ContentBlockDto> blocks) =>
         new("about", "About", blocks, null, null, null, DateTimeOffset.UtcNow);

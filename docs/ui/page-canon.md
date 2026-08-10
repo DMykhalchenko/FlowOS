@@ -164,7 +164,7 @@ spec may say how an edge is drawn, never whether it exists.
 | `/pages/{tenant}/{page}` | `/s/{tenant}` | the tenant-name eyebrow is a back-link |
 | `/practitioners` (practitioner row) | `/p/{slug}` | the row |
 | `/p/{slug}` | `/p/{slug}/pages/{page}` | the **Сторінки** region (published pages only) |
-| `/p/{slug}/pages/{page}` | `/p/{slug}` | the back-to-author link |
+| `/p/{slug}/pages/{page}` | `/p/{slug}` | the back-to-author link, labelled with the author's **display name** — same rule as the tenant-name eyebrow above (#3780): the slug is the link's address, never its label |
 
 **`/sitemap.xml` is this graph's other half, not a separate concern (#3726).** The table above answers
 *"a visitor who landed here can get anywhere"*; it says nothing about how they landed, and the two fail
