@@ -12,6 +12,7 @@ using FlowOS.Modules.Payments.Infrastructure.LiqPay;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Security;
 using FlowOS.Tests.TestKit;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -230,7 +231,8 @@ public sealed class PaymentHandoffScenario
                 new StoredPaymentMethodRepository(db), new HandoffEncryption(), new Sha256ProviderTokenHasher()),
             // #3388 — also real: the callback stamps LastVerifiedAt on the tenant's connection when the
             // signature validated against its own credential.
-            new PaymentProviderConnectionRepository(db));
+            new PaymentProviderConnectionRepository(db),
+            NullLogger<ProcessLiqPayCallbackHandler>.Instance);
 
         await handler.HandleAsync(new ProcessLiqPayCallbackCommand(
             tenant, data, Sign(data), orderId, status, failureCode, null, null, null), CancellationToken.None);

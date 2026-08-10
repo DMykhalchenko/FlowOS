@@ -3,6 +3,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -27,12 +28,14 @@ public sealed class ProcessLiqPayCallbackHandler
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
     private readonly SaveStoredPaymentMethodHandler _saveStoredPaymentMethod;
     private readonly IPaymentProviderConnectionRepository _connections;
+    private readonly ILogger<ProcessLiqPayCallbackHandler> _logger;
 
     public ProcessLiqPayCallbackHandler(
         IPaymentRepository repository, IOrderRepository orders, ILiqPaySignatureService signatureService,
         IPaymentProviderCredentialResolver credentialResolver, SaveStoredPaymentMethodHandler saveStoredPaymentMethod,
-        IPaymentProviderConnectionRepository connections)
+        IPaymentProviderConnectionRepository connections, ILogger<ProcessLiqPayCallbackHandler> logger)
     {
+        _logger = logger;
         _repository = repository;
         _orders = orders;
         _signatureService = signatureService;
@@ -91,8 +94,22 @@ public sealed class ProcessLiqPayCallbackHandler
             if (order is { IsVoided: true })
                 payment.MarkRefundOwed("payment.completed_against_voided_order", now);
         }
-        else
+        // #3832 — the failure branch is a WHITELIST, not an else, for the same reason #3830 made Monobank's
+        // one: LiqPay posts to this callback on intermediate statuses too (wait_secure, 3ds_verify,
+        // otp_verify, processing, try_again, hold_wait…), and none of those is a refusal. The catch-all
+        // marked such a payment Failed while its checkout was still live — already wrong, and merely
+        // invisible while nothing consumed PaymentFailed. It stops being invisible the moment a subscriber
+        // acts on the event: ReleaseSeatOnPaymentFailedHandler cancels the student's booking mid-3DS, the
+        // cancellation voids the order, and the genuine "success" that follows is then swallowed by the
+        // IsSettleable guard above — the bank has the money and FlowOS records neither the settlement nor
+        // the seat. An unrecognised status therefore leaves the payment UNCHANGED and says so: guessing
+        // "failed" from an unknown word is the one answer that cannot be walked back.
+        else if (command.Status is "failure" or "error" or "reversed")
             payment.MarkFailed(command.FailureCode ?? "payment.provider_failed", command.Data, now);
+        else
+            _logger.LogWarning(
+                "LiqPay callback for order {OrderId} carried a non-terminal or unrecognised status {Status}; payment left unchanged.",
+                command.OrderId, command.Status);
 
         if (command.Status is "success" or "sandbox" && !string.IsNullOrWhiteSpace(command.CardToken))
         {

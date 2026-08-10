@@ -35,6 +35,15 @@ public interface IPaymentRepository
     // window, for RefundReconciliationWorker's status-check sweep. Cross-tenant like GetStalePendingAsync
     // and for the same reason: the sweep is a platform job with no tenant in context.
     Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+    // #3832 / owner ruling on #3845 — every tenant's REFUSED rows whose grace window has run out and which
+    // have not been lapsed yet, for the abandonment sweep. Cross-tenant for the same reason as the two
+    // above: the sweep is a platform job with no tenant in context, and LapseAfterFailure touches nothing
+    // but the row's own state.
+    //
+    // Keyed on FailedAt, not CreatedAt: the grace the ruling describes starts when the card was REFUSED,
+    // and a checkout the client sat on for an hour before being declined has not thereby used its grace up.
+    Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken cancellationToken);
+
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

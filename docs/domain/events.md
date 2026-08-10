@@ -365,10 +365,19 @@ Event rules:
 - Classification: Domain Event
 - Description: A payment stayed Pending past the expiry TTL with no callback, and is presumed abandoned (#3417, INV-PAY-016). Not a statement that the charge failed — the provider was never heard from. A late callback still settles the row, so a consumer must not treat this as final.
 - Producer Context: Payments
-- Consumer Contexts: none yet (Analytics is the likely first — abandoned-checkout rate)
+- Consumer Contexts: Booking (`ReleaseSeatOnPaymentExpiryHandler` — #3639, the seat goes back to the class under tenant policy Required + ReleaseOnExpiry)
 - Required Data: TenantId, PaymentId, OrderId, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — `Expire` is idempotent and keeps the first expiry's timestamp, so a repeat sweep raises no second event
+
+### PaymentAbandonmentLapsed
+- Classification: Domain Event
+- Description: A REFUSED attempt's grace window ran out and nothing settled its order (#3832, owner ruling on #3845). Distinct from `PaymentExpired` on purpose: the row is still `Failed` and keeps its `FailureCode`, because the host's money view must go on saying the bank refused the card rather than that the client drifted off. Distinct from `PaymentFailed` in TIMING, which is the ruling: a refusal is not abandonment — the client is usually reaching for a second card — so the seat (or whatever else the money was for) is held until this event, not released on the refusal. Nothing in Payments knows what the money was for; that is the consumer's business.
+- Producer Context: Payments
+- Consumer Contexts: Booking (`ReleaseSeatOnAbandonmentLapseHandler` — the seat goes back to the class, under tenant policy Required + ReleaseOnExpiry)
+- Required Data: TenantId, PaymentId, OrderId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by PaymentId — `LapseAfterFailure` records `FailureLapsedAt` and returns early on a repeat, so an at-least-once sweep raises no second event
 
 ### OrderCreated
 - Classification: Domain Event

@@ -196,6 +196,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("failure_code");
 
+                    b.Property<DateTimeOffset?>("FailureLapsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("failure_lapsed_at");
+
                     b.Property<int>("Kind")
                         .HasColumnType("integer")
                         .HasColumnName("kind");

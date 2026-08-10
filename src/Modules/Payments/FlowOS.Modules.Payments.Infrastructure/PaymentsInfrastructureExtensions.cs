@@ -65,6 +65,9 @@ public static class PaymentsInfrastructureExtensions
         // #3417 — the handler and the only thing that resolves it, registered together (see the note below
         // on orphaned handlers).
         services.AddScoped<ExpireStalePaymentsHandler>();
+        // #3832 — the refusal-grace sibling of the sweep above, resolved by the same worker on the same
+        // tick, so the pair cannot drift apart into "registered but nobody sweeps it".
+        services.AddScoped<LapseFailedPaymentsHandler>();
         services.AddHostedService<PaymentExpiryWorker>();
         // #2872 — the PrivatBank «Термінал» (NFC POS) charge handlers (InitiatePosCharge /
         // MarkPosChargeCompleted / MarkPosChargeFailed) are intentionally NOT registered here yet: their

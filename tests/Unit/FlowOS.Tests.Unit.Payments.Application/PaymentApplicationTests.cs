@@ -65,6 +65,11 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
+    public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store
+            .Where(p => p.Status == PaymentStatus.Failed && p.FailureLapsedAt is null
+                     && p.FailedAt is not null && p.FailedAt < failedBefore)
+            .OrderBy(p => p.FailedAt).Take(take).ToList());
     public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
@@ -544,7 +549,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-ok", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var dto = await new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections()).HandleAsync(
+        var dto = await new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance).HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-ok", "success", null),
             CancellationToken.None);
 
@@ -558,7 +563,7 @@ public sealed class PaymentApplicationTests
         var sig = new FakeSignatureService { NextVerifyResult = false };
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections()).HandleAsync(
+            new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance).HandleAsync(
                 new ProcessLiqPayCallbackCommand(Tenant, "data", "bad_sig", "order-x", "success", null),
                 CancellationToken.None));
     }
@@ -572,7 +577,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-fail", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var dto = await new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections()).HandleAsync(
+        var dto = await new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance).HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-fail", "error", "3ds_verify"),
             CancellationToken.None);
 
@@ -588,7 +593,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-idem", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var handler = new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections());
+        var handler = new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance);
         var first = await handler.HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-idem", "success", null), CancellationToken.None);
         var second = await handler.HandleAsync(
@@ -666,7 +671,7 @@ public sealed class PaymentApplicationTests
 
         var storedMethods = new FakeStoredPaymentMethodRepository();
         var handler = new ProcessLiqPayCallbackHandler(
-            repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections());
+            repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance);
         await handler.HandleAsync(
             new ProcessLiqPayCallbackCommand(
                 Tenant, "data", "sig", "order-savecard-cb", "success", null,
@@ -942,7 +947,20 @@ public sealed class PaymentApplicationTests
         IOrderRepository? orders = null) =>
         new(repo, orders ?? new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(),
             new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
-            connections);
+            connections, NullLogger<ProcessLiqPayCallbackHandler>.Instance);
+
+    // A checkout that was answered with a refusal — the state the grace sweep is keyed on. Built through
+    // the real callback handler rather than by calling MarkFailed directly, so a change to how a refusal is
+    // recorded (its status, its FailedAt) breaks these tests before it breaks the sweep.
+    private static async Task ARefusedLiqPayPaymentAsync(IPaymentRepository repo, string orderId)
+    {
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, orderId);
+
+        await LiqPayCallback(repo, sig, Connections()).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "{}", "sig", orderId, "failure", "card_declined"),
+            CancellationToken.None);
+    }
 
     private static Task APendingLiqPayPaymentAsync(
         IPaymentRepository repo, ILiqPaySignatureService sig, string orderId, IOrderRepository? orders = null)
@@ -1131,6 +1149,36 @@ public sealed class PaymentApplicationTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Rotate(repo, connections).HandleAsync(
                 new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-key"), CancellationToken.None));
+    }
+
+    // #3832 / owner ruling on #3845 — the grace half. A refusal must NOT be swept the moment it happens:
+    // the client is at the checkout reaching for a second card, and the sweep is what takes their seat.
+    [Fact]
+    public async Task ARefusalInsideItsGraceWindow_IsNotLapsed()
+    {
+        var repo = new FakePaymentRepository();
+        await ARefusedLiqPayPaymentAsync(repo, "order-just-declined");
+
+        var lapsed = await new LapseFailedPaymentsHandler(repo).HandleAsync(
+            new LapseFailedPaymentsCommand(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(30)), CancellationToken.None);
+
+        Assert.Equal(0, lapsed);
+    }
+
+    // The other side of the same window, and the bug #3832 was filed for: without this sweep a refused row
+    // is unreachable forever — Payment.Expire requires Pending, so the expiry sweep can never see it.
+    [Fact]
+    public async Task ARefusalPastItsGraceWindow_IsLapsedOnce()
+    {
+        var repo = new FakePaymentRepository();
+        await ARefusedLiqPayPaymentAsync(repo, "order-declined-and-left");
+
+        var sweep = new LapseFailedPaymentsCommand(DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(30));
+
+        Assert.Equal(1, await new LapseFailedPaymentsHandler(repo).HandleAsync(sweep, CancellationToken.None));
+
+        // At-least-once: the second sweep finds the same row and must not lapse it again.
+        Assert.Equal(0, await new LapseFailedPaymentsHandler(repo).HandleAsync(sweep, CancellationToken.None));
     }
 
     [Fact]
