@@ -77,6 +77,28 @@ file sealed class FakeAttendanceRepository : IAttendanceRepository
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+file sealed class FakeMembershipPlanRepository : IMembershipPlanRepository
+{
+    private readonly List<MembershipPlan> _store = [];
+    public Task<MembershipPlan?> FindAsync(MembershipPlanId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    public Task<IReadOnlyList<MembershipPlan>> GetActiveAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<MembershipPlan>>(_store.Where(p => p.TenantId == tenantId && p.IsActive).ToList());
+    public Task<IReadOnlyList<MembershipPlan>> GetAllAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<MembershipPlan>>(_store.Where(p => p.TenantId == tenantId).ToList());
+    public Task AddAsync(MembershipPlan plan, CancellationToken ct) { _store.Add(plan); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file sealed class FakeMembershipPurchaseRepository : IMembershipPurchaseRepository
+{
+    private readonly List<MembershipPurchase> _store = [];
+    public Task<MembershipPurchase?> FindAsync(MembershipPurchaseId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    public Task AddAsync(MembershipPurchase purchase, CancellationToken ct) { _store.Add(purchase); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
 file sealed class FakeMembershipValidationPort : IMembershipValidationPort
 {
     public bool ShouldThrow { get; set; }
@@ -249,6 +271,134 @@ public sealed class MembershipApplicationTests
                 Tenant, m.Id, Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime)),
             CancellationToken.None);
         Assert.Equal(2, dto.RemainingVisits);
+    }
+
+    // ── RequestMembershipPurchaseHandler / GetMembershipPurchaseStateQueryHandler (#3734) ─
+
+    private static MembershipPlan ActivePlan(long price = 120_000) =>
+        MembershipPlan.Create(Tenant, "8 занять", 8, false, 30, price);
+
+    [Fact]
+    public async Task RequestPurchase_ActivePlan_ReturnsRequestedDto()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = ActivePlan();
+        await plans.AddAsync(plan, CancellationToken.None);
+        var purchases = new FakeMembershipPurchaseRepository();
+
+        var dto = await new RequestMembershipPurchaseHandler(plans, purchases).HandleAsync(
+            new RequestMembershipPurchaseCommand(Tenant, Client, plan.Id), CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+        Assert.Equal(plan.PriceKopecks, dto.PriceKopecks);
+    }
+
+    [Fact]
+    public async Task RequestPurchase_UnknownPlan_Throws()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var purchases = new FakeMembershipPurchaseRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RequestMembershipPurchaseHandler(plans, purchases).HandleAsync(
+                new RequestMembershipPurchaseCommand(Tenant, Client, MembershipPlanId.New()), CancellationToken.None));
+        Assert.Equal("membership.plan_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task RequestPurchase_CrossTenantPlan_TreatedAsNotFound()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = ActivePlan();
+        await plans.AddAsync(plan, CancellationToken.None);
+        var purchases = new FakeMembershipPurchaseRepository();
+
+        // A PlanId that is real, just not this tenant's — a crafted id from another studio's checkout.
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RequestMembershipPurchaseHandler(plans, purchases).HandleAsync(
+                new RequestMembershipPurchaseCommand(TenantId.New(), Client, plan.Id), CancellationToken.None));
+        Assert.Equal("membership.plan_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task RequestPurchase_InactivePlan_Throws()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = ActivePlan();
+        plan.Deactivate();
+        await plans.AddAsync(plan, CancellationToken.None);
+        var purchases = new FakeMembershipPurchaseRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RequestMembershipPurchaseHandler(plans, purchases).HandleAsync(
+                new RequestMembershipPurchaseCommand(Tenant, Client, plan.Id), CancellationToken.None));
+        Assert.Equal("membership.plan_inactive", ex.Message);
+    }
+
+    [Fact]
+    public async Task RequestPurchase_ClientAlreadyHasActiveMembership_DoesNotRefuse()
+    {
+        // Owner ruling on #3642: stacking is allowed. An existing active Membership for this client must
+        // not block a new purchase request.
+        var membershipRepo = new FakeMembershipRepository();
+        await ActiveMembershipAsync(membershipRepo);
+
+        var plans = new FakeMembershipPlanRepository();
+        var plan = ActivePlan();
+        await plans.AddAsync(plan, CancellationToken.None);
+        var purchases = new FakeMembershipPurchaseRepository();
+
+        var dto = await new RequestMembershipPurchaseHandler(plans, purchases).HandleAsync(
+            new RequestMembershipPurchaseCommand(Tenant, Client, plan.Id), CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    [Fact]
+    public async Task GetPurchaseState_ExistingPurchase_ReturnsState()
+    {
+        var plan = ActivePlan();
+        var purchase = MembershipPurchase.Request(plan, Client, Now);
+        var purchases = new FakeMembershipPurchaseRepository();
+        await purchases.AddAsync(purchase, CancellationToken.None);
+
+        var state = await new GetMembershipPurchaseStateQueryHandler(purchases).HandleAsync(
+            new GetMembershipPurchaseStateQuery(Tenant, purchase.Id), CancellationToken.None);
+
+        Assert.NotNull(state);
+        Assert.False(state!.IsResolved);
+        Assert.Equal(plan.PriceKopecks, state.Purchase.PriceKopecks);
+    }
+
+    [Fact]
+    public async Task GetPurchaseState_WrongTenant_ReturnsNull()
+    {
+        var plan = ActivePlan();
+        var purchase = MembershipPurchase.Request(plan, Client, Now);
+        var purchases = new FakeMembershipPurchaseRepository();
+        await purchases.AddAsync(purchase, CancellationToken.None);
+
+        var state = await new GetMembershipPurchaseStateQueryHandler(purchases).HandleAsync(
+            new GetMembershipPurchaseStateQuery(TenantId.New(), purchase.Id), CancellationToken.None);
+
+        Assert.Null(state);
+    }
+
+    [Fact]
+    public async Task GetPurchaseState_Completed_IsResolved()
+    {
+        var plan = ActivePlan();
+        var purchase = MembershipPurchase.Request(plan, Client, Now);
+        purchase.Complete(MembershipId.New(), Now.AddMinutes(1));
+        var purchases = new FakeMembershipPurchaseRepository();
+        await purchases.AddAsync(purchase, CancellationToken.None);
+
+        var state = await new GetMembershipPurchaseStateQueryHandler(purchases).HandleAsync(
+            new GetMembershipPurchaseStateQuery(Tenant, purchase.Id), CancellationToken.None);
+
+        Assert.NotNull(state);
+        Assert.True(state!.IsResolved);
+        Assert.Equal("Completed", state.Purchase.Status);
     }
 
     // ── Booking membership gate ─────────────────────────────────────────

@@ -1,0 +1,18 @@
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+
+namespace FlowOS.Modules.Memberships.Application.Queries;
+
+public sealed record MembershipPurchaseDto(
+    Guid Id,
+    string Status,
+    string PlanName,
+    int VisitCount,
+    bool IsUnlimited,
+    int ValidityDays,
+    long PriceKopecks,
+    Guid? MembershipId)
+{
+    public static MembershipPurchaseDto From(MembershipPurchase p) => new(
+        p.Id.Value, p.Status.ToString(), p.PlanName, p.VisitCount, p.IsUnlimited,
+        p.ValidityDays, p.PriceKopecks, p.MembershipId?.Value);
+}
