@@ -322,6 +322,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLe
 // moment the client asks to buy a plan, priced from the purchase's frozen snapshot rather than the live
 // plan, which can be repriced or withdrawn before the payment lands.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnMembershipPurchaseRequestedHandler>();
+// #3738 — the other end of the same purchase: a failed or expired payment abandons the attempt AND voids
+// the order it opened, so a cancelled purchase never leaves a live debt behind (owner ruling on #3642).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPaymentFailedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPaymentExpiredHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
