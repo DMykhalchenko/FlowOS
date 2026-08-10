@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Shared.Settings;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,8 +17,11 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void RendersProviderRows_AsAssistRows_WithLinkUnlinkTrailingForms()
     {
-        // Google linked, Facebook not.
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [new UserLoginInfo("Google", "g-123", "Google")]);
+        // Google linked, Facebook not — and both providers configured on this installation.
+        WireUp(
+            FlowOSUser.CreatePlatformUser("someone@studio.test"),
+            [new UserLoginInfo("Google", "g-123", "Google")],
+            "Google", "Facebook");
 
         var cut = Render<SecuritySettingsBody>();
 
@@ -49,12 +53,85 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sec-list .asr"));
     }
 
-    private void WireUp(FlowOSUser? user, IList<UserLoginInfo>? logins)
+    // #3842 — an unconfigured provider was still rendered as a live "Link Google" button. Clicking it
+    // reached Results.Challenge for a scheme nobody registered, which throws: HTTP 500, empty body, blank
+    // page. Configuration is what decides whether the door exists, so the row must ask.
+    [Fact]
+    public void UnconfiguredProvider_OffersNoLinkButton_AndReadsAsUnavailable()
+    {
+        // Neither scheme registered — exactly staging's state (Auth:Social:* unset).
+        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            // The rows stay — a vanished row reads as "no such feature" — but no link door is offered.
+            Assert.Equal(2, cut.FindAll(".sec-list .asr").Count);
+            Assert.Empty(cut.FindAll("form[action=\"/account/link-google\"]"));
+            Assert.Empty(cut.FindAll("form[action=\"/account/link-facebook\"]"));
+            Assert.DoesNotContain("Link Google", cut.Markup);
+            Assert.DoesNotContain("Link Facebook", cut.Markup);
+
+            // And it says so rather than sitting silently blank. Read the row's own detail line — the
+            // section header is "Linked accounts", so a substring search over the whole markup would pass
+            // on the header alone and assert nothing.
+            Assert.Equal(
+                ["Unavailable", "Unavailable"],
+                cut.FindAll(".sec-list .asr-detail").Select(e => e.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public void OneConfiguredProvider_OffersOnlyThatLinkButton()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [], "Google");
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("form[action=\"/account/link-google\"]"));
+            Assert.Empty(cut.FindAll("form[action=\"/account/link-facebook\"]"));
+
+            // Google connectable, Facebook absent from the deployment — in row order.
+            Assert.Equal(
+                ["Not linked", "Unavailable"],
+                cut.FindAll(".sec-list .asr-detail").Select(e => e.TextContent.Trim()));
+        });
+    }
+
+    // Linked outranks unavailable. Pulling the credentials must not strand a binding the user already made:
+    // unlinking removes a stored row and never talks to the provider, so it cannot fail for a missing scheme.
+    [Fact]
+    public void LinkedProvider_StaysUnlinkable_AfterItsCredentialsAreRemoved()
+    {
+        WireUp(
+            FlowOSUser.CreatePlatformUser("someone@studio.test"),
+            [new UserLoginInfo("Google", "g-123", "Google")]);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("form[action=\"/account/unlink-google\"] button.sec-edit"));
+            Assert.Equal(
+                ["Linked", "Unavailable"],
+                cut.FindAll(".sec-list .asr-detail").Select(e => e.TextContent.Trim()));
+        });
+    }
+
+    private void WireUp(
+        FlowOSUser? user,
+        IList<UserLoginInfo>? logins,
+        params string[] configuredProviders)
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Someone")], "test"));
         var authState = Task.FromResult(new AuthenticationState(principal));
         Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(authState));
         Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, logins));
+        Services.AddSingleton<IAuthenticationSchemeProvider>(
+            new FakeAuthenticationSchemeProvider(configuredProviders));
     }
 
     private sealed class FixedAuthStateProvider(Task<AuthenticationState> state) : AuthenticationStateProvider

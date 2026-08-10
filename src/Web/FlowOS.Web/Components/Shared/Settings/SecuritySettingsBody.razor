@@ -4,9 +4,12 @@
    loads logins via UserManager. Native forms full-page POST unchanged inside the interactive surface.
    Shared by the settings surface and the /account/settings/security deep-link fallback. *@
 
+@using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
+@using FlowOS.Web.Account
 @inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
 @inject AuthenticationStateProvider AuthState
+@inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -27,13 +30,13 @@
     }
     else
     {
-        var googleLinked = _logins.Any(l => l.LoginProvider == "Google");
-        var facebookLinked = _logins.Any(l => l.LoginProvider == "Facebook");
+        var googleLinked = _logins.Any(l => l.LoginProvider == SocialAuthSchemes.Google);
+        var facebookLinked = _logins.Any(l => l.LoginProvider == SocialAuthSchemes.Facebook);
 
         <div class="sec-list">
             <AssistRow Icon="link"
                        Title="Google"
-                       Detail="@(googleLinked ? Localizer["SecuritySettings.Linked"] : Localizer["SecuritySettings.NotLinked"])">
+                       Detail="@ProviderDetail(googleLinked, _googleConfigured)">
                 <Trailing>
                     @if (googleLinked)
                     {
@@ -41,7 +44,7 @@
                             <button type="submit" class="sec-edit sec-edit--danger">@Localizer["SecuritySettings.Unlink"]</button>
                         </form>
                     }
-                    else
+                    else if (_googleConfigured)
                     {
                         <form method="post" action="/account/link-google">
                             <button type="submit" class="sec-edit">@Localizer["SecuritySettings.LinkGoogle"]</button>
@@ -52,7 +55,7 @@
 
             <AssistRow Icon="link"
                        Title="Facebook"
-                       Detail="@(facebookLinked ? Localizer["SecuritySettings.Linked"] : Localizer["SecuritySettings.NotLinked"])">
+                       Detail="@ProviderDetail(facebookLinked, _facebookConfigured)">
                 <Trailing>
                     @if (facebookLinked)
                     {
@@ -60,7 +63,7 @@
                             <button type="submit" class="sec-edit sec-edit--danger">@Localizer["SecuritySettings.Unlink"]</button>
                         </form>
                     }
-                    else
+                    else if (_facebookConfigured)
                     {
                         <form method="post" action="/account/link-facebook">
                             <button type="submit" class="sec-edit">@Localizer["SecuritySettings.LinkFacebook"]</button>
@@ -111,6 +114,13 @@
     private bool _hasPassword;
     private bool _isError;
 
+    // #3842 — a provider is only offerable when AddSocialProviders actually registered its scheme
+    // (Auth:Social:*:ClientId / :AppId set). Staging had neither, and both rows were rendered as live
+    // buttons whose POST reached a Results.Challenge that throws → an empty 500, which the browser shows
+    // as a blank page. Same question SignInPage has asked since #988; this surface never asked it.
+    private bool _googleConfigured;
+    private bool _facebookConfigured;
+
     [SupplyParameterFromQuery(Name = "success")]
     public string? Success { get; set; }
 
@@ -139,6 +149,9 @@
             "last_credential"      => Localizer["SecuritySettings.Status.LastCredential"].Value,
             "link_failed"          => Localizer["SecuritySettings.Status.LinkFailed"].Value,
             "facebook_link_failed" => Localizer["SecuritySettings.Status.FacebookLinkFailed"].Value,
+            // #3842 — reachable by URL even when the row hides its button.
+            "link_unavailable"          => Localizer["SecuritySettings.Status.LinkUnavailable"].Value,
+            "facebook_link_unavailable" => Localizer["SecuritySettings.Status.FacebookLinkUnavailable"].Value,
             _ => Info switch
             {
                 "already_linked"          => Localizer["SecuritySettings.Status.AlreadyLinked"].Value,
@@ -150,9 +163,22 @@
         }
     };
 
+    // Linked outranks unavailable: a binding made while the provider was configured must stay unlinkable
+    // after the credentials are pulled, or it is stranded forever. Unlinking never touches the provider.
+    private string ProviderDetail(bool linked, bool configured) => linked
+        ? Localizer["SecuritySettings.Linked"].Value
+        : configured
+            ? Localizer["SecuritySettings.NotLinked"].Value
+            : Localizer["SecuritySettings.ProviderUnavailable"].Value;
+
     protected override async Task OnInitializedAsync()
     {
         _isError = ErrorCode is not null;
+
+        var schemes = await SchemeProvider.GetAllSchemesAsync();
+        _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
+        _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);
+
         var auth = await AuthState.GetAuthenticationStateAsync();
         var user = await UserManager.GetUserAsync(auth.User);
         if (user is not null)

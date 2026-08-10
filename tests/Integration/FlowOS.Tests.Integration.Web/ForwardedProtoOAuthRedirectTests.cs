@@ -65,8 +65,12 @@ public sealed class ForwardedProtoOAuthRedirectTests
     }
 }
 
-internal sealed class SocialAuthWebFactory : WebApplicationFactory<Program>
+internal class SocialAuthWebFactory : WebApplicationFactory<Program>
 {
+    /// <summary>Whether Auth:Social credentials are supplied, i.e. whether the schemes get registered.</summary>
+    protected virtual bool RegisterSocialProviders => true;
+
+
     private static readonly Dictionary<string, string?> Settings = new()
     {
         ["ConnectionStrings:Platform"] = "Host=localhost;Database=test;Username=test;Password=test",
@@ -99,10 +103,17 @@ internal sealed class SocialAuthWebFactory : WebApplicationFactory<Program>
         // UseSetting, not ConfigureAppConfiguration: Program.cs reads Auth:Social while building the
         // service collection, which happens BEFORE the deferred ConfigureAppConfiguration delegates
         // run, so an in-memory source arrives too late to register the handler.
-        builder.UseSetting("Auth:Social:Facebook:AppId", "test-app-id");
-        builder.UseSetting("Auth:Social:Facebook:AppSecret", "test-app-secret");
-        builder.UseSetting("Auth:Social:Google:ClientId", "test-client-id");
-        builder.UseSetting("Auth:Social:Google:ClientSecret", "test-client-secret");
+        //
+        // #3842 — leaving them out is a real deployment state (it was staging's), not a broken fixture, so
+        // it is a case worth booting rather than a setup step to always perform. UnconfiguredSocialAuthDoorTests
+        // flips this off to assert what the doors do when no provider exists.
+        if (RegisterSocialProviders)
+        {
+            builder.UseSetting("Auth:Social:Facebook:AppId", "test-app-id");
+            builder.UseSetting("Auth:Social:Facebook:AppSecret", "test-app-secret");
+            builder.UseSetting("Auth:Social:Google:ClientId", "test-client-id");
+            builder.UseSetting("Auth:Social:Google:ClientSecret", "test-client-secret");
+        }
 
         // The challenge encrypts its correlation/state payload, and the app's configured key ring
         // lives at /var/flowos — not writable from a test run.

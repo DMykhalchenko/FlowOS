@@ -18,6 +18,7 @@
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Components
 @using Microsoft.AspNetCore.Authentication
+@using FlowOS.Web.Account
 @inject IStudioSettingsClient SettingsClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -419,8 +420,8 @@
         // A provider toggle is only meaningful when its credentials are configured (the auth scheme is
         // registered); otherwise it would be a no-op switch, so the row is not rendered.
         var schemes = await SchemeProvider.GetAllSchemesAsync();
-        _googleConfigured = schemes.Any(s => s.Name == "Google");
-        _facebookConfigured = schemes.Any(s => s.Name == "Facebook");
+        _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
+        _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);
 
     }
 

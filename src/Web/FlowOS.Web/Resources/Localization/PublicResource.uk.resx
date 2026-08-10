@@ -94,6 +94,12 @@
   <data name="SignIn.Error.GoogleDisabled" xml:space="preserve">
     <value>Вхід через Google вимкнено для цієї студії.</value>
   </data>
+  <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
+    <value>Вхід через Google недоступний на цій інсталяції.</value>
+  </data>
+  <data name="SignIn.Error.FacebookUnavailable" xml:space="preserve">
+    <value>Вхід через Facebook недоступний на цій інсталяції.</value>
+  </data>
   <data name="SignIn.Error.GoogleNoEmail" xml:space="preserve">
     <value>Google не надав адресу email.</value>
   </data>
@@ -267,6 +273,9 @@ Email: {1}
   <data name="SecuritySettings.NotLinked" xml:space="preserve">
     <value>Не прив'язано</value>
   </data>
+  <data name="SecuritySettings.ProviderUnavailable" xml:space="preserve">
+    <value>Недоступно</value>
+  </data>
   <data name="SecuritySettings.Unlink" xml:space="preserve">
     <value>Відв'язати</value>
   </data>
@@ -290,6 +299,12 @@ Email: {1}
   </data>
   <data name="SecuritySettings.Status.LinkFailed" xml:space="preserve">
     <value>Не вдалося прив'язати обліковий запис Google. Спробуйте ще раз.</value>
+  </data>
+  <data name="SecuritySettings.Status.LinkUnavailable" xml:space="preserve">
+    <value>Прив'язка Google недоступна на цій інсталяції.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookLinkUnavailable" xml:space="preserve">
+    <value>Прив'язка Facebook недоступна на цій інсталяції.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookLinkFailed" xml:space="preserve">
     <value>Не вдалося прив'язати обліковий запис Facebook. Спробуйте ще раз.</value>
