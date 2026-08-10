@@ -1,3 +1,5 @@
+using FlowOS.Modules.Payments.Application.Orders;
+
 namespace FlowOS.Web.Payments;
 
 // #3736 — the membership-purchase twin of BookingPaymentOrderId, and for the same reason: no FK exists
@@ -23,10 +25,20 @@ public static class MembershipPurchaseOrderId
     // is an ordinary answer, not an error. Same contract as BookingPaymentOrderId.TryParseBookingId.
     //
     // The prefix cannot collide with "booking-": neither is a prefix of the other.
+    //
+    // #3737 — the argument is a payment's PROVIDER ORDER REF, which is the subject ref only for the FIRST
+    // attempt under it. A retry (minted after the previous attempt expired or failed) carries a
+    // ":retry:<hex>" suffix, so the raw tail is not a bare Guid and this returned false for it — reading a
+    // SUCCESSFUL retry as "not mine" and silently granting nothing for money already taken. A first
+    // checkout expiring is ordinary traffic, not an edge case, so that path is common. The suffix is
+    // stripped through LiqPayAttemptReference rather than re-derived here, because that class owns the
+    // convention and says so: every reader of a ProviderOrderRef must go through it.
     public static bool TryParsePurchaseId(string orderId, out Guid purchaseId)
     {
-        if (orderId.StartsWith(Prefix, StringComparison.Ordinal)
-            && Guid.TryParse(orderId.AsSpan(Prefix.Length), out var parsed))
+        var subjectRef = LiqPayAttemptReference.SubjectRefOf(orderId);
+
+        if (subjectRef.StartsWith(Prefix, StringComparison.Ordinal)
+            && Guid.TryParse(subjectRef.AsSpan(Prefix.Length), out var parsed))
         {
             purchaseId = parsed;
             return true;
