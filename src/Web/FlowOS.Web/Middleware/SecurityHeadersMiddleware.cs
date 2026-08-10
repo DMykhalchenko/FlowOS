@@ -97,6 +97,7 @@ internal sealed class SecurityHeadersMiddleware
                 "connect-src 'self'; " +
                 "img-src 'self' data:; " +
                 "font-src 'self'; " +
+                "manifest-src 'self'; " +
                 $"frame-ancestors {TelegramFrameAncestors}";
         }
         else
@@ -113,6 +114,7 @@ internal sealed class SecurityHeadersMiddleware
                 $"connect-src 'self'{(_analyticsEnabled ? " " + GtmConnectSrc : "")}{(_googleSuggestionsEnabled ? " " + GoogleMapsConnectSrc : "")}; " +
                 "img-src 'self' data:; " +
                 "font-src 'self'; " +
+                "manifest-src 'self'; " +
                 $"frame-src {(_mapsEnabled ? GoogleMapsFrameSrc : "'none'")}; " +
                 "frame-ancestors 'none'";
         }
