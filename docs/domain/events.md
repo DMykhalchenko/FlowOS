@@ -246,7 +246,7 @@ Event rules:
 - Description: Membership record created.
 - Producer Context: Memberships
 - Consumer Contexts: Payments, Analytics
-- Required Data: TenantId, MembershipId, ClientId, MembershipTypeId, CreatedAtUtc
+- Required Data: TenantId, MembershipId, ClientId, MembershipPlanId, CreatedAtUtc
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: unique membership identity
 

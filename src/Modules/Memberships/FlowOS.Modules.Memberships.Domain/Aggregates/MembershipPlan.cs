@@ -1,0 +1,237 @@
+using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Domain.Events;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Memberships.Domain.Aggregates;
+
+/// <summary>
+/// #3729 — the reusable, priced, sellable catalog entry a client buys (#3642). A plan is a TEMPLATE;
+/// <see cref="Membership"/> is the entitlement issued from it.
+///
+/// <para><b>Why the price lives here and never on <see cref="Membership"/>.</b>
+/// <c>docs/patterns/payment-patterns.md</c> §Entitlement Mapping (RES-S4-3) requires Memberships to hold
+/// a RIGHT to future service, not a money balance — a membership that carried an amount would be
+/// quasi-currency, which is the Article II non-convertibility risk that section exists to prevent. A plan
+/// carries a PRICE TAG, which is a different thing: it is what the catalog asks, not what anyone holds.
+/// So the money stops at this aggregate, and what crosses into <see cref="Membership"/> is visits and
+/// days. Stated because the obvious next step — copying <see cref="PriceKopecks"/> onto the issued
+/// membership "so the receipt has it" — is the exact move that section forbids; the amount belongs on the
+/// Payments-module record of the purchase.</para>
+/// </summary>
+public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
+{
+    private readonly List<object> _events = [];
+
+    /// <summary>Matches the <c>name</c> column's <c>varchar(128)</c>; see the guard in <c>EnsureSellable</c>.</summary>
+    private const int NameMaxLength = 128;
+
+    /// <summary>
+    /// Ten years. A SANITY bound, not a commercial rule — no studio sells a decade-long pass, and the
+    /// value exists to keep a mistyped one from being STORABLE.
+    ///
+    /// <para>Without it the rejection lands in the wrong place entirely: a plan of 99999999 days is created
+    /// and saved without complaint, and then <see cref="ValidityWindowFrom"/> throws
+    /// <see cref="ArgumentOutOfRangeException"/> on every later purchase from that plan (#3733/#3736/#3737)
+    /// — far from the admin form that caused it, with nothing pointing back at the bad row. Every other
+    /// check in this guard refuses at authoring time; this one was the exception.</para>
+    /// </summary>
+    private const int ValidityDaysMax = 3650;
+
+    public MembershipPlanId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Visits granted by a membership issued from this plan. Not meaningful when
+    /// <see cref="IsUnlimited"/> (held at 0), mirroring <see cref="Membership.RemainingVisits"/>.
+    /// </summary>
+    public int VisitCount { get; private set; }
+
+    /// <inheritdoc cref="Membership.IsUnlimited"/>
+    public bool IsUnlimited { get; private set; }
+
+    /// <summary>
+    /// How many calendar days a membership issued from this plan is valid for, counted INCLUSIVELY from
+    /// its first day. See <see cref="ValidityWindowFrom"/> for what that means at the boundary — the
+    /// off-by-one there is the whole reason this is not a caller's arithmetic.
+    ///
+    /// <para>Required and explicitly supplied on every plan. There is deliberately no default anywhere in
+    /// this aggregate (Yoda's correction on #3642, 2026-08-06): a plausible-looking fallback such as 30
+    /// days is indistinguishable from a deliberate choice once stored, so a plan created from an
+    /// incomplete form would sell a validity nobody picked and nothing would ever report it.</para>
+    /// </summary>
+    public int ValidityDays { get; private set; }
+
+    /// <summary>Price in kopecks (UAH, single-currency platform) — see <c>Money</c> in BuildingBlocks.</summary>
+    public long PriceKopecks { get; private set; }
+
+    /// <summary>
+    /// Whether the plan is currently offered for sale. A bool rather than a status enum because a catalog
+    /// entry has no lifecycle beyond "offered / withdrawn" (mirrors Shop's <c>Product.IsAvailable</c> and
+    /// Gamification's <c>Reward.IsActive</c>); <see cref="MembershipStatus"/> is a LIFECYCLE and belongs to
+    /// the issued membership, not to the template.
+    /// </summary>
+    public bool IsActive { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    public void ClearDomainEvents() => _events.Clear();
+
+    // Required by EF Core for materialization.
+    private MembershipPlan() { }
+
+    private MembershipPlan(
+        MembershipPlanId id,
+        TenantId tenantId,
+        string name,
+        int visitCount,
+        bool isUnlimited,
+        int validityDays,
+        long priceKopecks)
+    {
+        Id = id;
+        TenantId = tenantId;
+        Name = name;
+        VisitCount = visitCount;
+        IsUnlimited = isUnlimited;
+        ValidityDays = validityDays;
+        PriceKopecks = priceKopecks;
+        IsActive = true;
+    }
+
+    public static MembershipPlan Create(
+        TenantId tenantId,
+        string name,
+        int visitCount,
+        bool isUnlimited,
+        int validityDays,
+        long priceKopecks)
+    {
+        EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
+
+        var plan = new MembershipPlan(
+            MembershipPlanId.New(), tenantId, name.Trim(), isUnlimited ? 0 : visitCount,
+            isUnlimited, validityDays, priceKopecks);
+        plan._events.Add(new MembershipPlanCreated(
+            tenantId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited,
+            plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow));
+        return plan;
+    }
+
+    /// <summary>
+    /// Edits the plan's sellable terms. Re-runs the same invariants <see cref="Create"/> enforces, so
+    /// editing can never move a plan into a state the create path would have rejected — the rule
+    /// <see cref="Membership.UpdateDetails"/> follows for the same reason.
+    ///
+    /// <para>Editing a plan does NOT touch memberships already issued from it. Those carry their own
+    /// visits and window, copied at issue time; a plan is a template, not a live parent. Re-pricing next
+    /// month's offer must not silently re-price what someone already bought.</para>
+    /// </summary>
+    public void UpdateDetails(string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks)
+    {
+        EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
+
+        Name = name.Trim();
+        IsUnlimited = isUnlimited;
+        VisitCount = isUnlimited ? 0 : visitCount;
+        ValidityDays = validityDays;
+        PriceKopecks = priceKopecks;
+
+        _events.Add(new MembershipPlanUpdated(
+            TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, DateTimeOffset.UtcNow));
+    }
+
+    /// <summary>
+    /// The plan's full invariant set, shared by <see cref="Create"/> and <see cref="UpdateDetails"/> so
+    /// the two paths cannot drift apart — the failure <see cref="Membership"/> avoids by repeating the
+    /// same three checks in both of its own, and which a shared guard makes structural instead of
+    /// remembered.
+    /// </summary>
+    private static void EnsureSellable(string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        // The name column is varchar(128), and this is the surface where a human FREE-TYPES it. Without
+        // this guard an over-long name passes every domain check and fails in Npgsql as `22001 value too
+        // long` at SaveChanges — an infrastructure exception surfacing through the application layer, which
+        // the admin form cannot map to a field. Checked against the TRIMMED value, because that is what
+        // gets stored.
+        if (name.Trim().Length > NameMaxLength)
+            throw new InvalidOperationException("membership.plan_name_invalid");
+
+        // Mirrors Membership.Create: unlimited plans ignore the visit count; count-based ones need at
+        // least one visit. Same shape, distinct error code — a plan is rejected at catalog-authoring time,
+        // and a caller that cannot tell which of the two refused it cannot say where to send the operator.
+        if (!isUnlimited && visitCount <= 0)
+            throw new InvalidOperationException("membership.plan_visits_invalid");
+
+        // A plan must describe a window Membership.Create accepts. That aggregate allows validUntil ==
+        // validFrom (a same-day pass, #3066), which is ValidityDays == 1 here — so one day is the floor,
+        // and zero is not "no expiry" but an unrepresentable window.
+        if (validityDays is <= 0 or > ValidityDaysMax)
+            throw new InvalidOperationException("membership.plan_duration_invalid");
+
+        // Mirrors Shop's shop.product_price_invalid. A free plan is not a sellable catalog entry: the
+        // purchase chain this feeds (#3733/#3736/#3737) drives a payment, and an amount of zero has no
+        // checkout to complete, so it would strand the buyer rather than give them something free.
+        if (priceKopecks <= 0)
+            throw new InvalidOperationException("membership.plan_price_invalid");
+    }
+
+    /// <summary>
+    /// Withdraws the plan from sale. Idempotent.
+    ///
+    /// <para><b>Deliberately does not cascade.</b> Memberships already issued from this plan stay valid
+    /// and usable — structurally, because a <see cref="Membership"/> holds no reference back to its plan
+    /// and copies its terms at issue time. Withdrawing an offer is a catalog decision; revoking what
+    /// someone paid for is not, and must never be reachable by the same click.</para>
+    /// </summary>
+    public void Deactivate()
+    {
+        if (!IsActive)
+            return;
+
+        IsActive = false;
+        _events.Add(new MembershipPlanDeactivated(TenantId, Id, DateTimeOffset.UtcNow));
+    }
+
+    /// <summary>Returns the plan to sale. Idempotent.</summary>
+    public void Activate()
+    {
+        if (IsActive)
+            return;
+
+        IsActive = true;
+        _events.Add(new MembershipPlanActivated(TenantId, Id, DateTimeOffset.UtcNow));
+    }
+
+    /// <summary>
+    /// The validity window a membership issued from this plan on <paramref name="firstDay"/> must carry.
+    ///
+    /// <para><b>This exists so the off-by-one is computed ONCE.</b> <see cref="ValidityDays"/> counts
+    /// INCLUSIVELY: a 1-day plan is valid for its first day only, so the window ends on
+    /// <c>firstDay + (ValidityDays - 1)</c>, not <c>firstDay + ValidityDays</c>. Every consumer in the
+    /// purchase chain (#3733, #3736, #3737) needs this arithmetic, and the naive form is off by a day in
+    /// the direction that gives away a day the studio did not sell — or, for a plan of 1, describes a
+    /// two-day pass.</para>
+    ///
+    /// <para>Both ends are collapsed to midnight UTC, which is what <see cref="Membership.Create"/> does to
+    /// whatever it is handed (#3075). Done here as well so the value this returns is the value that gets
+    /// stored, rather than one that merely survives normalisation — the same reasoning as #3075's "check
+    /// what you store": a caller comparing this window against a stored one must not find them different.
+    /// This module treats a membership boundary as a DATE, never an instant (#3066), which is why the
+    /// argument is the first DAY and not a purchase timestamp.</para>
+    /// </summary>
+    public (DateTimeOffset ValidFrom, DateTimeOffset ValidUntil) ValidityWindowFrom(DateOnly firstDay)
+    {
+        var from = new DateTimeOffset(firstDay.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        return (from, from.AddDays(ValidityDays - 1));
+    }
+
+    /// <summary>
+    /// The visit balance a membership issued from this plan starts with — 0 for an unlimited plan, matching
+    /// how <see cref="Membership.Create"/> holds <see cref="Membership.RemainingVisits"/> for one.
+    /// </summary>
+    public int InitialVisits => IsUnlimited ? 0 : VisitCount;
+}

@@ -93,8 +93,8 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 ## Memberships
 - Purpose: entitlement and usage rules.
 - Core responsibilities: membership activation/expiration/freeze, visit usage.
-- Main concepts: Membership, Membership Type, Visit Package.
-- Owned entities: Membership, MembershipType, VisitPackage, MembershipUsage.
+- Main concepts: Membership, Membership Plan, Visit Package.
+- Owned entities: Membership, MembershipPlan, VisitPackage, MembershipUsage.
 - External dependencies: Payments.
 - Events published: MembershipActivated, MembershipExpired, MembershipUsageDebited.
 - Events consumed: PaymentSucceeded (membership purchase/renewal).
