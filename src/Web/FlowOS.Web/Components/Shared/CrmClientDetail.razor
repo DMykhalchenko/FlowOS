@@ -73,16 +73,28 @@
     @* Абонемент section *@
     <div class="cc-section">
         <span class="cc-section-label">@Localizer["ClientCard.SectionMembership"]</span>
-        @if (Card.ActiveMembership is not null)
+        @* #3802 — one row per usable membership, in the module's consumption order, so the FIRST is the one
+           a booking would actually draw from. Never collapsed to one and never summed: a client may hold
+           several at this studio, and the previous single row hid the rest while naming the wrong one. *@
+        @if (Card.UsableMemberships.Count > 0)
         {
-            <div class="cc-row">
-                <span class="cc-row-key">@Card.ActiveMembership.PlanName</span>
-                <span class="cc-row-val cc-row-val--ok">@Card.ActiveMembership.Status</span>
-            </div>
-            <div class="cc-row">
-                <span class="cc-row-key">@Localizer["ClientCard.MembershipValid"]</span>
-                <span class="cc-row-val">@Card.ActiveMembership.ValidUntil.ToString("dd MMM yyyy")</span>
-            </div>
+            @for (var i = 0; i < Card.UsableMemberships.Count; i++)
+            {
+                var membership = Card.UsableMemberships[i];
+                var isNext = i == 0;
+                <div class="cc-row">
+                    <span class="cc-row-key">@membership.PlanName</span>
+                    <span class="cc-row-val @(isNext ? "cc-row-val--ok" : "")">
+                        @(isNext && Card.UsableMemberships.Count > 1
+                            ? Localizer["ClientCard.MembershipNext"]
+                            : Localizer["ClientCard.MembershipVisitsLeft", membership.RemainingVisits])
+                    </span>
+                </div>
+                <div class="cc-row">
+                    <span class="cc-row-key">@Localizer["ClientCard.MembershipValid"]</span>
+                    <span class="cc-row-val">@membership.ValidUntil.ToString("dd MMM yyyy")</span>
+                </div>
+            }
         }
         else
         {
@@ -215,7 +227,12 @@
         _noteMessage = null;
         _noteText = Card.PrivateNote ?? string.Empty;
         _lastSeenFormatted = Card.LastSeenAt?.ToLocalTime().ToString("d MMM");
-        var isActiveMembership = Card.ActiveMembership?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) is true;
+        // #3802 — every entry in UsableMemberships is usable TODAY by the domain's own rule
+        // (Membership.IsValidOn), so "has one" is the count, not a status string. The string test this
+        // replaced asked a different question: a membership can read "Active" and still be unusable —
+        // outside its window, or exhausted — so the stat could say «є абонемент» over a booking path that
+        // would refuse it.
+        var isActiveMembership = Card.UsableMemberships.Count > 0;
         _membershipStatLabel = isActiveMembership
             ? Localizer["ClientCard.MembershipActive"]
             : Localizer["ClientCard.NoMembership"];

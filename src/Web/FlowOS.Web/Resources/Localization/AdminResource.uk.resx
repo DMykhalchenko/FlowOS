@@ -271,6 +271,12 @@
   <data name="ClientCard.NoMembership" xml:space="preserve">
     <value>Без членства</value>
   </data>
+  <data name="ClientCard.MembershipNext" xml:space="preserve">
+    <value>Списується першим</value>
+  </data>
+  <data name="ClientCard.MembershipVisitsLeft" xml:space="preserve">
+    <value>Залишилось {0}</value>
+  </data>
   <data name="ClientCard.MembershipValid" xml:space="preserve">
     <value>Діє до</value>
   </data>

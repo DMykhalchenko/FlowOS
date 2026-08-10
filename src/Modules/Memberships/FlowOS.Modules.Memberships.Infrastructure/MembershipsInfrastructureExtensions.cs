@@ -34,6 +34,9 @@ public static class MembershipsInfrastructureExtensions
         // defect that issue is about, and OrphanedHandlerGuard (#2559) exists to stop the twentieth
         // instance of it. Wiring it up "ready for later" would have made that fix an example of its own bug.
         services.AddScoped<GetUsableMembershipQueryHandler>();
+        // #3802 — the plural primitive GetUsableMembershipQueryHandler now delegates to. Registered with a
+        // caller in the same commit (#3096 rule): the CRM client card resolves it directly.
+        services.AddScoped<GetUsableMembershipsQueryHandler>();
         services.AddScoped<GetTenantMembershipsInWindowQueryHandler>();
         services.AddScoped<GetMembershipForEditHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();

@@ -50,13 +50,92 @@ public sealed class MultiMembershipSelectionTests
             isUnlimited: false,
             purchasedAt: purchasedAt);
 
-    private static async Task<MembershipDto?> SelectAsync(params Membership[] held)
+    private static IMembershipRepository Repo(params Membership[] held)
     {
         var repo = new OrderedFakeMembershipRepository();
         foreach (var m in held)
             repo.Seed(m);
-        var handler = new GetUsableMembershipQueryHandler(repo);
+        return repo;
+    }
+
+    private static async Task<MembershipDto?> SelectAsync(params Membership[] held)
+    {
+        var handler = new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Repo(held)));
         return await handler.HandleAsync(new GetUsableMembershipQuery(Tenant, Client, Today), CancellationToken.None);
+    }
+
+    private static async Task<IReadOnlyList<MembershipDto>> SelectAllAsync(params Membership[] held)
+    {
+        var handler = new GetUsableMembershipsQueryHandler(Repo(held));
+        return await handler.HandleAsync(new GetUsableMembershipsQuery(Tenant, Client, Today), CancellationToken.None);
+    }
+
+    // ── The plural query is the primitive (#3802) ────────────────────────
+    //
+    // The CRM card lists all usable memberships and marks the one a booking draws. If that list and the
+    // singular answer were computed separately they could name different memberships — which IS the #3802
+    // defect. These tests pin that they cannot.
+
+    [Fact]
+    public async Task All_ReturnsEveryUsableMembership_InConsumptionOrder()
+    {
+        var all = await SelectAllAsync(
+            Held("Longer", new DateOnly(2026, 12, 31), From),
+            Held("Sooner", new DateOnly(2026, 8, 20), From),
+            Held("Middle", new DateOnly(2026, 9, 15), From));
+
+        Assert.Equal(["Sooner", "Middle", "Longer"], all.Select(m => m.PlanName));
+    }
+
+    [Fact]
+    public async Task All_ExcludesMembershipsThatAreNotUsableToday()
+    {
+        var suspended = Held("Suspended", new DateOnly(2026, 8, 12), From);
+        suspended.Suspend("owner_request");
+
+        var all = await SelectAllAsync(
+            Held("Expired", new DateOnly(2026, 8, 1), From),
+            suspended,
+            Held("Live", new DateOnly(2026, 9, 1), From));
+
+        Assert.Equal(["Live"], all.Select(m => m.PlanName));
+    }
+
+    [Fact]
+    public async Task All_AppliesTheSameSameDayTieBreakAsTheSingular()
+    {
+        var expiry = new DateOnly(2026, 8, 20);
+
+        var all = await SelectAllAsync(
+            Held("BoughtLater", expiry, new DateTimeOffset(new DateTime(2026, 8, 5), TimeSpan.Zero)),
+            Held("BoughtFirst", expiry, new DateTimeOffset(new DateTime(2026, 7, 1), TimeSpan.Zero)));
+
+        Assert.Equal(["BoughtFirst", "BoughtLater"], all.Select(m => m.PlanName));
+    }
+
+    // The head of the list and the singular answer must be the same membership, always. This is the
+    // assertion the CRM card's correctness rests on.
+    [Fact]
+    public async Task Singular_IsTheHeadOfThePluralList()
+    {
+        var held = new[]
+        {
+            Held("Longer", new DateOnly(2026, 12, 31), From),
+            Held("Sooner", new DateOnly(2026, 8, 20), From),
+        };
+
+        var all = await SelectAllAsync(held);
+        var one = await SelectAsync(held);
+
+        Assert.NotNull(one);
+        Assert.Equal(all[0].Id, one.Id);
+    }
+
+    [Fact]
+    public async Task All_ReturnsEmpty_WhenNothingIsUsable()
+    {
+        Assert.Empty(await SelectAllAsync(Held("Expired", new DateOnly(2026, 8, 1), From)));
+        Assert.Empty(await SelectAllAsync());
     }
 
     // ── The 2026-07-20 ruling: expires soonest ───────────────────────────

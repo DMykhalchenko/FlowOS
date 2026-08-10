@@ -85,7 +85,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
         Services.AddScoped(_ => new GetBookingByIdQueryHandler(Substitute.For<IBookingRepository>()));
         Services.AddScoped(_ => new UsableMembershipLookup(
-            new GetUsableMembershipQueryHandler(Substitute.For<IMembershipRepository>()),
+            new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Substitute.For<IMembershipRepository>())),
             Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -206,7 +206,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
         Services.AddScoped(_ => new GetBookingByIdQueryHandler(Substitute.For<IBookingRepository>()));
         Services.AddScoped(_ => new UsableMembershipLookup(
-            new GetUsableMembershipQueryHandler(Substitute.For<IMembershipRepository>()),
+            new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Substitute.For<IMembershipRepository>())),
             Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
