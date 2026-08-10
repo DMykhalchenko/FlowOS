@@ -652,6 +652,12 @@
   <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
     <value>This studio has not set up a Telegram bot yet.</value>
   </data>
+  <data name="Notifications.Telegram.UnavailableNamed" xml:space="preserve">
+    <value>{0} has not set up a Telegram bot yet.</value>
+  </data>
+  <data name="Notifications.Telegram.NoStudio" xml:space="preserve">
+    <value>There's no studio to send notifications to yet.</value>
+  </data>
   <data name="Notifications.Telegram.Connect" xml:space="preserve">
     <value>Connect</value>
   </data>
@@ -675,6 +681,12 @@
   </data>
   <data name="Notifications.Messenger.Unavailable" xml:space="preserve">
     <value>This studio has not connected a Facebook/Instagram Page yet.</value>
+  </data>
+  <data name="Notifications.Messenger.UnavailableNamed" xml:space="preserve">
+    <value>{0} has not connected a Facebook/Instagram Page yet.</value>
+  </data>
+  <data name="Notifications.Messenger.NoStudio" xml:space="preserve">
+    <value>There's no studio to send notifications to yet.</value>
   </data>
   <data name="Notifications.Messenger.Connect" xml:space="preserve">
     <value>Connect Facebook/Instagram</value>

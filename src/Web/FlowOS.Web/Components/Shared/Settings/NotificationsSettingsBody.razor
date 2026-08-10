@@ -241,6 +241,10 @@ else
     private Guid _actorId;
     private string _recipientId = string.Empty;
 
+    // #3868 — the resolved studio's own name, so a delivery row that names "this studio" has something to
+    // name it WITH. Only populated for the CRM-resolved (client) path; a staff tenant claim carries no name.
+    private string? _studioName;
+
     // #2677 — the address email is delivered to. It is the one they signed in with: ASP.NET Identity puts the
     // email in the name claim, and EmailNotificationDispatchWorker resolves an `actor:` ref through exactly
     // this user record. So the row shows the address the sender will actually write to, not a second copy of
@@ -267,21 +271,36 @@ else
 
     // Three honest states, never one hopeful one: connected; connectable; or the studio has no working
     // bot, in which case there is nothing to connect TO and saying "Connect" would be a lie.
-    private string TelegramDetail => _telegram switch
-    {
-        { IsConnected: true } => Shared["Notifications.Telegram.Connected"].Value,
-        { DeepLink: not null } => Shared["Notifications.Telegram.NotConnected"].Value,
-        _ => Shared["Notifications.Telegram.Unavailable"].Value,
-    };
+    //
+    // #3868 — a FOURTH state sits ahead of all three: nobody's client and no staff tenant, so there is no
+    // studio to describe at all. "This studio has not set up a bot yet" has no referent for that person —
+    // it is not that the studio hasn't configured Telegram, it's that there is no studio. When a studio
+    // IS resolved (client or staff), name it if the name is known (client path); fall back to the
+    // unnamed text for the staff path, which resolves no name today.
+    private string TelegramDetail => _tenantId == Guid.Empty
+        ? Shared["Notifications.Telegram.NoStudio"].Value
+        : _telegram switch
+        {
+            { IsConnected: true } => Shared["Notifications.Telegram.Connected"].Value,
+            { DeepLink: not null } => Shared["Notifications.Telegram.NotConnected"].Value,
+            _ => string.IsNullOrEmpty(_studioName)
+                ? Shared["Notifications.Telegram.Unavailable"].Value
+                : Shared["Notifications.Telegram.UnavailableNamed", _studioName].Value,
+        };
 
-    // #3858 — three states again, same shape as TelegramDetail above.
-    private string MessengerDetail => _messenger switch
-    {
-        { IsConnected: true, DisplayName: { Length: > 0 } name } => Shared["Notifications.Messenger.Connected", name].Value,
-        { IsConnected: true } => Shared["Notifications.Messenger.ConnectedNoName"].Value,
-        { DeepLink: not null } => Shared["Notifications.Messenger.NotConnected"].Value,
-        _ => Shared["Notifications.Messenger.Unavailable"].Value,
-    };
+    // #3858 — three states again, same shape as TelegramDetail above; #3868 adds the same fourth
+    // no-studio-at-all state ahead of them.
+    private string MessengerDetail => _tenantId == Guid.Empty
+        ? Shared["Notifications.Messenger.NoStudio"].Value
+        : _messenger switch
+        {
+            { IsConnected: true, DisplayName: { Length: > 0 } name } => Shared["Notifications.Messenger.Connected", name].Value,
+            { IsConnected: true } => Shared["Notifications.Messenger.ConnectedNoName"].Value,
+            { DeepLink: not null } => Shared["Notifications.Messenger.NotConnected"].Value,
+            _ => string.IsNullOrEmpty(_studioName)
+                ? Shared["Notifications.Messenger.Unavailable"].Value
+                : Shared["Notifications.Messenger.UnavailableNamed", _studioName].Value,
+        };
 
     // #2715 — the one call on this body that can still reach the circuit with a domain refusal.
     //
@@ -356,12 +375,36 @@ else
         _actorId = actorId;
         _email = state.User.FindFirst(ClaimTypes.Email)?.Value ?? state.User.Identity?.Name ?? string.Empty;
 
-        // Where a notification would go, resolved before we talk about which ones you want.
-        _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+        // #3868 — resolve the studios this person is a CRM client of BEFORE asking Telegram/Messenger where a
+        // notification would go. A student holds no tenant claim (#2659 above), so _tenantId is Guid.Empty
+        // here for exactly the population this delivery-status query is FOR — and the two client calls below
+        // used to run against that empty guid, one CRM lookup too early: they described a tenant that does
+        // not exist ("this studio…") instead of the real one, or (for an actual client) instead of finding
+        // no bot on a tenant that never got queried.
+        var studios = await Crm.GetStudiosWhereActorIsClientAsync(_actorId, CancellationToken.None);
+        if (studios.Count > 0)
+        {
+            // One studio for now — the surface is a single list, and a person who practises at several would
+            // need the list grouped by studio (their preferences are per studio, because the notification
+            // is). Named rather than silently collapsed: picking the first of several would quietly hide
+            // the rest.
+            var (tenant, clientId, tenantName) = studios[0];
+            _tenantId = tenant.Value;
+            _recipientId = $"client:{clientId}";
+            _studioName = tenantName;
+        }
 
-        // #3708 — the second delivery row. #3854 removed the OAuth callback that used to redirect here
-        // with `?messenger=error`, so there is no longer a result to read off the query string.
-        _messenger = await MessengerClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+        // Where a notification would go, resolved before we talk about which ones you want. Only asked when
+        // a real tenant was just resolved above (from the CRM lookup, or a staff tenant claim) — there is
+        // nothing tenant-specific to say about delivery for a person who is nobody's client (#3868).
+        if (_tenantId != Guid.Empty)
+        {
+            _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+
+            // #3708 — the second delivery row. #3854 removed the OAuth callback that used to redirect here
+            // with `?messenger=error`, so there is no longer a result to read off the query string.
+            _messenger = await MessengerClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+        }
 
         // #2659 — THE TYPES ARE THE ONES THAT ARE ACTUALLY DELIVERED, ON THE CHANNEL THAT ACTUALLY DELIVERS.
         //
@@ -430,17 +473,9 @@ else
                 SecondaryChannel: NotificationChannel.Telegram));
         }
 
-        var studios = await Crm.GetStudiosWhereActorIsClientAsync(_actorId, CancellationToken.None);
-
-        // One studio for now — the surface is a single list, and a person who practises at several would need
-        // the list grouped by studio (their preferences are per studio, because the notification is). Named
-        // rather than silently collapsed: picking the first of several would quietly hide the rest.
+        // _tenantId/_recipientId were already resolved from `studios` above, before the delivery rows.
         if (studios.Count > 0)
         {
-            var (tenant, clientId) = studios[0];
-            _tenantId = tenant.Value;
-            _recipientId = $"client:{clientId}";
-
             // #3671 — booking.confirmed is now requested on Email unconditionally (PO decision: the
             // transactional receipt must have a channel that works with no binding), with Telegram
             // alongside it once connected. Channel is Email here — not Telegram — so this row's gate

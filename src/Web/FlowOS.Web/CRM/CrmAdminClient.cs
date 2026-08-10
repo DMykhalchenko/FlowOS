@@ -36,7 +36,9 @@ public interface ICrmAdminClient
 
     // #2659 — every studio this person is a client of, with the client id each studio knows them by. A student
     // holds no tenant claim, so this is the only way to find the studios whose notifications concern them.
-    Task<IReadOnlyList<(TenantId TenantId, Guid ClientId)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken);
+    // #3868 — carries the studio's own name, not just its id: a delivery row naming "this studio" needs
+    // something to name it WITH.
+    Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken);
 }
 
 // SCOPE-ISOLATED (ADR-0014, #2454) — and this one was not a precaution, it was a live defect.
@@ -208,16 +210,23 @@ public sealed class CrmAdminClient : ICrmAdminClient
         return client is null ? null : ClientDto.From(client);
     }
 
-    public async Task<IReadOnlyList<(TenantId TenantId, Guid ClientId)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
+        var tenants = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
 
         var rows = await clients
             .GetByLinkedActorAcrossTenantsAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actorId), cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(c => (c.TenantId, c.Id.Value)).ToList();
+        var result = new List<(TenantId, Guid, string)>(rows.Count);
+        foreach (var c in rows)
+        {
+            var tenant = await tenants.FindAsync(c.TenantId, cancellationToken).ConfigureAwait(false);
+            result.Add((c.TenantId, c.Id.Value, tenant?.Name ?? string.Empty));
+        }
+        return result;
     }
 
     public async Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)

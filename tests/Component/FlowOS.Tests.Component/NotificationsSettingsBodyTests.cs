@@ -306,7 +306,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         var cut = RenderFor(teacher: false, isClient: true);
 
-        Assert.Contains(Shared("Notifications.Messenger.Unavailable"), cut.Markup);
+        // #3868 — isClient:true resolves a named studio (FakeCrm.TenantNameValue), so the row now names it
+        // rather than saying the generic, unnamed "This studio…".
+        Assert.Contains($"{FakeCrm.TenantNameValue} has not connected a Facebook/Instagram Page yet.", cut.Markup);
         Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
         Assert.Empty(cut.FindAll("a.ns-row-action"));
     }
@@ -342,15 +344,37 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
     }
 
-    private static string Shared(string key)
+    // #3868 — a person with NO studio relationship at all (no tenant claim, not a CRM client of anyone) must
+    // not see delivery rows describing a studio that does not exist. The old code queried Telegram/Messenger
+    // with Guid.Empty and rendered "This studio has not set up a Telegram bot yet." — a claim about a
+    // specific studio when there was none to describe.
+    [Fact]
+    public void PersonWithNoStudioRelationshipAtAll_SeesNoStudioSpecificDeliveryText()
     {
-        // Mirrors the resx value directly (no localizer resolution needed in-test) — English is the
-        // suite's default culture.
-        return key switch
-        {
-            "Notifications.Messenger.Unavailable" => "This studio has not connected a Facebook/Instagram Page yet.",
-            _ => throw new ArgumentOutOfRangeException(nameof(key)),
-        };
+        var cut = RenderFor(teacher: false, isClient: false, includeTenantClaim: false);
+
+        Assert.DoesNotContain("This studio has not set up a Telegram bot yet.", cut.Markup);
+        Assert.DoesNotContain("This studio has not connected a Facebook/Instagram Page yet.", cut.Markup);
+        Assert.Contains("There's no studio to send notifications to yet.", cut.Markup);
+    }
+
+    // #3868 secondary gap: when a real studio IS resolved (a CRM client) and its bot isn't configured, the
+    // row names which studio it is talking about instead of the unnamed "this studio."
+    [Fact]
+    public void ClientOfAStudioWithNoBot_NamesTheStudioInTheDeliveryRow()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramHasNoBot: true);
+
+        Assert.Contains($"{FakeCrm.TenantNameValue} has not set up a Telegram bot yet.", cut.Markup);
+        Assert.DoesNotContain("This studio has not set up a Telegram bot yet.", cut.Markup);
+    }
+
+    private sealed class FakeTelegramDto(FlowOS.Web.Telegram.TelegramConnectionDto dto) : FlowOS.Web.Telegram.ITelegramConnectClient
+    {
+        public Task<FlowOS.Web.Telegram.TelegramConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+            => Task.FromResult(dto);
+
+        public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken ct) => Task.FromResult(true);
     }
 
     private sealed class FakeMessenger(FlowOS.Web.Messenger.MessengerConnectionDto dto) : FlowOS.Web.Messenger.IMessengerConnectClient
@@ -397,14 +421,18 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
-        bool telegramConnected = true, bool host = false)
+        bool telegramConnected = true, bool host = false, bool includeTenantClaim = true,
+        bool telegramHasNoBot = false)
     {
         Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null));
         // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. The base context
         // reports it disconnected; connect it here so the Telegram rows are live (the default), and flip it to
-        // exercise the gated state.
+        // exercise the gated state. #3868 — telegramHasNoBot exercises the third ("unavailable", no DeepLink)
+        // state, distinct from "connectable" (DeepLink present).
         Services.RemoveAll<FlowOS.Web.Telegram.ITelegramConnectClient>();
-        Services.AddSingleton<FlowOS.Web.Telegram.ITelegramConnectClient>(new FakeTelegram(telegramConnected));
+        Services.AddSingleton<FlowOS.Web.Telegram.ITelegramConnectClient>(telegramHasNoBot
+            ? new FakeTelegramDto(new FlowOS.Web.Telegram.TelegramConnectionDto(false, null))
+            : new FakeTelegram(telegramConnected));
 
         var claims = new List<Claim>
         {
@@ -413,8 +441,11 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             // `actor:` ref to. If the fixture had no email, the row could render blank and this suite would not know.
             new(ClaimTypes.Email, "someone@flowos.ua"),
             new("platform_actor_id", (actorId ?? Guid.NewGuid()).ToString()),
-            new("tenant_id", (tenantId ?? Guid.NewGuid()).ToString()),
         };
+        // #3868 — a real student holds NO tenant claim at all (#2659); every prior fixture here stamped one
+        // regardless, which never exercised the actual reported shape (zero tenant claim AND zero CRM studios).
+        if (includeTenantClaim)
+            claims.Add(new Claim("tenant_id", (tenantId ?? Guid.NewGuid()).ToString()));
         if (teacher) claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Teacher));
         if (host) claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Host));
 
@@ -652,10 +683,12 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         public FakeCrm(Guid? clientId) => _clientId = clientId;
 
-        public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken ct)
-            => Task.FromResult<IReadOnlyList<(TenantId, Guid)>>(_clientId is null
+        internal const string TenantNameValue = "Studio Aria";
+
+        public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<(TenantId, Guid, string)>>(_clientId is null
                 ? []
-                : [(new TenantId(TenantIdValue), _clientId.Value)]);
+                : [(new TenantId(TenantIdValue), _clientId.Value, TenantNameValue)]);
 
         public Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken ct)
             => Task.FromResult(_clientId is null

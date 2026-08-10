@@ -100,6 +100,19 @@ receipt arrives — it still will, by email.
 - **Telegram**: connected · connectable · unavailable (three honest details, never one hopeful one).
 - **Facebook/Instagram (#3858)**: connected · connectable · unavailable — three states, same shape as
   Telegram, since the link-code design shipped.
+- **No studio relationship at all (#3868)** — a FOURTH state, ahead of the three above: a person who is
+  nobody's CRM client and holds no staff tenant has no tenant to resolve Telegram/Messenger delivery
+  against at all. The unavailable text ("this studio has not set up …") has no referent for them — it
+  is not that a studio hasn't configured the channel, it's that there is no studio. Both delivery rows
+  show an unnamed, non-tenant-specific note instead (`Notifications.Telegram.NoStudio` /
+  `Notifications.Messenger.NoStudio`) and neither client is queried. The connected/connectable/unavailable
+  states above are only reachable once a real tenant is resolved (a CRM client relationship, or, for
+  staff, their tenant claim).
+- **Naming the studio (#3868)** — when the *unavailable* state is reached with a real, CRM-resolved tenant
+  (a client relationship), the detail names it (`Notifications.Telegram.UnavailableNamed` /
+  `Notifications.Messenger.UnavailableNamed`, `"{0} has not set up a Telegram bot yet."`) rather than the
+  unnamed "this studio…" text. The staff (tenant-claim) path does not yet resolve a name and keeps the
+  unnamed text — naming that path is a follow-up, not part of this fix.
 - **Per-row saving** — the row's checkbox is `Disabled` while its write is in flight.
 - **Channel not connected** — Telegram rows' toggles disabled + hint; Transactional shows always-on + hint.
 - **Save error** — a single inline `role="status"` message line (shared by the toggles and the disconnect).
