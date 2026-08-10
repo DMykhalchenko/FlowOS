@@ -194,8 +194,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         public Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult<ClientDto?>(null);
 
-        public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<(TenantId, Guid)>>([]);
+        public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<(TenantId, Guid, string)>>([]);
     }
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider
