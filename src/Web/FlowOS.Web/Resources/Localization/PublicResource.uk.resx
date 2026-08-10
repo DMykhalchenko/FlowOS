@@ -2566,8 +2566,8 @@ Email: {1}
   <data name="StudioHome.ScheduleEmpty" xml:space="preserve">
     <value>Зараз немає занять, відкритих до запису.</value>
   </data>
-  <data name="Schedule.BookingOpensAt" xml:space="preserve">
-    <value>Запис на заняття відкриється {0}</value>
+  <data name="Schedule.SpaceAndBookingOpenAt" xml:space="preserve">
+    <value>Простір відкривається {0}. Тоді ж відкриється запис на заняття.</value>
   </data>
   <data name="StudioHome.ScheduleAll" xml:space="preserve">
     <value>Повний розклад</value>

@@ -79,9 +79,13 @@ the storefront opens 15.08 with a schedule and no booking.
 - **No card's `.cls-book-btn` renders** while gated, in every branch that would otherwise show it
   (Spots left / Filling up / Full · join waitlist) — a card reads as informational only. Cancelled
   stays inert exactly as it does today (nothing to gate there).
-- **An honest line** — «Запис на заняття відкриється <дата>» (`Schedule.BookingOpensAt`, studio-local
-  date, sourced from the SAME field the gate itself reads) — appears once, near the schedule, not
-  per-card: a per-card repeat of the same date would be noise the visitor has to filter.
+- **An honest line** — «Простір відкривається <дата>. Тоді ж відкриється запис на заняття.»
+  (`Schedule.SpaceAndBookingOpenAt`, studio-local date, sourced from the SAME field the gate itself
+  reads) — appears once, near the schedule, not per-card: a per-card repeat of the same date would
+  be noise the visitor has to filter. Names the space's own opening, not only booking's (#3763) —
+  before this, the page said booking would open without ever saying the space itself was not open
+  yet, which a visitor reading only the first half could misread as "the studio already exists,
+  just wait to book."
 - **Server refuses regardless of what this page shows.** `PublicScheduleClient.GetSlotDetailAsync`
   returns `null` (the same "nothing to book" contract a missing/suspended tenant already uses) for a
   gated tenant, so a stale cached page, a shared link, or a client that ignores this page's own state
@@ -180,7 +184,7 @@ So S3 builds bespoke public `week`/`month` grids that reuse the **S2 agenda card
 | empty data | Studio resolves, zero slots in the window → a friendly empty message **plus the one relevant next action** (e.g. jump to the next window that has classes, or the studio's public profile) — fixes the pre-#2846 actionless-empty gap. |
 | not found | Slug doesn't resolve → dedicated not-found branch + link home. **#3719 — also answers HTTP 404**, resolved by `PublicSurfaceExistenceMiddleware` before the request reaches this page (see `pages/s/[Slug]/spec.md` → *Required states* for the full mechanism and why two page-local attempts failed). |
 | all-cancelled window | Cancelled slots still render (inert, struck) — the window is not "empty", it shows what was planned and won't happen. |
-| booking gate closed (#3745) | Schedule renders in full; no card's book affordance renders; one honest «Запис відкриється <дата>» line appears near the schedule. Distinct from *all-cancelled* — the classes ARE open, only the tenant-level acceptance gate is not. |
+| booking gate closed (#3745) | Schedule renders in full; no card's book affordance renders; one honest «Простір відкривається <дата>. Тоді ж відкриється запис на заняття.» line appears near the schedule (#3763). Distinct from *all-cancelled* — the classes ARE open, only the tenant-level acceptance gate is not. |
 
 No mutation states — booking happens on the child route.
 
@@ -192,7 +196,7 @@ No mutation states — booking happens on the child route.
 - Mobile width collapses week/month to agenda (CSS-driven; assert the agenda list renders and the switcher is hidden).
 - A bookable slot card's affordance deep-links to `/s/{slug}/book/{slotId}`; a cancelled card has none.
 - Not-found + empty-with-action + loading-skeleton states.
-- Booking gate closed (#3745): no card in any capacity state renders a book affordance; the honest «Запис відкриється <дата>» line renders; the gate-open control case (a tenant with no gate) renders book affordances exactly as before.
+- Booking gate closed (#3745): no card in any capacity state renders a book affordance; the honest «Простір відкривається <дата>. Тоді ж відкриється запис на заняття.» line renders; the gate-open control case (a tenant with no gate) renders book affordances exactly as before.
 
 ## Slice plan (#2846 → S1–S3, proposed)
 
@@ -203,6 +207,7 @@ No mutation states — booking happens on the child route.
 ## Discrepancies / backlog
 
 - #3745 — the tenant-level booking-acceptance gate: schedule stays visible, book affordances drop, honest date line, above.
+- #3763 — the honest line now also names the space's own opening date, not only booking's.
 - The blueprint's "Implemented today → Public read endpoints" table is stale (the calendar/slots HTTP endpoints don't exist); reconciling that doc is epic #2845 AC 1 (sibling task), noted here so the read contract above is understood as **to be built**, not merely wired.
 - Waitlist join UX (the "Full" state's affordance) is owned by the booking flow doc (`booking-flow-waitlist-availability.md`); this page only routes into it.
 - **The mockup's card is not the shipped card's shape** (pre-#3391 drift, recorded here rather than silently extended). `mockup.html` draws `.cls-card` as two columns — title left, right-aligned stacked meta — while the shipped card is time/title/footer stacked with a **horizontal** footer, which is the "footer line" the *Price* section above describes. #3391's price was authored into the mockup's older shape, so the mockup is locally consistent and globally stale. A drifted mockup is trusted and therefore misleads (the same rule AGENTS.md states for stale diagrams) — reconcile it in the next change that touches this card's layout.

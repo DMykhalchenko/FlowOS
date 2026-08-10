@@ -106,10 +106,15 @@ else
         }
 
         @* #3745 — the launch gate: classes ARE open (this page's own Status derivation is untouched),
-           but the tenant is not yet accepting bookings. One honest line, not a repeat per card. *@
+           but the tenant is not yet accepting bookings. One honest line, not a repeat per card.
+           #3763 — one sentence, one date: Tenant.BookingOpensAtUtc is currently the only date the
+           founder has committed to (28.08), so it stands for both "the space opens" and "booking
+           opens". She has only said the space itself opens "кінець серпня — початок вересня" — if
+           that firms up to a day other than the booking date, this needs a second field, not a
+           second hardcoded string. *@
         @if (_nap is { IsBookingOpen: false, BookingOpensAtUtc: { } opensAtUtc })
         {
-            <p class="cls-booking-opens-at">@Localizer["Schedule.BookingOpensAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")]</p>
+            <p class="cls-booking-opens-at">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")]</p>
         }
 
         @* View switcher — desktop only (CSS hides it on mobile, which stays agenda-locked). *@
