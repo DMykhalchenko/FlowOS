@@ -16,7 +16,7 @@ One shipped fact this document predates: **`/admin/gamification` is no longer a 
 
 ## Purpose
 
-Define the gamification framework — the building blocks (points, levels, badges, achievements, streaks, challenges, leaderboards), tenant configuration, celebration, anti-abuse, and engagement analytics — that downstream experiences build on. Loyalty/ranks/rewards (`loyalty-rewards-experience.md` #354), feedback rewards (`feedback-reviews-experience.md` #348), and knowledge progression (#355 — its UI blueprint was archived and deleted; the live definition is `docs/domain/bounded-contexts.md` §Learning Paths) are **consumers** of this framework. This document defines the model and UX; the implementation capability is #439.
+Define the gamification framework — the building blocks (points, levels, badges, achievements, streaks, challenges, leaderboards), tenant configuration, celebration, anti-abuse, and engagement analytics — that downstream experiences build on. Loyalty/ranks/rewards (`loyalty-rewards-experience.md` #354), feedback rewards (`feedback-reviews-experience.md` #348), and knowledge progression (#355 — its UI blueprint is retired to `_archive/ui/knowledge-progression-experience.md` at the repo root and is not maintained; the live definition is `docs/domain/bounded-contexts.md` §Learning Paths) are **consumers** of this framework. This document defines the model and UX; the implementation capability is #439.
 
 ## Principles
 
@@ -79,7 +79,7 @@ Define the gamification framework — the building blocks (points, levels, badge
 
 - `docs/ui/blueprints/loyalty-rewards-experience.md`
 - `docs/ui/blueprints/feedback-reviews-experience.md`
-- `docs/domain/bounded-contexts.md` §Learning Paths (the knowledge-progression UI blueprint was archived and deleted)
+- `docs/domain/bounded-contexts.md` §Learning Paths — replaces the retired `_archive/ui/knowledge-progression-experience.md` (still on disk at the repo root, but unmaintained; blueprints must not cite `_archive/`)
 - `docs/ui/blueprints/settings-ux.md`
 - `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
 - `docs/ui/blueprints/notifications-ux.md`
