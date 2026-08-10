@@ -182,6 +182,82 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.ToTable("membership_plans", "memberships");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<bool>("IsUnlimited")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_unlimited");
+
+                    b.Property<Guid?>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<long>("PriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_kopecks");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("ValidityDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("validity_days");
+
+                    b.Property<int>("VisitCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("visit_count");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClientId")
+                        .HasDatabaseName("ix_membership_purchases_tenant_client");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("ix_membership_purchases_tenant_status");
+
+                    b.ToTable("membership_purchases", "memberships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.Membership", b =>
                 {
                     b.OwnsMany("FlowOS.Modules.Memberships.Domain.ValueObjects.ConsumedVisit", "ConsumedVisits", b1 =>

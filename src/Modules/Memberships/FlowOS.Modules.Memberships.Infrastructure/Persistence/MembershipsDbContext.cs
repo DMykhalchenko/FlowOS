@@ -12,6 +12,7 @@ public sealed class MembershipsDbContext : DbContext
 
     public DbSet<Membership> Memberships => Set<Membership>();
     public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
+    public DbSet<MembershipPurchase> MembershipPurchases => Set<MembershipPurchase>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -122,6 +123,53 @@ public sealed class MembershipsDbContext : DbContext
             // active flag belongs in the index, not just the predicate — mirrors ix_rewards_tenant_active.
             b.HasIndex(nameof(MembershipPlan.TenantId), nameof(MembershipPlan.IsActive))
              .HasDatabaseName("ix_membership_plans_tenant_active");
+        });
+
+        // #3733 — the purchase attempt. Deliberately NO foreign key to membership_plans: the plan's terms
+        // are snapshotted onto this row at request time and never re-read, so the purchase must survive its
+        // plan being edited or deleted. An FK here would suggest the live plan is the source of truth for
+        // what was bought, which is exactly the inference the snapshot exists to prevent.
+        builder.Entity<MembershipPurchase>(b =>
+        {
+            b.ToTable("membership_purchases", "memberships");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new MembershipPurchaseId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(p => p.ClientId)
+             .HasConversion(id => id.Value, raw => new MembershipClientId(raw))
+             .HasColumnName("client_id");
+            b.Property(p => p.PlanId)
+             .HasConversion(id => id.Value, raw => new MembershipPlanId(raw))
+             .HasColumnName("plan_id");
+            b.Property(p => p.PlanName).HasColumnName("plan_name").HasMaxLength(128);
+            b.Property(p => p.VisitCount).HasColumnName("visit_count");
+            b.Property(p => p.IsUnlimited).HasColumnName("is_unlimited");
+            b.Property(p => p.ValidityDays).HasColumnName("validity_days");
+            b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
+            b.Property(p => p.Status).HasColumnName("status");
+            b.Property(p => p.RequestedAt).HasColumnName("requested_at");
+            b.Property(p => p.CompletedAt).HasColumnName("completed_at");
+            b.Property(p => p.CancelledAt).HasColumnName("cancelled_at");
+            b.Property(p => p.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(128);
+            b.Property(p => p.MembershipId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new MembershipId(raw.Value) : null)
+             .HasColumnName("membership_id");
+            b.Ignore(p => p.DomainEvents);
+            // Derived from IsUnlimited/VisitCount — ignored for the same reason as MembershipPlan's (#3093):
+            // a stored copy of a derived value is a second source of one truth, and the stored one wins.
+            b.Ignore(p => p.InitialVisits);
+
+            b.HasIndex(nameof(MembershipPurchase.TenantId), nameof(MembershipPurchase.ClientId))
+             .HasDatabaseName("ix_membership_purchases_tenant_client");
+            // #3741's "resume my unfinished purchase" reads exactly this: the tenant's outstanding attempts.
+            b.HasIndex(nameof(MembershipPurchase.TenantId), nameof(MembershipPurchase.Status))
+             .HasDatabaseName("ix_membership_purchases_tenant_status");
         });
     }
 }
