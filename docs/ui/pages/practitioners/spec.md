@@ -238,12 +238,18 @@ dependency direction.
 
 ## SEO
 
-`<PageTitle>` + meta description + `<link rel="canonical" href="{BaseUri}practitioners">` — canonical
-is **unfiltered**, so the 37 filter permutations do not present themselves as 37 pages of near-identical
-content. `JsonLdSchemas` carries no `ItemList` today; emitting one for the result set belongs to the epic's own
-SEO sweep (#3606) rather than being invented here in a second place. The **sitemap entry for this route
-now exists** (#3726) — `/practitioners` is advertised as a static entry; which routes are advertised is
-ratified in `page-canon.md` §6, not per page, because it is a property of the surface.
+`<PageTitle>` + meta description + `og:title`/`og:description`/`og:url`/`og:type=website` +
+`twitter:card=summary`/`twitter:title`/`twitter:description` + `<link rel="canonical"
+href="{BaseUri}practitioners">` — canonical is **unfiltered**, so the 37 filter permutations do not
+present themselves as 37 pages of near-identical content. The og/twitter set was added by #3757: this
+was the one public-surface page with no sharing tags at all, so a link to `/practitioners` shared on any
+social platform degraded to whatever the platform's own scraper guessed from `<title>`/description. No
+`og:image` — the catalog has no single representative image (#3757 tracks the platform-wide `og:image`
+gap separately, pending #3662). `JsonLdSchemas` carries no `ItemList` today; emitting one for the result
+set belongs to the epic's own SEO sweep (#3606) rather than being invented here in a second place. The
+**sitemap entry for this route now exists** (#3726) — `/practitioners` is advertised as a static entry;
+which routes are advertised is ratified in `page-canon.md` §6, not per page, because it is a property of
+the surface.
 
 ## Discrepancies / backlog
 

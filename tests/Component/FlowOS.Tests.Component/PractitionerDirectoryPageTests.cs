@@ -7,6 +7,7 @@ using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -55,6 +56,35 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
         Assert.Equal("/p/olena-kravets", PractitionerRows(cut)[0].GetAttribute("href"));
         Assert.Equal("/p/andriy-bondar", PractitionerRows(cut)[1].GetAttribute("href"));
+    }
+
+    // #3757 — the catalog was the one public-surface page with no sharing tags at all: a link to
+    // /practitioners degraded silently to whatever a social platform scraped from <title>/description.
+    // <HeadContent> only shows up in rendered markup alongside a <HeadOutlet> (same technique
+    // PublicContentPageTests uses for its SEO meta assertions).
+    [Fact]
+    public void Head_CarriesFullSharingTagSet()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PractitionerDirectoryPage>(1);
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("meta[property='og:title']"));
+            Assert.Single(cut.FindAll("meta[property='og:description']"));
+            Assert.Single(cut.FindAll("meta[property='og:url']"));
+            Assert.Equal("website", cut.Find("meta[property='og:type']").GetAttribute("content"));
+            Assert.Equal("summary", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+            Assert.Single(cut.FindAll("meta[name='twitter:title']"));
+            Assert.Single(cut.FindAll("meta[name='twitter:description']"));
+        });
     }
 
     // The element colour must come from the ink twin (#3595), never the raw fill token: --metal is

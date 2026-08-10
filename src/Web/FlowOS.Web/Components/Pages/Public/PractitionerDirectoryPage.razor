@@ -16,7 +16,16 @@
 
 <PageTitle>@Localizer["Directory.PageTitle"]</PageTitle>
 <HeadContent>
+    @* #3757 — the catalog was the one public-surface page with NO sharing tags at all: a link to
+       /practitioners degraded silently to whatever a social platform scrapes from <title>/description. *@
     <meta name="description" content="@Localizer["Directory.MetaDescription"]" />
+    <meta property="og:title" content="@Localizer["Directory.Title"]" />
+    <meta property="og:description" content="@Localizer["Directory.MetaDescription"]" />
+    <meta property="og:url" content="@CanonicalUrl" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="@Localizer["Directory.Title"]" />
+    <meta name="twitter:description" content="@Localizer["Directory.MetaDescription"]" />
     @* Canonical is the UNFILTERED route on purpose: the filter permutations are views of one page,
        not pages of their own (spec.md → SEO). *@
     <link rel="canonical" href="@CanonicalUrl" />
