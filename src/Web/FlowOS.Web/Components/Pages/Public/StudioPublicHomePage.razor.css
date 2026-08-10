@@ -116,7 +116,7 @@
 
 a.pub-fd-row:hover,
 a.pub-fd-row:focus-visible {
-    color: var(--take, #b5502e);
+    color: var(--take-ink, #b5502e);
 }
 
 a.pub-fd-row:focus-visible {
