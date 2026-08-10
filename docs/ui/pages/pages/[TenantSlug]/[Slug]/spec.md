@@ -49,7 +49,7 @@ exactly why the sibling has carried it since it was built.
 ## Behaviour
 
 1. Fetch by `(TenantSlug, Slug)`; `null` → not-found branch.
-2. SEO block is notably more complete than the practitioner-scoped sibling: `MetaTitle`/`MetaDescription` **fall back** to `Page.Title`/`Page.MetaDescription ?? Page.Title`, a `canonical` URL is computed and emitted (`<link rel=canonical>` + `og:url`), and `og:image` renders when `OgImageUrl` is set. This is the more SEO-complete of the two public content routes (see Discrepancies on the sibling page for the asymmetry).
+2. SEO block is notably more complete than the practitioner-scoped sibling: `MetaTitle`/`MetaDescription` **fall back** to `Page.Title`/`Page.MetaDescription ?? Page.Title`, a `canonical` URL is computed and emitted (`<link rel=canonical>` + `og:url`), `og:image` renders when `OgImageUrl` is set, and `twitter:card=summary`/`twitter:title`/`twitter:description` mirror the `og:*` title/description (#3757 — this page carried a full `og:*` set but no `twitter:*` at all, the one asymmetry within a single surface the sweep found). This is the more SEO-complete of the two public content routes (see Discrepancies on the sibling page for the asymmetry).
 3. Headings collapse H1/H2 source levels to a rendered `<h2>` (page title itself is the true `<h1>`), H3 stays H3, everything else falls to H4 — a fixed remap, not a passthrough of the authored level.
 4. Blocks render in the same order/type-switch as the sibling route.
 
@@ -65,6 +65,6 @@ Other rows don't apply — anonymous, read-only, no mutations.
 
 ## Discrepancies / backlog
 
-- SEO metadata is more complete here than on the sibling actor-scoped route (canonical link, og:url, og:image fallback chain) — worth backporting to the sibling for parity rather than leaving one route better-optimized than the other.
+- SEO metadata is more complete here than on the sibling actor-scoped route (canonical link, og:url, og:image fallback chain, twitter:* — #3757 widened this: the sibling route today emits only `description` + a partial `og:*`, no `twitter:*`, no canonical) — worth backporting to the sibling for parity rather than leaving one route better-optimized than the other.
 - Tenant branding is **name-only** today (eyebrow). Logo + brand-colour chrome needs new `Tenant` fields and a design pass — deferred to a follow-up rather than scoped into #2227.
 - Heading-level remap (H1/H2→h2, H3→h3, else→h4) is a fixed rule with no doc trail explaining *why* — flag for whoever owns Content Hub block-rendering semantics to confirm intentional vs. legacy.

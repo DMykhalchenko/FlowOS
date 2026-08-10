@@ -25,6 +25,11 @@
         {
             <meta property="og:image" content="@Page.OgImageUrl" />
         }
+        @* #3757 — this was the one og:*-complete surface missing twitter:* entirely, so a link shared
+           to Twitter/X degraded to a bare og:* fallback while every other public page carried a card. *@
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="@(Page.MetaTitle ?? Page.Title)" />
+        <meta name="twitter:description" content="@description" />
         <link rel="canonical" href="@canonical" />
     }
 </HeadContent>

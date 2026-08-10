@@ -198,6 +198,32 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         });
     }
 
+    // #3757 — this was the one og:*-complete public surface missing twitter:* entirely: a link shared
+    // to Twitter/X degraded to a bare og:* fallback while every other public page carried a card.
+    [Fact]
+    public void Emits_Twitter_Meta_MirroringOgTitleAndDescription()
+    {
+        _client.Page = MakePage("about", "About Us", "Body", metaDescription: "Learn about us");
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PublicContentPage>(1);
+            builder.AddAttribute(2, nameof(PublicContentPage.TenantSlug), "studio1");
+            builder.AddAttribute(3, nameof(PublicContentPage.Slug), "about");
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("summary", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+            Assert.Equal("About Us", cut.Find("meta[name='twitter:title']").GetAttribute("content"));
+            Assert.Equal("Learn about us", cut.Find("meta[name='twitter:description']").GetAttribute("content"));
+        });
+    }
+
     private static PublicContentPageDto MakePage(
         string slug, string title, string body,
         string? metaTitle = null, string? metaDescription = null, string? ogImageUrl = null)
