@@ -260,6 +260,11 @@ namespace FlowOS.Modules.Messenger.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<string>("Username")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("username");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "Surface")

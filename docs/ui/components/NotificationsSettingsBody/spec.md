@@ -40,15 +40,14 @@ Order, top to bottom:
      redirect. The row is three-state again, same shape as Telegram's:
      - **connected** → binding's `DisplayName` (or a generic label if none was returned) + a
        **Відключити** action (inline confirm, same shape as Telegram's).
-     - **connectable** → a studio has a connected Facebook Page, and this person has no binding on it
-       yet → a **Підключити Facebook/Instagram** `m.me/<page-id>?ref=<code>` deep link, same
-       `<a>`-styled action as Telegram's Connect link. Opening it and messaging the Page is what
-       completes the connection — there is no in-app confirmation step, since FlowOS only learns of it
-       via the inbound webhook. **Instagram-only scope note:** `ig.me` deep links need the IG account's
-       *username*, which `MessengerPageConnection` does not capture (only the linked Page's numeric id) —
-       a studio connected on Instagram alone falls through to **unavailable** until that field exists,
-       rather than minting a link built from an id `ig.me` cannot resolve. Not silently guessed at;
-       carried from messenger-identity-binding.md's own open question #2.
+     - **connectable** → a studio has a connected Page/IG account, and this person has no binding on it
+       yet → a **Підключити Facebook/Instagram** deep link (`m.me/<page-id>?ref=<code>` for Facebook,
+       `ig.me/m/<username>?ref=<code>` for Instagram — `MessengerPageConnection.Username` captured at
+       connect time, resolving messenger-identity-binding.md's open question #2), same `<a>`-styled
+       action as Telegram's Connect link. Opening it and messaging the account is what completes the
+       connection — there is no in-app confirmation step, since FlowOS only learns of it via the inbound
+       webhook. A studio connected on Instagram whose connection predates the `Username` field (still
+       null) falls through to **unavailable** rather than minting a link `ig.me` cannot resolve.
      - **unavailable** → no studio Page/IG account connected for either surface — same detail text as
        "no Meta Page connected for this studio," since there is currently nothing to connect *to*.
      - Only **one** row for both surfaces, matching the issue's single «Підключити Facebook/Instagram»

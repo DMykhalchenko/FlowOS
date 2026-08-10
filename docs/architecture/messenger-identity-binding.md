@@ -73,8 +73,11 @@ Mirror `TelegramIdentityBinding` / `TelegramLinkCode` exactly:
 1. Which mechanism to build first/only — Messenger's `m.me?ref=` (verified) is materially simpler than
    the "Log In with Messenger" button-in-conversation flow #3854's original research named; both solve
    the same constraint, but only the deep-link route has been live-doc-verified end to end.
-2. Ship Instagram alongside Messenger, or defer — `ig.me?ref=` is confirmed to exist and work the same
-   way, so there is no longer a technical reason to split them, only a scope/sequencing one.
+2. ~~Ship Instagram alongside Messenger, or defer~~ — **resolved in #3858's follow-up**:
+   `MessengerPageConnection` gained a `Username` field (captured at connect time), so `ig.me/m/<username>
+   ?ref=<code>` mints alongside Facebook's `m.me/<page-id>?ref=<code>`. A connection whose `Username` is
+   still null (predates the field) falls through to "unavailable" for that surface rather than minting a
+   link `ig.me` cannot resolve.
 3. Whether `MessengerPageConnection` (#3709) needs the `messaging_referrals`/inbox webhook subscription
    added to the shared Meta App's configuration, and whether that is covered by the existing App Review
    scope grant (DEC-064) or needs additional review.

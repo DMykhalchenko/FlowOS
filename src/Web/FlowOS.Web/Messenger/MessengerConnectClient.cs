@@ -63,12 +63,11 @@ public sealed class MessengerConnectClient : IMessengerConnectClient
                 return new MessengerConnectionDto(true, active.DisplayName, null);
 
             // Instagram's ig.me deep link needs the IG account's USERNAME (Meta's own docs — see
-            // messenger-identity-binding.md's open question #2); MessengerPageConnection stores only the
-            // linked Page's numeric id, which ig.me does not accept. Facebook's m.me link takes the Page
-            // id directly and is the mechanism the design doc live-verified end to end — minting a
-            // fabricated ig.me link from an id it cannot resolve would be worse than reporting
-            // unavailable, so Instagram falls through to that until a username is captured somewhere.
-            if (surface != MessengerSurface.Facebook)
+            // messenger-identity-binding.md's open question #2); MessengerPageConnection.Username
+            // carries it (#3858 follow-up), captured at connect time. A studio connected on Instagram
+            // whose connection predates that field (Username null) falls through honestly rather than
+            // minting a link from an id ig.me cannot resolve.
+            if (surface == MessengerSurface.Instagram && page.Username is not { Length: > 0 })
                 continue;
 
             // Not connected on this surface, but the studio HAS one — mint the one-time code and hand
@@ -79,7 +78,11 @@ public sealed class MessengerConnectClient : IMessengerConnectClient
                 .HandleAsync(new IssueMessengerLinkCodeCommand(tenant, actor, surface), cancellationToken)
                 .ConfigureAwait(false);
 
-            return new MessengerConnectionDto(false, null, $"https://m.me/{page.PageId.Value}?ref={code}");
+            var deepLink = surface == MessengerSurface.Instagram
+                ? $"https://ig.me/m/{page.Username}?ref={code}"
+                : $"https://m.me/{page.PageId.Value}?ref={code}";
+
+            return new MessengerConnectionDto(false, null, deepLink);
         }
 
         return new MessengerConnectionDto(false, null, null);
