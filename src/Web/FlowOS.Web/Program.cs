@@ -308,6 +308,15 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefun
 // commit (and every other future path that voids an order), not only the cancellation-vs-callback race
 // this was found from.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnOrderVoidedHandler>();
+// #3821 — the mirror of the line above, and the half it cannot cover. That handler sweeps the settlements
+// an order ALREADY had when it was voided; these fire when money lands AFTERWARDS, which nothing re-read.
+// Registered for every settlement event because the window belongs to the ORDER's state, not to how the
+// money was collected: cash recorded against a voided order strands a client as thoroughly as a late card
+// callback does.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentCompletedOnVoidedOrderHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentAcceptedOnVoidedOrderHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MonobankPaymentCompletedOnVoidedOrderHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PosChargeCompletedOnVoidedOrderHandler>();
 
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.

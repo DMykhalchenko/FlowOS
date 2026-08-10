@@ -124,11 +124,44 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
         // a thrown outbox handler. Reaching this state at all would be odd (a purchase whose payment both
         // completed and then failed), but "odd" is not "impossible", and the failure mode of guessing is a
         // jammed outbox row rather than a visible error.
-        var everSettled = settlements.Any(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted);
-        if (everSettled)
+        // #3821 — the settled rows are marked REFUND-OWED here, not merely left alone. This branch used to
+        // log "left standing for the refund path" and return, which named a path that did not exist: no
+        // consumer re-examines an order after this, so the money sat captured with no obligation recorded
+        // anywhere. The booking twin (PaymentRefundOwedOnBookingCancellationHandler) has always done this;
+        // the membership side simply had not.
+        //
+        // It is the interleaving #3821's own handler CANNOT reach, and the two are complements rather than
+        // duplicates: that one keys on the order being voided, and this is precisely the case where the
+        // void is REFUSED because money is on it. Reached when the late callback commits before
+        // PaymentExpired drains — a five-second window, and a routine one.
+        var owed = settlements
+            .Where(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted
+                     && p.Kind is SettlementKind.Charge or SettlementKind.Cash)
+            .ToList();
+
+        if (owed.Count > 0)
         {
+            // Only a Charge/Cash row moved actual money; a Comp or WriteOff settles the order with nothing
+            // changing hands, so owing it back would invent a debt to the client (ADR-0017, #3444).
+            // Idempotent under at-least-once delivery: a replay finds each row already RefundOwed and
+            // MarkRefundOwed's own guard skips it.
+            foreach (var payment in owed)
+                payment.MarkRefundOwed("membership_purchase.cancelled_after_settlement", DateTimeOffset.UtcNow);
+
+            await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
             _logger.LogWarning(
-                "Membership purchase {PurchaseId} was cancelled but its order {OrderId} carries a settled payment — left standing for the refund path, not voided.",
+                "Membership purchase {PurchaseId} was cancelled but its order {OrderId} carries settled payment(s) — recorded as refund-owed; the order is left standing rather than voided.",
+                purchaseId, order.Id.Value);
+            return;
+        }
+
+        // Settled by rows that moved no money (a comp, a write-off). Nothing to owe back, and Order.Void
+        // would still refuse the order, so there is nothing to do but say so.
+        if (settlements.Any(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted))
+        {
+            _logger.LogInformation(
+                "Membership purchase {PurchaseId} was cancelled; its order {OrderId} is settled by non-money rows only — nothing owed back, order left standing.",
                 purchaseId, order.Id.Value);
             return;
         }
