@@ -11,6 +11,8 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,9 +24,27 @@ namespace FlowOS.Web.Seeding;
 // Хатха-йога. #3356 — no schedule is seeded: the owner ruling is that the reference studio's schedule
 // is added by hand on staging, not pre-baked, so this scenario stops at tenant/host/hall/instructor.
 // Like DemoStudiosWithScheduleScenario it provisions ONLY through application command handlers /
-// domain factories (never raw SQL, ADR-0007). Identity (tenant/host/hall/instructor) is idempotent by
-// early-return only — it never revisits an existing tenant, so a re-run is a no-op there. Content pages
-// are idempotent by slug instead (#3653) and are topped up on every run, existing tenant or not.
+// domain factories (never raw SQL, ADR-0007). Tenant/host/hall/instructor CREATION is idempotent by
+// early-return only — it never re-creates on an existing tenant. Everything the seed still has an
+// opinion about after that (studio settings, booking gate, content pages, and — #3724 — the hall's
+// equipment/photo/disciplines, the tenant's disciplines-welcomed, and the host's avatar) is topped up
+// on every run, existing tenant or not, so a fact corrected here later actually reaches the tenant
+// that has sat on staging for months instead of silently doing nothing (#3653/#3721, the same shape
+// twice). Two facts stay create-only with no top-up, deliberately: the host/instructor DISPLAY NAME
+// (no rename command exists for either aggregate — adding one is out of this task's scope) and the
+// hall's CAPACITY (a required, always-populated int with no "unset" state to distinguish "still the
+// seed's own value" from "a host resized it in /admin" — an automatic top-up could not tell those
+// apart, and guessing wrong would silently revert an owner's edit, exactly what #3721 exists to
+// prevent for the nullable fields). A confirmed correction to either needs a deliberate one-off fix
+// on staging, not a seed rewrite.
+//
+// #3724's own open question, answered: no runtime GUARD was added against a future fact landing back
+// in create-only ProvisionIdentityAsync with no matching top-up (#3653 happened once, #3721 happened
+// again in the same file). Decided against one here — the smallest form available, a unit test
+// asserting ProvisionIdentityAsync's own source has no command call absent from a TopUp*Async method,
+// is a string/reflection check on this file's own shape, brittle to any refactor of this scenario and
+// worth adding only once a second reference scenario exists to generalise it against. Recorded as a
+// decision, not a silent omission — a future occurrence of the same shape is the signal to build it.
 internal sealed class ReferenceSyntezScenario : ISeedScenario
 {
     private const string Password = "Syntez!Ref#2026";
@@ -43,6 +63,11 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
     // names calling as the primary way to reach the studio — booking does not open until 28.08 — so this
     // is the single contact path of the launch, not a detail.
     private const string Telephone = "+380633401101";
+
+    private const string HallName = "Головний зал";
+    private const int HallCapacity = 12;
+    private const string HallEquipment = "Килимки · чаша · дошка з цвяхами · чайна церемонія";
+    private static readonly string[] HallDisciplinesWelcomed = ["Hatha"];
 
     public string Name => "reference-syntez";
 
@@ -74,6 +99,9 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
 
         await TopUpStudioSettingsAsync(services, tenantRepository, cancellationToken).ConfigureAwait(false);
         await TopUpBookingGateAsync(services, tenantRepository, cancellationToken).ConfigureAwait(false);
+        await TopUpHallAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await TopUpPlaceDisciplinesAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await TopUpHostAvatarAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
         await SeedStudioAboutPageAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await SeedFounderBioPageAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
     }
@@ -176,6 +204,93 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         return new SetTenantBookingGateCommand(tenant.Id, opensAtUtc);
     }
 
+    // #3724 — equipment, photo and disciplines-welcomed used to be set only inside ProvisionIdentityAsync,
+    // so a fact added to this seed after `sintez` already existed on staging never reached it (same shape
+    // as #3721's phone). Capacity is deliberately NOT topped up here — see the class-level comment.
+    private static async Task TopUpHallAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var halls = await services.GetRequiredService<IHallRepository>()
+            .GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var hall = halls.SingleOrDefault(h => h.Name == HallName)
+            ?? throw new InvalidOperationException(
+                $"reference-syntez seed: tenant '{Slug}' is missing its hall '{HallName}' immediately after provisioning");
+
+        var hallPhoto = hall.PhotoUrl;
+        if (string.IsNullOrWhiteSpace(hallPhoto) && SeedImages.Read(SeedImages.HallPhotos[0]) is { } hallImage)
+        {
+            // #3328 — a URL, not a bare media key: Hall.PhotoUrl is rendered raw into an img src.
+            hallPhoto = $"/media/{(await services.GetRequiredService<MediaUploadService>()
+                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
+        }
+
+        if (HallTopUpFor(hall, hallPhoto) is not { } command)
+            return;
+
+        await services.GetRequiredService<UpdateHallHandler>()
+            .HandleAsync(command, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The top-up decision for the reference hall — <c>null</c> once every field this seed owns is
+    /// filled. <paramref name="hallPhotoIfMissing"/> is precomputed by the caller (media upload is IO,
+    /// not a pure decision) and is used only when the hall does not already have a photo. Public for the
+    /// same reason as <see cref="StudioSettingsTopUpFor"/>.
+    /// </summary>
+    public static UpdateHallCommand? HallTopUpFor(Hall hall, string? hallPhotoIfMissing)
+    {
+        var equipment = FillIfMissing(hall.Equipment, HallEquipment);
+        var photoUrl = string.IsNullOrWhiteSpace(hall.PhotoUrl) ? hallPhotoIfMissing : hall.PhotoUrl;
+        var disciplinesWelcomed = hall.DisciplinesWelcomed.Count == 0
+            ? (IReadOnlyList<string>)HallDisciplinesWelcomed
+            : hall.DisciplinesWelcomed;
+
+        if (equipment == hall.Equipment
+            && photoUrl == hall.PhotoUrl
+            && disciplinesWelcomed.SequenceEqual(hall.DisciplinesWelcomed))
+        {
+            return null;
+        }
+
+        return new UpdateHallCommand(hall.TenantId, hall.Id, hall.Name, hall.Capacity, equipment, photoUrl, disciplinesWelcomed);
+    }
+
+    // #3724 — mirrors TopUpHallAsync: the tenant-level disciplines-welcomed (#2866's admin gate) used to
+    // be set only at provisioning. Full-replace command, so it only fires while the list is still empty —
+    // a host who has declared anything here at all owns the list from then on.
+    private static async Task TopUpPlaceDisciplinesAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var characteristics = await services.GetRequiredService<IPlaceCharacteristicsRepository>()
+            .FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (characteristics is not null && characteristics.DisciplinesWelcomed.Count > 0)
+            return;
+
+        await services.GetRequiredService<SetDisciplinesWelcomedHandler>()
+            .HandleAsync(new SetDisciplinesWelcomedCommand(tenantId, HallDisciplinesWelcomed, HostName), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // #3724 — the host's portrait used to be uploaded only at provisioning, so it never reached a host
+    // whose avatar was still empty on an already-existing tenant. Fill-if-missing: a host who has set
+    // their own avatar keeps it.
+    private static async Task TopUpHostAvatarAsync(IServiceProvider services, PlatformActorId hostActorId, CancellationToken cancellationToken)
+    {
+        var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
+        var host = await userManager.FindByEmailAsync(HostEmail).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(
+                $"reference-syntez seed: host user '{HostEmail}' is missing immediately after provisioning");
+
+        if (!string.IsNullOrWhiteSpace(host.AvatarRef))
+            return;
+
+        if (SeedImages.Read(SeedImages.TeacherAvatars[0]) is not { } avatar)
+            return;
+
+        var avatarRef = await services.GetRequiredService<MediaUploadService>()
+            .UploadAsync(avatar, MediaScope.ForPlatform(hostActorId), cancellationToken).ConfigureAwait(false);
+        host.SetAvatar(avatarRef.Key);
+        await userManager.UpdateAsync(host).ConfigureAwait(false);
+    }
+
     private static async Task<(TenantId TenantId, PlatformActorId HostActorId)> ProvisionIdentityAsync(
         IServiceProvider services, ITenantRepository tenantRepository, CancellationToken cancellationToken)
     {
@@ -203,7 +318,9 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         await userManager.AddToRoleAsync(host, FlowOSRoles.Host).ConfigureAwait(false);
 
         // «Маргарита Михальченко» goes on the practitioner profile AND the linked studio instructor —
-        // the account itself carries no name field (only the email / login).
+        // the account itself carries no name field (only the email / login). #3724 — deliberately
+        // create-only, unlike everything else provisioned below: neither PractitionerProfile nor
+        // StudioInstructor exposes a rename, so there is no top-up to write (see class-level comment).
         var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
             .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, HostName), cancellationToken)
             .ConfigureAwait(false);
@@ -216,14 +333,8 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
             .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
-        // Host face + hall photo — reuse the first seeded asset if present; null when absent (media optional).
-        if (SeedImages.Read(SeedImages.TeacherAvatars[0]) is { } avatar)
-        {
-            var avatarRef = await services.GetRequiredService<MediaUploadService>()
-                .UploadAsync(avatar, MediaScope.ForPlatform(hostActorId), cancellationToken).ConfigureAwait(false);
-            host.SetAvatar(avatarRef.Key);
-            await userManager.UpdateAsync(host).ConfigureAwait(false);
-        }
+        // Host avatar is NOT uploaded here — `TopUpHostAvatarAsync` fills it on every run, fresh tenant or
+        // not (#3724), same discipline as the studio settings below.
 
         await services.GetRequiredService<OpenTrustLedgerHandler>()
             .HandleAsync(new OpenTrustLedgerCommand(hostActorId), cancellationToken)
@@ -233,27 +344,17 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
             .HandleAsync(new ActivateHostFacetForEventCommand(hostActorId, Location: null), cancellationToken)
             .ConfigureAwait(false);
 
-        // #3328 — a URL, not a bare media key: Hall.PhotoUrl is rendered raw into an img src. This is the
-        // REFERENCE profile, which is what staging runs, so the broken image was visible there too.
-        string? hallPhoto = null;
-        if (SeedImages.Read(SeedImages.HallPhotos[0]) is { } hallImage)
-            hallPhoto = $"/media/{(await services.GetRequiredService<MediaUploadService>()
-                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
-
-        // Головний зал — 12 місць; обладнання: килимки, чаша, дошка з цвяхами (садху), чайна церемонія.
+        // Capacity is the one field this seed still sets here and never tops up (see class-level comment
+        // — no safe "unset" state for a required int). Equipment/photo/disciplines-welcomed are NOT set
+        // here — `TopUpHallAsync` fills them on every run, fresh tenant or not (#3724).
         await services.GetRequiredService<CreateHallHandler>()
-            .HandleAsync(new CreateHallCommand(tenantId, "Головний зал", 12,
-                Equipment: "Килимки · чаша · дошка з цвяхами · чайна церемонія",
-                PhotoUrl: hallPhoto, DisciplinesWelcomed: ["Hatha"]), cancellationToken)
+            .HandleAsync(new CreateHallCommand(tenantId, HallName, HallCapacity, Equipment: null, PhotoUrl: null), cancellationToken)
             .ConfigureAwait(false);
 
         // #2866 — the admin disciplines gate reads the TENANT-level place_characteristics
-        // (GetDisciplinesWelcomedAsync), not the hall's DisciplinesWelcomed above. Without this the эталон
+        // (GetDisciplinesWelcomedAsync), not the hall's own DisciplinesWelcomed. Without this the эталон
         // host — the whole point of the reference profile — is redirected to the onboarding gate on every
-        // /admin/* route. Mirror the studio's disciplines at the tenant level so its admin surfaces open.
-        await services.GetRequiredService<SetDisciplinesWelcomedHandler>()
-            .HandleAsync(new SetDisciplinesWelcomedCommand(tenantId, ["Hatha"], HostName), cancellationToken)
-            .ConfigureAwait(false);
+        // /admin/* route. NOT set here — `TopUpPlaceDisciplinesAsync` fills it on every run (#3724).
 
         var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
             .HandleAsync(new CreateStudioInstructorCommand(tenantId, HostName), cancellationToken)
