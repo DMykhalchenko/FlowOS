@@ -25,6 +25,12 @@ A **published Content Hub page authored by a practitioner** (page-canon §6 "Con
 
 No canon feed/card vocabulary here — this is a straight content-block renderer: header (back-to-author link + title) + a linear stack of typed blocks. No `AuthDock` (nothing to submit; pure read).
 
+**Back-link label (#3780).** page-canon §6's edge table names the label explicitly: the author's
+**display name** (`PublicPractitionerProfileDto.DisplayName`, already fetched in step 1 below to
+resolve the actor — no extra query), never the `ActorSlug` route parameter. The slug is the link's
+`href`, not its text — the same rule the sibling tenant page already followed for its
+tenant-name eyebrow (`/pages/{tenant}/{page}` → `/s/{tenant}`).
+
 ## Behaviour
 
 1. **Resolve author** by `ActorSlug` → if no profile, or the practitioner's public page doesn't resolve, fall to the not-found branch (see States) — this route does **not** independently reject a suspended/draft actor; it relies on `GetPublicProfileBySlugAsync` returning null for a non-discoverable actor (same privacy boundary as `/p/{slug}` itself — trust-economy.md §7).
