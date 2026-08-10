@@ -1,0 +1,9 @@
+@page "/admin/settings/messenger"
+@* Authorization inherited from Admin/_Imports.razor: [Authorize(Policy = StudioStaff)] (Host).
+   Deep-link fallback (#3709), same shape as /admin/settings/telegram (#1890) — MessengerSettingsBody
+   lives only inside the admin settings drum. *@
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/admin/settings?active=messenger");
+}

@@ -113,4 +113,58 @@ public sealed class MetaGraphOAuthClient : IMetaOAuthClient
 
         return new MetaProfileResult(id, name, locale);
     }
+
+    public async Task<IReadOnlyList<MetaPageResult>> GetPagesAsync(string userAccessToken, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userAccessToken);
+
+        var query = HttpUtility.ParseQueryString(string.Empty);
+        query["fields"] = "id,name,access_token";
+        query["access_token"] = userAccessToken;
+
+        var requestUri = $"{_options.GraphApiBaseUrl}/me/accounts?{query}";
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.GetAsync(requestUri, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            throw new InvalidOperationException("messenger.meta_pages_unreachable", ex);
+        }
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+        JsonElement root;
+        try
+        {
+            root = JsonDocument.Parse(body).RootElement;
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException("messenger.meta_pages_unparseable", ex);
+        }
+
+        if (!response.IsSuccessStatusCode || root.TryGetProperty("error", out _))
+            throw new InvalidOperationException("messenger.meta_pages_rejected");
+
+        if (!root.TryGetProperty("data", out var dataProp) || dataProp.ValueKind != JsonValueKind.Array)
+            return [];
+
+        var pages = new List<MetaPageResult>();
+        foreach (var item in dataProp.EnumerateArray())
+        {
+            var id = item.TryGetProperty("id", out var idProp) ? idProp.GetString() : null;
+            var name = item.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+            var accessToken = item.TryGetProperty("access_token", out var tokenProp) ? tokenProp.GetString() : null;
+
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(accessToken))
+                continue;
+
+            pages.Add(new MetaPageResult(id, name ?? id, accessToken));
+        }
+
+        return pages;
+    }
 }

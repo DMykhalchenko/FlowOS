@@ -10,6 +10,11 @@ public sealed record MetaOAuthTokenResult(string AccessToken, int ExpiresInSecon
 // flow that used to call it (#3708) has been removed for exactly this reason.
 public sealed record MetaProfileResult(string Id, string? DisplayName, string? LocaleCode);
 
+// GET /me/accounts on behalf of an exchanged user access token — the Pages a studio admin manages,
+// each with its own page-scoped access token (#3709). Requires the pages_show_list scope on the user
+// token that produced it; an empty list means the admin granted consent but manages no Page.
+public sealed record MetaPageResult(string Id, string Name, string AccessToken);
+
 // Shared by both OAuth flows this adapter serves — the (now-retired) person-binding flow and the studio
 // page-connection flow (#3709, exchanges for a page access token via GET /me/accounts after the
 // user-token exchange). This client performs only the code→token step; which token it hands back and
@@ -22,4 +27,7 @@ public interface IMetaOAuthClient
     // profile read (no incremental scope beyond public_profile). See MetaProfileResult: its `Id` is
     // never the Send API's page-scoped id, which is why this method currently has no caller.
     Task<MetaProfileResult> GetProfileAsync(string userAccessToken, CancellationToken cancellationToken);
+
+    // #3709 — the Pages the consenting admin manages, each carrying its own page access token.
+    Task<IReadOnlyList<MetaPageResult>> GetPagesAsync(string userAccessToken, CancellationToken cancellationToken);
 }

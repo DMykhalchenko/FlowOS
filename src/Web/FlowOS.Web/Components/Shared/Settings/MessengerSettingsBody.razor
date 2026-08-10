@@ -1,0 +1,188 @@
+@* Messenger category body (page-canon settings, component-canon §1.3/§2/§4a): studio Facebook Page /
+   Instagram professional-account connect for outbound Messenger notifications — the twin of
+   TelegramSettingsBody and IntegrationsSettingsBody's per-provider rows, on the flat/line canon
+   (tonal-hairline sections, no boxed .flow-panel form cards). One row per surface, always both (#3709
+   AC2 honesty rule — absence is stated, never silent). Connect navigates full-page to
+   /connect/messenger-page/{surface}/start (an <a>, not @onclick — a Meta consent dialog cannot open
+   from inside a Blazor click handler, same reason NotificationsSettingsBody's person-binding row does
+   this). Disconnect goes through IMessengerAdminClient, a normal circuit-scoped call. *@
+
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Messenger.Domain.Entities
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Messenger
+@inject IMessengerAdminClient MessengerClient
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (_forbidden)
+{
+    <section class="flow-panel flow-state-panel" role="alert">
+        <h2>@Shared["Common.AccessUnavailable"]</h2>
+        <p>@Localizer["MessengerSettings.ForbiddenBody"]</p>
+    </section>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+    }
+
+    <p class="msb-intro">@Localizer["MessengerSettings.Intro"]</p>
+
+    @if (_statuses is null)
+    {
+        <p class="msb-loading" aria-busy="true">@Localizer["MessengerSettings.Loading"]</p>
+    }
+    else
+    {
+        @foreach (var status in _statuses)
+        {
+            <section class="msb-grp" aria-label="@SurfaceLabel(status.Surface)">
+                <div class="msb-grp-head">
+                    <span class="lbl">@SurfaceLabel(status.Surface)</span>
+                    <span class="rule" aria-hidden="true"></span>
+                </div>
+                <div class="msb-rows">
+                    <div class="msb-row">
+                        <span class="k">@Localizer["MessengerSettings.State"]</span>
+                        <span class="v msb-state @StateClass(status.StatusCode)">@StateLabel(status.StatusCode)</span>
+                    </div>
+                    @if (status.StatusCode == "Degraded" && status.DegradeReason is not null)
+                    {
+                        <div class="msb-row">
+                            <span class="k">@Localizer["MessengerSettings.DegradeReason"]</span>
+                            <span class="v">@status.DegradeReason</span>
+                        </div>
+                    }
+                </div>
+                <div class="msb-actions">
+                    @if (status.StatusCode == "NotConnected")
+                    {
+                        <a class="msb-action" href="@ConnectRoute(status.Surface)">
+                            @Localizer["MessengerSettings.ConnectPage"]
+                        </a>
+                    }
+                    else
+                    {
+                        <FlowButton Text="@(IsBusy(status.Surface) ? Localizer["MessengerSettings.Disconnecting"] : Localizer["MessengerSettings.DisconnectPage"])"
+                                    Icon="link_off"
+                                    Style="FlowButtonStyle.Destructive"
+                                    Disabled="@(_busySurface is not null)"
+                                    Click="@(_ => DisconnectAsync(status.Surface))" />
+                    }
+                </div>
+            </section>
+        }
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TenantId? _tenantId;
+    private IReadOnlyList<MessengerPageStatusDto>? _statuses;
+    private string? _message;
+    private bool _isError;
+    private bool _forbidden;
+    private MessengerSurface? _busySurface;
+
+    private bool IsBusy(MessengerSurface surface) => _busySurface == surface;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+        if (!_forbidden)
+            await LoadStatusAsync();
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            _statuses = await MessengerClient.GetStatusAsync(_tenantId.Value.Value, CancellationToken.None);
+        }
+        catch
+        {
+            _message = Localizer["MessengerSettings.LoadStatusFailed"];
+            _isError = true;
+        }
+    }
+
+    private async Task DisconnectAsync(MessengerSurface surface)
+    {
+        if (_tenantId is null || _busySurface is not null) return;
+
+        _busySurface = surface;
+        _message = null;
+
+        try
+        {
+            var disconnected = await MessengerClient.DisconnectAsync(_tenantId.Value.Value, surface, CancellationToken.None);
+            if (disconnected)
+            {
+                _message = Localizer["MessengerSettings.Disconnected", SurfaceLabel(surface)];
+                _isError = false;
+                await LoadStatusAsync();
+            }
+            else
+            {
+                _message = Localizer["MessengerSettings.DisconnectFailed"];
+                _isError = true;
+            }
+        }
+        catch
+        {
+            _message = Localizer["MessengerSettings.DisconnectFailed"];
+            _isError = true;
+        }
+        finally
+        {
+            _busySurface = null;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private static string ConnectRoute(MessengerSurface surface) =>
+        $"/connect/messenger-page/{RouteSegment(surface)}/start";
+
+    private static string RouteSegment(MessengerSurface surface) => surface switch
+    {
+        MessengerSurface.Facebook => "facebook",
+        MessengerSurface.Instagram => "instagram",
+        _ => throw new InvalidOperationException("messenger.surface_unsupported"),
+    };
+
+    private string SurfaceLabel(MessengerSurface surface) => surface switch
+    {
+        MessengerSurface.Facebook => Localizer["MessengerSettings.Facebook"],
+        MessengerSurface.Instagram => Localizer["MessengerSettings.Instagram"],
+        _ => surface.ToString(),
+    };
+
+    // Humanized, localized state label — never the raw enum/status string (#2023).
+    private string StateLabel(string statusCode) => statusCode switch
+    {
+        "NotConnected" => Localizer["MessengerSettings.StateNotConnected"],
+        "Connected" => Localizer["MessengerSettings.StateConnected"],
+        "Degraded" => Localizer["MessengerSettings.StateDegraded"],
+        _ => statusCode,
+    };
+
+    private static string StateClass(string statusCode) => statusCode switch
+    {
+        "Connected" => "ok",
+        "Degraded" => "warn",
+        _ => "off",
+    };
+}

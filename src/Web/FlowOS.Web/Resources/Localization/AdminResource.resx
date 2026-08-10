@@ -1888,6 +1888,9 @@
   <data name="Settings.TelegramDesc" xml:space="preserve">
     <value>Connect and configure the Telegram integration</value>
   </data>
+  <data name="Settings.MessengerLabel" xml:space="preserve">
+    <value>Facebook / Instagram</value>
+  </data>
   <data name="StudioSettings.PageTitle" xml:space="preserve">
     <value>Studio Settings</value>
   </data>
@@ -2127,6 +2130,54 @@
   </data>
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Connection failed. Please check the token and try again.</value>
+  </data>
+  <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
+    <value>Messenger settings require a selected studio context.</value>
+  </data>
+  <data name="MessengerSettings.Intro" xml:space="preserve">
+    <value>Connect your studio's Facebook Page or Instagram professional account to send members notifications on Messenger.</value>
+  </data>
+  <data name="MessengerSettings.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="MessengerSettings.LoadStatusFailed" xml:space="preserve">
+    <value>Could not load connection status.</value>
+  </data>
+  <data name="MessengerSettings.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="MessengerSettings.Instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="MessengerSettings.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="MessengerSettings.DegradeReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="MessengerSettings.StateNotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="MessengerSettings.StateConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="MessengerSettings.StateDegraded" xml:space="preserve">
+    <value>Degraded</value>
+  </data>
+  <data name="MessengerSettings.ConnectPage" xml:space="preserve">
+    <value>Connect page</value>
+  </data>
+  <data name="MessengerSettings.Disconnecting" xml:space="preserve">
+    <value>Disconnecting…</value>
+  </data>
+  <data name="MessengerSettings.DisconnectPage" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="MessengerSettings.Disconnected" xml:space="preserve">
+    <value>{0} disconnected.</value>
+  </data>
+  <data name="MessengerSettings.DisconnectFailed" xml:space="preserve">
+    <value>Disconnect failed.</value>
   </data>
   <data name="Profile.PageTitle" xml:space="preserve">
     <value>My profile</value>

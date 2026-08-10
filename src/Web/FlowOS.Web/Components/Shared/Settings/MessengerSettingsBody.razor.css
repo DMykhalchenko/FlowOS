@@ -1,0 +1,105 @@
+/* Messenger settings body — flat/line canon (component-canon §1.3/§2/§4a), the twin of
+   TelegramSettingsBody/IntegrationsSettingsBody: tonal-hairline sections + key/value status line-rows,
+   no boxed .flow-panel form cards. One group per surface (Facebook/Instagram), each with its own
+   connect/disconnect action. */
+
+/* ── Section group: quiet tonal step + brush-stroke hairline + serif eyebrow (§1.3) ── */
+.msb-grp {
+    padding: 6px 0;
+}
+
+.msb-grp + .msb-grp {
+    border-top: 1px solid var(--line-1);
+}
+
+.msb-grp-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 16px 0 8px;
+}
+
+.msb-grp-head .lbl {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.msb-grp-head .rule {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
+}
+
+.msb-intro {
+    margin: 4px 0 8px;
+    font-size: 12px;
+    color: var(--sumi-3);
+    line-height: 1.5;
+}
+
+.msb-loading {
+    padding: 8px 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+/* ── Status readout — key/value line-rows separated by hairlines (no definition-list box) ── */
+.msb-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.msb-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 11px 0;
+    min-height: 44px;
+}
+
+.msb-row + .msb-row {
+    border-top: 1px solid var(--line);
+}
+
+.msb-row .k {
+    flex: 0 0 auto;
+    min-width: 92px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.msb-row .v {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    color: var(--sumi);
+    word-break: break-word;
+}
+
+.msb-state.ok {
+    color: var(--take-ink);
+}
+
+.msb-state.warn {
+    color: var(--rose-ink);
+}
+
+.msb-state.off {
+    color: var(--sumi-3);
+}
+
+/* Inline connect/disconnect action — left-aligned, not full-width (§4). */
+.msb-actions {
+    display: flex;
+    padding: 14px 0 4px;
+}
+
+.msb-action {
+    font-size: 13px;
+    color: var(--sumi);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}

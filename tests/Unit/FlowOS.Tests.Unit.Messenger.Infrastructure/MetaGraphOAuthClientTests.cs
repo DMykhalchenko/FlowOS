@@ -69,4 +69,58 @@ public sealed class MetaGraphOAuthClientTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => client.ExchangeCodeAsync("code", "https://flowos.test/callback", CancellationToken.None));
     }
+
+    // #3709 DoD equivalent to #3707's — the studio Page adapter is unit-testable against a faked
+    // transport too, never a live GET /me/accounts.
+    [Fact]
+    public async Task GetPagesAsync_OnSuccess_ReturnsEachPageWithItsOwnAccessToken()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK,
+            """{"data":[{"id":"page-1","name":"Studio Sakura","access_token":"page-token-1"},{"id":"page-2","name":"Studio Annex","access_token":"page-token-2"}]}""");
+        var client = Make(handler);
+
+        var pages = await client.GetPagesAsync("user-access-token", CancellationToken.None);
+
+        Assert.Equal(2, pages.Count);
+        Assert.Equal("page-1", pages[0].Id);
+        Assert.Equal("Studio Sakura", pages[0].Name);
+        Assert.Equal("page-token-1", pages[0].AccessToken);
+        Assert.Equal("page-2", pages[1].Id);
+    }
+
+    [Fact]
+    public async Task GetPagesAsync_WhenTheAdminManagesNoPage_ReturnsAnEmptyList()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"data":[]}""");
+        var client = Make(handler);
+
+        var pages = await client.GetPagesAsync("user-access-token", CancellationToken.None);
+
+        Assert.Empty(pages);
+    }
+
+    [Fact]
+    public async Task GetPagesAsync_SkipsAnEntryMissingAnAccessToken()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK,
+            """{"data":[{"id":"page-1","name":"No Token Page"},{"id":"page-2","name":"Studio Annex","access_token":"page-token-2"}]}""");
+        var client = Make(handler);
+
+        var pages = await client.GetPagesAsync("user-access-token", CancellationToken.None);
+
+        var page = Assert.Single(pages);
+        Assert.Equal("page-2", page.Id);
+    }
+
+    [Fact]
+    public async Task GetPagesAsync_WhenMetaReturnsAnErrorObject_ThrowsRatherThanReturningPages()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK,
+            """{"error":{"message":"Invalid OAuth access token.","type":"OAuthException","code":190}}""");
+        var client = Make(handler);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => client.GetPagesAsync("bad-token", CancellationToken.None));
+        Assert.Equal("messenger.meta_pages_rejected", ex.Message);
+    }
 }
