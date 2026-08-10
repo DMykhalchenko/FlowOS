@@ -64,10 +64,10 @@ else
             </Trailing>
         </AssistRow>
 
-        @* #3708 — the second delivery row, same three-honest-states law #2671 established for Telegram
-           above (connected / connectable / "nothing to connect TO"), adapted to a real OAuth round-trip:
-           Connect navigates full-page to /connect/messenger/{surface}/start (an <a>, not @onclick — a
-           Meta consent dialog cannot open from inside a Blazor click handler). *@
+        @* #3854 — the second delivery row, two-state (connected / "nothing to connect TO") rather than
+           #3708's three: the OAuth "connectable" state was removed because it could never produce a real
+           Send-API PSID (docs/architecture/messenger-identity-binding.md). "Connected" is reachable only
+           for a binding created before the correction, since no code path can create a new one yet. *@
         <AssistRow Icon="bell"
                    Title="@Shared["Notifications.Messenger.Title"].Value"
                    Detail="@MessengerDetail">
@@ -86,12 +86,6 @@ else
                             @Shared["Notifications.Messenger.Disconnect"]
                         </button>
                     }
-                }
-                else if (_messenger?.ConnectRouteSurface is { } surface)
-                {
-                    <a class="ns-row-action" href="@($"/connect/messenger/{surface}/start")">
-                        @Shared["Notifications.Messenger.Connect"]
-                    </a>
                 }
             </Trailing>
         </AssistRow>
@@ -252,12 +246,6 @@ else
     private bool _disconnecting;
     private bool _busy;
 
-    // #3708 — the callback redirect's own result, read directly off the query string it was built with
-    // (MessengerConnectEndpoints.CallbackAsync). Not persisted state: a stale `?messenger=error` after a
-    // client-side navigation away and back would misreport a connect attempt that never happened.
-    [SupplyParameterFromQuery(Name = "messenger")]
-    public string? MessengerResult { get; set; }
-
     private MessengerConnectionDto? _messenger;
     private bool _messengerDisconnecting;
     private bool _messengerBusy;
@@ -281,12 +269,13 @@ else
         _ => Shared["Notifications.Telegram.Unavailable"].Value,
     };
 
-    // #3708 — same three-honest-states law as TelegramDetail above.
+    // #3854 — two states, not #3708's three: no code path can create a new binding (the OAuth
+    // "connectable" state was removed, see docs/architecture/messenger-identity-binding.md), so anything
+    // short of an existing connected binding is honestly "unavailable."
     private string MessengerDetail => _messenger switch
     {
         { IsConnected: true, DisplayName: { Length: > 0 } name } => Shared["Notifications.Messenger.Connected", name].Value,
         { IsConnected: true } => Shared["Notifications.Messenger.ConnectedNoName"].Value,
-        { ConnectRouteSurface: not null } => Shared["Notifications.Messenger.NotConnected"].Value,
         _ => Shared["Notifications.Messenger.Unavailable"].Value,
     };
 
@@ -366,12 +355,9 @@ else
         // Where a notification would go, resolved before we talk about which ones you want.
         _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
 
-        // #3708 — the second delivery row. Read fresh on every load (not cached from the redirect) so a
-        // person who connects, leaves, and comes back sees the real current state, not the moment of the
-        // callback.
+        // #3708 — the second delivery row. #3854 removed the OAuth callback that used to redirect here
+        // with `?messenger=error`, so there is no longer a result to read off the query string.
         _messenger = await MessengerClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
-        if (MessengerResult == "error")
-            _message = Shared["Notifications.Messenger.ConnectFailed"].Value;
 
         // #2659 — THE TYPES ARE THE ONES THAT ARE ACTUALLY DELIVERED, ON THE CHANNEL THAT ACTUALLY DELIVERS.
         //
