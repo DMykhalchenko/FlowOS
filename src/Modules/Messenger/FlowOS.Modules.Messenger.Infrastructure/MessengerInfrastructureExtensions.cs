@@ -58,7 +58,12 @@ public static class MessengerInfrastructureExtensions
         // #3707 — the Meta Graph API adapter. DEC-064: one shared FlowOS Meta App, so credentials and
         // the template catalogue are both platform-level configuration, never per-tenant.
         services.Configure<MetaAppOptions>(configuration.GetSection("Meta"));
-        services.Configure<MessengerTemplateOptions>(configuration.GetSection("Messenger"));
+        // #3864 — validated ON START, not per send: a bad tag or missing copy is a deployment fault, and
+        // discovering it one undelivered notification at a time is how it stayed invisible until now.
+        services.AddOptions<MessengerTemplateOptions>()
+            .Bind(configuration.GetSection("Messenger"))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<MessengerTemplateOptions>, MessengerTemplateOptionsValidator>();
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<MessengerTemplateOptions>>().Value);
         services.AddSingleton<IMessengerTemplateRegistry, MessengerTemplateRegistry>();
 
