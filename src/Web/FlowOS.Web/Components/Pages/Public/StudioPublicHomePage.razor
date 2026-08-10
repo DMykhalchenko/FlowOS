@@ -87,29 +87,32 @@ else
             }
             else
             {
-                <ul class="sh-rows">
+                <ul class="pub-fd-list">
                     @foreach (var slot in _home.UpcomingSlots)
                     {
                         @* No teacher and no hall on these rows: PublicClassSlot carries neither, and the
                            spec forbids faking either from another source until #3635 lands.
                            #3745 — gated: the row is no longer a link into a booking flow the server
                            refuses (a hidden button is not the DoD; PublicScheduleClient.GetSlotDetailAsync
-                           refuses server-side too, but the row must not offer what it cannot deliver). *@
+                           refuses server-side too, but the row must not offer what it cannot deliver).
+                           Row grammar: component-canon.md §6d — flat line-row, hairline, no card. *@
                         @if (_home.IsBookingOpen)
                         {
-                            <li class="sh-row">
-                                <a class="sh-row-link" href="/s/@Slug/book/@slot.Id">
-                                    <span class="sh-row-title">@slot.Title</span>
-                                    <span class="sh-row-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
-                                    <span class="sh-row-seats">@SeatsLabel(slot.Available)</span>
+                            <li class="pub-fd-item">
+                                <a class="pub-fd-row" href="/s/@Slug/book/@slot.Id">
+                                    <span class="pub-fd-title">@slot.Title</span>
+                                    <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                    <span class="pub-fd-seats">@SeatsLabel(slot.Available)</span>
                                 </a>
                             </li>
                         }
                         else
                         {
-                            <li class="sh-row sh-row--inert">
-                                <span class="sh-row-title">@slot.Title</span>
-                                <span class="sh-row-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                            <li class="pub-fd-item">
+                                <span class="pub-fd-row pub-fd-row--inert">
+                                    <span class="pub-fd-title">@slot.Title</span>
+                                    <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                </span>
                             </li>
                         }
                     }
