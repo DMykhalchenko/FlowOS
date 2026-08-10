@@ -34,12 +34,11 @@ public sealed class RequestMembershipPurchaseHandler
         var plan = await _plans.FindAsync(command.PlanId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("membership.plan_not_found");
 
-        // Checked here, ahead of MembershipPurchase.Request, so this command's own contract (#3734 DoD)
-        // names the error code the caller acts on; the aggregate's internal check for the same condition
-        // stays as its own defense against any other caller reaching it without going through this gate.
-        if (!plan.IsActive)
-            throw new InvalidOperationException("membership.plan_inactive");
-
+        // The inactive-plan check is NOT duplicated here (review on #3815): MembershipPurchase.Request is
+        // the only place that decides it, throwing "membership.plan_not_available". A handler-level check
+        // ahead of it — even for the same condition — makes that branch unreachable while the aggregate's
+        // own unit test keeps asserting it, and #3741 would map a translation onto a key the command never
+        // actually throws.
         var purchase = MembershipPurchase.Request(plan, command.ClientId, DateTimeOffset.UtcNow);
         await _purchases.AddAsync(purchase, cancellationToken).ConfigureAwait(false);
         await _purchases.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

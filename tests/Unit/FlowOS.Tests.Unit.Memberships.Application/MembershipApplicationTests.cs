@@ -332,7 +332,9 @@ public sealed class MembershipApplicationTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RequestMembershipPurchaseHandler(plans, purchases).HandleAsync(
                 new RequestMembershipPurchaseCommand(Tenant, Client, plan.Id), CancellationToken.None));
-        Assert.Equal("membership.plan_inactive", ex.Message);
+        // MembershipPurchase.Request is the only place this is decided (review on #3815) — see
+        // RequestMembershipPurchaseCommand.cs for why the handler must not duplicate the check.
+        Assert.Equal("membership.plan_not_available", ex.Message);
     }
 
     [Fact]
