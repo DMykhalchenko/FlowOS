@@ -23,6 +23,11 @@ public static class MembershipsInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IMembershipRepository, MembershipRepository>();
+        // #3738 — registered in the same change as its FIRST caller, per #3096's rule. It shipped
+        // unregistered with #3734 because nothing consumed it yet; the membership-purchase cancellation
+        // handlers are the first, and DI validation is what said so — the component tests inject
+        // substitutes, so they were green while the container could not build the handler at all.
+        services.AddScoped<IMembershipPurchaseRepository, MembershipPurchaseRepository>();
         services.AddScoped<CreateMembershipHandler>();
         services.AddScoped<UpdateMembershipHandler>();
         services.AddScoped<SuspendMembershipHandler>();
