@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
@@ -104,6 +105,40 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
 
         await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
             .HandleAsync(Message(orderId: "membership-" + Guid.NewGuid()), CancellationToken.None);
+
+        await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // #3819 — the event carries the payment's PROVIDER ORDER REF, which is the booking's subject ref only
+    // for the FIRST attempt. The client's first checkout expiring is ORDINARY (PaymentExpiryWorker flips
+    // Pending → Expired on a timer), so pressing pay again is a common path, and that attempt's ref carries
+    // a ":retry:<hex>" suffix (#3655). Parsing the raw tail as a Guid read that expiry as "not mine": the
+    // handler returned without a word and the seat stayed held against class capacity forever.
+    [Fact]
+    public async Task AnExpiryOnARetryAttempt_StillReleasesTheSeat()
+    {
+        var booking = ConfirmedBooking();
+        var bookings = BookingRepository(booking);
+        var retryRef = LiqPayAttemptReference.NewRetryRef(BookingPaymentOrderId.For(_bookingId));
+
+        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+            .HandleAsync(Message(orderId: retryRef), CancellationToken.None);
+
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        await bookings.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The control for the test above: a retry ref minted under a DIFFERENT subject must still read as "not
+    // mine". Without it the fix could pass by making the parser merely permissive — which is the WORSE bug,
+    // since this handler cancels a booking: a membership payment lapsing would then release a stranger's seat.
+    [Fact]
+    public async Task ARetryAttemptOnAMembershipPayment_IsStillNotMine()
+    {
+        var bookings = BookingRepository(ConfirmedBooking());
+        var retryRef = LiqPayAttemptReference.NewRetryRef(MembershipPurchaseOrderId.For(Guid.NewGuid()));
+
+        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+            .HandleAsync(Message(orderId: retryRef), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
