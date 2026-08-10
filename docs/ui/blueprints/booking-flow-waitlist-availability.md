@@ -4,6 +4,26 @@ Trace IDs: TRC-UI-BOOKING-FLOW-001, TRC-UI-BLUEPRINT-001
 Related: #335, #426, #427, #435, #437, #441, #444
 Figma: https://www.figma.com/design/2Q2PW4VChiai9KmyzdfquK
 
+---
+
+## ⚠ Reconciliation — 2026-08-10 (#3660)
+
+**Every `/app/…` route named below was never built.** This blueprint predates the feed-first IA (page-canon §6; feed-is-home #2230) and the master-detail sheet pattern, so it models each client booking step as its own route. FlowOS shipped them as **detail sheets over the feed**, not as pages. A task taken from a route in this document builds a route that does not exist.
+
+The route names have been corrected in place below. The mapping, measured against `@page` directives in `src/Web` on 2026-08-10:
+
+| This blueprint said | What shipped |
+|---|---|
+| `/book`, `/app/bookings/new` | `/me/feed` (authenticated discovery) and `/discover`; `/s/{Slug}/classes` is the anonymous public list |
+| `/app/bookings/confirm` | No confirmation page. `EventDetail` sheet at `/me/event/{SlotId}` books in one tap with a pay-timing choice; `/s/{Slug}/book/{SlotId}` is the public entry |
+| `/app/bookings` | `/me/bookings` |
+| `/app/bookings/{bookingId}/cancel` | No route. `BookingDetail` sheet inside `/me/feed`; cancel is a danger dock key that asks for the reason (#2520) |
+| `/app/bookings/waitlist/{entryId}` | No route. `WaitlistDetail` sheet inside `/me/feed`; joining is `JoinWaitlistSheet` |
+| `/app/bookings/waitlist/{entryId}/promotion` | No route and no confirm/decline step. Promotion is automatic on cancellation (`WaitlistPromotionOnCancellationHandler`) and the person is notified (`telegram.waitlist.promoted`, #2559) |
+| `/admin/bookings/slots/{slotId}`, `/admin/schedule/{slotId}` | `/admin/schedule/{SlotId:guid}/edit` for the slot itself; roster and queue live at `/admin/bookings` and `/admin/bookings/waitlist` |
+
+**What survives:** the availability/full/waitlist-open state semantics, the cancellation-window messaging rules, and the tenant rules. Those are behaviour contracts and are not route-dependent. **What is superseded:** the step-per-route decomposition and the Figma Screen Set table below, which is retained as the historical design record only.
+
 ## Purpose
 
 Define the Web UX contract for booking availability, class booking, waitlist recovery, booking history, and cancellation messaging before the Blazor implementation tasks consume it.
@@ -84,7 +104,7 @@ States:
 
 ### Slot Detail, Roster, and Waitlist Queue
 
-Route: `/admin/schedule/{slotId}` or `/admin/bookings/slots/{slotId}`
+Surface: `/admin/schedule/{SlotId:guid}/edit` (the slot); `/admin/bookings` and `/admin/bookings/waitlist` (roster and queue)
 
 Purpose:
 - combine slot summary, confirmed roster, attendance state, and waitlist queue for operational decisions;
@@ -112,7 +132,7 @@ Waitlist queue behavior:
 
 ### Slot Browser
 
-Routes: `/book`, `/app/bookings/new`
+Surface: `/me/feed` and `/discover` (authenticated); `/s/{Slug}/classes` (public)
 
 Purpose:
 - help the client choose a class without dead-ending on full slots;
@@ -137,7 +157,7 @@ State rules:
 
 ### Booking Confirmation
 
-Route: `/app/bookings/confirm`
+Surface: `EventDetail` sheet — `/me/event/{SlotId:guid}`; `/s/{Slug}/book/{SlotId:guid}` (public). There is no separate confirmation page
 
 Purpose:
 - confirm class details and policy messaging before `CreateBookingCommand`.
@@ -158,7 +178,7 @@ Mutation behavior:
 
 ### Waitlist Position and Leave Flow
 
-Route: `/app/bookings/waitlist/{entryId}`
+Surface: `WaitlistDetail` sheet inside `/me/feed`
 
 Purpose:
 - give the client confidence that the waitlist entry exists;
@@ -177,7 +197,7 @@ Leave waitlist:
 
 ### Promotion From Waitlist
 
-Route: `/app/bookings/waitlist/{entryId}/promotion`
+Surface: none. Promotion is automatic on cancellation and notified, not confirmed by the client
 
 Purpose:
 - let a promoted client accept or decline the newly available spot.
@@ -195,7 +215,7 @@ Notification handoff:
 
 ### Booking History and Upcoming Bookings
 
-Route: `/app/bookings`
+Surface: `/me/bookings`
 
 Purpose:
 - show upcoming bookings, waitlist entries, completed visits, and cancelled bookings.
@@ -215,7 +235,7 @@ Each row/card must show:
 
 ## Cancellation Window Messaging
 
-Route: `/app/bookings/{bookingId}/cancel`
+Surface: `BookingDetail` sheet inside `/me/feed` — cancel is a danger dock key, not a route
 
 Purpose:
 - explain cancellation policy before `CancelBookingCommand`;
