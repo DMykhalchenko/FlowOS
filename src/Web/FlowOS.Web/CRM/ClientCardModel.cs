@@ -18,5 +18,19 @@ public sealed record ClientCardModel(
     int TotalBookings,
     int ConfirmedBookings,
     DateTimeOffset? LastSeenAt,
-    MembershipDto? ActiveMembership,
-    IReadOnlyList<BookingDto> RecentActivity);
+    // #3802 — EVERY membership the client can draw on today, in the order consumption draws them (see
+    // GetUsableMembershipsQuery). Not a single nullable: a client may legitimately hold several at one
+    // studio, and collapsing them hid the others from the operator entirely. `ActiveMembership` below is a
+    // convenience for "the one a booking would draw next" — the FIRST of this list, never a separate pick.
+    IReadOnlyList<MembershipDto> UsableMemberships,
+    IReadOnlyList<BookingDto> RecentActivity)
+{
+    /// <summary>
+    /// #3802 — the membership a booking would actually draw from next, or null when the client holds none
+    /// that are usable today (they pay per class). Derived, never chosen separately: it is the head of
+    /// <see cref="UsableMemberships"/>, which is already in the module's consumption order. Computing it
+    /// independently is what let the card name the LATEST-expiring membership while consumption drew the
+    /// soonest-expiring one.
+    /// </summary>
+    public MembershipDto? ActiveMembership => UsableMemberships.Count > 0 ? UsableMemberships[0] : null;
+}

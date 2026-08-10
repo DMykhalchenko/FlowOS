@@ -271,6 +271,12 @@
   <data name="ClientCard.NoMembership" xml:space="preserve">
     <value>No membership</value>
   </data>
+  <data name="ClientCard.MembershipNext" xml:space="preserve">
+    <value>Next in use</value>
+  </data>
+  <data name="ClientCard.MembershipVisitsLeft" xml:space="preserve">
+    <value>{0} visits left</value>
+  </data>
   <data name="ClientCard.MembershipValid" xml:space="preserve">
     <value>Valid until</value>
   </data>

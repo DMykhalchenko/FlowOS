@@ -1,3 +1,4 @@
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using Xunit;
@@ -18,7 +19,81 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cc-manage"));
     }
 
-    private static ClientCardModel MakeCard(string status, bool isErased) => new(
+    // #3802 — a client may hold several memberships at one studio. The card must show every one of them,
+    // and the row a booking would actually draw from must be first. Before this it rendered ONE row, chosen
+    // with the ordering INVERTED, so the operator and the booking path named different memberships.
+
+    [Fact]
+    public void RendersOneRowPerUsableMembership_NotJustTheFirst()
+    {
+        var card = MakeCard("Active", isErased: false, memberships:
+        [
+            Membership("8 занять", remainingVisits: 3, validUntil: new DateTimeOffset(new DateTime(2026, 8, 20), TimeSpan.Zero)),
+            Membership("Безлім", remainingVisits: 0, validUntil: new DateTimeOffset(new DateTime(2026, 12, 31), TimeSpan.Zero)),
+        ]);
+
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, card));
+
+        Assert.Contains("8 занять", cut.Markup);
+        Assert.Contains("Безлім", cut.Markup);
+    }
+
+    // The order is the module's (GetUsableMembershipsQuery), so the head of the list is what consumption
+    // draws. Asserted as a POSITION, not merely presence — the old defect rendered a membership too, just
+    // the wrong one.
+    [Fact]
+    public void MarksTheMembershipABookingWouldDrawFrom_First()
+    {
+        var card = MakeCard("Active", isErased: false, memberships:
+        [
+            Membership("Списується першим", remainingVisits: 3, validUntil: new DateTimeOffset(new DateTime(2026, 8, 20), TimeSpan.Zero)),
+            Membership("Пізніший", remainingVisits: 10, validUntil: new DateTimeOffset(new DateTime(2026, 12, 31), TimeSpan.Zero)),
+        ]);
+
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, card));
+
+        var markup = cut.Markup;
+        Assert.True(
+            markup.IndexOf("Списується першим", StringComparison.Ordinal) < markup.IndexOf("Пізніший", StringComparison.Ordinal),
+            "the membership consumption draws from must render before the others");
+    }
+
+    // "Holds none" is an answer the operator needs — the client pays per class — not an empty region.
+    [Fact]
+    public void StatesThatTheClientHoldsNoMembership_WhenThereAreNone()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, memberships: [])));
+
+        Assert.Single(cut.FindAll(".cc-empty"));
+    }
+
+    // ActiveMembership is DERIVED from the list, never chosen separately — computing it independently is
+    // exactly what let the card disagree with the booking path.
+    [Fact]
+    public void ActiveMembership_IsTheHeadOfTheUsableList()
+    {
+        var first = Membership("Перший", remainingVisits: 3, validUntil: new DateTimeOffset(new DateTime(2026, 8, 20), TimeSpan.Zero));
+        var card = MakeCard("Active", isErased: false, memberships:
+        [
+            first,
+            Membership("Другий", remainingVisits: 10, validUntil: new DateTimeOffset(new DateTime(2026, 12, 31), TimeSpan.Zero)),
+        ]);
+
+        Assert.Equal(first, card.ActiveMembership);
+        Assert.Null(MakeCard("Active", isErased: false, memberships: []).ActiveMembership);
+    }
+
+    private static MembershipDto Membership(string planName, int remainingVisits, DateTimeOffset validUntil) => new(
+        Id: Guid.NewGuid(),
+        ClientId: Guid.NewGuid(),
+        PlanName: planName,
+        RemainingVisits: remainingVisits,
+        Status: "Active",
+        ValidFrom: new DateTimeOffset(new DateTime(2026, 8, 1), TimeSpan.Zero),
+        ValidUntil: validUntil);
+
+    private static ClientCardModel MakeCard(
+        string status, bool isErased, IReadOnlyList<MembershipDto>? memberships = null) => new(
         Id: Guid.NewGuid(),
         FirstName: "Марія",
         LastName: "К.",
@@ -31,6 +106,6 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         TotalBookings: 0,
         ConfirmedBookings: 0,
         LastSeenAt: null,
-        ActiveMembership: null,
+        UsableMemberships: memberships ?? [],
         RecentActivity: []);
 }

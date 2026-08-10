@@ -174,7 +174,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
                 client.Id, client.FirstName, client.LastName, client.Email, client.Phone, client.Status,
                 IsErased: false, IsLinked: false, PrivateNote: null,
                 TotalBookings: 0, ConfirmedBookings: 0, LastSeenAt: null,
-                ActiveMembership: null, RecentActivity: []));
+                UsableMemberships: [], RecentActivity: []));
 
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException();

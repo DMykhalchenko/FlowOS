@@ -48,22 +48,22 @@ public sealed record GetUsableMembershipQuery(
 
 public sealed class GetUsableMembershipQueryHandler
 {
-    private readonly IMembershipRepository _repository;
+    private readonly GetUsableMembershipsQueryHandler _usable;
 
-    public GetUsableMembershipQueryHandler(IMembershipRepository repository) => _repository = repository;
+    public GetUsableMembershipQueryHandler(GetUsableMembershipsQueryHandler usable) => _usable = usable;
 
+    /// <summary>
+    /// #3802 — "the first of the usable ones", delegating rather than repeating the filter and the order.
+    /// The CRM card (#3802) lists all of them and marks the one a booking would draw; if that list and this
+    /// answer were computed separately they could name different memberships, which is precisely the defect
+    /// #3802 fixes. One filter, one ordering, one place.
+    /// </summary>
     public async Task<MembershipDto?> HandleAsync(GetUsableMembershipQuery query, CancellationToken cancellationToken)
     {
-        var memberships = await _repository
-            .GetByClientAsync(query.TenantId, query.ClientId, skip: 0, take: int.MaxValue, cancellationToken)
+        var usable = await _usable
+            .HandleAsync(new GetUsableMembershipsQuery(query.TenantId, query.ClientId, query.StudioToday), cancellationToken)
             .ConfigureAwait(false);
 
-        var usable = memberships
-            .Where(m => m.IsValidOn(query.StudioToday))
-            .OrderBy(m => m.ValidUntilDate)
-            .ThenBy(m => m.PurchasedAt)
-            .FirstOrDefault();
-
-        return usable is null ? null : MembershipDto.From(usable);
+        return usable.Count > 0 ? usable[0] : null;
     }
 }

@@ -302,7 +302,8 @@ public sealed class RescheduleClientTests
                 NSubstitute.Arg.Any<CancellationToken>())
             .Returns(Array.Empty<FlowOS.Modules.Memberships.Domain.Aggregates.Membership>());
         services.AddScoped(_ => new UsableMembershipLookup(
-            new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipQueryHandler(memberships),
+            new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipQueryHandler(
+                new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipsQueryHandler(memberships)),
             new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())));
 
         var provider = services.BuildServiceProvider();

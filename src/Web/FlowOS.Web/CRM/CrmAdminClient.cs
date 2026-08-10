@@ -6,6 +6,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
@@ -103,19 +104,22 @@ public sealed class CrmAdminClient : ICrmAdminClient
 
         if (client is null) return null;
 
-        var membershipsPage = await sp.GetRequiredService<GetClientMembershipsQueryHandler>()
+        // #3802 — ask the module which memberships this client can draw on, and in which order. What this
+        // replaced took a page of 10, filtered on the raw Status STRING, and sorted OrderByDescending —
+        // three defects at once: it showed the LATEST-expiring membership while consumption draws the
+        // SOONEST-expiring, it hid every membership after the first, and "Active" is not the same question
+        // as usable-today (a membership can read Active and be outside its window or exhausted).
+        //
+        // The order here is the module's, so the head of the list is the membership a booking would
+        // actually draw — the operator and the booking path can no longer name different ones.
+        var usableMemberships = await sp.GetRequiredService<GetUsableMembershipsQueryHandler>()
             .HandleAsync(
-                new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(1, 10)),
+                new GetUsableMembershipsQuery(
+                    tenantId,
+                    new MembershipClientId(clientId),
+                    DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today)),
                 cancellationToken)
             .ConfigureAwait(false);
-
-        var activeMembership = membershipsPage.Items
-            .Where(m => m.Status == "Active")
-            .OrderByDescending(m => m.ValidUntil)
-            .FirstOrDefault()
-            ?? membershipsPage.Items
-                .OrderByDescending(m => m.ValidUntil)
-                .FirstOrDefault();
 
         var counts = await sp.GetRequiredService<GetClientBookingCountsQueryHandler>()
             .HandleAsync(new GetClientBookingCountsQuery(tenantId, new BookingClientId(clientId)), cancellationToken)
@@ -144,7 +148,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
             counts.Total,
             counts.Confirmed,
             lastSeen,
-            activeMembership,
+            usableMemberships,
             recentPage.Items);
     }
 
