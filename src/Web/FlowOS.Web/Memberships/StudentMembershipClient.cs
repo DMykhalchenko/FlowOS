@@ -15,7 +15,15 @@ public sealed record StudioMembershipDto(
 public interface IStudentMembershipClient
 {
     // Cross-tenant by design (#2017) — a student's memberships span studios (mirrors the
-    // student feed, DEC-031/033). One active membership per studio at most.
+    // student feed, DEC-031/033).
+    //
+    // #3744 — this said "One active membership per studio at most". That was never true: the
+    // (TenantId, ClientId) index is not unique, a client may legitimately hold several at once, and the
+    // 2026-07-20 owner ruling exists precisely to decide WHICH ONE consumption draws from. The
+    // implementation below was already correct — it returns every valid membership, one entry per
+    // membership — so the comment described a constraint the code did not rely on and the schema did not
+    // enforce. Corrected rather than deleted, because a reader who believed it would collapse these
+    // entries into one on the next UI pass.
     Task<IReadOnlyList<StudioMembershipDto>> GetActiveMembershipsAsync(
         Guid userId, CancellationToken cancellationToken);
 }

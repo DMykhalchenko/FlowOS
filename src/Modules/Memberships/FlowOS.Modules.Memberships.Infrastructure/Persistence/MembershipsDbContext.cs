@@ -37,6 +37,7 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(m => m.Status).HasColumnName("status");
             b.Property(m => m.ValidFrom).HasColumnName("valid_from");
             b.Property(m => m.ValidUntil).HasColumnName("valid_until");
+            b.Property(m => m.PurchasedAt).HasColumnName("purchased_at");
             b.Ignore(m => m.DomainEvents);
             // #3093 — ValidFromDate/ValidUntilDate are DERIVED from ValidFrom/ValidUntil (#3066). Ignored
             // explicitly because EF maps get-only properties by default, and a stored copy of a derived

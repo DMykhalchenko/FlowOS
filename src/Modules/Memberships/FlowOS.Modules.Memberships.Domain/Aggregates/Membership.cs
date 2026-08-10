@@ -37,6 +37,26 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     public DateTimeOffset ValidUntil { get; private set; }
 
     /// <summary>
+    /// #3744 — when this membership was acquired. A genuine MOMENT, deliberately unlike
+    /// <see cref="ValidFrom"/>/<see cref="ValidUntil"/>, which are day LABELS (#3066) normalised to a day
+    /// boundary. It is never normalised, and it is not a validity boundary — it orders acquisitions.
+    ///
+    /// <para><b>It exists to break one tie, and only that one.</b> Consumption draws from the membership
+    /// expiring soonest (owner ruling 2026-07-20). That comparison is over a DATE, so two memberships
+    /// expiring on the same DAY were not ordered by it at all: the stable sort fell through to the
+    /// repository's <c>OrderBy(m =&gt; m.Id)</c> — a raw Guid comparison, which is arbitrary, unexplainable to
+    /// the person it charges, and could pick differently for two clients in identical situations.</para>
+    ///
+    /// <para><b>Rows created before this field existed carry a BACKFILL, not a measurement</b> (#3744,
+    /// owner ruling): their purchase moment is unrecoverable, and the migration seeds them from
+    /// <c>valid_from</c> as the only available proxy. That proxy is a label a human typed, so a
+    /// back-dated membership sorts as though it were acquired earlier than one genuinely bought before it.
+    /// Stated here rather than in the migration alone, because the value looks like a measurement
+    /// afterwards and nothing in the column distinguishes the two.</para>
+    /// </summary>
+    public DateTimeOffset PurchasedAt { get; private set; }
+
+    /// <summary>
     /// #3066 — a membership's boundaries are DATES, not moments. Nothing in the product expresses a
     /// membership expiring at a time of day. Comparing them as instants is what lost the customer the final
     /// day they paid for — «until 20 August» stored midnight, and <c>now &lt;= ValidUntil</c> made it invalid
@@ -100,7 +120,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         int visits,
         bool isUnlimited,
         DateTimeOffset validFrom,
-        DateTimeOffset validUntil)
+        DateTimeOffset validUntil,
+        DateTimeOffset purchasedAt)
     {
         Id = id;
         TenantId = tenantId;
@@ -111,6 +132,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         Status = MembershipStatus.Active;
         ValidFrom = validFrom;
         ValidUntil = validUntil;
+        PurchasedAt = purchasedAt;
     }
 
     public static Membership Create(
@@ -120,7 +142,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         int visits,
         DateTimeOffset validFrom,
         DateTimeOffset validUntil,
-        bool isUnlimited = false)
+        bool isUnlimited = false,
+        DateTimeOffset? purchasedAt = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(planName);
 
@@ -142,8 +165,12 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("membership.invalid_validity_period");
 
         var initialVisits = isUnlimited ? 0 : visits;
+        // #3744 — the parameter is a CLOCK, not a business value, so defaulting it is not the kind of
+        // silent default #3642 forbids: every caller means "now", and tests need to fix it to assert an
+        // acquisition ORDER, which is unobservable when two rows are created in the same millisecond.
         var membership = new Membership(
-            MembershipId.New(), tenantId, clientId, planName, initialVisits, isUnlimited, validFrom, validUntil);
+            MembershipId.New(), tenantId, clientId, planName, initialVisits, isUnlimited, validFrom, validUntil,
+            purchasedAt ?? DateTimeOffset.UtcNow);
         membership._events.Add(new MembershipActivated(
             tenantId, membership.Id, clientId, planName, initialVisits, validFrom, validUntil, DateTimeOffset.UtcNow));
         return membership;

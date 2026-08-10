@@ -42,6 +42,45 @@ public sealed class MembershipTests
             Membership.Create(Tenant, Client, "Plan", 5, Future, Now));
     }
 
+    // ── PurchasedAt (#3744) ──────────────────────────────────────────────
+
+    [Fact]
+    public void Create_RecordsPurchasedAtWhenSupplied()
+    {
+        var purchased = new DateTimeOffset(new DateTime(2026, 7, 1, 14, 30, 0), TimeSpan.Zero);
+        var m = Membership.Create(Tenant, Client, "Plan", 5, Now, Future, purchasedAt: purchased);
+        Assert.Equal(purchased, m.PurchasedAt);
+    }
+
+    [Fact]
+    public void Create_DefaultsPurchasedAtToNow()
+    {
+        var before = DateTimeOffset.UtcNow;
+        var m = Active();
+        Assert.InRange(m.PurchasedAt, before, DateTimeOffset.UtcNow);
+    }
+
+    // PurchasedAt is a MOMENT, unlike the validity boundaries, which are day labels collapsed to midnight
+    // (#3066/#3075). Normalising it would destroy the ordering it exists to provide.
+    [Fact]
+    public void Create_DoesNotNormalisePurchasedAtToADayBoundary()
+    {
+        var purchased = new DateTimeOffset(new DateTime(2026, 7, 1, 14, 30, 0), TimeSpan.Zero);
+        var m = Membership.Create(Tenant, Client, "Plan", 5, Now, Future, purchasedAt: purchased);
+        Assert.Equal(new TimeSpan(14, 30, 0), m.PurchasedAt.TimeOfDay);
+    }
+
+    [Fact]
+    public void UpdateDetails_DoesNotChangePurchasedAt()
+    {
+        var purchased = new DateTimeOffset(new DateTime(2026, 7, 1), TimeSpan.Zero);
+        var m = Membership.Create(Tenant, Client, "Plan", 5, Now, Future, purchasedAt: purchased);
+
+        m.UpdateDetails("Renamed", 10, false, Now, Future);
+
+        Assert.Equal(purchased, m.PurchasedAt);
+    }
+
     // ── TryConsumeVisit ──────────────────────────────────────────────────
 
     [Fact]

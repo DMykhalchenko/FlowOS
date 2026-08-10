@@ -23,6 +23,15 @@ namespace FlowOS.Modules.Memberships.Application.Queries;
 /// SOONEST, so the person loses the least — otherwise a paid-for membership burns unused while a
 /// longer-dated one is spent. Deterministic and explicable out loud, unlike "whichever came back first".</para>
 ///
+/// <para><b>#3744 — the tie-break that ruling did not settle.</b> "Expires soonest" compares DATES, so two
+/// memberships ending on the SAME DAY were not ordered by it at all. <c>OrderBy</c> is a stable sort, so the
+/// winner silently fell through to the incoming order — the repository's <c>OrderBy(m =&gt; m.Id)</c>, a raw
+/// Guid comparison. That is arbitrary, cannot be explained to the person whose visit it spends, and can
+/// resolve two identical situations differently. The tie-break is now <c>PurchasedAt</c>: earliest acquired
+/// goes first, which continues the ruling's own logic (spend what has been held longest, so nothing is lost
+/// to expiry). Read <see cref="Domain.Aggregates.Membership.PurchasedAt"/> before trusting it on old rows —
+/// pre-#3744 memberships carry a backfill, not a measurement.</para>
+///
 /// <para>Returns <c>null</c> for "nothing to draw on", which is an ANSWER and not a failure: it means
 /// pay-per-class, exactly as <c>ValidateForBookingAsync</c> treats a null membership id. A caller must not
 /// distinguish "has none" from "has one that is not usable" — both mean the person pays for the class.</para>
@@ -52,6 +61,7 @@ public sealed class GetUsableMembershipQueryHandler
         var usable = memberships
             .Where(m => m.IsValidOn(query.StudioToday))
             .OrderBy(m => m.ValidUntilDate)
+            .ThenBy(m => m.PurchasedAt)
             .FirstOrDefault();
 
         return usable is null ? null : MembershipDto.From(usable);
