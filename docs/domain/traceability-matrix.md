@@ -173,6 +173,15 @@ Primary chain:
 - Milestone: M5 - Practitioner Platform
 - Notes: minimal GDPR MVP (#2144) — records the request only, no automated cross-module export/anonymization pipeline (deferred fast-follow). Platform-scoped (`IPlatformOwned`), not tenant-owned — distinct from CRM's tenant-scoped, host-initiated `Client.Erase()` flow. `PrivacySettingsBody` reachable from all three settings rings (`/me/settings`, `/practitioner/settings`, `/admin/settings`).
 
+### TRC-017
+- Workflow: Membership Purchase Lifecycle (online, client-initiated)
+- Invariants: INV-MEM-004, INV-MEM-005, INV-MEM-006, INV-MEM-007
+- Commands / Queries: CreateMembershipPlanCommand, UpdateMembershipPlanCommand, SetMembershipPlanActiveCommand, GetMembershipPlansQuery
+- Events: MembershipPlanCreated, MembershipPlanUpdated, MembershipPlanActivated, MembershipPlanDeactivated
+- Test Focus: inclusive validity arithmetic (a 1-day plan ends on its first day) verified by handing the plan's own window to `Membership.Create`, not by restating the rule; `ValidityDays` never defaulted, and bounded above so an absurd duration is refused where it is authored rather than throwing at every later purchase; deactivation and re-pricing do not cascade to memberships already issued; edit re-runs the create invariants and emits nothing when rejected; price never copied onto the issued membership
+- Milestone: M5 - Practitioner Platform
+- Notes: catalog half of Feature #3642 (клиент не может купить абонемент онлайн), delivered by #3729. Stays in Memberships rather than Shop — Shop is physical goods (variants, inventory, studio pickup; `docs/domain/shop.md`), and a membership is an entitlement, not stock. **Named `MembershipPlan`, superseding the never-implemented `MembershipType` sketch** that `aggregates.md` / `first-vertical-slice.md` / `bounded-contexts.md` / `events.md` carried — "plan" is the word the whole #3642 decomposition and the customer-facing surfaces use, so the docs were reconciled to the code rather than the reverse. Purchase chain continues in #3733 (MembershipPurchase aggregate) → #3736/#3737 (order + payment-completed handlers) → #3731/#3740/#3741 (admin, public list, client purchase page). Handlers are deliberately NOT registered in DI here: their callers arrive with those UI issues, per the `OrphanedHandlerGuard` rule (#2559/#3096).
+
 ### TRC-INT-001
 - Workflow: Provider Adapter Boundary and Registry
 - Invariants: INV-INT-001, INV-INT-002, INV-X-001

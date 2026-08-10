@@ -11,6 +11,7 @@ public sealed class MembershipsDbContext : DbContext
     public MembershipsDbContext(DbContextOptions<MembershipsDbContext> options) : base(options) { }
 
     public DbSet<Membership> Memberships => Set<Membership>();
+    public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -89,6 +90,37 @@ public sealed class MembershipsDbContext : DbContext
             b.HasIndex(nameof(Membership.TenantId)).HasDatabaseName("ix_memberships_tenant_id");
             b.HasIndex(nameof(Membership.TenantId), nameof(Membership.ClientId))
              .HasDatabaseName("ix_memberships_tenant_client");
+        });
+
+        // #3729 — the sellable catalog entry. Its own table; no FK from memberships back to it, because a
+        // membership copies a plan's terms at issue time and must survive the plan being edited or
+        // withdrawn (see MembershipPlan.Deactivate).
+        builder.Entity<MembershipPlan>(b =>
+        {
+            b.ToTable("membership_plans", "memberships");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new MembershipPlanId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(p => p.Name).HasColumnName("name").HasMaxLength(128);
+            b.Property(p => p.VisitCount).HasColumnName("visit_count");
+            b.Property(p => p.IsUnlimited).HasColumnName("is_unlimited");
+            b.Property(p => p.ValidityDays).HasColumnName("validity_days");
+            b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
+            b.Property(p => p.IsActive).HasColumnName("is_active");
+            b.Ignore(p => p.DomainEvents);
+            // InitialVisits is DERIVED from IsUnlimited/VisitCount — ignored for the same reason
+            // ValidFromDate/ValidUntilDate are above (#3093): EF maps get-only properties by default, and a
+            // stored copy of a derived value is a second source of one truth, whose stored version wins.
+            b.Ignore(p => p.InitialVisits);
+
+            // The storefront's only query is "what is this tenant currently offering" (#3740), so the
+            // active flag belongs in the index, not just the predicate — mirrors ix_rewards_tenant_active.
+            b.HasIndex(nameof(MembershipPlan.TenantId), nameof(MembershipPlan.IsActive))
+             .HasDatabaseName("ix_membership_plans_tenant_active");
         });
     }
 }

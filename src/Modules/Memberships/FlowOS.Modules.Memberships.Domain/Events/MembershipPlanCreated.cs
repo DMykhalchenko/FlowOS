@@ -1,0 +1,14 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Memberships.Domain.Events;
+
+public sealed record MembershipPlanCreated(
+    TenantId TenantId,
+    MembershipPlanId PlanId,
+    string Name,
+    int VisitCount,
+    bool IsUnlimited,
+    int ValidityDays,
+    long PriceKopecks,
+    DateTimeOffset OccurredAt);

@@ -1,0 +1,19 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Memberships.Domain.Events;
+
+/// <summary>
+/// A plan's sellable terms changed. Carries the NEW terms in full rather than a delta, so a projection
+/// (#3740's public list) can be rebuilt from this event alone — without it, anything projected from
+/// <see cref="MembershipPlanCreated"/> would keep the launch price forever with no event able to correct it.
+/// </summary>
+public sealed record MembershipPlanUpdated(
+    TenantId TenantId,
+    MembershipPlanId PlanId,
+    string Name,
+    int VisitCount,
+    bool IsUnlimited,
+    int ValidityDays,
+    long PriceKopecks,
+    DateTimeOffset OccurredAt);

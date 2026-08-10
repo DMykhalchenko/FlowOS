@@ -68,7 +68,7 @@ The following terms are canonical within this slice. Use these names in code, te
 | **Attendance** | The recorded outcome for a Client-Booking on a given class session. Outcome: Present or NoShow. |
 | **AttendanceRecord** | The aggregate that holds the attendance outcome for one Booking/session combination. |
 | **Membership** | A Client entitlement product with a validity period and visit allowance. |
-| **MembershipType** | The template defining rules (visit count, validity duration, pricing) from which a Membership is created. |
+| **MembershipPlan** | The template defining rules (visit count, validity duration, pricing) from which a Membership is issued. Named `MembershipType` in earlier drafts; that name was never implemented. |
 | **VisitConsumption** | The act of decrementing a Membership's remaining visits upon a confirmed Present attendance record. |
 | **Notification** | A message delivered to a Client (or operator) via a configured channel in response to a business event. |
 | **Channel** | A delivery medium for notifications: Email, SMS, Telegram, Push. Configuration is tenant-owned. |

@@ -237,15 +237,22 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - MembershipExpired
   - MembershipCancelled
 
-### Aggregate: MembershipType
-- Purpose: define policy template for memberships.
+### Aggregate: MembershipPlan
+- Purpose: the reusable, priced, sellable catalog entry a `Membership` is issued from — a template, not a live parent (implemented #3729; supersedes the never-implemented `MembershipType` sketch this entry described).
 - Invariants:
-  - policy completeness (duration/limits/freeze rules)
+  - a count-based plan grants at least one visit; an unlimited plan holds the count at 0 (INV-MEM-004)
+  - validity is at least one day and at most ten years, counted inclusively from the first day (INV-MEM-005)
+  - a sellable plan has a positive price, held here and never on the issued `Membership` (INV-MEM-006)
+  - the name fits its column, measured after trimming (INV-MEM-007)
 - Behaviors:
-  - create/update/deprecate type
+  - create/update the sellable terms
+  - withdraw from sale / return to sale — deliberately non-cascading: memberships already issued keep their own copied terms
+  - derive the validity window and initial visit balance a `Membership` is issued with
 - Events:
-  - MembershipTypeCreated
-  - MembershipTypeUpdated
+  - MembershipPlanCreated
+  - MembershipPlanUpdated
+  - MembershipPlanActivated
+  - MembershipPlanDeactivated
 
 ---
 

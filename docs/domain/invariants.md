@@ -210,6 +210,34 @@ This is a source of truth for:
 - Severity: Critical
 - Error Code: `membership.visits_exhausted`
 
+### INV-MEM-004
+- Context: Memberships
+- Aggregate: MembershipPlan
+- Rule: A count-based plan must grant at least one visit; an unlimited plan ignores the count and holds it at 0.
+- Severity: High
+- Error Code: `membership.plan_visits_invalid`
+
+### INV-MEM-005
+- Context: Memberships
+- Aggregate: MembershipPlan
+- Rule: Validity is at least one day, counted inclusively from the first day — a 1-day plan is valid for that day only. Zero is not "no expiry"; it is a window `Membership.Create` refuses.
+- Severity: High
+- Error Code: `membership.plan_duration_invalid`
+
+### INV-MEM-006
+- Context: Memberships
+- Aggregate: MembershipPlan
+- Rule: A sellable plan has a positive price. The price lives on the plan (a catalog price tag), never on the issued `Membership` — see `docs/patterns/payment-patterns.md` §Entitlement Mapping (RES-S4-3): a membership holds a right to future service, not a money balance.
+- Severity: High
+- Error Code: `membership.plan_price_invalid`
+
+### INV-MEM-007
+- Context: Memberships
+- Aggregate: MembershipPlan
+- Rule: A plan name fits its column (128 chars, measured after trimming). This is the free-typed authoring surface, so without the invariant an over-long name passes every domain check and fails as Npgsql `22001` at save — an infrastructure error the admin form cannot attribute to a field.
+- Severity: Medium
+- Error Code: `membership.plan_name_invalid`
+
 ---
 
 ## Payments
