@@ -2618,7 +2618,7 @@ Email: {1}
     <value>За цим кодом немає відкритого запиту. Його вже опрацьовано, або з цим входом не було пов'язаних даних.</value>
   </data>
   <data name="DataDeletion.Status.Recorded" xml:space="preserve">
-    <value>Запит на видалення зафіксовано {0}, він в опрацюванні.</value>
+    <value>Запит на видалення зафіксовано {0}. Його опрацьовує людина, і ми зв'яжемося з вами щодо нього.</value>
   </data>
   <data name="DataDeletion.Status.Code" xml:space="preserve">
     <value>Код підтвердження: {0}</value>

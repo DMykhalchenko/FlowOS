@@ -2618,7 +2618,7 @@ Submitted: {4:u}</value>
     <value>No open request under this code. Either it has already been completed, or there was no data linked to this account.</value>
   </data>
   <data name="DataDeletion.Status.Recorded" xml:space="preserve">
-    <value>Your deletion request was recorded on {0} and is being processed.</value>
+    <value>Your deletion request was recorded on {0}. It is processed by a person, and we will contact you about it.</value>
   </data>
   <data name="DataDeletion.Status.Code" xml:space="preserve">
     <value>Confirmation code: {0}</value>
