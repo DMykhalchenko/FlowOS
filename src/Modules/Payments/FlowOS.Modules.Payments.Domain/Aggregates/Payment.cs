@@ -40,6 +40,11 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? RefundOwedAt { get; private set; }
     public DateTimeOffset? ExpiredAt { get; private set; }
 
+    // #3832 / owner ruling on #3845 — when this REFUSED attempt's grace window ran out, if it ever did.
+    // Idempotency only: the sweep that lapses stale refusals is at-least-once and must be able to see the
+    // same row twice without raising a second event. Deliberately NOT a status change — see LapseAfterFailure.
+    public DateTimeOffset? FailureLapsedAt { get; private set; }
+
     // DEC-069-A (#3419) — which real-money provider settled this row. Nullable because Cash/Comp/WriteOff
     // rows never touch a provider. Set at Create time for a Charge row going forward; existing rows are
     // backfilled once, deterministically, from MonobankInvoiceId — see the migration. Once set, refund
@@ -171,6 +176,37 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Expired;
         ExpiredAt = now;
         _events.Add(new PaymentExpired(TenantId, Id, ProviderOrderRef, now));
+    }
+
+    // #3832 / owner ruling on #3845 — the grace window after a REFUSAL has run out.
+    //
+    // A refusal is not abandonment. The client is standing at the checkout when their card is declined and
+    // typically reaches for a second one within seconds; releasing the seat on the spot takes it from
+    // someone who is actively trying to pay, and — because cancelling a booking voids its order
+    // (PaymentRefundOwedOnBookingCancellationHandler) and a voided order reads as settled — leaves the
+    // retry they are about to press refused with payment.order_already_settled. So the refusal starts a
+    // clock instead, and only its expiry costs the seat: «grace окно мне кажется оптимальным».
+    //
+    // WHY THIS IS NOT `Expire()` WIDENED TO ACCEPT `Failed`, which is the obvious shortcut:
+    //   · the host's money view reads STATUS. A declined card that silently becomes "expired" tells the
+    //     studio the client drifted off when in fact their bank refused them — the one fact a host needs
+    //     to know to say anything useful to that client.
+    //   · `IsSettleable` is `Pending or Expired`, so relabelling would make a refused row settleable
+    //     again: a late "success" would then land on a charge the client was already told had failed.
+    // The row therefore stays `Failed`, keeps its FailureCode, and only records that its grace elapsed.
+    //
+    // Idempotent, because the sweep is at-least-once: a second pass finds FailureLapsedAt set and returns
+    // without raising a second event.
+    public void LapseAfterFailure(DateTimeOffset now)
+    {
+        if (FailureLapsedAt is not null)
+            return;
+
+        if (Status != PaymentStatus.Failed)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        FailureLapsedAt = now;
+        _events.Add(new PaymentAbandonmentLapsed(TenantId, Id, ProviderOrderRef, now));
     }
 
     public void Accept(string method, DateTimeOffset now)

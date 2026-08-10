@@ -109,6 +109,9 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.RefundedAt).HasColumnName("refunded_at");
             b.Property(p => p.RefundOwedAt).HasColumnName("refund_owed_at");
             b.Property(p => p.ExpiredAt).HasColumnName("expired_at");
+            // #3832 — when a refused attempt's grace ran out. Null on every row that has not been through
+            // the refusal sweep, which is what makes the sweep idempotent (see Payment.LapseAfterFailure).
+            b.Property(p => p.FailureLapsedAt).HasColumnName("failure_lapsed_at");
             // DEC-069-A (#3419) — which real-money provider settled this row; nullable (Cash/Comp/WriteOff
             // never touch a provider). Backfilled once for existing Charge rows by this migration.
             b.Property(p => p.Provider).HasColumnName("provider");

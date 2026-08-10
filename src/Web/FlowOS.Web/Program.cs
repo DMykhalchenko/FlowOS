@@ -327,6 +327,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnBooki
 // #3639 — the first Payments-to-Booking reaction: an expired online payment (tenant policy Required +
 // ReleaseOnExpiry) releases the seat it was holding instead of leaving it occupied forever.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
+// #3832 — the timeout was only one of the ways an attempt ends with no money. A REFUSED card raised its own
+// event and reached nobody here, and the timer could not rescue it either: Payment.Expire() requires
+// Pending, so a Failed row never became Expired and the seat stayed held against class capacity forever.
+// Per the owner ruling on #3845 the refusal itself is NOT subscribed — it starts a grace window instead,
+// and LapseFailedPaymentsHandler raises PaymentAbandonmentLapsed when that window runs out.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnAbandonmentLapseHandler>();
 // #3727 — the /bring-flowos conversion form's ConversionLeadCaptured had zero subscribers: a visitor's
 // contact was collected and read by nobody. Emails the platform admins (Platform:Admins) on every new lead.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLeadNotificationHandler>();

@@ -31,6 +31,11 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
         => Task.FromResult(0);
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store
+            .Where(p => p.Status == PaymentStatus.Failed && p.FailureLapsedAt is null
+                     && p.FailedAt is not null && p.FailedAt < failedBefore)
+            .OrderBy(p => p.FailedAt).Take(take).ToList());
     public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }

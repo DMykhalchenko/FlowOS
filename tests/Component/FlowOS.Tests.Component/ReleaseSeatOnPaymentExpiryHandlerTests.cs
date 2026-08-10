@@ -31,10 +31,24 @@ namespace FlowOS.Tests.Component;
 // own rule) so a rename or re-shaped value object breaks this test before it breaks the live drain.
 public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
 {
-    private readonly TenantId _tenant = TenantId.New();
-    private readonly Guid _bookingId = Guid.NewGuid();
+    // Fixed for the class rather than per-instance: [MemberData] is static and builds its payloads before
+    // any test instance exists, so the ids it serializes must be the ones the handler under test resolves.
+    private static readonly TenantId SharedTenant = TenantId.New();
+    private static readonly Guid SharedBookingId = Guid.NewGuid();
+
+    private readonly TenantId _tenant = SharedTenant;
+    private readonly Guid _bookingId = SharedBookingId;
     private readonly Guid _slotId = Guid.NewGuid();
     private readonly Guid _clientId = Guid.NewGuid();
+
+    private const long OrderKopecks = 25000;
+
+    private readonly Order _order;
+
+    public ReleaseSeatOnPaymentExpiryHandlerTests() =>
+        _order = Order.Create(
+            SharedTenant, new PaymentClientId(Guid.NewGuid()), BookingPaymentOrderId.For(SharedBookingId),
+            OrderKopecks, "Ранкова практика", DateTimeOffset.UtcNow);
 
     [Fact]
     public async Task RequiredPolicy_ReleaseOnExpiry_CancelsTheBooking()
@@ -143,6 +157,139 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #3832 — the three REFUSAL endings. Each raises its own event, none of which had a subscriber on the
+    // booking side, and none of which the expiry timer can reach: Payment.Expire() requires Pending, so a
+    // Failed row never becomes Expired and its seat was held against class capacity forever.
+    //
+    // The payload is the REAL event serialized, per this file's own rule, so a rename or a re-shaped value
+    // object breaks the test before it breaks the live drain.
+    [Theory]
+    [MemberData(nameof(RefusalEvents))]
+    public async Task TheGraceAfterARefusal_ReleasesTheSeat(string eventType, string payload)
+    {
+        var booking = ConfirmedBooking();
+        var bookings = BookingRepository(booking);
+
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+            .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        Assert.Equal("payment_failed", booking.CancellationReasonCode);
+        await bookings.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The tenant gate is the point of #3639 and must hold on the refusal paths exactly as it does on the
+    // timeout: under Off/Optional an unpaid booking is a legal state, so a declined CARD is still just "not
+    // paying online" and must never cost the seat.
+    [Theory]
+    [MemberData(nameof(RefusalEvents))]
+    public async Task TheGraceAfterARefusal_UnderOptionalTiming_NeverCancels(string eventType, string payload)
+    {
+        var bookings = BookingRepository(ConfirmedBooking());
+
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Optional, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+            .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // A refusal on a RETRY attempt carries the ":retry:<hex>" ref (#3655/#3819) — the second card being
+    // declined is if anything more ordinary than the first. Parsing the raw tail as a Guid would read it as
+    // "not mine" and hold the seat silently, which is the defect #3819 fixed on the expiry path.
+    [Fact]
+    public async Task AGraceLapseOnARetryAttempt_StillReleasesTheSeat()
+    {
+        var booking = ConfirmedBooking();
+        var bookings = BookingRepository(booking);
+        var retryRef = LiqPayAttemptReference.NewRetryRef(BookingPaymentOrderId.For(_bookingId));
+        const string eventType = "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
+        var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
+            _tenant, PaymentId.New(), retryRef, DateTimeOffset.UtcNow));
+
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+            .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        await bookings.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The control for the theories above: a MEMBERSHIP payment being refused must still read as "not mine",
+    // or the fix would pass by making the parser merely permissive — the worse bug, since this handler
+    // cancels a booking and would then release a stranger's seat.
+    [Fact]
+    public async Task AGraceLapseOnAMembershipPayment_IsStillNotMine()
+    {
+        var bookings = BookingRepository(ConfirmedBooking());
+        const string eventType = "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
+        var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
+            _tenant, PaymentId.New(), MembershipPurchaseOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow));
+
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+            .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The seat answers to the ORDER, not to one attempt. A Required tenant whose student was declined
+    // online and then paid AT THE DESK has a settled order and a live Failed row; without this gate the
+    // Failed row cancels the paid booking, and PaymentRefundOwedOnBookingCancellationHandler goes on to
+    // stamp RefundOwed on cash the studio legitimately holds.
+    [Fact]
+    public async Task AGraceLapse_OnAnOrderSettledInCash_LeavesTheSeatAlone()
+    {
+        var bookings = BookingRepository(ConfirmedBooking());
+        const string eventType = "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
+        var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
+            _tenant, PaymentId.New(), BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow));
+
+        var cash = Payment.Create(_tenant, _order.Id, new PaymentClientId(_clientId),
+            "desk-" + Guid.NewGuid(), OrderKopecks, "Ранкова практика", SettlementKind.Cash);
+        cash.MarkCompleted("{}", DateTimeOffset.UtcNow);
+
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, cash)
+            .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The drain window is not instant (OutboxDrainWorker polls), so "declined, pressed pay again" routinely
+    // means a Pending sibling exists when this event drains. Order.Void succeeds against a merely-Pending
+    // row, so without this gate the retry's later success lands on a voided order: charged, cancelled,
+    // refund owed. The seat belongs to the live attempt until IT ends — and then its own event returns here.
+    [Fact]
+    public async Task AGraceLapse_WithARetryStillPending_LeavesTheSeatAlone()
+    {
+        var bookings = BookingRepository(ConfirmedBooking());
+        const string eventType = "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
+        var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
+            _tenant, PaymentId.New(), BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow));
+
+        var retry = Payment.Create(_tenant, _order.Id, new PaymentClientId(_clientId),
+            LiqPayAttemptReference.NewRetryRef(BookingPaymentOrderId.For(_bookingId)), OrderKopecks,
+            "Ранкова практика", provider: PaymentProvider.LiqPay);
+
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, retry)
+            .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Pending, retry.Status);
+        await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    public static TheoryData<string, string> RefusalEvents()
+    {
+        // One route, not three: the ruling routes every refusal — LiqPay, Monobank, POS — through the same
+        // grace sweep, which raises one event whatever refused. The three refusal events are asserted to be
+        // UNSUBSCRIBED by SeatReleaseCoversEveryAbandonmentEventTests; here we exercise what does release.
+        return new TheoryData<string, string>
+        {
+            {
+                "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed",
+                JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
+                    SharedTenant, PaymentId.New(), BookingPaymentOrderId.For(SharedBookingId), DateTimeOffset.UtcNow))
+            },
+        };
+    }
+
     private OutboxMessage Message(string? orderId = null) =>
         OutboxMessage.For(
             _tenant,
@@ -161,7 +308,47 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         return booking;
     }
 
+    /// <summary>
+    /// The subclass that actually subscribes <paramref name="eventType"/>, resolved the way the drainer
+    /// does — by event type — rather than by naming one handler and trusting it is the right one. A test
+    /// that constructed the handler directly would pass even if Program.cs pointed that event elsewhere.
+    /// </summary>
+    private SeatReleaseOnPaymentAbandonmentHandler AbandonmentHandler(
+        string eventType, IBookingRepository bookings, PaymentTimingPolicy timing, PaymentExpirySeatPolicy seatPolicy,
+        params Payment[] attempts)
+    {
+        var (timingHandler, seatHandler, slots, cancel) = Dependencies(bookings, timing, seatPolicy);
+        var (orders, payments) = MoneySide(attempts);
+
+        SeatReleaseOnPaymentAbandonmentHandler handler = eventType switch
+        {
+            "FlowOS.Modules.Payments.Domain.Events.PaymentExpired" =>
+                new ReleaseSeatOnPaymentExpiryHandler(timingHandler, seatHandler, bookings, slots, cancel, orders, payments,
+                    NullLogger<ReleaseSeatOnPaymentExpiryHandler>.Instance),
+            "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed" =>
+                new ReleaseSeatOnAbandonmentLapseHandler(timingHandler, seatHandler, bookings, slots, cancel, orders, payments,
+                    NullLogger<ReleaseSeatOnAbandonmentLapseHandler>.Instance),
+            _ => throw new InvalidOperationException($"test.no_seat_release_handler_for_{eventType}"),
+        };
+
+        Assert.Equal(eventType, handler.EventType);
+        return handler;
+    }
+
     private ReleaseSeatOnPaymentExpiryHandler Handler(
+        IBookingRepository bookings, PaymentTimingPolicy timing, PaymentExpirySeatPolicy seatPolicy)
+    {
+        var (timingHandler, seatHandler, slots, cancel) = Dependencies(bookings, timing, seatPolicy);
+
+        var (orders, payments) = MoneySide();
+
+        return new ReleaseSeatOnPaymentExpiryHandler(
+            timingHandler, seatHandler, bookings, slots, cancel, orders, payments,
+            NullLogger<ReleaseSeatOnPaymentExpiryHandler>.Instance);
+    }
+
+    private (GetPaymentTimingPolicyQueryHandler, GetPaymentExpirySeatPolicyQueryHandler,
+        GetSlotsByIdsQueryHandler, CancelBookingHandler) Dependencies(
         IBookingRepository bookings, PaymentTimingPolicy timing, PaymentExpirySeatPolicy seatPolicy)
     {
         var policies = Substitute.For<ITenantPaymentPolicyRepository>();
@@ -177,13 +364,29 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         slots.GetByIdsAsync(_tenant, Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
             .Returns([slot]);
 
-        return new ReleaseSeatOnPaymentExpiryHandler(
+        return (
             new GetPaymentTimingPolicyQueryHandler(policies),
             new GetPaymentExpirySeatPolicyQueryHandler(policies),
-            bookings,
             new GetSlotsByIdsQueryHandler(slots),
-            new CancelBookingHandler(bookings),
-            NullLogger<ReleaseSeatOnPaymentExpiryHandler>.Instance);
+            new CancelBookingHandler(bookings));
+    }
+
+    /// <summary>
+    /// The order this booking's money hangs on, plus whatever attempts have been made against it. The
+    /// default — an order owing its full price, no attempts — is the state every seat-release case other
+    /// than the two money-gate ones is in.
+    /// </summary>
+    private (IOrderRepository, IPaymentRepository) MoneySide(params Payment[] attempts)
+    {
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindBySubjectRefAsync(_tenant, BookingPaymentOrderId.For(_bookingId), Arg.Any<CancellationToken>())
+            .Returns(_order);
+
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.GetByOrderAsync(_order.Id, _tenant, Arg.Any<CancellationToken>())
+            .Returns(attempts);
+
+        return (orders, payments);
     }
 
     private static IBookingRepository BookingRepository(Booking booking)

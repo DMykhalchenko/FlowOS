@@ -36,6 +36,15 @@ internal sealed class PaymentExpiryWorker : BackgroundService
     // returns nothing almost every time it runs.
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(15);
 
+    // #3832 / owner ruling on #3845 — how long a REFUSED attempt is left alone before it stops being worth
+    // waiting on. Deliberately shorter than Ttl and of the same order of magnitude the ruling asked for:
+    // the two windows answer different questions. Ttl waits out a callback that might still be in flight
+    // for a client who has gone quiet; this waits out a client who was just told "declined" and is looking
+    // for another card. Its cost is asymmetric the other way round from Ttl's — too SHORT takes the seat
+    // from someone actively trying to pay, too long merely holds a seat a while longer — so it is set to
+    // roughly a checkout session rather than to a provider's limit.
+    private static readonly TimeSpan FailureGrace = TimeSpan.FromMinutes(30);
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<PaymentExpiryWorker> _logger;
 
@@ -85,5 +94,16 @@ internal sealed class PaymentExpiryWorker : BackgroundService
 
         if (expired > 0)
             _logger.LogInformation("Expired {Count} payment(s) still Pending after {Ttl}.", expired, Ttl);
+
+        // Same scope and same tick as the expiry sweep: both answer "this attempt is over, act on what it
+        // was FOR", and a second worker would be a second thing to forget to register.
+        var lapsed = await scope.ServiceProvider
+            .GetRequiredService<LapseFailedPaymentsHandler>()
+            .HandleAsync(new LapseFailedPaymentsCommand(DateTimeOffset.UtcNow, FailureGrace), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (lapsed > 0)
+            _logger.LogInformation(
+                "Lapsed {Count} refused payment(s) left unretried for {Grace}.", lapsed, FailureGrace);
     }
 }
