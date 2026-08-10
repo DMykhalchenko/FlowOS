@@ -1,0 +1,12 @@
+@page "/admin"
+@inject NavigationManager Nav
+
+@* Bare /admin never had a screen of its own — every real surface lives under /admin/* (or has folded
+   into the feed, #2473). Before this page it fell straight through to /error/404 (#3652), even though
+   it is the obvious address a host types to manage their studio. Redirect to the host facet's actual
+   home instead of hand-picking a destination, so this stays correct if that mapping ever moves. *@
+
+@code {
+    protected override void OnInitialized() =>
+        Nav.NavigateTo(FacetRoutes.Home(AppFacet.Host), replace: true);
+}

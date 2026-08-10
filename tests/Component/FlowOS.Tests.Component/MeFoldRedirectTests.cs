@@ -1,4 +1,5 @@
 using Bunit;
+using FlowOS.Web.Components.Pages.Admin;
 using FlowOS.Web.Components.Pages.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,16 @@ public sealed class MeFoldRedirectTests : FlowOSTestContext
     {
         Render<MyMembershipPage>();
         Assert.EndsWith("/me/profile", Nav().Uri);
+    }
+
+    // #3652 — bare /admin had no screen of its own and fell through to /error/404, even though it is
+    // the obvious address a host types to manage their studio. Redirects to the host facet's home
+    // (FacetRoutes.Home) rather than a hand-picked route, same reasoning as the redirects above.
+    [Fact]
+    public void Admin_RedirectsToHostHome()
+    {
+        Render<AdminIndexPage>();
+        Assert.EndsWith("/calendar", Nav().Uri);
     }
 
     private NavigationManager Nav() => Services.GetRequiredService<NavigationManager>();
