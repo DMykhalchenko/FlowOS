@@ -223,6 +223,9 @@
   <data name="Common.ReasonCode" xml:space="preserve">
     <value>Reason code</value>
   </data>
+  <data name="Common.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
   <data name="Common.ConfirmCancel" xml:space="preserve">
     <value>Confirm cancel</value>
   </data>

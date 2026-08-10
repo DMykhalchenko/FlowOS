@@ -40,9 +40,11 @@ public sealed class LocalizationRegistrationTests
     }
 
     [Theory]
-    [InlineData("en", "Save")]
-    [InlineData("uk", "Зберегти")]
-    public void SharedResource_ResolvesLocalizedText_PerCulture(string culture, string expected)
+    [InlineData("Common.Save", "en", "Save")]
+    [InlineData("Common.Save", "uk", "Зберегти")]
+    [InlineData("Common.Confirm", "en", "Confirm")]
+    [InlineData("Common.Confirm", "uk", "Підтвердити")]
+    public void SharedResource_ResolvesLocalizedText_PerCulture(string key, string culture, string expected)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -54,7 +56,7 @@ public sealed class LocalizationRegistrationTests
         try
         {
             CultureInfo.CurrentUICulture = new CultureInfo(culture);
-            var value = localizer["Common.Save"];
+            var value = localizer[key];
             Assert.False(value.ResourceNotFound, $"missing resource for culture '{culture}'");
             Assert.Equal(expected, value.Value);
         }

@@ -223,6 +223,9 @@
   <data name="Common.ReasonCode" xml:space="preserve">
     <value>Код причини</value>
   </data>
+  <data name="Common.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
   <data name="Common.ConfirmCancel" xml:space="preserve">
     <value>Підтвердити скасування</value>
   </data>
