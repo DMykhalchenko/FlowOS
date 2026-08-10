@@ -38,7 +38,7 @@ else
         <header class="pub-content-header">
             @if (_authorSlug is not null)
             {
-                <a class="pub-content-back" href="/p/@ActorSlug">← @ActorSlug</a>
+                <a class="pub-content-back" href="/p/@ActorSlug">← @_authorName</a>
             }
             <h1 class="pub-content-title">@_page.Title</h1>
         </header>
@@ -128,6 +128,7 @@ else
 
     private PublicContentPageDto? _page;
     private string? _authorSlug;
+    private string? _authorName;
     private bool _loading = true;
 
     protected override async Task OnParametersSetAsync()
@@ -144,6 +145,7 @@ else
 
         var actorId = new PlatformActorId(profile.ActorId);
         _authorSlug = ActorSlug;
+        _authorName = profile.DisplayName;
         _page = await ContentClient.GetPublishedPageAsync(actorId, PageSlug, CancellationToken.None);
         _loading = false;
     }
