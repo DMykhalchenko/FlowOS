@@ -43,7 +43,12 @@ public sealed record EventDetailViewModel(
     string? CoverImageUrl = null,
     // The photo of the hall the class is held in (#3304). Carried separately from CoverImageUrl on
     // purpose — see EventDetailDto.HallPhotoUrl for why folding the two would be a bug, not a shortcut.
-    string? HallPhotoUrl = null)
+    string? HallPhotoUrl = null,
+    // #3812 — same field the storefront's StudioNapProfile/StudioPublicHomeClient already read
+    // (Tenant.IsBookingOpen(now) / Tenant.BookingOpensAtUtc, #3745/#3763): carried together so this
+    // surface's gate message and the storefront's cannot drift into two different dates for one studio.
+    bool IsBookingOpen = true,
+    DateTimeOffset? BookingOpensAtUtc = null)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
@@ -58,7 +63,10 @@ public sealed record EventDetailViewModel(
 // payment is separate (T2). FromMembership draws a visit; PayNow/PayAfter defer the money.
 public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
 
-public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed }
+// #3812 — BookingNotOpen is distinct from Failed: RegisterAsync/JoinWaitlistAsync already asked
+// Tenant.IsBookingOpen and refused correctly, but returning the same Failed as any other error
+// collapsed a known, dated reason into the generic «Не вдалося записатися» notice.
+public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen }
 
 public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 
@@ -178,7 +186,11 @@ public sealed class EventDetailClient : IEventDetailClient
 
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
-            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description, detail.CoverImageUrl, detail.HallPhotoUrl);
+            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description, detail.CoverImageUrl, detail.HallPhotoUrl,
+            // #3812 — same Tenant field the storefront reads (Tenant.IsBookingOpen(now) / BookingOpensAtUtc);
+            // a missing tenant (should not happen, GetEventDetailHandler already resolved TenantId) defaults
+            // open rather than surfacing a phantom gate.
+            tenant?.IsBookingOpen(DateTimeOffset.UtcNow) ?? true, tenant?.BookingOpensAtUtc);
     }
 
     public async Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
@@ -247,7 +259,7 @@ public sealed class EventDetailClient : IEventDetailClient
         var bookingOpen = await sp.GetRequiredService<ITenantStatusQuery>()
             .IsBookingOpenAsync(tenantId, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
         if (!bookingOpen)
-            return RegisterOutcome.Failed;
+            return RegisterOutcome.BookingNotOpen;
 
         // DEC-032: booking the slot resolves/creates the CRM client linked to this actor (consent).
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
@@ -362,7 +374,7 @@ public sealed class EventDetailClient : IEventDetailClient
         var bookingOpen = await sp.GetRequiredService<ITenantStatusQuery>()
             .IsBookingOpenAsync(tenantId, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
         if (!bookingOpen)
-            return RegisterOutcome.Failed;
+            return RegisterOutcome.BookingNotOpen;
 
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
