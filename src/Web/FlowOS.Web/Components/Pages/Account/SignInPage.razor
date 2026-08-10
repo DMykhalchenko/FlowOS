@@ -9,6 +9,7 @@
 @using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Account
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
@@ -244,8 +245,8 @@
         _fullName = PrefilledFullName;
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
-        _googleConfigured = schemes.Any(s => s.Name == "Google");
-        _facebookConfigured = schemes.Any(s => s.Name == "Facebook");
+        _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
+        _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);
         _anyProviderConfigured = _googleConfigured || _facebookConfigured;
     }
 
@@ -265,6 +266,11 @@
         "missing"                  => Localizer["SignIn.Error.Missing"].Value,
         "google_failed"            => Localizer["SignIn.Error.GoogleFailed"].Value,
         "google_disabled"          => Localizer["SignIn.Error.GoogleDisabled"].Value,
+        // #3842 — NOT the same as *_disabled, which is a tenant's own policy switch. This is the provider
+        // missing from the deployment entirely, reachable because the challenge URL is anonymous and live
+        // whether or not this page renders a button for it.
+        "google_unavailable"       => Localizer["SignIn.Error.GoogleUnavailable"].Value,
+        "facebook_unavailable"     => Localizer["SignIn.Error.FacebookUnavailable"].Value,
         "google_no_email"          => Localizer["SignIn.Error.GoogleNoEmail"].Value,
         "google_link_failed"       => Localizer["SignIn.Error.GoogleLinkFailed"].Value,
         "google_create_failed"     => Localizer["SignIn.Error.GoogleCreateFailed"].Value,

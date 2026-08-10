@@ -94,6 +94,12 @@
   <data name="SignIn.Error.GoogleDisabled" xml:space="preserve">
     <value>Google sign-in is disabled for this studio.</value>
   </data>
+  <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
+    <value>Google sign-in is not available on this installation.</value>
+  </data>
+  <data name="SignIn.Error.FacebookUnavailable" xml:space="preserve">
+    <value>Facebook sign-in is not available on this installation.</value>
+  </data>
   <data name="SignIn.Error.GoogleNoEmail" xml:space="preserve">
     <value>Google did not provide an email address.</value>
   </data>
@@ -267,6 +273,9 @@ Submitted: {4:u}</value>
   <data name="SecuritySettings.NotLinked" xml:space="preserve">
     <value>Not linked</value>
   </data>
+  <data name="SecuritySettings.ProviderUnavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
   <data name="SecuritySettings.Unlink" xml:space="preserve">
     <value>Unlink</value>
   </data>
@@ -290,6 +299,12 @@ Submitted: {4:u}</value>
   </data>
   <data name="SecuritySettings.Status.LinkFailed" xml:space="preserve">
     <value>Could not link your Google account. Please try again.</value>
+  </data>
+  <data name="SecuritySettings.Status.LinkUnavailable" xml:space="preserve">
+    <value>Google linking is not available on this installation.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookLinkUnavailable" xml:space="preserve">
+    <value>Facebook linking is not available on this installation.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookLinkFailed" xml:space="preserve">
     <value>Could not link your Facebook account. Please try again.</value>

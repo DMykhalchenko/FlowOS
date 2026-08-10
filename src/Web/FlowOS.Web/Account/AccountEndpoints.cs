@@ -522,9 +522,12 @@ public static class AccountEndpoints
             : Results.Redirect("/account/verify-email?failed=true");
     }
 
-    private static IResult HandleGoogleChallenge(
-        SignInManager<FlowOSUser> signInManager, string? returnUrl)
-        => ChallengeExternalProvider(signInManager, "Google", "/account/google-callback", returnUrl);
+    private static Task<IResult> HandleGoogleChallenge(
+        SignInManager<FlowOSUser> signInManager,
+        IAuthenticationSchemeProvider schemes,
+        string? returnUrl)
+        => ChallengeExternalProviderAsync(
+            signInManager, schemes, SocialAuthSchemes.Google, "/account/google-callback", returnUrl, "google_unavailable");
 
     private static async Task<IResult> HandleGoogleCallback(
         HttpContext ctx,
@@ -601,19 +604,23 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleLinkGoogle(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        SignInManager<FlowOSUser> signInManager)
+        SignInManager<FlowOSUser> signInManager,
+        IAuthenticationSchemeProvider schemes)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
         var logins = await userManager.GetLoginsAsync(user);
-        if (logins.Any(l => l.LoginProvider == "Google"))
+        if (logins.Any(l => l.LoginProvider == SocialAuthSchemes.Google))
             return Results.Redirect("/account/settings/security?info=already_linked");
 
+        if (!await IsProviderRegisteredAsync(schemes, SocialAuthSchemes.Google))
+            return Results.Redirect("/account/settings/security?error=link_unavailable");
+
         var properties = signInManager.ConfigureExternalAuthenticationProperties(
-            "Google", "/account/link-google-callback", await userManager.GetUserIdAsync(user));
-        return Results.Challenge(properties, ["Google"]);
+            SocialAuthSchemes.Google, "/account/link-google-callback", await userManager.GetUserIdAsync(user));
+        return Results.Challenge(properties, [SocialAuthSchemes.Google]);
     }
 
     private static Task<IResult> HandleLinkGoogleCallback(
@@ -621,7 +628,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager)
         => CompleteExternalLinkAsync(
-            ctx, userManager, signInManager, "Google", "linked", "link_failed");
+            ctx, userManager, signInManager, SocialAuthSchemes.Google, "linked", "link_failed");
 
     private static async Task<IResult> HandleUnlinkGoogle(
         HttpContext ctx,
@@ -632,7 +639,7 @@ public static class AccountEndpoints
             return Results.Redirect("/account/sign-in");
 
         var logins = await userManager.GetLoginsAsync(user);
-        var googleLogin = logins.FirstOrDefault(l => l.LoginProvider == "Google");
+        var googleLogin = logins.FirstOrDefault(l => l.LoginProvider == SocialAuthSchemes.Google);
         if (googleLogin is null)
             return Results.Redirect("/account/settings/security?info=not_linked");
 
@@ -645,9 +652,12 @@ public static class AccountEndpoints
         return Results.Redirect("/account/settings/security?success=unlinked");
     }
 
-    private static IResult HandleFacebookChallenge(
-        SignInManager<FlowOSUser> signInManager, string? returnUrl)
-        => ChallengeExternalProvider(signInManager, "Facebook", "/account/facebook-callback", returnUrl);
+    private static Task<IResult> HandleFacebookChallenge(
+        SignInManager<FlowOSUser> signInManager,
+        IAuthenticationSchemeProvider schemes,
+        string? returnUrl)
+        => ChallengeExternalProviderAsync(
+            signInManager, schemes, SocialAuthSchemes.Facebook, "/account/facebook-callback", returnUrl, "facebook_unavailable");
 
     /// <summary>
     /// #3349 — the properties MUST come from <see cref="SignInManager{TUser}.ConfigureExternalAuthenticationProperties"/>.
@@ -657,14 +667,43 @@ public static class AccountEndpoints
     /// and every user. That is what shipped: both sign-in doors were unreachable in production while the
     /// callback logic behind them was covered by tests that inject the login info directly.
     /// </summary>
-    private static IResult ChallengeExternalProvider(
-        SignInManager<FlowOSUser> signInManager, string provider, string callbackPath, string? returnUrl)
+    private static async Task<IResult> ChallengeExternalProviderAsync(
+        SignInManager<FlowOSUser> signInManager,
+        IAuthenticationSchemeProvider schemes,
+        string provider,
+        string callbackPath,
+        string? returnUrl,
+        string unavailableError)
     {
+        if (!await IsProviderRegisteredAsync(schemes, provider))
+            return Results.Redirect(BuildSignInUrl(returnUrl, unavailableError));
+
         var sanitized = SanitizeReturnUrl(returnUrl);
         var redirectUri = $"{callbackPath}?returnUrl={Uri.EscapeDataString(sanitized)}";
         var properties = signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUri);
         return Results.Challenge(properties, [provider]);
     }
+
+    /// <summary>
+    /// #3842 — <see cref="Results.Challenge(AuthenticationProperties, IList{string})"/> THROWS for a scheme
+    /// nobody registered ("No authentication handler is registered for the scheme 'Google'"), and the
+    /// resulting 500 carries an empty body, so the browser shows a blank page indistinguishable from a
+    /// dropped connection. <c>AddSocialProviders</c> registers Google/Facebook only when
+    /// <c>Auth:Social:*:ClientId</c>/<c>:AppId</c> is set, which on staging it was not.
+    ///
+    /// Hiding the buttons is not enough and never was: every door here is a plain URL. The sign-in page has
+    /// hidden its provider buttons since #988 while <c>/account/google-challenge</c> stayed anonymous and
+    /// live — a bookmark, a stale tab, or a crawler reached the same throw.
+    ///
+    /// Every <c>Results.Challenge</c> in this file is preceded by a call to this — the two sign-in doors
+    /// via <see cref="ChallengeExternalProviderAsync"/>, the two link doors each in their own handler,
+    /// because they redirect to the settings surface rather than to sign-in and so carry different codes.
+    /// Adding a fourth provider door means adding the check with it; there is no single choke point that
+    /// would do it for you.
+    /// </summary>
+    private static async Task<bool> IsProviderRegisteredAsync(
+        IAuthenticationSchemeProvider schemes, string provider)
+        => await schemes.GetSchemeAsync(provider) is not null;
 
     private static async Task<IResult> HandleFacebookCallback(
         HttpContext ctx,
@@ -795,19 +834,23 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleLinkFacebook(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        SignInManager<FlowOSUser> signInManager)
+        SignInManager<FlowOSUser> signInManager,
+        IAuthenticationSchemeProvider schemes)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
         var logins = await userManager.GetLoginsAsync(user);
-        if (logins.Any(l => l.LoginProvider == "Facebook"))
+        if (logins.Any(l => l.LoginProvider == SocialAuthSchemes.Facebook))
             return Results.Redirect("/account/settings/security?info=facebook_already_linked");
 
+        if (!await IsProviderRegisteredAsync(schemes, SocialAuthSchemes.Facebook))
+            return Results.Redirect("/account/settings/security?error=facebook_link_unavailable");
+
         var properties = signInManager.ConfigureExternalAuthenticationProperties(
-            "Facebook", "/account/link-facebook-callback", await userManager.GetUserIdAsync(user));
-        return Results.Challenge(properties, ["Facebook"]);
+            SocialAuthSchemes.Facebook, "/account/link-facebook-callback", await userManager.GetUserIdAsync(user));
+        return Results.Challenge(properties, [SocialAuthSchemes.Facebook]);
     }
 
     private static Task<IResult> HandleLinkFacebookCallback(
@@ -815,7 +858,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager)
         => CompleteExternalLinkAsync(
-            ctx, userManager, signInManager, "Facebook", "facebook_linked", "facebook_link_failed");
+            ctx, userManager, signInManager, SocialAuthSchemes.Facebook, "facebook_linked", "facebook_link_failed");
 
     /// <summary>
     /// #3349 — the other half of the linking flow, which never existed: both link challenges pointed the
@@ -860,7 +903,7 @@ public static class AccountEndpoints
             return Results.Redirect("/account/sign-in");
 
         var logins = await userManager.GetLoginsAsync(user);
-        var facebookLogin = logins.FirstOrDefault(l => l.LoginProvider == "Facebook");
+        var facebookLogin = logins.FirstOrDefault(l => l.LoginProvider == SocialAuthSchemes.Facebook);
         if (facebookLogin is null)
             return Results.Redirect("/account/settings/security?info=facebook_not_linked");
 

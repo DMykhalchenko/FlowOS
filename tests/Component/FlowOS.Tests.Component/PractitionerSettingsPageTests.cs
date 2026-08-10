@@ -9,6 +9,7 @@ using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -42,6 +43,9 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         // AuthenticationStateProvider (separate from the [CascadingParameter] every other page uses).
         Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager());
         Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(_authState));
+        // #3842 — and a scheme provider: the linked-account rows now ask whether each social provider is
+        // configured before offering its link button. No schemes registered is the honest default here.
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
     }
 
     [Fact]

@@ -87,7 +87,7 @@ public sealed class SocialAccountLinkAntiforgeryTests : IDisposable
     }
 }
 
-internal sealed class SocialLinkWebFactory : WebApplicationFactory<Program>
+internal class SocialLinkWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-social-link-tests", Guid.NewGuid().ToString("N"));
