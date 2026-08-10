@@ -1,0 +1,25 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Memberships.Infrastructure.Persistence;
+
+public sealed class MembershipPurchaseRepository : IMembershipPurchaseRepository
+{
+    private readonly MembershipsDbContext _db;
+    public MembershipPurchaseRepository(MembershipsDbContext db) => _db = db;
+
+    public Task<MembershipPurchase?> FindAsync(MembershipPurchaseId id, TenantId tenantId, CancellationToken cancellationToken)
+        => _db.MembershipPurchases.FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenantId, cancellationToken);
+
+    public Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken)
+    {
+        _db.MembershipPurchases.Add(purchase);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+        => _db.SaveChangesAsync(cancellationToken);
+}
