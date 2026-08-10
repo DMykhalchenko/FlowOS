@@ -23,6 +23,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Radzen;
@@ -158,6 +159,29 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
             Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
         Assert.Empty(cut.FindAll("button.cs-save-as-draft"));
+    }
+
+    [Fact]
+    public void PageTitle_AnnouncesEdit_NotCreate_OnEditRoute()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
+
+        var titleMarkup = Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup;
+        Assert.DoesNotContain("New Slot", titleMarkup);
+        Assert.Contains("Edit Class", titleMarkup);
+    }
+
+    [Fact]
+    public void PageTitle_AnnouncesCreate_OnCreateRoute()
+    {
+        var cut = RenderPage();
+
+        var titleMarkup = Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup;
+        Assert.Contains("New Slot", titleMarkup);
     }
 
     [Fact]
