@@ -16,6 +16,9 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
             r => r.ActorId == actorId && r.RequestType == requestType && r.Status == PrivacyRequestStatus.Requested,
             cancellationToken);
 
+    public Task<PrivacyRequest?> FindByIdAsync(PrivacyRequestId id, CancellationToken cancellationToken)
+        => _db.PrivacyRequests.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<PrivacyRequest>> GetAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.PrivacyRequests.Where(r => r.ActorId == actorId).ToListAsync(cancellationToken);
 

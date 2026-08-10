@@ -1,0 +1,111 @@
+@* Canon: docs/ui/pages/data-deletion/spec.md — the public end of Meta's data-deletion callback (#3855).
+
+   ANONYMOUS BY DESIGN, not by omission. /privacy already documents the deletion procedure, and its
+   instruction ("open the Приватність tab in your account settings") is unreachable for the one person who
+   most needs it: someone who only ever signed in through Facebook has no FlowOS password to sign in with.
+   Putting this route behind auth would restore the very gap it exists to close. *@
+
+@page "/data-deletion"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.Modules.Platform.Application.Privacy
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Privacy
+@inject IPrivacyRequestClient PrivacyClient
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["DataDeletion.Title"]</PageTitle>
+
+<article class="dd">
+    <header class="dd-header">
+        <h1 class="dd-title">@Localizer["DataDeletion.Title"]</h1>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Code))
+    {
+        <section class="dd-status" aria-live="polite">
+            <h2 class="dd-sub">@Localizer["DataDeletion.Status.Heading"]</h2>
+
+            @if (_loading)
+            {
+                <p class="dd-muted" aria-busy="true">@Localizer["DataDeletion.Status.Loading"]</p>
+            }
+            else if (_error)
+            {
+                <p class="dd-note dd-note--error" role="alert">@Localizer["DataDeletion.Status.Error"]</p>
+            }
+            else if (_request is null)
+            {
+                @* Not an error state. A signed callback naming no local account still mints a code, and
+                   "already deleted" must be indistinguishable from "never existed" — see the spec: a
+                   response that differed would make the callback an account-existence oracle. *@
+                <p class="dd-note">@Localizer["DataDeletion.Status.Unknown"]</p>
+            }
+            else
+            {
+                <p class="dd-note dd-note--ok">
+                    @Localizer["DataDeletion.Status.Recorded",
+                        _request.RequestedAtUtc.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture)]
+                </p>
+            }
+
+            <p class="dd-code">@Localizer["DataDeletion.Status.Code", Code!]</p>
+        </section>
+    }
+
+    <section class="dd-how">
+        <h2 class="dd-sub">@Localizer["DataDeletion.How.Heading"]</h2>
+
+        <h3 class="dd-sub3">@Localizer["DataDeletion.How.SignedIn.Heading"]</h3>
+        <p class="dd-body">@Localizer["DataDeletion.How.SignedIn.Body"]</p>
+
+        <h3 class="dd-sub3">@Localizer["DataDeletion.How.Facebook.Heading"]</h3>
+        <p class="dd-body">@Localizer["DataDeletion.How.Facebook.Body"]</p>
+
+        <p class="dd-body dd-muted">@Localizer["DataDeletion.Timing"]</p>
+    </section>
+
+    <footer class="dd-foot">
+        <a href="/privacy" class="dd-link">@Localizer["DataDeletion.SeePrivacy"]</a>
+    </footer>
+</article>
+
+@code {
+    [SupplyParameterFromQuery(Name = "code")]
+    public string? Code { get; set; }
+
+    private PrivacyRequestStatusDto? _request;
+    private bool _loading;
+    private bool _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _request = null;
+        _error = false;
+
+        if (string.IsNullOrWhiteSpace(Code))
+            return;
+
+        // The code is the request id in "N" form. A string that is not a Guid is a typo, not a failure
+        // worth an error banner — it resolves to the same honest "no request under this code".
+        if (!Guid.TryParse(Code, out var requestId))
+            return;
+
+        _loading = true;
+        try
+        {
+            _request = await PrivacyClient.FindRequestByIdAsync(requestId, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // The instructions below stay on screen either way — someone who cannot read their status
+            // still needs to know how to ask.
+            _error = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

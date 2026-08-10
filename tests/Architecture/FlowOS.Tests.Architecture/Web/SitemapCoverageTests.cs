@@ -61,6 +61,13 @@ public sealed class SitemapCoverageTests
         // page public with a read path, move this entry to Indexed.
         ["/bring-flowos"] = "public status unresolved pending #3727; not advertised until it is",
 
+        // #3855 — anonymous because Meta calls it and because the person it serves may hold no FlowOS
+        // credential to sign in with, which is the opposite of wanting it in a search index: it is reached
+        // from the confirmation code Meta hands back, or from /privacy. Indexing it would put a page that
+        // answers "your deletion request" in front of people who never made one, and its useful state
+        // needs a ?code nobody can search for.
+        ["/data-deletion"] = "compliance callback surface — reached by confirmation code or from /privacy, never by search",
+
         // Anonymous because they must be reachable without a session, which is not the same as wanting
         // them in an index: they carry no content, and a credential flow is not a landing page.
         ["/account/sign-in"] = "authentication surface — no content to index",

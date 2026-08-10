@@ -2602,4 +2602,46 @@ Email: {1}
   <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>
+  <data name="DataDeletion.Title" xml:space="preserve">
+    <value>Видалення ваших даних</value>
+  </data>
+  <data name="DataDeletion.Status.Heading" xml:space="preserve">
+    <value>Ваш запит</value>
+  </data>
+  <data name="DataDeletion.Status.Loading" xml:space="preserve">
+    <value>Перевіряємо…</value>
+  </data>
+  <data name="DataDeletion.Status.Error" xml:space="preserve">
+    <value>Зараз не вдалося перевірити цей запит. Спробуйте пізніше — інструкція нижче лишається чинною.</value>
+  </data>
+  <data name="DataDeletion.Status.Unknown" xml:space="preserve">
+    <value>За цим кодом немає відкритого запиту. Його вже опрацьовано, або з цим входом не було пов'язаних даних.</value>
+  </data>
+  <data name="DataDeletion.Status.Recorded" xml:space="preserve">
+    <value>Запит на видалення зафіксовано {0}, він в опрацюванні.</value>
+  </data>
+  <data name="DataDeletion.Status.Code" xml:space="preserve">
+    <value>Код підтвердження: {0}</value>
+  </data>
+  <data name="DataDeletion.How.Heading" xml:space="preserve">
+    <value>Як подати запит на видалення</value>
+  </data>
+  <data name="DataDeletion.How.SignedIn.Heading" xml:space="preserve">
+    <value>Якщо ви можете увійти до FlowOS</value>
+  </data>
+  <data name="DataDeletion.How.SignedIn.Body" xml:space="preserve">
+    <value>Відкрийте Налаштування → Приватність і виберіть «Видалити акаунт». Там само можна попросити копію своїх даних.</value>
+  </data>
+  <data name="DataDeletion.How.Facebook.Heading" xml:space="preserve">
+    <value>Якщо ви входили лише через Facebook</value>
+  </data>
+  <data name="DataDeletion.How.Facebook.Body" xml:space="preserve">
+    <value>Пароль FlowOS не потрібен. У Facebook відкрийте Налаштування → Додатки та сайти, знайдіть FlowOS і видаліть його — Facebook повідомить нам про видалення даних, пов'язаних із цим входом, а ви отримаєте код підтвердження, який працює на цій сторінці.</value>
+  </data>
+  <data name="DataDeletion.Timing" xml:space="preserve">
+    <value>Запити опрацьовує людина, не миттєво. Якщо щось потребуватиме уточнення, ми зв'яжемося з вами.</value>
+  </data>
+  <data name="DataDeletion.SeePrivacy" xml:space="preserve">
+    <value>Читати Політику приватності</value>
+  </data>
 </root>

@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Modules.Platform.Domain.Privacy;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Privacy;
@@ -11,6 +12,9 @@ public interface IPrivacyRequestClient
     Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken cancellationToken);
 
     Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken cancellationToken);
+
+    // #3855 — by request id, not by actor: the caller on /data-deletion?code=… is anonymous.
+    Task<PrivacyRequestStatusDto?> FindRequestByIdAsync(Guid requestId, CancellationToken cancellationToken);
 }
 
 public sealed record PrivacyRequestResult(bool Success, string? ErrorCode = null)
@@ -48,6 +52,15 @@ public sealed class PrivacyRequestClient : IPrivacyRequestClient
         {
             return PrivacyRequestResult.Fail(ex.Message);
         }
+    }
+
+    public async Task<PrivacyRequestStatusDto?> FindRequestByIdAsync(Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPrivacyRequestByIdQueryHandler>();
+        return await handler
+            .HandleAsync(new GetPrivacyRequestByIdQuery(new PrivacyRequestId(requestId)), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken cancellationToken)
