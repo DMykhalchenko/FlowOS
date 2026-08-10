@@ -658,6 +658,33 @@
   <data name="Notifications.Telegram.ConfirmDisconnect" xml:space="preserve">
     <value>Підтвердити відключення</value>
   </data>
+  <data name="Notifications.Messenger.Title" xml:space="preserve">
+    <value>Facebook / Instagram</value>
+  </data>
+  <data name="Notifications.Messenger.Connected" xml:space="preserve">
+    <value>Підключено як {0}.</value>
+  </data>
+  <data name="Notifications.Messenger.ConnectedNoName" xml:space="preserve">
+    <value>Підключено.</value>
+  </data>
+  <data name="Notifications.Messenger.NotConnected" xml:space="preserve">
+    <value>Не підключено.</value>
+  </data>
+  <data name="Notifications.Messenger.Unavailable" xml:space="preserve">
+    <value>Ця студія ще не підключила сторінку Facebook/Instagram.</value>
+  </data>
+  <data name="Notifications.Messenger.Connect" xml:space="preserve">
+    <value>Підключити Facebook/Instagram</value>
+  </data>
+  <data name="Notifications.Messenger.Disconnect" xml:space="preserve">
+    <value>Відключити</value>
+  </data>
+  <data name="Notifications.Messenger.ConfirmDisconnect" xml:space="preserve">
+    <value>Підтвердити відключення</value>
+  </data>
+  <data name="Notifications.Messenger.ConnectFailed" xml:space="preserve">
+    <value>Не вдалося підключити Facebook/Instagram. Спробуйте ще раз.</value>
+  </data>
   <data name="Notifications.Type.BookingConfirmed" xml:space="preserve">
     <value>Бронювання підтверджено</value>
   </data>

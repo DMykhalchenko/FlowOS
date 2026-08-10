@@ -52,16 +52,14 @@ public sealed class OrphanedHandlerGuardTests
         // scoped to stop short of UI/OAuth wiring (owner decision, see #3680's decomposition).
         // Each is wired by a specific tracked issue, not left open-ended:
         //   CreateActiveMessengerIdentityBindingHandler, RevokeMessengerIdentityBindingHandler
-        //     — wired by #3708 (person identity binding settings UI)
+        //     — WIRED (#3708): MessengerConnectClient/CompleteMessengerPersonConnectHandler now call them.
         //   ConnectMessengerPageHandler, DisconnectMessengerPageHandler,
         //   MarkMessengerPageDegradedHandler, MarkMessengerPageHealthyHandler
         //     — wired by #3709 (studio page connection UI) and #3707 (adapter calls MarkDegraded/Healthy)
         "ConnectMessengerPageHandler",
-        "CreateActiveMessengerIdentityBindingHandler",
         "DisconnectMessengerPageHandler",
         "MarkMessengerPageDegradedHandler",
         "MarkMessengerPageHealthyHandler",
-        "RevokeMessengerIdentityBindingHandler",
         // RevokeTelegramBindingHandler is WIRED (#2570): «Відключити» in notification settings reaches it.
         // A person could not disconnect their own Telegram from inside the product until this — which is a
         // privacy control, not a convenience. Two names off this list now; that is the point of the list.

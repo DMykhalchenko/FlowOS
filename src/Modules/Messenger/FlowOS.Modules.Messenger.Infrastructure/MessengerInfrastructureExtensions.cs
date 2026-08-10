@@ -34,6 +34,7 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<IMessengerPageConnectionRepository, MessengerPageConnectionRepository>();
         services.AddScoped<CreateActiveMessengerIdentityBindingHandler>();
         services.AddScoped<RevokeMessengerIdentityBindingHandler>();
+        services.AddScoped<CompleteMessengerPersonConnectHandler>();
         services.AddScoped<ConnectMessengerPageHandler>();
         services.AddScoped<DisconnectMessengerPageHandler>();
         services.AddScoped<MarkMessengerPageDegradedHandler>();

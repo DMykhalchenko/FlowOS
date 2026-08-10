@@ -295,6 +295,66 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.NotNull(disconnectButton);
     }
 
+    // #3708 — the three honest states of the Facebook/Instagram row, same law as Telegram's.
+    [Fact]
+    public void MessengerUnavailable_ShowsNoAction()
+    {
+        Services.RemoveAll<FlowOS.Web.Messenger.IMessengerConnectClient>();
+        Services.AddSingleton<FlowOS.Web.Messenger.IMessengerConnectClient>(
+            new FakeMessenger(new FlowOS.Web.Messenger.MessengerConnectionDto(false, null, null)));
+
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.Contains(Shared("Notifications.Messenger.Unavailable"), cut.Markup);
+        Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
+    }
+
+    [Fact]
+    public void MessengerConnectable_OffersAFullPageLinkToTheStartRoute()
+    {
+        Services.RemoveAll<FlowOS.Web.Messenger.IMessengerConnectClient>();
+        Services.AddSingleton<FlowOS.Web.Messenger.IMessengerConnectClient>(
+            new FakeMessenger(new FlowOS.Web.Messenger.MessengerConnectionDto(false, null, "facebook")));
+
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        var link = cut.Find("a[href='/connect/messenger/facebook/start']");
+        Assert.Contains("Facebook", link.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void MessengerConnected_ShowsDisplayNameAndDisconnectAction()
+    {
+        Services.RemoveAll<FlowOS.Web.Messenger.IMessengerConnectClient>();
+        Services.AddSingleton<FlowOS.Web.Messenger.IMessengerConnectClient>(
+            new FakeMessenger(new FlowOS.Web.Messenger.MessengerConnectionDto(true, "Ada Lovelace", null)));
+
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.Contains("Ada Lovelace", cut.Markup);
+        Assert.Contains(cut.FindAll("button.ns-row-action"),
+            b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string Shared(string key)
+    {
+        // Mirrors the resx value directly (no localizer resolution needed in-test) — English is the
+        // suite's default culture.
+        return key switch
+        {
+            "Notifications.Messenger.Unavailable" => "This studio has not connected a Facebook/Instagram Page yet.",
+            _ => throw new ArgumentOutOfRangeException(nameof(key)),
+        };
+    }
+
+    private sealed class FakeMessenger(FlowOS.Web.Messenger.MessengerConnectionDto dto) : FlowOS.Web.Messenger.IMessengerConnectClient
+    {
+        public Task<FlowOS.Web.Messenger.MessengerConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+            => Task.FromResult(dto);
+
+        public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken ct) => Task.FromResult(true);
+    }
+
     [Fact]
     public void NsRowAction_IsDeclaredWithNoFillOrBorder()
     {
