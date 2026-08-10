@@ -76,6 +76,54 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // #3711 — a failed-for-good Messenger notification states WHY, in a human sentence, not just that
+    // delivery to "Messenger" failed. The failure code has a real localized message, so it must appear.
+    [Fact]
+    public void FailedMessengerNotification_ShowsHumanReadableFailureReason()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Messenger.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Failed", DateTimeOffset.UtcNow, IsRead: false,
+                WillRetry: false, FailureCode: "messenger.page_not_connected")
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("mn-delivery-reason", cut.Markup);
+            Assert.DoesNotContain("messenger.page_not_connected", cut.Markup); // never the raw code (§8)
+        });
+    }
+
+    // #3711 — the honest half: a failure code that predates DomainErrorCodes and isn't a registered
+    // domain error (SmtpEmailSender's "smtp_transient") must render NO reason line, never the raw code.
+    // Silence is the correct outcome here, not a fallback "Error: smtp_transient" string.
+    [Fact]
+    public void FailedNotification_WithUnmappedFailureCode_RendersNoReasonLine_NeverTheRawCode()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Failed", DateTimeOffset.UtcNow, IsRead: false,
+                WillRetry: false, FailureCode: "smtp_transient")
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Not delivered via Email", cut.Markup); // the caption still renders
+            Assert.DoesNotContain("mn-delivery-reason", cut.Markup);
+            Assert.DoesNotContain("smtp_transient", cut.Markup);
+        });
+    }
+
     [Fact]
     public void Should_Render_Empty_State_When_No_Notifications()
     {
