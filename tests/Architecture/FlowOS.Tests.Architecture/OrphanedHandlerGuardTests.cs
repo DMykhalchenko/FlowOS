@@ -58,13 +58,14 @@ public sealed class OrphanedHandlerGuardTests
         //     docs/architecture/messenger-identity-binding.md). The domain operation itself is still
         //     correct; the follow-up Feature issue's inbound-webhook handler is its intended next caller.
         //   RevokeMessengerIdentityBindingHandler
-        //     — still WIRED (#3708): MessengerConnectClient.DisconnectAsync calls it directly.
-        //   ConnectMessengerPageHandler, DisconnectMessengerPageHandler,
+        //     — still WIRED: MessengerConnectClient.DisconnectAsync calls it directly.
+        //   ConnectMessengerPageHandler, DisconnectMessengerPageHandler
+        //     — WIRED (#3709): CompleteMessengerPageConnectHandler/MessengerAdminClient now call them,
+        //     so they come off this list.
         //   MarkMessengerPageDegradedHandler, MarkMessengerPageHealthyHandler
-        //     — wired by #3709 (studio page connection UI) and #3707 (adapter calls MarkDegraded/Healthy)
+        //     — still orphaned; #3707's adapter is their intended caller (it decides a connection is
+        //     degraded or healthy from what Meta answers). #3710's dispatcher does NOT call them.
         "CreateActiveMessengerIdentityBindingHandler",
-        "ConnectMessengerPageHandler",
-        "DisconnectMessengerPageHandler",
         "MarkMessengerPageDegradedHandler",
         "MarkMessengerPageHealthyHandler",
         // RevokeTelegramBindingHandler is WIRED (#2570): «Відключити» in notification settings reaches it.

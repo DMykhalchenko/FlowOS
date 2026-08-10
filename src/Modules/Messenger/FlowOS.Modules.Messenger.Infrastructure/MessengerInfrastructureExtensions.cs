@@ -41,6 +41,9 @@ public static class MessengerInfrastructureExtensions
         // OrphanedHandlerGuardTests.KnownOrphans and docs/architecture/messenger-identity-binding.md.
         services.AddScoped<CreateActiveMessengerIdentityBindingHandler>();
         services.AddScoped<RevokeMessengerIdentityBindingHandler>();
+        // CompleteMessengerPersonConnectHandler is deliberately absent: #3854 retired that flow, and
+        // #3858's link-code + inbound webhook replaces it. Only the studio page-connect half survives.
+        services.AddScoped<CompleteMessengerPageConnectHandler>();
         services.AddScoped<ConnectMessengerPageHandler>();
         services.AddScoped<DisconnectMessengerPageHandler>();
         services.AddScoped<MarkMessengerPageDegradedHandler>();

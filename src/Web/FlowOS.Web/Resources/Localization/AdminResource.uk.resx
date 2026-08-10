@@ -1888,6 +1888,9 @@
   <data name="Settings.TelegramDesc" xml:space="preserve">
     <value>Підключіть і налаштуйте інтеграцію з Telegram</value>
   </data>
+  <data name="Settings.MessengerLabel" xml:space="preserve">
+    <value>Facebook / Instagram</value>
+  </data>
   <data name="StudioSettings.PageTitle" xml:space="preserve">
     <value>Налаштування студії</value>
   </data>
@@ -2127,6 +2130,54 @@
   </data>
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
+  </data>
+  <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
+    <value>Налаштування Messenger вимагають обраного контексту студії.</value>
+  </data>
+  <data name="MessengerSettings.Intro" xml:space="preserve">
+    <value>Підключіть Facebook Page або Instagram professional-акаунт студії, щоб надсилати сповіщення учасникам у Messenger.</value>
+  </data>
+  <data name="MessengerSettings.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="MessengerSettings.LoadStatusFailed" xml:space="preserve">
+    <value>Не вдалося завантажити стан підключення.</value>
+  </data>
+  <data name="MessengerSettings.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="MessengerSettings.Instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="MessengerSettings.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="MessengerSettings.DegradeReason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="MessengerSettings.StateNotConnected" xml:space="preserve">
+    <value>Не підключено</value>
+  </data>
+  <data name="MessengerSettings.StateConnected" xml:space="preserve">
+    <value>Підключено</value>
+  </data>
+  <data name="MessengerSettings.StateDegraded" xml:space="preserve">
+    <value>Порушено</value>
+  </data>
+  <data name="MessengerSettings.ConnectPage" xml:space="preserve">
+    <value>Підключити сторінку</value>
+  </data>
+  <data name="MessengerSettings.Disconnecting" xml:space="preserve">
+    <value>Відключення…</value>
+  </data>
+  <data name="MessengerSettings.DisconnectPage" xml:space="preserve">
+    <value>Відключити</value>
+  </data>
+  <data name="MessengerSettings.Disconnected" xml:space="preserve">
+    <value>{0} відключено.</value>
+  </data>
+  <data name="MessengerSettings.DisconnectFailed" xml:space="preserve">
+    <value>Не вдалося відключити.</value>
   </data>
   <data name="Profile.PageTitle" xml:space="preserve">
     <value>Мій профіль</value>

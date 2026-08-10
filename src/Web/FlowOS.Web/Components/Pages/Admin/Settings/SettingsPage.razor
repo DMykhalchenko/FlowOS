@@ -55,6 +55,9 @@ else
         case "telegram":
             <TelegramSettingsBody />
             break;
+        case "messenger":
+            <MessengerSettingsBody />
+            break;
         case "payments":
             <PaymentsSettingsBody />
             break;
@@ -129,6 +132,7 @@ else
             ("spaces", Localizer["Settings.SpacesLabel"], studio),
             ("disciplines", Common["Disciplines.SectionDisciplines"], studio),
             ("telegram", Localizer["Settings.TelegramLabel"], studio),
+            ("messenger", Localizer["Settings.MessengerLabel"], studio),
             ("payments", Common["Settings.Section.Payments"], studio),
             ("integrations", Localizer["Settings.IntegrationsLabel"], studio),
             ("subscription", Common["Settings.Section.Subscription"], studio),
