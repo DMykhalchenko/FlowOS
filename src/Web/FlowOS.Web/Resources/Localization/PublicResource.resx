@@ -2566,8 +2566,8 @@ Submitted: {4:u}</value>
   <data name="StudioHome.ScheduleEmpty" xml:space="preserve">
     <value>No classes are open for booking right now.</value>
   </data>
-  <data name="Schedule.BookingOpensAt" xml:space="preserve">
-    <value>Booking opens {0}</value>
+  <data name="Schedule.SpaceAndBookingOpenAt" xml:space="preserve">
+    <value>The space opens {0}. That's also when booking opens.</value>
   </data>
   <data name="StudioHome.ScheduleAll" xml:space="preserve">
     <value>See the full schedule</value>

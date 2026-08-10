@@ -1,3 +1,4 @@
+using System.Globalization;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ContentHub;
@@ -67,6 +68,44 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-booking-opens-at")));
+    }
+
+    // #3763 — the gate line must say the space itself is not open yet, not only that booking isn't.
+    // Both halves read the same Tenant.BookingOpensAtUtc value; a visitor must never see the two
+    // dates disagree.
+    [Fact]
+    public void Gated_OpensAtLineNamesBothTheSpaceAndBooking()
+    {
+        InCulture("uk", () =>
+        {
+            var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: new DateTimeOffset(2026, 8, 28, 0, 0, 0, TimeSpan.Zero), slots: [Slot(Guid.NewGuid())]);
+
+            cut.WaitForAssertion(() =>
+            {
+                var text = cut.Find(".sh-booking-opens-at").TextContent;
+                Assert.Contains("Простір відкривається", text);
+                Assert.Contains("запис на заняття", text);
+                Assert.Contains("28 серпня", text);
+            });
+        });
+    }
+
+    private static void InCulture(string culture, Action body)
+    {
+        var originalUi = CultureInfo.CurrentUICulture;
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            var ci = new CultureInfo(culture);
+            CultureInfo.CurrentUICulture = ci;
+            CultureInfo.CurrentCulture = ci;
+            body();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = originalUi;
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     // Control: a tenant nobody gated (the default) must keep booking exactly as before — the CTA reads

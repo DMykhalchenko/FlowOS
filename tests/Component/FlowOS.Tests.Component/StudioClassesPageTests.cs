@@ -1,3 +1,4 @@
+using System.Globalization;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Scheduling;
@@ -155,6 +156,47 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-booking-opens-at")));
+    }
+
+    // #3763 — the gate line must say the space itself is not open yet, not only that booking isn't.
+    // Both halves read the same Tenant.BookingOpensAtUtc value; a visitor must never see the two
+    // dates disagree.
+    [Fact]
+    public void BookingGateClosed_OpensAtLineNamesBothTheSpaceAndBooking()
+    {
+        InCulture("uk", () =>
+        {
+            var opensAt = new DateTimeOffset(2026, 8, 28, 0, 0, 0, TimeSpan.Zero);
+            var nap = new StudioNapProfile("Demo Studio", null, null, null, null, IsBookingOpen: false, BookingOpensAtUtc: opensAt);
+
+            var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+            cut.WaitForAssertion(() =>
+            {
+                var text = cut.Find(".cls-booking-opens-at").TextContent;
+                Assert.Contains("Простір відкривається", text);
+                Assert.Contains("запис на заняття", text);
+                Assert.Contains("28 серпня", text);
+            });
+        });
+    }
+
+    private static void InCulture(string culture, Action body)
+    {
+        var originalUi = CultureInfo.CurrentUICulture;
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            var ci = new CultureInfo(culture);
+            CultureInfo.CurrentUICulture = ci;
+            CultureInfo.CurrentCulture = ci;
+            body();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = originalUi;
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     // Control: a tenant nobody gated (the default on every existing StudioNapProfile construction, and

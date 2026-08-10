@@ -114,9 +114,14 @@ else
                         }
                     }
                 </ul>
+                @* #3763 — one sentence, one date: Tenant.BookingOpensAtUtc is currently the only date
+                   the founder has committed to (28.08), so it stands for both "the space opens" and
+                   "booking opens". She has only said the space itself opens "кінець серпня — початок
+                   вересня" — if that firms up to a day other than the booking date, this needs a
+                   second field, not a second hardcoded string. *@
                 @if (!_home.IsBookingOpen && _home.BookingOpensAtUtc is { } opensAtUtc)
                 {
-                    <p class="sh-booking-opens-at">@Localizer["Schedule.BookingOpensAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
+                    <p class="sh-booking-opens-at">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
                 }
                 <a class="sh-more" href="/s/@Slug/classes">@Localizer["StudioHome.ScheduleAll"]</a>
             }
