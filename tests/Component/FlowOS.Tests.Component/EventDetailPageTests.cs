@@ -535,6 +535,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // The storefront's own wording for the same gate (#3745/#3763) — reused, not re-phrased, so the
         // two surfaces cannot state two different dates for one studio.
         Assert.Contains("The space opens", cut.Markup);
+        // Caught in review on PR #3818 (Tesseract): a bare text assertion missed that the line first
+        // shipped with the withheld key's OWN pill class (`ev-banner`, the --take-filled confirmation
+        // style «Ви записані» uses) instead of the passive `ev-banner--own` variant #2939 exists for
+        // exactly this reason — a withheld-key explanation that looks tappable reads as the same broken
+        // button #3812 was filed over, one element lower. Asserting the class, not just the text, is
+        // what would have caught it.
+        var gateLine = cut.Find(".ev-banner--own");
+        Assert.Contains("The space opens 28 August", gateLine.TextContent);
+        Assert.Empty(cut.FindAll(".ev-banner:not(.ev-banner--own)"));
     }
 
     [Fact]

@@ -176,7 +176,7 @@
            #3763) so the two surfaces cannot state two different dates for the same tenant. *@
         @if (!_model.IsBookingOpen && _model.BookingOpensAtUtc is { } opensAtUtc)
         {
-            <div class="ev-banner" role="status">
+            <div class="ev-banner ev-banner--own" role="status">
                 <FlowIcon Name="schedule" Size="15" />
                 <span>@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")]</span>
             </div>
