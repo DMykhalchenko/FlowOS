@@ -1,3 +1,4 @@
+using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Commands;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
@@ -32,6 +33,7 @@ public static class MessengerInfrastructureExtensions
 
         services.AddScoped<IMessengerIdentityBindingRepository, MessengerIdentityBindingRepository>();
         services.AddScoped<IMessengerPageConnectionRepository, MessengerPageConnectionRepository>();
+        services.AddScoped<IMessengerLinkCodeRepository, MessengerLinkCodeRepository>();
         // #3854 — kept registered though its OAuth-based caller (CompleteMessengerPersonConnectHandler)
         // was removed: the domain method it wraps is still correct (create/reconnect an Active binding
         // given a REAL page-scoped id), only the retired caller supplied a non-PSID value. The follow-up
@@ -43,6 +45,12 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<DisconnectMessengerPageHandler>();
         services.AddScoped<MarkMessengerPageDegradedHandler>();
         services.AddScoped<MarkMessengerPageHealthyHandler>();
+
+        // #3858 — the corrected link-code + inbound-webhook design.
+        services.AddScoped<IssueMessengerLinkCodeHandler>();
+        services.AddScoped<ConsumeMessengerLinkCodeHandler>();
+        services.AddScoped<BindMessengerIdentityHandler>();
+        services.AddScoped<IMessengerWebhookProcessor, MessengerWebhookProcessor>();
 
         // #3707 — the Meta Graph API adapter. DEC-064: one shared FlowOS Meta App, so credentials and
         // the template catalogue are both platform-level configuration, never per-tenant.

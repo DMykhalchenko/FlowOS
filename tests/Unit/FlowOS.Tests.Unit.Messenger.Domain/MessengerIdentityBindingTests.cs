@@ -22,10 +22,8 @@ public sealed class MessengerIdentityBindingTests
             actorId ?? new PlatformActorId(Guid.NewGuid()), displayName: null, localeCode: null);
 
     [Fact]
-    public void CreateActive_IsActiveFromCreation_NoPendingState()
+    public void CreateActive_IsActiveFromCreation()
     {
-        // OAuth-initiated only (owner decision, 2026-08-06): the actor is always known at
-        // creation, unlike Telegram's CreatePending → Activate two-step.
         var actorId = new PlatformActorId(Guid.NewGuid());
         var binding = CreateActive(actorId: actorId);
 
@@ -34,6 +32,60 @@ public sealed class MessengerIdentityBindingTests
         Assert.NotEqual(default, binding.ActivatedAtUtc);
         var evt = Assert.Single(binding.DomainEvents);
         Assert.IsType<MessengerIdentityBindingActivated>(evt);
+    }
+
+    // #3858 — the inbound-webhook counterpart: a PSID/IGSID FlowOS has never seen, no actor known yet.
+    [Fact]
+    public void CreatePending_HasNoActor_AndRaisesCreatedEvent()
+    {
+        var binding = MessengerIdentityBinding.CreatePending(
+            TenantA, PageA, Psid, MessengerSurface.Facebook, displayName: "Anon", localeCode: "uk");
+
+        Assert.Equal(MessengerBindingStatus.Pending, binding.Status);
+        Assert.Null(binding.ActorId);
+        Assert.Null(binding.ActivatedAtUtc);
+        var evt = Assert.IsType<MessengerIdentityBindingCreated>(Assert.Single(binding.DomainEvents));
+        Assert.Equal(binding.Id, evt.BindingId);
+    }
+
+    [Fact]
+    public void Activate_Pending_TransitionsToActiveAndRaisesEvent()
+    {
+        var binding = MessengerIdentityBinding.CreatePending(
+            TenantA, PageA, Psid, MessengerSurface.Facebook, displayName: null, localeCode: null);
+        binding.ClearDomainEvents();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        binding.Activate(actorId);
+
+        Assert.Equal(MessengerBindingStatus.Active, binding.Status);
+        Assert.Equal(actorId, binding.ActorId);
+        Assert.NotNull(binding.ActivatedAtUtc);
+        var evt = Assert.IsType<MessengerIdentityBindingActivated>(Assert.Single(binding.DomainEvents));
+        Assert.Equal(actorId, evt.ActorId);
+    }
+
+    [Fact]
+    public void Activate_AlreadyActive_IsRefused()
+    {
+        var binding = CreateActive();
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => binding.Activate(new PlatformActorId(Guid.NewGuid())));
+
+        Assert.Equal("messenger.binding.already_active", ex.Message);
+    }
+
+    [Fact]
+    public void Activate_Revoked_IsRefused()
+    {
+        var binding = CreateActive();
+        binding.Revoke("user_request");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => binding.Activate(new PlatformActorId(Guid.NewGuid())));
+
+        Assert.Equal("messenger.binding.revoked", ex.Message);
     }
 
     [Fact]
@@ -101,13 +153,29 @@ public sealed class MessengerIdentityBindingTests
     {
         var binding = CreateActive();
         binding.Revoke("revoked_by_person");
+        var actorId = new PlatformActorId(Guid.NewGuid());
 
-        binding.Reconnect(Psid, displayName: "New Name", localeCode: "uk");
+        binding.Reconnect(actorId);
 
         Assert.Equal(MessengerBindingStatus.Active, binding.Status);
+        Assert.Equal(actorId, binding.ActorId);
         Assert.Null(binding.RevokedAtUtc);
         Assert.Null(binding.RevocationReason);
-        Assert.Equal("New Name", binding.DisplayName);
+    }
+
+    // #3858 — a Pending binding (organic inbound, not yet correlated) can also reconnect: a fresh
+    // link code correlates it to a person without ever having been Active before.
+    [Fact]
+    public void Reconnect_Pending_MakesTheBindingActive()
+    {
+        var binding = MessengerIdentityBinding.CreatePending(
+            TenantA, PageA, Psid, MessengerSurface.Facebook, displayName: null, localeCode: null);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        binding.Reconnect(actorId);
+
+        Assert.Equal(MessengerBindingStatus.Active, binding.Status);
+        Assert.Equal(actorId, binding.ActorId);
     }
 
     [Fact]
@@ -115,7 +183,8 @@ public sealed class MessengerIdentityBindingTests
     {
         var binding = CreateActive();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => binding.Reconnect(Psid, null, null));
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => binding.Reconnect(new PlatformActorId(Guid.NewGuid())));
 
         Assert.Equal("messenger.binding.already_active", ex.Message);
     }
@@ -131,7 +200,8 @@ public sealed class MessengerIdentityBindingTests
             .GetProperty(nameof(MessengerIdentityBinding.Status))!
             .SetValue(binding, (MessengerBindingStatus)99);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => binding.Reconnect(Psid, null, null));
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => binding.Reconnect(new PlatformActorId(Guid.NewGuid())));
 
         Assert.Equal("messenger.binding.reconnect_not_allowed", ex.Message);
     }

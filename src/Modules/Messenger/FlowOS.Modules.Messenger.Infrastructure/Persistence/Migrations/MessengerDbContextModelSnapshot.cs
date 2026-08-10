@@ -87,11 +87,11 @@ namespace FlowOS.Modules.Messenger.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<DateTimeOffset>("ActivatedAtUtc")
+                    b.Property<DateTimeOffset?>("ActivatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("activated_at_utc");
 
-                    b.Property<Guid>("ActorId")
+                    b.Property<Guid?>("ActorId")
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
 
@@ -155,6 +155,58 @@ namespace FlowOS.Modules.Messenger.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_messenger_identity_bindings_tenant_page_surface_psid");
 
                     b.ToTable("messenger_identity_bindings", "messenger");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<DateTimeOffset>("IssuedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at_utc");
+
+                    b.Property<int>("Surface")
+                        .HasColumnType("integer")
+                        .HasColumnName("surface");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_messenger_link_codes_tenant_code");
+
+                    b.ToTable("messenger_link_codes", "messenger");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Messenger.Domain.Entities.MessengerPageConnection", b =>

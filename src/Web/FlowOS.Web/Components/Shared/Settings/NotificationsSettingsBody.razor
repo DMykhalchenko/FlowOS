@@ -64,10 +64,9 @@ else
             </Trailing>
         </AssistRow>
 
-        @* #3854 — the second delivery row, two-state (connected / "nothing to connect TO") rather than
-           #3708's three: the OAuth "connectable" state was removed because it could never produce a real
-           Send-API PSID (docs/architecture/messenger-identity-binding.md). "Connected" is reachable only
-           for a binding created before the correction, since no code path can create a new one yet. *@
+        @* #3858 — three states again, same shape as the Telegram row above: the corrected link-code
+           mechanism (docs/architecture/messenger-identity-binding.md) mints an m.me deep link instead
+           of #3708's retired OAuth redirect. *@
         <AssistRow Icon="bell"
                    Title="@Shared["Notifications.Messenger.Title"].Value"
                    Detail="@MessengerDetail">
@@ -86,6 +85,12 @@ else
                             @Shared["Notifications.Messenger.Disconnect"]
                         </button>
                     }
+                }
+                else if (_messenger?.DeepLink is { } messengerLink)
+                {
+                    <a class="ns-row-action" href="@messengerLink" target="_blank" rel="noopener">
+                        @Shared["Notifications.Messenger.Connect"]
+                    </a>
                 }
             </Trailing>
         </AssistRow>
@@ -269,13 +274,12 @@ else
         _ => Shared["Notifications.Telegram.Unavailable"].Value,
     };
 
-    // #3854 — two states, not #3708's three: no code path can create a new binding (the OAuth
-    // "connectable" state was removed, see docs/architecture/messenger-identity-binding.md), so anything
-    // short of an existing connected binding is honestly "unavailable."
+    // #3858 — three states again, same shape as TelegramDetail above.
     private string MessengerDetail => _messenger switch
     {
         { IsConnected: true, DisplayName: { Length: > 0 } name } => Shared["Notifications.Messenger.Connected", name].Value,
         { IsConnected: true } => Shared["Notifications.Messenger.ConnectedNoName"].Value,
+        { DeepLink: not null } => Shared["Notifications.Messenger.NotConnected"].Value,
         _ => Shared["Notifications.Messenger.Unavailable"].Value,
     };
 

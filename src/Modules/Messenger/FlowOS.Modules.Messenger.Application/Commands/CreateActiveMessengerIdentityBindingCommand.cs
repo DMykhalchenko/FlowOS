@@ -37,7 +37,7 @@ public sealed class CreateActiveMessengerIdentityBindingHandler
 
         if (revoked is not null)
         {
-            revoked.Reconnect(command.PageScopedUserId, command.DisplayName, command.LocaleCode);
+            revoked.Reconnect(command.ActorId);
         }
         else
         {

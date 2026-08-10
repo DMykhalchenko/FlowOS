@@ -674,6 +674,7 @@ app.MapPractitionerScheduleEndpoints();
 app.MapSitemapEndpoints();
 app.MapRobotsTxtEndpoint();
 app.MapTelegramWebhookEndpoints();
+app.MapMessengerWebhookEndpoints();
 app.MapTelegramMiniAppEndpoints();
 app.MapTelegramMiniAppReadEndpoints();
 app.MapTelegramAdminEndpoints();

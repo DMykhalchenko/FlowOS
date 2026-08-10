@@ -1,0 +1,198 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Messenger.Application.Commands;
+using FlowOS.Modules.Messenger.Application.Ports;
+using FlowOS.Modules.Messenger.Application.Queries;
+using FlowOS.Modules.Messenger.Domain.Entities;
+using FlowOS.Modules.Messenger.Domain.ValueObjects;
+using FlowOS.Modules.Messenger.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Messenger.Application;
+
+// #3858's test plan (issue #3858): "unrecognized PSID creates Pending; PSID + valid ref code activates
+// with the correlated actor; invalid/expired/already-used code binds nobody (same non-throwing contract
+// as ConsumeTelegramLinkCodeHandler)." Exercises the real ConsumeMessengerLinkCodeHandler and
+// BindMessengerIdentityHandler against fakes — same shape as TelegramBotStartCommandHandlerTests.
+public sealed class MessengerWebhookProcessorTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly MetaPageId PageId = new("page-1");
+    private const string PageIdRaw = "page-1";
+
+    private static MessengerWebhookProcessor BuildProcessor(
+        FakePageConnectionRepository pages, FakeBindingRepository bindings, FakeLinkCodeRepository codes) =>
+        new(
+            pages,
+            bindings,
+            new ConsumeMessengerLinkCodeHandler(codes, TimeProvider.System),
+            new BindMessengerIdentityHandler(bindings),
+            NullLogger<MessengerWebhookProcessor>.Instance);
+
+    private static FakePageConnectionRepository ConnectedFacebookPage() =>
+        new(MessengerPageConnection.Connect(Tenant, PageId, MessengerSurface.Facebook, "token", DateTimeOffset.UtcNow));
+
+    private static string WebhookJson(string senderId, string? refCode = null, bool asMessage = true)
+    {
+        var referral = refCode is null ? "" : $",\"referral\":{{\"ref\":\"{refCode}\"}}";
+        var message = asMessage ? ",\"message\":{\"mid\":\"m1\"}" : "";
+
+        return "{\"object\":\"page\",\"entry\":[{\"id\":\"" + PageIdRaw + "\",\"messaging\":[{\"sender\":{\"id\":\""
+            + senderId + "\"}" + referral + message + "}]}]}";
+    }
+
+    [Fact]
+    public async Task UnrecognizedPsid_NoRefCode_CreatesPendingBinding()
+    {
+        var pages = ConnectedFacebookPage();
+        var bindings = new FakeBindingRepository();
+        var codes = new FakeLinkCodeRepository();
+        var processor = BuildProcessor(pages, bindings, codes);
+
+        await processor.ProcessAsync(WebhookJson("psid-1"), CancellationToken.None);
+
+        var binding = await bindings.FindAsync(Tenant, PageId, MessengerSurface.Facebook, "psid-1", CancellationToken.None);
+        Assert.NotNull(binding);
+        Assert.Equal(MessengerBindingStatus.Pending, binding!.Status);
+        Assert.Null(binding.ActorId);
+    }
+
+    [Fact]
+    public async Task PsidWithValidRefCode_ActivatesWithTheCorrelatedActor()
+    {
+        var pages = ConnectedFacebookPage();
+        var bindings = new FakeBindingRepository();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var linkCode = MessengerLinkCode.Issue(Tenant, actorId, MessengerSurface.Facebook, "good-code", DateTimeOffset.UtcNow);
+        var codes = new FakeLinkCodeRepository(linkCode);
+        var processor = BuildProcessor(pages, bindings, codes);
+
+        await processor.ProcessAsync(WebhookJson("psid-2", "good-code"), CancellationToken.None);
+
+        var binding = await bindings.FindAsync(Tenant, PageId, MessengerSurface.Facebook, "psid-2", CancellationToken.None);
+        Assert.NotNull(binding);
+        Assert.Equal(MessengerBindingStatus.Active, binding!.Status);
+        Assert.Equal(actorId, binding.ActorId);
+    }
+
+    [Theory]
+    [InlineData("unknown-code")]
+    [InlineData("")]
+    public async Task InvalidOrMissingRefCode_BindsNobody_StaysPending(string refCode)
+    {
+        var pages = ConnectedFacebookPage();
+        var bindings = new FakeBindingRepository();
+        var codes = new FakeLinkCodeRepository();
+        var processor = BuildProcessor(pages, bindings, codes);
+
+        var json = string.IsNullOrEmpty(refCode) ? WebhookJson("psid-3") : WebhookJson("psid-3", refCode);
+        await processor.ProcessAsync(json, CancellationToken.None);
+
+        var binding = await bindings.FindAsync(Tenant, PageId, MessengerSurface.Facebook, "psid-3", CancellationToken.None);
+        Assert.NotNull(binding);
+        Assert.Equal(MessengerBindingStatus.Pending, binding!.Status);
+        Assert.Null(binding.ActorId);
+    }
+
+    [Fact]
+    public async Task AlreadyUsedCode_BindsNobody()
+    {
+        var pages = ConnectedFacebookPage();
+        var bindings = new FakeBindingRepository();
+        var linkCode = MessengerLinkCode.Issue(Tenant, new PlatformActorId(Guid.NewGuid()), MessengerSurface.Facebook, "used-code", DateTimeOffset.UtcNow);
+        linkCode.Consume(DateTimeOffset.UtcNow);
+        var codes = new FakeLinkCodeRepository(linkCode);
+        var processor = BuildProcessor(pages, bindings, codes);
+
+        await processor.ProcessAsync(WebhookJson("psid-4", "used-code"), CancellationToken.None);
+
+        var binding = await bindings.FindAsync(Tenant, PageId, MessengerSurface.Facebook, "psid-4", CancellationToken.None);
+        Assert.NotNull(binding);
+        Assert.Equal(MessengerBindingStatus.Pending, binding!.Status);
+    }
+
+    [Fact]
+    public async Task NoLiveConnectionForPage_EntrySkipped_NoBindingCreated()
+    {
+        var pages = new FakePageConnectionRepository(null);
+        var bindings = new FakeBindingRepository();
+        var codes = new FakeLinkCodeRepository();
+        var processor = BuildProcessor(pages, bindings, codes);
+
+        await processor.ProcessAsync(WebhookJson("psid-5"), CancellationToken.None);
+
+        Assert.Empty(bindings.All);
+    }
+
+    [Fact]
+    public async Task ActualMessage_UpdatesLastMessageSeen()
+    {
+        var pages = ConnectedFacebookPage();
+        var bindings = new FakeBindingRepository();
+        var codes = new FakeLinkCodeRepository();
+        var processor = BuildProcessor(pages, bindings, codes);
+
+        await processor.ProcessAsync(WebhookJson("psid-6"), CancellationToken.None);
+
+        var binding = await bindings.FindAsync(Tenant, PageId, MessengerSurface.Facebook, "psid-6", CancellationToken.None);
+        Assert.NotNull(binding!.LastMessageAtUtc);
+    }
+
+    private sealed class FakePageConnectionRepository(MessengerPageConnection? connection) : IMessengerPageConnectionRepository
+    {
+        public Task<MessengerPageConnection?> FindAsync(TenantId tenantId, MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult(connection);
+
+        public Task<MessengerPageConnection?> FindConnectedByTenantAsync(TenantId tenantId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult(connection);
+
+        public Task<MessengerPageConnection?> FindByPageIdAcrossTenantsAsync(MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult(connection);
+
+        public Task AddAsync(MessengerPageConnection c, CancellationToken ct) => Task.CompletedTask;
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakeBindingRepository : IMessengerIdentityBindingRepository
+    {
+        public List<MessengerIdentityBinding> All { get; } = [];
+
+        public Task<MessengerIdentityBinding?> FindAsync(
+            TenantId tenantId, MetaPageId pageId, MessengerSurface surface, string pageScopedUserId, CancellationToken ct) =>
+            Task.FromResult(All.FirstOrDefault(b =>
+                b.TenantId == tenantId && b.PageId == pageId && b.Surface == surface && b.PageScopedUserId == pageScopedUserId));
+
+        public Task<MessengerIdentityBinding?> FindActiveByActorIdAsync(
+            TenantId tenantId, PlatformActorId actorId, MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult(All.FirstOrDefault(b =>
+                b.TenantId == tenantId && b.ActorId == actorId && b.PageId == pageId && b.Surface == surface
+                && b.Status == MessengerBindingStatus.Active));
+
+        public Task<IReadOnlyList<MessengerIdentityBinding>> FindAllForActorAsync(
+            TenantId tenantId, PlatformActorId actorId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<MessengerIdentityBinding>>(
+                All.Where(b => b.TenantId == tenantId && b.ActorId == actorId).ToList());
+
+        public Task AddAsync(MessengerIdentityBinding binding, CancellationToken ct)
+        {
+            All.Add(binding);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakeLinkCodeRepository(MessengerLinkCode? seeded = null) : IMessengerLinkCodeRepository
+    {
+        public Task<MessengerLinkCode?> FindByCodeAsync(TenantId tenantId, string code, CancellationToken ct) =>
+            Task.FromResult(seeded is not null && seeded.TenantId == tenantId && seeded.Code == code ? seeded : null);
+
+        public Task<MessengerLinkCode?> FindRedeemableForActorAsync(
+            TenantId tenantId, PlatformActorId actorId, MessengerSurface surface, DateTimeOffset now, CancellationToken ct) =>
+            Task.FromResult<MessengerLinkCode?>(null);
+
+        public Task AddAsync(MessengerLinkCode linkCode, CancellationToken ct) => Task.CompletedTask;
+        public Task<bool> SaveChangesAsync(CancellationToken ct) => Task.FromResult(true);
+    }
+}

@@ -29,28 +29,33 @@ Order, top to bottom:
 1. **Delivery rows** (render first — *where*, above *which*, #2570):
    - **Telegram** `AssistRow` — Connected → Disconnect (with a confirm step); connectable → a Connect
      deep-link; no working bot → an honest "unavailable" detail, no action.
-   - **Facebook/Instagram** `AssistRow` — **#3854 correction, supersedes #3708's OAuth-connectable
-     state.** #3708 shipped a "connectable" state that navigated to a plain Meta OAuth login
-     (`/connect/messenger/{surface}/start`) and stored the login's `GET /me` id as the binding's
-     Send-API `PageScopedUserId`. #3854 confirmed against Meta's own Messenger Platform docs that this
-     id is never a real PSID: a PSID/IGSID only exists once the person has messaged the studio's
-     Page/IG account first (Meta's own account-linking flow "can only be started via Log In buttons"
-     sent *inside* an existing conversation — never from a URL, a persistent menu, or a settings page).
-     The OAuth round-trip (`/connect/messenger/{surface}/start` and its callback) has been removed —
-     it could not have worked. The row is therefore **two-state, not three**, until the corrected
-     design (`docs/architecture/messenger-identity-binding.md`) ships:
+   - **Facebook/Instagram** `AssistRow` — **#3858 correction, restores the three honest states #3854
+     temporarily collapsed to two.** #3708 shipped a "connectable" state that navigated to a plain Meta
+     OAuth login (`/connect/messenger/{surface}/start`) and stored the login's `GET /me` id as the
+     binding's Send-API `PageScopedUserId`. #3854 confirmed against Meta's own Messenger Platform docs
+     that this id is never a real PSID: a PSID/IGSID only exists once the person has messaged the
+     studio's Page/IG account first. #3858 ships the corrected mechanism
+     (`docs/architecture/messenger-identity-binding.md`): a **link code**, mirroring Telegram's, carried
+     by an `m.me`/`ig.me` deep link's `ref` parameter and redeemed by the inbound webhook — not an OAuth
+     redirect. The row is three-state again, same shape as Telegram's:
      - **connected** → binding's `DisplayName` (or a generic label if none was returned) + a
-       **Відключити** action (inline confirm, same shape as Telegram's). Reachable today only for a
-       binding created before this correction; no code path can create a new one.
-     - **unavailable** → always, for a person with no existing binding — same detail text as "no Meta
-       Page connected for this studio," since either way there is currently nothing to connect *to*.
-       The corrected design reintroduces a **connectable** state (a link-code deep link, mirroring
-       Telegram's, not an OAuth redirect) once its follow-up Feature issue ships.
+       **Відключити** action (inline confirm, same shape as Telegram's).
+     - **connectable** → a studio has a connected Facebook Page, and this person has no binding on it
+       yet → a **Підключити Facebook/Instagram** `m.me/<page-id>?ref=<code>` deep link, same
+       `<a>`-styled action as Telegram's Connect link. Opening it and messaging the Page is what
+       completes the connection — there is no in-app confirmation step, since FlowOS only learns of it
+       via the inbound webhook. **Instagram-only scope note:** `ig.me` deep links need the IG account's
+       *username*, which `MessengerPageConnection` does not capture (only the linked Page's numeric id) —
+       a studio connected on Instagram alone falls through to **unavailable** until that field exists,
+       rather than minting a link built from an id `ig.me` cannot resolve. Not silently guessed at;
+       carried from messenger-identity-binding.md's own open question #2.
+     - **unavailable** → no studio Page/IG account connected for either surface — same detail text as
+       "no Meta Page connected for this studio," since there is currently nothing to connect *to*.
      - Only **one** row for both surfaces, matching the issue's single «Підключити Facebook/Instagram»
        action (AC1): the client resolves whichever surface (Facebook, then Instagram) the studio has a
-       connected Page for and connects that one — there is no per-surface picker in this pass. A studio
-       with both connected is a two-Page/two-binding case with no design yet; deferred, not silently
-       guessed at.
+       connected Page for and mints the link code / deep link for that one — there is no per-surface
+       picker in this pass. A studio with both connected is a two-Page/two-binding case with no design
+       yet; deferred, not silently guessed at.
    - **Email** `AssistRow` (`Static`) — the address the person signed in with; no action (nothing to bind).
 2. **Preference sections**, one per taxonomy `NotificationCategory` that has ≥1 delivered type for this
    person, in order **Transactional → Operational → Marketing**. Each section is a small eyebrow header
@@ -94,8 +99,8 @@ receipt arrives — it still will, by email.
 
 - **Loading** — `aria-busy` muted line.
 - **Telegram**: connected · connectable · unavailable (three honest details, never one hopeful one).
-- **Facebook/Instagram (#3854)**: connected · unavailable — two states only, per the *Layout* note
-  above, until the corrected link-code design ships.
+- **Facebook/Instagram (#3858)**: connected · connectable · unavailable — three states, same shape as
+  Telegram, since the link-code design shipped.
 - **Per-row saving** — the row's checkbox is `Disabled` while its write is in flight.
 - **Channel not connected** — Telegram rows' toggles disabled + hint; Transactional shows always-on + hint.
 - **Save error** — a single inline `role="status"` message line (shared by the toggles and the disconnect).
