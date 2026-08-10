@@ -73,6 +73,7 @@ using FlowOS.Web.Telegram;
 using FlowOS.Modules.Telegram.Application.MiniApp;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Messenger.Infrastructure;
+using FlowOS.Modules.Messenger.Infrastructure.Persistence;
 using FlowOS.Web.Messenger;
 using FlowOS.Web.Account;
 using FlowOS.Web.SEO;
@@ -520,6 +521,13 @@ if (applyMigrations)
     await sp.GetRequiredService<TelegramDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<LearningPathsDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<RelationshipsDbContext>().Database.MigrateAsync();
+    // #3837 — added five days after the module's InitialSchema was written (#3718). The migration existed
+    // the whole time and simply had no caller, so messenger.* was never created on any environment; the
+    // crash surfaced only when #3708 put an unconditional Messenger row in the shared settings component,
+    // which every account opens. This list is hand-maintained, which is the actual defect —
+    // MigrationsAreAppliedForEveryRegisteredContextTests now fails the build when a context is missing
+    // from it, so the next module cannot repeat this.
+    await sp.GetRequiredService<MessengerDbContext>().Database.MigrateAsync();
 
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)
