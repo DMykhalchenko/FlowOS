@@ -63,8 +63,16 @@ internal static class MessengerWebhookEndpoints
         return app;
     }
 
-    private static bool VerifySignature(string rawBody, string? signatureHeader, string appSecret)
+    internal static bool VerifySignature(string rawBody, string? signatureHeader, string? appSecret)
     {
+        // An unconfigured secret cannot verify anything — same fail-CLOSED discipline as
+        // MetaSignedRequest.Verify (#3855): computing HMAC-SHA256 with an empty/null key still produces
+        // a real hash, so skipping this check would make a misconfigured deployment accept ANY payload
+        // whose signature was computed the same way, silently turning "unconfigured" into "everyone is
+        // authorised" instead of an honest refusal.
+        if (string.IsNullOrWhiteSpace(appSecret))
+            return false;
+
         const string prefix = "sha256=";
         if (signatureHeader is null || !signatureHeader.StartsWith(prefix, StringComparison.Ordinal))
             return false;
