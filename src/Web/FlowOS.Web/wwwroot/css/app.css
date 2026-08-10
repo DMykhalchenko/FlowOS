@@ -93,6 +93,12 @@ html, body {
     background: var(--paper);
     color: var(--sumi);
     font-family: var(--sans);
+}
+
+/* `rem` resolves against HTML's font-size, so --text-base (a body-text token, 14px) must land on
+   body only — putting it on html as well silently rescaled every rem-sized value app-wide to 87.5%
+   of its declared px, including canon's 44px touch targets (measured live at 38.5px, #3755). */
+body {
     font-size: var(--text-base);
 }
 
