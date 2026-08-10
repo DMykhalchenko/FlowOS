@@ -19,7 +19,10 @@ public sealed record HostDebtView(
     long SettledKopecks,
     long OutstandingKopecks,
     DateTimeOffset CreatedAt,
-    string? ClientDisplayName);
+    string? ClientDisplayName,
+    // #3638 — a settlement attempt is already running against this order. The feed drops such a row: its
+    // payment row already stands for the obligation, and DebtDetail's «Записати» would be refused here.
+    bool HasSettlementInFlight);
 
 public sealed record HostPaymentView(
     Guid PaymentId,
@@ -115,7 +118,8 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
         return dtos.Select(d => new HostDebtView(
             d.OrderId, d.SubjectRef, d.ClientId, d.Description,
-            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName)).ToList();
+            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName,
+            d.HasSettlementInFlight)).ToList();
     }
 
     public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)

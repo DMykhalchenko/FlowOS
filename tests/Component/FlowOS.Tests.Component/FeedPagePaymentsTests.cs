@@ -83,7 +83,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     private static DebtFeedItem Debt(string description, long outstandingKopecks) =>
         new(new HostDebtView(
             Guid.NewGuid(), $"booking-{Guid.NewGuid()}", Guid.NewGuid(), description,
-            outstandingKopecks, 0, outstandingKopecks, DateTimeOffset.UtcNow, "Марта Дорошенко"));
+            outstandingKopecks, 0, outstandingKopecks, DateTimeOffset.UtcNow, "Марта Дорошенко",
+            HasSettlementInFlight: false));
 
     [Fact]
     public void PaymentsGroup_RendersPendingPayments_ViaFlowCard()
