@@ -21,6 +21,8 @@ using Microsoft.AspNetCore.Components.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Tests.Component;
@@ -219,6 +221,21 @@ public abstract class FlowOSTestContext : BunitContext
         // instance via ComponentStatePersistenceManager the same way the framework does.
         Services.AddScoped(sp => new ComponentStatePersistenceManager(
             sp.GetRequiredService<ILoggerFactory>().CreateLogger<ComponentStatePersistenceManager>()).State);
+
+        // LandingLayout resolves IHostEnvironment to decide whether the public surface tells search
+        // engines not to index it (#3783). Default here is non-Production ("Test"), matching every
+        // WebApplicationFactory-based host in this repo; a test exercising the Production branch
+        // registers its own FakeHostEnvironment (last registration wins).
+        Services.AddSingleton<IHostEnvironment>(new FakeHostEnvironment("Test"));
+    }
+
+    protected sealed class FakeHostEnvironment(string environmentName) : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = environmentName;
+        public string ApplicationName { get; set; } = "FlowOS.Tests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        // Unused by IsProduction()/layout rendering — never read in these tests.
+        public IFileProvider ContentRootFileProvider { get; set; } = null!;
     }
 
     private sealed class NullPersonalNotificationsClient : IPersonalNotificationsClient

@@ -8,8 +8,21 @@ internal static class RobotsTxtEndpoints
         return endpoints;
     }
 
-    private static IResult Handle(HttpRequest request, IConfiguration configuration)
+    private static IResult Handle(HttpRequest request, IConfiguration configuration, IHostEnvironment environment)
     {
+        // #3783 — a non-production environment must say so to every crawler, by environment, not by a
+        // hand-edited file on one stand. `Disallow: /` here is the whole answer for a stand: it carries
+        // real studio/practitioner content (real address, real phone, real founder text) that must never
+        // compete with production in search, and there is nothing on a stand worth a Sitemap pointer.
+        if (!environment.IsProduction())
+        {
+            const string nonProductionContent = """
+                User-agent: *
+                Disallow: /
+                """;
+            return Results.Content(nonProductionContent, "text/plain");
+        }
+
         var baseUrl = ResolveBaseUrl(request, configuration);
         var content = $"""
             User-agent: *
