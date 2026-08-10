@@ -99,7 +99,7 @@ public sealed class MembershipGrantCoversEverySettlementEventTests
     /// </summary>
     private static HashSet<string> RegisteredGrantHandlerEventTypes()
     {
-        var program = File.ReadAllText(ProgramFile);
+        var program = ProgramWithoutComments();
         var subscribed = new HashSet<string>();
 
         foreach (var file in Directory.EnumerateFiles(WebPaymentsDir, "*.cs"))
@@ -124,6 +124,24 @@ public sealed class MembershipGrantCoversEverySettlementEventTests
         }
 
         return subscribed;
+    }
+
+    /// <summary>
+    /// #3830 — Program.cs with line comments removed. A COMMENTED-OUT registration is not a registration,
+    /// and a regex over raw text cannot tell the difference: mutation-checking the sibling guard by
+    /// commenting a subscriber out left it GREEN, and this guard had the identical hole. Truncating at
+    /// <c>//</c> can only hide a real registration, never invent one — the safe direction for a guard.
+    /// </summary>
+    private static string ProgramWithoutComments()
+    {
+        // Block comments first, so a /* ... */ spanning a registration cannot survive the line pass.
+        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
+        return string.Join('\n', source.Split('\n').Select(line =>
+        {
+            var comment = line.IndexOf("//", StringComparison.Ordinal);
+            return comment < 0 ? line : line[..comment];
+        }));
     }
 
     private static string FindRepoRoot()

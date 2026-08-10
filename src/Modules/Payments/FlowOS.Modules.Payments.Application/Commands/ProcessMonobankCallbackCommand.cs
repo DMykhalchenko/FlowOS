@@ -53,10 +53,26 @@ public sealed class ProcessMonobankCallbackHandler
         var hasPaymentStatus = !string.IsNullOrEmpty(command.Status);
         if (hasPaymentStatus)
         {
+            // #3830 — the failure branch is a WHITELIST, not an else. Monobank's invoice webhook fires on
+            // every status change, and an intermediate one (a hold placed, an invoice created) is not a
+            // refusal; the previous catch-all marked such a payment Failed while its invoice was still
+            // live. That was already wrong and merely invisible: nothing consumed MonobankPaymentFailed,
+            // so the row simply carried a wrong status. It stops being invisible the moment a subscriber
+            // acts on the event — the membership purchase is cancelled and its order voided, and the
+            // genuine "success" that follows is then swallowed by MarkCompletedByMonobank's IsSettleable
+            // guard, leaving the client charged with nothing to show and no automatic refund anywhere.
+            //
+            // An unrecognised status therefore leaves the payment UNCHANGED and says so, the same shape
+            // #2371 settled on two blocks below for a callback that carries no status at all. Guessing
+            // "failed" from an unknown word is the one answer that cannot be walked back.
             if (command.Status is "success" or "processing")
                 payment.MarkCompletedByMonobank(command.RawBody, now);
-            else
+            else if (command.Status is "failure" or "expired" or "reversed")
                 payment.MarkFailedByMonobank(command.FailureCode ?? "monobank.provider_failed", command.RawBody, now);
+            else
+                _logger.LogWarning(
+                    "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",
+                    command.InvoiceId, command.Status);
         }
 
         var isWalletCreation = command.WalletStatus == "created" && !string.IsNullOrWhiteSpace(command.WalletCardToken);
