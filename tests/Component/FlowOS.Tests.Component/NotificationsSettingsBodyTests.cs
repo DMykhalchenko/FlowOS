@@ -191,6 +191,40 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("Someone booked your class", cut.Markup);
     }
 
+    // #3871 — the cancellation half of the studio's picture. Two rows, because they are two preferences
+    // over two template keys: a host may want to hear that someone LEFT while muting unpaid holds that
+    // lapse on their own. Asserted on the visible labels rather than a row count, so the test names which
+    // switches exist instead of how many.
+    [Fact]
+    public void AHost_GetsBothCancellationSwitches_AlongsideTheBookingOne()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, host: true);
+
+        Assert.Contains("Someone cancelled a booking on your class", cut.Markup);
+        Assert.Contains("An unpaid hold on your class expired", cut.Markup);
+    }
+
+    // Same gate as the booking row: the recipient can be either facet, so a Teacher holds them too.
+    [Fact]
+    public void ATeacher_AlsoGetsBothCancellationSwitches()
+    {
+        var cut = RenderFor(teacher: true, isClient: false);
+
+        Assert.Contains("Someone cancelled a booking on your class", cut.Markup);
+        Assert.Contains("An unpaid hold on your class expired", cut.Markup);
+    }
+
+    // The control the two tests above need to mean anything: a person who can never be the recipient gets
+    // neither row. Without this, both would pass against a surface that shows every switch to everybody.
+    [Fact]
+    public void NeitherHostNorTeacher_SeesNeitherCancellationSwitch()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, host: false);
+
+        Assert.DoesNotContain("Someone cancelled a booking on your class", cut.Markup);
+        Assert.DoesNotContain("An unpaid hold on your class expired", cut.Markup);
+    }
+
     [Fact]
     public void HostTogglingTheBookingHostNotifiedSwitch_SavesItAgainstThePersonPlatformScoped()
     {

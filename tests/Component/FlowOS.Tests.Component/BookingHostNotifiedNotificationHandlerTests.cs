@@ -70,7 +70,8 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
             Substitute.For<ITenantNotificationDefaultsRepository>());
 
         var handler = new BookingHostNotifiedNotificationHandler(
-            slots, instructors, hostResolver, request,
+            new BookingHostRecipientResolver(slots, instructors, hostResolver),
+            request,
             NullLogger<BookingHostNotifiedNotificationHandler>.Instance);
 
         return new Built(handler, attempted);

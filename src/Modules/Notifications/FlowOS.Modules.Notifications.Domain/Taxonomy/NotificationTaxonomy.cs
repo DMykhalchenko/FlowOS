@@ -26,6 +26,14 @@ public static class NotificationTaxonomy
         // like the other studio-facing pings, not Transactional like the client's own booking.confirmed.
         ["booking.host_notified"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #3871 — the other half of the studio's picture: a seat given back. Two keys because the two
+        // reasons ask different things of a host (see BookingHostCancellationNotificationHandler): someone
+        // LEFT a class that may be worth refilling, versus an unpaid hold that lapsed on its own. Both are
+        // Operational/Normal, matching booking.host_notified — a studio that opts out of being told a seat
+        // was taken should not keep being told seats were freed.
+        ["booking.host_cancelled"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        ["booking.host_seat_released"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),

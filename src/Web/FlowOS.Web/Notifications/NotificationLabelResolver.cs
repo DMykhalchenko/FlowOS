@@ -29,6 +29,16 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",
 
+            // The studio-facing booking types. `booking.host_notified` was dispatched from #3645 but never
+            // added here, so the one notification a host actually receives arrived in their own feed and
+            // inbox under the generic fallback title — the exact "a dotted key or a meaningless title
+            // reaches the user" failure this resolver exists to prevent (page-canon §8), just from the
+            // silent end: it degrades, so nothing looks broken. Its two cancellation siblings (#3871) are
+            // registered alongside it rather than repeating the omission.
+            ["booking.host_notified"] = "Notifications.Type.BookingHostNotified",
+            ["booking.host_cancelled"] = "Notifications.Type.BookingHostCancelled",
+            ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
+
             // #2876 — first-run nudge labels. The card renders only this label (no body), so each reads as
             // the action to take. host/teacher create-class share one label (same step, different facet).
             [NudgeTemplateKeys.StudentCompleteProfile] = "Notifications.Nudge.CompleteProfile",

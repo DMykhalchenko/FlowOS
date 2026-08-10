@@ -697,6 +697,12 @@
   <data name="Notifications.Type.BookingHostNotified" xml:space="preserve">
     <value>Someone booked your class</value>
   </data>
+  <data name="Notifications.Type.BookingHostCancelled" xml:space="preserve">
+    <value>Someone cancelled a booking on your class</value>
+  </data>
+  <data name="Notifications.Type.BookingHostSeatReleased" xml:space="preserve">
+    <value>An unpaid hold on your class expired</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
   </data>
@@ -828,6 +834,18 @@
   </data>
   <data name="Email.booking.host_notified.Body" xml:space="preserve">
     <value>Someone just booked a spot in one of your classes. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_cancelled.Subject" xml:space="preserve">
+    <value>A booking on your class was cancelled</value>
+  </data>
+  <data name="Email.booking.host_cancelled.Body" xml:space="preserve">
+    <value>Someone cancelled their place in one of your classes. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
+    <value>A held place in your class was released</value>
+  </data>
+  <data name="Email.booking.host_seat_released.Body" xml:space="preserve">
+    <value>A reservation in one of your classes was not paid for in time, so the place is available again. See the details in FlowOS.</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
     <value>Your class has closed — confirm you were there</value>

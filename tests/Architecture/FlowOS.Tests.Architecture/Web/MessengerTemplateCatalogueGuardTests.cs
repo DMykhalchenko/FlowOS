@@ -25,6 +25,12 @@ public sealed class MessengerTemplateCatalogueGuardTests
     [
         "booking.confirmed",
         "booking.host_notified",
+        // #3871 — the cancellation siblings. Their handler requests Email + Telegram only, exactly as
+        // booking.host_notified's does, and they are catalogued here for the same reason #3864 catalogued
+        // that one: the catalogue is provisioned AHEAD of the transport (#3680), so that switching the
+        // channel on is one line in a handler rather than a silent template_not_approved per key.
+        "booking.host_cancelled",
+        "booking.host_seat_released",
         "telegram.waitlist.promoted",
     ];
 

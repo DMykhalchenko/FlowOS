@@ -60,6 +60,20 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Новий запис на ваше заняття.",
             ["uk-UA"] = "Новий запис на ваше заняття.",
         },
+        // #3871 — a seat given back, told to the studio side. Two messages, because the host acts on them
+        // differently: someone left a class that may be worth refilling, versus a hold that was never paid.
+        [TelegramTemplateKeys.BookingHostCancelled] = new()
+        {
+            ["en"] = "A booking on your class was cancelled.",
+            ["uk"] = "Скасовано запис на ваше заняття.",
+            ["uk-UA"] = "Скасовано запис на ваше заняття.",
+        },
+        [TelegramTemplateKeys.BookingHostSeatReleased] = new()
+        {
+            ["en"] = "A held place in your class was not paid for in time and is available again.",
+            ["uk"] = "Бронювання на вашому занятті не оплатили вчасно — місце знову доступне.",
+            ["uk-UA"] = "Бронювання на вашому занятті не оплатили вчасно — місце знову доступне.",
+        },
         [TelegramTemplateKeys.WaitlistPromoted] = new()
         {
             ["en"] = "A place has opened up and you are next in the queue — book it before someone else does.",

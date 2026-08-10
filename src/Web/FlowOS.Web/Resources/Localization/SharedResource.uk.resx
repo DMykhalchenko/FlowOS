@@ -697,6 +697,12 @@
   <data name="Notifications.Type.BookingHostNotified" xml:space="preserve">
     <value>Хтось записався на ваше заняття</value>
   </data>
+  <data name="Notifications.Type.BookingHostCancelled" xml:space="preserve">
+    <value>Хтось скасував запис на ваше заняття</value>
+  </data>
+  <data name="Notifications.Type.BookingHostSeatReleased" xml:space="preserve">
+    <value>Неоплачене бронювання на вашому занятті скасовано</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Заняття завершено</value>
   </data>
@@ -828,6 +834,18 @@
   </data>
   <data name="Email.booking.host_notified.Body" xml:space="preserve">
     <value>Хтось щойно записався на одне з ваших занять. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_cancelled.Subject" xml:space="preserve">
+    <value>Скасовано запис на ваше заняття</value>
+  </data>
+  <data name="Email.booking.host_cancelled.Body" xml:space="preserve">
+    <value>Хтось скасував своє місце на одному з ваших занять. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
+    <value>Місце на вашому занятті звільнилося</value>
+  </data>
+  <data name="Email.booking.host_seat_released.Body" xml:space="preserve">
+    <value>Бронювання на одному з ваших занять не оплатили вчасно, тому місце знову доступне. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
     <value>Заняття завершено — підтвердіть, що ви були</value>
