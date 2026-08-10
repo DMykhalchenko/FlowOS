@@ -251,6 +251,25 @@ public sealed class StudioPublicHomeClientTests
         Assert.Equal(opensAt, page.BookingOpensAtUtc);
     }
 
+    // #3813 — flagged in review (#3809): the gate having already PASSED was untested. IsBookingOpen must
+    // flip true, but BookingOpensAtUtc keeps reporting the (now past) date rather than going null — the
+    // page's «Простір відкривається …» banner (StudioPublicHomePage.razor:125) reads `!IsBookingOpen` to
+    // decide whether to show at all, so this is the exact transition where that sentence disappears.
+    [Fact]
+    public async Task GateAlreadyPassed_ReportsOpen_ButStillCarriesThePastDate()
+    {
+        var tenant = ActiveTenant();
+        var opensAt = DateTimeOffset.UtcNow.AddDays(-1);
+        tenant.SetBookingOpensAt(opensAt);
+        using var harness = Build(tenant);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.True(page.IsBookingOpen);
+        Assert.Equal(opensAt, page.BookingOpensAtUtc);
+    }
+
     // Control: a tenant nobody gated (every tenant that predates #3745) must report open with no date,
     // exactly the shape every pre-existing test above already asserts implicitly by never checking it.
     [Fact]
