@@ -23,10 +23,32 @@ public sealed class SecurityHeadersMiddlewareTests
         // #3537 — connect-src is back to bare 'self'. #3529 had added the photon origin because the
         // BROWSER made that call; the proxy means the browser calls only us, so the permission was
         // removed rather than left unused. Everything else stays as strict as it was.
+        // #3838 — manifest-src 'self' added so the PWA manifest (served same-origin) can load; CSP's
+        // manifest-src falls back to default-src ('none' here) when absent, which would otherwise block it.
         Assert.Equal(
-            "default-src 'none'; base-uri 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'none'; frame-ancestors 'none'",
+            "default-src 'none'; base-uri 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'",
             context.Response.Headers["Content-Security-Policy"].ToString());
         Assert.Equal("none", context.Response.Headers["X-Permitted-Cross-Domain-Policies"].ToString());
+    }
+
+    // #3838 — Fetch/CSP: manifest-src inherits default-src when absent, and default-src is 'none' here.
+    // Without an explicit manifest-src the browser refuses to load manifest.webmanifest at all, silently
+    // failing installability (caught in review on PR #3844 before it shipped). Covers both CSP branches:
+    // the app-wide policy (manifest.webmanifest is served from the app shell) and the Mini App path, which
+    // gets its own from-scratch policy rather than inheriting the app-wide one.
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/telegram-miniapp/index.html")]
+    public async Task InvokeAsync_AllowsTheManifestToLoad(string path)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = path;
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"), MakeConfig());
+
+        await middleware.InvokeAsync(context);
+
+        var csp = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Contains("manifest-src 'self'", csp);
     }
 
     [Fact]
