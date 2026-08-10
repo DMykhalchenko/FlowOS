@@ -29,6 +29,7 @@ internal static class AssetVersion
         "css/radzen-theme.css",
         "css/app.css",
         "FlowOS.Web.styles.css",
+        "manifest.webmanifest",
         "js/theme.js",
         "js/app.js",
         "js/feed-focus.js",

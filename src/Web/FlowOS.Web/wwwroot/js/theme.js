@@ -1,7 +1,17 @@
+// --paper token (design-tokens.md): light #e8ddc8, dark #181712. Mirrors the same pair App.razor
+// resolves server-side for the initial <meta name="theme-color">, so an in-session toggle (no reload)
+// keeps the installed PWA's chrome/status-bar tint from disagreeing with the rendered page.
+var FLOWOS_THEME_COLOR = { light: '#e8ddc8', dark: '#181712' };
+function flowosSyncThemeColorMeta(theme) {
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', FLOWOS_THEME_COLOR[theme] || FLOWOS_THEME_COLOR.light);
+}
+
 (function () {
     var stored = localStorage.getItem('flowos-theme');
     var theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', theme);
+    flowosSyncThemeColorMeta(theme);
 })();
 
 window.flowosTheme = {
@@ -10,6 +20,7 @@ window.flowosTheme = {
     },
     set: function (theme) {
         document.documentElement.setAttribute('data-theme', theme);
+        flowosSyncThemeColorMeta(theme);
         localStorage.setItem('flowos-theme', theme);
         // Mirrors localStorage into a cookie (ThemeCookie.cs) so the SERVER can render the correct
         // data-theme on the very next full-page load instead of painting the anon-default-light and
