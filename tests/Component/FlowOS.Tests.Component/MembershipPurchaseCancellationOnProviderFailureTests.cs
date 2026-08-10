@@ -70,9 +70,13 @@ public sealed class MembershipPurchaseCancellationOnProviderFailureTests
     }
 
     // A provider ref is not a subject ref: every attempt minted after the previous one aged past Pending
-    // carries a ":retry:<hex>" suffix, and a first checkout expiring is ordinary. A parser that reads the
-    // whole ref would call a retry's refusal "not mine" and leave the purchase Requested — the same silent
-    // family as #3819/#3822.
+    // carries a ":retry:<hex>" suffix. A parser that read the whole ref would call a retry's refusal
+    // "not mine" and leave the purchase Requested — the same silent family as #3819/#3822.
+    //
+    // Read this as a REF-PARSING guard and nothing more. For a membership the sequence is currently
+    // unreachable end to end: a retry ref is minted only once the previous attempt is non-Pending, and by
+    // then that attempt's own PaymentFailed/PaymentExpired has already cancelled the purchase — so a real
+    // retry refusal lands on an already-Cancelled one. The parse is still what must not drift.
     [Theory]
     [MemberData(nameof(BothProviders))]
     public async Task ARefusalOnARetryAttempt_StillCancelsThePurchase(bool monobank)
@@ -163,8 +167,13 @@ public sealed class MembershipPurchaseCancellationOnProviderFailureTests
     {
         purchases ??= PurchaseRepository(purchase);
 
+        // Keyed on the purchase's SUBJECT REF, not Arg.Any: a stub answering every ref would return the
+        // order even if the handler looked it up by the raw provider ref, so the retry cases below would
+        // assert a voided order without proving the ref was parsed at all.
         var orders = Substitute.For<IOrderRepository>();
-        orders.FindBySubjectRefAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(order);
+        orders.FindBySubjectRefAsync(
+                _tenant, MembershipPurchaseOrderId.For(purchase.Id.Value), Arg.Any<CancellationToken>())
+            .Returns(order);
 
         var payments = Substitute.For<IPaymentRepository>();
         payments.GetByOrderAsync(Arg.Any<OrderId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns([]);

@@ -129,12 +129,17 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
     /// Truncating at <c>//</c> can only ever hide a real registration, never invent one — so the worst
     /// this can do is fail loudly, which is the safe direction for a guard.
     /// </summary>
-    private static string ProgramWithoutComments() =>
-        string.Join('\n', File.ReadAllLines(ProgramFile).Select(line =>
+    private static string ProgramWithoutComments()
+    {
+        // Block comments first, so a /* ... */ spanning a registration cannot survive the line pass.
+        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
+        return string.Join('\n', source.Split('\n').Select(line =>
         {
             var comment = line.IndexOf("//", StringComparison.Ordinal);
             return comment < 0 ? line : line[..comment];
         }));
+    }
 
     private static string FindRepoRoot()
     {

@@ -766,6 +766,61 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Failed, payment!.Status);
     }
 
+    // #3830 — an INTERMEDIATE status is not a refusal. Monobank's webhook fires on every status change,
+    // and the failure branch used to be a bare else, so a hold placed on a live invoice marked the payment
+    // Failed. That was invisible while nothing consumed MonobankPaymentFailed; once a subscriber cancels
+    // the membership purchase and voids its order on that event, the genuine "success" that follows is
+    // swallowed by MarkCompletedByMonobank's IsSettleable guard and the client is charged for nothing.
+    [Theory]
+    [InlineData("hold")]
+    [InlineData("created")]
+    [InlineData("some_status_monobank_added_later")]
+    public async Task ProcessMonobankCallback_UnrecognisedStatus_LeavesThePaymentPending(string status)
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_hold" };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-hold", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_hold", status, null, "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_hold"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status);
+
+        // And the invoice is still settleable afterwards — the point of leaving it alone. A payment marked
+        // Failed here would swallow the real settlement silently, which is the defect, not the status.
+        payment.MarkCompletedByMonobank("{}", DateTimeOffset.UtcNow);
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+    }
+
+    // The other half of the whitelist: a genuine terminal refusal must still fail the payment, or the
+    // guard above would have been "stop failing anything" rather than "stop guessing".
+    [Theory]
+    [InlineData("expired")]
+    [InlineData("reversed")]
+    public async Task ProcessMonobankCallback_TerminalRefusalStatus_MarksPaymentFailed(string status)
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_term" };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-term", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_term", status, "decline", "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_term"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, payment!.Status);
+    }
+
     [Fact]
     public async Task ProcessMonobankCallback_UnknownInvoiceId_IsIgnored()
     {
