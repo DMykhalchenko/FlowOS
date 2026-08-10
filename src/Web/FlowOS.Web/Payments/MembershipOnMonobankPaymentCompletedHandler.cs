@@ -1,0 +1,23 @@
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Web.Payments;
+
+/// <summary>
+/// #3820 — a Monobank invoice settled against a membership purchase. See
+/// <see cref="MembershipGrantOnSettlementHandler"/> for the whole rule.
+/// </summary>
+public sealed class MembershipOnMonobankPaymentCompletedHandler : MembershipGrantOnSettlementHandler
+{
+    public MembershipOnMonobankPaymentCompletedHandler(
+        IMembershipPurchaseRepository purchases,
+        IMembershipRepository memberships,
+        StudioTime studioTime,
+        ILogger<MembershipOnMonobankPaymentCompletedHandler> logger)
+        : base(purchases, memberships, studioTime, logger)
+    {
+    }
+
+    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.MonobankPaymentCompleted";
+}

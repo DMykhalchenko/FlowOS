@@ -337,7 +337,16 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPu
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPaymentExpiredHandler>();
 // #3737 — the success end: the money landed, so the client gets an ordinary Membership built from the
 // purchase's frozen snapshot. The FIRST consumer of PaymentCompleted in the codebase (#3639).
+//
+// #3820 — and it is FOUR registrations, not one, because "the money landed" is four events. PaymentCompleted
+// is the LiqPay settlement alone; Monobank, staff-recorded cash/comps and the in-person POS charge each
+// raise their own, and while only this one was registered those purchases stayed Requested forever with the
+// money on the books. Adding a settlement transition to Payment without a line here is that bug again — the
+// drainer marks an event with no subscriber handled and says nothing.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnMonobankPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPaymentAcceptedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPosChargeCompletedHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
