@@ -93,7 +93,7 @@ Two distinct GDPR flows exist, opposite in direction — do not conflate them:
 - `docs/architecture/privacy-and-compliance.md`
 - `docs/architecture/data-retention.md`
 - `docs/ui/contracts/authentication-authorization.md`
-- `docs/ui/component-catalog.md`
+- `docs/ui/component-canon.md`
 - `docs/ui/contracts/data-access-patterns.md`
 - `docs/ui/design-policy.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

@@ -3,9 +3,20 @@
 Trace IDs: TRC-UI-GAMIFICATION-001
 Related: #330, #439
 
+---
+
+## ✅ Reconciliation — 2026-08-10 (#3660): this framework is NOT superseded
+
+The blueprints README flagged this document for verification against the deprecated **«Щаблі» / numeric-leaderboard** decisions. That verification was done in `docs/ui/pages/admin/gamification/spec.md` (#2506, epic #2473) and is **resolved in this document's favour**:
+
+- **RES-007 («Trust ≠ Mastery», `docs/product/trust-mechanism-spec.md`) removed the *trust tiers*** — Намір→Учень→Практик→Майстер→Наставник — from the **Довіра** mechanism, together with the public trust badge (decision-log DEC-026 annotation, M7). That is the **trust ledger**: a different module, a different concept from a client's studio achievements. The two share no aggregate and no code. Client gamification stays live and documented (`docs/domain/gamification.md`), wired to real triggers (`GamificationTriggerService`, fired from the booking and attendance endpoints).
+- **No leaderboard ever rendered.** `GetLeaderboardQuery` exists in the module, but its only consumer is an HTTP endpoint (`GamificationPointsEndpoints`). §Leaderboards & Privacy below is therefore an unbuilt design, not a shipped surface — treat it as a proposal.
+
+One shipped fact this document predates: **`/admin/gamification` is no longer a screen.** It is a redirect to `/me/feed?group=achievements`, and achievements are a feed cell («Досягнення», page-canon §6). The per-client achievement history has no home yet and is queued for the `/admin/crm` fold. Tenant configuration of mechanics (§Tenant-Level Configuration) is likewise unbuilt.
+
 ## Purpose
 
-Define the gamification framework — the building blocks (points, levels, badges, achievements, streaks, challenges, leaderboards), tenant configuration, celebration, anti-abuse, and engagement analytics — that downstream experiences build on. Loyalty/ranks/rewards (`loyalty-rewards-experience.md` #354), feedback rewards (`feedback-reviews-experience.md` #348), and knowledge progression (`knowledge-progression-experience.md` #355) are **consumers** of this framework. This document defines the model and UX; the implementation capability is #439.
+Define the gamification framework — the building blocks (points, levels, badges, achievements, streaks, challenges, leaderboards), tenant configuration, celebration, anti-abuse, and engagement analytics — that downstream experiences build on. Loyalty/ranks/rewards (`loyalty-rewards-experience.md` #354), feedback rewards (`feedback-reviews-experience.md` #348), and knowledge progression (#355 — its UI blueprint is retired to `_archive/ui/knowledge-progression-experience.md` at the repo root and is not maintained; the live definition is `docs/domain/bounded-contexts.md` §Learning Paths) are **consumers** of this framework. This document defines the model and UX; the implementation capability is #439.
 
 ## Principles
 
@@ -66,12 +77,12 @@ Define the gamification framework — the building blocks (points, levels, badge
 
 ## References
 
-- `docs/ui/loyalty-rewards-experience.md`
-- `docs/ui/feedback-reviews-experience.md`
-- `_archive/ui/knowledge-progression-experience.md`
-- `docs/ui/settings-ux.md`
-- `docs/ui/packaging-pricing-entitlement-ux.md`
-- `docs/ui/notifications-ux.md`
-- `docs/ui/reporting-bi-experience.md`
-- `docs/ui/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/loyalty-rewards-experience.md`
+- `docs/ui/blueprints/feedback-reviews-experience.md`
+- `docs/domain/bounded-contexts.md` §Learning Paths — replaces the retired `_archive/ui/knowledge-progression-experience.md` (still on disk at the repo root, but unmaintained; blueprints must not cite `_archive/`)
+- `docs/ui/blueprints/settings-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/notifications-ux.md`
+- `docs/ui/blueprints/reporting-bi-experience.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

@@ -3,6 +3,21 @@
 Trace IDs: TRC-TELEGRAM-UX-001
 Related: #322
 
+---
+
+## ⚠ Reconciliation — 2026-08-10 (#3660)
+
+The command surface, the template keys, and the linking route below are **not what shipped**. Read this before treating any table as a contract. Measured 2026-08-10 against `ITelegramUpdateHandler` registrations in `TelegramInfrastructureExtensions`, `TelegramTemplateKeys`, and `@page` directives in `src/Web`.
+
+- **Commands.** Shipped: `/start` (with an opaque link payload), `/schedule` — «Мій розклад на сьогодні», the blueprint's `/today` under another name — and `/bookings`. **`/help`, `/tenant` and `/settings` do not exist**, and neither does the primary-menu list below.
+- **Booking is native and in-channel, not a Web handoff.** `TelegramCreateBookingHandler` and `TelegramCancelBookingHandler` answer inline-button callbacks (`booking:create:…` / `booking:cancel:…`) and call `CreateBookingCommand` / `CancelBookingCommand` directly (`TelegramBookingAdapter`). §Allowed and Web-Only Actions is broadly right in spirit; the surrounding assumption that Telegram is a thin shell in front of a Web wizard is not.
+- **A Telegram Mini App shipped and is absent from this document entirely** — `TelegramMiniAppEndpoints`, `TelegramMiniAppAuthService`, `TelegramJwtService`. It is a third interaction pattern beyond the three in §Interaction Model.
+- **There is no in-chat tenant selection.** `/tenant`, the multi-tenant selection prompt, and «Selected tenant is confirmed in chat» were not built; tenant is resolved server-side from the webhook's bot binding. The multi-tenant rows in §Tenant Context describe a decision that has not been made, not a shipped behaviour.
+- **The linking flow does not go through a Web account-link route.** `/account/telegram-link` does not exist. Linking starts in **notification settings** (`/me/settings`, `NotificationsSettingsBody`), which issues a short-lived link code carried as the `/start` payload; the binding is activated when the bot resolves it to a client (#2570).
+- **The Message Template Contract table is invented, not observed.** The shipped keys are `telegram.command.start.{onboarding_prompt,welcome_back,revoked,linked}`, `telegram.schedule.{upcoming_slots,no_slots}`, `telegram.booking.{confirmed,host_notified,class_full,already_booked,cancelled,cancellation_closed,upcoming_list,no_upcoming,failed}`, `telegram.waitlist.promoted`, `telegram.error.{binding_required,account_not_linked}`. None of `telegram.tenant.selected`, `telegram.error.unknown_command`, `telegram.action.*` or `telegram.notification.generic` exist. Read `TelegramTemplateKeys` — it carries the reason each key exists.
+
+**What survives:** §Interaction Model's confirmation discipline, the authorization rules (Telegram grants no additional access; handle/display name is never an authorization identity), the audit requirements, and the message-safety rules. Those are policy and are still the contract.
+
 ## Purpose
 
 Define Telegram as a first-class FlowOS user-facing product surface for short operational workflows, notifications, confirmations, and Web UI handoff.
@@ -237,7 +252,7 @@ Audit rules:
 
 ## References
 
-- `docs/ui/cross-channel-experience.md` - Web/Telegram channel handoff, deep links, identity continuity, and recovery behavior.
+- `docs/ui/blueprints/cross-channel-experience.md` - Web/Telegram channel handoff, deep links, identity continuity, and recovery behavior.
 - `docs/ui/contracts/authentication-authorization.md` - Web authentication and route guard UX.
 - `docs/ui/design-policy.md` - product language and message standards.
 - `docs/architecture/telegram-bot-runtime.md` - Telegram runtime and application boundary rules.

@@ -3,6 +3,25 @@
 Trace IDs: TRC-CROSS-CHANNEL-UX-001
 Related: #323
 
+---
+
+## ⚠ Reconciliation — 2026-08-10 (#3660)
+
+**The §Deep-Link Patterns table names three routes, and two of them do not exist.** Measured 2026-08-10 against `@page` directives in `src/Web`:
+
+| This blueprint said | What shipped |
+|---|---|
+| `/sign-in?returnUrl=…` | `/account/sign-in?returnUrl=…` (`RedirectToSignIn.razor`) — the pattern is right, the path is not |
+| `/t/{tenantSlug}/…` | **`/s/{Slug}/…`** — and it is the *public/marketing* surface only (`/s/{Slug}`, `/s/{Slug}/classes`, `/s/{Slug}/book/{SlotId}`). The authenticated surface is **not** tenant-slugged: `/me/*`, `/admin/*`, `/practitioner/*` resolve tenant from server-side context |
+| `/account/telegram-link` | **No such route.** Linking starts in notification settings (`/me/settings`, `NotificationsSettingsBody`), which issues a short-lived link code carried as the bot's `/start` payload |
+
+Two behaviours below also describe decisions that were not taken:
+
+- **In-chat tenant selection was not built.** «Ask the user to choose tenant context», `/tenant`, and the multi-tenant rows of §Identity Continuity / §Tenant Context Continuity have no shipped counterpart; tenant is resolved server-side from the webhook's bot binding. See the reconciliation banner in `telegram-experience.md`.
+- **Telegram is not a notification-and-handoff shell.** Booking and cancellation execute natively in-channel through `TelegramBookingAdapter`; a **Telegram Mini App** also shipped (`TelegramMiniAppEndpoints`) and is not modelled here at all.
+
+**What survives:** everything in this document that is a *rule* rather than a *route* — deep links carry intent and not authorization, payloads are opaque and expire, server-side revalidation before every mutation, the re-authentication list, and the authorization-UX rules. Those are the contract and are unchanged.
+
 ## Purpose
 
 Define how FlowOS users move between Web UI and Telegram while preserving identity, tenant context, authorization, and a consistent product experience.

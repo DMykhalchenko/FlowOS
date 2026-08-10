@@ -59,7 +59,7 @@ partial. This blueprint must be honest about both so follow-up tasks are accurat
   Active`, and the events `TenantCreated`, `TenantSettingsConfigured`,
   `TenantActivated`. It carries the open question: *which steps are mandatory for
   activation vs optional post-activation?*
-- **Studio Setup Journey** — `docs/product/personas-and-workflow-journeys.md`
+- **Studio Setup Journey** — `docs/product/personas-human-first.md`
   ("Onboarding Journeys") defines the 10-step happy path, the Web UI path (Platform
   onboarding → Admin settings → Branding → Memberships → Classes and schedule →
   Payment settings → Public website preview), the Telegram constraint (notification /
@@ -69,7 +69,7 @@ partial. This blueprint must be honest about both so follow-up tasks are accurat
 - **Routes** — `docs/product/information-architecture.md` defines `/platform/onboarding`
   (platform-admin tenant onboarding/support workspace), the `/admin/settings/*` group
   (`branding`, `localization`, `integrations`, `team`), and the `/account/*` auth
-  group. `docs/ui/page-specifications.md` defines `/account/tenant-unavailable` for
+  group. `docs/ui/pages/account/tenant-unavailable/spec.md` defines `/account/tenant-unavailable` for
   the suspended / inactive / setup-incomplete states.
 
 ### What actually exists in code (implementation reality)
@@ -119,7 +119,7 @@ business rules.
 
 ## Personas and entry points
 
-From `docs/product/personas-and-workflow-journeys.md`:
+From `docs/product/personas-human-first.md`:
 
 | Persona | Entry point | Role in onboarding |
 |---|---|---|

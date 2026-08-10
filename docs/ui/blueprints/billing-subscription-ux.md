@@ -5,7 +5,7 @@ Related: #343
 
 ## Purpose
 
-Define the studio→platform billing experience: subscription lifecycle, billing account, payment-provider boundaries, invoices, renewals/cancellations, failed-payment handling, and how subscription state activates entitlement. This document specifies UX and boundaries; the entitlement model it drives is owned by `docs/ui/packaging-pricing-entitlement-ux.md` (#332), and the separation/reconciliation rules are authoritative in `docs/architecture/saas-readiness.md`.
+Define the studio→platform billing experience: subscription lifecycle, billing account, payment-provider boundaries, invoices, renewals/cancellations, failed-payment handling, and how subscription state activates entitlement. This document specifies UX and boundaries; the entitlement model it drives is owned by `docs/ui/blueprints/packaging-pricing-entitlement-ux.md` (#332), and the separation/reconciliation rules are authoritative in `docs/architecture/saas-readiness.md`.
 
 ## Scope Boundary — Two Payment Contexts
 
@@ -20,7 +20,7 @@ Per `saas-readiness.md` (Payments and Billing Separation): the two are isolated,
 
 ## Billing Account
 
-- One billing account per tenant, managed by the StudioOwner only (per the role table in `docs/ui/settings-ux.md`); reached from Studio settings → Billing.
+- One billing account per tenant, managed by the StudioOwner only (per the role table in `docs/ui/blueprints/settings-ux.md`); reached from Studio settings → Billing.
 - Holds the current plan/add-ons, payment method, billing contact, and invoice history.
 - Raw card data is never stored or rendered by FlowOS — the UI uses the provider's hosted/tokenized capture; only safe references (brand, last4, expiry) are shown.
 
@@ -67,7 +67,7 @@ State transitions are server-authoritative and reconciled from provider webhooks
 
 ## Tenant Suspension Rules
 
-- Billing suspension restricts write/premium capabilities but never deletes tenant data and never blocks data export (GDPR; see `docs/ui/privacy-consent-legal-ux.md`).
+- Billing suspension restricts write/premium capabilities but never deletes tenant data and never blocks data export (GDPR; see `docs/ui/blueprints/privacy-consent-legal-ux.md`).
 - In-progress client→studio payments are unaffected — they belong to the other payment context.
 
 ## Revenue Reporting Requirements
@@ -87,7 +87,7 @@ State transitions are server-authoritative and reconciled from provider webhooks
 - `docs/architecture/saas-readiness.md` (billing separation, reconciliation)
 - `docs/architecture/feature-flags.md` (entitlement activation)
 - `docs/patterns/payment-patterns.md` (client→studio context, for contrast)
-- `docs/ui/packaging-pricing-entitlement-ux.md`
-- `docs/ui/settings-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/settings-ux.md`
 - `docs/ui/contracts/data-access-patterns.md`
-- `docs/ui/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`

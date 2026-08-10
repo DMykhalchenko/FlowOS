@@ -11,10 +11,10 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 
 | Concern | Owning spec |
 |---|---|
-| Booking flow, availability, waitlist, cancellation window | `docs/ui/booking-flow-waitlist-availability.md` |
+| Booking flow, availability, waitlist, cancellation window | `docs/ui/blueprints/booking-flow-waitlist-availability.md` |
 | Public practitioner/profile page + booking entry | `docs/ui/pages/p/[slug]/spec.md` |
 | Public site navigation/IA, content pages, instructor listing, slug/URL structure | `docs/ui/pages/admin/content/spec.md` |
-| Public event calendar | `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md` |
+| Public event calendar | `docs/ui/blueprints/scheduling-wizard-and-event-calendar-blueprint.md` |
 | Tenant branding tokens/limits | `docs/ui/design-policy.md` |
 | **Storefront entry, service/class discovery, shareable links, SEO, anti-spam** | **this doc** |
 
@@ -51,7 +51,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 - Each public page sets a meaningful title and meta description; offerings expose structured data (e.g. service/event schema) so they are eligible for rich results.
 - Shareable URLs expose Open Graph/Twitter card metadata for branded link previews.
 - A per-tenant sitemap lists public, indexable pages; non-public/authenticated routes are excluded; canonical URLs follow the content-hub slug structure to avoid duplicates.
-- Indexing is opt-out-able per tenant (tenant privacy/SEO settings, see `docs/ui/settings-ux.md`).
+- Indexing is opt-out-able per tenant (tenant privacy/SEO settings, see `docs/ui/blueprints/settings-ux.md`).
 
 ## Anti-Spam & Abuse Protection
 
@@ -75,11 +75,11 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 
 ## References
 
-- `docs/ui/booking-flow-waitlist-availability.md`
+- `docs/ui/blueprints/booking-flow-waitlist-availability.md`
 - `docs/ui/pages/p/[slug]/spec.md`
 - `docs/ui/pages/admin/content/spec.md`
-- `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md`
+- `docs/ui/blueprints/scheduling-wizard-and-event-calendar-blueprint.md`
 - `docs/ui/design-policy.md`
-- `docs/ui/settings-ux.md`
+- `docs/ui/blueprints/settings-ux.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`
 - `docs/architecture/search-strategy.md`

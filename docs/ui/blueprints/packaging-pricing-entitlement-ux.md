@@ -9,7 +9,7 @@ Define how FlowOS packaging (plans, add-ons, limits, trials) maps to product cap
 
 ## Contract Boundary
 
-- Entitlement is enforced server-side: a hidden or disabled control is UX affordance, never the security boundary (mirrors the authorization rule in `docs/ui/settings-ux.md`).
+- Entitlement is enforced server-side: a hidden or disabled control is UX affordance, never the security boundary (mirrors the authorization rule in `docs/ui/blueprints/settings-ux.md`).
 - The UI resolves entitlement through capability flags (per `feature-flags.md` provider/capability conventions), not hard-coded plan checks scattered in pages.
 - Platform subscription billing is separate from studio↔client payments (a hard project rule; see `saas-readiness.md` Payments and Billing Separation).
 
@@ -32,7 +32,7 @@ The core UX: a capability the tenant is not entitled to is **shown but gated**, 
 | Limit reached | Action blocked at the point of use with a clear "limit reached" message + upgrade/raise-limit path; existing data stays readable. |
 | Suspended (billing) | See Expired Subscription Behavior. |
 
-Locked states pair an icon with text (never colour alone) and use the inline-message/dialog patterns in `docs/ui/component-catalog.md` and `docs/ui/contracts/frontend-architecture-and-client-experience.md`.
+Locked states pair an icon with text (never colour alone) and use the inline-message/dialog patterns in `docs/ui/component-canon.md` and `docs/ui/contracts/frontend-architecture-and-client-experience.md`.
 
 ## Trial Behavior
 
@@ -49,7 +49,7 @@ Locked states pair an icon with text (never colour alone) and use the inline-mes
 
 - **Upgrade** takes effect immediately; newly unlocked capabilities become available without re-login where possible (entitlement refresh).
 - **Downgrade** is confirmed with a clear summary of what will be lost or limited, and when (end of period vs immediate); over-limit data is preserved read-only, not deleted.
-- All plan changes are StudioOwner-only (per `docs/ui/settings-ux.md` role table) and routed through the billing flow (feature #343).
+- All plan changes are StudioOwner-only (per `docs/ui/blueprints/settings-ux.md` role table) and routed through the billing flow (feature #343).
 
 ## Expired Subscription Behavior
 
@@ -59,7 +59,7 @@ Locked states pair an icon with text (never colour alone) and use the inline-mes
 
 ## Integration & Gamification Entitlement
 
-- Telegram/Google/Meta integrations and gamification are entitlement-gated like any capability: the connect/enable control shows the locked/add-on state when the plan doesn't include them (consent UX still owned by `docs/ui/privacy-consent-legal-ux.md`).
+- Telegram/Google/Meta integrations and gamification are entitlement-gated like any capability: the connect/enable control shows the locked/add-on state when the plan doesn't include them (consent UX still owned by `docs/ui/blueprints/privacy-consent-legal-ux.md`).
 
 ## Admin Override & Support
 
@@ -79,6 +79,6 @@ Locked states pair an icon with text (never colour alone) and use the inline-mes
 - `docs/architecture/backend-capability-architecture.md`
 - `docs/architecture/saas-readiness.md` (billing separation)
 - `docs/architecture/governance-operating-model.md`
-- `docs/ui/settings-ux.md`
-- `docs/ui/component-catalog.md`
+- `docs/ui/blueprints/settings-ux.md`
+- `docs/ui/component-canon.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`
