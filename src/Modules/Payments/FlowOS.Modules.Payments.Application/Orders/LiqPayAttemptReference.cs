@@ -20,4 +20,27 @@ public static class LiqPayAttemptReference
     public static bool BelongsTo(string providerOrderRef, string subjectRef) =>
         providerOrderRef == subjectRef
         || providerOrderRef.StartsWith(subjectRef + RetrySeparator, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The SUBJECT REF a provider reference was minted under, with any retry suffix removed.
+    ///
+    /// <para><b>The other direction of <see cref="BelongsTo"/>, and the one every event CONSUMER needs</b>
+    /// (#3737). <c>BelongsTo</c> answers "is this ref under that subject?" — usable only by a caller that
+    /// already knows the subject. A consumer reacting to <c>PaymentCompleted</c>/<c>PaymentFailed</c>/
+    /// <c>PaymentExpired</c> has the opposite problem: it holds the provider ref and must recover the
+    /// subject from it. Without this, such a consumer re-derives the shape by parsing the raw ref — which
+    /// is exactly what this class's opening comment forbids, and it fails on precisely the refs that carry
+    /// a suffix.</para>
+    ///
+    /// <para><b>The failure it removes is silent and expensive:</b> a first checkout that expires is
+    /// ordinary (<c>PaymentExpiryWorker</c> flips Pending → Expired on a timer), so the client presses pay
+    /// again and THAT attempt carries the suffix. A consumer parsing the raw ref reads the successful
+    /// retry as "not mine", returns without a word, and the money is taken while the thing paid for is
+    /// never granted.</para>
+    /// </summary>
+    public static string SubjectRefOf(string providerOrderRef)
+    {
+        var separator = providerOrderRef.IndexOf(RetrySeparator, StringComparison.Ordinal);
+        return separator < 0 ? providerOrderRef : providerOrderRef[..separator];
+    }
 }
