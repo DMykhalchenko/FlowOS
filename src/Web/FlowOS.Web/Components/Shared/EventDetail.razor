@@ -171,6 +171,17 @@
            заняття» status line was noise on top of a fact the surface already establishes. Owner
            walkthrough, 2026-07-28 (#3353). *@
 
+        @* #3812 — the booking-gate line. Withheld once (RefreshDock), the sheet must say why, same law
+           as #3081 below: reuses the storefront's own Schedule.SpaceAndBookingOpenAt message (#3745/
+           #3763) so the two surfaces cannot state two different dates for the same tenant. *@
+        @if (!_model.IsBookingOpen && _model.BookingOpensAtUtc is { } opensAtUtc)
+        {
+            <div class="ev-banner ev-banner--own" role="status">
+                <FlowIcon Name="schedule" Size="15" />
+                <span>@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")]</span>
+            </div>
+        }
+
         @* #3081 — the time-state line. NOT part of the chain above: «this already happened» is the same
            fact for a host, a booked student and a passer-by, so it is not conditioned on the viewer
            having been offered a key. #3067's withholding branch carried the comment "the sheet says why
@@ -829,6 +840,14 @@
                 // no booking key on a class that has started — the sheet says why (below), so the absence
                 // reads as a rule rather than as a bug.
             }
+            // #3812 — the tenant's own booking gate (#3745). RegisterAsync/JoinWaitlistAsync already
+            // asked and refused correctly; the surface used to offer the key anyway and let the tap
+            // fail, reading as a bug rather than the studio not being open yet. The gate line above says
+            // why (same law as the two branches above this one — keys = the guards).
+            else if (!_model.IsBookingOpen)
+            {
+                // no booking key — the gate line above says why
+            }
             else if (_model.IsFull)
                 keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
             else
@@ -1019,6 +1038,12 @@
         {
             RegisterOutcome.Booked => Localizer["Detail.BookingSuccess"],
             RegisterOutcome.Failed => Localizer["Detail.BookingFailed"],
+            // #3812 — the dock key is withheld once the gate line renders, so this is the belt to that
+            // suspenders (a race between load and tap): the same message as the gate line, never the
+            // generic BookingFailed, reusing whatever date this load already carries.
+            RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
+                ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
+                : Localizer["Detail.BookingFailed"],
             _ => Localizer["Detail.EventNotFound"],
         };
         await LoadAsync();
@@ -1124,7 +1149,16 @@
         RefreshDock(); StateHasChanged();
         var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, _email, CancellationToken.None);
         _busy = false;
-        _notice = outcome == RegisterOutcome.Waitlisted ? Localizer["Detail.WaitlistJoined"] : Localizer["Detail.ActionFailed"];
+        // #3812 — same belt-to-suspenders as ConfirmBookingAsync: the dock key is withheld once the
+        // gate line renders, so BookingNotOpen here only fires on a load/tap race.
+        _notice = outcome switch
+        {
+            RegisterOutcome.Waitlisted => Localizer["Detail.WaitlistJoined"],
+            RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
+                ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
+                : Localizer["Detail.ActionFailed"],
+            _ => Localizer["Detail.ActionFailed"],
+        };
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
     }

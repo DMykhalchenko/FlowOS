@@ -508,6 +508,62 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Class has finished", cut.Markup);
     }
 
+    // ── The booking-gate line (#3812) ────────────────────────────────────────
+    //
+    // RegisterAsync/JoinWaitlistAsync already asked Tenant.IsBookingOpen and refused correctly — but the
+    // dock never asked it at all, so «Book» stayed on the dock, the tap failed, and the notice read the
+    // same generic «Booking failed» as any other error. These assert the withheld key AND the gate line
+    // that says why, the same "keys = the guards" law #3067's begun-class tests above already cover.
+
+    [Fact]
+    public void BookingGate_Closed_WithholdsTheBookKey_AndStatesTheOpeningDate()
+    {
+        var id = Guid.NewGuid();
+        var opensAt = new DateTimeOffset(2026, 8, 28, 0, 0, 0, TimeSpan.Zero);
+        UseClient(new EventDetailViewModel(
+            id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null,
+            IsBookingOpen: false, BookingOpensAtUtc: opensAt));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
+        // The storefront's own wording for the same gate (#3745/#3763) — reused, not re-phrased, so the
+        // two surfaces cannot state two different dates for one studio.
+        Assert.Contains("The space opens", cut.Markup);
+        // Caught in review on PR #3818 (Tesseract): a bare text assertion missed that the line first
+        // shipped with the withheld key's OWN pill class (`ev-banner`, the --take-filled confirmation
+        // style «Ви записані» uses) instead of the passive `ev-banner--own` variant #2939 exists for
+        // exactly this reason — a withheld-key explanation that looks tappable reads as the same broken
+        // button #3812 was filed over, one element lower. Asserting the class, not just the text, is
+        // what would have caught it.
+        var gateLine = cut.Find(".ev-banner--own");
+        Assert.Contains("The space opens 28 August", gateLine.TextContent);
+        Assert.Empty(cut.FindAll(".ev-banner:not(.ev-banner--own)"));
+    }
+
+    [Fact]
+    public void BookingGate_Open_OffersTheBookKey_AndStatesNoGateLine()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null,
+            IsBookingOpen: true, BookingOpensAtUtc: null));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
+        Assert.DoesNotContain("The space opens", cut.Markup);
+    }
+
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
 
     private void UseSignUps(params FlowOS.Web.Scheduling.SignUpEntry[] entries)

@@ -105,7 +105,7 @@ public sealed class EventDetailClientTests
     // /me/feed — every one [Authorize] only, none scoped to the public storefront — so it reaches
     // CreateBookingCommand independently of the storefront's own refusal and must carry the same gate.
     [Fact]
-    public async Task RegisterAsync_TenantBookingClosed_ReturnsFailed_MintsNoClient_NoNotificationRaised()
+    public async Task RegisterAsync_TenantBookingClosed_ReturnsBookingNotOpen_MintsNoClient_NoNotificationRaised()
     {
         var actorId = new PlatformActorId(Guid.NewGuid());
         var tenantId = TenantId.New();
@@ -119,7 +119,9 @@ public sealed class EventDetailClientTests
 
         var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
 
-        Assert.Equal(RegisterOutcome.Failed, outcome);
+        // #3812 — BookingNotOpen, not Failed: distinguishing this from a real error is the whole fix,
+        // so EventDetail.razor can surface the studio's actual opening date instead of a generic notice.
+        Assert.Equal(RegisterOutcome.BookingNotOpen, outcome);
         Assert.Empty(bookings.Added);
         // The gate is checked BEFORE a CRM client is minted — a refused visitor leaves no trace, the
         // same rule #3006 applies to the instructor-books-own-class refusal.
@@ -200,7 +202,7 @@ public sealed class EventDetailClientTests
     }
 
     [Fact]
-    public async Task JoinWaitlistAsync_TenantBookingClosed_ReturnsFailed_MintsNoClient()
+    public async Task JoinWaitlistAsync_TenantBookingClosed_ReturnsBookingNotOpen_MintsNoClient()
     {
         var actorId = new PlatformActorId(Guid.NewGuid());
         var tenantId = TenantId.New();
@@ -214,8 +216,54 @@ public sealed class EventDetailClientTests
 
         var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
 
-        Assert.Equal(RegisterOutcome.Failed, outcome);
+        // #3812 — BookingNotOpen, not Failed: the surface collapsed this into the same generic outcome
+        // as every other error, which is what showed the student «Не вдалося записатися» instead of the
+        // studio's actual opening date.
+        Assert.Equal(RegisterOutcome.BookingNotOpen, outcome);
         Assert.Empty(clients.Added);
+    }
+
+    // #3812 — GetAsync must carry the SAME gate the dock's withholding branch and the tap-time refusal
+    // both act on, or the three can disagree about whether the studio is open. Sourced from the Tenant
+    // read the storefront (StudioNapProfile/StudioPublicHomeClient) already uses for #3745/#3763.
+    [Fact]
+    public async Task GetAsync_TenantBookingNotYetOpen_CarriesGateAndOpeningDate()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var opensAt = DateTimeOffset.UtcNow.AddDays(5);
+        var tenant = Tenant.Create(tenantId, "Sintez", "sintez");
+        tenant.SetBookingOpensAt(opensAt);
+
+        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.False(detail!.IsBookingOpen);
+        Assert.Equal(opensAt, detail.BookingOpensAtUtc);
+    }
+
+    [Fact]
+    public async Task GetAsync_TenantBookingOpen_CarriesGateOpen()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var tenant = Tenant.Create(tenantId, "Sintez", "sintez");
+        // SetBookingOpensAt not called: no gate at all (IsBookingOpen(now) => true), matching a tenant
+        // never opted into the launch gate.
+
+        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.True(detail!.IsBookingOpen);
+        Assert.Null(detail.BookingOpensAtUtc);
     }
 
     private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10)
@@ -245,13 +293,14 @@ public sealed class EventDetailClientTests
         IBookingRepository bookings,
         INotificationRepository notifications,
         bool bookingOpen = true,
-        Action<ServiceCollection>? extraServices = null)
+        Action<ServiceCollection>? extraServices = null,
+        ITenantRepository? tenantRepository = null)
     {
         var services = new ServiceCollection();
         services.AddScoped<GetEventDetailHandler>(_ =>
             new GetEventDetailHandler(slots, new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()));
         services.AddScoped<IBookingRepository>(_ => bookings);
-        services.AddScoped<ITenantRepository>(_ => new ThrowingTenantRepository());
+        services.AddScoped<ITenantRepository>(_ => tenantRepository ?? new ThrowingTenantRepository());
         services.AddScoped<ITenantStatusQuery>(_ => new FakeTenantStatusQuery(bookingOpen));
         services.AddScoped<ResolveOrCreateLinkedClientHandler>(_ => new ResolveOrCreateLinkedClientHandler(clients));
         services.AddScoped<CreateBookingHandler>(_ => new CreateBookingHandler(bookings));
@@ -364,6 +413,17 @@ public sealed class EventDetailClientTests
     private sealed class ThrowingTenantRepository : ITenantRepository
     {
         public Task<Tenant?> FindAsync(TenantId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
+        public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(Tenant tenant, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // #3812 — GetAsync's own tenant read (IsBookingOpen/BookingOpensAtUtc), so this surface's gate line
+    // and the storefront's cannot state two different dates for the same tenant.
+    private sealed class FakeTenantRepository(Tenant tenant) : ITenantRepository
+    {
+        public Task<Tenant?> FindAsync(TenantId id, CancellationToken ct) => Task.FromResult<Tenant?>(tenant);
         public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
         public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(Tenant tenant, CancellationToken ct) => throw new NotSupportedException();
