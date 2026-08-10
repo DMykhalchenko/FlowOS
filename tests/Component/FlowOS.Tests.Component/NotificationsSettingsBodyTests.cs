@@ -295,10 +295,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.NotNull(disconnectButton);
     }
 
-    // #3854 — two honest states of the Facebook/Instagram row now, not #3708's three: the
-    // "connectable" OAuth link was removed (docs/architecture/messenger-identity-binding.md — it could
-    // never produce a real Send-API PSID), so anything short of an existing connected binding renders
-    // as unavailable, whatever ConnectRouteSurface the client reports.
+    // #3858 — three honest states again, same shape as Telegram: no studio Page/IG connection at all
+    // means there is nothing to connect TO, so the row offers no action and no #3708 OAuth-era route.
     [Fact]
     public void MessengerUnavailable_ShowsNoAction()
     {
@@ -310,6 +308,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         Assert.Contains(Shared("Notifications.Messenger.Unavailable"), cut.Markup);
         Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
+        Assert.Empty(cut.FindAll("a.ns-row-action"));
     }
 
     [Fact]
@@ -324,6 +323,23 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("Ada Lovelace", cut.Markup);
         Assert.Contains(cut.FindAll("button.ns-row-action"),
             b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // #3858 — the corrected mechanism: a studio HAS a connected Page, this person has no binding on it
+    // yet, so the row offers the m.me deep link the link-code design mints — not #3708's retired
+    // OAuth-start route.
+    [Fact]
+    public void MessengerConnectable_OffersAnMDotMeDeepLink()
+    {
+        Services.RemoveAll<FlowOS.Web.Messenger.IMessengerConnectClient>();
+        Services.AddSingleton<FlowOS.Web.Messenger.IMessengerConnectClient>(
+            new FakeMessenger(new FlowOS.Web.Messenger.MessengerConnectionDto(false, null, "https://m.me/page-1?ref=abc123")));
+
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        var link = cut.Find("a[href='https://m.me/page-1?ref=abc123']");
+        Assert.NotNull(link);
+        Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
     }
 
     private static string Shared(string key)

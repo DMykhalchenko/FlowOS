@@ -25,6 +25,11 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
     /// <summary>Encrypted at rest. Never read outside the infrastructure layer, never in a domain event.</summary>
     public string PageAccessToken { get; private set; } = string.Empty;
 
+    // #3858 — Instagram's ig.me deep link needs the account's USERNAME; MetaPageId only ever carries
+    // the linked Page's numeric id, which ig.me does not accept (messenger-identity-binding.md's open
+    // question #2). Null for Facebook, where the m.me link takes PageId directly and this is unused.
+    public string? Username { get; private set; }
+
     public MessengerPageConnectionStatus Status { get; private set; }
     public DateTimeOffset ConnectedAtUtc { get; private set; }
     public DateTimeOffset? LastHealthyAtUtc { get; private set; }
@@ -44,7 +49,8 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
         MetaPageId pageId,
         MessengerSurface surface,
         string pageAccessToken,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string? username = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pageAccessToken);
 
@@ -55,6 +61,7 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
             PageId = pageId,
             Surface = surface,
             PageAccessToken = pageAccessToken,
+            Username = username,
             Status = MessengerPageConnectionStatus.Connected,
             ConnectedAtUtc = now,
             LastHealthyAtUtc = now,
@@ -67,11 +74,12 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
     // Re-authorizing an existing connection (mirrors TelegramBotConfig.Reconnect — deliberately
     // the same effect as Connect on the mutable fields, so the two cannot drift apart the way
     // Connect/Reconnect did in #3064: a field added to one must be handled in the other).
-    public void Reconnect(string pageAccessToken, DateTimeOffset now)
+    public void Reconnect(string pageAccessToken, DateTimeOffset now, string? username = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pageAccessToken);
 
         PageAccessToken = pageAccessToken;
+        Username = username;
         Status = MessengerPageConnectionStatus.Connected;
         ConnectedAtUtc = now;
         LastHealthyAtUtc = now;

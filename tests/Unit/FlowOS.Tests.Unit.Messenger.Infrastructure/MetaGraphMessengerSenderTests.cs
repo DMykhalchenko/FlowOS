@@ -30,6 +30,9 @@ public sealed class MetaGraphMessengerSenderTests
         public Task<MessengerPageConnection?> FindConnectedByTenantAsync(TenantId tenantId, MessengerSurface surface, CancellationToken ct)
             => Task.FromResult(_connection is { Status: MessengerPageConnectionStatus.Connected } ? _connection : null);
 
+        public Task<MessengerPageConnection?> FindByPageIdAcrossTenantsAsync(MetaPageId pageId, MessengerSurface surface, CancellationToken ct)
+            => Task.FromResult(_connection is { Status: MessengerPageConnectionStatus.Connected } ? _connection : null);
+
         public Task AddAsync(MessengerPageConnection connection, CancellationToken ct) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }

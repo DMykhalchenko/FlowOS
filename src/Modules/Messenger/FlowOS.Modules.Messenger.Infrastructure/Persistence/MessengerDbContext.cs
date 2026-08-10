@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Messenger.Domain.Entities;
 using FlowOS.Modules.Messenger.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Messenger.Infrastructure.Persistence;
@@ -13,6 +14,7 @@ public sealed class MessengerDbContext : DbContext
 
     public DbSet<MessengerIdentityBinding> MessengerIdentityBindings => Set<MessengerIdentityBinding>();
     public DbSet<MessengerPageConnection> MessengerPageConnections => Set<MessengerPageConnection>();
+    public DbSet<MessengerLinkCode> MessengerLinkCodes => Set<MessengerLinkCode>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,8 +39,12 @@ public sealed class MessengerDbContext : DbContext
             b.Property(x => x.PageScopedUserId).HasColumnName("page_scoped_user_id").HasMaxLength(128);
             b.Property(x => x.Surface).HasColumnName("surface");
             b.Property(x => x.ActorId)
-             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
-             .HasColumnName("actor_id");
+             .HasConversion(
+                 new ValueConverter<PlatformActorId?, Guid?>(
+                     id => id.HasValue ? id.Value.Value : default(Guid?),
+                     raw => raw.HasValue ? new PlatformActorId(raw.Value) : default(PlatformActorId?)))
+             .HasColumnName("actor_id")
+             .IsRequired(false);
             b.Property(x => x.DisplayName).HasColumnName("display_name");
             b.Property(x => x.LocaleCode).HasColumnName("locale_code");
             b.Property(x => x.Status).HasColumnName("status");
@@ -80,6 +86,7 @@ public sealed class MessengerDbContext : DbContext
              .HasMaxLength(128);
             b.Property(x => x.Surface).HasColumnName("surface");
             b.Property(x => x.PageAccessToken).HasColumnName("page_access_token").HasMaxLength(1024);
+            b.Property(x => x.Username).HasColumnName("username").HasMaxLength(255);
             b.Property(x => x.Status).HasColumnName("status");
             b.Property(x => x.ConnectedAtUtc).HasColumnName("connected_at_utc");
             b.Property(x => x.LastHealthyAtUtc).HasColumnName("last_healthy_at_utc");
@@ -98,6 +105,34 @@ public sealed class MessengerDbContext : DbContext
             b.HasIndex(nameof(MessengerPageConnection.TenantId), nameof(MessengerPageConnection.Surface))
              .HasFilter($"status <> {(int)MessengerPageConnectionStatus.Disconnected}")
              .HasDatabaseName("IX_messenger_page_connections_tenant_surface_live");
+        });
+
+        builder.Entity<MessengerLinkCode>(b =>
+        {
+            b.ToTable("messenger_link_codes", "messenger");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(x => x.Surface).HasColumnName("surface");
+            b.Property(x => x.Code).HasColumnName("code").HasMaxLength(64).IsRequired();
+            b.Property(x => x.IssuedAtUtc).HasColumnName("issued_at_utc");
+            b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            b.Property(x => x.ConsumedAtUtc).HasColumnName("consumed_at_utc");
+
+            b.HasIndex(nameof(MessengerLinkCode.TenantId), nameof(MessengerLinkCode.Code))
+             .IsUnique()
+             .HasDatabaseName("IX_messenger_link_codes_tenant_code");
+
+            // Same discipline as TelegramLinkCode (#2591): Consume() is check-then-act with no lock in
+            // between, so single-use is enforced by the DATABASE via a shadow row-version property
+            // mapped to PostgreSQL's `xmin` system column — a second concurrent Consume() loses the row
+            // match and throws DbUpdateConcurrencyException instead of silently double-committing.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
         });
     }
 }

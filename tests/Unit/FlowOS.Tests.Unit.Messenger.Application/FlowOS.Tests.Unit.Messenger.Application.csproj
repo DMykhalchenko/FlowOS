@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Modules\Messenger\FlowOS.Modules.Messenger.Application\FlowOS.Modules.Messenger.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Messenger\FlowOS.Modules.Messenger.Infrastructure\FlowOS.Modules.Messenger.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Messenger\FlowOS.Modules.Messenger.Domain\FlowOS.Modules.Messenger.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
   </ItemGroup>

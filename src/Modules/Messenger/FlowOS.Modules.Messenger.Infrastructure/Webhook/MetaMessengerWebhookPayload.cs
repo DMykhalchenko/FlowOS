@@ -1,0 +1,30 @@
+using System.Text.Json.Serialization;
+
+namespace FlowOS.Modules.Messenger.Infrastructure.Webhook;
+
+// Meta's inbound Messenger/Instagram webhook shape — only the fields #3858's correlation needs.
+// See docs/architecture/messenger-identity-binding.md: the `ref` parameter arrives either on
+// `messaging[].referral` (existing conversation, Messenger's "messaging_referrals" event, and
+// Instagram's inbound-message referral object) or `messaging[].postback.referral` (Messenger's
+// "Get Started" / new-conversation path via messaging_postbacks).
+public sealed record MetaMessengerWebhookPayload(
+    [property: JsonPropertyName("object")] string Object,
+    [property: JsonPropertyName("entry")] IReadOnlyList<MetaMessengerWebhookEntry>? Entry);
+
+public sealed record MetaMessengerWebhookEntry(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("messaging")] IReadOnlyList<MetaMessagingEvent>? Messaging);
+
+public sealed record MetaMessagingEvent(
+    [property: JsonPropertyName("sender")] MetaSender? Sender,
+    [property: JsonPropertyName("referral")] MetaReferral? Referral,
+    [property: JsonPropertyName("postback")] MetaPostback? Postback,
+    [property: JsonPropertyName("message")] MetaMessageBody? Message);
+
+public sealed record MetaSender([property: JsonPropertyName("id")] string? Id);
+
+public sealed record MetaReferral([property: JsonPropertyName("ref")] string? Ref);
+
+public sealed record MetaPostback([property: JsonPropertyName("referral")] MetaReferral? Referral);
+
+public sealed record MetaMessageBody([property: JsonPropertyName("mid")] string? Mid);
