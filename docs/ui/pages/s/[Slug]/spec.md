@@ -127,6 +127,15 @@ Order is the reading order on mobile; the web variant moves the last two into a 
    > capacity, exactly like `/s/{Slug}/classes` — the teacher line is **not** to be faked from
    > another source, and the hall follows the same rule. Ship the page without it rather than
    > wait: the front door is worth more than the field it is missing.
+
+   > **Row grammar — `component-canon.md` §6d (`#3786`, owner ruling 2026-08-10).** Rows follow
+   > the public feed-row law: a flat line-row separated by a hairline (`border-bottom`), never a
+   > rounded card/box — the `pub-fd-*` class family shared across all §6d-scoped public pages, not
+   > this page's own prefix. No scroll-driven depth ladder and no «зараз» focus row: an anonymous
+   > visitor has no role-scoped commitment for a feed to centre on, so ordering (chronological,
+   > ascending from now) carries "current" instead of tone. The mockup's `schedRow` accent circle
+   > (a teacher photo) stays aspirational until `#3635` lands the instructor field — the live row
+   > renders title · when · seats only, no accent avatar.
 5. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
