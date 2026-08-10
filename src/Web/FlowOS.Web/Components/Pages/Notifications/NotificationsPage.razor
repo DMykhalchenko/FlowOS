@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @using System.Globalization
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
@@ -84,6 +85,16 @@
                                 }
                                 <span class="mn-time">@notification.RequestedAtUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture)</span>
                             </span>
+                            @* #3711 — WHY, not just that. A raw FailureCode never reaches the UI (§8): only a
+                               code that actually localizes to a sentence is shown; an unmapped one (e.g.
+                               SmtpEmailSender's pre-DomainErrorCodes "smtp_transient") renders no reason line
+                               rather than "Error: <code>". Shown for both failed-for-good AND still-retrying —
+                               the cause is worth knowing whichever bucket WillRetry puts the row in. *@
+                            @if ((notification.DeliveryFailedForGood || notification.DeliveryRetrying)
+                                && FailureReason(notification.FailureCode) is { } reason)
+                            {
+                                <span class="mn-delivery-reason">@reason</span>
+                            }
                         </button>
                         @if (!notification.IsRead)
                         {
@@ -204,6 +215,14 @@
             .Select(g => new DayGroup(DayLabel(g.Key, today), g.OrderByDescending(n => n.RequestedAtUtc).ToList()))
             .ToList();
     }
+
+    // #3711 — a sentence when the code has one, nothing when it doesn't. `TryLocalize` is the honest
+    // half: a code that isn't a registered domain error (or is null) returns false, and that renders no
+    // reason line rather than the raw code (§8 — no technical values in the UI).
+    private static string? FailureReason(string? failureCode) =>
+        !string.IsNullOrWhiteSpace(failureCode) && DomainErrorLocalizer.TryLocalize(failureCode, out var reason)
+            ? reason
+            : null;
 
     private string DayLabel(DateTime day, DateTime today) => (today - day).Days switch
     {
