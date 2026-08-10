@@ -730,6 +730,9 @@
   <data name="CreateSlot.InvalidSeriesUntil" xml:space="preserve">
     <value>The end date is invalid.</value>
   </data>
+  <data name="EditSlot.PageTitle" xml:space="preserve">
+    <value>Edit Class</value>
+  </data>
   <data name="EditSlot.Title" xml:space="preserve">
     <value>Edit class</value>
   </data>

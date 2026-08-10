@@ -37,7 +37,7 @@
 @inject IStringLocalizer<PublicResource> Public
 @inject ILogger<CreateSlotPage> Logger
 
-<PageTitle>@Localizer["CreateSlot.PageTitle"] - FlowOS</PageTitle>
+<PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] - FlowOS</PageTitle>
 
 @* Ratified §4a event create form: flat line-fields (Дисципліна · Назва · Початок/Кінець · Зал ·
    Місткість/Ціна · Учасники) under a header, actions on the FlowCreatePanel dock. Context-prefill:

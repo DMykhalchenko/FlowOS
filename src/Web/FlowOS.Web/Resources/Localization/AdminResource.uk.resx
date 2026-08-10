@@ -730,6 +730,9 @@
   <data name="CreateSlot.InvalidSeriesUntil" xml:space="preserve">
     <value>Дата завершення недійсна.</value>
   </data>
+  <data name="EditSlot.PageTitle" xml:space="preserve">
+    <value>Редагувати заняття</value>
+  </data>
   <data name="EditSlot.Title" xml:space="preserve">
     <value>Редагувати заняття</value>
   </data>
