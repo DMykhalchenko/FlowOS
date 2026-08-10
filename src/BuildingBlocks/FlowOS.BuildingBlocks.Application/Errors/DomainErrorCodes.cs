@@ -81,6 +81,18 @@ public static class DomainErrorCodes
         public const string InvalidRecipientRef = "notification.invalid_recipient_ref";
     }
 
+    // #3710 — why the Messenger channel does not collapse into Notification.DeliveryFailed the way
+    // Telegram's does: each of these tells the studio a DIFFERENT thing it must go and do. "Connect a
+    // Page", "the person has to write to you first", and "this template has no valid message tag" are
+    // three separate remedies, and a single generic code would hide which one applies (#3672 — the
+    // notification centre shows the failure code to the person it concerns).
+    public static class Messenger
+    {
+        public const string PageNotConnected = "messenger.page_not_connected";
+        public const string OutsideMessagingWindow = "messenger.outside_messaging_window";
+        public const string TemplateNotApproved = "messenger.template_not_approved";
+    }
+
     public static class Shop
     {
         public const string ProductPriceInvalid = "shop.product_price_invalid";
