@@ -83,6 +83,25 @@ Consume entitlement only for valid attendance outcomes.
 - do not consume on `NoShow` unless tenant rule explicitly enables penalties
 - reverse consumption only through explicit correction flow
 
+### Which membership is drawn from
+A client may legitimately hold several memberships at one studio at the same time — the
+`(TenantId, ClientId)` index is deliberately not unique. The selection is therefore a policy, not an
+implementation detail, and is decided in one place: `GetUsableMembershipQuery`.
+
+- **Expires soonest first** (owner ruling, 2026-07-20) — so the person loses the least. Spending a
+  longer-dated membership first would let a paid-for one burn unused.
+- **Tie-break: earliest acquired first** (`PurchasedAt`, #3744). "Expires soonest" compares *dates*, so
+  two memberships ending on the same day were previously not ordered at all — the winner fell through to
+  a raw Guid comparison, which is arbitrary and cannot be explained to the person whose visit it spends.
+- Only a membership that is valid on the studio's *today* is a candidate; an unlimited membership is
+  always a candidate despite holding `RemainingVisits = 0` by construction.
+- The membership is chosen **at booking time** and recorded on the booking; consumption at seal replays
+  that recorded id rather than re-selecting (#3106/#3120).
+
+Memberships created before #3744 carry a `PurchasedAt` backfilled from `ValidFrom` — a proxy, not a
+measurement, since the real acquisition moment is unrecoverable. A back-dated membership will therefore
+sort as though acquired earlier than one genuinely bought before it.
+
 ### Typical Error Codes
 - `membership.visits_exhausted`
 - `attendance.invalid_state_transition`

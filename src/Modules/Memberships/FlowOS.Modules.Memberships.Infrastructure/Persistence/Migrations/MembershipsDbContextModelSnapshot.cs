@@ -103,6 +103,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("plan_name");
 
+                    b.Property<DateTimeOffset>("PurchasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("purchased_at");
+
                     b.Property<int>("RemainingVisits")
                         .HasColumnType("integer")
                         .HasColumnName("remaining_visits");
