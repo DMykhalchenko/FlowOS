@@ -338,6 +338,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnMembe
 // the order it opened, so a cancelled purchase never leaves a live debt behind (owner ruling on #3642).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPaymentFailedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPaymentExpiredHandler>();
+// #3830 — #3738 covered the LiqPay refusal only, exactly as #3737 covered the LiqPay settlement only. A
+// declined Monobank charge or a refused POS charge raises its own event, which drained to no subscriber:
+// the purchase stayed Requested forever and ExpireStalePaymentsCommand could not reach it (it sweeps
+// Pending rows, and a refused one is Failed).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnMonobankPaymentFailedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPosChargeFailedHandler>();
 // #3737 — the success end: the money landed, so the client gets an ordinary Membership built from the
 // purchase's frozen snapshot. The FIRST consumer of PaymentCompleted in the codebase (#3639).
 //
