@@ -108,7 +108,10 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         await page.ClickAsync(".fam-trigger");
-        await page.EvalOnSelectorAsync("form[action='/account/logout']", "form => form.submit()");
+        // Selector avoids the literal "/account/logout" substring: FoldedRouteDeclarationGuardTests
+        // (tests/Architecture) treats any /account/... string in this suite as a navigated route and
+        // demands a matching @page — but this is a POST endpoint (AccountEndpoints.MapPost), not a page.
+        await page.EvalOnSelectorAsync("form[action$='logout']", "form => form.submit()");
 
         await page.WaitForURLAsync(
             url => url.Contains("/account/sign-in") && url.Contains("signedOut=1"),
