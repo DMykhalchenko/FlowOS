@@ -165,22 +165,17 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
                 DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, cancellationToken);
         }
 
-        // The one thing about the messaging window that IS decidable here — and it is a statement about
-        // the TAG, not about the clock.
-        //
-        // MetaGraphMessengerSender posts `messaging_type: MESSAGE_TAG` on every send, and a tag is what
-        // carries a message across the 24h standard-messaging window. So a tag Meta does not recognise
-        // (including the empty string MessengerTemplateDefinitionOptions defaults to) is rejected whether
-        // the person wrote in a minute ago or never — checking it here saves a round-trip that can only
-        // fail, and names the real remedy: fix the template's configured tag.
-        //
-        // There is deliberately NO LastMessageAtUtc comparison. With this adapter it could not change any
-        // outcome: a recognised tag is accepted outside the window, and an unrecognised one is refused
-        // inside it. Nothing writes LastMessageAtUtc yet either — the inbound webhook that will is #3858 —
-        // so a clock-based gate today would refuse in-window recipients while telling them, in as many
-        // words, that 24 hours have passed since a message they did send. `messenger.outside_messaging_window`
-        // is therefore reported only where it is actually observed: from Meta's own error 10, mapped below.
-        if (!MessengerMessageTags.IsRecognised(template.MessageTag))
+        // #3861 landed the inbound-webhook write of LastMessageAtUtc (MessengerWebhookProcessor calls
+        // UpdateLastMessageSeen on every inbound message), so the binding now carries a real signal for
+        // this. Inside the window a standard RESPONSE send needs no tag at all; only OUTSIDE it does the
+        // send depend on a tag Meta recognises — MetaGraphMessengerSender posts MESSAGE_TAG + the
+        // template's tag there, and a tag it does not recognise (including the empty string
+        // MessengerTemplateDefinitionOptions defaults to) is rejected whether checked here or by Meta.
+        // Checking it here, on the out-of-window path only, saves a round-trip that can only fail and
+        // names the real remedy: fix the template's configured tag. `messenger.outside_messaging_window`
+        // is reported where it is actually observed: from Meta's own error 10, mapped below.
+        var isWithinMessagingWindow = binding.IsWithinMessagingWindow(DateTimeOffset.UtcNow);
+        if (!isWithinMessagingWindow && !MessengerMessageTags.IsRecognised(template.MessageTag))
         {
             return await FailAsync(markFailed, notification, attemptKey,
                 DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, cancellationToken);
@@ -188,7 +183,7 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
 
         var result = await sender.SendAsync(
             notification.TenantId, binding.PageScopedUserId, binding.PageId, binding.Surface,
-            notification.TemplateKey, binding.LocaleCode, cancellationToken);
+            notification.TemplateKey, binding.LocaleCode, isWithinMessagingWindow, cancellationToken);
 
         if (result.Success)
         {

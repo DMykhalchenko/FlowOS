@@ -58,6 +58,7 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
         MessengerSurface surface,
         string templateKey,
         string? userLocale,
+        bool isWithinMessagingWindow,
         CancellationToken cancellationToken)
     {
         var template = _templates.Resolve(templateKey, userLocale ?? "en");
@@ -70,13 +71,23 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
 
         var accessToken = _encryption.Decrypt(connection.PageAccessToken, tenantId);
 
-        var payload = new
-        {
-            recipient = new { id = psid },
-            messaging_type = "MESSAGE_TAG",
-            tag = template.MessageTag,
-            message = new { text = template.Text },
-        };
+        // Inside the window, a standard RESPONSE send carries no tag at all — Meta rejects a tag on a
+        // RESPONSE message. Outside it, MESSAGE_TAG + the template's tag is the only way to reach the
+        // recipient; the dispatch worker has already refused an unrecognised tag on that path.
+        object payload = isWithinMessagingWindow
+            ? new
+            {
+                recipient = new { id = psid },
+                messaging_type = "RESPONSE",
+                message = new { text = template.Text },
+            }
+            : new
+            {
+                recipient = new { id = psid },
+                messaging_type = "MESSAGE_TAG",
+                tag = template.MessageTag,
+                message = new { text = template.Text },
+            };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.GraphApiBaseUrl}/{pageId.Value}/messages")
         {

@@ -146,6 +146,42 @@ public sealed class MessengerIdentityBindingTests
         Assert.NotNull(binding.LastMessageAtUtc);
     }
 
+    // #3863 — no inbound message ever recorded is outside the window by definition, not an error state.
+    [Fact]
+    public void IsWithinMessagingWindow_NoLastMessage_IsFalse()
+    {
+        var binding = CreateActive();
+
+        Assert.False(binding.IsWithinMessagingWindow(DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void IsWithinMessagingWindow_LastMessageJustNow_IsTrue()
+    {
+        var binding = CreateActive();
+        binding.UpdateLastMessageSeen();
+
+        Assert.True(binding.IsWithinMessagingWindow(DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void IsWithinMessagingWindow_LastMessageOver24HoursAgo_IsFalse()
+    {
+        var binding = CreateActive();
+        binding.UpdateLastMessageSeen();
+
+        Assert.False(binding.IsWithinMessagingWindow(DateTimeOffset.UtcNow.AddHours(24).AddMinutes(1)));
+    }
+
+    [Fact]
+    public void IsWithinMessagingWindow_LastMessageJustUnder24HoursAgo_IsTrue()
+    {
+        var binding = CreateActive();
+        binding.UpdateLastMessageSeen();
+
+        Assert.True(binding.IsWithinMessagingWindow(DateTimeOffset.UtcNow.AddHours(24).AddMinutes(-1)));
+    }
+
     // Disconnect must not be a cliff — same reasoning as Telegram's Reconnect (#2570):
     // a privacy control (revoking a binding) you cannot undo is not a control.
     [Fact]

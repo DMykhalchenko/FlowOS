@@ -9,6 +9,9 @@ namespace FlowOS.Modules.Messenger.Application.Ports;
 // approved template name is the adapter's job (IMessengerTemplateRegistry), not the caller's.
 public interface IMessengerSender
 {
+    // isWithinMessagingWindow decides messaging_type: RESPONSE (standard, no tag) inside the 24h window,
+    // MESSAGE_TAG (with the template's configured tag) outside it. The caller owns the clock — it holds
+    // the binding this decision is based on; the adapter only shapes the Graph API payload from it.
     Task<MessengerSendResult> SendAsync(
         TenantId tenantId,
         string psid,
@@ -16,5 +19,6 @@ public interface IMessengerSender
         MessengerSurface surface,
         string templateKey,
         string? userLocale,
+        bool isWithinMessagingWindow,
         CancellationToken cancellationToken);
 }

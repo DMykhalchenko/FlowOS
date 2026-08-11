@@ -184,18 +184,46 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.Equal(DomainErrorCodes.Messenger.TemplateNotApproved, notification.FailureCode);
     }
 
-    // A tag Meta does not recognise is rejected whether or not the person is inside the 24h window,
-    // because the adapter always posts messaging_type: MESSAGE_TAG. Refusing it here spends no HTTP call
-    // and names the actual remedy — fix the template's tag — rather than blaming the clock.
+    // #3863 — outside the window, a tag is the only thing that can carry the send, so a tag Meta does
+    // not recognise is refused before the adapter is even called: it can only fail there.
     [Theory]
     [InlineData("NOT_A_REAL_TAG")]
     [InlineData("")]
     // Case-sensitive: Meta matches these exactly, so a lowercased tag must not pass the local check.
     [InlineData("account_update")]
-    public async Task ProcessOneAsync_UnrecognisedMessageTag_MarksFailedTemplateNotApproved_WithoutCallingAdapter(string tag)
+    public async Task ProcessOneAsync_OutsideWindow_UnrecognisedMessageTag_MarksFailedTemplateNotApproved_WithoutCallingAdapter(string tag)
     {
         var actor = new PlatformActorId(Guid.NewGuid());
         var sender = new FakeMessengerSender(MessengerSendResult.Sent("must-not-be-called"));
+        var notification = MakeRequest($"actor:{actor.Value}");
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+
+        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(MakeBinding(actor, insideWindow: false)),
+            new FakePageConnectionRepository(MakeConnection()),
+            new FakeTemplateRegistry(new MessengerTemplate("text", tag)),
+            new FakeClientRepository(),
+            sender,
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            CancellationToken.None);
+
+        Assert.False(outcome);
+        Assert.Equal(DomainErrorCodes.Messenger.TemplateNotApproved, notification.FailureCode);
+        Assert.Equal(0, sender.CallCount);
+    }
+
+    // #3863 — inside the window a standard RESPONSE send needs no tag at all, so an unrecognised (or
+    // empty) configured tag must not block a person FlowOS can reach with a plain message.
+    [Theory]
+    [InlineData("NOT_A_REAL_TAG")]
+    [InlineData("")]
+    public async Task ProcessOneAsync_InsideWindow_UnrecognisedMessageTag_StillSends_WithoutRequiringTheTag(string tag)
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var sender = new FakeMessengerSender(MessengerSendResult.Sent("provider-msg-response"));
         var notification = MakeRequest($"actor:{actor.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
@@ -211,9 +239,35 @@ public sealed class MessengerNotificationDispatchWorkerTests
             new MarkNotificationFailedHandler(notifications),
             CancellationToken.None);
 
-        Assert.False(outcome);
-        Assert.Equal(DomainErrorCodes.Messenger.TemplateNotApproved, notification.FailureCode);
-        Assert.Equal(0, sender.CallCount);
+        Assert.True(outcome);
+        Assert.Equal(1, sender.CallCount);
+        Assert.True(sender.LastIsWithinMessagingWindow);
+    }
+
+    // #3863 — the worker passes its own window decision through to the adapter so it can choose
+    // RESPONSE vs MESSAGE_TAG.
+    [Fact]
+    public async Task ProcessOneAsync_OutsideWindow_PassesIsWithinMessagingWindowFalseToTheAdapter()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var sender = new FakeMessengerSender(MessengerSendResult.Sent("provider-msg-tag"));
+        var notification = MakeRequest($"actor:{actor.Value}");
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+
+        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(MakeBinding(actor, insideWindow: false)),
+            new FakePageConnectionRepository(MakeConnection()),
+            new FakeTemplateRegistry(TaggedTemplate),
+            new FakeClientRepository(),
+            sender,
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            CancellationToken.None);
+
+        Assert.True(outcome);
+        Assert.False(sender.LastIsWithinMessagingWindow);
     }
 
     // A recognised tag carries the message across the window, so a person who has never written to the
@@ -373,15 +427,17 @@ public sealed class MessengerNotificationDispatchWorkerTests
         public string? LastPsid { get; private set; }
         public MetaPageId LastPageId { get; private set; }
         public MessengerSurface LastSurface { get; private set; }
+        public bool LastIsWithinMessagingWindow { get; private set; }
 
         public Task<MessengerSendResult> SendAsync(
             TenantId tenantId, string psid, MetaPageId pageId, MessengerSurface surface,
-            string templateKey, string? userLocale, CancellationToken ct)
+            string templateKey, string? userLocale, bool isWithinMessagingWindow, CancellationToken ct)
         {
             CallCount++;
             LastPsid = psid;
             LastPageId = pageId;
             LastSurface = surface;
+            LastIsWithinMessagingWindow = isWithinMessagingWindow;
             return Task.FromResult(result);
         }
     }
