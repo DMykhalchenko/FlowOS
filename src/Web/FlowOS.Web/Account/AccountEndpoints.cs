@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -511,26 +512,55 @@ public static class AccountEndpoints
             return Results.Redirect($"{Back}&error=display_name_required");
 
         var actorId = PlatformActorId.From(user.Id);
-        var updatedAny = false;
 
-        try
-        {
-            await practitionerClient.SetDisplayNameAsync(actorId, request.DisplayName, ct).ConfigureAwait(false);
-            updatedAny = true;
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "practitioner.profile_not_found") { }
-
-        try
-        {
-            await studentClient.SetDisplayNameAsync(actorId, request.DisplayName, ct).ConfigureAwait(false);
-            updatedAny = true;
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "student.profile_not_found") { }
+        var updatedAny = await RenameFacetsAsync(
+            () => practitionerClient.SetDisplayNameAsync(actorId, request.DisplayName, ct),
+            () => studentClient.SetDisplayNameAsync(actorId, request.DisplayName, ct)).ConfigureAwait(false);
 
         return updatedAny
             ? Results.Redirect($"{Back}&ok=display_name")
             : Results.Redirect($"{Back}&error=no_profile");
     }
+
+    // #3918 — the two renames must be independent, which they are only if each catch filter covers every
+    // "this facet is absent" code its own aggregate can raise. A code missing from a filter does not merely
+    // degrade that facet: it escapes and the LATER facet is never attempted. That is the whole bug — the
+    // practitioner filter listed only profile_not_found, so an actor whose practitioner profile had been
+    // Deleted could not rename their student half either, and got an error instead of a renamed profile.
+    internal static async Task<bool> RenameFacetsAsync(Func<Task> renamePractitioner, Func<Task> renameStudent)
+    {
+        var updatedAny = false;
+
+        try
+        {
+            await renamePractitioner().ConfigureAwait(false);
+            updatedAny = true;
+        }
+        catch (InvalidOperationException ex) when (PractitionerHasNothingToRename(ex.Message)) { }
+
+        try
+        {
+            await renameStudent().ConfigureAwait(false);
+            updatedAny = true;
+        }
+        catch (InvalidOperationException ex) when (StudentHasNothingToRename(ex.Message)) { }
+
+        return updatedAny;
+    }
+
+    // A facet that is gone is a facet with nothing to rename — the same case as one that never existed,
+    // not a failure. Keep these aligned with what each aggregate's SetDisplayName can throw for an
+    // absent-or-gone profile; anything else (display_name_required, a persistence fault) is a real error
+    // and must still surface.
+    internal static bool PractitionerHasNothingToRename(string messageKey)
+        => messageKey is DomainErrorCodes.Practitioner.ProfileNotFound
+            or DomainErrorCodes.Practitioner.ProfileDeleted;
+
+    // StudentProfile has no deleted state and its SetDisplayName carries no status guard, so a missing
+    // profile is the only absent case today. Literal, not a constant: the Relationships module has no
+    // section in DomainErrorCodes yet.
+    internal static bool StudentHasNothingToRename(string messageKey)
+        => messageKey is "student.profile_not_found";
 
     // No re-verification step (#3887's DoD leaves that open) — matches how the number is treated
     // everywhere else in Account today: SetPhoneNumberAsync also clears PhoneNumberConfirmed, which is
