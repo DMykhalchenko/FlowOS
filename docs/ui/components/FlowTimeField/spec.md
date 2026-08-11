@@ -40,7 +40,7 @@ Two existing controls look like they should cover this. Neither can, and the rea
 - **Focus:** the focused half's underline tones to `--take`; the other half is unchanged.
 - **Disabled:** both halves reduced opacity, no interaction.
 - **Touch:** each half opens its own native OS wheel — canon-sanctioned (§9), and the wheel lists *our* 24-hour options.
-- **Empty `Value`:** both selects show a placeholder dash (`—`) rather than defaulting to `00:00`, so "not set" is distinguishable from midnight. Emitting `ValueChanged` only once **both** halves hold a real value keeps a half-entered time from being saved.
+- **Empty `Value`:** both selects show a placeholder dash (`—`) rather than defaulting to `00:00`, so "not set" is distinguishable from midnight. Emitting `ValueChanged` only once **both** halves hold a real value keeps a half-entered time from being saved. The dash is **`--sumi-3`**, not the dimmer `--sumi-4` this spec and its mockup first carried: the control is *enabled*, so the dash is real text, and `--sumi-4` measures 1.78:1 on paper — the ink-contrast guard rejects it as a text colour (#3571), which is how the original draft was caught in CI.
 - **Out-of-step values:** if a stored `Value` has minutes that `MinuteStep` cannot represent (e.g. `22:37` under `MinuteStep=5`), the exact stored minute is added to the option list for that render rather than being silently rounded. Rounding would edit a person's saved setting as a side effect of displaying it.
 
 ## Touch target (§1)

@@ -67,9 +67,11 @@
     color: var(--sumi-3);
 }
 
-/* Empty — a dash rather than 00:00, so "not set" stays distinguishable from midnight. */
+/* Empty — a dash rather than 00:00, so "not set" stays distinguishable from midnight. The dash is
+   real text in an ENABLED control, so it takes --sumi-3, the muted-text token: --sumi-4 measures
+   1.78:1 on paper and the ink-contrast guard rejects it as a text colour (#3571). */
 .ftf-empty select {
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 .ftf-dis {
