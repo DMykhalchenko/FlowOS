@@ -17,13 +17,27 @@ Entry point of the password-reset flow: collect an email, request a reset link, 
 
 ## Component inventory
 
-**`FlowLineField`** (email) · **`AuthDock`** (back-to-sign-in · confirm/send).
+**`FlowLineField`** (email) · **`AuthDock`** (back-to-sign-in · confirm/send) · **`FlowLanguageSwitcher`** (`.auth-util`, `Separated="true"`).
+
+The switcher is rendered **unconditionally**, outside the state branches — it is present in both states below, not only the one with the form. It was inside the form branch until #3924, which left the `Sent` state with no way to change locale. [`../reset-password/spec.md`](../reset-password/spec.md) records the same fix on that page (#3849).
+
+Order is **fields → `.auth-util` → `AuthDock`**, as on [`../sign-in/spec.md`](../sign-in/spec.md) and [`../verify-email/spec.md`](../verify-email/spec.md). #3924 lifted the dock out of the form to keep it: hoisting only the switcher, past a dock that stayed inside the form, would have left EN|UA painted above the fixed dock but reached *after* it in the tab order (WCAG 2.4.3). The dock's confirm key submits by `form="fpf"`, the same association sign-in uses.
+
+**It must stay outside the `<form>`, on every auth page.** `FlowLanguageSwitcher` is itself a `<form>` posting to `/culture/set`, and a nested `<form>` is dropped by the HTML **parser** — so in the *server-rendered* DOM the EN|UA keys become `type="submit"` buttons of the *enclosing* form, and pressing one submits the email form instead of switching language. Blazor's circuit re-inserts the switcher node through DOM APIs (which permit the nesting the parser refuses), so the page repairs itself once interactivity connects and any check that waits for the circuit sees a working switcher. Measured in Chrome with script execution disabled (parse-only DOM):
+
+| markup | forms in DOM | owner of the EN\|UA keys |
+|---|---|---|
+| nested (pre-#3924) | `["/account/forgot-password"]` | `/account/forgot-password` ✗ |
+| hoisted (post-#3924) | `["/account/forgot-password", "/culture/set"]` | `/culture/set` ✓ |
+
+The full reasoning and the control measurement live in [`../reset-password/spec.md`](../reset-password/spec.md#component-inventory); `/account/sign-in` already places `.auth-util` after `</form>` for the same reason.
 
 ## Behaviour
 
 - Two-state page keyed on the `Sent` query flag:
   - **Not sent** (`?Sent` absent/false): hint copy + email field + `AuthDock` (Back to sign-in · Send reset link). Submits `POST /account/forgot-password`.
   - **Sent** (`?Sent=true`): the form is replaced by a confirmation message and a single "Back to sign-in" link — the email field is not shown again.
+- The language switcher sits below both branches and does not change with them (see *Component inventory*).
 - No client-side validation beyond native `required`/`type=email`; the page never reveals whether the address exists (standard reset-flow privacy — server always "succeeds" into the Sent state).
 
 ## Required states (page-canon §8)
