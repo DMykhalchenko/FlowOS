@@ -226,6 +226,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
+    // #3874 — RenderFor's default connects Telegram, so this row also writes the secondary channel
+    // (asserted separately below); "Last*" now reflects whichever channel is written second, so this test
+    // checks the PRIMARY channel's own call rather than assuming it is the final one.
     public void HostTogglingTheBookingHostNotifiedSwitch_SavesItAgainstThePersonPlatformScoped()
     {
         var actorId = Guid.NewGuid();
@@ -233,11 +236,64 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
         cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
 
-        Assert.Equal(actorId, _client.LastPlatformSetActorId);
-        Assert.Equal("booking.host_notified", _client.LastPlatformSetNotificationType);
-        Assert.Equal(NotificationChannel.Email, _client.LastPlatformSetChannel);
-        Assert.False(_client.LastPlatformSetIsEnabled);
+        Assert.Contains(_client.PlatformSetCalls, c =>
+            c.ActorId == actorId && c.Type == "booking.host_notified" && c.Channel == NotificationChannel.Email && !c.IsEnabled);
         Assert.Equal(Guid.Empty, _client.LastSetTenantId);
+    }
+
+    // #3874 — a row labelled "Email · Telegram" must mute BOTH channels it names. Before this fix,
+    // OnToggleAsync wrote a preference for the primary channel (Email) only; SecondaryChannel drove the
+    // composed label and nothing else, so a host with Telegram connected who switched the row off stopped
+    // the e-mail and kept receiving the Telegram message. RenderFor's default (telegramConnected: true)
+    // means the label is showing "Email · Telegram", so both channels must be persisted.
+    [Fact]
+    public void HostTogglingTheBookingHostNotifiedSwitch_MutesBothChannelsTheRowNames()
+    {
+        var actorId = Guid.NewGuid();
+
+        var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
+        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+
+        Assert.Contains(_client.PlatformSetCalls, c =>
+            c.ActorId == actorId && c.Type == "booking.host_notified" && c.Channel == NotificationChannel.Email && !c.IsEnabled);
+        Assert.Contains(_client.PlatformSetCalls, c =>
+            c.ActorId == actorId && c.Type == "booking.host_notified" && c.Channel == NotificationChannel.Telegram && !c.IsEnabled);
+    }
+
+    // The other half: when Telegram is NOT connected, the label reads "Email" alone (ChannelLabel only
+    // composes the secondary channel once it is reachable), and the row's own gate (IsChannelConnected on
+    // the PRIMARY channel) keeps it live regardless. The switch must write only the channel it actually names
+    // — writing a Telegram preference nobody's label mentions would be a silent, undiscoverable side effect.
+    [Fact]
+    public void HostTogglingTheSwitch_WithTelegramDisconnected_WritesOnlyTheChannelTheRowNames()
+    {
+        var actorId = Guid.NewGuid();
+
+        var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId, telegramConnected: false);
+        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+
+        var call = Assert.Single(_client.PlatformSetCalls);
+        Assert.Equal(NotificationChannel.Email, call.Channel);
+    }
+
+    // #3874 read side — the platform-preference load used to do `_enabled[pref.NotificationType] =
+    // pref.IsEnabled` for every row regardless of channel, so whichever row the loop saw LAST decided the
+    // toggle's on-screen state. With two channel rows disagreeing, the row must reflect the PRIMARY
+    // channel's value (Email here), not an arbitrary "last loaded" one.
+    [Fact]
+    public void ReadingTwoChannelRowsForOneType_TheRowReflectsThePrimaryChannel_NotWhicheverLoadedLast()
+    {
+        var actorId = Guid.NewGuid();
+        _client.PlatformPreferences =
+        [
+            new NotificationPreferenceDto(Guid.NewGuid(), $"actor:{actorId}", "booking.host_notified", NotificationChannel.Telegram.ToString(), true),
+            new NotificationPreferenceDto(Guid.NewGuid(), $"actor:{actorId}", "booking.host_notified", NotificationChannel.Email.ToString(), false),
+        ];
+
+        var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
+
+        var toggle = cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0];
+        Assert.False(toggle.HasAttribute("checked"));
     }
 
     // #2860 — booking.confirmed is Transactional: always-on, shown with the always-on indicator and NO
@@ -575,6 +631,12 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public NotificationChannel LastPlatformSetChannel { get; private set; }
         public bool LastPlatformSetIsEnabled { get; private set; }
 
+        // #3874 — the "Last*" properties above only see the FINAL write of a toggle, and a fix for this bug
+        // is expected to write more than one (primary + secondary channel). A regression test that only reads
+        // "Last*" cannot tell "wrote both channels" from "wrote only the second one" — so every call is kept.
+        public List<(Guid ActorId, string Type, NotificationChannel Channel, bool IsEnabled)> PlatformSetCalls { get; } = [];
+        public List<(Guid TenantId, string RecipientId, string Type, NotificationChannel Channel, bool IsEnabled)> SetCalls { get; } = [];
+
         public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPlatformPreferencesAsync(
             Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success(PlatformPreferences));
@@ -586,6 +648,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             LastPlatformSetNotificationType = notificationType;
             LastPlatformSetChannel = channel;
             LastPlatformSetIsEnabled = isEnabled;
+            PlatformSetCalls.Add((actorId, notificationType, channel, isEnabled));
 
             return Task.FromResult(NotificationsAdminResult<NotificationPreferenceDto>.Success(
                 new NotificationPreferenceDto(Guid.NewGuid(), $"actor:{actorId}", notificationType, channel.ToString(), isEnabled)));
@@ -612,6 +675,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             LastSetNotificationType = notificationType;
             LastSetChannel = channel;
             LastSetIsEnabled = isEnabled;
+            SetCalls.Add((tenantId, recipientId, notificationType, channel, isEnabled));
 
             var dto = new NotificationPreferenceDto(Guid.NewGuid(), recipientId, notificationType, channel.ToString(), isEnabled);
             return Task.FromResult(NotificationsAdminResult<NotificationPreferenceDto>.Success(dto));

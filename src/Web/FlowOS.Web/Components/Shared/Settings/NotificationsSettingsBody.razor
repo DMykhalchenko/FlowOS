@@ -511,8 +511,7 @@ else
             if (result.Kind == NotificationsAdminResultKind.Success)
             {
                 foreach (var pref in result.Value!)
-                    if (Enum.TryParse<NotificationChannel>(pref.Channel, out var channel) && channel == NotificationChannel.Telegram)
-                        _enabled[pref.NotificationType] = pref.IsEnabled;
+                    ApplyPreference(pref);
             }
         }
 
@@ -523,7 +522,7 @@ else
             if (platform.Kind == NotificationsAdminResultKind.Success)
             {
                 foreach (var pref in platform.Value!)
-                    _enabled[pref.NotificationType] = pref.IsEnabled;
+                    ApplyPreference(pref);
             }
         }
 
@@ -583,6 +582,26 @@ else
     // No explicit preference row = enabled (opt-out model), mirroring RequestNotificationHandler's own default.
     private bool GetEnabled(string type) => !_enabled.TryGetValue(type, out var value) || value;
 
+    // #3874 — a preference row is keyed by CHANNEL as well as type (both aggregates already carry a Channel
+    // field), but the two loads above used to erase that dimension: the platform load applied whichever row
+    // it saw last regardless of channel, and the tenant load kept a Telegram-only filter that had gone wrong
+    // the moment booking.confirmed's primary channel became Email (#3671). Match the row's PRIMARY channel
+    // and treat it as authoritative; a secondary-channel row only fills in when no primary row exists yet
+    // (defensive — OnToggleAsync below always writes the primary channel, so this path should not be hit).
+    private void ApplyPreference(NotificationPreferenceDto pref)
+    {
+        if (!Enum.TryParse<NotificationChannel>(pref.Channel, out var channel))
+            return;
+
+        var type = _types.FirstOrDefault(t => t.Key == pref.NotificationType
+            && (t.Channel == channel || t.SecondaryChannel == channel));
+        if (type is null)
+            return;
+
+        if (channel == type.Channel || !_enabled.ContainsKey(type.Key))
+            _enabled[type.Key] = pref.IsEnabled;
+    }
+
     // #3671 — a type's label composes both channels when it carries a SecondaryChannel that is reachable.
     // booking.confirmed is the only such type today (Email always, Telegram once connected); everything
     // else keeps its single-channel label unchanged.
@@ -611,11 +630,19 @@ else
 
         try
         {
-            var result = type.IsPlatformScoped
-                ? await NotificationsClient.SetPlatformPreferenceAsync(
-                    _actorId, type.Key, type.Channel, isEnabled, CancellationToken.None)
-                : await NotificationsClient.SetPreferenceAsync(
-                    _tenantId, _recipientId, type.Key, type.Channel, isEnabled, CancellationToken.None);
+            var result = await SavePreferenceAsync(type, type.Channel, isEnabled);
+
+            // #3874 — a row labelled "Email · Telegram" mutes BOTH channels it names. Persisting only the
+            // primary channel left the secondary one opted in forever: RequestNotificationHandler treats an
+            // unwritten channel as enabled by default, so the switch looked like it worked while the second
+            // channel kept delivering. Write the secondary channel too, but only when the label is actually
+            // showing it (connected) — an unreachable secondary channel names nothing to mute.
+            if (result.Kind == NotificationsAdminResultKind.Success
+                && type.SecondaryChannel is { } secondary
+                && IsChannelConnected(secondary))
+            {
+                result = await SavePreferenceAsync(type, secondary, isEnabled);
+            }
 
             if (result.Kind == NotificationsAdminResultKind.Success)
                 _enabled[type.Key] = isEnabled;
@@ -627,6 +654,12 @@ else
             _saving.Remove(type.Key);
         }
     }
+
+    private Task<NotificationsAdminResult<NotificationPreferenceDto>> SavePreferenceAsync(
+        NotificationTypeOption type, NotificationChannel channel, bool isEnabled) =>
+        type.IsPlatformScoped
+            ? NotificationsClient.SetPlatformPreferenceAsync(_actorId, type.Key, channel, isEnabled, CancellationToken.None)
+            : NotificationsClient.SetPreferenceAsync(_tenantId, _recipientId, type.Key, channel, isEnabled, CancellationToken.None);
 
     // #2861 — quiet-hours inline save. Each control writes the whole window (the domain upserts it); an
     // invalid window (empty, bad zone) comes back as a localized message rather than a silent no-op.
