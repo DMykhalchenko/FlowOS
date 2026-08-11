@@ -70,7 +70,7 @@ public sealed class SocialAccountLinkAntiforgeryTests : IDisposable
         var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/account/sign-in", response.Headers.Location?.OriginalString);
+        Assert.Equal("/account/sign-in?signedOut=1", response.Headers.Location?.OriginalString);
     }
 
     private async Task<Guid> SeedUserWithNoSocialLoginsAsync()

@@ -68,6 +68,8 @@
     @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
     <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. *@
+    <script src="js/sw-register.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

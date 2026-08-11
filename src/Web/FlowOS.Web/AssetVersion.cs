@@ -34,6 +34,8 @@ internal static class AssetVersion
         "js/app.js",
         "js/feed-focus.js",
         "js/share.js",
+        "js/sw-register.js",
+        "service-worker.js",
     ];
 
     // Version-only fallback until Initialize folds in the asset bytes at startup.

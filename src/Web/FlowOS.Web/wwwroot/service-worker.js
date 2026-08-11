@@ -1,0 +1,116 @@
+// #3839 — app-shell caching with tenant-scoped offline behavior (docs/ui/blueprints/mobile-pwa-experience.md
+// §Offline & Degraded-Network Behavior).
+//
+// Tenant-scoping is enforced by NEVER caching anything other than this fixed, tenant-agnostic
+// static-asset allowlist. Every navigation (page) response and every non-GET request passes straight
+// through to the network untouched — nothing server-rendered, nothing carrying tenant/user data, and
+// nothing that could be a booking/payment mutation ever enters Cache Storage. That is a stronger
+// guarantee than clearing a tenant-keyed cache on switch/sign-out: there is no tenant data in the
+// cache to leak in the first place. Sign-out still purges every cache (see the 'message' handler
+// below) as defense-in-depth, not as the load-bearing safety mechanism.
+const CACHE_VERSION = new URL(self.location).searchParams.get('v') || '0';
+const CACHE_NAME = 'flowos-shell-v1-' + CACHE_VERSION;
+
+const OFFLINE_URL = '/offline.html';
+
+// Precached at install. Tenant-agnostic app-shell assets only — mirrors AssetVersion.cs's
+// VersionedAssets list plus icons/manifest/offline fallback. Fetched with {cache:'reload'} so
+// install never seeds the shell from a stale HTTP-cache copy.
+const SHELL_ASSETS = [
+    OFFLINE_URL,
+    '/manifest.webmanifest',
+    '/favicon.ico',
+    '/favicon-16.png',
+    '/favicon-32.png',
+    '/apple-touch-icon.png',
+    '/icons/icon-192.png',
+    '/icons/icon-512.png',
+    '/icons/icon-maskable-192.png',
+    '/icons/icon-maskable-512.png',
+    '/css/app.css',
+    '/css/radzen-theme.css',
+    '/js/theme.js',
+    '/js/app.js',
+    '/js/circuit-reconnect.js',
+    '/js/sw-register.js',
+];
+
+// Same-origin path prefixes/exact paths this worker is allowed to cache. Anything not matched here
+// (every API/data GET, every page navigation, every non-GET request) is never intercepted — see fetch
+// handler below.
+const STATIC_PREFIXES = ['/css/', '/js/', '/icons/', '/fonts/', '/_framework/'];
+const STATIC_EXACT = new Set([
+    OFFLINE_URL,
+    '/manifest.webmanifest',
+    '/favicon.ico',
+    '/favicon-16.png',
+    '/favicon-32.png',
+    '/apple-touch-icon.png',
+]);
+
+function isCacheableStaticRequest(url) {
+    if (url.origin !== self.location.origin) return false;
+    if (STATIC_EXACT.has(url.pathname)) return true;
+    return STATIC_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
+}
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches.open(CACHE_NAME).then((cache) =>
+            cache.addAll(SHELL_ASSETS.map((path) => new Request(path, { cache: 'reload' }))),
+        ),
+    );
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys().then((names) =>
+            Promise.all(
+                names
+                    .filter((name) => name.startsWith('flowos-shell-') && name !== CACHE_NAME)
+                    .map((name) => caches.delete(name)),
+            ),
+        ).then(() => self.clients.claim()),
+    );
+});
+
+self.addEventListener('fetch', (event) => {
+    const { request } = event;
+
+    // Never intercept non-GET (booking/checkout/payment writes, logout, etc.): the browser's native
+    // offline-navigation failure is the signal — no cached response, no optimistic confirmation.
+    if (request.method !== 'GET') return;
+
+    const url = new URL(request.url);
+
+    if (request.mode === 'navigate') {
+        event.respondWith(
+            fetch(request).catch(() => caches.match(OFFLINE_URL, { cacheName: CACHE_NAME })),
+        );
+        return;
+    }
+
+    if (!isCacheableStaticRequest(url)) return; // API/data GET — network only, never cached.
+
+    event.respondWith(
+        caches.match(request, { ignoreSearch: true, cacheName: CACHE_NAME }).then((cached) => {
+            if (cached) return cached;
+            return fetch(request).then((response) => {
+                if (response.ok) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+                }
+                return response;
+            });
+        }),
+    );
+});
+
+// Sign-out defense-in-depth purge — see sw-register.js. Harmless no-op given the design above (there
+// is never tenant data in these caches), kept explicit because the DoD calls for it directly.
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'CLEAR_CACHES') {
+        event.waitUntil(caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name)))));
+    }
+});

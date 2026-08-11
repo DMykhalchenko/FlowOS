@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uk" data-public-surface>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowOS — офлайн</title>
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="css/radzen-theme.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <style>
+        /* No new visual language: reuses --paper/--sumi washi tokens from radzen-theme.css
+           (design-policy.md) so this fallback reads as FlowOS, not a generic browser error page. */
+        body {
+            display: flex;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            background: var(--paper);
+            color: var(--sumi);
+            font-family: inherit;
+            text-align: center;
+            padding: 24px;
+        }
+        .offline-card { max-width: 28rem; }
+        .offline-card h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+        .offline-card p { margin: 0 0 1.5rem; opacity: .8; }
+        .offline-card button {
+            font: inherit;
+            padding: .6rem 1.4rem;
+            border-radius: 999px;
+            border: 1px solid var(--sumi);
+            background: transparent;
+            color: var(--sumi);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="offline-card">
+        <h1 data-i18n="title">Немає з'єднання</h1>
+        <p data-i18n="message">Ця сторінка ще не завантажувалась офлайн. Перевірте з'єднання й спробуйте ще раз.</p>
+        <button type="button" onclick="location.reload()" data-i18n="retry">Повторити</button>
+    </div>
+    <script>
+        // No IStringLocalizer here (static file, no request pipeline) — mirrors the
+        // CookieRequestCultureProvider FlowOS.Web already sets (LocalizationExtensions.cs),
+        // Ukrainian-default per #2909.
+        (function () {
+            if (!/(?:^|;\s*)\.AspNetCore\.Culture=[^;]*c%3Den/.test(document.cookie)) return;
+            document.documentElement.lang = 'en';
+            document.querySelector('[data-i18n=title]').textContent = 'You are offline';
+            document.querySelector('[data-i18n=message]').textContent =
+                "This page hasn't been loaded offline yet. Check your connection and try again.";
+            document.querySelector('[data-i18n=retry]').textContent = 'Retry';
+        })();
+    </script>
+    <script src="js/theme.js"></script>
+</body>
+</html>
