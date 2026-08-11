@@ -50,7 +50,7 @@ The authoritative profile → scenario list lives in `src/Web/FlowOS.Web/Seeding
 ```sh
 # local stack with demo data
 FLOWOS_SEED_PROFILE=demo ./dev.ps1 local-up
-# or via compose: set FLOWOS_SEED_PROFILE in the host .env (staging defaults to demo)
+# or via compose: set FLOWOS_SEED_PROFILE in the host .env (staging runs `reference`, not `demo`)
 ```
 
 For a dedicated, reproducible demo stack (web `:8081`, isolated DB volume) use the demo overlay —
@@ -87,8 +87,11 @@ links already published outside the app, not a second name for the tenant.
 
 ## Never QA-click through the `syntez` tenant
 
-Staging runs `FLOWOS_SEED_PROFILE=reference`, which seeds exactly one tenant — `syntez` («Синтез»/
-Маргарита Михальченко) — and deliberately seeds it with **no schedule**: the reference studio's own
+Staging runs `FLOWOS_SEED_PROFILE=reference`, which seeds **two** tenants — `syntez` («Синтез»/
+Маргарита Михальченко) and `demo-stand` (`SeedProfile.cs`: `"reference" => ["reference-syntez",
+"demo-bookable-stand"]`). The stand was added deliberately by #3667, so a client path could be walked
+at all; the guidance below to click-test on `demo-stand` depends on it. `syntez` itself is
+deliberately seeded with **no schedule**: the reference studio's own
 public page (`/s/syntez/classes`) is the эталон of what a real studio's history looks like, and its
 owner is meant to author it, not us. Anything a human or agent books, pays for, or schedules against
 `syntez` by hand stays there **forever** — there is no reset scenario for it — and becomes visible on
@@ -103,6 +106,26 @@ built for exactly this (#3667): its classes are topped up from *today* on every 
 out and there is nothing to clean up afterward. If a check genuinely requires the reference tenant
 itself (verifying `syntez`-specific behavior), delete whatever you created immediately after — via the
 app's own cancel/delete actions, not raw SQL — and say so in the PR's Validation section.
+
+### The tenant list is NOT evidence of the active profile (#3937)
+
+Staging today answers on 17 tenants — `demo-s1`…`demo-s10`, `demo-studio`, `demo-flow-kyiv`,
+`demo-lotus-dnipro`, `demo-prana-lviv`, `demo-sunrise-odesa` — none of which the `reference` profile
+seeds. They are **residue** from an earlier run under `demo`, in a database that was never dropped:
+seeding is additive, and nothing removes a tenant a previous profile created.
+
+So a tenant answering on staging tells you it was seeded there *at some point*, not which profile runs
+*now*. Read the profile from the container, which is the only thing that answers the question asked:
+
+```sh
+ssh flowos 'podman exec flowos_web_1 printenv | grep SEED'   # -> FLOWOS_SEED_PROFILE=reference
+```
+
+This paragraph exists because the earlier wording stated a tenant *count* as the profile's signature,
+and on 2026-08-11 a session reasoned from the live tenant list — soundly measured, with a correct
+control ruling out a soft-404 — to the conclusion that staging runs `demo`. It does not. Correcting
+the count alone would have left the trap: the measurement was fine, the *subject* of it was not the
+one the question was about.
 
 ### One thing `demo-stand` cannot walk: a completed online payment (#3881)
 
