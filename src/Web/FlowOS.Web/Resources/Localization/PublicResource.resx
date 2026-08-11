@@ -747,6 +747,15 @@ Submitted: {4:u}</value>
   <data name="Booking.Error.PaymentUnavailable" xml:space="preserve">
     <value>Online payment is not available for this studio right now.</value>
   </data>
+  <data name="Booking.Error.PaymentDemoTenant" xml:space="preserve">
+    <value>This is a demo space — online payment does not work here. Everything else on the page is real and safe to try.</value>
+  </data>
+  <data name="Booking.PayRefused.DemoTenant" xml:space="preserve">
+    <value>Your spot is booked. Online payment does not work in this demo space — nothing was charged.</value>
+  </data>
+  <data name="Booking.PayRefused.PayAtStudio" xml:space="preserve">
+    <value>Your spot is booked. Online payment could not be opened, so pay at the studio.</value>
+  </data>
   <data name="Booking.Confirm" xml:space="preserve">
     <value>Confirm booking</value>
   </data>
@@ -1917,6 +1926,9 @@ Submitted: {4:u}</value>
   </data>
   <data name="Detail.PayProviderNotConfigured" xml:space="preserve">
     <value>Online payment isn't set up for this studio yet. If you run it, reconnect your payment provider in payment settings — both keys are required.</value>
+  </data>
+  <data name="Detail.PayDemoTenant" xml:space="preserve">
+    <value>This is a demo space — online payment does not work here. Everything else on the page is real and safe to try.</value>
   </data>
   <data name="Detail.RescheduleOriginalNotReleased" xml:space="preserve">
     <value>New booking made, but the original couldn't be released — please cancel it manually.</value>

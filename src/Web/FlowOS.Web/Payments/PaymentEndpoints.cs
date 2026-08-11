@@ -41,6 +41,10 @@ internal static class PaymentEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
+            // No try/catch here on purpose: `DomainProblemDetailsMiddleware` (Program.cs) already turns a
+            // dot-namespaced InvalidOperationException into RFC 7807 with the right status and a localized
+            // title, and catching it here would replace that with a bespoke `{ error }` body. Checked while
+            // reviewing #3881, which read this endpoint as answering 500 to a domain refusal — it does not.
             var result = await handler.HandleAsync(
                 new GenerateLiqPayCheckoutCommand(
                     tenantId, new PaymentClientId(request.ClientId), request.OrderId,

@@ -167,7 +167,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("/s/demo-studio/classes", backLink.GetAttribute("href"));
     }
 
-    private IRenderedComponent<BookingPage> RenderReady(TenantTrialPolicy? trialPolicy)
+    private IRenderedComponent<BookingPage> RenderReady(
+        TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
@@ -191,14 +192,13 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => clients);
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
 
-        // Never invoked in the Ready state (nothing here clicks Confirm) — registered only so the page's
-        // @inject properties resolve.
+        // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
         Services.AddScoped(_ => new CreateBookingHandler(Substitute.For<IBookingRepository>()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
             Substitute.For<IPaymentRepository>(),
             new OrderProvisioner(Substitute.For<IOrderRepository>()),
             Substitute.For<ILiqPaySignatureService>(),
-            Substitute.For<IPaymentProviderCredentialResolver>(),
+            credentialResolver ?? Substitute.For<IPaymentProviderCredentialResolver>(),
             NullLogger<GenerateLiqPayCheckoutHandler>.Instance));
         Services.AddScoped(_ => new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
@@ -217,6 +217,35 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("bk-confirm-btn", cut.Markup));
         return cut.FindComponent<BookingPage>();
+    }
+
+    // #3881 — the branch that decides what a person is told about their own booking. `CreateBookingCommand`
+    // commits BEFORE the checkout is generated, so a checkout refusal shown in the error box tells a booked
+    // student their booking failed: they press Confirm again and are answered
+    // `booking.duplicate_active_booking` for the booking they were just told had not worked. On a demo
+    // tenant — whose credential refuses by construction — that was the guaranteed outcome of choosing to
+    // pay online, which is the exact surface the issue was reported on.
+    [Fact]
+    public void OnlinePayRefusedAfterTheSeatIsHeld_ReportsTheBooking_NotAFailure()
+    {
+        var resolver = Substitute.For<IPaymentProviderCredentialResolver>();
+        resolver.ResolveAsync(Arg.Any<TenantId>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+            .Returns(new ResolvedProviderCredential(
+                "priv", IsPlatformFallback: false, PublicKey: LiqPayCredential.Placeholder("demo_stand").PublicKey));
+
+        // The confirm path reads the visitor's first-touch attribution through JS interop; no other test in
+        // this class clicks Confirm, so nothing had configured it.
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+
+        var cut = RenderReady(trialPolicy: null, credentialResolver: resolver);
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Contains("booked", cut.Find(".bk-pay-status").TextContent, StringComparison.OrdinalIgnoreCase);
+        // The two halves of the trap, both gone: no failure framing, and nothing left to press twice.
+        Assert.Empty(cut.FindAll(".bk-error-box"));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
     }
 
     [Fact]

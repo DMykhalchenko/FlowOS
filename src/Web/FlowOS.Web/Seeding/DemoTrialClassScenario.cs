@@ -4,6 +4,7 @@ using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -55,8 +56,15 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var tenantRepository = services.GetRequiredService<ITenantRepository>();
-        if (await tenantRepository.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is not null)
+        if (await tenantRepository.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is { } existing)
+        {
+            // #3881 — the ONE thing this create-once scenario still does on an existing tenant. Its
+            // credential was changed by that issue, and a change inside the early-return above reaches only
+            // databases that never had this tenant — i.e. not the ones where the bug was seen. Replaces
+            // ONLY the string this seed itself wrote, so real sandbox keys connected by hand survive.
+            await TopUpPaymentCredentialAsync(services, new TenantId(existing.Id.Value), cancellationToken).ConfigureAwait(false);
             return;
+        }
 
         var tenantId = TenantId.New();
         await StudioProvisioning.CreateStudioAsync(
@@ -162,10 +170,12 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
             .HandleAsync(new SetPaymentTimingPolicyCommand(tenantId, PaymentTimingPolicy.Optional), cancellationToken)
             .ConfigureAwait(false);
 
-        // LiqPay's own sandbox keys — the `sandbox_` prefix IS the mode, LiqPay routes on the key rather
-        // than on a flag, and the callback path already treats status `sandbox` as a success alongside
-        // `success` (ProcessLiqPayCallbackCommand). These are placeholders, not credentials: they let the
-        // checkout form generate and post, and no real money can move through them.
+        // #3881 — a DECLARED placeholder (`LiqPayCredential.Placeholder`), not a plausible-looking sandbox
+        // key. The previous `sandbox_demo_s10_*` strings let the checkout form generate and POST, so a
+        // visitor who reached this fixture ended up on LiqPay's own `public_key_not_found` error page
+        // instead of being told anything by us. `GenerateLiqPayCheckoutHandler` now refuses on the marker
+        // and the app says it is a demo. The connection stays: the pay path must remain REACHABLE here, or
+        // this scenario stops covering the fork it exists for.
         //
         // Both keys, packed the way the real settings UI packs them (#3392) — a bare private-key string
         // decodes as the pre-#3392 legacy shape with an empty PublicKey, which GenerateLiqPayCheckoutHandler
@@ -176,9 +186,46 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
                 new ConnectPaymentProviderCommand(
                     tenantId,
                     PaymentProvider.LiqPay,
-                    LiqPayCredential.Create("sandbox_demo_s10_private_key", "sandbox_demo_s10_public_key").Encode(),
+                    LiqPayCredential.Placeholder("demo_s10").Encode(),
                     new PayoutDestination("IBAN •• 0000 · Demo S10", "ФОП Демо С10"),
                     hostUserId),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private const string RetiredPublicKey = "sandbox_demo_s10_public_key";
+
+    private static async Task TopUpPaymentCredentialAsync(
+        IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var resolver = services.GetRequiredService<IPaymentProviderCredentialResolver>();
+
+        string? publicKey;
+        try
+        {
+            publicKey = (await resolver.ResolveAsync(tenantId, PaymentProvider.LiqPay, cancellationToken)
+                .ConfigureAwait(false)).PublicKey;
+        }
+        catch (InvalidOperationException)
+        {
+            return;
+        }
+
+        if (publicKey != RetiredPublicKey)
+            return;
+
+        var host = await services.GetRequiredService<UserManager<FlowOSUser>>().FindByEmailAsync(HostEmail).ConfigureAwait(false);
+        if (host is null)
+            return;
+
+        await services.GetRequiredService<ConnectPaymentProviderHandler>()
+            .HandleAsync(
+                new ConnectPaymentProviderCommand(
+                    tenantId,
+                    PaymentProvider.LiqPay,
+                    LiqPayCredential.Placeholder("demo_s10").Encode(),
+                    new PayoutDestination("IBAN •• 0000 · Demo S10", "ФОП Демо С10"),
+                    host.Id),
                 cancellationToken)
             .ConfigureAwait(false);
     }

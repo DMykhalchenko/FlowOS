@@ -103,3 +103,17 @@ built for exactly this (#3667): its classes are topped up from *today* on every 
 out and there is nothing to clean up afterward. If a check genuinely requires the reference tenant
 itself (verifying `syntez`-specific behavior), delete whatever you created immediately after — via the
 app's own cancel/delete actions, not raw SQL — and say so in the PR's Validation section.
+
+### One thing `demo-stand` cannot walk: a completed online payment (#3881)
+
+Its LiqPay connection is a **declared placeholder** (`LiqPayCredential.Placeholder`), and the checkout
+refuses on the marker with «це демонстраційний простір». That is not lost coverage — the checkout was
+never completable there. Before #3881 the same walk ended one step later and one domain further away:
+the form POSTed and **LiqPay** answered `public_key_not_found` on `liqpay.ua`. The refusal moved into
+the app; the payment was never possible either way.
+
+So the walk that IS covered on `demo-stand` is everything up to and including the pay choice, plus the
+refusal itself. To exercise a real hosted checkout, callback and resume (#3637), connect **your own
+LiqPay sandbox keys** to a demo tenant in `/admin/settings?active=payments` — the seed replaces only
+the exact placeholder string it wrote, so keys you connect by hand survive every subsequent boot.
+Never do this on `syntez`.

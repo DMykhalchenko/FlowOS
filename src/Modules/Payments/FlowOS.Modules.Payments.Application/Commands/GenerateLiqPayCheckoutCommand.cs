@@ -61,6 +61,20 @@ public sealed class GenerateLiqPayCheckoutHandler
             throw new InvalidOperationException("payment.liqpay_public_key_missing");
         }
 
+        // #3881 — and refuses a DEMO tenant's declared placeholder here, for the same reason and one step
+        // further: a key that is merely wrong is LiqPay's to reject, but a key WE seeded is ours. Without
+        // this, an anonymous visitor who found `demo-stand` through the ordinary public catalog was posted
+        // off FlowOS to a raw `public_key_not_found` page on liqpay.ua — Ukrainian regardless of their
+        // locale, a technical error code in the URL, and no way back. Refused before the order and the
+        // payment row, like the check above, so a refusal leaves nothing for the next attempt to trip on.
+        if (LiqPayCredential.IsPlaceholderKey(credential.PublicKey))
+        {
+            _logger.LogInformation(
+                "Payments: tenant {TenantId} is connected to LiqPay with a seeded placeholder credential — refusing checkout (demo tenant)",
+                command.TenantId.Value);
+            throw new InvalidOperationException(DomainErrorCodes.Payment.LiqPayDemoCredential);
+        }
+
         // The order is provisioned only after the credential check above has passed, for the same reason
         // the payment row is (#3408): a refusal must leave nothing behind for the next attempt to trip on.
         // Idempotent by subject ref (returns the existing order as-is if one is already there), so calling

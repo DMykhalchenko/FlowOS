@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -51,8 +52,16 @@ public sealed class ResumeLiqPayCheckoutHandler
     /// The existing checkout, or <c>null</c> when there is nothing to resume — no order, no attempt under
     /// this reference, an attempt that is no longer Pending, or a debt already settled. Null is an ordinary
     /// answer here, not a failure: the caller's other route (opening a first checkout) covers the cases this
-    /// one declines, and a surface must be able to ask without handling an exception.
+    /// one declines.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// #3881 — the ONE case that is not an ordinary null: a demo tenant's declared placeholder credential
+    /// (<c>payment.liqpay_demo_credential</c>), and whatever the credential resolver itself throws
+    /// (<c>payment.provider_not_connected</c>) — which it always could, so no caller was ever exception-free
+    /// here. A null tells the caller nothing it can show a visitor, and the resulting «спробуйте трохи
+    /// згодом» is a promise that tenant will never keep; a code can be said out loud. Callers already catch
+    /// <see cref="InvalidOperationException"/> around this call (BookingPage, EventDetail).
+    /// </exception>
     public async Task<LiqPayCheckoutResult?> HandleAsync(ResumeLiqPayCheckoutQuery query, CancellationToken cancellationToken)
     {
         var order = await _orders.FindBySubjectRefAsync(query.TenantId, query.OrderId, cancellationToken).ConfigureAwait(false);
@@ -85,6 +94,15 @@ public sealed class ResumeLiqPayCheckoutHandler
         var credential = await _credentialResolver.ResolveAsync(query.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
             return null;
+
+        // #3881 — a demo tenant's placeholder is refused here too, and THROWS where the line above returns
+        // null: a resumed checkout that silently produces nothing renders «спробуйте трохи згодом», which
+        // is a promise this tenant will never keep. The callers catch InvalidOperationException and map the
+        // code to honest copy; returning null gives them nothing to map. (The empty-key case one line up
+        // has the same flaw and is deliberately left alone — it belongs to a misconfigured real studio,
+        // not to this fixture, and changing it here would hide a fix behind a demo-tenant bug.)
+        if (LiqPayCredential.IsPlaceholderKey(credential.PublicKey))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.LiqPayDemoCredential);
 
         // Amount and description off the ATTEMPT — this is a re-render of that charge, not a fresh one priced
         // at whatever the class costs today. Same #3655 reasoning as Generate: LiqPay must be handed back
