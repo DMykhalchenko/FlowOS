@@ -973,6 +973,65 @@ a {
     background: var(--rose-lo);
 }
 
+/* ── Blazor circuit reconnect UI (#3897) ──────────────────────────────────────────────────────
+   The framework toggles these exact class names on #components-reconnect-modal by ID — see App.razor
+   for why the buttons inside can't use CSP-blocked inline onclick. Fixed at the TOP of the viewport
+   (not the bottom, where CookieConsent/dock live) so it never competes with FlowDock's Save action
+   while a form is mid-edit — the exact moment this fires. z-index 50: above CookieConsent (40), which
+   is itself above the dock (30) and mobile sheets (31/32) — a lost circuit outranks all of them. */
+#components-reconnect-modal {
+    display: none;
+    position: fixed;
+    inset: var(--space-3, 12px) var(--space-3, 12px) auto;
+    z-index: 50;
+    /* An opaque backing, not just the tint below: --rose-lo/--ouchre-lo are a WASH meant to sit on
+       --paper (radzen-theme.css §"the .auth-error wash composited over them") — every other user of
+       those tokens already has --paper underneath from its surrounding page chrome. This modal floats
+       over arbitrary content instead (nav bars, hero text, form fields), so without its own opaque
+       --paper layer first, that content shows straight through the 13% wash — confirmed live, the
+       public nav read right through the "connection lost" banner until this was added. */
+    background: var(--paper);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    padding: var(--space-2, 8px);
+}
+
+#components-reconnect-modal p {
+    margin: 0 0 var(--space-2, 8px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+}
+
+#components-reconnect-modal .components-reconnect-failed-text,
+#components-reconnect-modal .components-reconnect-rejected-text {
+    display: none;
+}
+
+#components-reconnect-modal.components-reconnect-show .components-reconnect-show-text {
+    display: flex;
+}
+
+#components-reconnect-modal.components-reconnect-show,
+#components-reconnect-modal.components-reconnect-failed,
+#components-reconnect-modal.components-reconnect-rejected {
+    display: block;
+}
+
+#components-reconnect-modal.components-reconnect-failed .components-reconnect-show-text,
+#components-reconnect-modal.components-reconnect-rejected .components-reconnect-show-text {
+    display: none;
+}
+
+#components-reconnect-modal.components-reconnect-failed .components-reconnect-failed-text {
+    display: flex;
+}
+
+#components-reconnect-modal.components-reconnect-rejected .components-reconnect-rejected-text {
+    display: flex;
+}
+
 /* ── Tier / trust badge ── */
 .flow-trust-badge {
     display: inline-flex;
