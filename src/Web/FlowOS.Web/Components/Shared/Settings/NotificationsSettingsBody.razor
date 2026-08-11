@@ -7,6 +7,7 @@
    (studios invite practitioners, not students/hosts) — other roles see an honest empty state until
    #1964/#1965/#1967 add more triggers; this component's shape doesn't change when they do. *@
 
+@using System.Globalization
 @using System.Security.Claims
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.Taxonomy
@@ -197,16 +198,16 @@ else
         @if (_quietHours.IsEnabled)
         {
             <div class="ns-qh-window">
-                <label class="ns-qh-field">
-                    <span>@Shared["Notifications.QuietHours.From"]</span>
-                    <input type="time" value="@_quietHours.Start.ToString("HH\\:mm")"
-                           disabled="@_qhSaving" @onchange="OnQuietHoursStartAsync" />
-                </label>
-                <label class="ns-qh-field">
-                    <span>@Shared["Notifications.QuietHours.To"]</span>
-                    <input type="time" value="@_quietHours.End.ToString("HH\\:mm")"
-                           disabled="@_qhSaving" @onchange="OnQuietHoursEndAsync" />
-                </label>
+                <FlowTimeField Label="@Shared["Notifications.QuietHours.From"].Value"
+                               Value="@_quietHours.Start.ToString("HH\\:mm")"
+                               ValueChanged="OnQuietHoursStartAsync"
+                               MinuteStep="5"
+                               Disabled="@_qhSaving" />
+                <FlowTimeField Label="@Shared["Notifications.QuietHours.To"].Value"
+                               Value="@_quietHours.End.ToString("HH\\:mm")"
+                               ValueChanged="OnQuietHoursEndAsync"
+                               MinuteStep="5"
+                               Disabled="@_qhSaving" />
             </div>
             <p class="ns-gate-hint" role="note">@Shared["Notifications.QuietHours.TimeZone"] @_quietHours.TimeZoneId</p>
         }
@@ -678,13 +679,16 @@ else
     private Task OnQuietHoursEnabledAsync(bool isEnabled)
         => SaveQuietHoursAsync(isEnabled, _quietHours.Start, _quietHours.End);
 
-    private Task OnQuietHoursStartAsync(ChangeEventArgs e)
-        => TimeOnly.TryParse(e.Value?.ToString(), out var start)
+    // FlowTimeField emits "HH:mm" or null, and only once BOTH halves hold a real value (#3421) — so a
+    // half-picked time never reaches SaveQuietHours. Parsed with InvariantCulture: the value is the
+    // component's own 24-hour format, not something the ambient culture gets a say in.
+    private Task OnQuietHoursStartAsync(string? value)
+        => TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
             ? SaveQuietHoursAsync(_quietHours.IsEnabled, start, _quietHours.End)
             : Task.CompletedTask;
 
-    private Task OnQuietHoursEndAsync(ChangeEventArgs e)
-        => TimeOnly.TryParse(e.Value?.ToString(), out var end)
+    private Task OnQuietHoursEndAsync(string? value)
+        => TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
             ? SaveQuietHoursAsync(_quietHours.IsEnabled, _quietHours.Start, end)
             : Task.CompletedTask;
 

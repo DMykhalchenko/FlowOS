@@ -376,15 +376,22 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: true);
 
         cut.WaitForAssertion(() => Assert.Contains("Quiet hours", cut.Markup));
-        Assert.Empty(cut.FindAll("input[type=time]"));   // off → no window yet
+        Assert.Empty(cut.FindAll(".ftf"));   // off → no window yet
 
         cut.Find(".ns-quiet-hours input[type=checkbox]").Change(true);
 
         cut.WaitForAssertion(() =>
         {
             Assert.True(_client.LastQuietHoursEnabled);
-            Assert.Equal(2, cut.FindAll("input[type=time]").Count);   // from + to appear
+            Assert.Equal(2, cut.FindAll(".ftf").Count);   // from + to appear
         });
+
+        // #3421 — this row used to be two native <input type="time">, whose 12h/24h form follows the
+        // BROWSER's UI locale and so rendered «10:00 PM» in a 24-hour product. Asserting the absence is
+        // the regression guard for THIS surface; FlowTimeFieldTests covers the component's own 24h
+        // guarantee. Without this line the window could silently revert to a native input and the count
+        // above would still be satisfied by something else.
+        Assert.Empty(cut.FindAll("input[type=time]"));
     }
 
     // #2862 — enabling the daily digest persists the cadence.

@@ -10,6 +10,7 @@
    own — Critical always bypasses. Inline-save §5a, like the rest of settings — the on/off rows save the whole
    defaults object with their one field changed; the quiet-hours window saves on its own. *@
 
+@using System.Globalization
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Security
@@ -79,16 +80,16 @@ else if (_tenantId != Guid.Empty)
         @if (_defaults.QuietHoursEnabled)
         {
             <div class="tnd-qh-window">
-                <label class="tnd-qh-field">
-                    <span>@Shared["Notifications.QuietHours.From"]</span>
-                    <input type="time" value="@_defaults.QuietHoursStart.ToString("HH\\:mm")"
-                           disabled="@_qhSaving" @onchange="OnQuietHoursStartAsync" />
-                </label>
-                <label class="tnd-qh-field">
-                    <span>@Shared["Notifications.QuietHours.To"]</span>
-                    <input type="time" value="@_defaults.QuietHoursEnd.ToString("HH\\:mm")"
-                           disabled="@_qhSaving" @onchange="OnQuietHoursEndAsync" />
-                </label>
+                <FlowTimeField Label="@Shared["Notifications.QuietHours.From"].Value"
+                               Value="@_defaults.QuietHoursStart.ToString("HH\\:mm")"
+                               ValueChanged="OnQuietHoursStartAsync"
+                               MinuteStep="5"
+                               Disabled="@_qhSaving" />
+                <FlowTimeField Label="@Shared["Notifications.QuietHours.To"].Value"
+                               Value="@_defaults.QuietHoursEnd.ToString("HH\\:mm")"
+                               ValueChanged="OnQuietHoursEndAsync"
+                               MinuteStep="5"
+                               Disabled="@_qhSaving" />
             </div>
             <p class="tnd-qh-tz" role="note">@Shared["Notifications.QuietHours.TimeZone"] @_defaults.QuietHoursTimeZoneId</p>
         }
@@ -172,13 +173,15 @@ else if (_tenantId != Guid.Empty)
     private Task OnQuietHoursEnabledAsync(bool enabled)
         => SaveQuietHoursAsync(enabled, _defaults.QuietHoursStart, _defaults.QuietHoursEnd);
 
-    private Task OnQuietHoursStartAsync(ChangeEventArgs e)
-        => TimeOnly.TryParse(e.Value?.ToString(), out var start)
+    // FlowTimeField emits "HH:mm" or null, and only once BOTH halves hold a real value (#3421).
+    // InvariantCulture: the value is the component's own 24-hour format, not the ambient culture's.
+    private Task OnQuietHoursStartAsync(string? value)
+        => TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
             ? SaveQuietHoursAsync(_defaults.QuietHoursEnabled, start, _defaults.QuietHoursEnd)
             : Task.CompletedTask;
 
-    private Task OnQuietHoursEndAsync(ChangeEventArgs e)
-        => TimeOnly.TryParse(e.Value?.ToString(), out var end)
+    private Task OnQuietHoursEndAsync(string? value)
+        => TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
             ? SaveQuietHoursAsync(_defaults.QuietHoursEnabled, _defaults.QuietHoursStart, end)
             : Task.CompletedTask;
 
