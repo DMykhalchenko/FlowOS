@@ -15,8 +15,8 @@ Trace ID: TRC-NOTIFICATION-ARCH-001
 ## Channels
 
 Current:
-- Telegram — `TelegramNotificationDispatchWorker` polls `Requested`/retry-eligible rows and sends via the Telegram Bot API; recipient must be a studio's CRM client (no Telegram identity for teachers/hosts).
-- Email — `EmailNotificationDispatchWorker` polls and sends via SMTP (`SmtpEmailSender`); the only channel that can reach a teacher or a host, since Telegram cannot.
+- Telegram — `TelegramNotificationDispatchWorker` polls `Requested`/retry-eligible rows and sends via the Telegram Bot API; resolves `actor:<guid>` (a person — the only form staff can be addressed by) or `client:<guid>` (resolved through to the person behind it, #2671) to the same underlying binding.
+- Email — `EmailNotificationDispatchWorker` polls and sends via SMTP (`SmtpEmailSender`); needs no app and no connecting step, so it is the only channel that works before a person has linked anything.
 - Messenger — `MessengerNotificationDispatchWorker` delivers via the Meta Graph API to a person's bound Facebook/Instagram identity (`MessengerIdentityBinding`), through the studio's connected page (`MessengerPageConnection`); constrained by Meta's 24h messaging window (requires an approved message tag outside it) and by Meta App Review approval of the page for messaging — see [Messenger — the channel with a delivery window](#messenger--the-channel-with-a-delivery-window-3710) below. Distinct integration pattern from the Lead Ads / Instagram-posting patterns in `meta-social-blueprint.md` — same provider, unrelated data flow and OAuth scopes.
 - InApp — no dispatch worker; requests are read directly off `NotificationRequest` by `PersonalNotificationsClient` for the Notifications Center, with no external transport or send step.
 
