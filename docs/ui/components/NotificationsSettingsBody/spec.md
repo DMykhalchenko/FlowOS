@@ -85,14 +85,21 @@ Order, top to bottom:
      **Two rows, not one**, because they are two preferences over two template keys and they ask different
      things of a host: someone **left** a class (a seat that may be worth refilling) versus an **unpaid
      hold that lapsed** on its own. A host may reasonably mute the second and keep the first.
-     **What that mute currently reaches, stated plainly:** the toggle persists a preference for the row's
-     **primary** channel only (`OnToggleAsync` saves `type.Channel`, i.e. Email). `SecondaryChannel` drives
-     the composed **label** and nothing else, so a host with Telegram connected who switches a row off stops
-     the e-mail and keeps receiving the Telegram message. This is **pre-existing and not specific to these
-     rows** — `booking.confirmed` (#3671) and `booking.host_notified` (#3645) behave identically — but it is
-     written here rather than left implied, because the paragraph above otherwise promises a mute the
-     surface does not yet deliver. Tracked as **#3874**; the per-channel preference matrix is the fix, not
-     a change to these three rows.
+     **#3874 fix — the toggle mutes every channel the row names, not only the primary one.**
+     `OnToggleAsync` now persists a preference for `type.Channel` (the primary) and, when the label is
+     actually showing it (i.e. `SecondaryChannel` is connected), for `SecondaryChannel` too — same
+     `isEnabled` value on both, both aggregates already carrying a per-channel `Channel` field so no domain
+     change was needed. Switching a row off with Telegram connected now stops both the e-mail and the
+     Telegram message; with Telegram not connected (the label reads "Email" alone), only Email is written —
+     writing a preference for a channel the label never mentions would be a silent, undiscoverable side
+     effect. The read side was conflated the same way and is fixed alongside it: both the platform- and
+     tenant-preference loads used to key `_enabled` by notification type alone, so whichever channel's row
+     loaded **last** decided what the checkbox showed; they now match the row's **primary** channel
+     specifically. This applies to all four multi-channel types today — `booking.confirmed` (#3671),
+     `booking.host_notified` (#3645), `booking.host_cancelled` and `booking.host_seat_released` (#3871).
+     **Deferred, not shipped here:** real per-channel toggle cells (independent Email/Telegram switches on
+     one row) — a bigger UI change than this bug warranted; a single switch governing every channel the row
+     names is the fix, per the issue's own accepted alternative.
      The split is forced as well as useful: `RequestNotificationCommand` carries no parameters, so a
      template is static per (key, locale) and the only way to say *which* thing happened is to choose a
      different key. The lapse row exists rather than being suppressed as noise because `BookingCreated` is
