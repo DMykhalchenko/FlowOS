@@ -67,15 +67,33 @@ See [deployment → Demo](../architecture/deployment.md#demo).
 3. Add its name to the relevant profile in `SeedProfile.ScenariosFor`.
 4. Add a unit test (idempotency / selection) and, if it touches persistence, an integration test.
 
-## Never QA-click through the `sintez` tenant
+## The reference tenant answers on two slugs, and only one of them is current
 
-Staging runs `FLOWOS_SEED_PROFILE=reference`, which seeds exactly one tenant — `sintez` («Синтез»/
+Until #3898 this tenant's slug was `sintez` — a transliteration of a studio written `Syntez`
+everywhere else in the project. It is `syntez` now, and the rename applies itself: the seed renames
+any tenant still on the old slug through the aggregate on the next boot (`ReferenceSyntezScenario`
+→ `AdoptLegacySlugAsync`), so no environment needs a hand-written `UPDATE`, staging included.
+
+The old addresses are the ones printed in the studio's Instagram and Facebook bios, so they are not
+allowed to break: `PublicSurfaceExistenceMiddleware` answers `/s/sintez…` and `/pages/sintez/…`
+with a **301** to the same path under `syntez` (deep segments and query string carried through, so a
+booking return URL from a checkout started before the rename still lands). It answers only while
+**no tenant holds** the old slug *and* one holds the new — so it can never redirect away from a live
+studio, and never into a 404 on the databases that seed no reference tenant at all (`demo`,
+`dev-rich`). That gate is also why it needs no ordering against the rename above. The response
+carries a one-day `Cache-Control`: a 301 is otherwise cached forever, and no revert reaches a client
+that stored it. Use `syntez` in anything new; the redirect is for
+links already published outside the app, not a second name for the tenant.
+
+## Never QA-click through the `syntez` tenant
+
+Staging runs `FLOWOS_SEED_PROFILE=reference`, which seeds exactly one tenant — `syntez` («Синтез»/
 Маргарита Михальченко) — and deliberately seeds it with **no schedule**: the reference studio's own
-public page (`/s/sintez/classes`) is the эталон of what a real studio's history looks like, and its
+public page (`/s/syntez/classes`) is the эталон of what a real studio's history looks like, and its
 owner is meant to author it, not us. Anything a human or agent books, pays for, or schedules against
-`sintez` by hand stays there **forever** — there is no reset scenario for it — and becomes visible on
+`syntez` by hand stays there **forever** — there is no reset scenario for it — and becomes visible on
 its public page to any anonymous visitor, indistinguishable from real studio history (FlowOS#3748: a
-manual payment QA pass on `sintez` left «тестова оплата #3387», a class named «вівторок» sitting on a
+manual payment QA pass on `syntez` left «тестова оплата #3387», a class named «вівторок» sitting on a
 Sunday, and 100 ₴ prices nowhere near the confirmed price list, live on the public calendar for over a
 week before anyone noticed and the reference tenant's own history was contaminated).
 
@@ -83,5 +101,5 @@ week before anyone noticed and the reference tenant's own history was contaminat
 `demo-stand`** (`/s/demo-stand`, host `stand.host@demo.flowos.ua` / `Demo!Stand#2026`), the tenant
 built for exactly this (#3667): its classes are topped up from *today* on every boot, so it never ages
 out and there is nothing to clean up afterward. If a check genuinely requires the reference tenant
-itself (verifying `sintez`-specific behavior), delete whatever you created immediately after — via the
+itself (verifying `syntez`-specific behavior), delete whatever you created immediately after — via the
 app's own cancel/delete actions, not raw SQL — and say so in the PR's Validation section.

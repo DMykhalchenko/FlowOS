@@ -233,7 +233,7 @@ public sealed class EventDetailClientTests
         var slotId = ScheduleSlotId.New();
         var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
         var opensAt = DateTimeOffset.UtcNow.AddDays(5);
-        var tenant = Tenant.Create(tenantId, "Sintez", "sintez");
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
         tenant.SetBookingOpensAt(opensAt);
 
         var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
@@ -252,7 +252,7 @@ public sealed class EventDetailClientTests
         var tenantId = TenantId.New();
         var slotId = ScheduleSlotId.New();
         var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
-        var tenant = Tenant.Create(tenantId, "Sintez", "sintez");
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
         // SetBookingOpensAt not called: no gate at all (IsBookingOpen(now) => true), matching a tenant
         // never opted into the launch gate.
 

@@ -50,7 +50,18 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
     private const string Password = "Syntez!Ref#2026";
     private const string HostEmail = "flowos-syntez@flowos.org";
     private const string HostName = "Маргарита Михальченко";
-    private const string Slug = "sintez";
+    private const string TenantName = "Синтез";
+    private const string Slug = "syntez";
+
+    // #3898 — this tenant was seeded as `sintez` and has carried that slug on staging for months. The
+    // const alone is not the fix: `SeedAsync` keys off `FindBySlugAsync(Slug)`, so a renamed const against
+    // an un-renamed database reads as "the reference tenant does not exist yet" and walks into
+    // `ProvisionIdentityAsync`, which commits a SECOND «Синтез» tenant and only then fails creating a host
+    // user whose email is already taken — leaving a boot that cannot succeed again. So the rename is
+    // applied here, through the aggregate (ADR-0007: seeding never reaches for SQL), and every database
+    // that still carries the old slug converges on the next run — staging included, with no hand-written
+    // UPDATE. Removable once no reachable database is on `sintez`.
+    private const string LegacySlug = "sintez";
 
     // вул. Юрківська, 28, Київ — a real address so every class in the feed happens somewhere (#2530).
     // The house number was the one disputed fact of this seed: the founder's materials never named it,
@@ -74,12 +85,13 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
     // #3653 — the identity half (tenant/host/hall/instructor) is provisioned once and never revisited:
     // re-running it against an existing tenant would recreate the host user and throw. The content-page
     // half is provisioned separately and is safe to top up on every run, existing tenant or not — so a
-    // page added to this scenario later actually shows up on staging (where `sintez` already exists)
+    // page added to this scenario later actually shows up on staging (where `syntez` already exists)
     // instead of only ever taking effect on a fresh database at release time (syntez-rnd, #3653 comment).
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var tenantRepository = services.GetRequiredService<ITenantRepository>();
-        var existingTenant = await tenantRepository.FindBySlugAsync(Slug, cancellationToken).ConfigureAwait(false);
+        var existingTenant = await tenantRepository.FindBySlugAsync(Slug, cancellationToken).ConfigureAwait(false)
+            ?? await AdoptLegacySlugAsync(tenantRepository, cancellationToken).ConfigureAwait(false);
 
         TenantId tenantId;
         PlatformActorId hostActorId;
@@ -108,7 +120,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
 
     // #3721 — the studio settings are topped up on EVERY run, not only when the tenant is created.
     // They used to live inside ProvisionIdentityAsync, which `SeedAsync` calls only when the tenant is
-    // absent: `sintez` has existed on staging for months, so the phone added by #3700 was deployed and
+    // absent: `syntez` has existed on staging for months, so the phone added by #3700 was deployed and
     // never applied, and the storefront rendered no call affordance — silently, because the block only
     // appears when the field is non-empty. The same shape #3653 already fixed one line down for the
     // content pages. A fact added to this seed must reach the reference tenant on the next run.
@@ -205,7 +217,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
     }
 
     // #3724 — equipment, photo and disciplines-welcomed used to be set only inside ProvisionIdentityAsync,
-    // so a fact added to this seed after `sintez` already existed on staging never reached it (same shape
+    // so a fact added to this seed after `syntez` already existed on staging never reached it (same shape
     // as #3721's phone). Capacity is deliberately NOT topped up here — see the class-level comment.
     private static async Task TopUpHallAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
     {
@@ -291,11 +303,33 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         await userManager.UpdateAsync(host).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// #3898 — see <c>LegacySlug</c>. Renames a tenant still carrying the old slug and returns it, or
+    /// <c>null</c> when this database never had one — the ordinary fresh-database path, not a failure.
+    /// Public for the same reason as <see cref="StudioSettingsTopUpFor"/>: it is the decision this fix
+    /// is, and the seed as a whole is only reachable through a booted application.
+    /// </summary>
+    public static async Task<Tenant?> AdoptLegacySlugAsync(
+        ITenantRepository tenantRepository, CancellationToken cancellationToken)
+    {
+        var legacy = await tenantRepository.FindBySlugAsync(LegacySlug, cancellationToken).ConfigureAwait(false);
+
+        // Only THIS studio's slug is the platform's to correct. A tenant someone else created on that
+        // name is left alone — the seed then provisions its own `syntez` as it would on a fresh database,
+        // rather than silently rewriting a stranger's public address (and every link pointing at it).
+        if (legacy is null || legacy.Name != TenantName)
+            return null;
+
+        legacy.ChangeSlug(Slug);
+        await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return legacy;
+    }
+
     private static async Task<(TenantId TenantId, PlatformActorId HostActorId)> ProvisionIdentityAsync(
         IServiceProvider services, ITenantRepository tenantRepository, CancellationToken cancellationToken)
     {
         var tenantId = TenantId.New();
-        await tenantRepository.AddAsync(Tenant.Create(tenantId, "Синтез", Slug), cancellationToken).ConfigureAwait(false);
+        await tenantRepository.AddAsync(Tenant.Create(tenantId, TenantName, Slug), cancellationToken).ConfigureAwait(false);
         await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // The studio settings (address, phone, time zone) are NOT set here — `TopUpStudioSettingsAsync`
@@ -307,7 +341,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
 
         var host = FlowOSUser.CreateTenantUser(HostEmail, tenantId);
         host.EmailConfirmed = true;
-        ThrowIfFailed(await userManager.CreateAsync(host, Password).ConfigureAwait(false), "sintez host");
+        ThrowIfFailed(await userManager.CreateAsync(host, Password).ConfigureAwait(false), "syntez host");
         var hostActorId = new PlatformActorId(host.Id);
 
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
@@ -368,7 +402,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
     }
 
     // #3520 — the эталон profile's public content pages: the studio "about" page (tenant-owned,
-    // /pages/sintez/{slug}) and the founder bio (actor-owned, portable, /p/{actor-slug}/pages/{slug}).
+    // /pages/syntez/{slug}) and the founder bio (actor-owned, portable, /p/{actor-slug}/pages/{slug}).
     // Copy is adapted from the founder's own grant-application text — kept to what a site visitor would
     // actually want to read; internal business-plan detail (SWOT, competitors, tax group, revenue
     // targets, marketing channels) is deliberately dropped, not carried over.

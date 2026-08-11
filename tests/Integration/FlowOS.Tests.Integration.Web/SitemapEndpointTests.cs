@@ -126,14 +126,14 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
         // The regression this issue names: the sitemap pointed search at a studio's class list and never
         // at the studio itself, so the address we advertised was the one page that may legitimately be
         // empty on opening day.
-        Assert.Contains($"{BaseUrl}/s/sintez", _locations);
-        Assert.Contains($"{BaseUrl}/s/sintez/classes", _locations);
+        Assert.Contains($"{BaseUrl}/s/syntez", _locations);
+        Assert.Contains($"{BaseUrl}/s/syntez/classes", _locations);
     }
 
     [Fact]
     public void Advertises_published_content_hub_pages_of_both_kinds()
     {
-        Assert.Contains($"{BaseUrl}/pages/sintez/pro-prostir", _locations);
+        Assert.Contains($"{BaseUrl}/pages/syntez/pro-prostir", _locations);
         Assert.Contains($"{BaseUrl}/p/anna-yoga/pages/pro-zasnovnytsyu", _locations);
     }
 
@@ -164,7 +164,7 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
 
     [Fact]
     public void Does_not_advertise_an_unpublished_content_page()
-        => Assert.DoesNotContain($"{BaseUrl}/pages/sintez/chernetka", _locations);
+        => Assert.DoesNotContain($"{BaseUrl}/pages/syntez/chernetka", _locations);
 
     [Fact]
     public void Does_not_advertise_a_practitioner_profile_that_is_not_active()
@@ -184,12 +184,12 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
     {
         var now = DateTimeOffset.UtcNow;
 
-        var sintez = TenantId.New();
+        var syntez = TenantId.New();
         var quiet = TenantId.New();
 
         await using (var platform = new PlatformDbContext(Options<PlatformDbContext>(connectionString, "public")))
         {
-            platform.Tenants.Add(Tenant.Create(sintez, "Синтез Йога", "sintez"));
+            platform.Tenants.Add(Tenant.Create(syntez, "Синтез Йога", "syntez"));
             platform.Tenants.Add(Tenant.Create(quiet, "Quiet Studio", "quiet-studio"));
             await platform.SaveChangesAsync();
         }
@@ -207,13 +207,13 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
 
         await using (var contentHub = new ContentHubDbContext(Options<ContentHubDbContext>(connectionString, "public")))
         {
-            // Published — and the reason `sintez` is listable at all, since it has no bookable class.
-            var published = ContentPage.Create(sintez, Slug.Create("pro-prostir"), "Про простір", [Block()], now);
+            // Published — and the reason `syntez` is listable at all, since it has no bookable class.
+            var published = ContentPage.Create(syntez, Slug.Create("pro-prostir"), "Про простір", [Block()], now);
             published.Publish(now);
             contentHub.ContentPages.Add(published);
 
             contentHub.ContentPages.Add(
-                ContentPage.Create(sintez, Slug.Create("chernetka"), "Чернетка", [Block()], now));
+                ContentPage.Create(syntez, Slug.Create("chernetka"), "Чернетка", [Block()], now));
 
             await contentHub.SaveChangesAsync();
         }

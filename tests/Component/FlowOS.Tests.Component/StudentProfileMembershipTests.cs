@@ -37,7 +37,7 @@ public sealed class StudentProfileMembershipTests : FlowOSTestContext
     {
         _memberships.Result =
         [
-            new StudioMembershipDto(Guid.NewGuid(), "Studio Sintez",
+            new StudioMembershipDto(Guid.NewGuid(), "Studio Syntez",
                 new MembershipDto(Guid.NewGuid(), Guid.NewGuid(), "Unlimited", 8, "Active",
                     DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(30))),
         ];
@@ -45,7 +45,7 @@ public sealed class StudentProfileMembershipTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".asr--fact")));
-        Assert.Contains("Studio Sintez", cut.Markup);
+        Assert.Contains("Studio Syntez", cut.Markup);
         Assert.Contains("Unlimited", cut.Markup);
         // A fact row offers nothing to press — no Discover escape hatch when a membership is present.
         Assert.Empty(cut.FindAll("a.asr[href='/discover']"));

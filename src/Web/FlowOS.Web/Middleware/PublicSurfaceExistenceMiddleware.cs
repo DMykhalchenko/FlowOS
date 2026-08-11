@@ -53,6 +53,21 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex ContentPageRoute =
         new(@"^/pages/(?<tenant>[^/]+)/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // #3898 — a tenant slug that the platform itself corrected. The old address is not a typo a visitor
+    // made: it is printed in the studio's Instagram and Facebook bios, so the reference studio's traffic
+    // arrives on it. Answering it with this file's 404 would break links we published; a permanent
+    // redirect moves them, and search engines with them. Remove an entry once nothing outside the app
+    // still points at it.
+    private static readonly Dictionary<string, string> RenamedTenantSlugs =
+        new(StringComparer.Ordinal) { ["sintez"] = "syntez" };
+
+    // Deliberately wider than the routes ResolveAsync governs: everything tenant-scoped moves, including
+    // `/s/{slug}/book/{slotId}` — the payment providers' return URL is persisted with the slug in it
+    // (`BookingPage.razor`), so a checkout started before the rename lands a paying student on the old
+    // address AFTER it, and that one is answered by Blazor rather than by the 404 below.
+    private static readonly Regex TenantScopedRoute =
+        new(@"^/(?<prefix>s|pages)/(?<slug>[^/]+)(?<rest>/.*)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private readonly RequestDelegate _next;
 
     public PublicSurfaceExistenceMiddleware(RequestDelegate next) => _next = next;
@@ -66,6 +81,18 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IStringLocalizer<PublicResource> localizer)
     {
         var path = context.Request.Path.Value ?? string.Empty;
+
+        var moved = await RenamedSlugTargetAsync(path, tenants, context.RequestAborted).ConfigureAwait(false);
+        if (moved is not null)
+        {
+            // A 301 with no freshness is cached by browsers and crawlers indefinitely — it is the one
+            // thing here a revert cannot undo. A day keeps the permanence search engines act on while
+            // leaving the entry actually retirable, instead of retirable only in a comment.
+            context.Response.Headers.CacheControl = "public, max-age=86400";
+            context.Response.Redirect(moved + context.Request.QueryString, permanent: true);
+            return;
+        }
+
         var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, context.RequestAborted)
             .ConfigureAwait(false);
 
@@ -79,6 +106,47 @@ internal sealed class PublicSurfaceExistenceMiddleware
         }
 
         await _next(context).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The path this request should have asked for, or <c>null</c> when its tenant segment names no
+    /// renamed slug — or names one that is still held. The rest of the path is carried through, so a deep
+    /// link keeps its destination. Public so the decision can be tested without a live server.
+    /// </summary>
+    public static async Task<string?> RenamedSlugTargetAsync(
+        string path, ITenantRepository tenants, CancellationToken cancellationToken)
+    {
+        if (TenantScopedRoute.Match(path) is not { Success: true } match)
+            return null;
+
+        // Slugs are persisted lower-cased (Tenant.Create / Tenant.ChangeSlug) and FindBySlugAsync
+        // compares exactly, so the request's own casing is normalised before BOTH lookups — otherwise
+        // `/s/SINTEZ` reads as "no tenant holds this" and redirects away from a tenant that does.
+        var slug = match.Groups["slug"].Value.ToLowerInvariant();
+        if (!RenamedTenantSlugs.TryGetValue(slug, out var current))
+            return null;
+
+        // A permanent redirect is for an address NOBODY holds. While a tenant still answers on the old
+        // slug — the rename not yet applied, or another studio having taken the name since — that tenant
+        // owns its address: its suspended state, its unpublished pages and its 404s stay its own, instead
+        // of being cached forever as "moved to a different studio". This is also why nothing here needs
+        // ordering against the database rename in `ReferenceSyntezScenario`.
+        if (await tenants.FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false) is not null)
+            return null;
+
+        // …and only TO an address that answers. `reference-syntez` is in the `reference` seed profile
+        // alone (`SeedProfile`), so on every `demo`/`dev-rich` database — and on any environment where
+        // this studio is absent or deactivated — the target holds nothing, and a redirect there would be
+        // a permanently cached 301 into a 404: strictly worse than the 404 it replaced. The argument for
+        // the gate above is the same one, carried the rest of the way.
+        if (await tenants.FindBySlugAsync(current, cancellationToken).ConfigureAwait(false) is null)
+            return null;
+
+        // Through PathString, not string concatenation: `Request.Path` is percent-DECODED, and writing a
+        // decoded segment into the Location header hands Kestrel a non-ASCII (a Cyrillic page slug) or
+        // control character (an encoded CRLF) it refuses — turning what was a 404 into a 500.
+        return new PathString($"/{match.Groups["prefix"].Value}/{current}{match.Groups["rest"].Value}")
+            .ToUriComponent();
     }
 
     private static string Render(IStringLocalizer<PublicResource> localizer)

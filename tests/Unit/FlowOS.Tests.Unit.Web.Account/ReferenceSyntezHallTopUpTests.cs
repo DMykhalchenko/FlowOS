@@ -7,7 +7,7 @@ namespace FlowOS.Tests.Unit.Web.Account;
 
 // #3724 — the same shape as #3721/#3653, one level down: the reference hall's equipment, photo and
 // disciplines-welcomed used to be set only inside ProvisionIdentityAsync, so a fact added to this seed
-// after `sintez` already existed on staging never reached it. Capacity is deliberately excluded — see
+// after `syntez` already existed on staging never reached it. Capacity is deliberately excluded — see
 // ReferenceSyntezScenario's class-level comment — so these tests never assert a capacity change.
 public class ReferenceSyntezHallTopUpTests
 {

@@ -13,7 +13,7 @@ public class ReferenceSyntezBookingGateTopUpTests
 {
     private static Tenant NewTenant(string timeZoneId = "Europe/Kyiv")
     {
-        var tenant = Tenant.Create(TenantId.New(), "Синтез", "sintez");
+        var tenant = Tenant.Create(TenantId.New(), "Синтез", "syntez");
         if (timeZoneId != Tenant.DefaultTimeZoneId)
         {
             tenant.UpdateStudioSettings(
