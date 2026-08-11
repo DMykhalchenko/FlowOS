@@ -2491,6 +2491,12 @@ Email: {1}
   <data name="Install.Dismiss" xml:space="preserve">
     <value>Не зараз</value>
   </data>
+  <data name="Install.IosNoticeText" xml:space="preserve">
+    <value>Поділитися → «На екран Додому» — так встановлюється FlowOS.</value>
+  </data>
+  <data name="Install.IosAcknowledge" xml:space="preserve">
+    <value>Зрозуміло</value>
+  </data>
   <data name="Legal.Privacy.Title" xml:space="preserve">
     <value>Політика приватності</value>
   </data>

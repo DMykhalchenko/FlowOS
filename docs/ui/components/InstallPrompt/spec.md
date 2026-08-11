@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `InstallPrompt` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/InstallPrompt.razor` (static markup) + `wwwroot/js/install-prompt.js` (state + `beforeinstallprompt` capture) |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/InstallPrompt.razor` (static markup) + `wwwroot/js/install-prompt.js` (state + `beforeinstallprompt` capture + iOS-Safari instructional variant) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §13 — Install prompt (system surface) |
 | **Vocabulary** | *(system surface — not Feed / Form / Settings; same kind as `CookieConsent` §12)* |
 | **Mockup** | `mockup.html` — **required** beside this spec |
@@ -21,9 +21,17 @@ system surface, the same kind as `CookieConsent` (§12): not a Feed, not a Form,
 
 The banner shows when **all** of the following hold:
 
-1. The browser has already fired `beforeinstallprompt` and `install-prompt.js` captured/deferred it
-   (`event.preventDefault()`) — Chromium-family browsers only; if the event never fires (Safari,
-   already installed, not installable) the banner never shows, full stop.
+1. Either (a) the browser has already fired `beforeinstallprompt` and `install-prompt.js`
+   captured/deferred it (`event.preventDefault()`) — Chromium-family browsers only — **or** (b) the
+   visitor is on iOS Safari, not already running standalone (`navigator.standalone !== true`): iOS
+   never fires `beforeinstallprompt` at all, so this is a separate, statically-detected trigger, not a
+   fallback timer on the Chromium path. Any other browser that fires neither — Safari on iOS in a
+   non-Safari shell (Chrome/Firefox-iOS), a browser that judges the app not installable — shows
+   nothing, full stop; the iOS-Safari case is the only non-Chromium trigger this component knows.
+   **iPadOS detection is not UA-substring alone**: since iPadOS 13, Safari sends a *desktop* UA by
+   default (no `iPad` token at all), so the detector also treats `platform === 'MacIntel' &&
+   maxTouchPoints > 1` as iPad — the standard disambiguator from a real Mac, which reports 0 touch
+   points.
 2. The visitor has produced a **meaningful engagement signal**: at least **two distinct in-app
    navigations** (nav-dock destination switches or route changes) since the current circuit/session
    started. Tracked via `NavigationManager.LocationChanged` in `InstallPrompt.razor`, in-memory only —
@@ -39,6 +47,25 @@ The banner shows when **all** of the following hold:
 This is a **conjunction**, not a timer: no `setTimeout`, no "N seconds on page." Time-on-page is not
 engagement — a tab left open overnight is not a signal, two deliberate navigations are.
 
+## iOS Safari variant — instructional, not actionable
+
+iOS exposes no programmatic install API at all — there is no `.prompt()` to call, so trigger 1(b)
+above renders a **different body**, not the same banner with a disabled button:
+
+- Copy leads with the inline `share` FlowIcon (Small tier, 16–18px) then names the exact gesture:
+  **Поділитися → «На екран Додому»** (Share → Add to Home Screen). No live element performs this for
+  the visitor — iOS gives no API to trigger it, only to describe it.
+- **One key, not two**: **«Зрозуміло»** (Got it), styled as the ghost key — there is nothing to
+  accept, so no primary `--take` key exists in this variant. Acknowledging persists the same
+  `flowos-install-dismissed` timestamp and 14-day floor as the Chromium path's «Не зараз» — one state
+  machine, two trigger paths, not a parallel one.
+- **"Already installed" substitute**: iOS never fires `appinstalled`. `install-prompt.js` instead
+  checks `navigator.standalone === true` on load — the visitor is already running the installed
+  PWA — and persists `flowos-install-installed: true` permanently, identically to the Chromium path's
+  `appinstalled` listener.
+- Everything else — engagement gate, consent-decided gate, placement, z-index, entrance animation —
+  is shared, unmodified, with the Chromium variant. See `mockup.html` for the instructional layout.
+
 ## Dismissal
 
 - The **«Не зараз»** key hides the banner for the current visit and persists a dismissal timestamp
@@ -53,13 +80,20 @@ engagement — a tab left open overnight is not a signal, two deliberate navigat
   event, so re-showing immediately would just re-ask against a `beforeinstallprompt` that will not fire
   again this session. The dismissal timestamp is written on decline too, so the 14-day floor applies
   identically to "not now" and "no thanks."
+- The iOS Safari variant has no accept path (see below) — its single key writes the same dismissal
+  timestamp as «Не зараз»/decline, so the 14-day floor is identical across every trigger.
 
 ## Layout
 
-One line of copy (why install — offline + one-tap launch, in the visitor's language) plus two keys,
-left→right: **«Встановити»** (primary, `--take`) and **«Не зараз»** (ghost). Same visual family as
-`CookieConsent`'s collapsed notice — single row, no manager/expansion state, because there is only one
-decision here, not three category toggles.
+**Chromium path**: one line of copy (why install — offline + one-tap launch, in the visitor's
+language) plus two keys, left→right: **«Встановити»** (primary, `--take`) and **«Не зараз»** (ghost).
+
+**iOS Safari path**: one line of instructional copy naming the Share → Add-to-Home-Screen gesture
+(inline Small-tier `share` FlowIcon) plus a single **«Зрозуміло»** ghost key — no primary key, nothing
+to accept.
+
+Both share the same visual family as `CookieConsent`'s collapsed notice — single row, no
+manager/expansion state.
 
 ## Placement — bottom-anchored, above the dock, never over it
 
@@ -68,11 +102,15 @@ transient banner is the one that moves. `InstallPrompt` offsets by `--bottom-bar
 `CookieConsent`, and sits **below** it in z-order (`z-index: 39` vs. `CookieConsent`'s `40`) — moot in
 practice per the consent-decided gate above, but ordered defensively rather than left undefined.
 
-**Implementation note (#3936 review fix, P1):** the `display` that lays copy and keys out in a row
-must never sit on the `[hidden]`-bearing root — an author `display` on that same element beats the UA
-`[hidden]{display:none}` rule regardless of specificity, so the banner rendered on first paint on
-every shell page with neither key able to hide it. A `.ip-body` wrapper inside the root carries the
-flex row instead; the root itself declares no `display` at all, mirroring `CookieConsent`'s `.cc`.
+**Implementation note (#3936 review fix, P1; reproven for #3946):** the `display` that lays copy and
+keys out in a row must never sit on any `[hidden]`-bearing element — an author `display` on that same
+element beats the UA `[hidden]{display:none}` rule regardless of specificity. This bit twice: first on
+the root (banner visible on first paint, neither key able to hide it), then again when the two variant
+bodies were added — `data-install-variant-chromium`/`-ios` each carried `hidden` directly on the same
+element as `.ip-body`'s `display:flex`, so both variants rendered stacked regardless of which was
+"hidden" (caught live via a raw-CDP screenshot with an iOS-Safari UA override). The root and both
+variant wrappers carry `hidden` and nothing else; `.ip-body` is a non-`hidden` child of each,
+mirroring `CookieConsent`'s `.cc`, which likewise declares no `display` on its own root.
 
 ## API (the `.razor` half)
 
@@ -93,8 +131,11 @@ Entrance: the same sanctioned slide-up as `CookieConsent` on first show; nothing
 
 ## Accessibility
 
-`role="region"`, `aria-label` naming the install offer; both keys are real `<button>` elements,
-≥44px touch target; AA contrast in both themes; dismissible by keyboard (Tab to «Не зараз», Enter).
+`role="region"`, `aria-label` naming the install offer; every key (both Chromium-path keys, the single
+iOS-path key) is a real `<button>` element, ≥44px touch target; AA contrast in both themes;
+dismissible by keyboard (Tab to the dismiss/acknowledge key, Enter). The inline `share` FlowIcon in the
+iOS copy is decorative (the surrounding text already names the action) — no separate `aria-label` on
+the glyph itself.
 
 ## Out of scope
 

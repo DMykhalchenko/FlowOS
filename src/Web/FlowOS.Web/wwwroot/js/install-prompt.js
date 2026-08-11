@@ -1,8 +1,10 @@
-// Install-prompt state + beforeinstallprompt capture (docs/ui/components/InstallPrompt/spec.md, #3840).
+// Install-prompt state + beforeinstallprompt capture + iOS-Safari instructional variant
+// (docs/ui/components/InstallPrompt/spec.md, #3840/#3946).
 // Mirrors consent.js / attribution.js: a first-party IIFE persisting to localStorage, exposing a small
-// `window.flowosInstallPrompt` API. The banner MARKUP is rendered statically + localized by
-// InstallPrompt.razor; this file owns only state, the deferred beforeinstallprompt event, and
-// dismissal/installed persistence. CSP-safe: no inline handlers, no inline styles.
+// `window.flowosInstallPrompt` API. The banner MARKUP (both variant bodies) is rendered statically +
+// localized by InstallPrompt.razor; this file owns only state, the deferred beforeinstallprompt event
+// / iOS detection, variant selection, and dismissal/installed persistence. CSP-safe: no inline
+// handlers, no inline styles.
 (function () {
     var DISMISSED_KEY = 'flowos-install-dismissed';
     var INSTALLED_KEY = 'flowos-install-installed';
@@ -10,6 +12,22 @@
 
     var deferredEvent = null;
     var engaged = false;
+
+    // iOS never fires beforeinstallprompt at all — no fallback, no timer, a structurally separate
+    // trigger. Scoped to iOS Safari specifically: other iOS browsers (Chrome/Firefox/Edge-iOS) share
+    // WebKit but have their own Share-sheet chrome, out of scope here (spec: "full stop" otherwise).
+    // #3946 review fix — iPadOS 13+ sends a DESKTOP UA by default ("Macintosh...", no iPad/iPhone/iPod
+    // token at all), so the UA regex alone misses every default-configuration iPad — the primary
+    // device class this variant targets. The standard disambiguator from a real Mac: touch. A Mac
+    // reports maxTouchPoints 0; an iPad masquerading as one still reports its real touch capability.
+    var isIosSafari = (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
+        !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+
+    // navigator.standalone is iOS Safari's substitute for the (never-fired) appinstalled event.
+    function isIosStandalone() {
+        return isIosSafari && navigator.standalone === true;
+    }
 
     // #3936 review fix (P2) — root is resolved FRESH on every call, never cached. The old `wire()`
     // queried it once at DOMContentLoaded; MainLayout (where this component lives) is not the first
@@ -23,6 +41,10 @@
     }
 
     function isInstalled() {
+        if (isIosStandalone()) {
+            persistInstalled();
+            return true;
+        }
         try { return localStorage.getItem(INSTALLED_KEY) === 'true'; } catch (e) { return false; }
     }
 
@@ -59,8 +81,18 @@
 
     function maybeShow() {
         var el = root();
-        if (!el || !deferredEvent || !engaged) return;
+        if (!el || !engaged) return;
+        // Trigger 1: either a deferred beforeinstallprompt (Chromium) or plain iOS Safari (iOS never
+        // fires that event at all — see isIosStandalone/isInstalled for the "already installed" half
+        // of that trigger).
+        var variant = deferredEvent ? 'chromium' : (isIosSafari ? 'ios' : null);
+        if (!variant) return;
         if (isInstalled() || dismissedRecently() || !consentDecided()) return;
+
+        var chromiumBody = el.querySelector('[data-install-variant-chromium]');
+        var iosBody = el.querySelector('[data-install-variant-ios]');
+        if (chromiumBody) chromiumBody.hidden = variant !== 'chromium';
+        if (iosBody) iosBody.hidden = variant !== 'ios';
         el.hidden = false;
     }
 
@@ -69,8 +101,9 @@
         if (el) el.hidden = true;
     }
 
-    // Chromium-family only. If this never fires (Safari, not installable, already installed) the
-    // banner never shows — full stop, no fallback UI.
+    // Chromium-family only. On iOS Safari this never fires — the iOS variant trigger in maybeShow()
+    // is not a fallback for it, it is a separate static check. Anything else that fires neither
+    // (not installable, already installed, iOS in a non-Safari shell) shows nothing, full stop.
     window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferredEvent = e;

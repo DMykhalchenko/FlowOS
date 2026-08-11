@@ -4,28 +4,43 @@
 @inject IJSRuntime JS
 @implements IDisposable
 
-@* Install prompt (docs/ui/components/InstallPrompt/spec.md, component-canon §13, #3840).
+@* Install prompt (docs/ui/components/InstallPrompt/spec.md, component-canon §13, #3840/#3946).
    Static, localized markup ONLY — no @@rendermode, no inline handlers/styles (CSP). All behaviour
-   (beforeinstallprompt capture, show/hide, dismissal/installed persistence) lives in
-   wwwroot/js/install-prompt.js. Mounted in MainLayout (authenticated shell only) — installability
-   is meaningless on anonymous public pages, which never render the nav-dock this component's
-   engagement signal counts against.
-   `hidden` by default; install-prompt.js reveals it once ALL of: a deferred beforeinstallprompt
-   event exists, this component has signalled ≥2 in-app navigations this circuit, CookieConsent has
-   reached a decided state, and the visitor has neither dismissed it in the last 14 days nor
-   installed already. *@
+   (beforeinstallprompt capture, iOS-Safari detection, show/hide, dismissal/installed persistence)
+   lives in wwwroot/js/install-prompt.js. Mounted in MainLayout (authenticated shell only) —
+   installability is meaningless on anonymous public pages, which never render the nav-dock this
+   component's engagement signal counts against.
+   Two variant bodies are both rendered, both `hidden`: install-prompt.js reveals exactly one — the
+   Chromium accept/decline pair when a beforeinstallprompt event was deferred, or the iOS-Safari
+   instructional body when navigator.standalone !== true on iOS Safari (iOS never fires
+   beforeinstallprompt at all) — once ALL of: that trigger exists, this component has signalled ≥2
+   in-app navigations this circuit, CookieConsent has reached a decided state, and the visitor has
+   neither dismissed it in the last 14 days nor installed already. *@
 <section class="ip" data-install-prompt hidden role="region" aria-label="@L["Install.RegionLabel"]">
-    @* #3936 review fix (P1) — `display` must never sit on THIS element: it is also the one that
-       carries `hidden`, and an author `display` on the same element beats the UA `[hidden]{display:
-       none}` rule regardless of specificity (author stylesheets always outrank the UA sheet). That
-       made the banner visible on first paint on every shell page, with neither key able to hide it.
-       `.ip-body` carries the flex row instead — mirrors CookieConsent, whose root (`.cc`) likewise
-       declares no `display` at all. *@
-    <div class="ip-body">
-        <p class="ip-copy">@L["Install.NoticeText"]</p>
-        <div class="ip-keys">
-            <button type="button" class="ip-key ip-key-primary" data-install-accept>@L["Install.Accept"]</button>
-            <button type="button" class="ip-key ip-key-ghost" data-install-dismiss>@L["Install.Dismiss"]</button>
+    @* #3936 review fix (P1), reproven live for #3946 — `display` must never sit on the SAME element
+       that carries `hidden`: an author `display` there beats the UA `[hidden]{display:none}` rule
+       regardless of specificity. The first version of this variant split broke the same way again —
+       `data-install-variant-*` carried `hidden` AND the `.ip-body` class's `display:flex` on one
+       element, so BOTH variants rendered stacked on top of each other regardless of which was
+       "hidden" (caught live via a raw-CDP screenshot with an iOS-Safari UA override, not by any
+       test). Each `data-install-variant-*` wrapper below now carries ONLY `hidden`; `.ip-body` moves
+       to a child that never carries `hidden` — mirrors CookieConsent's `.cc`, which likewise declares
+       no `display` on its own root. *@
+    <div data-install-variant-chromium hidden>
+        <div class="ip-body">
+            <p class="ip-copy">@L["Install.NoticeText"]</p>
+            <div class="ip-keys">
+                <button type="button" class="ip-key ip-key-primary" data-install-accept>@L["Install.Accept"]</button>
+                <button type="button" class="ip-key ip-key-ghost" data-install-dismiss>@L["Install.Dismiss"]</button>
+            </div>
+        </div>
+    </div>
+    <div data-install-variant-ios hidden>
+        <div class="ip-body">
+            <p class="ip-copy"><FlowIcon Name="share" Size="16" Decorative="true" />@L["Install.IosNoticeText"]</p>
+            <div class="ip-keys">
+                <button type="button" class="ip-key ip-key-ghost" data-install-dismiss>@L["Install.IosAcknowledge"]</button>
+            </div>
         </div>
     </div>
 </section>
