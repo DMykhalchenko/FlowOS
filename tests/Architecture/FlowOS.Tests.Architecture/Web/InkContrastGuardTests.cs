@@ -131,6 +131,9 @@ public sealed class InkContrastGuardTests
         // placeholder glyph of an empty OG image, neither read out nor informational.
         "Components/Shared/SeoPreviewCard.razor.css|.seopv-sep",
         "Components/Shared/SeoPreviewCard.razor.css|.seopv-og-img--empty",
+        // aria-hidden="true" in PrivacyRequestsPage.razor — the "·" between the status pill and the
+        // age line, punctuation between two elements that each carry their own readable text.
+        "Components/Pages/Platform/Privacy/PrivacyRequestsPage.razor.css|.pq-sep",
     ];
 
     /// <summary>
