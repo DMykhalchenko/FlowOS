@@ -1,4 +1,5 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject IStringLocalizer<SharedResource> Shared
 <!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@FlowOS.Web.ThemeCookie.Resolve(HttpContext)">
 <head>
@@ -35,6 +36,30 @@
     @* Document-level consent notice — static markup so it reaches anonymous static-SSR public pages
        with no circuit; behaviour lives in consent.js (component-canon §12, #3340). *@
     <CookieConsent />
+    @* Blazor Server circuit reconnection UI (#3897). The framework itself looks for this element BY
+       ID and toggles `components-reconnect-{show,hide,failed,rejected}` on it — no explicit wiring
+       needed beyond the markup/CSS existing. Without it (the prior state of this file), a lost circuit
+       gave the user no signal at all: a rejected circuit cannot resume, and with no visible warning
+       the in-progress form silently read back at its initial values on the next interaction. The
+       `rejected` state below is the one that matters most — it never auto-reloads, so the user sees
+       the warning and explicitly chooses to reload, rather than losing unsaved input without notice. *@
+    <div id="components-reconnect-modal" role="alert" aria-live="assertive">
+        <p class="flow-inline-message flow-inline-message-warning components-reconnect-show-text">
+            @Shared["Common.Reconnecting"]
+        </p>
+        <p class="flow-inline-message flow-inline-message-error components-reconnect-failed-text">
+            @Shared["Common.ReconnectFailed"]
+            <button type="button" class="flow-btn-link components-reconnect-retry-button">@Shared["Common.Retry"]</button>
+        </p>
+        <p class="flow-inline-message flow-inline-message-error components-reconnect-rejected-text">
+            @Shared["Common.ConnectionLost"]
+            <button type="button" class="flow-btn-link components-reconnect-reload-button">@Shared["Common.ReloadPage"]</button>
+        </p>
+    </div>
+    @* CSP `script-src 'self'` (no `unsafe-inline`) forbids inline onclick — these buttons must work
+       with the circuit down or rejected, so they can't use Blazor's own @@onclick either; a plain
+       same-origin script wiring addEventListener is the only path both CSP and a dead circuit allow. *@
+    <script src="js/circuit-reconnect.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>

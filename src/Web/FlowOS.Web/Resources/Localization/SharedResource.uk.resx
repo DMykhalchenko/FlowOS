@@ -115,6 +115,18 @@
   <data name="Common.PageOf" xml:space="preserve">
     <value>Сторінка {0} з {1}</value>
   </data>
+  <data name="Common.Reconnecting" xml:space="preserve">
+    <value>Відновлення з'єднання з сервером…</value>
+  </data>
+  <data name="Common.ReconnectFailed" xml:space="preserve">
+    <value>Не вдалося відновити з'єднання. Перевірте мережу і повторіть спробу.</value>
+  </data>
+  <data name="Common.ConnectionLost" xml:space="preserve">
+    <value>З'єднання втрачено. Оновіть сторінку, щоб продовжити — незбережені зміни на цьому екрані можуть бути втрачені.</value>
+  </data>
+  <data name="Common.ReloadPage" xml:space="preserve">
+    <value>Оновити сторінку</value>
+  </data>
   <data name="Nav.Crm" xml:space="preserve">
     <value>CRM</value>
   </data>

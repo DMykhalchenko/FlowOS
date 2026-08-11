@@ -115,6 +115,18 @@
   <data name="Common.PageOf" xml:space="preserve">
     <value>Page {0} of {1}</value>
   </data>
+  <data name="Common.Reconnecting" xml:space="preserve">
+    <value>Reconnecting to the server…</value>
+  </data>
+  <data name="Common.ReconnectFailed" xml:space="preserve">
+    <value>Could not reconnect. Check your connection and retry.</value>
+  </data>
+  <data name="Common.ConnectionLost" xml:space="preserve">
+    <value>Connection lost. Reload the page to continue — unsaved changes on this screen may be lost.</value>
+  </data>
+  <data name="Common.ReloadPage" xml:space="preserve">
+    <value>Reload page</value>
+  </data>
   <data name="Nav.Crm" xml:space="preserve">
     <value>CRM</value>
   </data>
