@@ -28,7 +28,11 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
 {
     public const string TemplateKey = "booking.host_notified";
 
-    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
+    // #3680 — Messenger's dispatcher and template catalogue (#3710/#3864) had zero requesters: the
+    // channel had transport and nobody who asked for it. This is the first, on the studio's own approved
+    // CONFIRMED_EVENT_UPDATE template (booking.host_notified).
+    private static readonly NotificationChannel[] Channels =
+        [NotificationChannel.Email, NotificationChannel.Telegram, NotificationChannel.Messenger];
 
     private readonly BookingHostRecipientResolver _recipients;
     private readonly RequestNotificationHandler _requestNotification;

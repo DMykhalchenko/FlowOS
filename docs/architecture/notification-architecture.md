@@ -89,9 +89,10 @@ validated **on startup** (`MessengerTemplateOptionsValidator` + `ValidateOnStart
 one undelivered notification at a time. An empty catalogue stays valid — most environments do not use
 the channel, and failing their startup over it would be the validator causing the outage it prevents.
 
-Note that a configured catalogue does **not** by itself send anything: the channel is switched on by
-adding `NotificationChannel.Messenger` to the `Channels` array of each dispatching handler, which is
-deliberately not done while Meta App Review is outstanding.
+Note that a configured catalogue does **not** by itself send anything: the channel is switched on
+per-handler, by adding `NotificationChannel.Messenger` to that handler's `Channels` array — this was
+deliberately withheld while Meta App Review was outstanding for the messaging permission. Approval landed
+2026-08-11, and `BookingHostNotifiedNotificationHandler` (#3680) is the first requester wired to it.
 
 ## Architecture Rules
 
