@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -22,48 +23,29 @@ namespace FlowOS.Web.Booking;
 // It lives in Web because it composes two modules: Booking ends the offer, Scheduling knows the slot's
 // capacity, and Web is the only place allowed to hold both (#1904, same reason as
 // WaitlistPromotionOnCancellationHandler).
-internal sealed class WaitlistPromotionExpiryWorker : BackgroundService
+internal sealed class WaitlistPromotionExpiryWorker : PeriodicWorker
 {
     // Well under the two-hour window: a seat should not sit unoffered for a tenth of the time somebody had
     // to claim it. Cheap — one indexed query that returns nothing almost every time it runs.
-    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
+    internal static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(5);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<WaitlistPromotionExpiryWorker> _logger;
 
-    public WaitlistPromotionExpiryWorker(IServiceScopeFactory scopeFactory, ILogger<WaitlistPromotionExpiryWorker> logger)
+    public WaitlistPromotionExpiryWorker(
+        WorkerHeartbeatContext heartbeat,
+        IServiceScopeFactory scopeFactory,
+        ILogger<WaitlistPromotionExpiryWorker> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(Interval);
-
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await SweepAsync(stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                // A sweep that throws must not kill the worker: the next tick is a full retry, and the work
-                // is idempotent — an offer that is still live simply is not expired yet.
-                _logger.LogError(ex, "Waitlist promotion expiry sweep failed; retrying on the next tick.");
-            }
-
-            if (!await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
-                return;
-        }
-    }
-
-    private async Task SweepAsync(CancellationToken ct)
+    // A sweep that throws must not kill the worker — PeriodicWorker logs it, records a failed tick, and
+    // the next tick is a full retry: the work is idempotent, an offer that is still live simply is not
+    // expired yet.
+    protected override async Task ExecuteTickAsync(CancellationToken ct)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;

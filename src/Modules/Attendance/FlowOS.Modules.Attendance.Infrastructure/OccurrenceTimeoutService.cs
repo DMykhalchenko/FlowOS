@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
@@ -17,42 +18,31 @@ namespace FlowOS.Modules.Attendance.Infrastructure;
 // #3143 — the grace is measured from the class's ExpectedEndAt (#3087), not OpenedAt. Under clock-driven
 // opening (#3142) OpenedAt is when the sweep opened the class, not when it ran, so the 24h here is "24h
 // after the class was meant to END" — DEC-059's rule stated literally at last.
-internal sealed class OccurrenceTimeoutService : BackgroundService
+internal sealed class OccurrenceTimeoutService : PeriodicWorker
 {
-    private static readonly TimeSpan SweepInterval = TimeSpan.FromHours(1);
+    internal static readonly TimeSpan SweepInterval = TimeSpan.FromHours(1);
     private static readonly TimeSpan GraceWindow = TimeSpan.FromHours(24);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<OccurrenceTimeoutService> _logger;
 
-    public OccurrenceTimeoutService(IServiceScopeFactory scopeFactory, ILogger<OccurrenceTimeoutService> logger)
+    public OccurrenceTimeoutService(
+        WorkerHeartbeatContext heartbeat,
+        IServiceScopeFactory scopeFactory,
+        ILogger<OccurrenceTimeoutService> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            await Task.Delay(SweepInterval, stoppingToken);
+    // The grace window is a full day, so nothing is overdue in the first hour of a process either way —
+    // the sweep has always waited one interval before its first run and keeps doing so.
+    protected override bool RunOnStart => false;
 
-            try
-            {
-                await RunSweepAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error during ActOccurrence timeout sweep");
-            }
-        }
-    }
+    protected override WorkerPacing Pacing => WorkerPacing.AfterTick;
 
-    private async Task RunSweepAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
     {
         var cutoff = DateTimeOffset.UtcNow - GraceWindow;
 

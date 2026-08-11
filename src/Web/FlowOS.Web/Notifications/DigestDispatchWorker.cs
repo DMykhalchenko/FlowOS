@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application;
@@ -22,45 +23,25 @@ namespace FlowOS.Web.Notifications;
 // sender method — a documented follow-up. Until then a digest-eligible Telegram notification simply is never
 // flagged for digest (the handler only flags actor-addressed ones, and staff reach on Email), so nothing is
 // stranded.
-internal sealed class DigestDispatchWorker : BackgroundService
+internal sealed class DigestDispatchWorker : PeriodicWorker
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
+    internal static readonly TimeSpan CycleInterval = TimeSpan.FromMinutes(5);
     private const int BatchSize = 200;
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DigestDispatchWorker> _logger;
 
-    public DigestDispatchWorker(IServiceScopeFactory scopeFactory, ILogger<DigestDispatchWorker> logger)
+    public DigestDispatchWorker(
+        WorkerHeartbeatContext heartbeat,
+        IServiceScopeFactory scopeFactory,
+        ILogger<DigestDispatchWorker> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(Interval);
-
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await RunCycleAsync(stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Digest dispatch cycle failed; retrying on the next tick.");
-            }
-
-            if (!await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
-                return;
-        }
-    }
-
-    private async Task RunCycleAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;

@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Handlers;
@@ -55,7 +56,8 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<ConnectTelegramBotHandler>();
         services.AddScoped<DisconnectTelegramBotHandler>();
         services.AddScoped<GetTelegramBotStatusHandler>();
-        services.AddHostedService<TelegramProcessedUpdateCleanupService>();
+        services.AddHeartbeatWorker<TelegramProcessedUpdateCleanupService>(
+            "telegram-processed-update-cleanup", TelegramProcessedUpdateCleanupService.CleanupInterval);
         services.AddMemoryCache();
 
         return services;

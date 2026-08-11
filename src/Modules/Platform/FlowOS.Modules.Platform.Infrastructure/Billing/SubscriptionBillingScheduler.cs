@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
@@ -24,9 +25,9 @@ namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 // two sweeps could both arm the same row between load and save; BeginCharge's persist-before-POST narrows
 // but does not fully close that — an xmin concurrency token on Subscription would; deferred with the
 // multi-instance deploy that would need it.
-internal sealed class SubscriptionBillingScheduler : BackgroundService
+internal sealed class SubscriptionBillingScheduler : PeriodicWorker
 {
-    private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(5);
+    internal static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(5);
     // How long an in-flight charge waits for its webhook before the stuck sweep re-queries its status (#3216):
     // comfortably beyond normal callback latency, well under the +1d dunning cadence, so a lost callback
     // self-heals the same hour.
@@ -35,33 +36,29 @@ internal sealed class SubscriptionBillingScheduler : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<SubscriptionBillingScheduler> _logger;
 
-    public SubscriptionBillingScheduler(IServiceScopeFactory scopeFactory, ILogger<SubscriptionBillingScheduler> logger)
+    public SubscriptionBillingScheduler(
+        WorkerHeartbeatContext heartbeat,
+        IServiceScopeFactory scopeFactory,
+        ILogger<SubscriptionBillingScheduler> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            await Task.Delay(SweepInterval, stoppingToken).ConfigureAwait(false);
+    // Charging on the first tick of every process start would make a deploy the trigger, not the due
+    // date; it has always waited one interval and keeps doing so.
+    protected override bool RunOnStart => false;
 
-            try
-            {
-                await RunChargeSweepAsync(stoppingToken).ConfigureAwait(false);
-                await RunExpireTrialSweepAsync(stoppingToken).ConfigureAwait(false);
-                await RunStuckSweepAsync(stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error during subscription billing sweep");
-            }
-        }
+    // Three sweeps per tick, each making provider calls per item — the gap between cycles is measured
+    // after the work, as it was before, so a slow sweep cannot be followed immediately by another.
+    protected override WorkerPacing Pacing => WorkerPacing.AfterTick;
+
+    protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
+    {
+        await RunChargeSweepAsync(cancellationToken).ConfigureAwait(false);
+        await RunExpireTrialSweepAsync(cancellationToken).ConfigureAwait(false);
+        await RunStuckSweepAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunChargeSweepAsync(CancellationToken cancellationToken)

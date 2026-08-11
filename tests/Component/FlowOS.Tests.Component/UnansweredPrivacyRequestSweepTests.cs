@@ -1,5 +1,7 @@
+using System.Diagnostics.Metrics;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -93,8 +95,28 @@ public sealed class UnansweredPrivacyRequestSweepTests
             attempted,
             stored,
             new UnansweredPrivacyRequestSweepWorker(
+                HeartbeatContext(),
                 services.GetRequiredService<IServiceScopeFactory>(),
                 NullLogger<UnansweredPrivacyRequestSweepWorker>.Instance));
+    }
+
+    // The test drives RunCycleAsync directly, never the timer loop, so the heartbeat only has to satisfy
+    // PeriodicWorker's constructor — which resolves this worker's own registration by type (#3948).
+    private static WorkerHeartbeatContext HeartbeatContext()
+    {
+        var registration = new WorkerHeartbeatRegistration(
+            typeof(UnansweredPrivacyRequestSweepWorker),
+            "privacy-unanswered-request-sweep",
+            UnansweredPrivacyRequestSweepWorker.SweepInterval,
+            WorkerHeartbeatServiceCollectionExtensions.StalenessThresholdFor(
+                UnansweredPrivacyRequestSweepWorker.SweepInterval,
+                WorkerHeartbeatServiceCollectionExtensions.DefaultStalenessFactor));
+
+        var registry = new WorkerHeartbeatRegistry(
+            TimeProvider.System,
+            new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>());
+
+        return new WorkerHeartbeatContext(registry, [registration]);
     }
 
     [Fact]

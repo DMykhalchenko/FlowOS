@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Privacy;
@@ -174,7 +175,9 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.InitiateSubscriptionChargeHandler>();
         // #3216 (3180g) — the stuck-in-flight recovery handler the scheduler's status-recheck sweep drives.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ResolveStuckChargeHandler>();
-        services.AddHostedService<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>();
+        services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
+            "platform-subscription-billing",
+            FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler.SweepInterval);
 
         AddSocialProviders(services, configuration);
 

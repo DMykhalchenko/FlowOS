@@ -1,5 +1,5 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -7,42 +7,35 @@ namespace FlowOS.BuildingBlocks.Infrastructure.Outbox;
 // Ticks the drain. Deliberately thin: everything worth asserting lives in OutboxDrainer, which a test
 // can run once and inspect. A worker whose behaviour can only be observed by waiting for its timer is
 // a worker whose behaviour nobody actually checks.
-public sealed class OutboxDrainWorker : BackgroundService
+//
+// A drain that dies takes the product quiet with it — no notification, no projection — and quiet is the
+// one failure mode nobody reports. That is what PeriodicWorker's heartbeat answers: the health check
+// (worker:outbox-drain on /health/deep) turns unhealthy once the ticks stop.
+public sealed class OutboxDrainWorker : PeriodicWorker
 {
-    private static readonly TimeSpan Idle = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan DrainInterval = TimeSpan.FromSeconds(5);
+
     private const int BatchSize = 100;
 
     private readonly IServiceScopeFactory _scopes;
-    private readonly ILogger<OutboxDrainWorker> _logger;
 
-    public OutboxDrainWorker(IServiceScopeFactory scopes, ILogger<OutboxDrainWorker> logger)
+    public OutboxDrainWorker(
+        WorkerHeartbeatContext heartbeat,
+        IServiceScopeFactory scopes,
+        ILogger<OutboxDrainWorker> logger)
+        : base(heartbeat, logger)
     {
         _scopes = scopes;
-        _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                using var scope = _scopes.CreateScope();
-                var drainer = scope.ServiceProvider.GetRequiredService<OutboxDrainer>();
-                await drainer.DrainAsync(BatchSize, stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                // A drain that dies takes the product quiet with it — no notification, no projection —
-                // and quiet is the one failure mode nobody reports. Log loudly and keep ticking.
-                _logger.LogError(ex, "Outbox drain failed; retrying in {Idle}.", Idle);
-            }
+    // Idle gap after each drain, as before: a batch of 100 events that overruns five seconds should not
+    // be followed instantly by the next one.
+    protected override WorkerPacing Pacing => WorkerPacing.AfterTick;
 
-            await Task.Delay(Idle, stoppingToken).ConfigureAwait(false);
-        }
+    protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+        var drainer = scope.ServiceProvider.GetRequiredService<OutboxDrainer>();
+        await drainer.DrainAsync(BatchSize, cancellationToken).ConfigureAwait(false);
     }
 }

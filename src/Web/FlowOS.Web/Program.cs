@@ -28,10 +28,12 @@ using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Infrastructure;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Infrastructure;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using FlowOS.Modules.Scheduling.Infrastructure;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Web.Adapters;
@@ -115,11 +117,13 @@ builder.Services.AddScoped<ITelegramSchedulePort, TelegramScheduleAdapter>();
 builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
-builder.Services.AddHostedService<TelegramNotificationDispatchWorker>();
+builder.Services.AddHeartbeatWorker<TelegramNotificationDispatchWorker>(
+    "notifications-telegram-dispatch", TelegramNotificationDispatchWorker.PollInterval);
 // #3710 — the Messenger channel's dispatcher. Registered here rather than in the module, like Telegram's:
 // composing Notifications with Messenger is a Web-layer job, since module Application projects never
 // reference each other directly.
-builder.Services.AddHostedService<FlowOS.Web.Notifications.MessengerNotificationDispatchWorker>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.MessengerNotificationDispatchWorker>(
+    "notifications-messenger-dispatch", FlowOS.Web.Notifications.MessengerNotificationDispatchWorker.PollInterval);
 
 // #1967 — the email channel. Declared since the beginning, implemented by nobody: every notification ever
 // requested on Email was queued, retried, and delivered to no one. It is also the FIRST channel that can reach
@@ -129,12 +133,15 @@ builder.Services.Configure<FlowOS.Modules.Notifications.Infrastructure.Email.Ema
 builder.Services.AddScoped<FlowOS.Modules.Notifications.Application.IEmailSender,
     FlowOS.Modules.Notifications.Infrastructure.Email.SmtpEmailSender>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
-builder.Services.AddHostedService<FlowOS.Web.Notifications.EmailNotificationDispatchWorker>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.EmailNotificationDispatchWorker>(
+    "notifications-email-dispatch", FlowOS.Web.Notifications.EmailNotificationDispatchWorker.CycleInterval);
 // #2862 — batches digest-flagged notifications into one email per recipient (the per-item workers skip them).
-builder.Services.AddHostedService<FlowOS.Web.Notifications.DigestDispatchWorker>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.DigestDispatchWorker>(
+    "notifications-digest-dispatch", FlowOS.Web.Notifications.DigestDispatchWorker.CycleInterval);
 // #2602 — the clock behind the waitlist: a promotion that lapses must free its seat for the next person,
 // and nobody opening a page is what makes that happen.
-builder.Services.AddHostedService<FlowOS.Web.Booking.WaitlistPromotionExpiryWorker>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Booking.WaitlistPromotionExpiryWorker>(
+    "booking-waitlist-promotion-expiry", FlowOS.Web.Booking.WaitlistPromotionExpiryWorker.SweepInterval);
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddLearningPathsInfrastructure(builder.Configuration);
 builder.Services.AddMediaCapability(builder.Configuration);
@@ -256,7 +263,11 @@ builder.Services.Configure<FlowOS.Web.Attendance.ClassLifecycleOptions>(
     builder.Configuration.GetSection(FlowOS.Web.Attendance.ClassLifecycleOptions.SectionName));
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostResolver, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
-builder.Services.AddHostedService<FlowOS.Web.Attendance.ClassLifecycleService>();
+// The interval is resolved from options, not from a literal here: ClassLifecycleOptions.PollInterval is
+// configurable, and a staleness threshold derived from the default would be wrong wherever it is overridden.
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>(
+    "attendance-class-lifecycle",
+    sp => sp.GetRequiredService<IOptions<FlowOS.Web.Attendance.ClassLifecycleOptions>>().Value.PollInterval);
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
@@ -299,7 +310,7 @@ builder.Services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(
     builder.Configuration.GetConnectionString("Platform")
     ?? throw new InvalidOperationException("Connection string 'Platform' is required for the outbox drain.")));
 builder.Services.AddScoped<OutboxDrainer>();
-builder.Services.AddHostedService<OutboxDrainWorker>();
+builder.Services.AddHeartbeatWorker<OutboxDrainWorker>("outbox-drain", OutboxDrainWorker.DrainInterval);
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.
@@ -386,7 +397,8 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAdminResolver, FlowOS.We
 // alerted and forgotten, or one created before the consumers above existed.
 builder.Services.AddScoped<FlowOS.Web.Platform.IActorAddressResolver, FlowOS.Web.Platform.IdentityActorAddressResolver>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.PrivacyRequestAdminAlerter>();
-builder.Services.AddHostedService<FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker>(
+    "privacy-unanswered-request-sweep", FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker.SweepInterval);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
@@ -740,9 +752,9 @@ app.MapPublicContentEndpoints();
 app.MapLearningPathAdminEndpoints();
 app.MapMediaEndpoints();
 
-app.MapHealthChecks("/health/live");
-app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
-app.MapHealthChecks("/health/deep", new() { Predicate = check => check.Tags.Contains("deep") });
+app.MapHealthChecks("/health/live", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Live });
+app.MapHealthChecks("/health/ready", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Ready });
+app.MapHealthChecks("/health/deep", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Deep });
 app.MapBadgeEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

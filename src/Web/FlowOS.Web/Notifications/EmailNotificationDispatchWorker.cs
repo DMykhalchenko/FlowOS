@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application;
@@ -25,46 +26,26 @@ namespace FlowOS.Web.Notifications;
 //
 // Mirrors TelegramNotificationDispatchWorker deliberately: same due-batch, same attempt key, same
 // mark-sent/mark-failed, same "one poisoned item must not starve the batch". Two workers, one shape.
-internal sealed class EmailNotificationDispatchWorker : BackgroundService
+internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan CycleInterval = TimeSpan.FromSeconds(30);
     private const int MaxRetryCount = 5;
     private const int BatchSize = 20;
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<EmailNotificationDispatchWorker> _logger;
 
-    public EmailNotificationDispatchWorker(IServiceScopeFactory scopeFactory, ILogger<EmailNotificationDispatchWorker> logger)
+    public EmailNotificationDispatchWorker(
+        WorkerHeartbeatContext heartbeat,
+        IServiceScopeFactory scopeFactory,
+        ILogger<EmailNotificationDispatchWorker> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(Interval);
-
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await RunCycleAsync(stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Email notification dispatch cycle failed; retrying on the next tick.");
-            }
-
-            if (!await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
-                return;
-        }
-    }
-
-    private async Task RunCycleAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;

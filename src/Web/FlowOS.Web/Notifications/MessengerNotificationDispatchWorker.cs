@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Messenger.Application.Ports;
@@ -11,7 +12,6 @@ using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Notifications;
@@ -24,9 +24,9 @@ namespace FlowOS.Web.Notifications;
 // The batch is polled per channel, so a tenant whose Messenger delivery is degraded or unconfigured
 // cannot affect that same tenant's Email/Telegram/InApp notifications: those sit in other batches,
 // dispatched by other workers.
-internal sealed class MessengerNotificationDispatchWorker : BackgroundService
+internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
     private const int MaxRetryCount = 3;
     private const int BatchSize = 25;
 
@@ -34,35 +34,20 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
     private readonly ILogger<MessengerNotificationDispatchWorker> _logger;
 
     public MessengerNotificationDispatchWorker(
+        WorkerHeartbeatContext heartbeat,
         IServiceScopeFactory scopeFactory,
         ILogger<MessengerNotificationDispatchWorker> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await RunCycleAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error during Messenger notification dispatch cycle");
-            }
+    // Same reason as TelegramNotificationDispatchWorker: the interval is an idle gap after the cycle, so
+    // an overrunning batch of external sends cannot repeat back-to-back.
+    protected override WorkerPacing Pacing => WorkerPacing.AfterTick;
 
-            await Task.Delay(PollInterval, stoppingToken);
-        }
-    }
-
-    private async Task RunCycleAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var notifications = scope.ServiceProvider.GetRequiredService<INotificationRepository>();
