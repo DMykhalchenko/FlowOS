@@ -69,7 +69,10 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
   tenant-agnostic static-asset allowlist (`service-worker.js`) — no page navigation, no API/data GET,
   and no non-GET request is ever cached, so there is no tenant data in the cache to leak. Sign-out
   still purges every cache as defense-in-depth.
-- Add the contextual, dismissible install prompt.
+- [x] Add the contextual, dismissible install prompt (#3840). Shown only after a named engagement
+  signal (≥2 in-app navigations this circuit, never a timer) and a captured `beforeinstallprompt`
+  event; dismissal is a 14-day floor via `localStorage`, permanent once `appinstalled` fires. Canon:
+  `docs/ui/components/InstallPrompt/spec.md`, component-canon §13.
 - [x] Prepare web-push wiring behind the notification consent/quiet-hours model (#3841).
 
 ## References

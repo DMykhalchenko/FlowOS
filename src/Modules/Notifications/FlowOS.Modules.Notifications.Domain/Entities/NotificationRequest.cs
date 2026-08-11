@@ -215,12 +215,17 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
     /// </remarks>
     private void ForgetRecipientAddress() => Parameters = WithoutRecipientAddress(Parameters);
 
+    // #3942 — `parameters` can arrive null despite the non-nullable annotation: EF Core does not invoke a
+    // value converter for a NULL provider column by default, so a row whose `parameters` column is NULL
+    // (pre-#3890 rows, or any row the write-side bug this fix also closes had already persisted that way)
+    // materializes with Parameters == null, bypassing the entity's own "never null" contract. Guarded here
+    // rather than trusted away, because this is the one place every read of Parameters funnels through.
     private static IReadOnlyDictionary<string, string> WithoutRecipientAddress(IReadOnlyDictionary<string, string> parameters)
-        => parameters.ContainsKey(NotificationParameterKeys.RecipientAddress)
+        => parameters is not null && parameters.ContainsKey(NotificationParameterKeys.RecipientAddress)
             ? parameters
                 .Where(pair => pair.Key != NotificationParameterKeys.RecipientAddress)
                 .ToDictionary(pair => pair.Key, pair => pair.Value)
-            : parameters;
+            : parameters ?? ImmutableDictionary<string, string>.Empty;
 
     public void MarkRead(DateTimeOffset readAtUtc)
     {

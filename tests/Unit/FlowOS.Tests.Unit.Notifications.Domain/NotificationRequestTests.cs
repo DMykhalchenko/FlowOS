@@ -1,3 +1,4 @@
+using System.Reflection;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.Events;
@@ -296,6 +297,55 @@ public sealed class NotificationRequestTests
 
         var requested = Assert.Single(notification.DomainEvents.OfType<NotificationRequested>());
         Assert.DoesNotContain(NotificationParameterKeys.RecipientAddress, requested.Parameters.Keys);
+    }
+
+    // #3942 — reproduces the exact shape of the production defect, not a constructed approximation of it.
+    // EF Core does not invoke a value converter for a NULL provider column by default, so a row whose
+    // "parameters" column is NULL materializes with the backing field left at CLR default (null), never
+    // going through the constructor or any setter this test could otherwise drive. Setting the backing
+    // field directly is what actually happened to the entity that broke TelegramNotificationDispatchWorker
+    // on staging — going through the public API instead would test a state EF never produces.
+    private static void SimulateEfMaterializationWithNullParametersColumn(NotificationRequest notification)
+    {
+        var field = typeof(NotificationRequest).GetField(
+            "<Parameters>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? throw new InvalidOperationException(
+                "Parameters backing field not found by convention — the auto-property shape changed; " +
+                "update this reflection target to match.");
+
+        field.SetValue(notification, null);
+        Assert.Null(notification.Parameters); // control: the injection actually landed before we assert the fix
+    }
+
+    [Fact]
+    public void MarkFailed_WithNoRetryComing_WhenParametersColumnWasNull_DoesNotThrow()
+    {
+        var notification = NewRequest();
+        SimulateEfMaterializationWithNullParametersColumn(notification);
+
+        var result = notification.MarkFailed("attempt:1", "notification.recipient_not_resolved", DateTimeOffset.UtcNow, willRetry: false);
+
+        Assert.True(result);
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.NotNull(notification.Parameters);
+        Assert.Empty(notification.Parameters);
+    }
+
+    // The row this bug actually hit kept retrying (willRetry: true never reaches ForgetRecipientAddress in
+    // the old code path — it's the willRetry: false branch that crashed), but MarkSent unconditionally
+    // calls ForgetRecipientAddress too, so the same null must not crash a delivery that eventually succeeds.
+    [Fact]
+    public void MarkSent_WhenParametersColumnWasNull_DoesNotThrow()
+    {
+        var notification = NewRequest();
+        SimulateEfMaterializationWithNullParametersColumn(notification);
+
+        var result = notification.MarkSent("attempt:1", "provider:1", DateTimeOffset.UtcNow);
+
+        Assert.True(result);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.NotNull(notification.Parameters);
+        Assert.Empty(notification.Parameters);
     }
 
     private static NotificationRequest ANotificationCarrying(string address) =>

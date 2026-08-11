@@ -2,17 +2,16 @@ using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Architecture;
 
-// #2559 — a handler registered in DI that nobody resolves is a feature nobody can use.
+// #2559 — a handler that nobody resolves is a feature nobody can use.
 //
-// Nineteen of them exist today. Each has exactly TWO references in the whole repository: its own
-// definition, and its AddScoped<T>() line. No endpoint, no page, no caller. The code compiles, it is
-// wired, and no user will ever reach it:
+// Each one has exactly TWO references in the whole repository: its own definition, and its registration
+// line. No endpoint, no page, no caller. The code compiles, it is wired, and no user will ever reach it:
 //
 //   · the waitlist NEVER PROMOTES ANYONE      (PromoteFromWaitlistHandler)
 //   · LearningPaths is unreachable ENTIRELY   (enrol · withdraw · mark-step · progress · list · read)
 //   · a follower CANNOT BE BLOCKED            (Block/UnblockFollowerHandler)
 //
-// This is the third instance of one shape in a single day, alongside a query that had never once executed
+// This was the third instance of one shape in a single day, alongside a query that had never once executed
 // against a database (#2519) and a dock key offered for a transition the domain refuses (#2520). The shape:
 // THE CODE IS THERE, IT BUILDS, IT IS REGISTERED — AND IT IS UNREACHABLE. Neither a test nor a screenshot
 // can see it, because there is no button. It is visible only to the question "who calls this?".
@@ -20,85 +19,151 @@ namespace FlowOS.Tests.Architecture;
 // And no class diagram can show it either: a diagram draws what exists, never what is reached. That is
 // precisely why this is a guard and not a review checklist.
 //
-// The nineteen are allowlisted BELOW, each pointing at the issue that will resolve it — so this guard stops
-// a TWENTIETH while the existing ones stay visible instead of hidden. Deleting a name from the list without
-// wiring or removing the handler is how the defect comes back.
+// ── #3664: THE GUARD ENUMERATED THE WRONG SET, AND "FIX" MEANT LEAVING IT ────────────────────────────
+//
+// The original guard started from the REGISTERED handlers and asked which had no caller. That proves a
+// particular case — "among the registered ones, none is dangling" — while claiming a rule: "no feature is
+// unreachable". Exactly one step separates them, and it looks like a fix: unregister it. The build goes
+// green and the unreachable code stays.
+//
+// Observed live on #3639 (2026-08-06). The guard rightly failed CI on SetPaymentExpirySeatPolicyHandler.
+// The first fix removed the DI registration; CI went green. A grep WITH A CONTROL then showed at 9139e30d
+// that SetPaymentExpirySeatPolicy occurred exactly ONCE in the repository — its own definition — while the
+// control GetPaymentExpirySeatPolicy occurred four times, proving the grep could find real references. The
+// command and its handler went on compiling, registered nowhere and called by nobody. A HUMAN caught that
+// and deleted the code (482c2a91). The guard did not, and next time there may be no human.
+//
+// So the enumeration now starts from every handler DECLARED under src/, registered or not. Unregistering
+// no longer moves anything out of scope, because registration is not what is being measured — reachability
+// is. The risk was never the dead bytes: the next person to see a Set*Command in the tree will reasonably
+// assume the operation is supported and build on it. Dead code that looks alive costs more than absent code.
+//
+// TWO THINGS DO NOT COUNT AS REACHABILITY, both measured rather than assumed:
+//
+//   · A UNIT TEST IS NOT A CALLER. Test projects are outside the enumerated tree entirely. Nine of the
+//     thirteen handlers this extension newly caught are exercised by unit tests and by nothing else — a
+//     handler can be green in CI and still have no way in from the product.
+//   · AN INTERFACE REGISTRATION IS. AddScoped<ITelegramUpdateHandler, TelegramCancelBookingHandler>() wires
+//     a handler that is resolved through its interface and never named by a caller. The four Telegram
+//     handlers are genuinely reached that way, so treating them as orphans would have been a false positive
+//     — which is how a guard gets switched off. Their reachability rests on something resolving the
+//     interface; that is a different rule and not this one's to assert.
+//
+// Legitimate unregistered handlers exist: a scaffold for the next surface, code behind a flag, an extension
+// point. So this is not a ban — it is a requirement to NAME THE REASON, the same way the repo already treats
+// a [Fact(Skip = ...)] with a tracking issue. Silent existence is what must be impossible.
 public sealed class OrphanedHandlerGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
 
-    private static readonly Regex Registration = new(@"AddScoped<([A-Za-z0-9_]*Handler)>\(\)", RegexOptions.Compiled);
+    private static readonly Regex Declaration = new(
+        @"^\s*(?:public|internal)\s+(?:sealed\s+)?(?:abstract\s+)?class\s+([A-Za-z0-9_]*Handler)\b",
+        RegexOptions.Compiled | RegexOptions.Multiline);
 
-    // Known-unreachable, tracked in #2559. Each must be WIRED or DELETED — an unreachable handler is not
-    // neutral: it is still built, tested, migrated and kept honest, in exchange for nothing.
-    private static readonly HashSet<string> KnownOrphans =
-    [
-        "AddEventParticipantToClientBaseHandler",
-        "BlockFollowerHandler",
-        "EnrolStudentHandler",
-        "EstablishTeacherEdgeHandler",
-        "GetCollaborationHandler",
-        "GetEnrollmentProgressQueryHandler",
-        "GetPaymentProviderConnectionQueryHandler",
-        "GetPublishedLearningPathQueryHandler",
-        "GetStudentEnrollmentsQueryHandler",
-        "GetStudentsForTeacherHandler",
-        "MarkStepCompleteHandler",
-        // PromoteFromWaitlistHandler is WIRED (#2559): BookingCancelled now says which seat freed up,
-        // and WaitlistPromotionOnCancellationHandler answers it. The list shrinks with the fix, which
-        // is the only thing that keeps it from rotting into a place where names go to be forgotten.
-        "RevokeRelationshipChannelHandler",
-        // Messenger module foundation (#3706) — domain+application scaffold only, deliberately
-        // scoped to stop short of UI/OAuth wiring (owner decision, see #3680's decomposition).
-        // Each is wired by a specific tracked issue, not left open-ended:
-        //   CreateActiveMessengerIdentityBindingHandler
-        //     — orphaned again by #3854: its sole caller, CompleteMessengerPersonConnectHandler, was
-        //     removed because the OAuth flow it drove could never produce a real Send-API PSID (Meta
-        //     requires the person to message the Page first — see
-        //     docs/architecture/messenger-identity-binding.md). The domain operation itself is still
-        //     correct; the follow-up Feature issue's inbound-webhook handler is its intended next caller.
-        //   RevokeMessengerIdentityBindingHandler
-        //     — still WIRED: MessengerConnectClient.DisconnectAsync calls it directly.
-        //   ConnectMessengerPageHandler, DisconnectMessengerPageHandler
-        //     — WIRED (#3709): CompleteMessengerPageConnectHandler/MessengerAdminClient now call them,
-        //     so they come off this list.
-        //   MarkMessengerPageDegradedHandler, MarkMessengerPageHealthyHandler
-        //     — still orphaned; #3707's adapter is their intended caller (it decides a connection is
-        //     degraded or healthy from what Meta answers). #3710's dispatcher does NOT call them.
-        "CreateActiveMessengerIdentityBindingHandler",
-        "MarkMessengerPageDegradedHandler",
-        "MarkMessengerPageHealthyHandler",
-        // RevokeTelegramBindingHandler is WIRED (#2570): «Відключити» in notification settings reaches it.
-        // A person could not disconnect their own Telegram from inside the product until this — which is a
-        // privacy control, not a convenience. Two names off this list now; that is the point of the list.
-        "SetSlugHandler",
-        "SeverTeacherEdgeHandler",
-        "SuspendPractitionerProfileHandler",
-        "UnblockFollowerHandler",
-        "WithdrawEnrollmentHandler",
-    ];
+    // AddScoped<IFoo, FooHandler>() — resolved through the interface, so no caller ever names the type.
+    private static readonly Regex InterfaceRegistration = new(
+        @"Add(?:Scoped|Transient|Singleton)<\s*I[A-Za-z0-9_]+\s*,\s*([A-Za-z0-9_]*Handler)\s*>",
+        RegexOptions.Compiled);
+
+    private static readonly Regex TrackingIssue = new(@"#\d+", RegexOptions.Compiled);
+
+    // Known-unreachable. Each must be WIRED or DELETED — an unreachable handler is not neutral: it is still
+    // built, tested, migrated and kept honest, in exchange for nothing.
+    //
+    // EVERY ENTRY NAMES A TRACKING ISSUE, and that is asserted below, not merely encouraged (#3664). A bare
+    // name is how an allowlist rots into a place where names go to be forgotten — the failure mode of every
+    // allowlist ever written. Prefer an OPEN issue: two of these entries exist only because extending the
+    // guard found handlers whose recorded reason pointed at a CLOSED issue, so nothing would ever have
+    // brought anyone back to them (#3932, #3933 were filed for exactly that).
+    private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
+    {
+        // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
+        // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
+        // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler
+        // came off too (#2570) — «Відключити» in notification settings reaches it, and that is a privacy
+        // control, not a convenience. The list shrinking with each fix is the only thing keeping it honest.
+        ["AddEventParticipantToClientBaseHandler"] = "#2559 — no caller since it was written",
+        ["BlockFollowerHandler"] = "#2559 — a follower cannot be blocked from anywhere in the product",
+        ["UnblockFollowerHandler"] = "#2559 — the other half of the block pair, equally unreachable",
+        ["EnrolStudentHandler"] = "#2559 — LearningPaths is unreachable entirely",
+        ["WithdrawEnrollmentHandler"] = "#2559 — LearningPaths is unreachable entirely",
+        ["MarkStepCompleteHandler"] = "#2559 — LearningPaths is unreachable entirely",
+        ["GetEnrollmentProgressQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
+        ["GetPublishedLearningPathQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
+        ["GetStudentEnrollmentsQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
+        ["EstablishTeacherEdgeHandler"] = "#2559 — the teacher-edge surface was never built",
+        ["SeverTeacherEdgeHandler"] = "#2559 — the teacher-edge surface was never built",
+        ["GetStudentsForTeacherHandler"] = "#2559 — the teacher-edge surface was never built",
+        ["RevokeRelationshipChannelHandler"] = "#2559 — no caller since it was written",
+        ["GetCollaborationHandler"] = "#2559 — no caller since it was written",
+        ["SetSlugHandler"] = "#2559 — no caller since it was written",
+        ["SuspendPractitionerProfileHandler"] = "#2559 — no caller since it was written",
+        ["GetPaymentProviderConnectionQueryHandler"] = "#2559 — no caller since it was written",
+
+        // ── Messenger module foundation (#3706): domain+application scaffold, deliberately stopping short
+        // of UI/OAuth wiring (owner decision, #3680's decomposition). ConnectMessengerPageHandler and
+        // DisconnectMessengerPageHandler came off this list in #3709, and RevokeMessengerIdentityBinding-
+        // Handler is wired via MessengerConnectClient.DisconnectAsync.
+        ["CreateActiveMessengerIdentityBindingHandler"] =
+            "#3854 — its sole caller was removed with the OAuth flow that could never produce a real "
+            + "Send-API PSID (Meta requires the person to message the Page first; see "
+            + "docs/architecture/messenger-identity-binding.md). The follow-up Feature's inbound-webhook "
+            + "handler is the intended next caller",
+        ["MarkMessengerPageDegradedHandler"] = "#3707 — its adapter decides a connection is degraded",
+        ["MarkMessengerPageHealthyHandler"] = "#3707 — its adapter decides a connection is healthy",
+
+        // ── Newly visible once the enumeration stopped starting from the registration (#3664) ──────────
+        // These thirteen were invisible to the old guard PRECISELY BECAUSE they are unregistered. Nine of
+        // them are exercised by unit tests and by nothing else.
+        ["RemoveWalkInPartHandler"] =
+            "#3932 — a host cannot remove a mis-added walk-in. #3241 slice a shipped the domain+command and "
+            + "slice c (the Web wiring that AttendanceInfrastructureExtensions.cs promises) never landed; "
+            + "#3241 is now closed, so #3932 was filed to own the remaining gap",
+        ["ConnectExternalProviderHandler"] =
+            "#3933 — #3026 deliberately did NOT register it, correctly: registering would only make "
+            + "unreachable code look wired. #3026 is closed and the remaining gap was unowned",
+        ["DisconnectExternalProviderHandler"] = "#3933 — same decision as ConnectExternalProviderHandler",
+        ["RefreshExternalTokenHandler"] =
+            "#3933 — unreachable since a92ce270 (#167) and never filed until the enumeration found it",
+        ["CreateMembershipPlanHandler"] = "#3731 — the admin plan-management UI is its intended caller",
+        ["UpdateMembershipPlanHandler"] = "#3731 — the admin plan-management UI is its intended caller",
+        ["SetMembershipPlanActiveHandler"] = "#3731 — the admin plan-management UI is its intended caller",
+        ["GetMembershipPlansHandler"] = "#3731 — the admin catalog must show every plan, not only sellable",
+        ["RequestMembershipPurchaseHandler"] = "#3642 — the online membership-purchase flow is its caller",
+        ["GetMembershipPurchaseStateQueryHandler"] = "#3642 — the online membership-purchase flow reads it",
+        ["InitiatePosChargeHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
+        ["MarkPosChargeCompletedHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
+        ["MarkPosChargeFailedHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
+    };
 
     [Fact]
-    public void NoNewHandlerIsRegisteredWithoutACaller()
+    public void NoHandlerExistsWithoutACallerOrANamedReason()
     {
         var src = Path.Combine(RepoRoot, "src");
-        var sources = Directory
+        var text = Directory
             .EnumerateFiles(src, "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
-                        && !f.Contains("/obj/", StringComparison.Ordinal)
-                        && !f.Contains("/bin/", StringComparison.Ordinal))
-            .ToList();
+                        && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .ToDictionary(f => f, File.ReadAllText);
 
-        var text = sources.ToDictionary(f => f, File.ReadAllText);
+        // Start from what is DECLARED, not from what is registered — unregistering must not be an exit.
+        var declared = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (file, content) in text)
+            foreach (Match m in Declaration.Matches(content))
+                declared.TryAdd(m.Groups[1].Value, file);
 
-        var registered = text.Values
-            .SelectMany(t => Registration.Matches(t).Select(m => m.Groups[1].Value))
+        var resolvedThroughInterface = text.Values
+            .SelectMany(t => InterfaceRegistration.Matches(t).Select(m => m.Groups[1].Value))
             .ToHashSet(StringComparer.Ordinal);
 
         var orphans = new List<string>();
 
-        foreach (var handler in registered)
+        foreach (var (handler, _) in declared)
         {
+            if (resolvedThroughInterface.Contains(handler))
+                continue;
+
             // A caller is a file that names the handler and is NEITHER its own definition file NOR a DI
             // wiring file. The definition lives beside the command it handles (CreateFooCommand.cs holds
             // CreateFooHandler), so match by the command's name rather than by the file name alone.
@@ -115,21 +180,39 @@ public sealed class OrphanedHandlerGuardTests
                 orphans.Add(handler);
         }
 
-        var appeared = orphans.Where(o => !KnownOrphans.Contains(o)).OrderBy(o => o, StringComparer.Ordinal).ToList();
-        var resolved = KnownOrphans.Where(k => !orphans.Contains(k)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+        var appeared = orphans.Where(o => !KnownOrphans.ContainsKey(o)).OrderBy(o => o, StringComparer.Ordinal).ToList();
+        var resolved = KnownOrphans.Keys.Where(k => !orphans.Contains(k)).OrderBy(k => k, StringComparer.Ordinal).ToList();
 
         Assert.True(
             appeared.Count == 0,
-            "A handler is registered in DI and resolved by NOBODY — it is a feature no user can reach, and "
-            + "neither a test nor a screenshot can see that, because there is no button (#2559). Wire it to a "
-            + "caller, or delete it.\n  " + string.Join("\n  ", appeared));
+            "A handler exists that NOBODY resolves — it is a feature no user can reach, and neither a test "
+            + "nor a screenshot can see that, because there is no button (#2559/#3664). Wire it to a caller, "
+            + "or delete it. Unregistering it is NOT a fix: this guard enumerates declared handlers, so "
+            + "removing the DI line leaves it here. If the handler is a deliberate scaffold, add it to "
+            + "KnownOrphans WITH a tracking issue.\n  " + string.Join("\n  ", appeared));
 
-        // Wiring one is a win, and the list must shrink with it — otherwise the allowlist rots into a place
-        // where names go to be forgotten, which is the failure mode of every allowlist ever written.
+        // Wiring one is a win, and the list must shrink with it.
         Assert.True(
             resolved.Count == 0,
-            "These handlers now HAVE callers — remove them from KnownOrphans so the list keeps meaning what it "
-            + "says (#2559):\n  " + string.Join("\n  ", resolved));
+            "These handlers now HAVE callers — remove them from KnownOrphans so the list keeps meaning what "
+            + "it says (#2559):\n  " + string.Join("\n  ", resolved));
+    }
+
+    [Fact]
+    public void EveryAllowlistedOrphanNamesATrackingIssue()
+    {
+        var unexplained = KnownOrphans
+            .Where(e => !TrackingIssue.IsMatch(e.Value))
+            .Select(e => e.Key)
+            .OrderBy(k => k, StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(
+            unexplained.Count == 0,
+            "An allowlisted orphan must NAME THE REASON it is allowed to exist unreached, with a tracking "
+            + "issue (#N) — the same rule the repo applies to [Fact(Skip = ...)]. Without it the allowlist "
+            + "silently becomes the place names go to be forgotten, which is the defect #3664 is about, not "
+            + "a cosmetic concern:\n  " + string.Join("\n  ", unexplained));
     }
 
     private static string FindRepoRoot()
