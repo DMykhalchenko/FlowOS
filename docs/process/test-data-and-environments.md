@@ -66,3 +66,22 @@ See [deployment → Demo](../architecture/deployment.md#demo).
 2. Register it: `builder.Services.AddScoped<ISeedScenario, YourScenario>();`.
 3. Add its name to the relevant profile in `SeedProfile.ScenariosFor`.
 4. Add a unit test (idempotency / selection) and, if it touches persistence, an integration test.
+
+## Never QA-click through the `sintez` tenant
+
+Staging runs `FLOWOS_SEED_PROFILE=reference`, which seeds exactly one tenant — `sintez` («Синтез»/
+Маргарита Михальченко) — and deliberately seeds it with **no schedule**: the reference studio's own
+public page (`/s/sintez/classes`) is the эталон of what a real studio's history looks like, and its
+owner is meant to author it, not us. Anything a human or agent books, pays for, or schedules against
+`sintez` by hand stays there **forever** — there is no reset scenario for it — and becomes visible on
+its public page to any anonymous visitor, indistinguishable from real studio history (FlowOS#3748: a
+manual payment QA pass on `sintez` left «тестова оплата #3387», a class named «вівторок» sitting on a
+Sunday, and 100 ₴ prices nowhere near the confirmed price list, live on the public calendar for over a
+week before anyone noticed and the reference tenant's own history was contaminated).
+
+**Do all manual UI/e2e click-through testing — bookings, payments, schedule changes — against
+`demo-stand`** (`/s/demo-stand`, host `stand.host@demo.flowos.ua` / `Demo!Stand#2026`), the tenant
+built for exactly this (#3667): its classes are topped up from *today* on every boot, so it never ages
+out and there is nothing to clean up afterward. If a check genuinely requires the reference tenant
+itself (verifying `sintez`-specific behavior), delete whatever you created immediately after — via the
+app's own cancel/delete actions, not raw SQL — and say so in the PR's Validation section.
