@@ -306,6 +306,34 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Equal(NotificationChannel.Email, call.Channel);
     }
 
+    // #3841 — turning a row ON is the opt-in gesture the push-permission wiring hooks: only opt-outable
+    // rows reach OnToggleAsync at all (Transactional renders no toggle), so a call here already IS "opted
+    // into a push-eligible category," per docs/ui/blueprints/mobile-pwa-experience.md §Push Notification
+    // Readiness. Never on load — JSInterop starts empty, and nothing here renders before the toggle fires.
+    [Fact]
+    public void TurningAPreferenceOn_RequestsBrowserPushPermission()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission");
+
+        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(true);
+
+        cut.WaitForAssertion(() => Assert.Single(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission"));
+    }
+
+    // The mirror case: turning a row OFF declines nothing new to ask for — the browser permission dialog
+    // is only ever offered on the transition TO enabled.
+    [Fact]
+    public void TurningAPreferenceOff_DoesNotRequestPushPermission()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+
+        cut.WaitForAssertion(() => Assert.False(_client.LastSetIsEnabled));
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission");
+    }
+
     // #3874 read side — the platform-preference load used to do `_enabled[pref.NotificationType] =
     // pref.IsEnabled` for every row regardless of channel, so whichever row the loop saw LAST decided the
     // toggle's on-screen state. With two channel rows disagreeing, the row must reflect the PRIMARY

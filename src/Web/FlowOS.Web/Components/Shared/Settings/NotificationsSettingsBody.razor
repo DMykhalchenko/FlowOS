@@ -657,7 +657,17 @@ else
             }
 
             if (result.Kind == NotificationsAdminResultKind.Success)
+            {
                 _enabled[type.Key] = isEnabled;
+
+                // #3841 — every row that reaches this method is opt-outable (an always-on Transactional row
+                // renders no toggle at all — see the `IsOptOutable` check in the markup above — so a call
+                // here IS "the person opted into a push-eligible category," never a bespoke gesture and
+                // never on load). Ask only on the transition TO enabled; declining leaves every other
+                // channel's delivery untouched — there is no push send pipeline to suppress (#3841 scope).
+                if (isEnabled)
+                    await JS.InvokeVoidAsync("flowosRequestPushPermission");
+            }
             else
                 _message = result.Message ?? Shared["Notifications.SaveFailed"];
         }

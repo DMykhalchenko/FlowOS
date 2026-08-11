@@ -70,7 +70,7 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
   and no non-GET request is ever cached, so there is no tenant data in the cache to leak. Sign-out
   still purges every cache as defense-in-depth.
 - Add the contextual, dismissible install prompt.
-- Prepare web-push wiring behind the notification consent/quiet-hours model.
+- [x] Prepare web-push wiring behind the notification consent/quiet-hours model (#3841).
 
 ## References
 
