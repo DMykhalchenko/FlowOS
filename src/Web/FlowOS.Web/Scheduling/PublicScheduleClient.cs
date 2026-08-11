@@ -22,7 +22,10 @@ public sealed record PublicSlotDetail(
     // pay step entirely for a free class and uses this amount for the LiqPay checkout otherwise.
     long? PriceKopecks,
     // #3257 — the slot's discipline slug, for per-discipline free-trial eligibility; null = no discipline.
-    string? Discipline = null);
+    string? Discipline = null,
+    // #3884 — the slot's own cover image, or its hall's photo, or nothing: og:image/twitter:image on
+    // BookingPage read this, the same fallback chain GetAvailableSlotsHandler.ImageUrl resolves.
+    string? ImageUrl = null);
 
 // #3794 — the only reason BookingPage needs to tell apart from every other "nothing to book" case
 // (missing slot, wrong tenant, booking-gate not yet open, cancelled — all deliberately collapsed by
@@ -149,7 +152,12 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
         var available = Math.Max(0, slot.Capacity - confirmed);
 
-        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks, slot.Discipline);
+        // #3884 — the slot's own cover image, or its hall's photo, or nothing (same chain the discovery
+        // views resolve in GetAvailableSlotsHandler.ImageUrl — one slot here, so no batching to do).
+        var imageUrl = slot.CoverImageUrl
+            ?? (await sp.GetRequiredService<IHallRepository>().FindAsync(slot.HallId, tenant.Id, cancellationToken).ConfigureAwait(false))?.PhotoUrl;
+
+        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks, slot.Discipline, imageUrl);
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

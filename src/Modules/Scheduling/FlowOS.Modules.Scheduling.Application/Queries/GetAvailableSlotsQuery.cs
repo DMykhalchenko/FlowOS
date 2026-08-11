@@ -8,11 +8,13 @@ public sealed class GetAvailableSlotsHandler
 {
     private readonly IScheduleSlotRepository _repository;
     private readonly IStudioInstructorRepository _instructors;
+    private readonly IHallRepository _halls;
 
-    public GetAvailableSlotsHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors)
+    public GetAvailableSlotsHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors, IHallRepository halls)
     {
         _repository = repository;
         _instructors = instructors;
+        _halls = halls;
     }
 
     public async Task<IReadOnlyList<AvailableSlotDto>> HandleAsync(
@@ -29,6 +31,10 @@ public sealed class GetAvailableSlotsHandler
         // repeated. Same module (Scheduling owns both the slot and the roster), so this crosses no boundary.
         var namesById = await InstructorNamesAsync(query.TenantId, _instructors, cancellationToken).ConfigureAwait(false);
 
+        // #3884 — same reasoning as the roster above, for the space photo a slot falls back to when it has
+        // no cover image of its own.
+        var photoUrlsByHallId = await HallPhotoUrlsAsync(query.TenantId, _halls, cancellationToken).ConfigureAwait(false);
+
         var result = new List<AvailableSlotDto>();
         foreach (var slot in slots)
         {
@@ -37,10 +43,26 @@ public sealed class GetAvailableSlotsHandler
             if (available > 0)
                 result.Add(new AvailableSlotDto(
                     slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
-                    slot.Capacity, available, InstructorName(slot.InstructorId, namesById)));
+                    slot.Capacity, available, InstructorName(slot.InstructorId, namesById),
+                    ImageUrl(slot.CoverImageUrl, slot.HallId.Value, photoUrlsByHallId)));
         }
 
         return result;
+    }
+
+    // #3884 — an event's own cover image, or the space it is held in, or nothing: the same fallback chain
+    // every public-page image reads, resolved once here rather than in each Web-layer client.
+    public static string? ImageUrl(
+        string? coverImageUrl, Guid hallId, IReadOnlyDictionary<Guid, string> photoUrlsByHallId) =>
+        coverImageUrl ?? (photoUrlsByHallId.TryGetValue(hallId, out var photoUrl) ? photoUrl : null);
+
+    public static async Task<IReadOnlyDictionary<Guid, string>> HallPhotoUrlsAsync(
+        TenantId tenantId, IHallRepository halls, CancellationToken cancellationToken)
+    {
+        var tenantHalls = await halls.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return tenantHalls
+            .Where(h => h.PhotoUrl is not null)
+            .ToDictionary(h => h.Id.Value, h => h.PhotoUrl!);
     }
 
     // A slot may carry no instructor at all (the field is nullable on the aggregate), and a roster entry
@@ -72,4 +94,6 @@ public sealed record AvailableSlotDto(
     DateTimeOffset EndUtc,
     int Capacity,
     int Available,
-    string? InstructorName = null);
+    string? InstructorName = null,
+    // #3884 — the slot's own cover image, or its hall's photo, or nothing: see GetAvailableSlotsHandler.ImageUrl.
+    string? ImageUrl = null);

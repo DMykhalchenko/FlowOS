@@ -42,7 +42,25 @@
     {
         var studioUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/classes";
         var eventUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/book/" + SlotId;
-        <meta name="description" content="@Localizer["Booking.MetaDescription", Slot.Title, Slot.StudioName]" />
+        var title = Localizer["Booking.PageTitlePrefix"] + Slot.Title;
+        var description = Localizer["Booking.MetaDescription", Slot.Title, Slot.StudioName].Value;
+        <meta name="description" content="@description" />
+        <meta property="og:title" content="@title" />
+        <meta property="og:description" content="@description" />
+        <meta property="og:url" content="@eventUrl" />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="@(Slot.ImageUrl is null ? "summary" : "summary_large_image")" />
+        <meta name="twitter:title" content="@title" />
+        <meta name="twitter:description" content="@description" />
+        @* #3884 — the event's own cover image, or its hall's photo, or nothing (PublicSlotDetail.ImageUrl,
+           resolved server-side in PublicScheduleClient.GetSlotDetailAsync). No fabricated placeholder.
+           ImageUrl is a stored "/media/{ref}" path, not absolute — a crawler cannot resolve that. *@
+        @if (Slot.ImageUrl is { } imageUrl)
+        {
+            var absoluteImageUrl = Nav.BaseUri.TrimEnd('/') + imageUrl;
+            <meta property="og:image" content="@absoluteImageUrl" />
+            <meta name="twitter:image" content="@absoluteImageUrl" />
+        }
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot.Title, Slot.StartUtc, Slot.EndUtc, eventUrl, Slot.StudioName, studioUrl))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, Nav.BaseUri), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
     }

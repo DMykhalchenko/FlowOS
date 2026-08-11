@@ -36,9 +36,16 @@
         <meta property="og:description" content="@description" />
         <meta property="og:url" content="@url" />
         <meta property="og:type" content="profile" />
-        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:card" content="@(AvatarUrl is null ? "summary" : "summary_large_image")" />
         <meta name="twitter:title" content="@profileTitle" />
         <meta name="twitter:description" content="@description" />
+        @* #3884 — the practitioner's own avatar (_avatarRef is a media KEY, not a URL — the hero <img>
+           below resolves it the same way, via /media/{key}); no fabricated placeholder when unset. *@
+        @if (AvatarUrl is { } avatarUrl)
+        {
+            <meta property="og:image" content="@avatarUrl" />
+            <meta name="twitter:image" content="@avatarUrl" />
+        }
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Person(Profile.DisplayName, url, Profile.Disciplines.Select(d => d.Name).ToList()))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, Nav.BaseUri), (Profile.DisplayName, url)]))</script>
@@ -204,6 +211,10 @@ else
     private bool _justCopied;
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
+
+    // #3884 — an absolute URL: a social crawler fetching og:image cannot resolve the relative "/media/…"
+    // path the hero <img> below uses, which is fine only in-browser.
+    private string? AvatarUrl => _avatarRef is null ? null : Nav.BaseUri.TrimEnd('/') + "/media/" + _avatarRef;
 
     protected override async Task OnParametersSetAsync()
     {

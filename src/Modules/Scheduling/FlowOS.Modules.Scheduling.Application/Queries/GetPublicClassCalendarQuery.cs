@@ -15,11 +15,13 @@ public sealed class GetPublicClassCalendarHandler
 {
     private readonly IScheduleSlotRepository _repository;
     private readonly IStudioInstructorRepository _instructors;
+    private readonly IHallRepository _halls;
 
-    public GetPublicClassCalendarHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors)
+    public GetPublicClassCalendarHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors, IHallRepository halls)
     {
         _repository = repository;
         _instructors = instructors;
+        _halls = halls;
     }
 
     public async Task<IReadOnlyList<PublicClassSlot>> HandleAsync(
@@ -36,6 +38,10 @@ public sealed class GetPublicClassCalendarHandler
         var namesById = await GetAvailableSlotsHandler
             .InstructorNamesAsync(query.TenantId, _instructors, cancellationToken).ConfigureAwait(false);
 
+        // #3884 — same reasoning, for the space photo a slot falls back to when it has no cover image.
+        var photoUrlsByHallId = await GetAvailableSlotsHandler
+            .HallPhotoUrlsAsync(query.TenantId, _halls, cancellationToken).ConfigureAwait(false);
+
         var result = new List<PublicClassSlot>();
         foreach (var slot in slots)
         {
@@ -50,7 +56,8 @@ public sealed class GetPublicClassCalendarHandler
             result.Add(new PublicClassSlot(
                 slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
                 slot.Capacity, booked, status, slot.PriceKopecks,
-                GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById)));
+                GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById),
+                GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId.Value, photoUrlsByHallId)));
         }
 
         return result;
@@ -83,4 +90,6 @@ public sealed record PublicClassSlot(
     int BookedCount,
     PublicClassStatus Status,
     long? PriceKopecks,
-    string? InstructorName = null);
+    string? InstructorName = null,
+    // #3884 — the slot's own cover image, or its hall's photo, or nothing: see GetAvailableSlotsHandler.ImageUrl.
+    string? ImageUrl = null);
