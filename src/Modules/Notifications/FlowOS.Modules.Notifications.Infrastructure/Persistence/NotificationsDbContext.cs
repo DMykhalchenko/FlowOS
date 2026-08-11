@@ -58,12 +58,21 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(n => n.IsDigest).HasColumnName("is_digest").HasDefaultValue(false);
             // #3890 — captured at request time; nullable at storage (existing rows carry none), but the
             // entity always exposes a non-null (possibly empty) dictionary to callers.
+            //
+            // #3942 — the write side must never store a NULL column value. EF Core does not invoke a value
+            // converter for a NULL provider value by default (only for the non-null case), so a row saved
+            // with an empty dictionary — the common case — used to round-trip through NULL and come back
+            // as CLR null on the next load, straight past the "always non-null" contract above. Writing
+            // "{}" for an empty dictionary keeps the converter's read side (which already treats an empty
+            // string as an empty dictionary) reachable on every future load; only rows written before this
+            // fix — backfilled by migration 20260811120000_BackfillNullNotificationParameters — still carry
+            // a literal NULL, which NotificationRequest.WithoutRecipientAddress guards separately.
             b.Property(n => n.Parameters)
              .HasColumnName("parameters")
              .HasColumnType("jsonb")
              .IsRequired(false)
              .HasConversion(
-                 v => v.Count == 0 ? null : JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                 v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v)
                      ? new Dictionary<string, string>()
                      : JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null)!)
