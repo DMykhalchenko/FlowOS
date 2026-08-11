@@ -68,6 +68,12 @@ transient banner is the one that moves. `InstallPrompt` offsets by `--bottom-bar
 `CookieConsent`, and sits **below** it in z-order (`z-index: 39` vs. `CookieConsent`'s `40`) — moot in
 practice per the consent-decided gate above, but ordered defensively rather than left undefined.
 
+**Implementation note (#3936 review fix, P1):** the `display` that lays copy and keys out in a row
+must never sit on the `[hidden]`-bearing root — an author `display` on that same element beats the UA
+`[hidden]{display:none}` rule regardless of specificity, so the banner rendered on first paint on
+every shell page with neither key able to hide it. A `.ip-body` wrapper inside the root carries the
+flex row instead; the root itself declares no `display` at all, mirroring `CookieConsent`'s `.cc`.
+
 ## API (the `.razor` half)
 
 Static localized markup only (no `@rendermode`, no inline handlers — CSP), scoped `.razor.css`.

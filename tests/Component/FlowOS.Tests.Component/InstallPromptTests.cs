@@ -47,18 +47,25 @@ public sealed class InstallPromptTests : FlowOSTestContext
     }
 
     [Fact]
+    // #3936 review fix (P2) — "did not throw" was NOT an assertion here. `InstallPrompt.razor`'s
+    // `OnLocationChanged` calls `_ = JS.InvokeVoidAsync(...)`: the discard drops the ValueTask bUnit's
+    // strict mode faults on an unconfigured call, so the fault never propagated to this test. Proven
+    // by mutation: changing the component's `_navigationCount < 2` threshold to `< 1` (notify on the
+    // FIRST navigation) left this test green. The positive assertion below — zero recorded
+    // invocations — reads bUnit's own invocation log directly and does not depend on the discarded
+    // task being observed, so it actually fails on that mutation.
     public void FirstNavigation_DoesNotNotifyEngagement()
     {
         JSInterop.Mode = Bunit.JSRuntimeMode.Strict;
-        // No Setup for flowosInstallPrompt.notifyEngagement — a strict-mode invocation with no
-        // matching setup throws, so ONE navigation must produce zero JS calls or this test fails.
+        // No Setup for flowosInstallPrompt.notifyEngagement — belt-and-braces with the assertion below;
+        // either would now catch an early call, but the invocation-log read is the one that actually does.
         var cut = Render<InstallPrompt>();
 
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("calendar");
 
-        // No assertion beyond "did not throw" — JSInterop.Strict is itself the assertion.
         Assert.NotNull(cut.Find("section[data-install-prompt]"));
+        Assert.Empty(JSInterop.Invocations);
     }
 
     [Fact]

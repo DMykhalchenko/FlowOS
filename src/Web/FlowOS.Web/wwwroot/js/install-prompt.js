@@ -10,7 +10,17 @@
 
     var deferredEvent = null;
     var engaged = false;
-    var root, acceptKey, dismissKey;
+
+    // #3936 review fix (P2) — root is resolved FRESH on every call, never cached. The old `wire()`
+    // queried it once at DOMContentLoaded; MainLayout (where this component lives) is not the first
+    // paint on a login or public route, so on that path the node did not exist yet and root stayed
+    // null forever. Even where it did exist at DOMContentLoaded, a shell → public → shell round trip
+    // (AccountLayout/LandingLayout do not nest MainLayout) leaves the ORIGINAL node detached, and every
+    // listener on it hangs silently on a corpse. Resolving fresh — and delegating clicks on `document`
+    // rather than the cached node — makes a stale reference structurally impossible.
+    function root() {
+        return document.querySelector('[data-install-prompt]');
+    }
 
     function isInstalled() {
         try { return localStorage.getItem(INSTALLED_KEY) === 'true'; } catch (e) { return false; }
@@ -48,13 +58,15 @@
     }
 
     function maybeShow() {
-        if (!root || !deferredEvent || !engaged) return;
+        var el = root();
+        if (!el || !deferredEvent || !engaged) return;
         if (isInstalled() || dismissedRecently() || !consentDecided()) return;
-        root.hidden = false;
+        el.hidden = false;
     }
 
     function hide() {
-        if (root) root.hidden = true;
+        var el = root();
+        if (el) el.hidden = true;
     }
 
     // Chromium-family only. If this never fires (Safari, not installable, already installed) the
@@ -71,13 +83,14 @@
         deferredEvent = null;
     });
 
-    function wire() {
-        root = document.querySelector('[data-install-prompt]');
-        if (!root) return;
-        acceptKey = root.querySelector('[data-install-accept]');
-        dismissKey = root.querySelector('[data-install-dismiss]');
-
-        if (acceptKey) acceptKey.addEventListener('click', function () {
+    // Delegated on `document` — same reason as app.js's password-reveal/theme toggles: it survives
+    // Blazor Server re-renders (a fresh `.ip` node after any re-render is still under `document`) and
+    // works under CSP `script-src 'self'` (no inline handlers). This also replaces the old one-shot
+    // `wire()` entirely: there is nothing left to (re-)attach per node, so a node created after
+    // DOMContentLoaded — the common case, since MainLayout is not always the first paint — is live
+    // from the moment it exists, with no re-init hook of any kind required.
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('[data-install-accept]')) {
             if (!deferredEvent) { hide(); return; }
             var toPrompt = deferredEvent;
             deferredEvent = null;
@@ -88,19 +101,14 @@
             persistDismissed();
             hide();
             toPrompt.prompt();
-        });
+            return;
+        }
 
-        if (dismissKey) dismissKey.addEventListener('click', function () {
+        if (e.target.closest('[data-install-dismiss]')) {
             persistDismissed();
             hide();
-        });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', wire);
-    } else {
-        wire();
-    }
+        }
+    });
 
     window.flowosInstallPrompt = {
         // Called by InstallPrompt.razor once the visitor has made >=2 in-app navigations this circuit.

@@ -4,6 +4,12 @@
    Only ever mounted inside the authenticated shell (MainLayout), which always renders FlowDock — so,
    unlike CookieConsent (public + shell), the --bottom-bar-h offset applies unconditionally. */
 
+/* #3936 review fix (P1) — NO `display` here. This element also carries `hidden` (set in the .razor
+   markup), and an author `display` on the SAME element beats the UA `[hidden]{display:none}` rule
+   regardless of specificity — author stylesheets always outrank the UA sheet. `display:flex` here
+   made the banner render on first paint on every shell page with neither key able to hide it
+   (verified live: `.ip{display:flex}` won over `[hidden]` in Chrome). `.ip-body` below carries the
+   row layout instead; this mirrors CookieConsent's `.cc`, which likewise declares no `display`. */
 .ip {
     position: fixed;
     left: 12px;
@@ -11,16 +17,19 @@
     bottom: calc(var(--bottom-bar-h) + 8px);
     z-index: 39; /* one below CookieConsent's 40 — the consent-decided gate keeps the two from
                     ever being expected on screen together, but ordered defensively regardless. */
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
     max-width: 560px;
     margin-inline: auto;
     padding: 14px 16px;
     background: var(--paper-1);
     border: 1px solid var(--line-1);
     border-radius: var(--r-md);
+}
+
+.ip-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
 /* Single sanctioned entrance; nothing animates at rest. */
