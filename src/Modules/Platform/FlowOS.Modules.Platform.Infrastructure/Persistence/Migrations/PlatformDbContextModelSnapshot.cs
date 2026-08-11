@@ -255,6 +255,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
 
+                    b.Property<DateTimeOffset?>("AdministratorsAlertedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("administrators_alerted_at_utc");
+
                     b.Property<string>("RequestType")
                         .IsRequired()
                         .HasMaxLength(32)

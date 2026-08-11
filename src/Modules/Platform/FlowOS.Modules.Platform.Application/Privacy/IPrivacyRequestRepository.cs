@@ -19,6 +19,12 @@ public interface IPrivacyRequestRepository
     // data to erase — the exact hand-querying this surface exists to replace.
     Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(DateTimeOffset resolvedSince, int limit, CancellationToken cancellationToken);
 
+    // #3915 — still Requested, and either never alerted or last alerted before `alertedBefore`. Ordered
+    // oldest-first for the same reason the queue is: the request closest to breaching the one-month
+    // deadline is the one an administrator most needs to hear about.
+    Task<IReadOnlyList<UnalertedPrivacyRequest>> GetUnalertedAsync(
+        DateTimeOffset alertedBefore, int limit, CancellationToken cancellationToken);
+
     Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

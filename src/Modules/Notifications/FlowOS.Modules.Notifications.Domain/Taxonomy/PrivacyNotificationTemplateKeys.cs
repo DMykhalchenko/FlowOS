@@ -22,6 +22,13 @@ public static class PrivacyNotificationTemplateKeys
     public const string ExportRejected = "privacy.export_rejected";
     public const string DeletionRejected = "privacy.deletion_rejected";
 
+    // #3915 — the same two audiences' arrival keys would be the obvious reuse here, and they are wrong:
+    // «A data export request is waiting» is news on the day it arrives and a lie forty days later, when
+    // what an administrator needs to hear is that one has been waiting all that time. Distinct keys also
+    // keep the reminder's own correlation from ever colliding with the arrival alert's.
+    public const string ExportPendingReminder = "privacy.export_pending_reminder";
+    public const string DeletionPendingReminder = "privacy.deletion_pending_reminder";
+
     public static readonly IReadOnlyList<string> All =
     [
         ExportRequested,
@@ -30,5 +37,7 @@ public static class PrivacyNotificationTemplateKeys
         DeletionCompleted,
         ExportRejected,
         DeletionRejected,
+        ExportPendingReminder,
+        DeletionPendingReminder,
     ];
 }

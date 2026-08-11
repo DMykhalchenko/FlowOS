@@ -225,4 +225,87 @@ public sealed class NotificationRequestTests
         Assert.Equal(3, (int)NotificationChannel.Messenger);
         Assert.Equal(4, (int)NotificationChannel.InApp);
     }
+
+    // #3915 — a captured recipient address is personal data carried for one job: reaching someone whose
+    // account may not exist by send time. These three tests are the whole retention bound. They are
+    // written against the OBSERVABLE state (the key is gone / still there) rather than against the
+    // private method, so deleting the call and keeping the method still fails them.
+    [Fact]
+    public void MarkSent_ForgetsTheCapturedAddress()
+    {
+        var notification = ANotificationCarrying("olena@example.com");
+
+        notification.MarkSent("attempt:1", "provider:1", DateTimeOffset.UtcNow);
+
+        Assert.DoesNotContain(NotificationParameterKeys.RecipientAddress, notification.Parameters.Keys);
+    }
+
+    [Fact]
+    public void MarkFailed_WithNoRetryComing_ForgetsTheCapturedAddress()
+    {
+        var notification = ANotificationCarrying("olena@example.com");
+
+        notification.MarkFailed("attempt:1", "smtp_permanent", DateTimeOffset.UtcNow, willRetry: false);
+
+        Assert.DoesNotContain(NotificationParameterKeys.RecipientAddress, notification.Parameters.Keys);
+    }
+
+    [Fact]
+    public void MarkFailed_WithARetryStillComing_KeepsTheCapturedAddress()
+    {
+        // Dropping it here would strand the very delivery the capture exists for: the next attempt would
+        // fall back to a send-time lookup against an account that may already be gone.
+        var notification = ANotificationCarrying("olena@example.com");
+
+        notification.MarkFailed("attempt:1", "smtp_transient", DateTimeOffset.UtcNow, willRetry: true);
+
+        Assert.Equal("olena@example.com", notification.Parameters[NotificationParameterKeys.RecipientAddress]);
+    }
+
+    [Fact]
+    public void ForgettingTheAddress_LeavesEveryOtherParameterAlone()
+    {
+        // Every other key is template data, and a notification re-read later must still render.
+        var notification = NotificationRequest.Create(
+            TenantId.New(),
+            NotificationChannel.Email,
+            "privacy.deletion_completed",
+            "actor:42",
+            "privacy:42",
+            channelConfigured: true,
+            duplicateRequest: false,
+            parameters: new Dictionary<string, string>
+            {
+                [NotificationParameterKeys.RecipientAddress] = "olena@example.com",
+                ["Name"] = "Olena",
+            });
+
+        notification.MarkSent("attempt:1", "provider:1", DateTimeOffset.UtcNow);
+
+        Assert.Equal("Olena", notification.Parameters["Name"]);
+        Assert.DoesNotContain(NotificationParameterKeys.RecipientAddress, notification.Parameters.Keys);
+    }
+
+    [Fact]
+    public void TheRequestedEvent_CarriesNoRecipientAddress()
+    {
+        // The scrub bounds the copy on the ROW. This event goes to the outbox in the same transaction and
+        // nothing purges outbox payloads, so an address left in it would outlive the scrub indefinitely —
+        // the retention bound would hold everywhere except the one table that keeps everything.
+        var notification = ANotificationCarrying("olena@example.com");
+
+        var requested = Assert.Single(notification.DomainEvents.OfType<NotificationRequested>());
+        Assert.DoesNotContain(NotificationParameterKeys.RecipientAddress, requested.Parameters.Keys);
+    }
+
+    private static NotificationRequest ANotificationCarrying(string address) =>
+        NotificationRequest.Create(
+            TenantId.New(),
+            NotificationChannel.Email,
+            "privacy.deletion_completed",
+            "actor:42",
+            "privacy:42",
+            channelConfigured: true,
+            duplicateRequest: false,
+            parameters: new Dictionary<string, string> { [NotificationParameterKeys.RecipientAddress] = address });
 }

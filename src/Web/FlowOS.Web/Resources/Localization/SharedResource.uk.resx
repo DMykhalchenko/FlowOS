@@ -751,6 +751,12 @@
   <data name="Notifications.Type.PrivacyDeletionRejected" xml:space="preserve">
     <value>Ваш запит на видалення акаунта відхилено</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportPendingReminder" xml:space="preserve">
+    <value>Запит на експорт даних досі очікує</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionPendingReminder" xml:space="preserve">
+    <value>Запит на видалення акаунта досі очікує</value>
+  </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>Надійшла оплата за ваше заняття</value>
   </data>
@@ -948,6 +954,18 @@
   </data>
   <data name="Email.privacy.deletion_rejected.Body" xml:space="preserve">
     <value>Ми не змогли виконати ваш запит на видалення акаунта. З вами зв’яжеться людина і пояснить причину та що можна зробити далі.</value>
+  </data>
+  <data name="Email.privacy.export_pending_reminder.Subject" xml:space="preserve">
+    <value>Запит на експорт даних досі очікує</value>
+  </data>
+  <data name="Email.privacy.export_pending_reminder.Body" xml:space="preserve">
+    <value>Чийсь запит на копію своїх даних досі відкритий. Закон дає один місяць від дня звернення. Відкрийте чергу запитів на приватність у FlowOS, щоб побачити, скільки він чекає, і записати, що ви зробили.</value>
+  </data>
+  <data name="Email.privacy.deletion_pending_reminder.Subject" xml:space="preserve">
+    <value>Запит на видалення акаунта досі очікує</value>
+  </data>
+  <data name="Email.privacy.deletion_pending_reminder.Body" xml:space="preserve">
+    <value>Чийсь запит на видалення акаунта досі відкритий. Закон дає один місяць від дня звернення. Відкрийте чергу запитів на приватність у FlowOS, щоб побачити, скільки він чекає, і записати, що ви зробили.</value>
   </data>
   <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
     <value>Бронювання {Name} на {ClassName} не оплатили вчасно, тому місце знову доступне. Деталі — у FlowOS.</value>

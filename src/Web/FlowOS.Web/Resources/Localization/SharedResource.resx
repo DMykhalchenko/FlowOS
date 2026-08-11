@@ -751,6 +751,12 @@
   <data name="Notifications.Type.PrivacyDeletionRejected" xml:space="preserve">
     <value>Your account deletion request was declined</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportPendingReminder" xml:space="preserve">
+    <value>A data export request is still waiting</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionPendingReminder" xml:space="preserve">
+    <value>An account deletion request is still waiting</value>
+  </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>A payment for your class arrived</value>
   </data>
@@ -950,6 +956,18 @@
   </data>
   <data name="Email.privacy.deletion_rejected.Body" xml:space="preserve">
     <value>We could not carry out your request to delete your account. A person will be in touch to explain why, and what you can do next.</value>
+  </data>
+  <data name="Email.privacy.export_pending_reminder.Subject" xml:space="preserve">
+    <value>A data export request is still waiting</value>
+  </data>
+  <data name="Email.privacy.export_pending_reminder.Body" xml:space="preserve">
+    <value>Someone's request for a copy of their data is still open. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see how long it has been waiting and to record what you did.</value>
+  </data>
+  <data name="Email.privacy.deletion_pending_reminder.Subject" xml:space="preserve">
+    <value>An account deletion request is still waiting</value>
+  </data>
+  <data name="Email.privacy.deletion_pending_reminder.Body" xml:space="preserve">
+    <value>Someone's request to delete their account is still open. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see how long it has been waiting and to record what you did.</value>
   </data>
   <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
     <value>{Name}'s reservation in {ClassName} was not paid for in time, so the place is available again. See the details in FlowOS.</value>

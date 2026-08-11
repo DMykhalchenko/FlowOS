@@ -63,8 +63,17 @@ product provides is the record that the work was done:
 - **The audit trail lives on the aggregate** (`ResolvedBy`, `ResolvedAtUtc`, `ResolutionNote`), not in
   `AdminAuditLog`: that table is keyed by `TenantId`, and a platform-scoped action has no honest tenant
   to write there.
-- **`PrivacyRequestCompleted` / `PrivacyRequestRejected`** reach the outbox. No subscriber is registered
-  yet — telling the person automatically is a consumer nobody has written.
+- **`PrivacyRequestCompleted` / `PrivacyRequestRejected`** reach the outbox and, since #3883, reach the
+  **subject** through an outbox consumer — addressed as an actor, because a privacy request spans
+  studios. The arrival pair reaches whoever currently holds a platform admin role. Neither carries the
+  operator's resolution note: it is an internal audit record, and the subject-facing payload does not
+  declare the field at all.
+- **A request nobody answered is re-alerted** (#3915). The arrival alert fires once, from the outbox, so
+  a request that arrived while no account held the role — or one alerted and forgotten, or one created
+  before those consumers shipped — would otherwise never be mentioned again. A six-hourly sweep selects
+  requests still `Requested` whose `AdministratorsAlertedAtUtc` is null or older than a week, and alerts
+  the current role holders. The stamp records that somebody was **actually told**, never that an attempt
+  was made: an alert into an empty room must leave the request findable by the next sweep.
 
 ### The deadline
 
@@ -72,6 +81,70 @@ GDPR Art. 12(3) — "without undue delay and in any event within one month". The
 request's age from `RequestedAtUtc` at render and marks it overdue past **30 days**. The threshold is
 deliberately not stored: a deadline recomputed from the request date cannot drift out of sync with it,
 and the policy can be amended without a migration.
+
+### Ruling — the subject's address is captured when a completed DELETION is handled (#3915)
+
+**Decision: yes, snapshot — for `PrivacyRequestCompleted` on an `AccountDeletion` and for nothing else.**
+
+The question is narrow and the answer either way costs something, so both sides are recorded.
+
+**What forced it.** The subject is addressed as an actor, and the email worker resolves the address at
+**send** time from the Identity account. Erasure is out of band and performed by a human, so a completed
+deletion could be requested, queued, and then find no address at all: the person who asked to be
+forgotten is never told that they were, and the failure is recorded as `recipient_has_no_email` with no
+retry. This is the one message in the product whose recipient the product itself is destroying.
+
+**What this closes, and what it does not.** Capturing at handling time closes the
+*resolve-then-delete* order completely: the address is read while the account is certainly present, and
+the window that used to be the width of an email-worker tick is gone. It does **not** close
+*delete-then-resolve*. The capture runs when the `PrivacyRequestCompleted` event is drained, which is
+strictly after the operator resolved the request, so an operator who deletes the account first still
+reaches a lookup that finds nothing — the same outcome as before, and the completion still cannot reach
+that person. **Until that is fixed, the ordering rule stands: resolve the request, then delete the
+account.**
+
+Making it order-independent means capturing the address where the subject is certainly present — on
+`PrivacyRequest` at the moment it is **made** — which puts an email address on an open request for its
+entire life (weeks, by the deadline this queue serves) rather than for a delivery window. That is a
+strictly larger retention footprint bought for a strictly smaller failure, and it is a ruling of its own
+rather than an extension of this one. **Open, not decided.**
+
+**What it costs.** An email address written onto a notification row is a copy of personal data outside
+the account, in a table that is not where anyone looks for it. Left unbounded, it would mean a completed
+erasure that still leaves a live identifier behind — the exact failure the erasure was for.
+
+**So the copy is bounded on every axis available:**
+
+- **Which messages** — only where the account may not survive until send time. Today that is a completed
+  account deletion, decided by an override on one handler rather than a flag any caller can set. A
+  completed *export* deleted nothing; a *rejected* deletion deleted nothing.
+- **What is copied** — the address, and nothing else about the person.
+- **On which channel** — the email leg only. An in-app row is marked `Sent` inside `Create()` rather than
+  through `MarkSent`, so the scrub below would never run on it and the address would sit there for as
+  long as the row exists. An in-app notification also has no address to deliver to.
+- **For how long** — until delivery is over. `NotificationRequest.ForgetRecipientAddress()` drops the key
+  on `MarkSent`, and on `MarkFailed` once no retry is coming. It is kept while a retry is still due,
+  because dropping it there would strand the delivery the capture exists for.
+- **Not in the event log.** `NotificationRequested` is serialised whole into the outbox in the same
+  transaction and nothing purges outbox payloads, so the address is stripped from the event before it is
+  raised. Otherwise the bound above would hold for the row and fail for the table that keeps everything.
+- **Where it can be read** — the email dispatcher prefers it over the account lookup; no surface renders
+  it, and it is not a template parameter.
+
+**A known hole in the bound:** the scrub runs on a terminal delivery state, and a row that never reaches
+one keeps the address. The live case is a deployment with no SMTP configured — the email worker returns
+before touching the queue (not-configured is deliberately not failure), so the notification stays
+`Requested` indefinitely. A time-based sweep over undelivered rows carrying the key would make the bound
+a mechanism instead of a property of the happy path; it is not built.
+
+**The alternative considered and rejected:** state in the spec that a completed deletion cannot reach a
+person whose account is already gone, and rely on operators resolving the request *before* deleting.
+That is what the product does today, it is what #3883 named as a hole rather than closed, and it makes
+the one confirmation a data subject is owed depend on the order two unrelated manual steps happen in.
+
+**What this does not fix.** The in-app copy of the same notification survives the deletion and can never
+be read — nobody can sign in to an account that is gone. That is not worth special-casing: the row is
+harmless, and email is the channel that carries this message.
 
 ### The open ruling — erase vs anonymise, per module
 
@@ -117,7 +190,7 @@ per-tenant tombstone actor) minted once in `BuildingBlocks`.
 | Payments | `Order` | Anonymise, retain ledger | Accounting-relevant (tax reporting on revenue). Replace `ClientId` with the sentinel, scrub free-text `Description`; keep `AmountDueKopecks`, `SettlementLine`s, timestamps. |
 | Payments | `Payment` | Anonymise, retain ledger | Same legal basis (financial-record retention). Clear `ClientDisplayName`, redact `CallbackData` (may carry provider/card metadata); keep amounts/status/provider/timestamps/`RefundReason`/`FailureCode`, `ClientId` → sentinel. |
 | Payments | `StoredPaymentMethod` | Already ships (precedent) | `EraseToken()` clears the charge-capable `ProviderToken` and revokes, while keeping `TokenHash`/`Display`/timestamps as an audit trail. This is the model the rest of the table follows. |
-| Notifications | `NotificationRequest` | Anonymise | Holds no raw contact info already (`RecipientRef` is an internal pointer) — only the pointer re-identifies. Replace `RecipientRef` with the sentinel, clear `ProviderMessageId` (provider-side correlator); keep channel/template/status/timestamps/`FailureCode` for delivery debugging. |
+| Notifications | `NotificationRequest` | Anonymise | Holds no raw contact info once delivery is over (`RecipientRef` is an internal pointer) — only the pointer re-identifies. **One exception, in flight only:** a completed-deletion confirmation carries the subject's captured address until it is sent or permanently fails (ruling above), so an erasure pass must also drop `Parameters[RecipientAddress]` on any row still awaiting delivery. Replace `RecipientRef` with the sentinel, clear `ProviderMessageId` (provider-side correlator); keep channel/template/status/timestamps/`FailureCode` for delivery debugging. |
 | Notifications | `NotificationPreference` / `PlatformNotificationPreference` / `PlatformQuietHours` / `PlatformDigestPreference` | Erase | Live configuration, not shared history — nothing else depends on it surviving. |
 | Gamification | `PointTransaction`, `RewardGrant`, `Achievement` | Anonymise (erase also defensible) | No cross-person dependency found — every row is single-actor (the client's own ledger), unlike the trust signals above, which actually live in Attendance's `IssuedTrustSignal`, not here. Anonymise only if tenant-level aggregate analytics (total points issued, achievement counts) rely on historical rows surviving; otherwise straight erase is equally correct. **Owner should pick one** — this is the one row in the table without a forcing reason either way. |
 | Gamification | `Reward` / `AchievementType` | N/A | Tenant-defined catalog, not personal data. |

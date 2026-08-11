@@ -105,6 +105,10 @@ public static class PlatformInfrastructureExtensions
         // #3860 — the operator queue and the human resolution it records.
         services.AddScoped<GetPrivacyRequestQueueQueryHandler>();
         services.AddScoped<ResolvePrivacyRequestHandler>();
+        // #3915 — the sweep that re-alerts a request nobody answered, and the stamp that stops it
+        // alerting about the same one on every tick.
+        services.AddScoped<GetUnalertedPrivacyRequestsQueryHandler>();
+        services.AddScoped<MarkPrivacyRequestAlertedHandler>();
 
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();

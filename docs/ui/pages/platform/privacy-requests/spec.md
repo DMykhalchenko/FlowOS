@@ -176,21 +176,40 @@ who gets in touch. Both directions travel by outbox consumer, and they are not s
   out can send a second copy. The alternative — a permanent block — would mean a person whose first
   email failed could never be told at all, so the duplicate is the deliberate side of the trade.
 
-**Three holes in this net, named rather than discovered later.** None is closed by the consumers above:
+**The three holes #3883 named are closed (#3915).** What closed each, and what is left:
 
-- **Resolve the request BEFORE deleting the account, not after.** The subject is addressed as an actor
-  and the address is resolved *at send time* from the Identity account. Erasure is done out of band by a
-  human (see «No erasure, by design» below), so an operator who deletes the account first and marks the
-  request Completed second leaves a notification that can resolve no address and no login — the person is
-  never told the thing was done. Ordering is currently the only thing preventing it; capturing the
-  address when the request is handled is tracked in **#3915**.
-- **A request that arrives while nobody holds a platform admin role is alerted once, into an empty
-  room.** The handler logs and returns, the drainer stamps the row handled, and a role granted later does
-  not re-surface it. The request itself is safe — it is a real row in this queue — but the deadline is
-  back to being enforced by someone opening this page.
-- **Requests created before these consumers shipped were never alerted at all.** Their outbox rows were
-  marked handled-with-no-subscriber when they arrived. Check this queue by hand once after deploy; a
-  periodic sweep over long-open requests is tracked in **#3915**.
+- **A completed deletion now survives the account being deleted after it — but not before it.** The
+  address is read when the resolution event is *handled* rather than when the email is sent, so
+  **resolve-then-delete** is safe: the address is captured while the account is certainly there, and the
+  old window (the width of an email-worker tick) is gone. **Delete-then-resolve is not fixed** — the
+  handler runs after the operator resolved, so the account is already gone and the lookup finds nothing.
+  **The ordering rule therefore still stands: resolve the request, then delete the account.** Closing the
+  other order means storing the subject's address on the request from the moment it is made, which is a
+  larger retention footprint and an open ruling — the reasoning both ways is in
+  [`../../../../architecture/data-retention.md`](../../../../architecture/data-retention.md).
+  The copy that does exist is deliberately narrow: only a completed **deletion** (a completed export
+  deleted nothing; a rejection deleted nothing), only the email leg, and the row drops it as soon as
+  delivery ends. The in-app copy survives and can never be read, because nobody can sign in to a deleted
+  account — email is the channel that carries this message.
+- **A request alerted into an empty room is alerted again.** A six-hourly sweep selects requests still
+  «Відкрито» that nobody has been told about in the last week and alerts whoever holds the role *now*.
+  The request records when administrators were **actually told** — never that an attempt was made — so an
+  alert that reached nobody leaves the request findable by the next sweep, and granting somebody the role
+  tomorrow surfaces it. Two distinct notification types (`privacy.*_pending_reminder`), because «a request
+  arrived» is the wrong sentence about a request that has been waiting forty days.
+- **Requests created before the consumers shipped are covered by the same sweep**, with no backfill: a
+  request nobody was ever told about carries no alert stamp, which is exactly what an untouched old row
+  already has. Nothing needs checking by hand after deploy.
+- **The reminder does not page anyone daily**, and two separate guards say so. The *cadence* guard is the
+  stamp: a request alerted inside the week is not selected at all, so the gap between reminders is a week
+  and not a tick. The *idempotency* guard is the correlation key, which carries the reminder's window
+  number — a redelivery inside one window collides on the notification module's unique index, while the
+  next window gets a key of its own. A single reused key would be refused as a duplicate forever on the
+  in-app channel, whose guard ignores status by design, and every reminder after the first would silently
+  vanish.
+- **It never stops reminding** while a request stays open. The thing being counted down to is a legal
+  deadline, and a reminder that gave up before the obligation did would fall silent exactly when it
+  matters most.
 
 ## Discrepancies / backlog
 

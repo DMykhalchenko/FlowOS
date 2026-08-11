@@ -1,10 +1,13 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Privacy;
+using FlowOS.Web.Platform;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Privacy;
@@ -40,17 +43,31 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
     private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.InApp];
 
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly IActorAddressResolver _addresses;
     private readonly ILogger _logger;
 
     protected PrivacyRequestResolvedNotificationHandler(
         RequestNotificationHandler requestNotification,
+        IActorAddressResolver addresses,
         ILogger logger)
     {
         _requestNotification = requestNotification;
+        _addresses = addresses;
         _logger = logger;
     }
 
     public abstract string EventType { get; }
+
+    /// <summary>
+    /// Whether the subject's address must be captured NOW rather than resolved when the email is sent.
+    /// </summary>
+    /// <remarks>
+    /// False by default, and the default is the one to keep: an address read at send time is an address
+    /// that is current, and a copy of it on a notification row is personal data in a second place. Only
+    /// override where the account the address would be read from may not survive until then — see
+    /// <see cref="PrivacyRequestCompletedNotificationHandler"/>, the one case.
+    /// </remarks>
+    protected virtual bool CapturesSubjectAddress(PrivacyRequestType requestType) => false;
 
     /// <summary>
     /// The notification type for this outcome and this obligation, or null for a request type this
@@ -86,6 +103,7 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
 
         var recipient = RecipientRef.ForActor(payload.ActorId.Value).ToString();
         var correlationKey = payload.RequestId.Value.ToString();
+        var parameters = await CaptureAddressAsync(payload, cancellationToken).ConfigureAwait(false);
 
         foreach (var channel in Channels)
         {
@@ -93,7 +111,14 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
             {
                 await _requestNotification.HandleAsync(
                     new RequestNotificationCommand(
-                        TenantId.Platform, channel, templateKey, recipient, correlationKey),
+                        TenantId.Platform, channel, templateKey, recipient, correlationKey,
+                        // #3915 — the captured address goes on the EMAIL row only. It is read by the
+                        // email dispatcher and by nothing else, and an in-app row is marked Sent inside
+                        // Create() rather than through MarkSent, so the scrub that bounds this copy to
+                        // the delivery window never runs there: the address would sit on that row for
+                        // as long as the row exists. Narrower is also simply correct — an in-app
+                        // notification has no address to deliver to.
+                        channel == NotificationChannel.Email ? parameters : ImmutableDictionary<string, string>.Empty),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
@@ -117,6 +142,55 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
                     templateKey, channel, message.Id, ex.Message);
             }
         }
+    }
+
+    // #3915 — THE ADDRESS, READ AT HANDLING TIME INSTEAD OF SEND TIME. Read what this does NOT cover
+    // before relying on it.
+    //
+    // Erasure is carried out by a human, out of band (#3878), and the email worker resolves a recipient's
+    // address at SEND time from the Identity account. So a completed deletion could be requested, queued,
+    // and then find no address at all — recorded as `recipient_has_no_email` with no retry, leaving the
+    // person who asked to be forgotten never told that they were.
+    //
+    // Reading the address here closes ONE of the two orders. If the operator marks the request Completed
+    // and deletes the account afterwards, the address is captured while the account is certainly present,
+    // and the window that used to be the width of an email-worker tick is gone entirely.
+    //
+    // IT DOES NOT CLOSE THE OTHER ORDER, and no comment should imply otherwise: this runs when the
+    // Completed event is DRAINED, which is strictly after the operator resolved the request. An operator
+    // who deletes the account FIRST and marks the request Completed second reaches this code with the
+    // account already gone, ResolveEmailAsync returns null, and the outcome is exactly what it was
+    // before. Making the mechanism order-independent means capturing the address where the subject is
+    // certainly present — on the PrivacyRequest when it is MADE — which puts an address on an open
+    // request for its whole life and is a data-handling decision of its own. See
+    // docs/architecture/data-retention.md for the ruling and what it deliberately leaves open.
+    //
+    // The copy is as narrow as it can be: only where CapturesSubjectAddress says the account may not
+    // survive (today: a completed deletion, and nothing else), only the address, only on the email leg,
+    // and the row drops it the moment delivery ends (NotificationRequest.ForgetRecipientAddress).
+    //
+    // A null address here changes nothing: the send-time lookup still runs and still fails the same way.
+    // There is nothing to capture for someone who had no address to begin with.
+    private async Task<IReadOnlyDictionary<string, string>> CaptureAddressAsync(
+        PrivacyRequestResolvedPayload payload, CancellationToken cancellationToken)
+    {
+        if (!CapturesSubjectAddress(payload.RequestType!.Value))
+            return ImmutableDictionary<string, string>.Empty;
+
+        var address = await _addresses
+            .ResolveEmailAsync(new PlatformActorId(payload.ActorId!.Value), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            _logger.LogWarning(
+                "Privacy request {RequestId} resolved as {RequestType}, and its subject's account holds no email address "
+                + "— the confirmation has nowhere to go.",
+                payload.RequestId!.Value, payload.RequestType);
+            return ImmutableDictionary<string, string>.Empty;
+        }
+
+        return new Dictionary<string, string> { [NotificationParameterKeys.RecipientAddress] = address };
     }
 
     // Deliberately WITHOUT PrivacyRequestRejected.Reason and without ResolvedBy: neither is the person's

@@ -179,6 +179,17 @@ internal sealed class EmailNotificationDispatchWorker : BackgroundService
     private static async Task<string?> ResolveAddressAsync(
         NotificationRequest notification, IServiceProvider sp, CancellationToken cancellationToken)
     {
+        // #3915 — an address captured when the notification was REQUESTED wins over anything this method
+        // could look up now. The case it exists for is the confirmation that an account deletion was
+        // carried out: the account this method would otherwise read the address from is the thing that
+        // was deleted, so resolving at send time is a lookup that has to fail. Only the handler that
+        // needs it sets the key, and the row drops it as soon as delivery is over.
+        if (notification.Parameters.TryGetValue(NotificationParameterKeys.RecipientAddress, out var captured)
+            && !string.IsNullOrWhiteSpace(captured))
+        {
+            return captured;
+        }
+
         if (!RecipientRef.TryParse(notification.RecipientRef, out var recipient))
             return null;
 
