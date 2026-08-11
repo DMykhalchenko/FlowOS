@@ -160,6 +160,8 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
             => throw new NotSupportedException();

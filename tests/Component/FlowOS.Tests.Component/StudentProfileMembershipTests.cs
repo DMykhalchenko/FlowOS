@@ -144,6 +144,8 @@ public sealed class StudentProfileMembershipTests : FlowOSTestContext
             throw new NotSupportedException();
         public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken ct) =>
             throw new NotSupportedException();
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken ct) =>
+            throw new NotSupportedException();
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) =>
             throw new NotSupportedException();
     }

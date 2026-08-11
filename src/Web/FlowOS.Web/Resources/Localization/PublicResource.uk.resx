@@ -2293,6 +2293,36 @@ Email: {1}
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>Запис цієї студії вже пов'язаний з іншим акаунтом.</value>
   </data>
+  <data name="SecuritySettings.PersonalInfo" xml:space="preserve">
+    <value>Особисті дані</value>
+  </data>
+  <data name="SecuritySettings.DisplayName" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="SecuritySettings.PhoneNumber" xml:space="preserve">
+    <value>Номер телефону</value>
+  </data>
+  <data name="SecuritySettings.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="SecuritySettings.Status.DisplayNameChanged" xml:space="preserve">
+    <value>Ім'я оновлено.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberChanged" xml:space="preserve">
+    <value>Номер телефону оновлено.</value>
+  </data>
+  <data name="SecuritySettings.Status.DisplayNameRequired" xml:space="preserve">
+    <value>Введіть ім'я.</value>
+  </data>
+  <data name="SecuritySettings.Status.NoProfile" xml:space="preserve">
+    <value>Поки немає профілю для перейменування — спершу завершіть онбординг.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberRequired" xml:space="preserve">
+    <value>Введіть номер телефону.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberInvalid" xml:space="preserve">
+    <value>Це не схоже на дійсний номер телефону.</value>
+  </data>
   <data name="SecuritySettings.Password" xml:space="preserve">
     <value>Пароль</value>
   </data>

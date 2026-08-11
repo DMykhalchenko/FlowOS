@@ -97,6 +97,19 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         Slug = slug;
     }
 
+    // #3887 — the name a practitioner is known by was set once at Create and never editable again. Does
+    // NOT touch Slug: the slug is a separate, deliberate identity (SetSlug, above) and a passing rename
+    // must not silently break every bookmark/QR/link pointing at the old one.
+    public void SetDisplayName(string displayName)
+    {
+        EnsureNotDeleted();
+        if (string.IsNullOrWhiteSpace(displayName))
+            throw new InvalidOperationException("practitioner.display_name_required");
+
+        DisplayName = displayName.Trim();
+        AddDomainEvent(new PractitionerDisplayNameSet(ActorId, Id, DisplayName, DateTimeOffset.UtcNow));
+    }
+
     public void Activate()
     {
         if (Status != PractitionerStatus.Draft)

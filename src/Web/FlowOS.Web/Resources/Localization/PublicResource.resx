@@ -2293,6 +2293,36 @@ Submitted: {4:u}</value>
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>This studio's record is already linked to another account.</value>
   </data>
+  <data name="SecuritySettings.PersonalInfo" xml:space="preserve">
+    <value>Personal info</value>
+  </data>
+  <data name="SecuritySettings.DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="SecuritySettings.PhoneNumber" xml:space="preserve">
+    <value>Phone number</value>
+  </data>
+  <data name="SecuritySettings.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SecuritySettings.Status.DisplayNameChanged" xml:space="preserve">
+    <value>Name updated.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberChanged" xml:space="preserve">
+    <value>Phone number updated.</value>
+  </data>
+  <data name="SecuritySettings.Status.DisplayNameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="SecuritySettings.Status.NoProfile" xml:space="preserve">
+    <value>No profile to rename yet — finish onboarding first.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberRequired" xml:space="preserve">
+    <value>Enter a phone number.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberInvalid" xml:space="preserve">
+    <value>That doesn't look like a valid phone number.</value>
+  </data>
   <data name="SecuritySettings.Password" xml:space="preserve">
     <value>Password</value>
   </data>

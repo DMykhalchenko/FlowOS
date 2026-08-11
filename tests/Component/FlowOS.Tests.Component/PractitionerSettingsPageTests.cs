@@ -33,6 +33,9 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         _authState = Task.FromResult(new AuthenticationState(user));
 
         Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient());
+        // #3887 — SecuritySettingsBody now also injects IStudentClient (to prefill/propagate the shared
+        // display name), which every render of this page pulls in regardless of category.
+        Services.AddSingleton<FlowOS.Web.Student.IStudentClient>(new FakeStudentClient());
         // Default independent (no active studio collaboration) — most tests here don't care about the
         // #2184 conditional categories; StudioEmployed_HidesPaymentsAndSubscriptionCategories overrides.
         Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient(isIndependent: true));
@@ -186,6 +189,24 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
     }
 
+    private sealed class FakeStudentClient : FlowOS.Web.Student.IStudentClient
+    {
+        public Task<FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto?>(null);
+
+        public Task<FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<FlowOS.Web.Student.StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class FakePractitionerClient : IPractitionerClient
     {
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -220,6 +241,8 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
             => throw new NotSupportedException();

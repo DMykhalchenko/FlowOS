@@ -201,6 +201,8 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
         public Task<StudentProfileDto> SetLocationAsync(
             PlatformActorId actorId, string city, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
             PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

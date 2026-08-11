@@ -28,6 +28,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ActivateStudentFacetHandler>();
         services.AddScoped<SetStudentDisciplinePreferencesHandler>();
         services.AddScoped<SetStudentLocationHandler>();
+        services.AddScoped<SetStudentDisplayNameHandler>();
         services.AddScoped<GetStudentProfileHandler>();
         services.AddScoped<EstablishTeacherEdgeHandler>();
         services.AddScoped<SeverTeacherEdgeHandler>();

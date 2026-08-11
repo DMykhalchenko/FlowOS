@@ -6,10 +6,13 @@
 
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Account
 @inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
 @inject AuthenticationStateProvider AuthState
 @inject IAuthenticationSchemeProvider SchemeProvider
+@inject FlowOS.Web.Practitioner.IPractitionerClient PractitionerClient
+@inject FlowOS.Web.Student.IStudentClient StudentClient
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -17,6 +20,35 @@
 {
     <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
 }
+
+@* #3887 — «Особисті дані»: the only place in the product a person can rename themselves or set a phone.
+   Same native-POST row-law as «Пароль» below, not a new pattern — inline-saving line-rows don't fit here
+   for the same reason password doesn't: the value can be REJECTED server-side (domain validation), and a
+   full-page round trip is how every other identity edit on this component already reports that. *@
+<section aria-label="@Localizer["SecuritySettings.PersonalInfo"]">
+    <div class="sec-head">
+        <span class="lbl">@Localizer["SecuritySettings.PersonalInfo"]</span>
+        <span class="rule" aria-hidden="true"></span>
+    </div>
+
+    <form method="post" action="/account/update-display-name" class="sec-pw">
+        <FlowLineField Label="@Localizer["SecuritySettings.DisplayName"]"
+                       Name="DisplayName" Type="text" Autocomplete="name" Required="true"
+                       Value="@_displayName" />
+        <button type="submit" class="flow-button flow-button-primary flow-button-md">
+            @Localizer["SecuritySettings.Save"]
+        </button>
+    </form>
+
+    <form method="post" action="/account/update-phone-number" class="sec-pw">
+        <FlowLineField Label="@Localizer["SecuritySettings.PhoneNumber"]"
+                       Name="PhoneNumber" Type="tel" Autocomplete="tel" Required="true"
+                       Value="@_phoneNumber" />
+        <button type="submit" class="flow-button flow-button-primary flow-button-md">
+            @Localizer["SecuritySettings.Save"]
+        </button>
+    </form>
+</section>
 
 <section aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
     <div class="sec-head">
@@ -113,6 +145,8 @@
     private IList<UserLoginInfo>? _logins;
     private bool _hasPassword;
     private bool _isError;
+    private string? _displayName;
+    private string? _phoneNumber;
 
     // #3842 — a provider is only offerable when AddSocialProviders actually registered its scheme
     // (Auth:Social:*:ClientId / :AppId set). Staging had neither, and both rows were rendered as live
@@ -134,31 +168,40 @@
     [SupplyParameterFromQuery(Name = "info")]
     public string? Info { get; set; }
 
-    private string? StatusMessage => Ok == "password"
-        ? Localizer["SecuritySettings.Status.PasswordChanged"].Value
-        : Success switch
+    private string? StatusMessage => Ok switch
     {
-        "unlinked"          => Localizer["SecuritySettings.Status.Unlinked"].Value,
-        "facebook_unlinked" => Localizer["SecuritySettings.Status.FacebookUnlinked"],
-        // #3349 — there was no success code for linking, because linking never completed: the callback
-        // route it returns to was mapped nowhere and the round trip ended on a 404.
-        "linked"            => Localizer["SecuritySettings.Status.Linked"].Value,
-        "facebook_linked"   => Localizer["SecuritySettings.Status.FacebookLinked"].Value,
-        _ => ErrorCode switch
+        "password" => Localizer["SecuritySettings.Status.PasswordChanged"].Value,
+        "display_name" => Localizer["SecuritySettings.Status.DisplayNameChanged"].Value,
+        "phone_number" => Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value,
+        _ => Success switch
         {
-            "last_credential"      => Localizer["SecuritySettings.Status.LastCredential"].Value,
-            "link_failed"          => Localizer["SecuritySettings.Status.LinkFailed"].Value,
-            "facebook_link_failed" => Localizer["SecuritySettings.Status.FacebookLinkFailed"].Value,
-            // #3842 — reachable by URL even when the row hides its button.
-            "link_unavailable"          => Localizer["SecuritySettings.Status.LinkUnavailable"].Value,
-            "facebook_link_unavailable" => Localizer["SecuritySettings.Status.FacebookLinkUnavailable"].Value,
-            _ => Info switch
+            "unlinked"          => Localizer["SecuritySettings.Status.Unlinked"].Value,
+            "facebook_unlinked" => Localizer["SecuritySettings.Status.FacebookUnlinked"],
+            // #3349 — there was no success code for linking, because linking never completed: the callback
+            // route it returns to was mapped nowhere and the round trip ended on a 404.
+            "linked"            => Localizer["SecuritySettings.Status.Linked"].Value,
+            "facebook_linked"   => Localizer["SecuritySettings.Status.FacebookLinked"].Value,
+            _ => ErrorCode switch
             {
-                "already_linked"          => Localizer["SecuritySettings.Status.AlreadyLinked"].Value,
-                "not_linked"              => Localizer["SecuritySettings.Status.NotLinked"],
-                "facebook_already_linked" => Localizer["SecuritySettings.Status.FacebookAlreadyLinked"],
-                "facebook_not_linked"     => Localizer["SecuritySettings.Status.FacebookNotLinked"],
-                _ => null
+                "last_credential"      => Localizer["SecuritySettings.Status.LastCredential"].Value,
+                "link_failed"          => Localizer["SecuritySettings.Status.LinkFailed"].Value,
+                "facebook_link_failed" => Localizer["SecuritySettings.Status.FacebookLinkFailed"].Value,
+                // #3842 — reachable by URL even when the row hides its button.
+                "link_unavailable"          => Localizer["SecuritySettings.Status.LinkUnavailable"].Value,
+                "facebook_link_unavailable" => Localizer["SecuritySettings.Status.FacebookLinkUnavailable"].Value,
+                // #3887
+                "display_name_required" => Localizer["SecuritySettings.Status.DisplayNameRequired"].Value,
+                "no_profile"            => Localizer["SecuritySettings.Status.NoProfile"].Value,
+                "phone_number_required" => Localizer["SecuritySettings.Status.PhoneNumberRequired"].Value,
+                "phone_number_invalid"  => Localizer["SecuritySettings.Status.PhoneNumberInvalid"].Value,
+                _ => Info switch
+                {
+                    "already_linked"          => Localizer["SecuritySettings.Status.AlreadyLinked"].Value,
+                    "not_linked"              => Localizer["SecuritySettings.Status.NotLinked"],
+                    "facebook_already_linked" => Localizer["SecuritySettings.Status.FacebookAlreadyLinked"],
+                    "facebook_not_linked"     => Localizer["SecuritySettings.Status.FacebookNotLinked"],
+                    _ => null
+                }
             }
         }
     };
@@ -188,6 +231,16 @@
             // Whether they HAVE one decides whether we ask for the old one (#2649). A social-signup user has
             // none, and asking them for it would be asking a question with no answer.
             _hasPassword = await UserManager.HasPasswordAsync(user);
+            _phoneNumber = user.PhoneNumber;
+
+            // #3887 — display name lives on whichever role-profile(s) the actor holds, not on the person
+            // (mirrors the pre-#2666 avatar split). Practitioner is asked first only because it is checked
+            // first; a person holding both facets is expected to have the same name on both once this
+            // ships one value into both.
+            var actorId = PlatformActorId.From(user.Id);
+            var practitionerProfile = await PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+            var studentProfile = await StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+            _displayName = practitionerProfile?.DisplayName ?? studentProfile?.DisplayName;
         }
     }
 }

@@ -43,6 +43,53 @@ public sealed class PractitionerProfileTests
     }
 
     [Fact]
+    public void SetDisplayName_UpdatesTheNameAndEmitsEvent()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+
+        profile.SetDisplayName("Olena Petrenko");
+
+        Assert.Equal("Olena Petrenko", profile.DisplayName);
+        var evt = Assert.Single(profile.DomainEvents.OfType<PractitionerDisplayNameSet>());
+        Assert.Equal(ActorId, evt.ActorId);
+        Assert.Equal("Olena Petrenko", evt.DisplayName);
+    }
+
+    [Fact]
+    public void SetDisplayName_DoesNotChangeSlug()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+        var originalSlug = profile.Slug;
+
+        profile.SetDisplayName("Completely Different Name");
+
+        Assert.Equal(originalSlug, profile.Slug);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetDisplayName_WithBlankName_Throws(string name)
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetDisplayName(name));
+
+        Assert.Equal("practitioner.display_name_required", ex.Message);
+    }
+
+    [Fact]
+    public void SetDisplayName_OnDeletedProfile_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+        profile.Delete();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetDisplayName("New Name"));
+
+        Assert.Equal("practitioner.profile_deleted", ex.Message);
+    }
+
+    [Fact]
     public void Activate_WithDiscipline_TransitionsToActive()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
