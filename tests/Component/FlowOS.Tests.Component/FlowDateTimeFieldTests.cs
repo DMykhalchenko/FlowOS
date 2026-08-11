@@ -1,6 +1,9 @@
+using System.ComponentModel.DataAnnotations;
+using System.Linq.Expressions;
 using Bunit;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -118,11 +121,12 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDateTimeField.razor.css"));
     }
 
-    // #2732 — TimeOnlyMode: the caller already fixed the date (a calendar day-click), so only the time
-    // is still the person's to set. The native input becomes a plain time control, and the desktop
-    // popup drops the calendar grid entirely — the date component of the bound value must not change.
+    // #3943 — TimeOnlyMode: the caller already fixed the date (a calendar day-click), so only the time
+    // is still the person's to set. It renders FlowTimeField (guaranteed 24h select-pair) on every form
+    // factor — no native input[type=time] (whose 12h/24h form follows the browser's UI locale) and no
+    // calendar+time popup at all.
     [Fact]
-    public void TimeOnlyMode_NativeInputIsTimeType_AndCalendarGridIsAbsent()
+    public void TimeOnlyMode_RendersFlowTimeField_NoNativeTimeInput_NoCalendarPopup()
     {
         var cut = Render<FlowDateTimeField>(p => p
             .Add(c => c.TimeOnlyMode, true)
@@ -130,14 +134,65 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
             .Add(c => c.ValueExpression, () => _value));
 
-        Assert.Equal("time", cut.Find(".dtf-native").GetAttribute("type"));
-
-        cut.Find(".dtf-trigger").Click();
-        Assert.Single(cut.FindAll(".dtf-pop"));
+        Assert.Empty(cut.FindAll(".dtf-native"));
+        Assert.Empty(cut.FindAll(".dtf-trigger"));
+        Assert.Empty(cut.FindAll(".dtf-pop"));
         Assert.Empty(cut.FindAll(".dtf-grid"));
         Assert.Empty(cut.FindAll(".dtf-cal-head"));
-        // #3301 — the time control is now the deterministic 24h select-pair, not a native <input type=time>.
-        Assert.Equal(2, cut.FindAll(".dtf-time-sel").Count);
+        Assert.DoesNotContain("type=\"time\"", cut.Markup);
+        // #3421/#3301 — the deterministic 24h select-pair, FlowTimeField's own markup.
+        Assert.Equal(2, cut.FindAll(".ftf-sel select").Count);
+    }
+
+    // #3943 — FlowTimeField.razor renders aria-label="@HourLabel"/"@MinuteLabel" verbatim, no fallback,
+    // so leaving them unset omits the attribute entirely: an unlabeled pair of comboboxes for a
+    // screen-reader user. FlowDateTimeField must pass its own localized hours/minutes labels down.
+    [Fact]
+    public void TimeOnlyMode_SelectsCarryAccessibleHourAndMinuteLabels()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.TimeOnlyMode, true)
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        var selects = cut.FindAll(".ftf-sel select");
+        Assert.False(string.IsNullOrWhiteSpace(selects[0].GetAttribute("aria-label")));
+        Assert.False(string.IsNullOrWhiteSpace(selects[1].GetAttribute("aria-label")));
+        Assert.NotEqual(selects[0].GetAttribute("aria-label"), selects[1].GetAttribute("aria-label"));
+    }
+
+    // #3943 — the shared .dtf-invalid rule targets .dtf-native/.dtf-trigger, neither of which
+    // TimeOnlyMode renders, so the rose error underline must reach FlowTimeField via its Class param.
+    private sealed class TimeOnlyModel
+    {
+        [Required(ErrorMessage = "Time is required")]
+        public string? Start { get; set; }
+    }
+
+    [Fact]
+    public void TimeOnlyMode_InsideEditForm_InvalidField_TonesTheSelectsRose()
+    {
+        var model = new TimeOnlyModel();
+        var cut = Render<EditForm>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.ChildContent, _ => (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<DataAnnotationsValidator>(0);
+                builder.CloseComponent();
+                builder.OpenComponent<FlowDateTimeField>(1);
+                builder.AddAttribute(2, "TimeOnlyMode", true);
+                builder.AddAttribute(3, "Value", model.Start);
+                builder.AddAttribute(4, "ValueChanged", EventCallback.Factory.Create<string?>(this, v => model.Start = v));
+                builder.AddAttribute(5, "ValueExpression", (Expression<Func<string?>>)(() => model.Start));
+                builder.CloseComponent();
+            })));
+
+        Assert.DoesNotContain("dtf-time-invalid", cut.Find(".ftf").ClassList);   // no validation until it runs
+
+        cut.Find("form").Submit();   // Required(Start) fails — Value stays null
+
+        Assert.Contains("dtf-time-invalid", cut.Find(".ftf").ClassList);
     }
 
     // #3301 — the desktop popup's time control must be a deterministic 24h HH:MM select-pair, NEVER a
@@ -198,16 +253,18 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TimeOnlyMode_ChangingTheNativeInput_KeepsTheDate_ChangesOnlyTheTime()
+    public void TimeOnlyMode_ChangingTheFlowTimeFieldSelects_KeepsTheDate_ChangesOnlyTheTime()
     {
         string? captured = null;
         var cut = Render<FlowDateTimeField>(p => p
             .Add(c => c.TimeOnlyMode, true)
-            .Add(c => c.Value, _value)
+            .Add(c => c.Value, _value)   // 2026-07-10T14:30
             .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
             .Add(c => c.ValueExpression, () => _value));
 
-        cut.Find(".dtf-native").Change("09:15");
+        var selects = cut.FindAll(".ftf-sel select");
+        selects[0].Change("09");
+        selects[1].Change("15");
 
         Assert.Equal("2026-07-10T09:15", captured);
     }

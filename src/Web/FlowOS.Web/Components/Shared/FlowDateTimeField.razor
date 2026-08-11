@@ -14,24 +14,30 @@
 }
 
 <div class="dtf @(Prefilled ? "dtf-prefilled" : "") @(invalid ? "dtf-invalid" : "")">
-    @if (!string.IsNullOrWhiteSpace(Label))
-    {
-        <span class="dtf-label">@Label</span>
-    }
-    @* #2732 — TimeOnlyMode: the date is already fixed by the caller (a calendar day-click already
-       carried it into the bound value), so re-showing a date picker here would ask the person to
-       re-confirm a choice they already made. Only the time is still theirs to set. *@
+    @* #3943 — TimeOnlyMode: the date is already fixed by the caller (a calendar day-click already
+       carried it into the bound value), so only the time is still theirs to set — and FlowTimeField is
+       the whole answer, on every form factor. Unlike the calendar+time popup below, FlowTimeField needs
+       no mobile/desktop branch (its own spec: "the same two selects serve touch and desktop"), so this
+       mode never renders a native input[type=time] — the control whose 12h/24h form follows the
+       browser's UI locale and showed "10:00 PM" on phones (was: mobile-only .dtf-native, desktop-only
+       .dtf-trigger + .dtf-pop--time-only select-pair). *@
     @if (TimeOnlyMode)
     {
-        <input type="time"
-               class="flow-input dtf-native"
-               name="@Name"
-               disabled="@Disabled"
-               value="@_time"
-               @onchange="OnTimeOnlyNativeChanged" />
+        <FlowTimeField Label="@Label"
+                       Name="@Name"
+                       Disabled="@Disabled"
+                       HourLabel="@EffectiveHoursLabel"
+                       MinuteLabel="@EffectiveMinutesLabel"
+                       Class="@(invalid ? "dtf-time-invalid" : null)"
+                       Value="@_time"
+                       ValueChanged="OnTimeOnlyValueChanged" />
     }
     else
     {
+        @if (!string.IsNullOrWhiteSpace(Label))
+        {
+            <span class="dtf-label">@Label</span>
+        }
         <input type="datetime-local"
                class="flow-input dtf-native"
                name="@Name"
@@ -39,119 +45,87 @@
                disabled="@Disabled"
                value="@CurrentValueAsString"
                @onchange="OnNativeChanged" />
-    }
 
-    <button type="button"
-            class="flow-input dtf-trigger @(_open ? "dtf-trigger--open" : "")"
-            disabled="@Disabled"
-            aria-haspopup="dialog"
-            aria-expanded="@_open"
-            @onclick="Toggle">
-        <span class="dtf-value @(_date is null ? "dtf-value--empty" : "")">@TriggerLabel</span>
-        <FlowIcon Name="@(TimeOnlyMode ? "schedule" : "calendar")" Size="16" />
-    </button>
+        <button type="button"
+                class="flow-input dtf-trigger @(_open ? "dtf-trigger--open" : "")"
+                disabled="@Disabled"
+                aria-haspopup="dialog"
+                aria-expanded="@_open"
+                @onclick="Toggle">
+            <span class="dtf-value @(_date is null ? "dtf-value--empty" : "")">@TriggerLabel</span>
+            <FlowIcon Name="calendar" Size="16" />
+        </button>
 
-    @* #2826 — an invisible full-screen backdrop closes the popup on an outside click, replacing the old
-       wrapper @onfocusout=Close. On a mouse click, focusout fired on the trigger BEFORE the day/nav
-       @onclick landed (the blur precedes the click), so Close() removed the popup and the first click
-       selected nothing — the user had to click 2-3 times. The backdrop sits just UNDER the popup
-       (z-index), so every inside interaction — days, month nav, the time input, Done — is untouched,
-       while any click outside closes. Rendered only while open (desktop only; mobile uses the native
-       input and never opens this popup). *@
-    @if (_open)
-    {
-        <div class="dtf-backdrop" @onclick="Close" aria-hidden="true"></div>
-    }
+        @* #2826 — an invisible full-screen backdrop closes the popup on an outside click, replacing the
+           old wrapper @onfocusout=Close. On a mouse click, focusout fired on the trigger BEFORE the
+           day/nav @onclick landed (the blur precedes the click), so Close() removed the popup and the
+           first click selected nothing — the user had to click 2-3 times. The backdrop sits just UNDER
+           the popup (z-index), so every inside interaction — days, month nav, the time input, Done — is
+           untouched, while any click outside closes. Rendered only while open (desktop only; mobile uses
+           the native input and never opens this popup). *@
+        @if (_open)
+        {
+            <div class="dtf-backdrop" @onclick="Close" aria-hidden="true"></div>
+        }
 
-    @if (_open && TimeOnlyMode)
-    {
-        <div class="dtf-pop dtf-pop--time-only" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
-            <div class="dtf-foot">
-                <div class="dtf-time" role="group" aria-label="@EffectiveTimeLabel">
-                    <span class="dtf-time-lb">@EffectiveTimeLabel</span>
-                    @* #3301 — a deterministic 24h HH:MM select-pair, NOT a native <input type="time">: the
-                       native input renders 12h/24h by the BROWSER's UI locale (uncontrollable from markup —
-                       the lang attribute has no effect, verified live), which showed «03:00 PM» inside our
-                       own popup. Two selects give guaranteed 24h and read as §2 "line + chevron, no box". *@
-                    <div class="dtf-time-fields">
-                        <select class="dtf-time-sel" @onchange="OnHourChanged"
-                                aria-label="@EffectiveHoursLabel">
-                            @foreach (var hh in HourOptions)
-                            {
-                                <option value="@hh" selected="@(hh == TimeHour)">@hh</option>
-                            }
-                        </select>
-                        <span class="dtf-time-colon" aria-hidden="true">:</span>
-                        <select class="dtf-time-sel" @onchange="OnMinuteChanged"
-                                aria-label="@EffectiveMinutesLabel">
-                            @foreach (var mm in MinuteOptions)
-                            {
-                                <option value="@mm" selected="@(mm == TimeMinute)">@mm</option>
-                            }
-                        </select>
-                    </div>
+        @if (_open)
+        {
+            <div class="dtf-pop" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
+                <div class="dtf-cal-head">
+                    <button type="button" class="dtf-nav" @onclick="PrevMonth" aria-label="@EffectivePrevMonthLabel">
+                        <FlowIcon Name="chevron-left" Size="16" />
+                    </button>
+                    <span class="dtf-month">@MonthLabel</span>
+                    <button type="button" class="dtf-nav" @onclick="NextMonth" aria-label="@EffectiveNextMonthLabel">
+                        <FlowIcon Name="chevron-right" Size="16" />
+                    </button>
                 </div>
-                <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
-            </div>
-        </div>
-    }
-    else if (_open)
-    {
-        <div class="dtf-pop" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
-            <div class="dtf-cal-head">
-                <button type="button" class="dtf-nav" @onclick="PrevMonth" aria-label="@EffectivePrevMonthLabel">
-                    <FlowIcon Name="chevron-left" Size="16" />
-                </button>
-                <span class="dtf-month">@MonthLabel</span>
-                <button type="button" class="dtf-nav" @onclick="NextMonth" aria-label="@EffectiveNextMonthLabel">
-                    <FlowIcon Name="chevron-right" Size="16" />
-                </button>
-            </div>
 
-            <div class="dtf-grid" role="grid">
-                @foreach (var dow in DayHeaders)
-                {
-                    <span class="dtf-dow" aria-hidden="true">@dow</span>
-                }
-                @foreach (var day in MonthCells)
-                {
-                    var d = day;
-                    <button type="button"
-                            class="dtf-day @(d == _date ? "dtf-day--sel" : "") @(d == Today ? "dtf-day--today" : "") @(d.Month != _view.Month ? "dtf-day--other" : "")"
-                            aria-label="@d.ToString("d MMMM yyyy", Culture)"
-                            aria-pressed="@(d == _date)"
-                            @onclick="() => PickDay(d)">@d.Day</button>
-                }
-            </div>
-
-            <div class="dtf-foot">
-                <div class="dtf-time" role="group" aria-label="@EffectiveTimeLabel">
-                    <span class="dtf-time-lb">@EffectiveTimeLabel</span>
-                    @* #3301 — a deterministic 24h HH:MM select-pair, NOT a native <input type="time">: the
-                       native input renders 12h/24h by the BROWSER's UI locale (uncontrollable from markup —
-                       the lang attribute has no effect, verified live), which showed «03:00 PM» inside our
-                       own popup. Two selects give guaranteed 24h and read as §2 "line + chevron, no box". *@
-                    <div class="dtf-time-fields">
-                        <select class="dtf-time-sel" @onchange="OnHourChanged"
-                                aria-label="@EffectiveHoursLabel">
-                            @foreach (var hh in HourOptions)
-                            {
-                                <option value="@hh" selected="@(hh == TimeHour)">@hh</option>
-                            }
-                        </select>
-                        <span class="dtf-time-colon" aria-hidden="true">:</span>
-                        <select class="dtf-time-sel" @onchange="OnMinuteChanged"
-                                aria-label="@EffectiveMinutesLabel">
-                            @foreach (var mm in MinuteOptions)
-                            {
-                                <option value="@mm" selected="@(mm == TimeMinute)">@mm</option>
-                            }
-                        </select>
-                    </div>
+                <div class="dtf-grid" role="grid">
+                    @foreach (var dow in DayHeaders)
+                    {
+                        <span class="dtf-dow" aria-hidden="true">@dow</span>
+                    }
+                    @foreach (var day in MonthCells)
+                    {
+                        var d = day;
+                        <button type="button"
+                                class="dtf-day @(d == _date ? "dtf-day--sel" : "") @(d == Today ? "dtf-day--today" : "") @(d.Month != _view.Month ? "dtf-day--other" : "")"
+                                aria-label="@d.ToString("d MMMM yyyy", Culture)"
+                                aria-pressed="@(d == _date)"
+                                @onclick="() => PickDay(d)">@d.Day</button>
+                    }
                 </div>
-                <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
+
+                <div class="dtf-foot">
+                    <div class="dtf-time" role="group" aria-label="@EffectiveTimeLabel">
+                        <span class="dtf-time-lb">@EffectiveTimeLabel</span>
+                        @* #3301 — a deterministic 24h HH:MM select-pair, NOT a native <input type="time">: the
+                           native input renders 12h/24h by the BROWSER's UI locale (uncontrollable from markup —
+                           the lang attribute has no effect, verified live), which showed «03:00 PM» inside our
+                           own popup. Two selects give guaranteed 24h and read as §2 "line + chevron, no box". *@
+                        <div class="dtf-time-fields">
+                            <select class="dtf-time-sel" @onchange="OnHourChanged"
+                                    aria-label="@EffectiveHoursLabel">
+                                @foreach (var hh in HourOptions)
+                                {
+                                    <option value="@hh" selected="@(hh == TimeHour)">@hh</option>
+                                }
+                            </select>
+                            <span class="dtf-time-colon" aria-hidden="true">:</span>
+                            <select class="dtf-time-sel" @onchange="OnMinuteChanged"
+                                    aria-label="@EffectiveMinutesLabel">
+                                @foreach (var mm in MinuteOptions)
+                                {
+                                    <option value="@mm" selected="@(mm == TimeMinute)">@mm</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
+                </div>
             </div>
-        </div>
+        }
     }
     @* The validation line lives INSIDE .dtf (the trigger's underline is a border, not an absolute bar
        like FlowLineField's .lf-bar), so each field stays a single flex child inside a two-up row. *@
@@ -173,7 +147,8 @@
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>#2732 — the caller already fixed the date half of Value (a calendar day-click); only
-    /// the time is still the person's to set. Suppresses the date picker on both mobile and desktop.</summary>
+    /// the time is still the person's to set. Renders a FlowTimeField (guaranteed 24h, #3943) instead
+    /// of the calendar+time picker, on every form factor.</summary>
     [Parameter] public bool TimeOnlyMode { get; set; }
 
     // Localised chrome — falls back to the localized default so the field works outside a page that
@@ -212,11 +187,11 @@
         return true;
     }
 
+    // TimeOnlyMode never renders this trigger (it renders FlowTimeField instead), so this is always
+    // the full date+time format.
     private string TriggerLabel => _date is not { } d
         ? (Placeholder ?? string.Empty)
-        : TimeOnlyMode
-            ? d.ToDateTime(ParseTime(_time)).ToString("HH:mm", Culture)
-            : d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture);
+        : d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture);
 
     // #3327 — "LLLL" is an ICU/Unicode standalone-month token, NOT a .NET custom format specifier, so
     // .NET copies it literally ("LLLL 2026"). "MMMM" with no adjacent day specifier yields the nominative
@@ -273,12 +248,11 @@
         SyncFromValue();
     }
 
-    // #2732 — the native mobile time-only input has no date to read, so the existing _date (already
-    // populated from the caller's prefilled Value via SyncFromValue) is what Commit() writes back.
-    private void OnTimeOnlyNativeChanged(ChangeEventArgs e)
+    // #3943 — FlowTimeField has no date to read, so the existing _date (already populated from the
+    // caller's prefilled Value via SyncFromValue) is what Commit() writes back.
+    private void OnTimeOnlyValueChanged(string? value)
     {
-        var raw = e.Value?.ToString();
-        _time = string.IsNullOrWhiteSpace(raw) ? "09:00" : raw;
+        _time = string.IsNullOrWhiteSpace(value) ? "09:00" : value;
         Commit();
     }
 

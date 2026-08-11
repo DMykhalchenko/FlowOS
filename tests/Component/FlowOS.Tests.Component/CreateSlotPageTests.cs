@@ -73,6 +73,21 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             "the create-slot Start field must cap past dates now that create refuses a past start (#3351)");
     }
 
+    // #3943 — the calendar day-click flow (?date=) sets _prefilled, which drives TimeOnlyMode on both
+    // slot-start/slot-end: FlowDateTimeField must render FlowTimeField's 24h select-pair there, never
+    // a native input[type=time] (whose 12h/24h form follows the browser's UI locale).
+    [Fact]
+    public void CalendarPrefill_StartAndEndFields_RenderFlowTimeField_NoNativeTimeInput()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/schedule/new?date=2026-08-20");
+
+        var cut = RenderPage();
+
+        Assert.DoesNotContain("type=\"time\"", cut.Markup);
+        Assert.Equal(4, cut.FindAll(".ftf-sel select").Count);   // 2 selects × (start + end)
+    }
+
     [Fact]
     public void Should_Preserve_Title_Value_When_Api_Returns_Error()
     {

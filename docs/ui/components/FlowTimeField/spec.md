@@ -52,7 +52,7 @@ Each half is **≥44px** of hit area. This is called out because the existing `.
 - `NotificationsSettingsBody` — personal quiet-hours **From** / **To** (#2861).
 - `TenantNotificationDefaultsBody` — the studio-wide twin of the same row.
 - Candidate follow-up, not part of #3421: `.dtf-time-sel` inside `FlowDateTimeField` becomes this component's third consumer, retiring a near-duplicate. Deliberately out of scope — that popup is shipped and verified, and folding it in would put a working control at risk for tidiness.
-- **#3943 — and this one is a live defect, not tidiness.** The note above concerns the *desktop* `.dtf-time-sel`, which is already a correct 24h select-pair. Below 768px `FlowDateTimeField` renders the **native `<input type="time">`** instead (`.dtf-native` is hidden only by a `min-width: 768px` rule), and `CreateSlotPage` passes `TimeOnlyMode` on the ordinary create-a-slot-from-a-day-click flow — so a host on a phone still sees `10:00 PM`. This spec predicted it in *Why this is a new component*; enumerating the remaining `type="time"` instances while shipping #3421 found it unfiled, and #3943 now owns it.
+- **#3943 — shipped.** `FlowDateTimeField`'s `TimeOnlyMode` now renders `FlowTimeField` directly, on every form factor — replacing both the mobile native `<input type="time">` (whose 12h/24h form followed the browser's UI locale) and the desktop calendar+time popup's own select-pair, which `TimeOnlyMode` no longer needs since it carries no calendar grid. `CreateSlotPage`'s `slot-start` / `slot-end` fields (the ordinary create-a-slot-from-a-day-click flow) are the first real consumer.
 
 ## Canon cross-references
 

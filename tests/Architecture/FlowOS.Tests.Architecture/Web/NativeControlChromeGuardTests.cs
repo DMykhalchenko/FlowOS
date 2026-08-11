@@ -48,13 +48,12 @@ public sealed class NativeControlChromeGuardTests
     /// </summary>
     private static readonly Dictionary<string, string> DeliberatelyNative = new(StringComparer.Ordinal)
     {
-        ["FlowDateTimeField.razor → input[type=\"time\"].flow-input.dtf-native"] =
+        ["FlowDateTimeField.razor → input[type=\"datetime-local\"].flow-input.dtf-native"] =
             "Touch canon: the native picker is the design on phones (frontend-ux Step 3 — «native date/time "
             + "pickers on touch»), and app.css `.flow-input[type=\"datetime-local\"]` deliberately reserves "
             + "padding-right for the browser's own picker button. Hidden entirely at ≥768px, where the washi "
-            + "`.dtf-trigger` + popup take over.",
-        ["FlowDateTimeField.razor → input[type=\"datetime-local\"].flow-input.dtf-native"] =
-            "Same control, date+time branch — see the type=\"time\" entry above.",
+            + "`.dtf-trigger` + popup take over. #3943 removed the type=\"time\" sibling entry: TimeOnlyMode "
+            + "no longer renders a native input at all, on either form factor — see FlowTimeField.",
         // `.fu-zoom-range` was allowlisted here by #3389 and is now FIXED (#3418), so the entry is gone.
         // Its stated reason was wrong and worth recording once: it claimed the crop overlay "cannot be
         // reached by this host's screenshot harness", citing #2933. The harness has two scripts dedicated
