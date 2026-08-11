@@ -190,6 +190,11 @@ decision they can reverse; an absent binding means there was never anywhere to w
   the **studio**.
 - Default is **enabled** for Operational (opt-out model); Marketing defaults **off** (opt-in) — both derived
   from the taxonomy classification, not re-decided here.
+- **Push permission wiring (#3841, prep only).** Turning a row **on** additionally asks the browser for
+  push permission (`Notification.requestPermission()`), never on load and never for the always-on
+  Transactional rows (they render no toggle, so this method is never reached for them). The browser itself
+  will not re-prompt once a person has granted or denied it. No subscription is created and no push send
+  pipeline exists yet — declining leaves delivery on every other channel exactly as configured.
 
 ## Quiet hours (#2861)
 

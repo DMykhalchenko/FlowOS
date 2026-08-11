@@ -73,7 +73,7 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
   signal (≥2 in-app navigations this circuit, never a timer) and a captured `beforeinstallprompt`
   event; dismissal is a 14-day floor via `localStorage`, permanent once `appinstalled` fires. Canon:
   `docs/ui/components/InstallPrompt/spec.md`, component-canon §13.
-- Prepare web-push wiring behind the notification consent/quiet-hours model.
+- [x] Prepare web-push wiring behind the notification consent/quiet-hours model (#3841).
 
 ## References
 

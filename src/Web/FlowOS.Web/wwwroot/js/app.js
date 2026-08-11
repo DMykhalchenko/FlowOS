@@ -264,6 +264,22 @@ window.flowosResolvedTimeZone = function () {
     }
 };
 
+// #3841 — request browser push permission, but only when CALLED: contextually, after the person opts
+// into a push-eligible notification category (NotificationsSettingsBody.OnToggleAsync). Never invoked on
+// page load. A browser remembers its own permission decision until the person changes it in browser
+// chrome, so an already-granted or already-denied permission is returned as-is, never re-prompted — the
+// same consent hygiene the preference toggles it piggybacks on already follow. Wiring only (#3841 scope):
+// no subscription is created, nothing is persisted — the returned string just tells Blazor the outcome.
+window.flowosRequestPushPermission = function () {
+    if (!('Notification' in window)) {
+        return Promise.resolve('unsupported');
+    }
+    if (Notification.permission !== 'default') {
+        return Promise.resolve(Notification.permission);
+    }
+    return Notification.requestPermission();
+};
+
 // #3303 — land the horizontal photo drum (<Gallery>) on its FOCUS tile, the same logic feed-focus.js
 // (#2283) uses for the vertical Стрічка drum and FlowRing uses for the tab ring: a designated cell is
 // centred at rest, its neighbours peeking to either side (component-canon §6a) — never flush-left, never

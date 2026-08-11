@@ -657,7 +657,28 @@ else
             }
 
             if (result.Kind == NotificationsAdminResultKind.Success)
+            {
                 _enabled[type.Key] = isEnabled;
+
+                // #3841 — every row that reaches this method is opt-outable (an always-on Transactional row
+                // renders no toggle at all — see the `IsOptOutable` check in the markup above — so a call
+                // here IS "the person opted into a push-eligible category," never a bespoke gesture and
+                // never on load). Ask only on the transition TO enabled; declining leaves every other
+                // channel's delivery untouched — there is no push send pipeline to suppress (#3841 scope).
+                if (isEnabled)
+                {
+                    try
+                    {
+                        await JS.InvokeVoidAsync("flowosRequestPushPermission");
+                    }
+                    catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+                    {
+                        // The preference above already saved successfully, and push is an optional
+                        // wiring-only channel with no send pipeline yet (#3841) — never worth taking the
+                        // circuit down over (same pattern as BookingPage.razor's ReadAttributionAsync).
+                    }
+                }
+            }
             else
                 _message = result.Message ?? Shared["Notifications.SaveFailed"];
         }
