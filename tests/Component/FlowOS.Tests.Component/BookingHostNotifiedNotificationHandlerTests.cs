@@ -92,7 +92,7 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
             DateTimeOffset.UtcNow);
 
     [Fact]
-    public async Task HandleAsync_LinkedInstructor_AddressesTheInstructorsActor_OnBothChannels()
+    public async Task HandleAsync_LinkedInstructor_AddressesTheInstructorsActor_OnAllChannels()
     {
         var tenantId = TenantId.New();
         var bookingId = Guid.NewGuid();
@@ -107,10 +107,11 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
 
         await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
 
-        Assert.Equal(2, built.Attempted.Count);
+        Assert.Equal(3, built.Attempted.Count);
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Messenger);
     }
 
     [Fact]
@@ -129,7 +130,7 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
 
         await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
 
-        Assert.Equal(2, built.Attempted.Count);
+        Assert.Equal(3, built.Attempted.Count);
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{hostActorId.Value}", a.RecipientRef));
     }
 
@@ -147,7 +148,7 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
 
         await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
 
-        Assert.Equal(2, built.Attempted.Count);
+        Assert.Equal(3, built.Attempted.Count);
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{hostActorId.Value}", a.RecipientRef));
     }
 
