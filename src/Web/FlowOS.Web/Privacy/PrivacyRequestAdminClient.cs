@@ -1,0 +1,64 @@
+using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Modules.Platform.Domain.Privacy;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Privacy;
+
+/// <summary>
+/// The operator's end of the privacy queue (#3860) — deliberately separate from
+/// <see cref="IPrivacyRequestClient"/>, which serves a person their OWN requests.
+/// </summary>
+/// <remarks>
+/// Splitting them keeps the disclosure boundary visible in the type system: every read here names other
+/// people (the subject's email is the point), so the surfaces that may call it are exactly the surfaces
+/// behind <c>AuthorizationPolicies.PlatformAdmin</c>. Mixing the two on one client would put a
+/// queue-wide read one autocomplete away from the settings tab.
+/// </remarks>
+public interface IPrivacyRequestAdminClient
+{
+    Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(CancellationToken cancellationToken);
+
+    Task<PrivacyRequestResult> ResolveAsync(
+        Guid requestId, bool completed, string resolvedBy, string? note, CancellationToken cancellationToken);
+}
+
+// Each operation resolves its handler from a fresh DI child scope rather than constructor-injecting it,
+// so an overlapping read never shares (and races on) the one circuit-scoped DbContext (#2453, ADR-0014).
+public sealed class PrivacyRequestAdminClient : IPrivacyRequestAdminClient
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public PrivacyRequestAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPrivacyRequestQueueQueryHandler>();
+        return await handler
+            .HandleAsync(new GetPrivacyRequestQueueQuery(DateTimeOffset.UtcNow), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<PrivacyRequestResult> ResolveAsync(
+        Guid requestId, bool completed, string resolvedBy, string? note, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ResolvePrivacyRequestHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(
+                    new ResolvePrivacyRequestCommand(new PrivacyRequestId(requestId), completed, resolvedBy, note),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return PrivacyRequestResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // The aggregate's dot-namespaced keys (privacy.rejection_reason_required,
+            // privacy.request_already_resolved, privacy.request_not_found) reach the page as codes it
+            // localizes — never as a raw exception message.
+            return PrivacyRequestResult.Fail(ex.Message);
+        }
+    }
+}

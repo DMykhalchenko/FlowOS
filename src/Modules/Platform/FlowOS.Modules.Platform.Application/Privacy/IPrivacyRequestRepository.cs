@@ -12,6 +12,13 @@ public interface IPrivacyRequestRepository
     // signed in through Facebook. So the status lookup is by request id, not by actor.
     Task<PrivacyRequest?> FindByIdAsync(PrivacyRequestId id, CancellationToken cancellationToken);
     Task<IReadOnlyList<PrivacyRequest>> GetAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #3860 — the operator queue. It carries the subject's email, which no other read here does: every
+    // other caller already knows whose request it is (it is their own), while the operator is looking at
+    // other people's, and a page of bare actor ids would send them to the database to find out whose
+    // data to erase — the exact hand-querying this surface exists to replace.
+    Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(DateTimeOffset resolvedSince, int limit, CancellationToken cancellationToken);
+
     Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

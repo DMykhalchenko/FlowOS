@@ -10,6 +10,7 @@
 @attribute [AllowAnonymous]
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Privacy
+@using FlowOS.Modules.Platform.Domain.Privacy
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Privacy
 @inject IPrivacyRequestClient PrivacyClient
@@ -44,10 +45,11 @@
             }
             else
             {
-                <p class="dd-note dd-note--ok">
-                    @Localizer["DataDeletion.Status.Recorded",
-                        _request.RequestedAtUtc.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture)]
-                </p>
+                @* #3860 — the terminal states an operator can now record. This page still names NOBODY:
+                   the caller holds only a confirmation code, so the operator's name and their resolution
+                   note stay out of this response, exactly as the actor id always has. What changes is
+                   that "recorded" is no longer the only answer the product can ever give. *@
+                <p class="dd-note dd-note--ok">@StatusText()</p>
             }
 
             <p class="dd-code">@Localizer["DataDeletion.Status.Code", Code!]</p>
@@ -78,6 +80,19 @@
     private PrivacyRequestStatusDto? _request;
     private bool _loading;
     private bool _error;
+
+    // Status names come from PrivacyRequestStatus; an unrecognised one falls back to "recorded" rather
+    // than showing the requester a raw enum name.
+    private string StatusText()
+    {
+        var when = _request!.RequestedAtUtc.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+        return _request.Status switch
+        {
+            nameof(PrivacyRequestStatus.Completed) => Localizer["DataDeletion.Status.Completed"],
+            nameof(PrivacyRequestStatus.Rejected) => Localizer["DataDeletion.Status.Rejected"],
+            _ => Localizer["DataDeletion.Status.Recorded", when],
+        };
+    }
 
     protected override async Task OnParametersSetAsync()
     {

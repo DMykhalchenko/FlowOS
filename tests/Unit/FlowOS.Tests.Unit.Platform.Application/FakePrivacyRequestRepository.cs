@@ -19,6 +19,36 @@ internal sealed class FakePrivacyRequestRepository : IPrivacyRequestRepository
     public Task<IReadOnlyList<PrivacyRequest>> GetAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<PrivacyRequest>>([.. _stored.Where(r => r.ActorId == actorId)]);
 
+    // #3860 — the operator queue. The subject email the real repository joins in is left null here:
+    // these tests exercise the handler's windowing and ordering, not Identity.
+    public Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(
+        DateTimeOffset resolvedSince, int limit, CancellationToken cancellationToken)
+    {
+        // Mirrors the real repository's order: pending oldest-first (a deadline queue works the oldest
+        // request next), then the resolved tail newest-first.
+        var window = _stored.Where(r => r.Status == PrivacyRequestStatus.Requested || r.ResolvedAtUtc >= resolvedSince);
+
+        PrivacyRequest[] ordered =
+        [
+            .. window.Where(r => r.Status == PrivacyRequestStatus.Requested).OrderBy(r => r.RequestedAtUtc),
+            .. window.Where(r => r.Status != PrivacyRequestStatus.Requested).OrderByDescending(r => r.ResolvedAtUtc),
+        ];
+
+        return Task.FromResult<IReadOnlyList<PrivacyRequestQueueItem>>(
+        [
+            .. ordered.Take(limit).Select(r => new PrivacyRequestQueueItem(
+                r.Id.Value,
+                r.ActorId.Value,
+                null,
+                r.RequestType.ToString(),
+                r.Status.ToString(),
+                r.RequestedAtUtc,
+                r.ResolvedBy,
+                r.ResolvedAtUtc,
+                r.ResolutionNote))
+        ]);
+    }
+
     public Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken)
     {
         _stored.Add(request);

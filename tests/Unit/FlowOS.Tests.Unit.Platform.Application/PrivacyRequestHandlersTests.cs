@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Modules.Platform.Domain.Privacy;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Platform.Application;
@@ -89,5 +90,116 @@ public class PrivacyRequestHandlersTests
 
         var dto = Assert.Single(result);
         Assert.Equal("DataExport", dto.RequestType);
+    }
+
+    // ── #3860 — the operator queue and the human resolution it records ──────────────────────────
+
+    [Fact]
+    public async Task Resolve_Completed_MovesTheRequestToItsTerminalState()
+    {
+        var repository = new FakePrivacyRequestRepository();
+        var actorId = PlatformActorId.New();
+        await new RequestAccountDeletionHandler(repository).HandleAsync(new RequestAccountDeletionCommand(actorId), CancellationToken.None);
+        var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
+
+        await new ResolvePrivacyRequestHandler(repository).HandleAsync(
+            new ResolvePrivacyRequestCommand(request.Id, Completed: true, "danylo@example.com", "erased"),
+            CancellationToken.None);
+
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
+        Assert.Equal("danylo@example.com", request.ResolvedBy);
+    }
+
+    [Fact]
+    public async Task Resolve_Rejected_WithoutAReason_IsRefusedByTheDomain()
+    {
+        var repository = new FakePrivacyRequestRepository();
+        var actorId = PlatformActorId.New();
+        await new RequestDataExportHandler(repository).HandleAsync(new RequestDataExportCommand(actorId), CancellationToken.None);
+        var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new ResolvePrivacyRequestHandler(repository).HandleAsync(
+                new ResolvePrivacyRequestCommand(request.Id, Completed: false, "danylo@example.com", null),
+                CancellationToken.None));
+
+        Assert.Equal("privacy.rejection_reason_required", ex.Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
+    }
+
+    [Fact]
+    public async Task Resolve_UnknownRequest_Throws()
+    {
+        var repository = new FakePrivacyRequestRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new ResolvePrivacyRequestHandler(repository).HandleAsync(
+                new ResolvePrivacyRequestCommand(PrivacyRequestId.New(), Completed: true, "danylo@example.com", null),
+                CancellationToken.None));
+
+        Assert.Equal("privacy.request_not_found", ex.Message);
+    }
+
+    // The queue is driven by a deadline, so the request closest to breaching it comes first.
+    [Fact]
+    public async Task Queue_OrdersPendingOldestFirst()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var repository = new FakePrivacyRequestRepository();
+        var newest = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, now.AddDays(-1));
+        var oldest = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddDays(-40));
+        await repository.AddAsync(newest, CancellationToken.None);
+        await repository.AddAsync(oldest, CancellationToken.None);
+
+        var queue = await new GetPrivacyRequestQueueQueryHandler(repository)
+            .HandleAsync(new GetPrivacyRequestQueueQuery(now), CancellationToken.None);
+
+        Assert.Equal(oldest.Id.Value, queue[0].Id);
+        Assert.Equal(newest.Id.Value, queue[1].Id);
+    }
+
+    [Fact]
+    public async Task Queue_KeepsRecentlyResolvedAndDropsOlderOnes()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var repository = new FakePrivacyRequestRepository();
+
+        var recent = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, now.AddDays(-40));
+        recent.Complete("danylo@example.com", null, now.AddDays(-3));
+
+        var stale = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, now.AddDays(-200));
+        stale.Complete("danylo@example.com", null, now.AddDays(-90));
+
+        await repository.AddAsync(recent, CancellationToken.None);
+        await repository.AddAsync(stale, CancellationToken.None);
+
+        var queue = await new GetPrivacyRequestQueueQueryHandler(repository)
+            .HandleAsync(new GetPrivacyRequestQueueQuery(now), CancellationToken.None);
+
+        // The control the assertion needs: `recent` proves the query returns resolved rows at all, so
+        // `stale`'s absence is the window doing its job and not an empty result for some other reason.
+        var kept = Assert.Single(queue);
+        Assert.Equal(recent.Id.Value, kept.Id);
+    }
+
+    [Fact]
+    public async Task Queue_PutsEveryPendingRequestAheadOfEveryResolvedOne()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var repository = new FakePrivacyRequestRepository();
+
+        // Resolved yesterday but requested long before the pending one — recency must not float it up.
+        var resolved = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, now.AddDays(-60));
+        resolved.Complete("danylo@example.com", null, now.AddDays(-1));
+        var pending = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddHours(-2));
+
+        await repository.AddAsync(resolved, CancellationToken.None);
+        await repository.AddAsync(pending, CancellationToken.None);
+
+        var queue = await new GetPrivacyRequestQueueQueryHandler(repository)
+            .HandleAsync(new GetPrivacyRequestQueueQuery(now), CancellationToken.None);
+
+        Assert.Equal(pending.Id.Value, queue[0].Id);
+        Assert.Equal(resolved.Id.Value, queue[1].Id);
     }
 }

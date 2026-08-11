@@ -1,9 +1,14 @@
 namespace FlowOS.Modules.Platform.Domain.Privacy;
 
-// Only Requested exists for now — fulfillment (Completed/Rejected) and self-service
-// Cancelled are out of scope for this slice (#2144); the string-backed column keeps
-// adding them later an additive, migration-cheap change.
+// Persisted as a STRING (PlatformDbContext: .HasConversion<string>().HasMaxLength(32)), so neither the
+// order of these members nor their ordinal values reach the database — adding one is additive and
+// reordering is harmless. A future member must still fit in 32 characters.
+//
+// Self-service Cancelled is still out of scope: #3860 gave the request the operator-driven terminal
+// states it needs to be fulfilled by a human, not a way for the requester to withdraw it.
 public enum PrivacyRequestStatus
 {
     Requested,
+    Completed,
+    Rejected,
 }

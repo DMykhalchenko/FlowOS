@@ -43,7 +43,21 @@ the third is the one worth writing down:
 |---|---|
 | an open request exists | requested, with the date it was recorded |
 | the request completed | completed |
+| the request was refused | refused, and that the grounds were sent to them |
 | **the code resolves to nothing** | **an honest "no request under this code"** — never a fabricated "in progress" |
+
+**Two of those rows described a state the product could not reach until #3860.** `PrivacyRequestStatus`
+had exactly one value, `Requested`, and nothing transitioned it — so "completed" was a line in this spec
+that no code path could produce, and every caller got "recorded" forever however long ago they asked.
+The operator surface at [`../platform/privacy-requests/spec.md`](../platform/privacy-requests/spec.md)
+is what makes the terminal rows reachable; a spec that is ahead of its implementation reads exactly like
+one that is describing it.
+
+**This page still names nobody, and that is unchanged by #3860.** The resolution now carries an operator
+and usually a note, and neither appears here: the caller holds only a confirmation code, so anything
+returned is readable by whoever has that code. `PrivacyRequestStatusDto` therefore stays
+(type, status, requested-at) — the same disclosure boundary that has always kept the actor id out of it.
+The grounds for a refusal reach the person out of band, which is what the copy promises.
 
 **The unknown-code case is normal, not an error.** `MetaDataDeletionEndpoints` answers a signed
 request that names no local account with a valid confirmation code that intentionally resolves to

@@ -2620,6 +2620,12 @@ Submitted: {4:u}</value>
   <data name="DataDeletion.Status.Recorded" xml:space="preserve">
     <value>Your deletion request was recorded on {0}. It is processed by a person, and we will contact you about it.</value>
   </data>
+  <data name="DataDeletion.Status.Completed" xml:space="preserve">
+    <value>Your deletion request has been carried out.</value>
+  </data>
+  <data name="DataDeletion.Status.Rejected" xml:space="preserve">
+    <value>Your deletion request was refused. We have written to you with the reason.</value>
+  </data>
   <data name="DataDeletion.Status.Code" xml:space="preserve">
     <value>Confirmation code: {0}</value>
   </data>

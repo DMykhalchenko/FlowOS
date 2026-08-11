@@ -3091,4 +3091,82 @@
   <data name="Legal.LoadFailedHeading" xml:space="preserve">
     <value>Не вдалося завантажити версію</value>
   </data>
+  <data name="PrivacyQueue.Heading" xml:space="preserve">
+    <value>Запити на приватність</value>
+  </data>
+  <data name="PrivacyQueue.CountOpen" xml:space="preserve">
+    <value>відкритих: {0}</value>
+  </data>
+  <data name="PrivacyQueue.CountOverdue" xml:space="preserve">
+    <value>прострочених: {0}</value>
+  </data>
+  <data name="PrivacyQueue.CountClosed" xml:space="preserve">
+    <value>закритих за 30 днів: {0}</value>
+  </data>
+  <data name="PrivacyQueue.GroupOpen" xml:space="preserve">
+    <value>Відкриті</value>
+  </data>
+  <data name="PrivacyQueue.GroupClosed" xml:space="preserve">
+    <value>Закриті</value>
+  </data>
+  <data name="PrivacyQueue.KindDeletion" xml:space="preserve">
+    <value>Видалення акаунта</value>
+  </data>
+  <data name="PrivacyQueue.KindExport" xml:space="preserve">
+    <value>Експорт даних</value>
+  </data>
+  <data name="PrivacyQueue.StatusOpen" xml:space="preserve">
+    <value>Відкрито</value>
+  </data>
+  <data name="PrivacyQueue.StatusOverdue" xml:space="preserve">
+    <value>Прострочено</value>
+  </data>
+  <data name="PrivacyQueue.StatusCompleted" xml:space="preserve">
+    <value>Виконано</value>
+  </data>
+  <data name="PrivacyQueue.StatusRejected" xml:space="preserve">
+    <value>Відхилено</value>
+  </data>
+  <data name="PrivacyQueue.Days" xml:space="preserve">
+    <value>{0} дн.</value>
+  </data>
+  <data name="PrivacyQueue.AccountGone" xml:space="preserve">
+    <value>акаунт видалено</value>
+  </data>
+  <data name="PrivacyQueue.Resolve" xml:space="preserve">
+    <value>Опрацювати</value>
+  </data>
+  <data name="PrivacyQueue.NoteLabel" xml:space="preserve">
+    <value>Коментар — обовʼязковий лише для відмови</value>
+  </data>
+  <data name="PrivacyQueue.Complete" xml:space="preserve">
+    <value>Виконано</value>
+  </data>
+  <data name="PrivacyQueue.Reject" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="PrivacyQueue.EmptyHeading" xml:space="preserve">
+    <value>Немає запитів на приватність</value>
+  </data>
+  <data name="PrivacyQueue.EmptyBody" xml:space="preserve">
+    <value>Коли хтось попросить експорт або видалення даних, запит зʼявиться тут.</value>
+  </data>
+  <data name="PrivacyQueue.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="PrivacyQueue.DeniedBody" xml:space="preserve">
+    <value>Запитами на приватність керує платформа, а не студія. Запит стосується всього акаунта людини, а він охоплює різні студії.</value>
+  </data>
+  <data name="PrivacyQueue.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="PrivacyQueue.ErrReasonRequired" xml:space="preserve">
+    <value>Для відмови потрібна причина — людина має дізнатися підставу.</value>
+  </data>
+  <data name="PrivacyQueue.ErrAlreadyResolved" xml:space="preserve">
+    <value>Цей запит уже закрито. Оновіть сторінку, щоб побачити його стан.</value>
+  </data>
+  <data name="PrivacyQueue.ErrNotFound" xml:space="preserve">
+    <value>Такого запиту більше не існує.</value>
+  </data>
 </root>

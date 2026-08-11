@@ -595,6 +595,12 @@
   <data name="PrivacySettings.Pending" xml:space="preserve">
     <value>Запит надіслано — очікує обробки</value>
   </data>
+  <data name="PrivacySettings.Completed" xml:space="preserve">
+    <value>Виконано {0}</value>
+  </data>
+  <data name="PrivacySettings.Rejected" xml:space="preserve">
+    <value>Відхилено {0} — ми написали вам із поясненням причини</value>
+  </data>
   <data name="PrivacySettings.RequestExport" xml:space="preserve">
     <value>Запросити копію</value>
   </data>

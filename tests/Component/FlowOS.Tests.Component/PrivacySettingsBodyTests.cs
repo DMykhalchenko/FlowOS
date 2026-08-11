@@ -82,7 +82,7 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void PendingRequest_HidesItsOwnActionButton()
     {
-        var pending = new PrivacyRequestDto(Guid.NewGuid(), "DataExport", "Requested", DateTimeOffset.UtcNow);
+        var pending = new PrivacyRequestDto(Guid.NewGuid(), "DataExport", "Requested", DateTimeOffset.UtcNow, null);
         var cut = RenderWith(new FakePrivacyRequestClient([pending]));
 
         cut.WaitForAssertion(() =>
@@ -90,6 +90,52 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
             Assert.DoesNotContain(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("Request export", StringComparison.Ordinal));
             // Deletion is untouched — its action button still renders.
             Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("Request deletion", StringComparison.Ordinal));
+        });
+    }
+
+    // #3860 — before the operator could close a request, a resolved one simply vanished from this tab
+    // and it fell back to "no request submitted", so a completed deletion looked identical to never
+    // having asked.
+    [Fact]
+    public void CompletedRequest_ShowsTheOutcome_NotNoRequest()
+    {
+        var completed = new PrivacyRequestDto(
+            Guid.NewGuid(), "DataExport", "Completed", DateTimeOffset.UtcNow.AddDays(-9), DateTimeOffset.UtcNow.AddDays(-2));
+        var cut = RenderWith(new FakePrivacyRequestClient([completed]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Carried out", cut.Markup, StringComparison.OrdinalIgnoreCase);
+            // The action returns: a completed request does not bar asking again (only an OPEN one does).
+            Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("Request export", StringComparison.Ordinal));
+        });
+    }
+
+    [Fact]
+    public void RejectedRequest_ShowsTheRefusal_AndNeverTheOperatorsNote()
+    {
+        var rejected = new PrivacyRequestDto(
+            Guid.NewGuid(), "AccountDeletion", "Rejected", DateTimeOffset.UtcNow.AddDays(-5), DateTimeOffset.UtcNow.AddDays(-1));
+        var cut = RenderWith(new FakePrivacyRequestClient([rejected]));
+
+        cut.WaitForAssertion(() => Assert.Contains("Refused", cut.Markup, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // An open request outranks a resolved one: asking again after a completed request is legitimate, so
+    // both can exist for the same kind, and the live one is the answer that matters.
+    [Fact]
+    public void OpenRequest_OutranksAnEarlierResolvedOne()
+    {
+        var completed = new PrivacyRequestDto(
+            Guid.NewGuid(), "DataExport", "Completed", DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow.AddDays(-20));
+        var open = new PrivacyRequestDto(
+            Guid.NewGuid(), "DataExport", "Requested", DateTimeOffset.UtcNow.AddDays(-1), null);
+        var cut = RenderWith(new FakePrivacyRequestClient([completed, open]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("pending", cut.Markup, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Carried out", cut.Markup, StringComparison.OrdinalIgnoreCase);
         });
     }
 
@@ -130,7 +176,7 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         {
             ExportRequested = true;
             if (ExportResult.Success)
-                _requests = [.. _requests, new PrivacyRequestDto(Guid.NewGuid(), "DataExport", "Requested", DateTimeOffset.UtcNow)];
+                _requests = [.. _requests, new PrivacyRequestDto(Guid.NewGuid(), "DataExport", "Requested", DateTimeOffset.UtcNow, null)];
             return Task.FromResult(ExportResult);
         }
 
@@ -138,7 +184,7 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         {
             DeletionRequested = true;
             if (DeletionResult.Success)
-                _requests = [.. _requests, new PrivacyRequestDto(Guid.NewGuid(), "AccountDeletion", "Requested", DateTimeOffset.UtcNow)];
+                _requests = [.. _requests, new PrivacyRequestDto(Guid.NewGuid(), "AccountDeletion", "Requested", DateTimeOffset.UtcNow, null)];
             return Task.FromResult(DeletionResult);
         }
     }

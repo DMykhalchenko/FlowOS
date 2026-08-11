@@ -282,6 +282,9 @@ builder.Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, FlowOS.Web.S
 builder.Services.AddScoped<IIntegrationsAdminClient, IntegrationsAdminClient>();
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
+// #3860 — the PlatformAdmin operator queue; separate from the self-service client above because every
+// read on it names other people.
+builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestAdminClient, FlowOS.Web.Privacy.PrivacyRequestAdminClient>();
 builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
 
 // The domain-event outbox (ADR-0015, #2549). One open-generic registration attaches the drain

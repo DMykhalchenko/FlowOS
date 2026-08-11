@@ -102,6 +102,9 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<EnsureAccountDeletionRequestedHandler>();
         services.AddScoped<GetMyPrivacyRequestsQueryHandler>();
         services.AddScoped<GetPrivacyRequestByIdQueryHandler>();
+        // #3860 — the operator queue and the human resolution it records.
+        services.AddScoped<GetPrivacyRequestQueueQueryHandler>();
+        services.AddScoped<ResolvePrivacyRequestHandler>();
 
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();
