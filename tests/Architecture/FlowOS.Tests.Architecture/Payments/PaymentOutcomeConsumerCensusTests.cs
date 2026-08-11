@@ -1,0 +1,331 @@
+using System.Text.RegularExpressions;
+
+namespace FlowOS.Tests.Architecture.Payments;
+
+/// <summary>
+/// #3909 (child of the #3847 epic) — the census that ties the three per-corner guards
+/// (<c>Booking.SeatReleaseCoversEveryAbandonmentEventTests</c>,
+/// <c>MembershipCancellationCoversEveryAbandonmentEventTests</c>,
+/// <c>MembershipGrantCoversEverySettlementEventTests</c>) into ONE matrix: every terminal
+/// transition <c>Payment.cs</c> can raise, crossed with every subject a payment can fund (booking,
+/// membership purchase, shop), classified as either a registered consumer or a justified/tracked absence.
+///
+/// <para><b>Derived from code, not hand-maintained</b> — same discipline as the three guards above. The
+/// row set comes from parsing <c>Payment.cs</c> for every transition that lands the aggregate in one of
+/// its seven terminal statuses (Completed, Accepted, Failed, Expired, RefundOwed, Refunded, RefundFailed);
+/// the column set is the three subject-reference conventions that actually exist in the repo
+/// (<c>BookingPaymentOrderId</c>, <c>MembershipPurchaseOrderId</c>, and Shop — which has neither, and that
+/// absence IS #3911's finding). A cell is <c>Consumer</c> when a registered <c>IOutboxEventHandler</c>
+/// whose class lives under the subject's own folder/name reacts to that exact event;
+/// <c>OrderLevelConsumer</c> when a subject-agnostic <c>*OnVoidedOrderHandler</c> reacts (the late-settlement-
+/// after-void family #3910 is building a dedicated guard for); otherwise the cell needs an entry in
+/// <see cref="Classifications"/> or this test fails naming the exact ungoverned cell.
+///
+/// <para><b>The matrix, as classified today</b> (✓ = Consumer, ⊙ = OrderLevelConsumer/defensive,
+/// — = justified absence, # = tracked gap with its own issue):</para>
+/// <code>
+///                          Booking          MembershipPurchase   Shop
+/// PaymentFailed            — (grace)        ✓                    #3911
+/// MonobankPaymentFailed    — (grace)        ✓                    #3911
+/// PosChargeFailed          — (grace)        ✓                    #3911
+/// PaymentExpired           ✓                ✓                    #3911
+/// PaymentAbandonmentLapsed ✓                — (no grace needed)  #3911
+/// PaymentCompleted         ⊙ (#3910)        ✓                    #3911
+/// PaymentAccepted          ⊙ (#3910)        ✓                    #3911
+/// MonobankPaymentCompleted ⊙ (#3910)        ✓                    #3911
+/// PosChargeCompleted       ⊙ (#3910)        ✓                    #3911
+/// PaymentRefundOwed        #3913            #3913                #3911
+/// PaymentRefunded          #3913            #3913                #3911
+/// PaymentRefundedManually  #3913            #3913                #3911
+/// PaymentRefundConfirmed   — (not a fund)   — (not a fund)       #3911
+/// PaymentRefundRejected    #3913            #3913                #3911
+/// </code>
+///
+/// <para>This issue is the census only — it does not add missing consumers. #3910 (booking/order guard),
+/// #3911 (shop audit) and #3913 (refund-lifecycle audit) were opened to act on what this matrix found;
+/// this test's job is to keep the matrix honest as <c>Payment.cs</c> and <c>Program.cs</c> evolve, not to
+/// resolve the open questions itself.</para>
+/// </summary>
+public sealed class PaymentOutcomeConsumerCensusTests
+{
+    private const string EventsNamespace = "FlowOS.Modules.Payments.Domain.Events.";
+
+    private const string Booking = "Booking";
+    private const string Membership = "MembershipPurchase";
+    private const string Shop = "Shop";
+    private const string OrderLevel = "Order"; // subject-agnostic; covers all three subjects defensively
+
+    private static readonly string[] Subjects = [Booking, Membership, Shop];
+
+    private static readonly string RepoRoot = FindRepoRoot();
+
+    private static readonly string PaymentAggregate =
+        Path.Combine(RepoRoot, "src/Modules/Payments/FlowOS.Modules.Payments.Domain/Aggregates/Payment.cs");
+
+    private static readonly string WebRoot = Path.Combine(RepoRoot, "src/Web/FlowOS.Web");
+
+    private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
+
+    /// <summary>
+    /// Every (event, subject) cell this census currently classifies as NOT covered by a registered
+    /// consumer, with the reason visible right here — not only in an issue body. Every such cell in the
+    /// live matrix must have an entry here, and every entry here must still correspond to an actually
+    /// uncovered cell (a stale entry means a consumer was added and this doc/test fell out of sync).
+    /// </summary>
+    private static readonly Dictionary<(string Event, string Subject), string> Classifications = new()
+    {
+        // Refusal releases a booking seat only via the grace window (PaymentAbandonmentLapsed), never the
+        // refusal event itself — owner ruling on #3845, enforced by
+        // SeatReleaseCoversEveryAbandonmentEventTests.NoRefusalEvent_ReleasesTheSeatDirectly.
+        [("PaymentFailed", Booking)] = "grace window — see SeatReleaseCoversEveryAbandonmentEventTests",
+        [("MonobankPaymentFailed", Booking)] = "grace window — see SeatReleaseCoversEveryAbandonmentEventTests",
+        [("PosChargeFailed", Booking)] = "grace window — see SeatReleaseCoversEveryAbandonmentEventTests",
+
+        // Membership cancels on the refusal itself (#3830) — no seat/retry problem to protect, so there is
+        // no grace window and the lapse sweep never has a membership row left to reach.
+        [("PaymentAbandonmentLapsed", Membership)] = "membership cancels on refusal directly, #3830 — no grace window applies",
+
+        // A Refund-kind row completing is money leaving on a REVERSAL, not money funding a subject — the
+        // subject-relevant fact is RefundOwed (tracked separately, #3913), not the reversal's own success.
+        [("PaymentRefundConfirmed", Booking)] = "reversal of an earlier charge, not a subject-funding event",
+        [("PaymentRefundConfirmed", Membership)] = "reversal of an earlier charge, not a subject-funding event",
+
+        // #3911 — Shop has no subject-reference convention at all (no ShopOrderId type exists in the repo)
+        // and no live path creates a Payments-module Order/Payment for a shop purchase; every cell in this
+        // column is the same open question, not fourteen separate ones.
+        [("PaymentFailed", Shop)] = "#3911 — Shop not wired to Payments",
+        [("MonobankPaymentFailed", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PosChargeFailed", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentExpired", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentAbandonmentLapsed", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentCompleted", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentAccepted", Shop)] = "#3911 — Shop not wired to Payments",
+        [("MonobankPaymentCompleted", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PosChargeCompleted", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentRefundOwed", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentRefunded", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentRefundedManually", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentRefundConfirmed", Shop)] = "#3911 — Shop not wired to Payments",
+        [("PaymentRefundRejected", Shop)] = "#3911 — Shop not wired to Payments",
+
+        // #3913 — nothing reacts to a refund's own outcome for either subject that CAN fund one today.
+        // Audited separately because "no consumer exists" is not yet known to be a defect (it may be
+        // legitimate — a host-facing bookkeeping fact read directly off Payment rows).
+        [("PaymentRefundOwed", Booking)] = "#3913 — refund-lifecycle audit",
+        [("PaymentRefundOwed", Membership)] = "#3913 — refund-lifecycle audit",
+        [("PaymentRefunded", Booking)] = "#3913 — refund-lifecycle audit",
+        [("PaymentRefunded", Membership)] = "#3913 — refund-lifecycle audit",
+        [("PaymentRefundedManually", Booking)] = "#3913 — refund-lifecycle audit",
+        [("PaymentRefundedManually", Membership)] = "#3913 — refund-lifecycle audit",
+        [("PaymentRefundRejected", Booking)] = "#3913 — refund-lifecycle audit",
+        [("PaymentRefundRejected", Membership)] = "#3913 — refund-lifecycle audit",
+    };
+
+    /// <summary>
+    /// The full matrix: every cell is either covered by a registered consumer or has an entry in
+    /// <see cref="Classifications"/> explaining why not. A new terminal transition, a new subject
+    /// convention, or a removed registration all show up here first — this is the test that turns a
+    /// silent sixth gap into a named, failing assertion instead of a future incident.
+    /// </summary>
+    [Fact]
+    public void EveryCell_IsEitherCoveredOrClassified()
+    {
+        var events = TerminalOutcomeEvents();
+        var consumers = RegisteredTerminalOutcomeConsumers(events.Keys.ToHashSet());
+        var subjectsByEvent = consumers.ToLookup(c => c.EventType, c => c.Subject);
+
+        var uncoveredWithoutClassification = new List<string>();
+        var staleClassifications = new List<string>();
+
+        foreach (var qualifiedEvent in events.Keys)
+        {
+            var shortName = qualifiedEvent[EventsNamespace.Length..];
+
+            foreach (var subject in Subjects)
+            {
+                // OrderLevel (the *OnVoidedOrderHandler family) only ever fires for a Payments-module
+                // Order — and Shop never creates one (#3911), so it can never actually cover Shop however
+                // subject-agnostic its own code looks. Without this exclusion the wildcard silently
+                // "covered" every Shop cell an OrderLevel consumer touched, hiding #3911's whole finding.
+                var covered = subjectsByEvent[qualifiedEvent].Any(s => s == subject || (s == OrderLevel && subject != Shop));
+                var classified = Classifications.ContainsKey((shortName, subject));
+
+                if (!covered && !classified)
+                    uncoveredWithoutClassification.Add($"{shortName} × {subject}");
+
+                if (covered && classified)
+                    staleClassifications.Add($"{shortName} × {subject}");
+            }
+        }
+
+        Assert.True(uncoveredWithoutClassification.Count == 0,
+            "New gap(s) with no registered consumer and no entry in Classifications — file a child issue " +
+            $"against #3847 (or extend an existing one) and record it here: {string.Join(", ", uncoveredWithoutClassification)}");
+
+        Assert.True(staleClassifications.Count == 0,
+            "Classification(s) in this test are stale — a consumer now covers a cell this test still " +
+            $"marks as absent. Remove the entry (and update the matrix doc comment): {string.Join(", ", staleClassifications)}");
+    }
+
+    // The guard's own control: a parse that silently matched nothing (or a consumer scan that silently
+    // found no registrations) would let the assertion above pass vacuously and keep passing through the
+    // very defect it exists for — same discipline as every sibling guard's vacuous-parse control.
+    [Fact]
+    public void TheParse_FindsTheKnownTransitionsAndConsumers()
+    {
+        var events = TerminalOutcomeEvents();
+
+        Assert.Equal(14, events.Count);
+        Assert.Contains(EventsNamespace + "PaymentCompleted", events.Keys);
+        Assert.Contains(EventsNamespace + "PaymentFailed", events.Keys);
+        Assert.Contains(EventsNamespace + "PaymentExpired", events.Keys);
+        Assert.Contains(EventsNamespace + "PaymentAbandonmentLapsed", events.Keys);
+        Assert.Contains(EventsNamespace + "PaymentRefundOwed", events.Keys);
+        Assert.Contains(EventsNamespace + "PaymentRefundConfirmed", events.Keys);
+        Assert.Contains(EventsNamespace + "PaymentRefundRejected", events.Keys);
+
+        var consumers = RegisteredTerminalOutcomeConsumers(events.Keys.ToHashSet());
+        Assert.NotEmpty(consumers);
+        Assert.Contains(consumers, c => c.Subject == Booking);
+        Assert.Contains(consumers, c => c.Subject == Membership);
+        Assert.Contains(consumers, c => c.Subject == OrderLevel);
+
+        // The other half of the control: Shop must have NO subject-reference convention today, or this
+        // census's whole Shop column (and #3911's premise) is stale.
+        Assert.False(
+            Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories)
+                .Any(f => File.ReadAllText(f).Contains("ShopOrderId", StringComparison.Ordinal)),
+            "A ShopOrderId-style subject-reference convention now exists — #3911's premise and this " +
+            "census's Shop column are stale and need updating together.");
+    }
+
+    /// <summary>
+    /// Every event raised by a Payment.cs transition that lands the aggregate in one of its seven terminal
+    /// statuses, mapped to the status name. <c>LapseAfterFailure</c> is the one exception the regex cannot
+    /// see: it never reassigns <c>Status</c> (it stays <c>Failed</c> by construction — see its own guard,
+    /// <c>if (Status != PaymentStatus.Failed)</c>), so it is included explicitly rather than silently
+    /// dropped, the same way the sibling guards each carry one documented special case.
+    /// </summary>
+    private static Dictionary<string, string> TerminalOutcomeEvents()
+    {
+        const string TerminalStatuses = "Completed|Accepted|Failed|Expired|RefundOwed|Refunded|RefundFailed";
+
+        var source = File.ReadAllText(PaymentAggregate);
+        var events = new Dictionary<string, string>();
+
+        foreach (var body in TransitionBodies(source))
+        {
+            var statusMatch = Regex.Match(body, @"Status = PaymentStatus\.(\w+)\b");
+            var status = statusMatch.Success ? statusMatch.Groups[1].Value : null;
+
+            if (status is null && body.StartsWith("LapseAfterFailure", StringComparison.Ordinal))
+                status = "Failed";
+
+            if (status is null || !Regex.IsMatch(status, $"^({TerminalStatuses})$"))
+                continue;
+
+            foreach (Match raised in Regex.Matches(body, @"_events\.Add\(new (\w+)\("))
+                events[EventsNamespace + raised.Groups[1].Value] = status;
+        }
+
+        return events;
+    }
+
+    // Split on the member declarations rather than brace-matching: Payment.cs declares one public void
+    // transition per outcome, and each raises its event(s) in its own body — same convention every sibling
+    // guard in this file's namespace already relies on.
+    private static IEnumerable<string> TransitionBodies(string source)
+        => Regex.Split(source, @"\n    public void ").Skip(1);
+
+    private sealed record RegisteredConsumer(string Handler, string EventType, string Subject);
+
+    /// <summary>
+    /// Every registered <see cref="IOutboxEventHandler"/> that reacts to one of <paramref name="terminalEvents"/>,
+    /// with its subject inferred from its folder and class name — the same signals the task objective names,
+    /// since <c>Payment</c> itself carries no subject-type field to read.
+    /// </summary>
+    private static List<RegisteredConsumer> RegisteredTerminalOutcomeConsumers(HashSet<string> terminalEvents)
+    {
+        var program = ProgramWithoutComments();
+        var consumers = new List<RegisteredConsumer>();
+
+        foreach (Match registration in Regex.Matches(program, @"AddScoped<IOutboxEventHandler,\s*([\w.]+)>\(\)"))
+        {
+            var qualified = registration.Groups[1].Value;
+            var handler = qualified[(qualified.LastIndexOf('.') + 1)..];
+
+            var file = Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories)
+                .FirstOrDefault(f => Regex.IsMatch(File.ReadAllText(f), $@"\bclass {Regex.Escape(handler)}\b"));
+
+            Assert.True(file is not null,
+                $"{handler} is registered in Program.cs but its class file was not found under src/Web/FlowOS.Web.");
+
+            var source = File.ReadAllText(file);
+            var eventType = Regex.Match(source, @"EventType\s*=>\s*""([^""]+)""");
+
+            // An abstract base (no EventType literal of its own) is never registered directly, so a miss
+            // here means this registration names something else entirely — fail loudly rather than skip.
+            Assert.True(eventType.Success, $"{handler} declares no EventType literal.");
+
+            var raisedEvent = eventType.Groups[1].Value;
+            if (!terminalEvents.Contains(raisedEvent))
+                continue;
+
+            consumers.Add(new RegisteredConsumer(handler, raisedEvent, InferSubject(handler, file)));
+        }
+
+        return consumers;
+    }
+
+    private static string InferSubject(string handler, string filePath)
+    {
+        var relativePath = Path.GetRelativePath(WebRoot, filePath).Replace('\\', '/');
+
+        if (relativePath.StartsWith("Booking/", StringComparison.Ordinal))
+            return Booking;
+
+        if (handler.Contains("Membership", StringComparison.Ordinal))
+            return Membership;
+
+        // PaymentCompletedOnVoidedOrderHandler and its three siblings react to money landing AFTER their
+        // order was already voided — subject-agnostic by construction (they key off the Order, not off
+        // which subject-reference convention produced it), which is exactly why #3910 is building a
+        // dedicated surface-derived guard for this family rather than folding it into a subject folder.
+        if (handler.EndsWith("OnVoidedOrderHandler", StringComparison.Ordinal))
+            return OrderLevel;
+
+        // A host-facing notification does not fulfil the subject — it tells a human about the outcome,
+        // which is a different concern from "does the booking/membership/order reach a consistent state".
+        // Returning a subject no cell ever checks for means these never count toward coverage.
+        if (handler.Contains("HostNotification", StringComparison.Ordinal))
+            return "Notification";
+
+        throw new InvalidOperationException(
+            $"{handler} reacts to a Payment terminal event but {nameof(InferSubject)} cannot classify its " +
+            "subject from folder/name — add an explicit case here rather than let it silently miscount.");
+    }
+
+    /// <summary>
+    /// Program.cs with comments removed, because a COMMENTED-OUT registration is not a registration and a
+    /// regex over raw text cannot tell the difference — the same fix every sibling guard in this file's
+    /// namespace already carries, after the mutation that left one of them green through exactly this.
+    /// </summary>
+    private static string ProgramWithoutComments()
+    {
+        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
+        return string.Join('\n', source.Split('\n').Select(line =>
+        {
+            var comment = line.IndexOf("//", StringComparison.Ordinal);
+            return comment < 0 ? line : line[..comment];
+        }));
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("FlowOS.sln not found above the test assembly.");
+    }
+}
