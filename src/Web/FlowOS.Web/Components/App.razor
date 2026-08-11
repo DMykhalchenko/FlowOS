@@ -1,5 +1,6 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @inject IStringLocalizer<SharedResource> Shared
+@inject IHostEnvironment HostEnvironment
 <!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@FlowOS.Web.ThemeCookie.Resolve(HttpContext)">
 <head>
@@ -28,6 +29,18 @@
     @if (!string.IsNullOrWhiteSpace(gtmContainer))
     {
         <meta name="flowos-gtm-container" content="@gtmContainer" />
+    }
+    @* #3825 — a non-production stand (Staging, Demo, …) is told to search once here, not by a
+       `<HeadContent>` written per layout/page: Blazor's HeadOutlet keeps only the LAST HeadContent
+       registered per render, so a Layout's HeadContent is silently dropped the moment a Page (rendered
+       after it, nested inside it) declares its own — exactly what every public page under
+       LandingLayout does for its og:*/twitter:* tags (#3799 shipped that exact collision — verified
+       live: `curl`'d HTML carried zero `meta[name=robots]` on 6/6 checked pages while robots.txt
+       correctly Disallow'd). This meta sits directly in App.razor's own single root `<head>` instead,
+       which no descendant HeadContent can ever compete with. *@
+    @if (!HostEnvironment.IsProduction())
+    {
+        <meta name="robots" content="noindex, nofollow" />
     }
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>

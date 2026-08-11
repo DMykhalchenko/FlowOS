@@ -2,9 +2,6 @@ using System.Security.Claims;
 using FlowOS.Web.Components.Layout;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -90,28 +87,36 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Single(cut.FindAll("header.lp-nav button.flow-lang-cycle"));
     }
 
-    // #3783 — a non-production environment (Staging, Demo, …) must tell search engines not to index it,
-    // by environment, not by a file hand-edited on one stand. Asserted on the LAYOUT, same reasoning as
-    // the banner test above: every public page shares LandingLayout, so this is the one place that
-    // covers all of them.
+    // #3825 — the noindex meta USED to be emitted here (#3783), via a LandingLayout-level
+    // <HeadContent>. It never actually reached a live page: Blazor's HeadOutlet keeps only the LAST
+    // <HeadContent> registered per render, and every page under this layout registers its OWN
+    // (og:title etc.), so the layout's was silently dropped on every single public page — a collision
+    // this bUnit render never exercised, because it renders LandingLayout alone with no competing
+    // page-level HeadContent. `curl`'d staging HTML confirmed zero `meta[name=robots]` on 6/6 checked
+    // URLs while robots.txt correctly Disallow'd. Moved to App.razor's own root `<head>` instead — see
+    // GtmTagLayerGuardTests-style coverage in tests/Architecture — where no descendant HeadContent can
+    // ever compete with it. Left as a marker so a future `<HeadContent>` re-added here fails loudly.
     [Fact]
-    public void NonProductionEnvironment_EmitsNoindexMetaTag()
+    public void DoesNotOwnTheNoindexMetaTag_ThatBelongsToAppRazorNow()
     {
-        var cut = RenderLayoutWithHead(authenticated: false, environmentName: "Staging");
+        var layoutSource = File.ReadAllText(FindLandingLayoutSourcePath());
 
-        cut.WaitForAssertion(() =>
-        {
-            var meta = cut.Find("meta[name='robots']");
-            Assert.Equal("noindex, nofollow", meta.GetAttribute("content"));
-        });
+        Assert.DoesNotContain("HeadContent", layoutSource);
     }
 
-    [Fact]
-    public void ProductionEnvironment_DoesNotEmitNoindexMetaTag()
+    private static string FindLandingLayoutSourcePath()
     {
-        var cut = RenderLayoutWithHead(authenticated: false, environmentName: "Production");
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            var candidate = Path.Combine(current, "src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor");
+            if (File.Exists(candidate))
+                return candidate;
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("meta[name='robots']")));
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate LandingLayout.razor.");
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(bool authenticated)
@@ -127,33 +132,4 @@ public sealed class LandingLayoutTests : FlowOSTestContext
                 .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
     }
 
-    // <HeadContent> output only shows up in rendered markup alongside a <HeadOutlet> (same technique as
-    // PublicContentPageTests' SEO meta assertions) — RenderLayout above has none, so the noindex tag
-    // needs this second helper rather than a flag on the first.
-    private IRenderedComponent<IComponent> RenderLayoutWithHead(bool authenticated, string environmentName)
-    {
-        Services.AddSingleton<IHostEnvironment>(new FakeHostEnvironment(environmentName));
-        JSInterop.Mode = JSRuntimeMode.Loose;
-
-        var identity = authenticated
-            ? new ClaimsIdentity([new Claim(ClaimTypes.Name, "Test user")], "test")
-            : new ClaimsIdentity();
-        var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
-
-        return Render(builder =>
-        {
-            builder.OpenComponent<HeadOutlet>(0);
-            builder.CloseComponent();
-            builder.OpenComponent<CascadingValue<Task<AuthenticationState>>>(1);
-            builder.AddAttribute(2, nameof(CascadingValue<Task<AuthenticationState>>.Value), authState);
-            builder.AddAttribute(3, "ChildContent", (RenderFragment)(childBuilder =>
-            {
-                childBuilder.OpenComponent<LandingLayout>(0);
-                childBuilder.AddAttribute(1, nameof(LandingLayout.Body),
-                    (RenderFragment)(bodyBuilder => bodyBuilder.AddContent(0, "Page body")));
-                childBuilder.CloseComponent();
-            }));
-            builder.CloseComponent();
-        });
-    }
 }
