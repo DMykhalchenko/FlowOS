@@ -66,6 +66,15 @@ public static class AccountEndpoints
            .RequireAuthorization()
            .DisableAntiforgery();
 
+        // #3887 — no way anywhere in the product to change the name you're known by or your phone number.
+        app.MapPost("/account/update-display-name", HandleUpdateDisplayName)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
+        app.MapPost("/account/update-phone-number", HandleUpdatePhoneNumber)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
         // Processing handler lives at a distinct path from the Blazor @page "/account/verify-email"
         // status page; sharing the path raises AmbiguousMatchException on GET (HTTP 500 — see #790).
         // The email confirmation link must point here; the handler redirects back to the page with
@@ -476,6 +485,83 @@ public static class AccountEndpoints
         await signInManager.RefreshSignInAsync(user);
 
         return Results.Redirect($"{Back}&ok=password");
+    }
+
+    // #3887 — a person is (usually) BOTH facets' name at once: PractitionerProfile.DisplayName and
+    // StudentProfile.DisplayName are separate aggregates (#2666's avatar lesson applies again — a name set
+    // once at Create/Provision, never a person-level field), so one edit here updates whichever of the two
+    // profiles the actor actually has, best-effort, rather than only the facet they happened to be viewing.
+    // Neither existing is not an error: an account mid-onboarding with no profile at all has nothing to
+    // rename yet.
+    private static async Task<IResult> HandleUpdateDisplayName(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        FlowOS.Web.Practitioner.IPractitionerClient practitionerClient,
+        FlowOS.Web.Student.IStudentClient studentClient,
+        [Microsoft.AspNetCore.Mvc.FromForm] UpdateDisplayNameRequest request,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Back = "/me/settings?active=security";
+
+        if (string.IsNullOrWhiteSpace(request.DisplayName))
+            return Results.Redirect($"{Back}&error=display_name_required");
+
+        var actorId = PlatformActorId.From(user.Id);
+        var updatedAny = false;
+
+        try
+        {
+            await practitionerClient.SetDisplayNameAsync(actorId, request.DisplayName, ct).ConfigureAwait(false);
+            updatedAny = true;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "practitioner.profile_not_found") { }
+
+        try
+        {
+            await studentClient.SetDisplayNameAsync(actorId, request.DisplayName, ct).ConfigureAwait(false);
+            updatedAny = true;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "student.profile_not_found") { }
+
+        return updatedAny
+            ? Results.Redirect($"{Back}&ok=display_name")
+            : Results.Redirect($"{Back}&error=no_profile");
+    }
+
+    // No re-verification step (#3887's DoD leaves that open) — matches how the number is treated
+    // everywhere else in Account today: SetPhoneNumberAsync also clears PhoneNumberConfirmed, which is
+    // correct (a new number has not been confirmed), not a regression, since nothing confirms phones yet.
+    private static async Task<IResult> HandleUpdatePhoneNumber(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        [Microsoft.AspNetCore.Mvc.FromForm] UpdatePhoneNumberRequest request,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Back = "/me/settings?active=security";
+
+        var raw = request.PhoneNumber?.Trim();
+        if (string.IsNullOrWhiteSpace(raw))
+            return Results.Redirect($"{Back}&error=phone_number_required");
+
+        if (!FlowOS.BuildingBlocks.Domain.Contact.PhoneNumber.TryCreate(raw, out var phone))
+            return Results.Redirect($"{Back}&error=phone_number_invalid");
+
+        var result = await userManager.SetPhoneNumberAsync(user, phone.Value).ConfigureAwait(false);
+        if (!result.Succeeded)
+        {
+            var reason = string.Join(" ", result.Errors.Select(e => e.Description));
+            return Results.Redirect($"{Back}&error={Uri.EscapeDataString(reason)}");
+        }
+
+        return Results.Redirect($"{Back}&ok=phone_number");
     }
 
     private static async Task<IResult> HandleResetPassword(
@@ -1117,6 +1203,8 @@ public static class AccountEndpoints
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
 internal sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
+internal sealed record UpdateDisplayNameRequest(string? DisplayName);
+internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
 
 internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);
 internal sealed record ForgotPasswordRequest(string? Email);

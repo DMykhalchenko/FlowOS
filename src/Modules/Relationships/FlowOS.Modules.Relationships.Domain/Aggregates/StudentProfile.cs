@@ -47,6 +47,17 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         return profile;
     }
 
+    // #3887 — mirrors PractitionerProfile.SetDisplayName: the name was set once at Provision and never
+    // editable again.
+    public void SetDisplayName(string displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+            throw new InvalidOperationException("student.display_name_required");
+
+        DisplayName = displayName.Trim();
+        AddDomainEvent(new StudentDisplayNameSet(ActorId, Id, DisplayName, DateTimeOffset.UtcNow));
+    }
+
     public void SetDisciplinePreferences(IReadOnlyList<string> disciplines)
     {
         if (disciplines.Count == 0)

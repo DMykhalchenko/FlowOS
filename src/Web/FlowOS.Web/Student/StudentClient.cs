@@ -17,6 +17,8 @@ public interface IStudentClient
     // student.profile_not_found. It is only used when no profile exists yet.
     Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
     Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken);
+    // #3887 — account-settings identity edit.
+    Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken);
     Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
 
@@ -87,6 +89,13 @@ public sealed class StudentClient : IStudentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetStudentLocationHandler>();
         return await handler.HandleAsync(new SetStudentLocationCommand(actorId, city), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetStudentDisplayNameHandler>();
+        return await handler.HandleAsync(new SetStudentDisplayNameCommand(actorId, displayName), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(

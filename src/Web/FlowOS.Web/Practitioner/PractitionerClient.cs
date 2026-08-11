@@ -22,6 +22,9 @@ public interface IPractitionerClient
     // NO avatar here (#2681). A face is the person's, not the role's — `IPersonAvatarClient` owns it.
     Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken);
 
+    // #3887 — account-settings identity edit. Does not touch Slug (SetSlug is the deliberate, separate path).
+    Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken);
+
     Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken);
     // #2818 — null year clears the practice-start declaration.
     Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken);
@@ -105,6 +108,13 @@ public sealed class PractitionerClient : IPractitionerClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerLocationHandler>();
         return await handler.HandleAsync(new SetPractitionerLocationCommand(actorId, city), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerDisplayNameHandler>();
+        return await handler.HandleAsync(new SetPractitionerDisplayNameCommand(actorId, displayName), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken)

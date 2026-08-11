@@ -376,6 +376,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId id, string city, CancellationToken ct) =>
             throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId id, string displayName, CancellationToken ct) =>
+            throw new NotSupportedException();
         public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId id, CancellationToken ct) =>
             throw new NotSupportedException();
     }

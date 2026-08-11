@@ -35,6 +35,32 @@ public sealed class StudentProfileTests
     }
 
     [Fact]
+    public void SetDisplayName_UpdatesTheNameAndEmitsEvent()
+    {
+        var actorId = PlatformActorId.New();
+        var profile = StudentProfile.Provision(actorId, "Alice");
+
+        profile.SetDisplayName("Alicia");
+
+        Assert.Equal("Alicia", profile.DisplayName);
+        var evt = Assert.Single(profile.DomainEvents.OfType<StudentDisplayNameSet>());
+        Assert.Equal(actorId, evt.ActorId);
+        Assert.Equal("Alicia", evt.DisplayName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetDisplayName_WithBlankName_Throws(string displayName)
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetDisplayName(displayName));
+
+        Assert.Equal("student.display_name_required", ex.Message);
+    }
+
+    [Fact]
     public void Provision_IsIPlatformOwned_NoTenantId()
     {
         var profile = StudentProfile.Provision(PlatformActorId.New(), "Bob");

@@ -87,6 +87,8 @@ public sealed class StudentPaymentsCategoryReachableTests : FlowOSTestContext
 
         public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken ct)
             => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken ct) =>
+            throw new NotSupportedException();
 
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);

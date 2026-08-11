@@ -10,6 +10,38 @@ Settings-drum CONTENT (linked accounts), not a primitive — see #1890.
 
 This component is **not a separate blueprint** — its behaviour is documented under **[Profile](../Profile/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
 
+## Personal info (#3887)
+
+There was no way anywhere in the product to change your display name or phone number after
+registration. Added as a new top section, same native-POST row-law as **Password** below it (not a new
+pattern) — the value can be rejected server-side, and a full-page round trip is how every identity edit on
+this component already reports that.
+
+- **Display name** — `<FlowLineField Name="DisplayName">` POSTs to `/account/update-display-name`.
+  `DisplayName` is **not** a person-level field: it lives separately on `PractitionerProfile.DisplayName`
+  and `StudentProfile.DisplayName` (set once at Create/Provision, pre-#3887 — same shape as the avatar
+  split #2666 fixed). The endpoint updates **whichever of the two profiles the actor actually has**,
+  best-effort — an actor with only one facet is not blocked by the other's absence, and an actor with
+  neither (mid-onboarding) gets `no_profile`. It does **not** touch `PractitionerProfile.Slug` — slug stays
+  the deliberate, separate `SetSlug` path, so a rename never silently breaks an existing `/p/{slug}` link.
+- **Phone number** — `<FlowLineField Name="PhoneNumber" Type="tel">` POSTs to
+  `/account/update-phone-number`. Lives on `FlowOSUser.PhoneNumber` (ASP.NET Identity's own field) — a
+  person-level value already, no split to fix. No re-verification step: `SetPhoneNumberAsync` clears
+  `PhoneNumberConfirmed`, which is correct (nothing confirms phones yet), not a regression.
+- Both fields are pre-filled with the current value (`Value="@_displayName"` / `Value="@_phoneNumber"`)
+  read in `OnInitializedAsync` — unlike Password's fields, which always start blank.
+- Deliberately **not** propagated to `CRM.Client` (the studio's own record of the person): per DEC-032
+  anti-capture, a client's studio-facing name/phone is never set unilaterally by the platform identity —
+  it stays the studio's own editable copy.
+
+| param | code | meaning |
+|---|---|---|
+| `ok` | `display_name` | display name changed |
+| `ok` | `phone_number` | phone number changed |
+| `error` | `display_name_required` · `phone_number_required` | blank submit |
+| `error` | `no_profile` | actor has neither a Practitioner nor a Student profile to rename |
+| `error` | `phone_number_invalid` | failed `PhoneNumber.TryCreate` (8–15 digits) |
+
 ## Status-banner codes
 
 The one contract this component owns that lives nowhere else: `AccountEndpoints`' link/unlink handlers
