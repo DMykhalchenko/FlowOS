@@ -721,6 +721,9 @@
   <data name="Notifications.Type.BookingHostSeatReleased" xml:space="preserve">
     <value>An unpaid hold on your class expired</value>
   </data>
+  <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
+    <value>A payment for your class arrived</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
   </data>
@@ -858,6 +861,12 @@
   </data>
   <data name="Email.booking.host_cancelled.Body" xml:space="preserve">
     <value>Someone cancelled their place in one of your classes. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.payment.host_received.Subject" xml:space="preserve">
+    <value>A payment for your class arrived</value>
+  </data>
+  <data name="Email.payment.host_received.Body" xml:space="preserve">
+    <value>A payment for one of your classes has arrived. See the details in FlowOS.</value>
   </data>
   <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
     <value>A held place in your class was released</value>

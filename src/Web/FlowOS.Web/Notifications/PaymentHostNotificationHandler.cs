@@ -1,0 +1,162 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Web.Notifications;
+
+/// <summary>
+/// #3872 — the third and last leg of epic #3647: a client pays and the studio learns nothing. The new-booking
+/// leg shipped in #3645, the cancellation leg in #3871; all 23 payment-event subscribers were order,
+/// membership and seat state machines, and not one of them addressed a person.
+/// </summary>
+/// <remarks>
+/// <para><b>Decision 1 — this FANS OUT over all four settlement events rather than converging on one, and the
+/// fan-out is the whole point.</b> There is no single payment-success event: <c>PaymentCompleted</c> (card),
+/// <c>MonobankPaymentCompleted</c>, <c>PosChargeCompleted</c> (in-person terminal) and <c>PaymentAccepted</c>
+/// (cash, recorded by hand) are raised by four different <see cref="Payment"/> methods and no one of them is
+/// downstream of the others. Subscribing to a subset would tell the host about card payments and silently not
+/// about cash — a studio that is told about SOME of its money keeps no working picture of any of it, which is
+/// worse than being told about none, because it looks complete. This mirrors
+/// <see cref="FlowOS.Web.Payments.PaymentRefundOwedOnSettlementOfVoidedOrderHandler"/> exactly, which fanned
+/// out over the same four events on the same argument (#3821).</para>
+///
+/// <para><b>Double-notification is structurally impossible, not merely unlikely.</b> All four raising methods
+/// guard on <c>Payment.IsSettleable</c> and move <c>Status</c> to a terminal settled state, so a second
+/// settlement on the same payment either returns idempotently or throws — one payment raises exactly one of
+/// the four. The correlation key is the PaymentId regardless, so a redelivered outbox message collides with
+/// the row the first attempt wrote (unique on tenant/recipient/correlation/channel/template) and is refused
+/// by the database rather than raced here.</para>
+///
+/// <para><b>Decision 2 — the message does NOT name the payer or the order subject, and that is a limit of the
+/// notification contract rather than a choice made here.</b> #3872's DoD asked for a message naming who paid
+/// for what. <see cref="RequestNotificationCommand"/> carries no data payload, and template resolution is a
+/// static localized-string lookup on both channels (<see cref="EmailTemplateResolver"/>,
+/// <c>TelegramMessageTemplateResolver</c>) — measured across every template in the product, ZERO carry a
+/// placeholder. So the two shipped host legs say "Someone just booked a spot in one of your classes. See the
+/// details in FlowOS", and this one matches them. Naming the payer needs a parameter channel through the
+/// Notification entity and all three dispatchers, which is filed separately so it lands for all three host
+/// legs at once rather than making this one inconsistent with its siblings.</para>
+///
+/// <para><b>Two settlements are deliberately NOT announced</b>, because each would tell the host something
+/// false:</para>
+/// <list type="bullet">
+///   <item>A <c>Comp</c> or <c>WriteOff</c> — <c>PaymentAccepted</c> covers these alongside cash, and nothing
+///     changed hands. "You were paid" for a comp the host recorded themselves is both untrue and an echo of
+///     their own action. Same <c>Kind</c> rule, and the same reasoning, as the refund-owed twin.</item>
+///   <item>A settlement against a VOIDED order — money that lands there is owed straight back (#3699/#3821
+///     record exactly that obligation off these same four events). Announcing it as income states the
+///     opposite of what happened.</item>
+/// </list>
+/// </remarks>
+public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
+{
+    public const string TemplateKey = "payment.host_received";
+
+    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
+
+    private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
+    private readonly ITenantHostResolver _hostResolver;
+    private readonly RequestNotificationHandler _requestNotification;
+    private readonly ILogger _logger;
+
+    protected PaymentHostNotificationHandler(
+        IPaymentRepository payments,
+        IOrderRepository orders,
+        ITenantHostResolver hostResolver,
+        RequestNotificationHandler requestNotification,
+        ILogger logger)
+    {
+        _payments = payments;
+        _orders = orders;
+        _hostResolver = hostResolver;
+        _requestNotification = requestNotification;
+        _logger = logger;
+    }
+
+    public abstract string EventType { get; }
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<SettlementPayload>(message.Payload)
+            ?? throw new InvalidOperationException("outbox.settlement_unreadable");
+
+        var tenantId = new TenantId(payload.TenantId.Value);
+
+        var payment = await _payments
+            .FindAsync(new PaymentId(payload.PaymentId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (payment is null)
+            return;
+
+        // Only money that actually moved is worth announcing — see the Kind note in the class remarks.
+        if (payment.Kind is not (SettlementKind.Charge or SettlementKind.Cash))
+            return;
+
+        // Re-read the CURRENT status rather than trusting the event: under at-least-once delivery a replay
+        // can arrive after the row has moved on to RefundOwed or Refunded, and "you were paid" is then a
+        // stale fact about money the studio no longer holds.
+        if (payment.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
+            return;
+
+        var order = await _orders.FindAsync(payment.OrderId, tenantId, cancellationToken).ConfigureAwait(false);
+        if (order is not null && order.IsVoided)
+            return;
+
+        // Unlike the booking legs, no slot join is needed: a payment is tied to an ORDER, not to a slot, so
+        // there is no instructor the money belongs to. The studio itself is the payee, and the tenant's
+        // Host-role account is who represents it (#3142).
+        var actorId = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
+        if (actorId is null)
+        {
+            _logger.LogWarning(
+                "No notifiable host actor for payment {PaymentId} on tenant {TenantId} — studio has no " +
+                "Host-role account. Not retried.",
+                payment.Id.Value, tenantId.Value);
+            return;
+        }
+
+        var recipient = RecipientRef.ForActor(actorId.Value.Value).ToString();
+
+        foreach (var channel in Channels)
+        {
+            try
+            {
+                await _requestNotification.HandleAsync(
+                    new RequestNotificationCommand(
+                        tenantId,
+                        channel,
+                        TemplateKey,
+                        recipient,
+                        payment.Id.Value.ToString()),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+            {
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                _logger.LogWarning(
+                    "Domain refused the payment.host_received notification on channel {Channel} for outbox message {OutboxId}: {Code}. " +
+                    "Not retried — a rejection does not become acceptance.",
+                    channel, message.Id, ex.Message);
+            }
+        }
+    }
+
+    // The four settlement events share this prefix; each adds members of its own (a Method, an InvoiceId)
+    // that System.Text.Json ignores here. Value objects serialise as { "Value": "<guid>" }.
+    private sealed record SettlementPayload(GuidValue TenantId, GuidValue PaymentId, string OrderId, DateTimeOffset OccurredAt);
+
+    private sealed record GuidValue(Guid Value);
+}

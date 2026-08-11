@@ -106,6 +106,24 @@ Order, top to bottom:
      raised at **reservation**, before payment — so `booking.host_notified` already announced every hold,
      including the ones never paid for. Without the lapse message those bookings vanish in silence and the
      host's picture of their own class is wrong, not merely incomplete.
+   - **`payment.host_received` (#3872) closes the studio's picture with the money leg**, and is the last
+     row of epic #3647. Same gate, same facets, same platform scope and same composed-label form as the
+     three booking host rows above. **One row, not four**, though the product raises four distinct
+     settlement events (`PaymentCompleted`, `MonobankPaymentCompleted`, `PosChargeCompleted` for the
+     in-person terminal, and `PaymentAccepted` for cash recorded by hand): the host is choosing whether to
+     hear that money arrived, not by which rail it arrived on. A per-rail switch would let a studio mute
+     cash while still being told about cards — a **partial** picture that reads as a complete one, which is
+     the precise failure the fan-out on the handler side exists to prevent.
+     Two settlements deliberately produce **no** row-triggering message, because each would state something
+     false: a *Comp* or *WriteOff* (nothing changed hands, and it echoes the host's own action back at
+     them), and a settlement against an already-**voided** order (that money is owed straight back, per
+     #3699/#3821 — announcing it as income says the opposite of what happened).
+     **The message names neither the payer nor what they paid for, and that is a contract limit rather than
+     a wording choice.** `RequestNotificationCommand` carries no data payload and template resolution is a
+     static (key, locale) lookup on every channel — measured across the product, **zero** templates carry a
+     placeholder. So this row's message matches its three siblings: it states the fact and points into
+     FlowOS for the detail. Parameterised templates are filed separately so they land for all four host
+     legs at once rather than making one row inconsistent with the rest.
 
 ## Connected-channel gating (#2860 AC)
 
