@@ -40,6 +40,16 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["payment.host_received"] = "Notifications.Type.PaymentHostReceived",
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
 
+            // #3883 — the privacy request types. Registered with the handlers that dispatch them rather
+            // than after the fact: an unmapped key does not fail, it degrades to the generic title, which
+            // is how booking.host_notified spent a release arriving as "Сповіщення".
+            [PrivacyNotificationTemplateKeys.ExportRequested] = "Notifications.Type.PrivacyExportRequested",
+            [PrivacyNotificationTemplateKeys.DeletionRequested] = "Notifications.Type.PrivacyDeletionRequested",
+            [PrivacyNotificationTemplateKeys.ExportCompleted] = "Notifications.Type.PrivacyExportCompleted",
+            [PrivacyNotificationTemplateKeys.DeletionCompleted] = "Notifications.Type.PrivacyDeletionCompleted",
+            [PrivacyNotificationTemplateKeys.ExportRejected] = "Notifications.Type.PrivacyExportRejected",
+            [PrivacyNotificationTemplateKeys.DeletionRejected] = "Notifications.Type.PrivacyDeletionRejected",
+
             // #2876 — first-run nudge labels. The card renders only this label (no body), so each reads as
             // the action to take. host/teacher create-class share one label (same step, different facet).
             [NudgeTemplateKeys.StudentCompleteProfile] = "Notifications.Nudge.CompleteProfile",

@@ -377,6 +377,14 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOn
 // #3727 — the /bring-flowos conversion form's ConversionLeadCaptured had zero subscribers: a visitor's
 // contact was collected and read by nobody. Emails the platform admins (Platform:Admins) on every new lead.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLeadNotificationHandler>();
+// #3883 — a GDPR request notified nobody at either end: all four privacy events reached the outbox and
+// the drainer marked each handled-with-no-subscriber. The arrival pair alerts whoever currently holds a
+// platform admin role (the queue's own audience); the terminal pair tells the person who asked.
+builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAdminResolver, FlowOS.Web.Platform.IdentityPlatformAdminResolver>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportRequestedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestRejectedNotificationHandler>();
 // #3736 — the membership-purchase twin of OrderOnBookingConfirmedHandler: the order exists from the
 // moment the client asks to buy a plan, priced from the purchase's frozen snapshot rather than the live
 // plan, which can be repriced or withdrawn before the payment lands.

@@ -733,6 +733,24 @@
   <data name="Notifications.Type.BookingHostSeatReleased" xml:space="preserve">
     <value>An unpaid hold on your class expired</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportRequested" xml:space="preserve">
+    <value>Someone asked for their data</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionRequested" xml:space="preserve">
+    <value>Someone asked to delete their account</value>
+  </data>
+  <data name="Notifications.Type.PrivacyExportCompleted" xml:space="preserve">
+    <value>Your data export is done</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionCompleted" xml:space="preserve">
+    <value>Your account deletion is done</value>
+  </data>
+  <data name="Notifications.Type.PrivacyExportRejected" xml:space="preserve">
+    <value>Your data export request was declined</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionRejected" xml:space="preserve">
+    <value>Your account deletion request was declined</value>
+  </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>A payment for your class arrived</value>
   </data>
@@ -896,6 +914,42 @@
   </data>
   <data name="Email.booking.host_seat_released.Body" xml:space="preserve">
     <value>A reservation in one of your classes was not paid for in time, so the place is available again. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.privacy.export_requested.Subject" xml:space="preserve">
+    <value>A data export request is waiting</value>
+  </data>
+  <data name="Email.privacy.export_requested.Body" xml:space="preserve">
+    <value>Someone asked FlowOS for a copy of their data. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see who asked, when, and to record what you did.</value>
+  </data>
+  <data name="Email.privacy.deletion_requested.Subject" xml:space="preserve">
+    <value>An account deletion request is waiting</value>
+  </data>
+  <data name="Email.privacy.deletion_requested.Body" xml:space="preserve">
+    <value>Someone asked FlowOS to delete their account. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see who asked, when, and to record what you did.</value>
+  </data>
+  <data name="Email.privacy.export_completed.Subject" xml:space="preserve">
+    <value>Your data export is done</value>
+  </data>
+  <data name="Email.privacy.export_completed.Body" xml:space="preserve">
+    <value>We have finished your request for a copy of your data. If anything is missing or unclear, answer this message and a person will help.</value>
+  </data>
+  <data name="Email.privacy.deletion_completed.Subject" xml:space="preserve">
+    <value>Your account deletion is done</value>
+  </data>
+  <data name="Email.privacy.deletion_completed.Body" xml:space="preserve">
+    <value>We have carried out your request to delete your account. If you have questions about it, answer this message and a person will help.</value>
+  </data>
+  <data name="Email.privacy.export_rejected.Subject" xml:space="preserve">
+    <value>Your data export request was declined</value>
+  </data>
+  <data name="Email.privacy.export_rejected.Body" xml:space="preserve">
+    <value>We could not carry out your request for a copy of your data. A person will be in touch to explain why, and what you can do next.</value>
+  </data>
+  <data name="Email.privacy.deletion_rejected.Subject" xml:space="preserve">
+    <value>Your account deletion request was declined</value>
+  </data>
+  <data name="Email.privacy.deletion_rejected.Body" xml:space="preserve">
+    <value>We could not carry out your request to delete your account. A person will be in touch to explain why, and what you can do next.</value>
   </data>
   <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
     <value>{Name}'s reservation in {ClassName} was not paid for in time, so the place is available again. See the details in FlowOS.</value>

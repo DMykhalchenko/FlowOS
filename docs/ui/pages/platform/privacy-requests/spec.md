@@ -148,16 +148,53 @@ a fact the requester is never told:
   operator's name and the resolution note stay out of that response (the account-existence-oracle rule
   in [`../../data-deletion/spec.md`](../../data-deletion/spec.md) is unchanged).
 
+## Who is told, and when (#3883)
+
+Nobody has to *look* at this page for a request to be seen, and nobody has to remember to be the human
+who gets in touch. Both directions travel by outbox consumer, and they are not symmetric:
+
+- **On arrival** — `DataExportRequested` / `AccountDeletionRequested` notify **the platform
+  administrators**, by email and in-app. The roster is **role membership**
+  (`IPlatformAdminResolver` over the two roles the `PlatformAdmin` policy accepts), never the
+  `Platform:Admins` configuration key: that key is the seeder's input and the seeder grants only, so it
+  records who was once granted the role rather than who holds it now. Whoever can open this page is
+  exactly who is told about it.
+- **On resolution** — `PrivacyRequestCompleted` / `PrivacyRequestRejected` notify **the subject**,
+  addressed as an actor (a privacy request spans studios, so a tenant-scoped client ref would reach the
+  wrong scope or nobody). One notification type per (obligation, outcome), because an export and a
+  deletion are different news.
+- **The resolution note still reaches nobody but the operator.** The subject-facing handler's payload
+  does not declare `Reason` at all, so the field cannot be put into a message by a later edit. A refusal
+  says a refusal happened and that a person will explain — the grounds reach the requester as prose
+  written for them, which is what the note is not.
+- All six types are classified **Transactional** in `NotificationTaxonomy`, i.e. not opt-outable. The
+  arrival alert is the mechanism enforcing a one-month legal deadline; an obligation the law places on
+  the platform must not be silenceable by whoever happens to hold the role.
+- Both notifications are keyed on the **privacy request id**, so an at-least-once redelivery collides
+  with the row the first attempt wrote. That is absolute **in-app**, where the uniqueness guard ignores
+  status; on **email** it covers a row still awaiting send, so a redelivery landing after the mail went
+  out can send a second copy. The alternative — a permanent block — would mean a person whose first
+  email failed could never be told at all, so the duplicate is the deliberate side of the trade.
+
+**Three holes in this net, named rather than discovered later.** None is closed by the consumers above:
+
+- **Resolve the request BEFORE deleting the account, not after.** The subject is addressed as an actor
+  and the address is resolved *at send time* from the Identity account. Erasure is done out of band by a
+  human (see «No erasure, by design» below), so an operator who deletes the account first and marks the
+  request Completed second leaves a notification that can resolve no address and no login — the person is
+  never told the thing was done. Ordering is currently the only thing preventing it; capturing the
+  address when the request is handled is tracked in **#3915**.
+- **A request that arrives while nobody holds a platform admin role is alerted once, into an empty
+  room.** The handler logs and returns, the drainer stamps the row handled, and a role granted later does
+  not re-surface it. The request itself is safe — it is a real row in this queue — but the deadline is
+  back to being enforced by someone opening this page.
+- **Requests created before these consumers shipped were never alerted at all.** Their outbox rows were
+  marked handled-with-no-subscriber when they arrived. Check this queue by hand once after deploy; a
+  periodic sweep over long-open requests is tracked in **#3915**.
+
 ## Discrepancies / backlog
 
 - **No erasure, by design** (**#3878**). The erase-vs-anonymise ruling per module is the blocking
   prerequisite; this surface is what closes the legal exposure in the meantime.
-- **Nobody is notified, at either end** (**#3883**). All four events — the two requested ones and the two
-  terminal ones this slice adds — reach the outbox with **no subscriber**, so the drainer marks each
-  handled-with-no-subscriber. An operator still has to *look* at this page, and the person is still told
-  a human will be in touch by someone remembering to be. A deadline nobody is alerted to is a weaker net
-  than one that pages someone. Two obstacles are named in that issue rather than discovered again:
-  `RequestNotificationCommand` requires a `TenantId` and a privacy request has none, and there is no way
-  to address *the set of* platform administrators.
 - **No export artefact.** A `DataExport` request is marked done by a human who produced the file out of
   band; the product neither builds nor delivers it.
