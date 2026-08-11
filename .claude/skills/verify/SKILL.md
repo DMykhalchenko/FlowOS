@@ -90,7 +90,10 @@ And prefer an assertion over an eyeball: read the computed value over CDP (`getC
 Both traps above are about the **subject** being stale. This one is about the **observation**: the check
 reads something that *looks like* the thing it is asserting on, but has already changed it. The verdict is
 then confident, precise, and about something else. The first three landed in a single session, the fourth
-months later — each found by accident, none by the check that was supposedly guarding it.
+months later, the fifth months after that — each found by accident, none by the check that was supposedly
+guarding it. The fifth is the sharpest form of the family: there, **two instruments disagreed and both were
+correct**, so there was no broken tool to find and nothing to notice — only a question that had never been
+asked precisely enough to have one answer.
 
 - **A "dark" screenshot of a light page.** A public surface renders its theme **server-side from the
   `flowos-theme` COOKIE** (`LandingLayout` → `_publicTheme`, `ThemeCookie.Name`). Setting `localStorage`
@@ -126,8 +129,22 @@ months later — each found by accident, none by the check that was supposedly g
   **(2)** make the precondition a **non-zero rect**, never element presence. A collapsed element makes an
   **untested** state look tested — the same empty-guard shape as *"an absence assertion needs its positive
   half"* below, one level down: there the mechanism never ran, here the *state* never existed.
+- **A fifth, and the one that makes bUnit and the browser disagree while BOTH are right (#3849): a
+  bUnit/AngleSharp DOM is the PARSE-TIME DOM, and Blazor's circuit can repair what the parser threw away.**
+  `FlowLanguageSwitcher` is itself a `<form>`; nested inside a page's `<form>` the HTML **parser** drops it,
+  so in the *server-rendered* DOM its EN|UA keys belong to the enclosing form and pressing one submits the
+  password form. Once the circuit connects, Blazor re-inserts the node through **DOM APIs**, which permit
+  the nesting the parser refuses — and the page silently becomes correct. So the same fact reads FAIL in a
+  component test and PASS in a live probe that waited 2s, and neither instrument is broken: they are
+  answering about **different windows**, and the pre-interactive one is the window a real visitor sees
+  first (and the only one, with JS off, on pages whose forms deliberately post without a circuit).
+  Measure the window you mean: `Emulation.setScriptExecutionDisabled` before the navigation gives you the
+  parse-only DOM, and — since reading it needs script — re-enable *after* the parse, to read, never before.
+  Verify the parser behaviour with a hand-written nested-`<form>` `data:` document in the **same** browser,
+  or you cannot tell a real parser rule from an AngleSharp quirk. Generalises past forms: anything the
+  parser is allowed to move or drop (a `<div>` inside `<table>`, a stray `</p>`) has this two-window shape.
 
-**The check that catches all four is the same:** before trusting a verdict, ask *what would this read if
+**The check that catches all five is the same:** before trusting a verdict, ask *what would this read if
 the feature were working perfectly?* If the answer is "the same thing", the observation is measuring the
 wrong object. And when a run cannot confirm the state it claims to be testing — the requested theme, the
 configured provider — it must **abort, not shoot**. A mislabelled screenshot is worse than a missing one:
