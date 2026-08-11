@@ -160,7 +160,7 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
         }
 
         var binding = chosen;
-        var template = templates.Resolve(notification.TemplateKey, binding.LocaleCode ?? "en");
+        var template = templates.Resolve(notification.TemplateKey, binding.LocaleCode ?? "en", notification.Parameters);
         if (template is null)
         {
             return await FailAsync(markFailed, notification, attemptKey,
@@ -185,7 +185,8 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
 
         var result = await sender.SendAsync(
             notification.TenantId, binding.PageScopedUserId, binding.PageId, binding.Surface,
-            notification.TemplateKey, binding.LocaleCode, isWithinMessagingWindow, cancellationToken);
+            notification.TemplateKey, binding.LocaleCode, isWithinMessagingWindow, cancellationToken,
+            notification.Parameters);
 
         if (result.Success)
         {

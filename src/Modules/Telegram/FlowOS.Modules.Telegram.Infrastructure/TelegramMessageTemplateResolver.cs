@@ -1,9 +1,24 @@
 using FlowOS.Modules.Telegram.Application;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Telegram.Infrastructure;
 
 internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplateResolver
 {
+    // #3890 — the four "host" legs, the only templates this contract carries named placeholders for.
+    // Every other key resolves exactly as before: no entry here, no substitution attempted.
+    private static readonly Dictionary<string, string[]> RequiredParameters = new(StringComparer.Ordinal)
+    {
+        [TelegramTemplateKeys.BookingHostNotified] = ["Name", "ClassName"],
+        [TelegramTemplateKeys.BookingHostCancelled] = ["Name", "ClassName"],
+        [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
+        [TelegramTemplateKeys.PaymentHostReceived] = ["Name", "Price"],
+    };
+
+    private readonly ILogger<TelegramMessageTemplateResolver> _logger;
+
+    public TelegramMessageTemplateResolver(ILogger<TelegramMessageTemplateResolver> logger) => _logger = logger;
+
     private static readonly Dictionary<string, Dictionary<string, string>> Templates = new()
     {
         [TelegramTemplateKeys.StartOnboardingPrompt] = new()
@@ -74,9 +89,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Бронювання на вашому занятті не оплатили вчасно — місце знову доступне.",
             ["uk-UA"] = "Бронювання на вашому занятті не оплатили вчасно — місце знову доступне.",
         },
-        // #3872 — money arrived. Deliberately says nothing about WHO paid for WHAT: template resolution is a
-        // static lookup on every channel, so there is no way to name them here. Filed separately, for all
-        // three host legs at once.
+        // #3872 — money arrived. This is the DEGRADE fallback (kept static — see ParameterizedTemplates
+        // below for the copy used when the request carries Name + Price).
         [TelegramTemplateKeys.PaymentHostReceived] = new()
         {
             ["en"] = "A payment for one of your classes has arrived. See the details in FlowOS.",
@@ -145,6 +159,37 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         },
     };
 
+    // #3890 — the parameterized companions of the four "host" legs above. Kept SEPARATE from Templates,
+    // never overwriting it: Templates is the degrade fallback (today's static text), and it must stay
+    // parameter-free forever, or the branch that falls back to it would leak a raw {Token} itself.
+    private static readonly Dictionary<string, Dictionary<string, string>> ParameterizedTemplates = new()
+    {
+        [TelegramTemplateKeys.BookingHostNotified] = new()
+        {
+            ["en"] = "New booking for {ClassName} from {Name}.",
+            ["uk"] = "Новий запис на {ClassName} від {Name}.",
+            ["uk-UA"] = "Новий запис на {ClassName} від {Name}.",
+        },
+        [TelegramTemplateKeys.BookingHostCancelled] = new()
+        {
+            ["en"] = "{Name} cancelled their booking for {ClassName}.",
+            ["uk"] = "{Name} скасував(ла) запис на {ClassName}.",
+            ["uk-UA"] = "{Name} скасував(ла) запис на {ClassName}.",
+        },
+        [TelegramTemplateKeys.BookingHostSeatReleased] = new()
+        {
+            ["en"] = "A held place in {ClassName} for {Name} was not paid for in time and is available again.",
+            ["uk"] = "Бронювання {Name} на {ClassName} не оплатили вчасно — місце знову доступне.",
+            ["uk-UA"] = "Бронювання {Name} на {ClassName} не оплатили вчасно — місце знову доступне.",
+        },
+        [TelegramTemplateKeys.PaymentHostReceived] = new()
+        {
+            ["en"] = "A payment of {Price} from {Name} has arrived. See the details in FlowOS.",
+            ["uk"] = "Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.",
+            ["uk-UA"] = "Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.",
+        },
+    };
+
     // #3644 — a REQUESTED key is channel-agnostic; a TEMPLATE key here is not. `RequestNotificationCommand`
     // is raised once and may be delivered on whichever channel can reach the person, so its key is the
     // taxonomy's (`booking.confirmed`): `NotificationTaxonomy` classifies by it, `EmailTemplateResolver`
@@ -162,12 +207,21 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
     // registered in `NotificationTaxonomy` under that prefixed name (its own comment says renaming it is
     // delivery-affecting and out of scope), and `WaitlistPromotedNotificationHandler` requests it that way.
     // Both spellings therefore reach a template, and neither handler had to change to make the other work.
-    public string? Resolve(string templateKey, string locale)
+    public string? Resolve(string templateKey, string locale, IReadOnlyDictionary<string, string>? parameters = null)
     {
-        if (!Templates.TryGetValue(templateKey, out var byLocale)
-            && !Templates.TryGetValue(ChannelPrefixed(templateKey), out byLocale))
+        var resolvedKey = Templates.ContainsKey(templateKey) ? templateKey : ChannelPrefixed(templateKey);
+        if (!Templates.TryGetValue(resolvedKey, out var byLocale))
             return null;
 
+        var text = ResolveLocaleText(byLocale, locale);
+        if (text is null)
+            return null;
+
+        return ApplyParameters(resolvedKey, text, locale, parameters);
+    }
+
+    private static string? ResolveLocaleText(Dictionary<string, string> byLocale, string locale)
+    {
         if (byLocale.TryGetValue(locale, out var exact))
             return exact;
 
@@ -176,6 +230,28 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             return byLang;
 
         return byLocale.TryGetValue("en", out var fallback) ? fallback : null;
+    }
+
+    private string ApplyParameters(string templateKey, string staticText, string locale, IReadOnlyDictionary<string, string>? parameters)
+    {
+        if (!RequiredParameters.TryGetValue(templateKey, out var required))
+            return staticText;
+
+        var missing = required.Where(key => parameters is null || !parameters.ContainsKey(key)).ToArray();
+        if (missing.Length > 0)
+        {
+            _logger.LogWarning(
+                "Telegram template {TemplateKey} requires parameters [{Required}] but is missing [{Missing}]; " +
+                "sending the static text instead.",
+                templateKey, string.Join(",", required), string.Join(",", missing));
+            return staticText;
+        }
+
+        var text = ResolveLocaleText(ParameterizedTemplates[templateKey], locale) ?? staticText;
+        foreach (var key in required)
+            text = text.Replace("{" + key + "}", parameters![key], StringComparison.Ordinal);
+
+        return text;
     }
 
     private static string ChannelPrefixed(string templateKey) =>

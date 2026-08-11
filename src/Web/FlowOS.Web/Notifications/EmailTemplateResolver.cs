@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using FlowOS.Web.Localization;
 
 namespace FlowOS.Web.Notifications;
@@ -8,24 +9,66 @@ namespace FlowOS.Web.Notifications;
 // on whichever channel can actually reach the person.
 public interface IEmailTemplateResolver
 {
-    (string Subject, string Body) Resolve(string templateKey);
+    (string Subject, string Body) Resolve(string templateKey, IReadOnlyDictionary<string, string>? parameters = null);
 }
 
 internal sealed class EmailTemplateResolver : IEmailTemplateResolver
 {
+    // #3890 — the four "host" legs, the only templates this contract carries named placeholders for.
+    // Every other key resolves exactly as before: no entry here, no substitution attempted.
+    private static readonly Dictionary<string, string[]> RequiredParameters = new(StringComparer.Ordinal)
+    {
+        ["booking.host_notified"] = ["Name", "ClassName"],
+        ["booking.host_cancelled"] = ["Name", "ClassName"],
+        ["booking.host_seat_released"] = ["Name", "ClassName"],
+        ["payment.host_received"] = ["Name", "Price"],
+    };
+
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly ILogger<EmailTemplateResolver> _logger;
 
-    public EmailTemplateResolver(IStringLocalizer<SharedResource> localizer) => _localizer = localizer;
+    public EmailTemplateResolver(IStringLocalizer<SharedResource> localizer, ILogger<EmailTemplateResolver> logger)
+    {
+        _localizer = localizer;
+        _logger = logger;
+    }
 
-    public (string Subject, string Body) Resolve(string templateKey)
+    public (string Subject, string Body) Resolve(string templateKey, IReadOnlyDictionary<string, string>? parameters = null)
     {
         // An unknown key must not send an empty email. It is a programming error, and a blank message in
         // someone's inbox is a worse way to learn about it than a failed notification with a reason.
         var subject = _localizer[$"Email.{templateKey}.Subject"];
         var body = _localizer[$"Email.{templateKey}.Body"];
 
-        return subject.ResourceNotFound || body.ResourceNotFound
-            ? throw new InvalidOperationException("notification.email_template_missing")
-            : (subject.Value, body.Value);
+        if (subject.ResourceNotFound || body.ResourceNotFound)
+            throw new InvalidOperationException("notification.email_template_missing");
+
+        if (!RequiredParameters.TryGetValue(templateKey, out var required))
+            return (subject.Value, body.Value);
+
+        var missing = required.Where(key => parameters is null || !parameters.ContainsKey(key)).ToArray();
+        if (missing.Length > 0)
+        {
+            _logger.LogWarning(
+                "Email template {TemplateKey} requires parameters [{Required}] but is missing [{Missing}]; " +
+                "sending the static text instead.",
+                templateKey, string.Join(",", required), string.Join(",", missing));
+            return (subject.Value, body.Value);
+        }
+
+        // A separate resource key rather than overwriting Body — Body must stay parameter-free forever,
+        // because it is exactly what the branch above falls back to.
+        var templatedBody = _localizer[$"Email.{templateKey}.Body.Templated"];
+        var bodyText = templatedBody.ResourceNotFound ? body.Value : templatedBody.Value;
+
+        return (Substitute(subject.Value, required, parameters!), Substitute(bodyText, required, parameters!));
+    }
+
+    private static string Substitute(string text, IReadOnlyList<string> keys, IReadOnlyDictionary<string, string> parameters)
+    {
+        foreach (var key in keys)
+            text = text.Replace("{" + key + "}", parameters[key], StringComparison.Ordinal);
+
+        return text;
     }
 }

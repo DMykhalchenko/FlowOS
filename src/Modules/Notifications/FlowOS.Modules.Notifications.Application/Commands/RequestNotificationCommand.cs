@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -13,7 +14,19 @@ public sealed record RequestNotificationCommand(
     NotificationChannel Channel,
     string TemplateKey,
     string RecipientRef,
-    string CorrelationKey);
+    string CorrelationKey,
+    IReadOnlyDictionary<string, string> Parameters)
+{
+    public RequestNotificationCommand(
+        TenantId TenantId,
+        NotificationChannel Channel,
+        string TemplateKey,
+        string RecipientRef,
+        string CorrelationKey)
+        : this(TenantId, Channel, TemplateKey, RecipientRef, CorrelationKey, ImmutableDictionary<string, string>.Empty)
+    {
+    }
+}
 
 public sealed class RequestNotificationHandler
 {
@@ -77,7 +90,8 @@ public sealed class RequestNotificationHandler
             channelConfigured,
             duplicateRequest,
             deferUntilUtc,
-            isDigest);
+            isDigest,
+            command.Parameters);
 
         // The in-memory ExistsForCorrelationAsync check above is a fast path only, not the real guard —
         // two concurrent requests for the same (tenant, recipient, correlation, channel, template) can

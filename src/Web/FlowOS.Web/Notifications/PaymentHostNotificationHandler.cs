@@ -2,12 +2,15 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Notifications;
@@ -35,15 +38,13 @@ namespace FlowOS.Web.Notifications;
 /// the row the first attempt wrote (unique on tenant/recipient/correlation/channel/template) and is refused
 /// by the database rather than raced here.</para>
 ///
-/// <para><b>Decision 2 — the message does NOT name the payer or the order subject, and that is a limit of the
-/// notification contract rather than a choice made here.</b> #3872's DoD asked for a message naming who paid
-/// for what. <see cref="RequestNotificationCommand"/> carries no data payload, and template resolution is a
-/// static localized-string lookup on both channels (<see cref="EmailTemplateResolver"/>,
-/// <c>TelegramMessageTemplateResolver</c>) — measured across every template in the product, ZERO carry a
-/// placeholder. So the two shipped host legs say "Someone just booked a spot in one of your classes. See the
-/// details in FlowOS", and this one matches them. Naming the payer needs a parameter channel through the
-/// Notification entity and all three dispatchers, which is filed separately so it lands for all three host
-/// legs at once rather than making this one inconsistent with its siblings.</para>
+/// <para><b>Decision 2 — updated by #3890.</b> #3872's DoD asked for a message naming who paid for what;
+/// <see cref="RequestNotificationCommand"/> now carries a request-time <c>Parameters</c> bag, and this
+/// handler names the payer (<c>Name</c>, preferring <see cref="Payment.ClientDisplayName"/> and falling
+/// back to the CRM client record) and the amount (<c>Price</c>, formatted at raise time via
+/// <see cref="PublicPriceDisplay"/>). A resolver that is missing either key degrades to the old static
+/// text rather than leaking a raw placeholder — see <see cref="EmailTemplateResolver"/> and
+/// <c>TelegramMessageTemplateResolver</c>.</para>
 ///
 /// <para><b>Two settlements are deliberately NOT announced</b>, because each would tell the host something
 /// false:</para>
@@ -67,6 +68,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
     private readonly ITenantHostResolver _hostResolver;
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly IClientRepository _clients;
     private readonly ILogger _logger;
 
     protected PaymentHostNotificationHandler(
@@ -75,6 +77,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         ITenantHostResolver hostResolver,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
+        IClientRepository clients,
         ILogger logger)
     {
         _payments = payments;
@@ -82,6 +85,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         _hostResolver = hostResolver;
         _reachability = reachability;
         _requestNotification = requestNotification;
+        _clients = clients;
         _logger = logger;
     }
 
@@ -138,6 +142,13 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
             .FilterAsync(Channels, tenantId, actorId.Value, cancellationToken)
             .ConfigureAwait(false);
 
+        // #3890 — the payer's name and the amount, formatted at raise time rather than deferred to
+        // render time (the price must not read differently on retry than it did on the first attempt).
+        // Prefers Payment.ClientDisplayName (set for cash/comp/POS payments); a card settlement carries
+        // none, so it falls back to the CRM client record — PaymentClientId mirrors CRM's ClientId by
+        // value (see StudentPaymentMethodsClient's identical construction).
+        var parameters = await BuildParametersAsync(tenantId, payment, cancellationToken).ConfigureAwait(false);
+
         foreach (var channel in channels)
         {
             try
@@ -148,7 +159,8 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
                         channel,
                         TemplateKey,
                         recipient,
-                        payment.Id.Value.ToString()),
+                        payment.Id.Value.ToString(),
+                        parameters),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
@@ -162,6 +174,29 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
                     channel, message.Id, ex.Message);
             }
         }
+    }
+
+    private async Task<IReadOnlyDictionary<string, string>> BuildParametersAsync(
+        TenantId tenantId, Payment payment, CancellationToken cancellationToken)
+    {
+        var parameters = new Dictionary<string, string>
+        {
+            ["Price"] = PublicPriceDisplay.Format(payment.AmountKopecks),
+        };
+
+        if (!string.IsNullOrWhiteSpace(payment.ClientDisplayName))
+        {
+            parameters["Name"] = payment.ClientDisplayName;
+            return parameters;
+        }
+
+        var client = await _clients
+            .FindAsync(new ClientId(payment.ClientId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        if (client is not null && !client.IsErased)
+            parameters["Name"] = $"{client.FirstName} {client.LastName}".Trim();
+
+        return parameters;
     }
 
     // The four settlement events share this prefix; each adds members of its own (a Method, an InvoiceId)

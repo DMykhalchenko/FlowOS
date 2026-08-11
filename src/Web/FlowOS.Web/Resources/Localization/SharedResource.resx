@@ -856,11 +856,19 @@
   <data name="Email.booking.host_notified.Body" xml:space="preserve">
     <value>Someone just booked a spot in one of your classes. See the details in FlowOS.</value>
   </data>
+  <!-- #3890 — used only when the request carries Name + ClassName; a request missing either degrades to
+       the static Body above rather than leaking a raw {Token}. -->
+  <data name="Email.booking.host_notified.Body.Templated" xml:space="preserve">
+    <value>{Name} just booked a spot in {ClassName}. See the details in FlowOS.</value>
+  </data>
   <data name="Email.booking.host_cancelled.Subject" xml:space="preserve">
     <value>A booking on your class was cancelled</value>
   </data>
   <data name="Email.booking.host_cancelled.Body" xml:space="preserve">
     <value>Someone cancelled their place in one of your classes. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_cancelled.Body.Templated" xml:space="preserve">
+    <value>{Name} cancelled their place in {ClassName}. See the details in FlowOS.</value>
   </data>
   <data name="Email.payment.host_received.Subject" xml:space="preserve">
     <value>A payment for your class arrived</value>
@@ -868,11 +876,17 @@
   <data name="Email.payment.host_received.Body" xml:space="preserve">
     <value>A payment for one of your classes has arrived. See the details in FlowOS.</value>
   </data>
+  <data name="Email.payment.host_received.Body.Templated" xml:space="preserve">
+    <value>A payment of {Price} from {Name} has arrived. See the details in FlowOS.</value>
+  </data>
   <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
     <value>A held place in your class was released</value>
   </data>
   <data name="Email.booking.host_seat_released.Body" xml:space="preserve">
     <value>A reservation in one of your classes was not paid for in time, so the place is available again. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
+    <value>{Name}'s reservation in {ClassName} was not paid for in time, so the place is available again. See the details in FlowOS.</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
     <value>Your class has closed — confirm you were there</value>

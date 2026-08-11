@@ -298,6 +298,10 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_read");
 
+                    b.Property<string>("Parameters")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("parameters");
+
                     b.Property<string>("ProviderMessageId")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")

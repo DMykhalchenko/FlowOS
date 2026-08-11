@@ -24,6 +24,46 @@ public sealed class NotificationRequestTests
         Assert.Single(notification.DomainEvents.OfType<NotificationRequested>());
     }
 
+    // #3890 — never null, even when the caller passes nothing: callers (resolvers, dispatch workers)
+    // must be able to trust Parameters without a null check.
+    [Fact]
+    public void Create_WithNoParametersSupplied_ExposesAnEmptyDictionaryRatherThanNull()
+    {
+        var notification = NotificationRequest.Create(
+            TenantId.New(),
+            NotificationChannel.Telegram,
+            "booking.confirmation",
+            "client:42",
+            "booking:42:telegram",
+            channelConfigured: true,
+            duplicateRequest: false);
+
+        Assert.NotNull(notification.Parameters);
+        Assert.Empty(notification.Parameters);
+    }
+
+    // Captured at REQUEST time, not resolved later: the entity carries exactly what Create was given, and
+    // the domain event mirrors the same dictionary so a consumer of NotificationRequested sees it too.
+    [Fact]
+    public void Create_WithParameters_CapturesThemOnTheEntityAndTheEvent()
+    {
+        var parameters = new Dictionary<string, string> { ["Name"] = "Олена", ["ClassName"] = "Йога" };
+
+        var notification = NotificationRequest.Create(
+            TenantId.New(),
+            NotificationChannel.Email,
+            "booking.host_notified",
+            "actor:" + Guid.NewGuid(),
+            "booking:42:email",
+            channelConfigured: true,
+            duplicateRequest: false,
+            parameters: parameters);
+
+        Assert.Equal(parameters, notification.Parameters);
+        var raised = Assert.Single(notification.DomainEvents.OfType<NotificationRequested>());
+        Assert.Equal(parameters, raised.Parameters);
+    }
+
     [Fact]
     public void Create_WhenChannelMissing_ThrowsStableErrorCode()
     {

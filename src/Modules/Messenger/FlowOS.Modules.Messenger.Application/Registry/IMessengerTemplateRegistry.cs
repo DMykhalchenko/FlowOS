@@ -14,7 +14,7 @@ namespace FlowOS.Modules.Messenger.Application.Registry;
 // templateKey so the caller reports TemplateNotApproved rather than sending untranslated content.
 public interface IMessengerTemplateRegistry
 {
-    MessengerTemplate? Resolve(string templateKey, string locale);
+    MessengerTemplate? Resolve(string templateKey, string locale, IReadOnlyDictionary<string, string>? parameters = null);
 }
 
 public sealed record MessengerTemplate(string Text, string MessageTag);

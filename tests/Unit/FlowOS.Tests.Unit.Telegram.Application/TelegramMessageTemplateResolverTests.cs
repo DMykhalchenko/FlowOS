@@ -1,5 +1,6 @@
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Telegram.Application;
@@ -10,7 +11,8 @@ namespace FlowOS.Tests.Unit.Telegram.Application;
 // heard nothing back.
 public sealed class TelegramMessageTemplateResolverTests
 {
-    private readonly ITelegramMessageTemplateResolver _resolver = new TelegramMessageTemplateResolver();
+    private readonly ITelegramMessageTemplateResolver _resolver =
+        new TelegramMessageTemplateResolver(NullLogger<TelegramMessageTemplateResolver>.Instance);
 
     [Fact]
     public void TheKeyTheBookingHandlerActuallyRequests_Resolves()
@@ -40,4 +42,41 @@ public sealed class TelegramMessageTemplateResolverTests
         => Assert.Equal(
             _resolver.Resolve(TelegramTemplateKeys.BookingConfirmed, "uk"),
             _resolver.Resolve("booking.confirmed", "uk"));
+
+    // #3890 — a "host" leg with every required parameter substitutes them into the message.
+    [Fact]
+    public void Resolve_ParametersPresent_SubstitutesPlaceholders()
+    {
+        var text = _resolver.Resolve(
+            TelegramTemplateKeys.BookingHostNotified, "en",
+            new Dictionary<string, string> { ["Name"] = "Olena", ["ClassName"] = "Yoga" });
+
+        Assert.Equal("New booking for Yoga from Olena.", text);
+    }
+
+    // A required parameter missing must degrade to the old static text — never leak a raw {Token}.
+    [Fact]
+    public void Resolve_MissingRequiredParameter_DegradesToStaticText_WithNoRawPlaceholder()
+    {
+        var text = _resolver.Resolve(
+            TelegramTemplateKeys.BookingHostNotified, "en",
+            new Dictionary<string, string> { ["Name"] = "Olena" });
+
+        Assert.Equal("New booking for your class.", text);
+        Assert.DoesNotContain('{', text!);
+    }
+
+    // No parameters at all is the same as missing every one of them.
+    [Fact]
+    public void Resolve_NoParametersSupplied_DegradesToStaticText()
+        => Assert.Equal(
+            "New booking for your class.",
+            _resolver.Resolve(TelegramTemplateKeys.BookingHostNotified, "en"));
+
+    // A key that carries no declared placeholders is unaffected by a Parameters bag being passed at all.
+    [Fact]
+    public void Resolve_UnparameterizedKey_IgnoresSuppliedParameters()
+        => Assert.Equal(
+            _resolver.Resolve("booking.confirmed", "uk"),
+            _resolver.Resolve("booking.confirmed", "uk", new Dictionary<string, string> { ["Name"] = "Olena" }));
 }

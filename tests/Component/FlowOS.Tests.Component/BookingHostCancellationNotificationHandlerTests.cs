@@ -2,6 +2,9 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -28,21 +31,26 @@ public sealed class BookingHostCancellationNotificationHandlerTests
 
     private sealed record Built(
         BookingHostCancellationNotificationHandler Handler,
-        List<(NotificationChannel Channel, string RecipientRef, string TemplateKey)> Attempted);
+        List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, IReadOnlyDictionary<string, string> Parameters)> Attempted);
 
     private static Built Build(
         ScheduleSlot? slot,
         StudioInstructor? instructor,
         PlatformActorId? hostFallback,
         Func<NotificationChannel, bool>? tryAddSucceeds = null,
-        bool telegramBound = true)
+        bool telegramBound = true,
+        Client? client = null)
     {
         tryAddSucceeds ??= _ => true;
-        var attempted = new List<(NotificationChannel, string, string)>();
+        var attempted = new List<(NotificationChannel, string, string, IReadOnlyDictionary<string, string>)>();
 
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(slot));
+
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(client));
 
         var instructors = Substitute.For<IStudioInstructorRepository>();
         instructors.FindAsync(Arg.Any<StudioInstructorId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -60,7 +68,7 @@ public sealed class BookingHostCancellationNotificationHandlerTests
             .Returns(ci =>
             {
                 var request = ci.ArgAt<NotificationRequest>(0);
-                attempted.Add((request.Channel, request.RecipientRef, request.TemplateKey));
+                attempted.Add((request.Channel, request.RecipientRef, request.TemplateKey, request.Parameters));
                 return Task.FromResult(tryAddSucceeds(request.Channel));
             });
 
@@ -76,6 +84,8 @@ public sealed class BookingHostCancellationNotificationHandlerTests
             new BookingHostRecipientResolver(slots, instructors, hostResolver),
             HostReachability.For(ResolvedActor(instructor, hostFallback), telegramBound),
             request,
+            clients,
+            slots,
             NullLogger<BookingHostCancellationNotificationHandler>.Instance);
 
         return new Built(handler, attempted);
@@ -126,6 +136,30 @@ public sealed class BookingHostCancellationNotificationHandlerTests
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+    }
+
+    // #3890 — the client's name and the class title flow through as request-time Parameters, the same
+    // dict for every channel of the one raise.
+    [Fact]
+    public async Task HandleAsync_KnownClientAndSlot_ParametersCarryNameAndClassName()
+    {
+        var tenantId = TenantId.New();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var instructor = StudioInstructor.Create(tenantId, "Instructor Name");
+        instructor.LinkActor(actorId);
+        var slot = ScheduleSlot.Create(
+            tenantId, "Ranok Vinyasa", AFutureRange, capacity: 10, discipline: "yoga", HallId.New(), instructor.Id);
+        var client = Client.Create(tenantId, "Олена", "Коваль", "olena@example.test", null, gdprConsentGiven: true);
+
+        var built = Build(slot, instructor, hostFallback: null, client: client);
+
+        await built.Handler.HandleAsync(
+            ACancellationMessage(tenantId, Guid.NewGuid(), slot.Id.Value, "client_request"), CancellationToken.None);
+
+        Assert.NotEmpty(built.Attempted);
+        Assert.All(built.Attempted, a => Assert.Equal("Олена Коваль", a.Parameters["Name"]));
+        Assert.All(built.Attempted, a => Assert.Equal("Ranok Vinyasa", a.Parameters["ClassName"]));
     }
 
     [Fact]
@@ -204,6 +238,8 @@ public sealed class BookingHostCancellationNotificationHandlerTests
                 Substitute.For<IQuietHoursRepository>(),
                 Substitute.For<IDigestPreferenceRepository>(),
                 Substitute.For<ITenantNotificationDefaultsRepository>()),
+            Substitute.For<IClientRepository>(),
+            slots,
             NullLogger<BookingHostCancellationNotificationHandler>.Instance);
 
         await handler.HandleAsync(

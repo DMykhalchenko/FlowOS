@@ -1,0 +1,88 @@
+using FlowOS.Web.Localization;
+using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #3890 — one of the four "host" legs, exercised end to end through the resolver's actual lookup shape
+// (Email.<key>.Subject / .Body / .Body.Templated).
+public sealed class EmailTemplateResolverTests
+{
+    [Fact]
+    public void Resolve_ParametersPresent_SubstitutesPlaceholdersInSubjectAndBody()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        var (subject, body) = resolver.Resolve(
+            "booking.host_notified",
+            new Dictionary<string, string> { ["Name"] = "Olena", ["ClassName"] = "Yoga" });
+
+        Assert.Equal("New booking for your class", subject);
+        Assert.Equal("Olena just booked a spot in Yoga. See the details in FlowOS.", body);
+    }
+
+    // A required parameter missing must degrade to the static Body — never leak a raw {Token}.
+    [Fact]
+    public void Resolve_MissingRequiredParameter_DegradesToStaticBody_WithNoRawPlaceholder()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        var (_, body) = resolver.Resolve(
+            "booking.host_notified", new Dictionary<string, string> { ["Name"] = "Olena" });
+
+        Assert.Equal("Someone just booked a spot in one of your classes. See the details in FlowOS.", body);
+        Assert.DoesNotContain('{', body);
+    }
+
+    [Fact]
+    public void Resolve_NoParametersSupplied_DegradesToStaticBody()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        var (_, body) = resolver.Resolve("booking.host_notified");
+
+        Assert.Equal("Someone just booked a spot in one of your classes. See the details in FlowOS.", body);
+    }
+
+    [Fact]
+    public void Resolve_UnparameterizedKey_IgnoresSuppliedParameters()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        var withoutParams = resolver.Resolve("booking.confirmed");
+        var withParams = resolver.Resolve("booking.confirmed", new Dictionary<string, string> { ["Name"] = "Olena" });
+
+        Assert.Equal(withoutParams, withParams);
+    }
+
+    [Fact]
+    public void Resolve_UnknownKey_ThrowsRatherThanSendAnEmptyEmail()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        Assert.Throws<InvalidOperationException>(() => resolver.Resolve("booking.invented"));
+    }
+
+    // Mirrors the SharedResource resx shape closely enough to exercise the resolver's real lookup keys
+    // without pulling in the full localization host.
+    private sealed class FakeLocalizer : IStringLocalizer<SharedResource>
+    {
+        private static readonly Dictionary<string, string> Strings = new()
+        {
+            ["Email.booking.host_notified.Subject"] = "New booking for your class",
+            ["Email.booking.host_notified.Body"] = "Someone just booked a spot in one of your classes. See the details in FlowOS.",
+            ["Email.booking.host_notified.Body.Templated"] = "{Name} just booked a spot in {ClassName}. See the details in FlowOS.",
+            ["Email.booking.confirmed.Subject"] = "Your booking is confirmed",
+            ["Email.booking.confirmed.Body"] = "Your place is confirmed. See the details in FlowOS.",
+        };
+
+        public LocalizedString this[string name] =>
+            Strings.TryGetValue(name, out var value) ? new(name, value) : new(name, name, resourceNotFound: true);
+
+        public LocalizedString this[string name, params object[] arguments] => this[name];
+
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+    }
+}

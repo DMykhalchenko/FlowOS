@@ -15,4 +15,9 @@ public sealed class MessengerTemplateDefinitionOptions
 {
     public string MessageTag { get; init; } = string.Empty;
     public Dictionary<string, string> Text { get; init; } = [];
+
+    // #3890 — used only for a key IMessengerTemplateRegistry knows carries named placeholders, and only
+    // when the request supplies every one of them; otherwise Text above (parameter-free) is what is sent.
+    // Never merged into Text: Text is the degrade fallback and must stay parameter-free forever.
+    public Dictionary<string, string> ParameterizedText { get; init; } = [];
 }

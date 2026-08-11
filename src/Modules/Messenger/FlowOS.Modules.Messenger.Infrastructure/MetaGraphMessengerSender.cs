@@ -59,9 +59,10 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
         string templateKey,
         string? userLocale,
         bool isWithinMessagingWindow,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? parameters = null)
     {
-        var template = _templates.Resolve(templateKey, userLocale ?? "en");
+        var template = _templates.Resolve(templateKey, userLocale ?? "en", parameters);
         if (template is null)
             return MessengerSendResult.Failed(MessengerSendFailureReason.TemplateNotApproved);
 

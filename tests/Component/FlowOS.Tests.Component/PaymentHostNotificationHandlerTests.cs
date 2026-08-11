@@ -2,6 +2,9 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -25,7 +28,8 @@ public sealed class PaymentHostNotificationHandlerTests
 {
     private sealed record Built(
         PaymentHostNotificationHandler Handler,
-        List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, string CorrelationKey)> Attempted);
+        List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, string CorrelationKey,
+            IReadOnlyDictionary<string, string> Parameters)> Attempted);
 
     // Public because [Theory] InlineData carries it into a public test method signature.
     public enum Route { Card, Monobank, Pos, Cash }
@@ -46,7 +50,7 @@ public sealed class PaymentHostNotificationHandlerTests
         PlatformActorId? host,
         bool telegramBound = true)
     {
-        var attempted = new List<(NotificationChannel, string, string, string)>();
+        var attempted = new List<(NotificationChannel, string, string, string, IReadOnlyDictionary<string, string>)>();
 
         var payments = Substitute.For<IPaymentRepository>();
         payments.FindAsync(Arg.Any<PaymentId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -69,7 +73,7 @@ public sealed class PaymentHostNotificationHandlerTests
             .Returns(ci =>
             {
                 var request = ci.ArgAt<NotificationRequest>(0);
-                attempted.Add((request.Channel, request.RecipientRef, request.TemplateKey, request.CorrelationKey));
+                attempted.Add((request.Channel, request.RecipientRef, request.TemplateKey, request.CorrelationKey, request.Parameters));
                 return Task.FromResult(true);
             });
 
@@ -83,19 +87,23 @@ public sealed class PaymentHostNotificationHandlerTests
 
         var reachability = HostReachability.For(host, telegramBound);
 
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<Client?>(null));
+
         PaymentHostNotificationHandler handler = route switch
         {
             Route.Card => new PaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request,
+                payments, orders, hostResolver, reachability, request, clients,
                 NullLogger<PaymentCompletedHostNotificationHandler>.Instance),
             Route.Monobank => new MonobankPaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request,
+                payments, orders, hostResolver, reachability, request, clients,
                 NullLogger<MonobankPaymentCompletedHostNotificationHandler>.Instance),
             Route.Pos => new PosChargeCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request,
+                payments, orders, hostResolver, reachability, request, clients,
                 NullLogger<PosChargeCompletedHostNotificationHandler>.Instance),
             Route.Cash => new PaymentAcceptedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request,
+                payments, orders, hostResolver, reachability, request, clients,
                 NullLogger<PaymentAcceptedHostNotificationHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };
@@ -135,6 +143,20 @@ public sealed class PaymentHostNotificationHandlerTests
         Payment.Create(
             tenantId, order.Id, new PaymentClientId(Guid.NewGuid()),
             Guid.NewGuid().ToString(), 50000, "Yoga class", kind);
+
+    private static Payment ASettledPaymentWithDisplayName(TenantId tenantId, Order order, Route route, string clientDisplayName)
+    {
+        var payment = Payment.Create(
+            tenantId, order.Id, new PaymentClientId(Guid.NewGuid()),
+            Guid.NewGuid().ToString(), 50000, "Yoga class", KindFor(route), clientDisplayName);
+
+        if (route is Route.Cash)
+            payment.Accept("cash", DateTimeOffset.UtcNow);
+        else
+            payment.MarkCompleted("callback", DateTimeOffset.UtcNow);
+
+        return payment;
+    }
 
     private static SettlementKind KindFor(Route route) =>
         route is Route.Cash ? SettlementKind.Cash : SettlementKind.Charge;
@@ -273,6 +295,25 @@ public sealed class PaymentHostNotificationHandlerTests
             ASettlementMessage(Route.Card, tenantId, payment.Id.Value), CancellationToken.None);
 
         Assert.NotEmpty(built.Attempted);
+    }
+
+    // #3890 — the payer's name (from Payment.ClientDisplayName) and the formatted amount flow through as
+    // request-time Parameters, the same dict for every channel of the one raise.
+    [Fact]
+    public async Task HandleAsync_PaymentWithClientDisplayName_ParametersCarryNameAndFormattedPrice()
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var payment = ASettledPaymentWithDisplayName(tenantId, order, Route.Card, "Олена Коваль");
+
+        var built = Build(Route.Card, payment, order, new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(
+            ASettlementMessage(Route.Card, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.NotEmpty(built.Attempted);
+        Assert.All(built.Attempted, a => Assert.Equal("Олена Коваль", a.Parameters["Name"]));
+        Assert.All(built.Attempted, a => Assert.Equal("500 ₴", a.Parameters["Price"]));
     }
 
     // A payment the repository cannot find must not throw either — the row may have been purged, and an

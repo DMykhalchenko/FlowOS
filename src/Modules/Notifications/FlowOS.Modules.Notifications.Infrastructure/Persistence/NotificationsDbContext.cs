@@ -1,9 +1,11 @@
+using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Notifications.Infrastructure.Persistence;
@@ -54,6 +56,21 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(n => n.ReadAtUtc).HasColumnName("read_at_utc");
             b.Property(n => n.DeferUntilUtc).HasColumnName("defer_until_utc");
             b.Property(n => n.IsDigest).HasColumnName("is_digest").HasDefaultValue(false);
+            // #3890 — captured at request time; nullable at storage (existing rows carry none), but the
+            // entity always exposes a non-null (possibly empty) dictionary to callers.
+            b.Property(n => n.Parameters)
+             .HasColumnName("parameters")
+             .HasColumnType("jsonb")
+             .IsRequired(false)
+             .HasConversion(
+                 v => v.Count == 0 ? null : JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                 v => string.IsNullOrEmpty(v)
+                     ? new Dictionary<string, string>()
+                     : JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null)!)
+             .Metadata.SetValueComparer(new ValueComparer<IReadOnlyDictionary<string, string>>(
+                 (a, b) => a!.OrderBy(x => x.Key).SequenceEqual(b!.OrderBy(x => x.Key)),
+                 v => v.Aggregate(0, (hash, kv) => HashCode.Combine(hash, kv.Key, kv.Value)),
+                 v => v.ToDictionary(kv => kv.Key, kv => kv.Value)));
             b.Ignore(n => n.DomainEvents);
 
             b.HasIndex(nameof(NotificationRequest.TenantId)).HasDatabaseName("ix_notification_requests_tenant_id");

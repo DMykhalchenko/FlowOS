@@ -10,4 +10,5 @@ public sealed record NotificationRequested(
     string TemplateKey,
     string RecipientRef,
     DateTimeOffset RequestedAtUtc,
-    string CorrelationKey);
+    string CorrelationKey,
+    IReadOnlyDictionary<string, string> Parameters);

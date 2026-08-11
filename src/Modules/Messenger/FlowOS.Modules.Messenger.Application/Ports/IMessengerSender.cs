@@ -20,5 +20,6 @@ public interface IMessengerSender
         string templateKey,
         string? userLocale,
         bool isWithinMessagingWindow,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? parameters = null);
 }

@@ -28,7 +28,8 @@ internal sealed class TelegramNotificationSender : INotificationSender
         long chatId,
         string templateKey,
         string? userLocale,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? parameters = null)
     {
         var config = await _db.TelegramBotConfigs
             .AsNoTracking()
@@ -42,7 +43,7 @@ internal sealed class TelegramNotificationSender : INotificationSender
         }
 
         var locale = !string.IsNullOrWhiteSpace(userLocale) ? userLocale : (config.DefaultLocale ?? "en");
-        var text = _templates.Resolve(templateKey, locale);
+        var text = _templates.Resolve(templateKey, locale, parameters);
         if (text is null)
         {
             _logger.LogWarning("No Telegram template registered for key {TemplateKey}; notification not sent", templateKey);
