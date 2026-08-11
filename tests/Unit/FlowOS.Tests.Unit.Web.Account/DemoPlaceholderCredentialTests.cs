@@ -60,6 +60,39 @@ public class DemoPlaceholderCredentialTests
         await DemoPlaceholderCredential.ReplaceRetiredAsync(services, Tenant, RetiredPublicKey, "demo_stand", CancellationToken.None);
     }
 
+    // #3940 — DoD item 3: the seed cannot ASSERT a hand-connected key is safe (LiqPayCredential.cs's own
+    // remarks rejected a shape/prefix check — `sandbox_` is one of LiqPay's own live modes, so a check
+    // built on it risks clearing a real merchant key). What it CAN do honestly is say the one thing the
+    // declared PlaceholderPrefix marker actually proves: this key is not the seed's own placeholder.
+    // Written first, per review: a guard that cannot be seen to fire proves nothing about the quiet case.
+    [Fact]
+    public async Task AHandConnectedNonPlaceholderKey_LogsThatItCannotBeClassified()
+    {
+        var realish = LiqPayCredential.Create("sandbox_i00000000_private", "sandbox_i00000000");
+        var connection = ConnectedWith(realish);
+        var (services, log) = ServicesWithLogging(connection, "sandbox_i00000000");
+
+        await DemoPlaceholderCredential.ReplaceRetiredAsync(services, Tenant, RetiredPublicKey, "demo_stand", CancellationToken.None);
+
+        var entry = Assert.Single(log.Entries, e => e.Level == LogLevel.Warning);
+        Assert.Contains(Tenant.Value.ToString(), entry.Message);
+    }
+
+    // The mirror case: a tenant already on the CURRENT declared placeholder is the ordinary state of
+    // every boot against a fresh or already-fixed database. It must stay quiet — the warning above is
+    // for a human-connected key, not for the seed's own steady state.
+    [Fact]
+    public async Task ATenantAlreadyOnTheDeclaredPlaceholder_LogsNoWarning()
+    {
+        var declared = LiqPayCredential.Placeholder("demo_stand");
+        var connection = ConnectedWith(declared);
+        var (services, log) = ServicesWithLogging(connection, declared.PublicKey);
+
+        await DemoPlaceholderCredential.ReplaceRetiredAsync(services, Tenant, RetiredPublicKey, "demo_stand", CancellationToken.None);
+
+        Assert.DoesNotContain(log.Entries, e => e.Level == LogLevel.Warning);
+    }
+
     private static PaymentProviderConnection ConnectedWith(LiqPayCredential credential)
         => PaymentProviderConnection.Connect(
             Tenant, PaymentProvider.LiqPay, new ProviderCredential(Fake.Encode(credential.Encode())),
@@ -74,6 +107,41 @@ public class DemoPlaceholderCredentialTests
         services.AddSingleton<ICredentialEncryptionService>(new FakeEncryption());
         services.AddLogging();
         return services.BuildServiceProvider();
+    }
+
+    // Separate from Services(...) above rather than adding an out-param to it: only the two #3940 tests
+    // need to read what was logged, and the other three assert on stored state alone.
+    private static (IServiceProvider Services, FakeLog Log) ServicesWithLogging(
+        PaymentProviderConnection? connection, string? resolvedPublicKey)
+    {
+        var log = new FakeLog();
+        var services = new ServiceCollection();
+        services.AddSingleton<IPaymentProviderCredentialResolver>(new FakeResolver(resolvedPublicKey, throws: false));
+        services.AddSingleton<IPaymentProviderConnectionRepository>(new FakeConnections(connection));
+        services.AddSingleton<ICredentialEncryptionService>(new FakeEncryption());
+        services.AddLogging(builder => builder.AddProvider(log));
+        return (services.BuildServiceProvider(), log);
+    }
+
+    // A minimal recording ILoggerProvider — no mocking framework, per repo convention (real doubles only).
+    private sealed class FakeLog : ILoggerProvider
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => new Logger(this);
+
+        public void Dispose() { }
+
+        private sealed class Logger(FakeLog owner) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+                Func<TState, Exception?, string> formatter)
+                => owner.Entries.Add((logLevel, formatter(state, exception)));
+        }
     }
 
     // A reversible stand-in for the real encryption, so a test can read back what was stored.
