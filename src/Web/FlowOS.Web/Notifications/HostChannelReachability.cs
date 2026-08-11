@@ -1,0 +1,107 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Messenger.Application.Ports;
+using FlowOS.Modules.Messenger.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Telegram.Application.Queries;
+
+namespace FlowOS.Web.Notifications;
+
+/// <summary>
+/// #3893 — narrows a host-addressed notification's channel list to the channels that can actually reach
+/// the person, so a channel they have never connected produces no request row instead of a guaranteed
+/// failure.
+/// </summary>
+/// <remarks>
+/// <para><b>The defect this closes.</b> The three host-addressed handlers declared their channels as a
+/// static array and requested every one of them. Measured on the staging database over every
+/// host-addressed notification the product had ever written: Telegram failed <b>4 of 4</b> with
+/// <c>recipient_not_resolved</c>, three retries each. Control in the same query: InApp nudge rows to the
+/// SAME actor read <c>Sent</c>, so neither the query nor the recipient was at fault.</para>
+///
+/// <para><b>Why it is worth more than tidiness.</b> A guaranteed-failure row on every booking, every
+/// cancellation and every payment is the loudest thing in the failure table, so a REAL delivery failure
+/// is buried in it — the log stops being readable exactly when someone needs to read it. It also burns
+/// three dispatch attempts per notification for an outcome that was knowable before the first.</para>
+///
+/// <para><b>A muted channel is not an unreachable one.</b> This asks only whether a channel has a
+/// deliverable binding. Whether the person WANTS it is a preference, and
+/// <c>RequestNotificationHandler</c> already consults that — keeping the two apart matters, because a
+/// preference is a decision the person can change back, while an absent binding means there is no address
+/// to write to at all.</para>
+///
+/// <para><b>Silence here is not silence overall.</b> Email carries no binding and is never filtered out
+/// (see <see cref="NotificationRecipientReach"/>), so a host who has connected nothing still gets the
+/// notification on the one channel that needs no setup. If that ever stops being true, this class starts
+/// deciding that some people hear nothing, which is a different and much worse thing than the bug it
+/// fixes.</para>
+/// </remarks>
+public sealed class HostChannelReachability
+{
+    private readonly ITelegramIdentityBindingRepository _telegramBindings;
+    private readonly IMessengerIdentityBindingRepository _messengerBindings;
+    private readonly IMessengerPageConnectionRepository _messengerPages;
+
+    public HostChannelReachability(
+        ITelegramIdentityBindingRepository telegramBindings,
+        IMessengerIdentityBindingRepository messengerBindings,
+        IMessengerPageConnectionRepository messengerPages)
+    {
+        _telegramBindings = telegramBindings;
+        _messengerBindings = messengerBindings;
+        _messengerPages = messengerPages;
+    }
+
+    /// <summary>
+    /// The subset of <paramref name="desired"/> that can reach <paramref name="actorId"/> right now,
+    /// in the order given.
+    /// </summary>
+    public async Task<IReadOnlyList<NotificationChannel>> FilterAsync(
+        IReadOnlyList<NotificationChannel> desired,
+        TenantId tenantId,
+        PlatformActorId actorId,
+        CancellationToken cancellationToken)
+    {
+        var reachable = new List<NotificationChannel>(desired.Count);
+
+        foreach (var channel in desired)
+        {
+            if (await CanReachAsync(channel, tenantId, actorId, cancellationToken).ConfigureAwait(false))
+                reachable.Add(channel);
+        }
+
+        return reachable;
+    }
+
+    private async Task<bool> CanReachAsync(
+        NotificationChannel channel, TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+        => channel switch
+        {
+            NotificationChannel.Telegram => await NotificationRecipientReach
+                .DeliverableTelegramBindingAsync(tenantId, actorId, _telegramBindings, cancellationToken)
+                .ConfigureAwait(false) is not null,
+
+            NotificationChannel.Messenger => await CanReachOnMessengerAsync(tenantId, actorId, cancellationToken)
+                .ConfigureAwait(false),
+
+            // Email needs no binding, and InApp is read in the product rather than delivered out of it.
+            // An unknown future channel defaults to reachable on purpose: the failure mode of a wrong
+            // "yes" is a visible failed row, and of a wrong "no" is silence nobody can see.
+            _ => true,
+        };
+
+    private async Task<bool> CanReachOnMessengerAsync(
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var candidates = await NotificationRecipientReach
+            .ActiveMessengerBindingsAsync(tenantId, actorId, _messengerBindings, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (candidates.Count == 0)
+            return false;
+
+        return await NotificationRecipientReach
+            .ChooseDeliverableMessengerBindingAsync(tenantId, candidates, _messengerPages, cancellationToken)
+            .ConfigureAwait(false) is not null;
+    }
+}

@@ -12,9 +12,10 @@ public sealed class PaymentCompletedHostNotificationHandler : PaymentHostNotific
         IPaymentRepository payments,
         IOrderRepository orders,
         ITenantHostResolver hostResolver,
+        HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         ILogger<PaymentCompletedHostNotificationHandler> logger)
-        : base(payments, orders, hostResolver, requestNotification, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, logger)
     {
     }
 

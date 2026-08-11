@@ -12,9 +12,10 @@ public sealed class MonobankPaymentCompletedHostNotificationHandler : PaymentHos
         IPaymentRepository payments,
         IOrderRepository orders,
         ITenantHostResolver hostResolver,
+        HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         ILogger<MonobankPaymentCompletedHostNotificationHandler> logger)
-        : base(payments, orders, hostResolver, requestNotification, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, logger)
     {
     }
 

@@ -65,6 +65,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
     private readonly ITenantHostResolver _hostResolver;
+    private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly ILogger _logger;
 
@@ -72,12 +73,14 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         IPaymentRepository payments,
         IOrderRepository orders,
         ITenantHostResolver hostResolver,
+        HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         ILogger logger)
     {
         _payments = payments;
         _orders = orders;
         _hostResolver = hostResolver;
+        _reachability = reachability;
         _requestNotification = requestNotification;
         _logger = logger;
     }
@@ -128,7 +131,14 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
 
         var recipient = RecipientRef.ForActor(actorId.Value.Value).ToString();
 
-        foreach (var channel in Channels)
+        // #3893 — ask which channels can actually reach this person BEFORE writing a row. A channel they
+        // never connected produced a request that could only fail, three retries deep, on every single
+        // notification. Email is never filtered out, so a host who has connected nothing still hears.
+        var channels = await _reachability
+            .FilterAsync(Channels, tenantId, actorId.Value, cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var channel in channels)
         {
             try
             {

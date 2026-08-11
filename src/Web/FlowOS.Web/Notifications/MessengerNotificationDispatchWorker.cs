@@ -130,7 +130,8 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
                 DomainErrorCodes.Notification.RecipientNotResolved, willRetryOnTransientFailure, cancellationToken);
         }
 
-        var candidates = await ResolveActiveBindingsAsync(notification, actor.Value, bindings, cancellationToken)
+        var candidates = await NotificationRecipientReach
+            .ActiveMessengerBindingsAsync(notification.TenantId, actor.Value, bindings, cancellationToken)
             .ConfigureAwait(false);
         if (candidates.Count == 0)
         {
@@ -149,7 +150,8 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
         //
         // A Degraded connection is deliberately still attempted: degraded means the token last misbehaved,
         // not that delivery is impossible, and the adapter reports what actually happens.
-        var chosen = await ChooseDeliverableAsync(notification, candidates, pages, cancellationToken)
+        var chosen = await NotificationRecipientReach
+            .ChooseDeliverableMessengerBindingAsync(notification.TenantId, candidates, pages, cancellationToken)
             .ConfigureAwait(false);
         if (chosen is null)
         {
@@ -230,59 +232,10 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
         return false;
     }
 
-    // Unlike Telegram's binding, a Messenger binding is keyed on (page, surface) as well as the person,
-    // so FindActiveByActorIdAsync needs a page and surface the dispatcher does not have: which Page a
-    // notification goes out on is a property of the BINDING, not of the notification. So the actor's
-    // bindings are read and the deliverable one chosen here.
-    //
-    // Status is filtered explicitly rather than trusted from the query name — #3858 appends a Pending
-    // status to MessengerBindingStatus, and a Pending binding has no deliverable PSID.
-    //
-    // Ordered newest-first because FindAllForActorAsync has no OrderBy: a person bound on both Facebook
-    // and Instagram would otherwise be addressed on whichever row Postgres happened to return first, and
-    // that can differ between two calls for the same notification.
-    private static async Task<IReadOnlyList<MessengerIdentityBinding>> ResolveActiveBindingsAsync(
-        NotificationRequest notification,
-        PlatformActorId actor,
-        IMessengerIdentityBindingRepository bindings,
-        CancellationToken cancellationToken)
-    {
-        var all = await bindings
-            .FindAllForActorAsync(notification.TenantId, actor, cancellationToken)
-            .ConfigureAwait(false);
+    // #3893 — the reachability rules that used to live here now sit in NotificationRecipientReach, so the
+    // REQUEST side (HostChannelReachability) asks the identical question before writing a row that could
+    // only fail. See that class for why a copy would have been the bug coming back.
 
-        return [.. all
-            .Where(b => b.Status == MessengerBindingStatus.Active && !string.IsNullOrWhiteSpace(b.PageScopedUserId))
-            .OrderByDescending(b => b.ActivatedAtUtc)];
-    }
-
-    // Falls through to the next binding rather than failing on the first: a person bound on two surfaces
-    // whose studio connected only one of them is reachable, and picking the unreachable row first is an
-    // accident of ordering, not a delivery decision.
-    private static async Task<MessengerIdentityBinding?> ChooseDeliverableAsync(
-        NotificationRequest notification,
-        IReadOnlyList<MessengerIdentityBinding> candidates,
-        IMessengerPageConnectionRepository pages,
-        CancellationToken cancellationToken)
-    {
-        foreach (var candidate in candidates)
-        {
-            var connection = await pages
-                .FindAsync(notification.TenantId, candidate.PageId, candidate.Surface, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (connection is not null && connection.Status != MessengerPageConnectionStatus.Disconnected)
-                return candidate;
-        }
-
-        return null;
-    }
-
-    // Both kinds of recipient reach the SAME binding, because a binding names a person (#2671).
-    //
-    // `actor:<guid>` IS the person — the only form a teacher or a host can be addressed by, since they
-    // hold no CRM client. `client:<guid>` is the studio's own row for one of its customers, so it is
-    // resolved THROUGH to the person behind it.
     private static async Task<PlatformActorId?> ResolveActorAsync(
         NotificationRequest notification, IClientRepository clients, CancellationToken cancellationToken)
     {

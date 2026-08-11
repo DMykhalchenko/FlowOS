@@ -138,6 +138,21 @@ since #3671: its gate is keyed on Email (always connected), so the hint never re
 top Telegram delivery row's own "studio has no working bot" detail is no longer a verdict on whether this
 receipt arrives — it still will, by email.
 
+**The request side now agrees with this page (#3893).** This gating was, until then, the only place that
+asked whether a channel could reach the person: the three host-addressed handlers requested Telegram (and,
+since #3680, Messenger) unconditionally, so a host whose settings correctly showed a *disabled* toggle
+still got a delivery row on that channel — one that could only fail. Measured on staging over every
+host-addressed notification ever written: Telegram failed **4 of 4** with `recipient_not_resolved`, three
+retries each; the control in the same query was InApp rows to the same actor reading `Sent`. Requests are
+now filtered through the same reachability question the dispatcher asks (`HostChannelReachability` over
+`NotificationRecipientReach`, shared with both dispatch workers so the two cannot drift).
+
+Two consequences worth stating, because they are what makes this safe rather than merely tidier. **Email is
+never filtered**, so a host who has connected nothing still receives every host notification — the gate can
+never decide that somebody hears nothing. And **an unreachable channel is not a muted one**: this asks only
+whether an address exists, while the preference above asks whether the person wants it. A preference is a
+decision they can reverse; an absent binding means there was never anywhere to write to.
+
 ## States
 
 - **Loading** — `aria-busy` muted line.

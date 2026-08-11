@@ -34,7 +34,8 @@ public sealed class BookingHostCancellationNotificationHandlerTests
         ScheduleSlot? slot,
         StudioInstructor? instructor,
         PlatformActorId? hostFallback,
-        Func<NotificationChannel, bool>? tryAddSucceeds = null)
+        Func<NotificationChannel, bool>? tryAddSucceeds = null,
+        bool telegramBound = true)
     {
         tryAddSucceeds ??= _ => true;
         var attempted = new List<(NotificationChannel, string, string)>();
@@ -73,11 +74,18 @@ public sealed class BookingHostCancellationNotificationHandlerTests
 
         var handler = new BookingHostCancellationNotificationHandler(
             new BookingHostRecipientResolver(slots, instructors, hostResolver),
+            HostReachability.For(ResolvedActor(instructor, hostFallback), telegramBound),
             request,
             NullLogger<BookingHostCancellationNotificationHandler>.Instance);
 
         return new Built(handler, attempted);
     }
+
+    // The recipient the handler will actually resolve — the same chain BookingHostRecipientResolver walks
+    // (linked instructor first, else the tenant's Host account), so the reachability substitute is keyed on
+    // the person the notification is really addressed to rather than on whoever the test happened to pass.
+    private static PlatformActorId? ResolvedActor(StudioInstructor? instructor, PlatformActorId? hostFallback)
+        => instructor?.LinkedActorId ?? hostFallback;
 
     private static OutboxMessage ACancellationMessage(
         TenantId tenantId, Guid bookingId, Guid slotId, string reasonCode) =>
@@ -188,6 +196,7 @@ public sealed class BookingHostCancellationNotificationHandlerTests
                 slots,
                 Substitute.For<IStudioInstructorRepository>(),
                 Substitute.For<ITenantHostResolver>()),
+            HostReachability.For(actorId: null, telegramBound: false),
             new RequestNotificationHandler(
                 notifications,
                 Substitute.For<INotificationPreferenceRepository>(),
