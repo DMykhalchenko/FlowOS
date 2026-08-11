@@ -11,7 +11,9 @@
     color: var(--sumi-3);
 }
 
-.ftf {
+/* The wrapper stacks label over row (§2: "small label above"); only the ROW is a flex line. Putting the
+   flex on .ftf instead laid the label beside the field, because the label is its child. */
+.ftf-row {
     display: flex;
     align-items: center;
     gap: 6px;

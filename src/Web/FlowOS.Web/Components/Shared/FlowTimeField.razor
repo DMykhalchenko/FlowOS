@@ -10,11 +10,16 @@
    Unlike FlowSelect this needs no form-factor branch: the same two selects serve touch (each half
    opens its own OS wheel, canon-sanctioned by §9) and desktop. *@
 
-@if (!string.IsNullOrWhiteSpace(Label))
-{
-    <span class="ftf-lbl">@Label</span>
-}
+@* The label lives INSIDE the wrapper, as the mockup has it. A Blazor component renders no element of
+   its own, so a label emitted as a sibling of the row becomes an independent child of whatever the
+   caller lays out with — in a flex container that puts the label BESIDE the field instead of above it,
+   which §2 does not allow. Caught by looking at the 390px screenshot, not by any test. *@
 <div class="ftf @(Disabled ? "ftf-dis" : "") @(HasValue ? "" : "ftf-empty") @Class">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <span class="ftf-lbl">@Label</span>
+    }
+    <div class="ftf-row">
     <span class="ftf-sel">
         <select id="@Name"
                 name="@(Name is null ? null : $"{Name}-h")"
@@ -49,6 +54,7 @@
             }
         </select>
     </span>
+    </div>
 </div>
 
 @code {
