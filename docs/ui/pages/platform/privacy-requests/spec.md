@@ -150,11 +150,14 @@ a fact the requester is never told:
 
 ## Discrepancies / backlog
 
-- **No erasure, by design.** The erase-vs-anonymise ruling per module is the blocking prerequisite and is
-  tracked separately; this surface is what closes the legal exposure in the meantime.
-- **No notification when a request lands.** An operator still has to *look* at this page. The outbox now
-  carries `PrivacyRequestCompleted`/`PrivacyRequestRejected` alongside the existing requested events, so
-  a subscriber can tell the person their request was actioned — but none is registered yet, and a
-  deadline nobody is alerted to is a weaker net than one that pages someone.
+- **No erasure, by design** (**#3878**). The erase-vs-anonymise ruling per module is the blocking
+  prerequisite; this surface is what closes the legal exposure in the meantime.
+- **Nobody is notified, at either end** (**#3883**). All four events — the two requested ones and the two
+  terminal ones this slice adds — reach the outbox with **no subscriber**, so the drainer marks each
+  handled-with-no-subscriber. An operator still has to *look* at this page, and the person is still told
+  a human will be in touch by someone remembering to be. A deadline nobody is alerted to is a weaker net
+  than one that pages someone. Two obstacles are named in that issue rather than discovered again:
+  `RequestNotificationCommand` requires a `TenantId` and a privacy request has none, and there is no way
+  to address *the set of* platform administrators.
 - **No export artefact.** A `DataExport` request is marked done by a human who produced the file out of
   band; the product neither builds nor delivers it.
