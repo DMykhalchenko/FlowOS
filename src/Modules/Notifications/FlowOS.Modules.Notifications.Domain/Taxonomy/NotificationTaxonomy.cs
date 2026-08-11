@@ -54,6 +54,25 @@ public static class NotificationTaxonomy
         // (opt-out-able) at Normal urgency — quiet hours may defer it and a digest may batch it.
         ["attendance.class.closed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #3883 — the GDPR request notifications, all six Transactional/Normal.
+        //
+        // TRANSACTIONAL IS "NON-NEGOTIABLE", not merely "a receipt of your own action" — the subject half
+        // is both, but the operator half is only the first, and it is classified here on that ground. A
+        // request the person made about their own data is the plainest receipt there is; the arrival
+        // alert to the platform administrators is the mechanism enforcing a legal deadline (GDPR Art.
+        // 12(3), one month), and an obligation the law places on the platform must not be silenceable by
+        // the individual who happens to hold the role. Operational would let one preference toggle put
+        // the product back in the state #3883 exists to end — a request nobody is told about.
+        //
+        // Normal, not Critical: quiet hours may hold any of these until morning, which costs hours of a
+        // one-month clock and spares a person a 3 a.m. alert. Critical is for urgency this does not have.
+        [PrivacyNotificationTemplateKeys.ExportRequested] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.DeletionRequested] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.ExportCompleted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.DeletionCompleted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.ExportRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.DeletionRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
         // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
         // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),
         // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.

@@ -1,0 +1,34 @@
+namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
+
+// #3883 — the GDPR request notification keys, one per (obligation, outcome). Two audiences that are not
+// symmetric: the *_requested pair reaches the platform administrators when a request ARRIVES, and the
+// *_completed / *_rejected pairs reach the SUBJECT when it is resolved.
+//
+// One key per pair rather than one key with a "which obligation" parameter: an export and a deletion ask
+// materially different things of an operator, and read as different news to the person — and a parameter
+// carrying a localized noun would bake the REQUESTING culture into a row delivered later, since parameters
+// are stored at request time and the template is localized at delivery time.
+//
+// Like NudgeTemplateKeys, these live in Domain so the classification catalog (NotificationTaxonomy, here)
+// and the Web handlers/label map share one string each and cannot drift onto different ones. An unregistered
+// key does not fail loudly — it falls back to Operational/Normal and a generic in-app title — so a typo in a
+// literal would be invisible.
+public static class PrivacyNotificationTemplateKeys
+{
+    public const string ExportRequested = "privacy.export_requested";
+    public const string DeletionRequested = "privacy.deletion_requested";
+    public const string ExportCompleted = "privacy.export_completed";
+    public const string DeletionCompleted = "privacy.deletion_completed";
+    public const string ExportRejected = "privacy.export_rejected";
+    public const string DeletionRejected = "privacy.deletion_rejected";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        ExportRequested,
+        DeletionRequested,
+        ExportCompleted,
+        DeletionCompleted,
+        ExportRejected,
+        DeletionRejected,
+    ];
+}

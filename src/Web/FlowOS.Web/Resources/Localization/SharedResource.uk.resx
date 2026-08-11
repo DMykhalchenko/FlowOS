@@ -733,6 +733,24 @@
   <data name="Notifications.Type.BookingHostSeatReleased" xml:space="preserve">
     <value>Неоплачене бронювання на вашому занятті скасовано</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportRequested" xml:space="preserve">
+    <value>Хтось попросив копію своїх даних</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionRequested" xml:space="preserve">
+    <value>Хтось попросив видалити акаунт</value>
+  </data>
+  <data name="Notifications.Type.PrivacyExportCompleted" xml:space="preserve">
+    <value>Ваш запит на копію даних виконано</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionCompleted" xml:space="preserve">
+    <value>Ваш запит на видалення акаунта виконано</value>
+  </data>
+  <data name="Notifications.Type.PrivacyExportRejected" xml:space="preserve">
+    <value>Ваш запит на копію даних відхилено</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionRejected" xml:space="preserve">
+    <value>Ваш запит на видалення акаунта відхилено</value>
+  </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>Надійшла оплата за ваше заняття</value>
   </data>
@@ -894,6 +912,42 @@
   </data>
   <data name="Email.booking.host_seat_released.Body" xml:space="preserve">
     <value>Бронювання на одному з ваших занять не оплатили вчасно, тому місце знову доступне. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.privacy.export_requested.Subject" xml:space="preserve">
+    <value>Запит на копію даних чекає на відповідь</value>
+  </data>
+  <data name="Email.privacy.export_requested.Body" xml:space="preserve">
+    <value>Хтось попросив у FlowOS копію своїх даних. Закон дає один місяць від дня звернення. Відкрийте чергу запитів приватності у FlowOS, щоб побачити, хто і коли попросив, і записати, що ви зробили.</value>
+  </data>
+  <data name="Email.privacy.deletion_requested.Subject" xml:space="preserve">
+    <value>Запит на видалення акаунта чекає на відповідь</value>
+  </data>
+  <data name="Email.privacy.deletion_requested.Body" xml:space="preserve">
+    <value>Хтось попросив FlowOS видалити свій акаунт. Закон дає один місяць від дня звернення. Відкрийте чергу запитів приватності у FlowOS, щоб побачити, хто і коли попросив, і записати, що ви зробили.</value>
+  </data>
+  <data name="Email.privacy.export_completed.Subject" xml:space="preserve">
+    <value>Ваш запит на копію даних виконано</value>
+  </data>
+  <data name="Email.privacy.export_completed.Body" xml:space="preserve">
+    <value>Ми виконали ваш запит на копію ваших даних. Якщо чогось бракує або щось незрозуміло — дайте відповідь на цей лист, і вам допоможе людина.</value>
+  </data>
+  <data name="Email.privacy.deletion_completed.Subject" xml:space="preserve">
+    <value>Ваш запит на видалення акаунта виконано</value>
+  </data>
+  <data name="Email.privacy.deletion_completed.Body" xml:space="preserve">
+    <value>Ми виконали ваш запит на видалення акаунта. Якщо у вас є питання — дайте відповідь на цей лист, і вам допоможе людина.</value>
+  </data>
+  <data name="Email.privacy.export_rejected.Subject" xml:space="preserve">
+    <value>Ваш запит на копію даних відхилено</value>
+  </data>
+  <data name="Email.privacy.export_rejected.Body" xml:space="preserve">
+    <value>Ми не змогли виконати ваш запит на копію ваших даних. З вами зв’яжеться людина і пояснить причину та що можна зробити далі.</value>
+  </data>
+  <data name="Email.privacy.deletion_rejected.Subject" xml:space="preserve">
+    <value>Ваш запит на видалення акаунта відхилено</value>
+  </data>
+  <data name="Email.privacy.deletion_rejected.Body" xml:space="preserve">
+    <value>Ми не змогли виконати ваш запит на видалення акаунта. З вами зв’яжеться людина і пояснить причину та що можна зробити далі.</value>
   </data>
   <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
     <value>Бронювання {Name} на {ClassName} не оплатили вчасно, тому місце знову доступне. Деталі — у FlowOS.</value>

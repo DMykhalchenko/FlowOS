@@ -1,0 +1,30 @@
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Platform.Domain.Privacy;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Web.Privacy;
+
+/// <summary>
+/// #3883 — the request was refused, and the person is told that it was, and that a human will explain.
+/// See <see cref="PrivacyRequestResolvedNotificationHandler"/> for the whole rule, including why the
+/// operator's reason is not in this message.
+/// </summary>
+public sealed class PrivacyRequestRejectedNotificationHandler : PrivacyRequestResolvedNotificationHandler
+{
+    public PrivacyRequestRejectedNotificationHandler(
+        RequestNotificationHandler requestNotification,
+        ILogger<PrivacyRequestRejectedNotificationHandler> logger)
+        : base(requestNotification, logger)
+    {
+    }
+
+    public override string EventType => "FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestRejected";
+
+    protected override string? TemplateKeyFor(PrivacyRequestType requestType) => requestType switch
+    {
+        PrivacyRequestType.DataExport => PrivacyNotificationTemplateKeys.ExportRejected,
+        PrivacyRequestType.AccountDeletion => PrivacyNotificationTemplateKeys.DeletionRejected,
+        _ => null,
+    };
+}
