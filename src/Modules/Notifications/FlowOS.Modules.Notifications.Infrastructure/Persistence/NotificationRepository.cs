@@ -44,7 +44,10 @@ public sealed class NotificationRepository : INotificationRepository
                   && !n.IsDigest   // #2862 — digest-batched items are delivered by the digest worker, not one-by-one here
                   && (n.DeferUntilUtc == null || n.DeferUntilUtc <= nowUtc)
                   && (n.Status == NotificationDeliveryStatus.Requested
-                      || (n.Status == NotificationDeliveryStatus.Failed && n.RetryCount < maxRetryCount)))
+                      // #3862 — WillRetry is the dispatcher's own verdict at the moment of failure; a row it
+                      // marked non-retryable must not be picked up again just because RetryCount is still
+                      // under the ceiling, or the notification centre's "no further attempt" (#3672) is a lie.
+                      || (n.Status == NotificationDeliveryStatus.Failed && n.WillRetry && n.RetryCount < maxRetryCount)))
               .OrderBy(n => n.RequestedAtUtc)
               .Take(batchSize)
               .ToListAsync(cancellationToken)

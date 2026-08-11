@@ -202,12 +202,12 @@ internal sealed class MessengerNotificationDispatchWorker : BackgroundService
     // remedies differ (see DomainErrorCodes.Messenger).
     //
     // WillRetry is reported the same way for all of them, and it is NOT a policy choice: it states
-    // whether another attempt will actually happen, and GetDueForDeliveryAsync decides that on
-    // `Status == Failed && RetryCount < maxRetryCount` alone — it never reads WillRetry. So a row marked
-    // `willRetry: false` is re-polled 30 seconds later regardless, and claiming otherwise would tell the
-    // person in the notification centre that nothing further is coming while it is (#3672 — that flag
-    // exists precisely to answer that question honestly). Making these codes genuinely terminal needs a
-    // change in the Notifications module, filed separately.
+    // whether another attempt will actually happen. GetDueForDeliveryAsync now honours it (#3862) — a row
+    // marked `willRetry: false` is not re-polled. But every call site above passes
+    // `willRetryOnTransientFailure`, which is computed from the retry ceiling alone (`RetryCount + 1 <
+    // MaxRetryCount`) and not from whether the failure reason is inherently permanent — so PageNotConnected
+    // and TemplateNotApproved are still reported as retryable while the ceiling allows it, even though no
+    // retry can fix either. Making these codes genuinely terminal needs a change here, filed separately.
     private static string MapFailure(MessengerSendFailureReason? reason) => reason switch
     {
         MessengerSendFailureReason.PageNotConnected => DomainErrorCodes.Messenger.PageNotConnected,

@@ -17,11 +17,13 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Infrastructure\FlowOS.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Notifications\FlowOS.Modules.Notifications.Domain\FlowOS.Modules.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Notifications\FlowOS.Modules.Notifications.Infrastructure\FlowOS.Modules.Notifications.Infrastructure.csproj" />
   </ItemGroup>
 </Project>
