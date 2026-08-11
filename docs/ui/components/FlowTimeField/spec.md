@@ -3,11 +3,11 @@
 | field | value |
 |---|---|
 | **Type** | `FlowTimeField` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor` — **not yet implemented** |
+| **Source** | [`src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor`](../../../../src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Time field (24h select-pair) · §2 Select (line + chevron) · §1 (44px touch target) |
 | **Vocabulary** | *(field variant)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | **spec-proposed** — canon authored first, deliberately, ahead of the code (#3421). Nothing implements this yet; do not read it as describing shipped behaviour. |
+| **Status** | **shipped** (#3421). The canon was authored first, deliberately, and the component was then built against it — the two halves landed as separate reviewable steps, which is why this row read `spec-proposed` for a while. |
 
 A **time-only** field: an `HH:MM` pair of native `<select>`s, guaranteed 24-hour, styled as two §2 line-fields joined by a colon. It carries no date and knows nothing about one — that is the whole reason it exists separately from [FlowDateTimeField](../FlowDateTimeField/spec.md).
 
@@ -40,7 +40,7 @@ Two existing controls look like they should cover this. Neither can, and the rea
 - **Focus:** the focused half's underline tones to `--take`; the other half is unchanged.
 - **Disabled:** both halves reduced opacity, no interaction.
 - **Touch:** each half opens its own native OS wheel — canon-sanctioned (§9), and the wheel lists *our* 24-hour options.
-- **Empty `Value`:** both selects show a placeholder dash (`—`) rather than defaulting to `00:00`, so "not set" is distinguishable from midnight. Emitting `ValueChanged` only once **both** halves hold a real value keeps a half-entered time from being saved.
+- **Empty `Value`:** both selects show a placeholder dash (`—`) rather than defaulting to `00:00`, so "not set" is distinguishable from midnight. Emitting `ValueChanged` only once **both** halves hold a real value keeps a half-entered time from being saved. The dash is **`--sumi-3`**, not the dimmer `--sumi-4` this spec and its mockup first carried: the control is *enabled*, so the dash is real text, and `--sumi-4` measures 1.78:1 on paper — the ink-contrast guard rejects it as a text colour (#3571), which is how the original draft was caught in CI.
 - **Out-of-step values:** if a stored `Value` has minutes that `MinuteStep` cannot represent (e.g. `22:37` under `MinuteStep=5`), the exact stored minute is added to the option list for that render rather than being silently rounded. Rounding would edit a person's saved setting as a side effect of displaying it.
 
 ## Touch target (§1)
@@ -51,7 +51,8 @@ Each half is **≥44px** of hit area. This is called out because the existing `.
 
 - `NotificationsSettingsBody` — personal quiet-hours **From** / **To** (#2861).
 - `TenantNotificationDefaultsBody` — the studio-wide twin of the same row.
-- Candidate follow-up, not part of #3421: `.dtf-time-sel` inside `FlowDateTimeField` becomes this component's third consumer, retiring a near-duplicate. Deliberately out of scope here — that popup is shipped and verified, and folding it in would put a working control at risk for tidiness. Worth its own issue.
+- Candidate follow-up, not part of #3421: `.dtf-time-sel` inside `FlowDateTimeField` becomes this component's third consumer, retiring a near-duplicate. Deliberately out of scope — that popup is shipped and verified, and folding it in would put a working control at risk for tidiness.
+- **#3943 — and this one is a live defect, not tidiness.** The note above concerns the *desktop* `.dtf-time-sel`, which is already a correct 24h select-pair. Below 768px `FlowDateTimeField` renders the **native `<input type="time">`** instead (`.dtf-native` is hidden only by a `min-width: 768px` rule), and `CreateSlotPage` passes `TimeOnlyMode` on the ordinary create-a-slot-from-a-day-click flow — so a host on a phone still sees `10:00 PM`. This spec predicted it in *Why this is a new component*; enumerating the remaining `type="time"` instances while shipping #3421 found it unfiled, and #3943 now owns it.
 
 ## Canon cross-references
 

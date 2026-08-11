@@ -1,0 +1,143 @@
+@* FlowTimeField — a TIME-ONLY field: hours 00–23 + minutes, two native <select>s joined by a colon
+   (docs/ui/components/FlowTimeField/spec.md, component-canon §2 / §1 / §9, #3421).
+
+   Why selects and not <input type="time">: a native time input takes its 12h/24h form from the
+   BROWSER's UI locale, which the application cannot set for a user — verified live in #3301 against
+   lang="uk-UA", uk, en-GB and de, none of which changed it. So the same field showed 22:00 to one
+   person and 10:00 PM to another in a product that is 24-hour everywhere else. Here the option TEXT
+   is ours, which is what guarantees 24h.
+
+   Unlike FlowSelect this needs no form-factor branch: the same two selects serve touch (each half
+   opens its own OS wheel, canon-sanctioned by §9) and desktop. *@
+
+@* The label lives INSIDE the wrapper, as the mockup has it. A Blazor component renders no element of
+   its own, so a label emitted as a sibling of the row becomes an independent child of whatever the
+   caller lays out with — in a flex container that puts the label BESIDE the field instead of above it,
+   which §2 does not allow. Caught by looking at the 390px screenshot, not by any test. *@
+<div class="ftf @(Disabled ? "ftf-dis" : "") @(HasValue ? "" : "ftf-empty") @Class">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <span class="ftf-lbl">@Label</span>
+    }
+    <div class="ftf-row">
+    <span class="ftf-sel">
+        <select id="@Name"
+                name="@(Name is null ? null : $"{Name}-h")"
+                disabled="@Disabled"
+                aria-label="@HourLabel"
+                value="@_hour"
+                @onchange="OnHourChanged">
+            @if (_hour is null)
+            {
+                <option value="" selected>@Dash</option>
+            }
+            @foreach (var h in Hours)
+            {
+                <option value="@h" selected="@(h == _hour)">@h</option>
+            }
+        </select>
+    </span>
+    <span class="ftf-colon">:</span>
+    <span class="ftf-sel">
+        <select name="@(Name is null ? null : $"{Name}-m")"
+                disabled="@Disabled"
+                aria-label="@MinuteLabel"
+                value="@_minute"
+                @onchange="OnMinuteChanged">
+            @if (_minute is null)
+            {
+                <option value="" selected>@Dash</option>
+            }
+            @foreach (var m in MinuteOptions)
+            {
+                <option value="@m" selected="@(m == _minute)">@m</option>
+            }
+        </select>
+    </span>
+    </div>
+</div>
+
+@code {
+    private const string Dash = "—";
+
+    /// <summary>The time as "HH:mm", 24-hour, zero-padded. Supports @bind-Value.</summary>
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>Minute granularity — 1 gives 00–59, 5 gives 00,05,…,55.</summary>
+    [Parameter] public int MinuteStep { get; set; } = 1;
+
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Accessible name for the hours half. Callers localize; the visible label is <see cref="Label"/>.</summary>
+    [Parameter] public string? HourLabel { get; set; }
+    [Parameter] public string? MinuteLabel { get; set; }
+
+    private string? _hour;
+    private string? _minute;
+
+    private bool HasValue => _hour is not null && _minute is not null;
+
+    private static readonly string[] Hours =
+        Enumerable.Range(0, 24).Select(h => h.ToString("00")).ToArray();
+
+    protected override void OnParametersSet()
+    {
+        // Only re-read the halves from Value when Value actually disagrees with what they already
+        // spell. Re-deriving unconditionally would discard a half-entered time on every re-render:
+        // picking an hour while the minute is still unset emits nothing (below), so Value stays null
+        // and would immediately wipe the hour the person just chose.
+        if (Compose(_hour, _minute) == Value) return;
+
+        var parts = Value?.Split(':');
+        _hour = parts is { Length: 2 } && Hours.Contains(parts[0]) ? parts[0] : null;
+        _minute = parts is { Length: 2 } && parts[1].Length == 2 && int.TryParse(parts[1], out var m) && m is >= 0 and <= 59
+            ? parts[1]
+            : null;
+    }
+
+    // Minutes at MinuteStep, PLUS the stored minute when the step cannot represent it (22:37 under
+    // MinuteStep=5). Adding it beats rounding: rounding would edit someone's saved setting as a side
+    // effect of merely displaying it.
+    private IEnumerable<string> MinuteOptions
+    {
+        get
+        {
+            var step = MinuteStep < 1 ? 1 : MinuteStep;
+            var options = new SortedSet<int>(Enumerable.Range(0, 60).Where(m => m % step == 0));
+            if (_minute is not null && int.TryParse(_minute, out var stored))
+                options.Add(stored);
+            return options.Select(m => m.ToString("00"));
+        }
+    }
+
+    private Task OnHourChanged(ChangeEventArgs e)
+    {
+        _hour = Normalize(e.Value?.ToString());
+        return EmitAsync();
+    }
+
+    private Task OnMinuteChanged(ChangeEventArgs e)
+    {
+        _minute = Normalize(e.Value?.ToString());
+        return EmitAsync();
+    }
+
+    private static string? Normalize(string? raw) => string.IsNullOrEmpty(raw) ? null : raw;
+
+    // Emit only once BOTH halves hold a real value, so a half-entered time is never saved.
+    private Task EmitAsync()
+    {
+        var composed = Compose(_hour, _minute);
+        if (composed == Value) return Task.CompletedTask;
+        Value = composed;
+        return ValueChanged.InvokeAsync(composed);
+    }
+
+    private static string? Compose(string? hour, string? minute)
+        => hour is not null && minute is not null ? $"{hour}:{minute}" : null;
+}

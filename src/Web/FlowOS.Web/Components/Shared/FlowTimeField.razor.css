@@ -1,0 +1,83 @@
+/* FlowTimeField — §2 line + chevron, twice, joined by a colon (docs/ui/components/FlowTimeField/, #3421).
+   Tokens flip with [data-theme] globally, so light/dark need no per-rule overrides. */
+
+/* §4a field label — the quiet eyebrow above the control, matching FlowSelect's .fs-label. */
+.ftf-lbl {
+    display: block;
+    padding-top: 18px;
+    margin-bottom: 8px;
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+/* The wrapper stacks label over row (§2: "small label above"); only the ROW is a flex line. Putting the
+   flex on .ftf instead laid the label beside the field, because the label is its child. */
+.ftf-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ftf-sel {
+    position: relative;
+}
+
+/* The chrome strip removes the native box AND the native arrow together — they are one control, which
+   is the false premise corrected in #3374 — so the chevron below is DRAWN, never inherited. */
+.ftf-sel select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    outline: none;
+    background: none;
+    /* 16px so iOS does not auto-zoom the page on focus. */
+    font: 500 16px/1 var(--num);
+    color: var(--sumi);
+    /* §1 — 44px of hit area. Deliberately NOT the 32px of FlowDateTimeField's .dtf-time-sel: that is
+       shielded by a "desktop-only popup, mouse pointer" argument which does not apply to a settings
+       row reachable by thumb. */
+    min-height: 44px;
+    padding: 0 18px 0 2px;
+    cursor: pointer;
+}
+
+.ftf-sel::after {
+    content: "";
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    margin-top: -5px;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid var(--sumi-3);
+    border-bottom: 1.5px solid var(--sumi-3);
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+
+/* Only the focused half tones; the other is untouched. */
+.ftf-sel select:focus-visible {
+    border-bottom-color: var(--take);
+}
+
+.ftf-colon {
+    font: 500 16px/1 var(--num);
+    color: var(--sumi-3);
+}
+
+/* Empty — a dash rather than 00:00, so "not set" stays distinguishable from midnight. The dash is
+   real text in an ENABLED control, so it takes --sumi-3, the muted-text token: --sumi-4 measures
+   1.78:1 on paper and the ink-contrast guard rejects it as a text colour (#3571). */
+.ftf-empty select {
+    color: var(--sumi-3);
+}
+
+.ftf-dis {
+    opacity: .45;
+}
+
+.ftf-dis select {
+    cursor: default;
+}

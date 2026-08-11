@@ -30,35 +30,10 @@
     padding: 8px 16px 4px;
 }
 
-.tnd-qh-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: var(--text-xs, 11px);
-    color: var(--sumi-3, #897e6c);
-}
-
-/* #3389 — strip the OS chrome; see the identical .ns-qh-field rule (the studio-wide twin of this
-   row) for why: the field draws its own box, and the native one nests inside it. */
-.tnd-qh-field input[type="time"] {
-    appearance: none;
-    -webkit-appearance: none;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: var(--text-sm, 13px);
-    color: inherit;
-    padding: 8px 10px;
-    min-height: 44px;
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-    border-radius: 8px;
-    background: transparent;
-}
-
-.tnd-qh-field input[type="time"]:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 1px;
-}
-
+/* #3421 replaced the native <input type="time"> pair here with FlowTimeField: a native time input takes
+   its 12h/24h form from the BROWSER's UI locale, which the app cannot set, so this row rendered
+   «10:00 PM» in a product that is 24-hour everywhere. The field owns its label, chrome strip and
+   chevron, so the per-input rules that used to sit here are deleted rather than left dead. */
 .tnd-qh-tz {
     margin: 0;
     padding: 2px 16px 8px;

@@ -88,39 +88,13 @@
     color: var(--sumi-3, #897e6c);
 }
 
-/* #2861 — the quiet-hours from/to window. Two native time inputs (touch-friendly pickers on mobile,
-   canon), side by side, carrying the rows' 16px inset. */
+/* #2861 — the quiet-hours from/to window. Two FlowTimeFields side by side, carrying the rows' 16px
+   inset. #3421 replaced the native <input type="time"> pair here: their 12h/24h form follows the
+   BROWSER's UI locale, which the app cannot set, so this row showed «10:00 PM» in a product that is
+   24-hour everywhere. The field owns its own label, chrome strip and chevron now, so the per-input
+   rules that used to live here are gone rather than left to rot. */
 .ns-qh-window {
     display: flex;
     gap: 16px;
     padding: 8px 16px 4px;
-}
-
-.ns-qh-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: var(--text-xs, 11px);
-    color: var(--sumi-3, #897e6c);
-}
-
-/* #3389 — strip the OS chrome. The field already draws its own box below; without this, iOS Safari
-   renders its native rounded box inside it and the row shows two nested boxes. */
-.ns-qh-field input[type="time"] {
-    appearance: none;
-    -webkit-appearance: none;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: var(--text-sm, 13px);
-    color: inherit;
-    padding: 8px 10px;
-    min-height: 44px;
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-    border-radius: 8px;
-    background: transparent;
-}
-
-.ns-qh-field input[type="time"]:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 1px;
 }

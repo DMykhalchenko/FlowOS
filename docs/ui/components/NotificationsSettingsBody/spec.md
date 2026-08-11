@@ -201,12 +201,19 @@ decision they can reverse; an absent binding means there was never anywhere to w
 Below the preference sections, a **Quiet hours** section (its own `.ns-cat` eyebrow) lets a person pause
 non-urgent notifications during a nightly window:
 
-- An **enable** toggle (inline-save). When on, two native `<input type="time">` fields (**From** / **To**)
-  reveal, each saving on change, plus a muted line naming the timezone the window is read in.
-  - The element is native — the OS picker is the right way to enter a time — but its **chrome is
-    stripped** (`appearance: none`, #3389). `.ns-qh-field input[type="time"]` draws its own bordered box,
-    and without the strip Safari draws its system box inside that one: two nested boxes on the same field.
-    The studio-wide twin of this row, `TenantNotificationDefaultsBody`, carries the identical rule.
+- An **enable** toggle (inline-save). When on, two [`FlowTimeField`](../FlowTimeField/spec.md)s
+  (**From** / **To**) reveal, each saving on change, plus a muted line naming the timezone the window is
+  read in. `MinuteStep="5"` — a quiet-hours boundary is not a to-the-minute decision.
+  - **These were native `<input type="time">` until #3421, and the swap is a correctness fix, not a
+    restyle.** A native time input takes its 12h/24h presentation from the **browser's UI locale**, which
+    the application cannot set — verified live in #3301 against `uk-UA`, `uk`, `en-GB` and `de`, none of
+    which changed it. So this row rendered «10:00 PM» in a product that is 24-hour everywhere else, and a
+    window misread by twelve hours shows up only as notifications arriving at the wrong time, days later.
+    `FlowTimeField` is a pair of `<select>`s whose option **text is ours**, which is what guarantees 24h.
+  - #3389's chrome strip (`appearance: none`) still applies and now lives inside the component, along with
+    the drawn chevron — the strip removes the native box **and** the native arrow together (#3374). The
+    per-input rules that used to sit in `.ns-qh-field` are deleted rather than left dead.
+  - The studio-wide twin of this row, `TenantNotificationDefaultsBody`, carries the identical control.
 - **Timezone** is the browser's own IANA zone (`Intl…timeZone`, captured via JS after first render), so a
   window means the same wall-clock time to the person who set it. A never-set person defaults to *off*,
   22:00–07:00, in their browser zone.
