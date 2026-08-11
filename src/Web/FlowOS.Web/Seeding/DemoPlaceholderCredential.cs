@@ -41,6 +41,15 @@ namespace FlowOS.Web.Seeding;
 /// respected, and the gate above means the only credential this can ever overwrite is one this seed wrote
 /// and LiqPay refused.
 /// </para>
+/// <para>
+/// #3940 — a hand-connected key is never asserted safe, only NAMED as one the seed does not own. A shape
+/// check ("looks like a sandbox key") was considered and rejected the same way <see cref="LiqPayCredential"/>
+/// itself already rejected one: `sandbox_` is one of LiqPay's own live-key modes, so a predicate built on
+/// it could clear a real merchant credential as readily as a fixture. The only thing this method can
+/// verify without guessing is <see cref="LiqPayCredential.IsPlaceholderKey"/> — the declared marker — so a
+/// tenant on neither the retired string nor that marker gets a warning log naming it, not a classification
+/// of what the key actually is.
+/// </para>
 /// </remarks>
 internal static class DemoPlaceholderCredential
 {
@@ -64,7 +73,25 @@ internal static class DemoPlaceholderCredential
         }
 
         if (publicKey != retiredPublicKey)
+        {
+            // #3940 — this is the one thing the seed can honestly say about a hand-connected key, and no
+            // more. LiqPayCredential's own remarks already rejected a shape/prefix check (`sandbox_` is one
+            // of LiqPay's own live modes, so a check built on it could clear a real merchant key) — so the
+            // only reliable signal left is the declared PlaceholderPrefix marker itself. A demo tenant
+            // that's neither on the retired string above nor on that marker is on a key someone connected
+            // by hand; whether it's sandbox or real cannot be told from its shape, and is not asserted here.
+            if (!LiqPayCredential.IsPlaceholderKey(publicKey))
+            {
+                services.GetRequiredService<ILoggerFactory>()
+                    .CreateLogger(typeof(DemoPlaceholderCredential))
+                    .LogWarning(
+                        "Seeding: tenant {TenantId} carries a non-placeholder LiqPay credential - hand-connected, " +
+                        "sandbox or real cannot be told apart by shape (#3940)",
+                        tenantId.Value);
+            }
+
             return;
+        }
 
         var repository = services.GetRequiredService<IPaymentProviderConnectionRepository>();
         var connection = await repository.FindAsync(tenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
