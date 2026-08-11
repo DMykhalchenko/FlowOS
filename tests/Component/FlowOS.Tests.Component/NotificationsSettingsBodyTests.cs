@@ -214,6 +214,36 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("An unpaid hold on your class expired", cut.Markup);
     }
 
+    // #3872 — the money leg, and the last row of epic #3647. ONE row for all four settlement rails (card,
+    // Monobank, in-person terminal, hand-recorded cash): the host chooses whether to hear that money
+    // arrived, not by which rail. A per-rail switch would let a studio mute cash and still be told about
+    // cards — a partial picture that reads as a complete one.
+    [Fact]
+    public void AHost_GetsThePaymentReceivedSwitch()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, host: true);
+
+        Assert.Contains("A payment for your class arrived", cut.Markup);
+    }
+
+    // Same gate as every other host row: the resolved recipient can be either facet.
+    [Fact]
+    public void ATeacher_AlsoGetsThePaymentReceivedSwitch()
+    {
+        var cut = RenderFor(teacher: true, isClient: false);
+
+        Assert.Contains("A payment for your class arrived", cut.Markup);
+    }
+
+    // The control the two above need: a person who can never be the recipient gets no row.
+    [Fact]
+    public void NeitherHostNorTeacher_DoesNotSeeThePaymentReceivedSwitch()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, host: false);
+
+        Assert.DoesNotContain("A payment for your class arrived", cut.Markup);
+    }
+
     // The control the two tests above need to mean anything: a person who can never be the recipient gets
     // neither row. Without this, both would pass against a surface that shows every switch to everybody.
     [Fact]

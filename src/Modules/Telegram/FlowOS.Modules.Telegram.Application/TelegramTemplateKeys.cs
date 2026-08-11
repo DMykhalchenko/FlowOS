@@ -21,6 +21,10 @@ public static class TelegramTemplateKeys
     // BookingCancelled below, which is the CLIENT's own confirmation that their cancellation went through.
     public const string BookingHostCancelled = "telegram.booking.host_cancelled";
     public const string BookingHostSeatReleased = "telegram.booking.host_seat_released";
+    // #3872 — the money side of the same studio picture: a client paid. One key for all four settlement
+    // routes (card, Monobank, in-person terminal, hand-recorded cash) — the host cares that money arrived,
+    // not by which rail.
+    public const string PaymentHostReceived = "telegram.payment.host_received";
     public const string BookingClassFull = "telegram.booking.class_full";
     public const string BookingAlreadyBooked = "telegram.booking.already_booked";
     public const string BookingCancelled = "telegram.booking.cancelled";

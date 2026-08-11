@@ -34,6 +34,12 @@ public static class NotificationTaxonomy
         ["booking.host_cancelled"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         ["booking.host_seat_released"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #3872 — money arrived, told to the studio side. Fanned out over all four settlement events, so
+        // one key covers card, Monobank, in-person terminal and hand-recorded cash alike. Operational/Normal
+        // like the three booking host keys above: useful, not a receipt of the host's own action, and a
+        // studio that mutes being told a seat was taken should not keep being told it was paid for.
+        ["payment.host_received"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),

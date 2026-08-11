@@ -37,6 +37,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // registered alongside it rather than repeating the omission.
             ["booking.host_notified"] = "Notifications.Type.BookingHostNotified",
             ["booking.host_cancelled"] = "Notifications.Type.BookingHostCancelled",
+            ["payment.host_received"] = "Notifications.Type.PaymentHostReceived",
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
 
             // #2876 — first-run nudge labels. The card renders only this label (no body), so each reads as

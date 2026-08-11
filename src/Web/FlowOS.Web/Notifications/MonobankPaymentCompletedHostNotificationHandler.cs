@@ -1,0 +1,22 @@
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Web.Attendance;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Web.Notifications;
+
+/// <summary>#3872 — a Monobank invoice settled. See the base class for the fan-out decision.</summary>
+public sealed class MonobankPaymentCompletedHostNotificationHandler : PaymentHostNotificationHandler
+{
+    public MonobankPaymentCompletedHostNotificationHandler(
+        IPaymentRepository payments,
+        IOrderRepository orders,
+        ITenantHostResolver hostResolver,
+        RequestNotificationHandler requestNotification,
+        ILogger<MonobankPaymentCompletedHostNotificationHandler> logger)
+        : base(payments, orders, hostResolver, requestNotification, logger)
+    {
+    }
+
+    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.MonobankPaymentCompleted";
+}

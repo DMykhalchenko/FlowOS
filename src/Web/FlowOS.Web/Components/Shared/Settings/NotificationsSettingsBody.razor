@@ -490,6 +490,18 @@ else
                 NotificationChannel.Email,
                 IsPlatformScoped: true,
                 SecondaryChannel: NotificationChannel.Telegram));
+
+            // #3872 — the money leg of the same picture, and the last of epic #3647. ONE row for all four
+            // settlement routes (card, Monobank, in-person terminal, hand-recorded cash): the host is
+            // choosing whether to hear that money arrived, not which rail it arrived on, and a per-rail
+            // switch would let them mute cash while still being told about cards — a partial picture that
+            // reads as a complete one. Same gate, same platform scope and same channels as the rows above.
+            _types.Add(new NotificationTypeOption(
+                "payment.host_received",
+                "Notifications.Type.PaymentHostReceived",
+                NotificationChannel.Email,
+                IsPlatformScoped: true,
+                SecondaryChannel: NotificationChannel.Telegram));
         }
 
         // _tenantId/_recipientId were already resolved from `studios` above, before the delivery rows.

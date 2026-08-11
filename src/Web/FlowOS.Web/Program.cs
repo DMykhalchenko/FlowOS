@@ -341,6 +341,19 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentCompl
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentAcceptedOnVoidedOrderHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MonobankPaymentCompletedOnVoidedOrderHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PosChargeCompletedOnVoidedOrderHandler>();
+// #3872 — the studio side of the same four settlement events, and the last leg of epic #3647: until this,
+// a client could pay and nobody at the studio was told. Fanned out over all four rather than one, so cash
+// is announced exactly as reliably as a card (see PaymentHostNotificationHandler for the decision).
+//
+// REGISTERED AFTER THE MONEY HANDLERS ABOVE, AND THAT ORDER IS LOAD-BEARING — same rule as the three
+// BookingCancelled subscribers: OutboxDrainer runs every subscriber for one message inside a SINGLE try
+// with no per-handler isolation, and DI resolves IEnumerable<IOutboxEventHandler> in registration order,
+// so a handler that throws skips every handler after it. A best-effort notification must never sit ahead
+// of the refund-owed obligation these same events carry. Notification last, money first.
+builder.Services.AddScoped<IOutboxEventHandler, PaymentCompletedHostNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, PaymentAcceptedHostNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, MonobankPaymentCompletedHostNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, PosChargeCompletedHostNotificationHandler>();
 
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.

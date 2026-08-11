@@ -74,6 +74,15 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Бронювання на вашому занятті не оплатили вчасно — місце знову доступне.",
             ["uk-UA"] = "Бронювання на вашому занятті не оплатили вчасно — місце знову доступне.",
         },
+        // #3872 — money arrived. Deliberately says nothing about WHO paid for WHAT: template resolution is a
+        // static lookup on every channel, so there is no way to name them here. Filed separately, for all
+        // three host legs at once.
+        [TelegramTemplateKeys.PaymentHostReceived] = new()
+        {
+            ["en"] = "A payment for one of your classes has arrived. See the details in FlowOS.",
+            ["uk"] = "Надійшла оплата за ваше заняття. Деталі — у FlowOS.",
+            ["uk-UA"] = "Надійшла оплата за ваше заняття. Деталі — у FlowOS.",
+        },
         [TelegramTemplateKeys.WaitlistPromoted] = new()
         {
             ["en"] = "A place has opened up and you are next in the queue — book it before someone else does.",
