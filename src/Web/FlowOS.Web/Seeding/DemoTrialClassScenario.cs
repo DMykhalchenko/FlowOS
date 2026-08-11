@@ -195,40 +195,13 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
 
     private const string RetiredPublicKey = "sandbox_demo_s10_public_key";
 
-    private static async Task TopUpPaymentCredentialAsync(
+    // #3881/#3906 — see DemoPlaceholderCredential. The only thing this create-once scenario does on an
+    // existing tenant, because a credential changed inside the early return reaches no database that
+    // already has this fixture.
+    private static Task TopUpPaymentCredentialAsync(
         IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
-    {
-        var resolver = services.GetRequiredService<IPaymentProviderCredentialResolver>();
-
-        string? publicKey;
-        try
-        {
-            publicKey = (await resolver.ResolveAsync(tenantId, PaymentProvider.LiqPay, cancellationToken)
-                .ConfigureAwait(false)).PublicKey;
-        }
-        catch (InvalidOperationException)
-        {
-            return;
-        }
-
-        if (publicKey != RetiredPublicKey)
-            return;
-
-        var host = await services.GetRequiredService<UserManager<FlowOSUser>>().FindByEmailAsync(HostEmail).ConfigureAwait(false);
-        if (host is null)
-            return;
-
-        await services.GetRequiredService<ConnectPaymentProviderHandler>()
-            .HandleAsync(
-                new ConnectPaymentProviderCommand(
-                    tenantId,
-                    PaymentProvider.LiqPay,
-                    LiqPayCredential.Placeholder("demo_s10").Encode(),
-                    new PayoutDestination("IBAN •• 0000 · Demo S10", "ФОП Демо С10"),
-                    host.Id),
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
+        => DemoPlaceholderCredential.ReplaceRetiredAsync(
+            services, tenantId, RetiredPublicKey, "demo_s10", cancellationToken);
 
     private static async Task<FlowOSUser> CreateTenantUserAsync(
         UserManager<FlowOSUser> userManager, string email, TenantId tenantId, string label)
