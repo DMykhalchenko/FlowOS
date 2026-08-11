@@ -266,3 +266,31 @@ Blueprint: [`blueprints/privacy-consent-legal-ux.md`](blueprints/privacy-consent
   grant. A page that loads before a decision fires no gated tag.
 - **One re-entry contract, two callers:** `window.flowosConsent.open()` from the `Home.razor` public
   footer and the Приватність settings row — no third bespoke surface.
+
+## 13. Install prompt (system surface) — `InstallPrompt`
+
+An **unobtrusive, dismissible, bottom-anchored** offer to install FlowOS as a PWA. Same surface kind
+as §12 (`CookieConsent`) — not a Feed, Form or Settings, not a §4 modal. Full spec:
+[`components/InstallPrompt/spec.md`](components/InstallPrompt/spec.md). Blueprint:
+[`blueprints/mobile-pwa-experience.md`](blueprints/mobile-pwa-experience.md) — PWA Install Experience.
+
+- **Shown only after a named engagement signal, never on first paint.** The signal is a conjunction,
+  not a timer: the browser has already deferred a `beforeinstallprompt` event, the visitor has made
+  **≥2 in-app navigations** this circuit (`NavigationManager.LocationChanged`, in-memory — a reload
+  resets it, because a reload is structurally a new first paint), and `CookieConsent` has reached a
+  decided state. Time-on-page is not engagement; two deliberate navigations are.
+- **Bottom-anchored means ABOVE the dock, never over it** — the same law as §12: the dock is permanent
+  and carries the primary action, so the transient banner moves, offsetting by `--bottom-bar-h`.
+  Ordered defensively **below** `CookieConsent` in z-order (`39` vs. `40`), though the consent-decided
+  gate above means the two are not expected to be visible together.
+- **Dismissal is a 14-day floor, not "never again."** «Не зараз» persists a timestamp
+  (`localStorage: flowos-install-dismissed`); the banner does not re-show until 14 days elapse. An
+  `appinstalled` event persists `flowos-install-installed: true` permanently — an installed visitor is
+  never prompted again, no floor, no reset.
+- **First-party JS state**, the same pattern as `consent.js`/`attribution.js`: the `.razor` half
+  renders static localized markup only (no `@rendermode`, no inline handlers — CSP);
+  `wwwroot/js/install-prompt.js` owns the deferred-event capture and dismissal persistence. Mounted in
+  `MainLayout.razor` — the authenticated shell, next to `FlowDock` — **not** document-level in
+  `App.razor` like `CookieConsent`: installability is meaningless on anonymous public pages, which
+  never render the nav-dock this signal counts against, and `MainLayout` is where a
+  `NavigationManager` naturally scopes to the authenticated circuit the engagement count is about.
