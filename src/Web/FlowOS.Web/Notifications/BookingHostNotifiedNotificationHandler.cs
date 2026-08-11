@@ -3,8 +3,13 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Notifications;
@@ -37,17 +42,23 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
     private readonly BookingHostRecipientResolver _recipients;
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly IClientRepository _clients;
+    private readonly IScheduleSlotRepository _slots;
     private readonly ILogger<BookingHostNotifiedNotificationHandler> _logger;
 
     public BookingHostNotifiedNotificationHandler(
         BookingHostRecipientResolver recipients,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
+        IClientRepository clients,
+        IScheduleSlotRepository slots,
         ILogger<BookingHostNotifiedNotificationHandler> logger)
     {
         _recipients = recipients;
         _reachability = reachability;
         _requestNotification = requestNotification;
+        _clients = clients;
+        _slots = slots;
         _logger = logger;
     }
 
@@ -83,6 +94,12 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
             .FilterAsync(Channels, tenantId, actorId.Value, cancellationToken)
             .ConfigureAwait(false);
 
+        // #3890 — the client and class name, resolved from data already available to this handler (the
+        // client the booking is for, the slot BookingHostRecipientResolver already joined through). Either
+        // read can come back null (an erased client, a slot that was deleted since); a missing Name/ClassName
+        // makes the resolvers degrade to the static text rather than leaking a raw placeholder.
+        var parameters = await BuildParametersAsync(tenantId, payload, cancellationToken).ConfigureAwait(false);
+
         // Same idempotency/rejection shape as BookingConfirmedNotificationHandler: delivery is at-least-once,
         // a replay collides with the row the first attempt wrote (unique on tenant/recipient/correlation/
         // channel/template) and is refused by the database rather than raced here; any other domain rejection
@@ -97,7 +114,8 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
                         channel,
                         TemplateKey,
                         recipient,
-                        payload.BookingId.Value.ToString()),
+                        payload.BookingId.Value.ToString(),
+                        parameters),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
@@ -111,6 +129,32 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
                     channel, message.Id, ex.Message);
             }
         }
+    }
+
+    private async Task<IReadOnlyDictionary<string, string>> BuildParametersAsync(
+        TenantId tenantId, BookingCreatedPayload payload, CancellationToken cancellationToken)
+    {
+        var client = await _clients
+            .FindAsync(new ClientId(payload.ClientId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        var slot = await _slots
+            .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return BuildParameters(client, slot);
+    }
+
+    internal static IReadOnlyDictionary<string, string> BuildParameters(Client? client, ScheduleSlot? slot)
+    {
+        var parameters = new Dictionary<string, string>();
+
+        if (client is not null && !client.IsErased)
+            parameters["Name"] = $"{client.FirstName} {client.LastName}".Trim();
+
+        if (!string.IsNullOrWhiteSpace(slot?.Title))
+            parameters["ClassName"] = slot.Title;
+
+        return parameters;
     }
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.

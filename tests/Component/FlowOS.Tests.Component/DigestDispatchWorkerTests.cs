@@ -42,7 +42,8 @@ public sealed class DigestDispatchWorkerTests
 
     private sealed class FakeTemplates : IEmailTemplateResolver
     {
-        public (string Subject, string Body) Resolve(string templateKey) => ($"Subj-{templateKey}", $"Body-{templateKey}");
+        public (string Subject, string Body) Resolve(string templateKey, IReadOnlyDictionary<string, string>? parameters = null) =>
+            ($"Subj-{templateKey}", $"Body-{templateKey}");
     }
 
     private sealed class FakeLocalizer : IStringLocalizer<SharedResource>

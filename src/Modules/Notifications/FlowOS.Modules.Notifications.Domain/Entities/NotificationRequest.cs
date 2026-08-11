@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -51,6 +52,11 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
     // message. Never changes the in-app record — the item still shows individually there.
     public bool IsDigest { get; private set; }
 
+    // #3890 — captured at REQUEST time, from whatever the raising domain event already carried, rather
+    // than resolved at dispatch time. Immutable afterward, like RequestedAtUtc: a channel resolver reads
+    // it as-of the moment the notification was requested, never as-of the moment it happens to send.
+    public IReadOnlyDictionary<string, string> Parameters { get; private set; } = ImmutableDictionary<string, string>.Empty;
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -68,7 +74,8 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         string correlationKey,
         DateTimeOffset requestedAtUtc,
         DateTimeOffset? deferUntilUtc,
-        bool isDigest)
+        bool isDigest,
+        IReadOnlyDictionary<string, string> parameters)
     {
         Id = id;
         TenantId = tenantId;
@@ -79,6 +86,7 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         RequestedAtUtc = requestedAtUtc;
         DeferUntilUtc = deferUntilUtc;
         IsDigest = isDigest;
+        Parameters = parameters;
         Status = NotificationDeliveryStatus.Requested;
     }
 
@@ -91,7 +99,8 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         bool channelConfigured,
         bool duplicateRequest,
         DateTimeOffset? deferUntilUtc = null,
-        bool isDigest = false)
+        bool isDigest = false,
+        IReadOnlyDictionary<string, string>? parameters = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(templateKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(recipientRef);
@@ -104,11 +113,13 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("notification.duplicate_request");
 
         var requestedAtUtc = DateTimeOffset.UtcNow;
+        var resolvedParameters = parameters ?? ImmutableDictionary<string, string>.Empty;
         var notification = new NotificationRequest(
-            NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc, deferUntilUtc, isDigest);
+            NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc,
+            deferUntilUtc, isDigest, resolvedParameters);
 
         notification.AddDomainEvent(new NotificationRequested(
-            tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey));
+            tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey, resolvedParameters));
 
         // #3679 — an in-app notification is delivered by EXISTING. There is no transport, no dispatcher and
         // no failure mode: the row is the notification, and the moment it is committed the person can open

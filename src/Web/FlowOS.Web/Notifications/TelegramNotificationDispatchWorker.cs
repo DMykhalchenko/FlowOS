@@ -137,7 +137,8 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
         }
 
         var result = await sender.SendAsync(
-            notification.TenantId, chatId, notification.TemplateKey, binding.LanguageCode, cancellationToken);
+            notification.TenantId, chatId, notification.TemplateKey, binding.LanguageCode, cancellationToken,
+            notification.Parameters);
 
         if (result.Success)
         {

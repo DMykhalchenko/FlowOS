@@ -856,11 +856,17 @@
   <data name="Email.booking.host_notified.Body" xml:space="preserve">
     <value>Хтось щойно записався на одне з ваших занять. Деталі — у FlowOS.</value>
   </data>
+  <data name="Email.booking.host_notified.Body.Templated" xml:space="preserve">
+    <value>{Name} щойно записався(лася) на {ClassName}. Деталі — у FlowOS.</value>
+  </data>
   <data name="Email.booking.host_cancelled.Subject" xml:space="preserve">
     <value>Скасовано запис на ваше заняття</value>
   </data>
   <data name="Email.booking.host_cancelled.Body" xml:space="preserve">
     <value>Хтось скасував своє місце на одному з ваших занять. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_cancelled.Body.Templated" xml:space="preserve">
+    <value>{Name} скасував(ла) своє місце на {ClassName}. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.host_received.Subject" xml:space="preserve">
     <value>Надійшла оплата за ваше заняття</value>
@@ -868,11 +874,17 @@
   <data name="Email.payment.host_received.Body" xml:space="preserve">
     <value>Надійшла оплата за одне з ваших занять. Деталі — у FlowOS.</value>
   </data>
+  <data name="Email.payment.host_received.Body.Templated" xml:space="preserve">
+    <value>Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.</value>
+  </data>
   <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
     <value>Місце на вашому занятті звільнилося</value>
   </data>
   <data name="Email.booking.host_seat_released.Body" xml:space="preserve">
     <value>Бронювання на одному з ваших занять не оплатили вчасно, тому місце знову доступне. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
+    <value>Бронювання {Name} на {ClassName} не оплатили вчасно, тому місце знову доступне. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
     <value>Заняття завершено — підтвердіть, що ви були</value>

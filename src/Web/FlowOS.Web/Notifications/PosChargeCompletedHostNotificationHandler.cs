@@ -1,3 +1,4 @@
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Attendance;
@@ -14,8 +15,9 @@ public sealed class PosChargeCompletedHostNotificationHandler : PaymentHostNotif
         ITenantHostResolver hostResolver,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
+        IClientRepository clients,
         ILogger<PosChargeCompletedHostNotificationHandler> logger)
-        : base(payments, orders, hostResolver, reachability, requestNotification, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, clients, logger)
     {
     }
 

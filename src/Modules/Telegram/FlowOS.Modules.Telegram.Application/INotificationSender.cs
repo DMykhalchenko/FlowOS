@@ -8,5 +8,7 @@ public interface INotificationSender
 {
     // userLocale is a hint (e.g. the recipient's known Telegram client language); the sender falls
     // back to the tenant's bot-config default locale, then "en", when null/blank.
-    Task<TelegramSendResult> SendAsync(TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken cancellationToken);
+    Task<TelegramSendResult> SendAsync(
+        TenantId tenantId, long chatId, string templateKey, string? userLocale,
+        CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? parameters = null);
 }

@@ -431,7 +431,8 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         public Task<MessengerSendResult> SendAsync(
             TenantId tenantId, string psid, MetaPageId pageId, MessengerSurface surface,
-            string templateKey, string? userLocale, bool isWithinMessagingWindow, CancellationToken ct)
+            string templateKey, string? userLocale, bool isWithinMessagingWindow, CancellationToken ct,
+            IReadOnlyDictionary<string, string>? parameters = null)
         {
             CallCount++;
             LastPsid = psid;
@@ -444,7 +445,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
     private sealed class FakeTemplateRegistry(MessengerTemplate? template) : IMessengerTemplateRegistry
     {
-        public MessengerTemplate? Resolve(string templateKey, string locale) => template;
+        public MessengerTemplate? Resolve(string templateKey, string locale, IReadOnlyDictionary<string, string>? parameters = null) => template;
     }
 
     private sealed class FakeBindingRepository(params MessengerIdentityBinding?[] bindings) : IMessengerIdentityBindingRepository

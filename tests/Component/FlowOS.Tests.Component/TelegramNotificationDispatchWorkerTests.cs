@@ -177,7 +177,14 @@ public sealed class TelegramNotificationDispatchWorkerTests
 
     private sealed class FakeSender(TelegramSendResult result) : INotificationSender
     {
-        public Task<TelegramSendResult> SendAsync(TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken ct) =>
-            Task.FromResult(result);
+        public IReadOnlyDictionary<string, string>? LastParameters { get; private set; }
+
+        public Task<TelegramSendResult> SendAsync(
+            TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken ct,
+            IReadOnlyDictionary<string, string>? parameters = null)
+        {
+            LastParameters = parameters;
+            return Task.FromResult(result);
+        }
     }
 }

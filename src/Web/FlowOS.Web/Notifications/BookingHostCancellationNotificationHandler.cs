@@ -3,8 +3,11 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Notifications;
@@ -54,17 +57,23 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
     private readonly BookingHostRecipientResolver _recipients;
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly IClientRepository _clients;
+    private readonly IScheduleSlotRepository _slots;
     private readonly ILogger<BookingHostCancellationNotificationHandler> _logger;
 
     public BookingHostCancellationNotificationHandler(
         BookingHostRecipientResolver recipients,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
+        IClientRepository clients,
+        IScheduleSlotRepository slots,
         ILogger<BookingHostCancellationNotificationHandler> logger)
     {
         _recipients = recipients;
         _reachability = reachability;
         _requestNotification = requestNotification;
+        _clients = clients;
+        _slots = slots;
         _logger = logger;
     }
 
@@ -127,6 +136,18 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
             .FilterAsync(Channels, tenantId, actorId.Value, cancellationToken)
             .ConfigureAwait(false);
 
+        // #3890 — same read shape as the booking-created sibling: the client and class name, from data
+        // already reachable through this event's own payload and the slot BookingHostRecipientResolver
+        // already joined through. Either can come back null; a missing Name/ClassName makes the resolvers
+        // degrade to the static text rather than leaking a raw placeholder.
+        var client = await _clients
+            .FindAsync(new ClientId(payload.ClientId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        var slot = await _slots
+            .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        var parameters = BookingHostNotifiedNotificationHandler.BuildParameters(client, slot);
+
         // Same idempotency/rejection shape as the booking sibling: delivery is at-least-once, a replay
         // collides with the row the first attempt wrote (unique on tenant/recipient/correlation/channel/
         // template) and is refused by the database rather than raced here; any other domain rejection is
@@ -141,7 +162,8 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
                         channel,
                         templateKey,
                         recipient,
-                        payload.BookingId.Value.ToString()),
+                        payload.BookingId.Value.ToString(),
+                        parameters),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

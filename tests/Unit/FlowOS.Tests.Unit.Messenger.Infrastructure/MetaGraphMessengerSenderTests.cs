@@ -49,7 +49,7 @@ public sealed class MetaGraphMessengerSenderTests
     {
         private readonly Dictionary<string, MessengerTemplate> _templates;
         public FakeTemplateRegistry(Dictionary<string, MessengerTemplate> templates) => _templates = templates;
-        public MessengerTemplate? Resolve(string templateKey, string locale) => _templates.TryGetValue(templateKey, out var v) ? v : null;
+        public MessengerTemplate? Resolve(string templateKey, string locale, IReadOnlyDictionary<string, string>? parameters = null) => _templates.TryGetValue(templateKey, out var v) ? v : null;
     }
 
     private static MessengerPageConnection ConnectedPage(string encryptedToken) =>

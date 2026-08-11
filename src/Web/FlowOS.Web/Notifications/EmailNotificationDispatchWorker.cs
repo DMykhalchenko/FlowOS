@@ -137,7 +137,7 @@ internal sealed class EmailNotificationDispatchWorker : BackgroundService
         }
 
         var templates = sp.GetRequiredService<IEmailTemplateResolver>();
-        var (subject, body) = templates.Resolve(notification.TemplateKey);
+        var (subject, body) = templates.Resolve(notification.TemplateKey, notification.Parameters);
 
         try
         {
