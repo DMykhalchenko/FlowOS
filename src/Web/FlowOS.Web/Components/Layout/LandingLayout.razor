@@ -3,17 +3,6 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
-@inject IHostEnvironment HostEnvironment
-
-@* #3783 — one place, not one page each: every public-surface page shares this layout, so a
-   non-production environment (Staging, Demo, …) is told to search once here, by environment, rather
-   than by a noindex tag copied into nine page files that will drift the tenth time one is added. *@
-@if (!HostEnvironment.IsProduction())
-{
-    <HeadContent>
-        <meta name="robots" content="noindex, nofollow" />
-    </HeadContent>
-}
 
 @* Public marketing surface — defaults to washi light for anonymous visitors, no studio chrome,
    UNLESS the visitor has an explicit stored choice (ThemeCookie, #2398 — resolved server-side so
