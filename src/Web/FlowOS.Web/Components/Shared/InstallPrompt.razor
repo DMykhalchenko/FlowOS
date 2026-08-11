@@ -1,0 +1,62 @@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> L
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IDisposable
+
+@* Install prompt (docs/ui/components/InstallPrompt/spec.md, component-canon §13, #3840).
+   Static, localized markup ONLY — no @@rendermode, no inline handlers/styles (CSP). All behaviour
+   (beforeinstallprompt capture, show/hide, dismissal/installed persistence) lives in
+   wwwroot/js/install-prompt.js. Mounted in MainLayout (authenticated shell only) — installability
+   is meaningless on anonymous public pages, which never render the nav-dock this component's
+   engagement signal counts against.
+   `hidden` by default; install-prompt.js reveals it once ALL of: a deferred beforeinstallprompt
+   event exists, this component has signalled ≥2 in-app navigations this circuit, CookieConsent has
+   reached a decided state, and the visitor has neither dismissed it in the last 14 days nor
+   installed already. *@
+<section class="ip" data-install-prompt hidden role="region" aria-label="@L["Install.RegionLabel"]">
+    @* #3936 review fix (P1) — `display` must never sit on THIS element: it is also the one that
+       carries `hidden`, and an author `display` on the same element beats the UA `[hidden]{display:
+       none}` rule regardless of specificity (author stylesheets always outrank the UA sheet). That
+       made the banner visible on first paint on every shell page, with neither key able to hide it.
+       `.ip-body` carries the flex row instead — mirrors CookieConsent, whose root (`.cc`) likewise
+       declares no `display` at all. *@
+    <div class="ip-body">
+        <p class="ip-copy">@L["Install.NoticeText"]</p>
+        <div class="ip-keys">
+            <button type="button" class="ip-key ip-key-primary" data-install-accept>@L["Install.Accept"]</button>
+            <button type="button" class="ip-key ip-key-ghost" data-install-dismiss>@L["Install.Dismiss"]</button>
+        </div>
+    </div>
+</section>
+
+@code {
+    private int _navigationCount;
+    private bool _engagementSignalled;
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    // The engagement signal is a COUNT of in-app navigations this circuit, never a timer (spec:
+    // "Time-on-page is not engagement"). A hard reload starts a new circuit, so the count — and the
+    // signal — resets: a reload is structurally a new first paint and re-earns nothing.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (_engagementSignalled)
+            return;
+
+        _navigationCount++;
+        if (_navigationCount < 2)
+            return;
+
+        _engagementSignalled = true;
+        _ = JS.InvokeVoidAsync("flowosInstallPrompt.notifyEngagement");
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

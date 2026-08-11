@@ -78,6 +78,8 @@
     <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* After consent.js — reads window.flowosConsent to gate GTM behind analytics consent (#2636). *@
     <script src="js/gtm-loader.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #3840 — after consent.js, whose decided-state it reads before ever showing. *@
+    <script src="js/install-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
     <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>

@@ -2479,6 +2479,18 @@ Email: {1}
   <data name="Consent.Save" xml:space="preserve">
     <value>Зберегти вибір</value>
   </data>
+  <data name="Install.RegionLabel" xml:space="preserve">
+    <value>Встановити застосунок</value>
+  </data>
+  <data name="Install.NoticeText" xml:space="preserve">
+    <value>Встановіть FlowOS як застосунок — швидший запуск, робота офлайн.</value>
+  </data>
+  <data name="Install.Accept" xml:space="preserve">
+    <value>Встановити</value>
+  </data>
+  <data name="Install.Dismiss" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
   <data name="Legal.Privacy.Title" xml:space="preserve">
     <value>Політика приватності</value>
   </data>
