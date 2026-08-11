@@ -219,7 +219,10 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
     // value converter for a NULL provider column by default, so a row whose `parameters` column is NULL
     // (pre-#3890 rows, or any row the write-side bug this fix also closes had already persisted that way)
     // materializes with Parameters == null, bypassing the entity's own "never null" contract. Guarded here
-    // rather than trusted away, because this is the one place every read of Parameters funnels through.
+    // because it's the path MarkFailed/MarkSent both go through — NOT because it's the only place Parameters
+    // is read: EmailNotificationDispatchWorker and its Messenger/Telegram counterparts read the property
+    // directly too. What actually closes those off is the write-side fix + backfill migration below, which
+    // stop NULL from reaching the column at all; this guard is this entity's own second line of defence.
     private static IReadOnlyDictionary<string, string> WithoutRecipientAddress(IReadOnlyDictionary<string, string> parameters)
         => parameters is not null && parameters.ContainsKey(NotificationParameterKeys.RecipientAddress)
             ? parameters

@@ -65,8 +65,9 @@ public sealed class NotificationsDbContext : DbContext
             // as CLR null on the next load, straight past the "always non-null" contract above. Writing
             // "{}" for an empty dictionary keeps the converter's read side (which already treats an empty
             // string as an empty dictionary) reachable on every future load; only rows written before this
-            // fix — backfilled by migration 20260811120000_BackfillNullNotificationParameters — still carry
-            // a literal NULL, which NotificationRequest.WithoutRecipientAddress guards separately.
+            // fix — backfilled by migration 20260811193805_BackfillNullNotificationParameters — still carry
+            // a literal NULL, which NotificationRequest.WithoutRecipientAddress guards separately (its own
+            // second line of defence, not the only place Parameters is read — see that guard's comment).
             b.Property(n => n.Parameters)
              .HasColumnName("parameters")
              .HasColumnType("jsonb")
