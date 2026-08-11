@@ -36,7 +36,7 @@ public sealed class GetPublicClassCalendarHandlerTests
         await repo.AddAsync(open, default);
         await repo.AddAsync(cancelled, default);
 
-        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository());
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
         var result = await handler.HandleAsync(
             new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
             id => Task.FromResult(id == open.Id.Value ? 4 : 0),            // 4 confirmed on the open slot
@@ -76,7 +76,7 @@ public sealed class GetPublicClassCalendarHandlerTests
         await repo.AddAsync(unpriced, default);
         await repo.AddAsync(free, default);
 
-        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository());
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
         var result = await handler.HandleAsync(
             new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
             _ => Task.FromResult(0), default);
@@ -100,12 +100,75 @@ public sealed class GetPublicClassCalendarHandlerTests
         await repo.AddAsync(inWindow, default);
         await repo.AddAsync(otherTenant, default);
 
-        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository());
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
         var result = await handler.HandleAsync(
             new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
             _ => Task.FromResult(0), default);
 
         Assert.Single(result);
         Assert.Equal("In window", result[0].Title);                       // other tenant's slot never appears
+    }
+
+    // #3884 — the public og:image/twitter:image source: a slot's own cover image, or its hall's photo, or
+    // nothing. The hall lookup must not override a cover image that is already set.
+    [Fact]
+    public async Task ImageUrl_PrefersOwnCoverImage_OverHallPhoto()
+    {
+        var withCover = ScheduleSlot.Create(Tenant, "Sunrise flow", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Hatha", Space, coverImageUrl: "/media/slot-cover");
+        withCover.OpenBooking();
+
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20, photoUrl: "/media/hall-photo");
+        await halls.AddAsync(hall, default);
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(withCover, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), halls);
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Equal("/media/slot-cover", result.Single().ImageUrl);
+    }
+
+    [Fact]
+    public async Task ImageUrl_FallsBackToHallPhoto_WhenSlotHasNoCoverImage()
+    {
+        var hall = Hall.Create(Tenant, "Studio A", 20, photoUrl: "/media/hall-photo");
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(hall, default);
+
+        var noCover = ScheduleSlot.Create(Tenant, "Evening flow", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Hatha", hall.Id);                                         // no coverImageUrl set
+        noCover.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(noCover, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), halls);
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Equal("/media/hall-photo", result.Single().ImageUrl);
+    }
+
+    [Fact]
+    public async Task ImageUrl_IsNull_WhenNeitherSlotNorHallHaveOne()
+    {
+        var bare = NewSlot("No image anywhere");
+        bare.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(bare, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Null(result.Single().ImageUrl);
     }
 }

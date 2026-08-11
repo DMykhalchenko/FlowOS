@@ -343,6 +343,10 @@ public sealed class StudioPublicHomeClientTests
             instructors.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<IReadOnlyList<StudioInstructor>>(roster ?? []));
 
+            var halls = Substitute.For<IHallRepository>();
+            halls.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyList<Hall>>([]));
+
             var bookings = Substitute.For<IBookingRepository>();
             bookings.CountConfirmedForSlotAsync(
                     Arg.Any<TenantId>(), Arg.Any<BookingSlotId>(), Arg.Any<CancellationToken>())
@@ -367,6 +371,7 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => Tenants);
             services.AddScoped(_ => slotRepository);
             services.AddScoped(_ => instructors);
+            services.AddScoped(_ => halls);
             services.AddScoped(_ => bookings);
             services.AddScoped(_ => practitionerProfiles);
             services.AddScoped<GetAvailableSlotsHandler>();

@@ -27,9 +27,18 @@
         <meta property="og:description" content="@description" />
         <meta property="og:url" content="@CanonicalUrl" />
         <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:card" content="@(ImageUrl is null ? "summary" : "summary_large_image")" />
         <meta name="twitter:title" content="@title" />
         <meta name="twitter:description" content="@description" />
+        @* #3884 — the soonest upcoming class's own cover image, or its hall's photo, or nothing: the front
+           door lists several classes, not one, so there is no single "the" event image to promise. ImageUrl
+           is a stored "/media/{ref}" path, not absolute — a crawler cannot resolve that. *@
+        @if (ImageUrl is { } imageUrl)
+        {
+            var absoluteImageUrl = Nav.BaseUri.TrimEnd('/') + imageUrl;
+            <meta property="og:image" content="@absoluteImageUrl" />
+            <meta name="twitter:image" content="@absoluteImageUrl" />
+        }
         <link rel="canonical" href="@CanonicalUrl" />
     }
 </HeadContent>
@@ -201,6 +210,10 @@ else
     private bool _loading = true;
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/s/" + Slug;
+
+    // #3884 — UpcomingSlots is already StartUtc-ordered (StudioPublicHomeClient), so First() is the
+    // soonest class carrying an image, cover or hall photo.
+    private string? ImageUrl => _home?.UpcomingSlots.FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
 
     private string AddressLine =>
         string.Join(", ", new[] { _home?.StreetAddress, _home?.AddressLocality }
