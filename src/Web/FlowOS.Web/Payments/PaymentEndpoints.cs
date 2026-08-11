@@ -41,24 +41,16 @@ internal static class PaymentEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
-            // #3881 — a refusal from this handler is a domain answer, not a server fault, and every other
-            // caller already treats it as one (BookingPage, EventDetail, the admin CheckoutPage all map the
-            // code to copy). Uncaught, it left this endpoint answering 500 to «this studio has not connected
-            // a provider» and now also to «this is a demo tenant», which an API consumer cannot tell apart
-            // from the app being broken. Same shape as the tenant-context refusal above.
-            try
-            {
-                var result = await handler.HandleAsync(
-                    new GenerateLiqPayCheckoutCommand(
-                        tenantId, new PaymentClientId(request.ClientId), request.OrderId,
-                        request.AmountKopecks, request.Description,
-                        request.CallbackUrl, request.ReturnUrl, request.SaveCard), ct);
-                return Results.Ok(result);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Results.BadRequest(new { error = ex.Message });
-            }
+            // No try/catch here on purpose: `DomainProblemDetailsMiddleware` (Program.cs) already turns a
+            // dot-namespaced InvalidOperationException into RFC 7807 with the right status and a localized
+            // title, and catching it here would replace that with a bespoke `{ error }` body. Checked while
+            // reviewing #3881, which read this endpoint as answering 500 to a domain refusal — it does not.
+            var result = await handler.HandleAsync(
+                new GenerateLiqPayCheckoutCommand(
+                    tenantId, new PaymentClientId(request.ClientId), request.OrderId,
+                    request.AmountKopecks, request.Description,
+                    request.CallbackUrl, request.ReturnUrl, request.SaveCard), ct);
+            return Results.Ok(result);
         });
 
         // Callback is unauthenticated — LiqPay posts it without a session.

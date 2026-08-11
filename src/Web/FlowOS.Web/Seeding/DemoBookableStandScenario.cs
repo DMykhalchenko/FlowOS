@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -79,6 +80,57 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
             : new TenantId(tenant.Id.Value);
 
         await TopUpScheduleAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await TopUpPaymentCredentialAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The public key this seed wrote before #3881. Named so the top-up below can recognise exactly what it
+    // is replacing and nothing else.
+    private const string RetiredPublicKey = "sandbox_demo_stand_public_key";
+
+    // #3881 — the credential is topped up on EVERY run, like the schedule above and for the same reason the
+    // reference seed learned three times (#3653/#3721/#3724): `SeedPaymentsAsync` lives in the create-once
+    // half, so a credential CHANGED here reaches only databases that do not have this tenant yet — and the
+    // tenant the bug was reported on is the one on staging, which does. Without this the fix ships green,
+    // deploys green, and staging keeps posting visitors to LiqPay's error page.
+    //
+    // It replaces ONLY the exact string this seed itself wrote. A demo tenant is where someone would
+    // reasonably connect real sandbox keys by hand to walk a live checkout, and a seed that reasserted its
+    // own value on every boot would silently undo that (#3721's fill-if-missing rule, in the one shape that
+    // applies to a value that is neither missing nor the owner's).
+    private static async Task TopUpPaymentCredentialAsync(
+        IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var resolver = services.GetRequiredService<IPaymentProviderCredentialResolver>();
+
+        string? publicKey;
+        try
+        {
+            publicKey = (await resolver.ResolveAsync(tenantId, PaymentProvider.LiqPay, cancellationToken)
+                .ConfigureAwait(false)).PublicKey;
+        }
+        catch (InvalidOperationException)
+        {
+            // No connection on this tenant at all — that is provisioning's business, not this method's.
+            return;
+        }
+
+        if (publicKey != RetiredPublicKey)
+            return;
+
+        var host = await services.GetRequiredService<UserManager<FlowOSUser>>().FindByEmailAsync(HostEmail).ConfigureAwait(false);
+        if (host is null)
+            return;
+
+        await services.GetRequiredService<ConnectPaymentProviderHandler>()
+            .HandleAsync(
+                new ConnectPaymentProviderCommand(
+                    tenantId,
+                    PaymentProvider.LiqPay,
+                    LiqPayCredential.Placeholder("demo_stand").Encode(),
+                    new PayoutDestination("IBAN •• 0000 · Демо-стенд", "ФОП Демо-стенд"),
+                    host.Id),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     // The create-once half. Everything here throws on a second run (Identity refuses a duplicate user), so

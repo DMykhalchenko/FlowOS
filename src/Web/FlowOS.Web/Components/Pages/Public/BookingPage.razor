@@ -482,6 +482,21 @@ else
             // studio with an incomplete credential unable to show its booking page AT ALL to every visitor
             // holding an unpaid booking: strictly worse than the bug this fix exists for. Fall through to
             // the ordinary flow and say why, exactly as the dock does (EventDetail.razor's PayFailureNotice).
+            // #3881 — with ONE exception, and it is the same one the confirm path makes: this branch has
+            // already established that a booking EXISTS (GetMyBookingIdAsync, above). Falling through to the
+            // ordinary form with a refusal in the error box puts a live Confirm button in front of someone
+            // who is already booked, and pressing it answers `booking.duplicate_active_booking` — the trap
+            // this fix closes on the first pass, returning one reload later. A refusal that cannot change —
+            // a demo tenant's — reports the booking instead. A studio-credential refusal still falls
+            // through, because that one CAN change, and a student who returns after the studio reconnects
+            // must find a way to pay.
+            if (ex.Message == DomainErrorCodes.Payment.LiqPayDemoCredential)
+            {
+                _payRefusalKey = ex.Message;
+                _state = BookState.Success;
+                return true;
+            }
+
             _errorKey = ex.Message;
             return false;
         }
@@ -528,6 +543,7 @@ else
 
         _isSubmitting = true;
         _errorKey = null;
+        _payRefusalKey = null;
         // Set the moment the seat exists, so the catch below can tell a pre-booking refusal from a
         // post-booking one. The `booking` local lives inside the try and is not reachable from the catch.
         Guid? bookingId = null;
