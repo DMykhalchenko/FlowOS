@@ -371,6 +371,35 @@ const CLAIMS = [
     },
   },
 
+  // #3860 — the authorization boundary on the privacy queue, asserted from the side that must NOT see
+  // it. The rows carry OTHER PEOPLE's email addresses, and PlatformAdmin is authorization rather than a
+  // facet, so nothing about a Host's own studio membership keeps them out: only the in-page gate does.
+  // A regression here leaks subject identities to every studio owner, and it would look like nothing —
+  // the page renders fine, just with rows on it. Needs no fixture: an empty queue and a denied one are
+  // told apart by the denied STATE, not by a row count, which is exactly the empty-guard trap.
+  {
+    id: 'host-cannot-see-privacy-requests',
+    kind: 'page',
+    description: 'A studio Host is refused /platform/privacy-requests and is shown no subject identity at all',
+    route: '/platform/privacy-requests',
+    account: 'host',
+    type: 'single',
+    async run(ctx) {
+      const crashed = await ctx.exists(CRASH_BANNER_SELECTOR);
+      if (crashed) return { verdict: 'INCONCLUSIVE', evidence: 'The page rendered the ErrorBoundary fallback, so the gate never got to decide — fix the crash before reading this claim.' };
+
+      const denied = await ctx.waitFor(`!!document.querySelector('.pq-state')`, 6000);
+      const rows = Number(await ctx.evaluate(`document.querySelectorAll('.pq-row-item').length`));
+
+      if (rows > 0)
+        return { verdict: 'FAIL', evidence: `A Host sees ${rows} privacy request row(s). These are other people's export/deletion requests and carry their email — the platform gate is not holding (#3860, DEC-075).` };
+      if (!denied)
+        return { verdict: 'FAIL', evidence: 'No rows, but no permission-denied state either — the Host is being shown a blank page instead of being told the platform owns these requests, and "empty" is indistinguishable from "gated" for the next reader.' };
+
+      return { verdict: 'PASS', evidence: 'The Host gets the permission-denied state and zero rows.' };
+    },
+  },
+
   // Regression claim for #2453: /admin/settings crashed for every Host with EF's "second
   // operation" error while markup/specs/unit-tests all looked fine — only a live check saw it.
   // Swept across a handful of key routes so the same class of render-time crash is caught

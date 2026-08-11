@@ -204,6 +204,7 @@ cells (`pages/platform/legal/spec.md` → *Why this is not a feed cell*).
 |---|---|---|---|
 | `/platform/legal` | `Platform/Legal/LegalDocumentsPage.razor` | `admin-op` | auth + **platform-admin** gate rendered in-page (`IClientPermissionCheck` → `AuthorizationPolicies.PlatformAdmin`), not a route attribute — see the spec's *permission-denied* state and the note below |
 | `/platform/legal/{Id:guid}` | `Platform/Legal/LegalDocumentEditorPage.razor` | `drill-in` | as above |
+| `/platform/privacy-requests` | `Platform/Privacy/PrivacyRequestsPage.razor` | `admin-op` | as above — the operator queue for GDPR export/deletion requests (#3860). A request concerns a whole account, which spans studios, so a studio `Host` must never see it |
 
 **Why the gate is in-page here.** A route-level `[Authorize(Policy = …)]` falls through
 `Routes.razor` → `NotAuthorized` → `RedirectToSignIn`, which sends an authenticated-but-unauthorized

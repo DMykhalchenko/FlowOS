@@ -1,0 +1,163 @@
+# Privacy request queue (`/platform/privacy-requests`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/platform/privacy-requests` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Privacy/PrivacyRequestsPage.razor` |
+| **Layout** | `MainLayout` |
+| **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see *Required states* |
+| **Archetype** | Tenant-Desktop — a work queue, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../legal/spec.md`](../legal/spec.md)) |
+| **Status** | spec-done |
+
+## Purpose
+
+The operator's end of a GDPR request. A person asks FlowOS to export or delete their data — from the
+Приватність settings tab, or through the Meta data-deletion callback (#3855) — and until #3860 the
+request was written to a table that **no surface read**: `PrivacyRequestStatus` had one value, nothing
+transitioned it, and neither event had a subscriber. The product collected a legal obligation and then
+lost it.
+
+This page is the smaller half of the fix, and deliberately so. It does **not** erase anything. Whether a
+person's history in Booking, Attendance, CRM, Payments and the trust ledger is *erased* or *anonymised*
+is an unresolved owner ruling — a sealed attendance record and a trust signal are other people's history
+too — and a screen that quietly deleted across five modules would pre-empt that ruling irreversibly. So
+the mechanism here is honest about what it is: **a human does the work, and the product records that
+they did, who they were, and when.** See [`../../../../architecture/data-retention.md`](../../../../architecture/data-retention.md).
+
+## Why this is not a feed cell
+
+page-canon §6 folds every management **list** into a feed cell by archetype, not audience. This is the
+case §6 reserves for stating a reason instead, and it is the *same* reason as its sibling
+[`/platform/legal`](../legal/spec.md):
+
+- **There is no shell to put the cell in.** A feed cell is a role-scoped cell in the Стрічка ring, and
+  the ring is built from **facets**. `PlatformAdmin` is deliberately not a facet — it is authorization,
+  not a hat, and `FlowOSUser` refuses to *wear* it (#2583, DEC-075). A platform administrator signed in
+  as a Host would see other studios' people in the **Host's** ring, which is both the DEC-075 confusion
+  and a disclosure: these requesters are not that studio's clients.
+
+The second bullet of the legal spec — *"it is a ledger, not a stream"* — deliberately does **not** apply
+here, and the difference drives the layout below. This surface *is* a stream with a next move: every
+pending row is work someone owes, against a clock. It is a queue, not an archive.
+
+## Component inventory
+
+Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · flat
+divided rows · **Form** (§4a) for the resolve action. No **Plate**, no card-fills, no filter pills, no
+Inspector, no table.
+
+- **Header** — «Запити на приватність» + a muted count line: pending first, because that number *is* the
+  state of the obligation («2 відкриті · 5 закритих за 30 днів»).
+- **Two sections** — «Відкриті» then «Закриті», each a group heading over its rows. Closed rows are
+  present but visually quiet; they answer "did I already do this one?" and nothing else.
+- **Flat divided rows**, hairline `--line` divider, no card border, no `flow-panel`.
+- **Status pill** — `dot + text`, the **dot carries the colour, the text is always `--sumi-2`**
+  (the AA rule established at [`../legal/spec.md`](../legal/spec.md): tinted status text measured
+  1.55:1 there, and *"never colour alone"* is not satisfied by text nobody can read).
+  «Відкрито» (`--sumi-3` dot) · «Виконано» (`--take` dot) · «Відхилено» (`--sumi-4` dot).
+- **Age line** — «12 днів» on a pending row. See *The clock* below.
+
+### Row anatomy
+
+```
+Відкриті
+[ Видалення акаунта · Відкрито ·  12 днів      olena@example.com   Опрацювати ]
+[ Експорт даних     · Відкрито ·  3 дні        (акаунт видалено)   Опрацювати ]
+
+Закриті
+[ Видалення акаунта · Виконано ·  закрито 8 серпня · Danylo                   ]
+                     «стерто з CRM та Booking, відвідування знеособлені»
+```
+
+- **The subject's email is load-bearing, not decoration** — it is the only thing on the row that says
+  *whose* data to act on. A row for an actor with no surviving account reads «акаунт видалено» rather
+  than falling back to a raw GUID: page-canon forbids exposing a technical id, and the id would not help
+  anyway. The row is still shown — an account already gone from under an open request is precisely the
+  one an operator must not lose track of.
+- **The resolution note is shown on a closed row**, wrapped under it. It is what makes the record an
+  audit trail rather than a checkbox, and hiding it behind a click would make the trail unread.
+
+## The clock
+
+A pending row shows its **age in days**, and passes a threshold at **30 days** — GDPR Art. 12(3)'s
+"without undue delay and in any event within one month". Past it, the row's age takes the overdue
+treatment (a `--rose` dot + the word «прострочено» — never colour alone) and the header count says so.
+`--rose` is this palette's negative ink (`.flow-inline-message-error`); there is no `--danger` token.
+
+This is the one number on the page that changes what the operator does next, which is why it is on the
+row and not in a detail view. It is derived from `RequestedAtUtc` at render — deliberately **not**
+stored: a deadline recomputed from the request date cannot drift out of sync with it, and the policy
+(one month) may be amended without a migration.
+
+## The resolve action
+
+The row's «Опрацювати» opens an inline **form** (component-canon §4a) under that row — not a dialog, and
+not a separate route. The operator is comparing this request against work they just did in a database
+client; taking the list away from them to confirm one row is the wrong trade.
+
+- **Two keys, and they are not equals.** «Виконано» is the primary; «Відхилено» is secondary and sits
+  apart, because refusing a person's GDPR request is the consequential one.
+- **A rejection requires a reason; a completion does not.** The field is one line, required only for
+  the refusal path, and the domain enforces it (`privacy.rejection_reason_required`) rather than the
+  form alone. The asymmetry is deliberate and is stated in the aggregate: a refusal the person cannot be
+  told the grounds for is indistinguishable from silently dropping the request — the exact failure this
+  slice exists to end. A completion needs no words because the effect speaks.
+- **Terminal is terminal.** A resolved row offers no action at all; the aggregate refuses a second
+  resolution (`privacy.request_already_resolved`), so offering one would be an action that always fails
+  — the #2520 defect (a row offered «Скасувати» against an aggregate that refused it).
+
+## Required states
+
+`loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8.
+
+- **empty** — no requests at all. This is the *good* state and must not read as a failure or an
+  error: «Немає запитів на приватність», no call to action, because there is nothing to do and inventing
+  a button here would manufacture work.
+- **permission-denied** — a signed-in Host reaching the route. Says the platform, not the studio, owns
+  these requests; links back to `/me/feed`.
+
+  **This is why the policy is not a route attribute** — the reasoning is `/platform/legal`'s, verbatim
+  and for the same router: a failing `[Authorize(Policy = …)]` falls through `Routes.razor` →
+  `NotAuthorized` → `RedirectToSignIn` to `/error/403`, so the page never renders and this state is
+  unreachable. The page carries `[Authorize]` and evaluates the policy in `OnInitializedAsync` through
+  `IPlatformAdminGate` → `IClientPermissionCheck` — the **same** `IAuthorizationService` that backs
+  every route attribute (#2723), gating every data call and not merely the render.
+
+## Behaviour
+
+- **Data** — `GetPrivacyRequestQueueQuery`. One page, no pagination: pending is unbounded in principle
+  but rare in fact, and the closed tail is windowed to 30 days and capped, because a queue that grows
+  forever stops being a queue.
+- **Responsive** — one column at every width; the email drops to its own line under 640px rather than
+  truncating, since it is the row's identifying field. Actions are ≥44px hit areas.
+- **After resolving**, the list reloads and the row moves from «Відкриті» to «Закриті» in place. No
+  toast: the row moving *is* the feedback, and it is where the operator is already looking.
+
+## What the person sees
+
+The terminal state must reach the two surfaces that already report status, or this page silently changes
+a fact the requester is never told:
+
+- **`PrivacySettingsBody`** — the Приватність tab showed only an open request and fell back to "you may
+  request" once resolved, so a completed deletion looked identical to never having asked. It now names
+  the outcome and its date.
+- **`/data-deletion?code=…`** — the anonymous status page (#3855) said only «зафіксовано». It now reports
+  the terminal state too. It still names **nobody**: the caller holds only a confirmation code, so the
+  operator's name and the resolution note stay out of that response (the account-existence-oracle rule
+  in [`../../data-deletion/spec.md`](../../data-deletion/spec.md) is unchanged).
+
+## Discrepancies / backlog
+
+- **No erasure, by design** (**#3878**). The erase-vs-anonymise ruling per module is the blocking
+  prerequisite; this surface is what closes the legal exposure in the meantime.
+- **Nobody is notified, at either end** (**#3883**). All four events — the two requested ones and the two
+  terminal ones this slice adds — reach the outbox with **no subscriber**, so the drainer marks each
+  handled-with-no-subscriber. An operator still has to *look* at this page, and the person is still told
+  a human will be in touch by someone remembering to be. A deadline nobody is alerted to is a weaker net
+  than one that pages someone. Two obstacles are named in that issue rather than discovered again:
+  `RequestNotificationCommand` requires a `TenantId` and a privacy request has none, and there is no way
+  to address *the set of* platform administrators.
+- **No export artefact.** A `DataExport` request is marked done by a human who produced the file out of
+  band; the product neither builds nor delivers it.

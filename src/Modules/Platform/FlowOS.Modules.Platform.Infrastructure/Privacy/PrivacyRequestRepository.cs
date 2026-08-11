@@ -22,6 +22,56 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
     public async Task<IReadOnlyList<PrivacyRequest>> GetAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.PrivacyRequests.Where(r => r.ActorId == actorId).ToListAsync(cancellationToken);
 
+    // Two round trips rather than a join, deliberately: ActorId and the enums are value-converted, and
+    // EF does not translate member access (.Value) or .ToString() on a converted property — a single
+    // projected join compiles and then throws at runtime, or silently evaluates client-side. Both
+    // queries below translate whole, and this surface reads at most `limit` rare rows.
+    //
+    // The email comes from AspNetUsers, which this same DbContext owns (PlatformDbContext IS the
+    // IdentityDbContext), so this is one module reading its own data, not a boundary crossing. A missing
+    // user leaves the row with a null email instead of dropping it: an account already gone from under a
+    // still-open request is precisely the row an operator must not lose track of.
+    public async Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(
+        DateTimeOffset resolvedSince, int limit, CancellationToken cancellationToken)
+    {
+        // Pending OLDEST first — this queue is driven by a deadline, so the request closest to breaching
+        // it is the one to work next. That is the opposite of the newest-first ledger at /platform/legal,
+        // and the difference is the point. The resolved tail below is re-sorted newest-first in memory:
+        // there its only job is answering "did I already do this one?".
+        var requests = await _db.PrivacyRequests
+            .Where(r => r.Status == PrivacyRequestStatus.Requested || r.ResolvedAtUtc >= resolvedSince)
+            .OrderByDescending(r => r.Status == PrivacyRequestStatus.Requested)
+            .ThenBy(r => r.RequestedAtUtc)
+            .Take(limit)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        requests = [
+            .. requests.Where(r => r.Status == PrivacyRequestStatus.Requested),
+            .. requests.Where(r => r.Status != PrivacyRequestStatus.Requested).OrderByDescending(r => r.ResolvedAtUtc)
+        ];
+
+        var actorIds = requests.Select(r => r.ActorId.Value).Distinct().ToList();
+        var emails = await _db.Users
+            .Where(u => actorIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Email })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var emailByActor = emails.ToDictionary(u => u.Id, u => u.Email);
+
+        return [.. requests.Select(r => new PrivacyRequestQueueItem(
+            r.Id.Value,
+            r.ActorId.Value,
+            emailByActor.GetValueOrDefault(r.ActorId.Value),
+            r.RequestType.ToString(),
+            r.Status.ToString(),
+            r.RequestedAtUtc,
+            r.ResolvedBy,
+            r.ResolvedAtUtc,
+            r.ResolutionNote))];
+    }
+
     public Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken)
     {
         _db.PrivacyRequests.Add(request);

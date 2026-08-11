@@ -16,6 +16,15 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     public PrivacyRequestStatus Status { get; private set; }
     public DateTimeOffset RequestedAtUtc { get; private set; }
 
+    // Who fulfilled or refused the request, and when — the audit trail for a GDPR obligation that is
+    // discharged by a HUMAN (#3860). A string, not a PlatformActorId, matching this module's other
+    // administrative records (TenantSuspended, StudioSettingsUpdated, AdminAuditLog.Actor): the subject
+    // of the request is already a PlatformActorId, and a second one on the same aggregate would make
+    // "whose data" and "who acted" indistinguishable at every call site.
+    public string? ResolvedBy { get; private set; }
+    public DateTimeOffset? ResolvedAtUtc { get; private set; }
+    public string? ResolutionNote { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private PrivacyRequest() { }
@@ -45,6 +54,49 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
         });
 
         return request;
+    }
+
+    /// <summary>
+    /// The operator did the work the request asks for, and says so.
+    /// </summary>
+    public void Complete(string resolvedBy, string? note, DateTimeOffset now)
+    {
+        Resolve(PrivacyRequestStatus.Completed, resolvedBy, note, now);
+        _domainEvents.Add(new PrivacyRequestCompleted(ActorId, Id, RequestType, resolvedBy, now));
+    }
+
+    /// <summary>
+    /// The operator refuses the request — and must say why.
+    /// </summary>
+    /// <remarks>
+    /// The reason is required where <see cref="Complete"/>'s note is optional, and that asymmetry is the
+    /// point: GDPR lets a controller refuse, but a refusal the person cannot be told the grounds for is
+    /// indistinguishable from silently dropping the request, which is the failure this whole slice exists
+    /// to end. Completing needs no words because the effect speaks — the data is gone.
+    /// </remarks>
+    public void Reject(string resolvedBy, string reason, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("privacy.rejection_reason_required");
+
+        Resolve(PrivacyRequestStatus.Rejected, resolvedBy, reason, now);
+        _domainEvents.Add(new PrivacyRequestRejected(ActorId, Id, RequestType, resolvedBy, reason, now));
+    }
+
+    private void Resolve(PrivacyRequestStatus terminal, string resolvedBy, string? note, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(resolvedBy))
+            throw new InvalidOperationException("privacy.resolver_required");
+
+        // Terminal means terminal. Re-resolving would rewrite ResolvedBy and ResolvedAtUtc, destroying
+        // the record of who discharged the obligation and when — the one fact this state exists to keep.
+        if (Status is not PrivacyRequestStatus.Requested)
+            throw new InvalidOperationException("privacy.request_already_resolved");
+
+        Status = terminal;
+        ResolvedBy = resolvedBy;
+        ResolutionNote = string.IsNullOrWhiteSpace(note) ? null : note;
+        ResolvedAtUtc = now;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

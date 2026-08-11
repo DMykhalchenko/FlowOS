@@ -1,8 +1,11 @@
 @* Приватність category body (#2144) — minimal GDPR self-service MVP: request a copy of my data /
    request account deletion, both self-service on the authenticated user's own PlatformActorId.
    Line-row + inline-confirm shape, the twin of PaymentsSettingsBody's status rows (component-canon
-   §2/§3/§4). Fulfillment is manual/ops-side in this pass — this body only records the request. *@
+   §2/§3/§4). Fulfilment is still done by a person, out of band — but since #3860 an operator records
+   the outcome at /platform/privacy-requests, so this body reports the terminal state instead of
+   silently reverting to "you may request one". *@
 
+@using System.Globalization
 @using FlowOS.Modules.Platform.Application.Privacy
 @using FlowOS.Modules.Platform.Domain.Privacy
 @using FlowOS.Web.Privacy
@@ -93,6 +96,8 @@ else
     private RequestKind? _confirmingType;
     private PrivacyRequestDto? _exportRequest;
     private PrivacyRequestDto? _deletionRequest;
+    private PrivacyRequestDto? _exportResolved;
+    private PrivacyRequestDto? _deletionResolved;
     private bool _exportBusy;
     private bool _deletionBusy;
     private string? _exportError;
@@ -117,9 +122,23 @@ else
     private async Task ReloadAsync()
     {
         var requests = await PrivacyClient.GetMyRequestsAsync(_actorId, CancellationToken.None);
-        _exportRequest = requests.FirstOrDefault(r => r.RequestType == nameof(PrivacyRequestType.DataExport) && r.Status == nameof(PrivacyRequestStatus.Requested));
-        _deletionRequest = requests.FirstOrDefault(r => r.RequestType == nameof(PrivacyRequestType.AccountDeletion) && r.Status == nameof(PrivacyRequestStatus.Requested));
+        _exportRequest = OpenOf(requests, PrivacyRequestType.DataExport);
+        _deletionRequest = OpenOf(requests, PrivacyRequestType.AccountDeletion);
+
+        // #3860 — an operator can now close a request, and until this the tab fell straight back to
+        // "you may request one", so a completed deletion looked identical to never having asked.
+        _exportResolved = LastResolvedOf(requests, PrivacyRequestType.DataExport);
+        _deletionResolved = LastResolvedOf(requests, PrivacyRequestType.AccountDeletion);
     }
+
+    private static PrivacyRequestDto? OpenOf(IReadOnlyList<PrivacyRequestDto> requests, PrivacyRequestType kind) =>
+        requests.FirstOrDefault(r => r.RequestType == kind.ToString() && r.Status == nameof(PrivacyRequestStatus.Requested));
+
+    private static PrivacyRequestDto? LastResolvedOf(IReadOnlyList<PrivacyRequestDto> requests, PrivacyRequestType kind) =>
+        requests
+            .Where(r => r.RequestType == kind.ToString() && r.Status != nameof(PrivacyRequestStatus.Requested))
+            .OrderByDescending(r => r.ResolvedAtUtc)
+            .FirstOrDefault();
 
     private void BeginConfirm(RequestKind kind)
     {
@@ -182,13 +201,29 @@ else
         }
     }
 
-    private string ExportStatusText() => _exportRequest is null
-        ? Shared["PrivacySettings.NoRequest"]
-        : Shared["PrivacySettings.Pending"];
+    private string ExportStatusText() => StatusTextFor(_exportRequest, _exportResolved);
 
-    private string DeletionStatusText() => _deletionRequest is null
-        ? Shared["PrivacySettings.NoRequest"]
-        : Shared["PrivacySettings.Pending"];
+    private string DeletionStatusText() => StatusTextFor(_deletionRequest, _deletionResolved);
+
+    // An open request wins over a resolved one: asking again after a completed request is legitimate
+    // (the partial unique index only bars a second OPEN one), and the live one is the answer that
+    // matters. The operator's name and note stay out of this — see PrivacyRequestDto.
+    private string StatusTextFor(PrivacyRequestDto? open, PrivacyRequestDto? resolved)
+    {
+        if (open is not null)
+            return Shared["PrivacySettings.Pending"];
+
+        if (resolved is null)
+            return Shared["PrivacySettings.NoRequest"];
+
+        var when = (resolved.ResolvedAtUtc ?? resolved.RequestedAtUtc)
+            .ToLocalTime()
+            .ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
+        return resolved.Status == nameof(PrivacyRequestStatus.Completed)
+            ? Shared["PrivacySettings.Completed", when]
+            : Shared["PrivacySettings.Rejected", when];
+    }
 
     private string MapError(string? errorCode) => errorCode switch
     {

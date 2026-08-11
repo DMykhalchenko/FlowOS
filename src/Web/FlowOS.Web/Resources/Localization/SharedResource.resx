@@ -595,6 +595,12 @@
   <data name="PrivacySettings.Pending" xml:space="preserve">
     <value>Request submitted — pending</value>
   </data>
+  <data name="PrivacySettings.Completed" xml:space="preserve">
+    <value>Carried out on {0}</value>
+  </data>
+  <data name="PrivacySettings.Rejected" xml:space="preserve">
+    <value>Refused on {0} — we have written to you with the reason</value>
+  </data>
   <data name="PrivacySettings.RequestExport" xml:space="preserve">
     <value>Request export</value>
   </data>

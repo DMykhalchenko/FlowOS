@@ -3091,4 +3091,82 @@
   <data name="Legal.LoadFailedHeading" xml:space="preserve">
     <value>That version could not be loaded</value>
   </data>
+  <data name="PrivacyQueue.Heading" xml:space="preserve">
+    <value>Privacy requests</value>
+  </data>
+  <data name="PrivacyQueue.CountOpen" xml:space="preserve">
+    <value>{0} open</value>
+  </data>
+  <data name="PrivacyQueue.CountOverdue" xml:space="preserve">
+    <value>{0} overdue</value>
+  </data>
+  <data name="PrivacyQueue.CountClosed" xml:space="preserve">
+    <value>{0} closed in 30 days</value>
+  </data>
+  <data name="PrivacyQueue.GroupOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="PrivacyQueue.GroupClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="PrivacyQueue.KindDeletion" xml:space="preserve">
+    <value>Account deletion</value>
+  </data>
+  <data name="PrivacyQueue.KindExport" xml:space="preserve">
+    <value>Data export</value>
+  </data>
+  <data name="PrivacyQueue.StatusOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="PrivacyQueue.StatusOverdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="PrivacyQueue.StatusCompleted" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="PrivacyQueue.StatusRejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="PrivacyQueue.Days" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
+  <data name="PrivacyQueue.AccountGone" xml:space="preserve">
+    <value>account deleted</value>
+  </data>
+  <data name="PrivacyQueue.Resolve" xml:space="preserve">
+    <value>Resolve</value>
+  </data>
+  <data name="PrivacyQueue.NoteLabel" xml:space="preserve">
+    <value>Comment — required only for a refusal</value>
+  </data>
+  <data name="PrivacyQueue.Complete" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="PrivacyQueue.Reject" xml:space="preserve">
+    <value>Refuse</value>
+  </data>
+  <data name="PrivacyQueue.EmptyHeading" xml:space="preserve">
+    <value>No privacy requests</value>
+  </data>
+  <data name="PrivacyQueue.EmptyBody" xml:space="preserve">
+    <value>When someone asks to export or delete their data, the request appears here.</value>
+  </data>
+  <data name="PrivacyQueue.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="PrivacyQueue.DeniedBody" xml:space="preserve">
+    <value>Privacy requests are handled by the platform, not by a studio. A request concerns a person's whole account, which spans studios.</value>
+  </data>
+  <data name="PrivacyQueue.DeniedBack" xml:space="preserve">
+    <value>Back to the feed</value>
+  </data>
+  <data name="PrivacyQueue.ErrReasonRequired" xml:space="preserve">
+    <value>A refusal needs a reason — the person has to be told the grounds.</value>
+  </data>
+  <data name="PrivacyQueue.ErrAlreadyResolved" xml:space="preserve">
+    <value>This request was already closed. Reload the page to see its current state.</value>
+  </data>
+  <data name="PrivacyQueue.ErrNotFound" xml:space="preserve">
+    <value>That request no longer exists.</value>
+  </data>
 </root>

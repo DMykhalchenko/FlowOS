@@ -1,0 +1,331 @@
+@page "/platform/privacy-requests"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.Modules.Platform.Application.Privacy
+@using FlowOS.Modules.Platform.Domain.Privacy
+@using FlowOS.Web.Privacy
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPrivacyRequestAdminClient PrivacyAdmin
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PrivacyRequestsPage> Logger
+
+@* The operator's end of a GDPR request (spec: docs/ui/pages/platform/privacy-requests/spec.md).
+   A work queue, pending OLDEST first — this list is driven by a deadline, so the row closest to
+   breaching it is the one to work next. Not a feed cell: PlatformAdmin is authorization, not a facet,
+   so there is no ring to put a cell in (spec → «Why this is not a feed cell»).
+
+   This page RECORDS human work; it erases nothing. Erase-vs-anonymise per module is an open owner
+   ruling, and a screen that deleted across five modules would pre-empt it irreversibly. *@
+
+<PageTitle>@Localizer["PrivacyQueue.Heading"] — FlowOS</PageTitle>
+
+<section class="pq" aria-labelledby="pq-region-title">
+    <header class="pq-head">
+        <h1 id="pq-region-title" class="pq-title">@Localizer["PrivacyQueue.Heading"]</h1>
+        @if (_state == ListState.Ready)
+        {
+            <p class="pq-sub">@CountLine()</p>
+        }
+    </header>
+
+    @if (_state == ListState.Denied)
+    {
+        @* Not an error the user can fix — the platform, not the studio, owns these requests. *@
+        <div class="pq-state" role="status">
+            <b>@Localizer["PrivacyQueue.DeniedHeading"]</b>
+            <p>@Localizer["PrivacyQueue.DeniedBody"]</p>
+            <a class="pq-back" href="/me/feed">@Localizer["PrivacyQueue.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == ListState.Loading)
+    {
+        <div class="pq-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="pq-sk"><i class="pq-sk-a"></i><i class="pq-sk-b"></i></div>
+            }
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+        }
+
+        @if (_open.Count == 0 && _closed.Count == 0)
+        {
+            @* The GOOD state. No call to action — there is nothing to do, and a button here would
+               manufacture work. *@
+            <div class="pq-state" role="status">
+                <b>@Localizer["PrivacyQueue.EmptyHeading"]</b>
+                <p>@Localizer["PrivacyQueue.EmptyBody"]</p>
+            </div>
+        }
+
+        @if (_open.Count > 0)
+        {
+            <h2 class="pq-group">@Localizer["PrivacyQueue.GroupOpen"]</h2>
+            <ul class="pq-rows" role="list">
+                @foreach (var item in _open)
+                {
+                    var row = item;
+                    var overdue = IsOverdue(row);
+                    <li class="pq-row-item">
+                        <div class="pq-row">
+                            <span class="pq-main">
+                                <span class="pq-kind">@KindName(row.RequestType)</span>
+                                <span class="pq-pill">
+                                    <span class="pq-dot @(overdue ? "late" : "")" aria-hidden="true"></span>
+                                    @(overdue ? Localizer["PrivacyQueue.StatusOverdue"] : Localizer["PrivacyQueue.StatusOpen"])
+                                </span>
+                                <span class="pq-sep" aria-hidden="true">·</span>
+                                <span class="pq-age">@AgeText(row)</span>
+                                <span class="pq-who @(row.SubjectEmail is null ? "gone" : "")">@SubjectText(row)</span>
+                            </span>
+                            @if (_resolvingId != row.Id)
+                            {
+                                <button type="button" class="pq-act" disabled="@_isMutating"
+                                        @onclick="@(() => BeginResolve(row.Id))">
+                                    @Localizer["PrivacyQueue.Resolve"]
+                                </button>
+                            }
+                        </div>
+
+                        @if (_resolvingId == row.Id)
+                        {
+                            @* Inline, under its own row — not a dialog. The operator is comparing this
+                               request against work they just did elsewhere; taking the list away to
+                               confirm one row is the wrong trade. *@
+                            <div class="pq-form">
+                                <label class="pq-fld">
+                                    <span class="pq-fld-label">@Localizer["PrivacyQueue.NoteLabel"]</span>
+                                    <input class="pq-fld-in" @bind="_note" @bind:event="oninput"
+                                           disabled="@_isMutating" maxlength="1000" />
+                                </label>
+                                <div class="pq-dock">
+                                    <button type="button" class="pq-key pq-key-reject" disabled="@_isMutating"
+                                            @onclick="@(() => ResolveAsync(row.Id, completed: false))">
+                                        @Localizer["PrivacyQueue.Reject"]
+                                    </button>
+                                    <button type="button" class="pq-key" disabled="@_isMutating"
+                                            @onclick="CancelResolve">
+                                        @Shared["Common.Cancel"]
+                                    </button>
+                                    <button type="button" class="pq-key pq-key-primary" disabled="@_isMutating"
+                                            @onclick="@(() => ResolveAsync(row.Id, completed: true))">
+                                        @Localizer["PrivacyQueue.Complete"]
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (_closed.Count > 0)
+        {
+            <h2 class="pq-group">@Localizer["PrivacyQueue.GroupClosed"]</h2>
+            <ul class="pq-rows" role="list">
+                @foreach (var item in _closed)
+                {
+                    var row = item;
+                    @* Terminal is terminal: no action key at all. The aggregate refuses a second
+                       resolution (privacy.request_already_resolved), so offering one would be an
+                       action that always fails (#2520). *@
+                    <li class="pq-row-item">
+                        <div class="pq-row">
+                            <span class="pq-main">
+                                <span class="pq-kind">@KindName(row.RequestType)</span>
+                                <span class="pq-pill">
+                                    <span class="pq-dot @(IsCompleted(row) ? "done" : "rej")" aria-hidden="true"></span>
+                                    @(IsCompleted(row) ? Localizer["PrivacyQueue.StatusCompleted"] : Localizer["PrivacyQueue.StatusRejected"])
+                                </span>
+                                <span class="pq-sep" aria-hidden="true">·</span>
+                                <span class="pq-age">@ResolvedLine(row)</span>
+                                <span class="pq-who @(row.SubjectEmail is null ? "gone" : "")">@SubjectText(row)</span>
+                                @if (!string.IsNullOrWhiteSpace(row.ResolutionNote))
+                                {
+                                    @* Shown, not hidden behind a click: it is what makes this an audit
+                                       trail rather than a checkbox. *@
+                                    <span class="pq-note">@row.ResolutionNote</span>
+                                }
+                            </span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    // GDPR Art. 12(3) — "without undue delay and in any event within one month". Derived at render from
+    // RequestedAtUtc and deliberately not stored: a deadline recomputed from the request date cannot
+    // drift out of sync with it, and the policy may be amended without a migration.
+    private const int OverdueDays = 30;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly List<PrivacyRequestQueueItem> _open = [];
+    private readonly List<PrivacyRequestQueueItem> _closed = [];
+    private ListState _state = ListState.Loading;
+    private string? _message;
+    private bool _isMutating;
+    private Guid? _resolvingId;
+    private string _note = string.Empty;
+    private string _operator = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The route-level [Authorize(Policy = …)] would send a signed-in Host to /error/403 through
+        // RedirectToSignIn, which reads as a failure the user can fix — the denied state below would be
+        // unreachable. The gate is the SAME evaluator (IPlatformAdminGate → IClientPermissionCheck →
+        // IAuthorizationService), applied before any data call and not merely before the render.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = ListState.Denied;
+            return;
+        }
+
+        _operator = await ResolveOperatorNameAsync();
+        await LoadAsync();
+    }
+
+    private async Task<string> ResolveOperatorNameAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return string.Empty;
+
+        var state = await AuthenticationStateTask;
+        return state.User.Identity?.Name ?? string.Empty;
+    }
+
+    private async Task LoadAsync()
+    {
+        _message = null;
+        _open.Clear();
+        _closed.Clear();
+
+        try
+        {
+            var queue = await PrivacyAdmin.GetQueueAsync(CancellationToken.None);
+            _open.AddRange(queue.Where(r => r.Status == nameof(PrivacyRequestStatus.Requested)));
+            _closed.AddRange(queue.Where(r => r.Status != nameof(PrivacyRequestStatus.Requested)));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the privacy request queue failed");
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _state = ListState.Ready;
+        }
+    }
+
+    private void BeginResolve(Guid id)
+    {
+        _resolvingId = id;
+        _note = string.Empty;
+        _message = null;
+    }
+
+    private void CancelResolve()
+    {
+        _resolvingId = null;
+        _note = string.Empty;
+    }
+
+    private async Task ResolveAsync(Guid id, bool completed)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            var result = await PrivacyAdmin.ResolveAsync(id, completed, _operator, _note, CancellationToken.None);
+            if (result.Success)
+            {
+                _resolvingId = null;
+                _note = string.Empty;
+                // The row moving from «Відкриті» to «Закриті» IS the feedback, and it is where the
+                // operator is already looking — so no toast.
+                await LoadAsync();
+            }
+            else
+            {
+                _message = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Resolving privacy request {RequestId} failed", id);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private string MapError(string? errorCode) => errorCode switch
+    {
+        "privacy.rejection_reason_required" => Localizer["PrivacyQueue.ErrReasonRequired"],
+        "privacy.request_already_resolved" => Localizer["PrivacyQueue.ErrAlreadyResolved"],
+        "privacy.request_not_found" => Localizer["PrivacyQueue.ErrNotFound"],
+        _ => Shared["Common.UnexpectedError"],
+    };
+
+    private static bool IsCompleted(PrivacyRequestQueueItem row) => row.Status == nameof(PrivacyRequestStatus.Completed);
+
+    private static int AgeInDays(PrivacyRequestQueueItem row) =>
+        (int)(DateTimeOffset.UtcNow - row.RequestedAtUtc).TotalDays;
+
+    private static bool IsOverdue(PrivacyRequestQueueItem row) => AgeInDays(row) >= OverdueDays;
+
+    // An abbreviated unit rather than a plural form: Ukrainian needs three of them, and a wrong plural
+    // on a compliance screen reads as a defect in the record itself.
+    private string AgeText(PrivacyRequestQueueItem row) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.Days"], AgeInDays(row));
+
+    private string ResolvedLine(PrivacyRequestQueueItem row)
+    {
+        var when = row.ResolvedAtUtc?.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture) ?? "—";
+        return string.IsNullOrWhiteSpace(row.ResolvedBy) ? when : $"{when} · {row.ResolvedBy}";
+    }
+
+    // Never a raw GUID (page-canon forbids it, and the id would not help anyway): an actor with no
+    // surviving account reads as such, and the row is still shown — it is precisely the one an operator
+    // must not lose track of.
+    private string SubjectText(PrivacyRequestQueueItem row) =>
+        row.SubjectEmail ?? Localizer["PrivacyQueue.AccountGone"].Value;
+
+    private string KindName(string requestType) => requestType == nameof(PrivacyRequestType.AccountDeletion)
+        ? Localizer["PrivacyQueue.KindDeletion"].Value
+        : Localizer["PrivacyQueue.KindExport"].Value;
+
+    private string CountLine()
+    {
+        var overdue = _open.Count(IsOverdue);
+        var parts = new List<string>
+        {
+            string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.CountOpen"], _open.Count),
+        };
+
+        if (overdue > 0)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.CountOverdue"], overdue));
+
+        parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.CountClosed"], _closed.Count));
+        return string.Join(" · ", parts);
+    }
+
+    private enum ListState { Loading, Ready, Denied }
+}

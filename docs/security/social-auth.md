@@ -66,6 +66,16 @@ Define secure registration and authentication with external social providers.
 - Store long-lived user access tokens encrypted; never client-side.
 - Exchange short-lived tokens for long-lived tokens immediately after auth callback.
 - Handle token revocation via Meta's data deletion callback — implement the callback endpoint and honour deletion requests within the legally required window.
+
+  **Where a callback actually goes (#3855 → #3860).** The endpoint records a `PrivacyRequest` and hands
+  back a confirmation code plus the anonymous `/data-deletion?code=…` status page — the caller may hold
+  no FlowOS credential at all, having only ever signed in through Facebook. Honouring it is then a
+  **human** step: the request appears in the `/platform/privacy-requests` operator queue, and an operator
+  moves it to `Completed`/`Rejected`, which is what the status page then reports. There is no automated
+  erasure — see [`../architecture/data-retention.md`](../architecture/data-retention.md) → *How a subject
+  request is actually fulfilled today* for the mechanism and for the open erase-vs-anonymise ruling that
+  blocks automating it. Until #3860 the request was recorded and nothing ever read it, so "honour within
+  the window" had no mechanism behind it at all.
 - Do not request permissions beyond what the current feature uses. Excess permissions increase audit and GDPR surface.
 
 ### Account-Linking Confirmation Flow

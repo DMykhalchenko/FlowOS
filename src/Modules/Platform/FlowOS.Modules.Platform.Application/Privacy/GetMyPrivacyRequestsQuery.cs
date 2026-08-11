@@ -5,10 +5,21 @@ namespace FlowOS.Modules.Platform.Application.Privacy;
 
 public sealed record GetMyPrivacyRequestsQuery(PlatformActorId ActorId);
 
-public sealed record PrivacyRequestDto(Guid Id, string RequestType, string Status, DateTimeOffset RequestedAtUtc)
+/// <summary>
+/// A person's own privacy request.
+/// </summary>
+/// <remarks>
+/// Carries <c>ResolvedAtUtc</c> but deliberately NOT the operator's name or their resolution note
+/// (#3860). The note is an internal audit record written as working shorthand — "erased from CRM and
+/// Booking" — and a field that is simultaneously an audit trail and a message to the requester would be
+/// neither: an operator cannot write freely if it is read by the subject, and cannot be precise if it is
+/// not. The grounds for a refusal reach the person out of band, which is what the copy promises.
+/// </remarks>
+public sealed record PrivacyRequestDto(
+    Guid Id, string RequestType, string Status, DateTimeOffset RequestedAtUtc, DateTimeOffset? ResolvedAtUtc)
 {
     public static PrivacyRequestDto From(PrivacyRequest r) =>
-        new(r.Id.Value, r.RequestType.ToString(), r.Status.ToString(), r.RequestedAtUtc);
+        new(r.Id.Value, r.RequestType.ToString(), r.Status.ToString(), r.RequestedAtUtc, r.ResolvedAtUtc);
 }
 
 public sealed class GetMyPrivacyRequestsQueryHandler

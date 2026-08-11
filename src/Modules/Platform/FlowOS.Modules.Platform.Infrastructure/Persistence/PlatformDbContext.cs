@@ -159,6 +159,9 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(r => r.RequestType).HasColumnName("request_type").HasConversion<string>().HasMaxLength(32);
             b.Property(r => r.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
             b.Property(r => r.RequestedAtUtc).HasColumnName("requested_at_utc");
+            b.Property(r => r.ResolvedBy).HasColumnName("resolved_by").HasMaxLength(256);
+            b.Property(r => r.ResolvedAtUtc).HasColumnName("resolved_at_utc");
+            b.Property(r => r.ResolutionNote).HasColumnName("resolution_note").HasMaxLength(1000);
             b.Ignore(r => r.DomainEvents);
 
             // INV-PRIV-001 — at most one Requested request per (ActorId, RequestType); the

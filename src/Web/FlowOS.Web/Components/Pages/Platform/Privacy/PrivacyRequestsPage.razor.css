@@ -1,0 +1,360 @@
+/* Privacy request queue (spec: docs/ui/pages/platform/privacy-requests).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
+   Status = coloured dot + text, never colour alone. Washi tokens only.
+   Sibling: ../Legal/LegalDocumentsPage.razor.css — same vocabulary, different ordering rule. */
+
+.pq {
+    display: block;
+    /* The shell's .flow-content carries the dock reserve (#3315); this is the list's own gutter. */
+    padding-bottom: 24px;
+}
+
+.pq-head {
+    padding: 2px 20px 12px;
+}
+
+.pq-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+/* The count line is the state of the obligation, not a decorative hint — so --sumi-2 (AA), unlike
+   the route hint at /platform/legal which is genuinely decorative and stays --sumi-3. */
+.pq-sub {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+.pq-group {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    margin: 22px 0 2px;
+    padding: 0 20px;
+}
+
+/* ── flat divided rows ──────────────────────────────────────────────────── */
+.pq-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pq-row-item {
+    margin: 0;
+}
+
+.pq-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 20px;
+    min-height: 44px;
+    position: relative;
+}
+
+.pq-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.pq-row-item:last-child .pq-row::after {
+    display: none;
+}
+
+.pq-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.pq-kind {
+    display: block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--sumi);
+    margin-bottom: 3px;
+}
+
+/* The email is the one field that makes the row actionable — it says WHOSE data to act on — so it
+   takes --sumi-2, never the decorative --sumi-3. It wraps rather than truncating: a half-shown
+   address identifies nobody. */
+.pq-who {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+
+.pq-who.gone {
+    font-family: var(--sans);
+    font-style: italic;
+}
+
+.pq-note {
+    display: block;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    margin-top: 5px;
+    padding-left: 9px;
+    border-left: 2px solid var(--line-1);
+}
+
+.pq-age {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+}
+
+.pq-sep {
+    color: var(--sumi-4);
+    padding: 0 3px;
+    font-size: 11px;
+}
+
+/* ── status pill — dot + text (component-canon §Status) ─────────────────── */
+/* The DOT carries the state's colour and the text is always --sumi-2. Measured at /platform/legal:
+   --sumi-3 is 2.96:1 and --sumi-4 is 1.78:1 against this background, so a tinted status WORD fails
+   AA outright — and "never colour alone" is not satisfied by text nobody can read. */
+.pq-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--sumi-2);
+}
+
+.pq-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--sumi-3);
+}
+
+.pq-dot.done {
+    background: var(--take);
+}
+
+.pq-dot.rej {
+    background: var(--sumi-4);
+}
+
+/* --rose is this palette's negative ink (.flow-inline-message-error); there is no --danger token.
+   The word «прострочено» carries the same state in text — the colour is never alone. */
+.pq-dot.late {
+    background: var(--rose);
+}
+
+/* ── row action ─────────────────────────────────────────────────────────── */
+.pq-act {
+    flex: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    padding: 0 14px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.pq-act:hover {
+    background: var(--paper-3);
+}
+
+.pq-act:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.pq-act:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* ── inline resolve form (component-canon §4a) ──────────────────────────── */
+.pq-form {
+    padding: 4px 20px 16px;
+}
+
+.pq-fld {
+    display: block;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.pq-fld-label {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    margin-bottom: 4px;
+}
+
+/* 16px on the input specifically: anything smaller triggers iOS auto-zoom on focus. */
+.pq-fld-in {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--sumi);
+    font-family: var(--sans);
+    font-size: 16px;
+    padding: 2px 0;
+    min-height: 32px;
+}
+
+.pq-fld-in:focus-visible {
+    outline: none;
+}
+
+.pq-fld:focus-within {
+    border-bottom-color: var(--take);
+}
+
+.pq-dock {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.pq-key {
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: var(--r-sm);
+    padding: 11px 18px;
+    min-height: 44px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-2);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.pq-key:hover {
+    background: var(--paper-3);
+}
+
+.pq-key:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.pq-key:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */
+.pq-key-primary {
+    background: var(--take-dark);
+    color: var(--ink-on-take);
+    border-color: transparent;
+    min-height: 48px;
+}
+
+/* Refusing a person's GDPR request is the consequential key — pushed to the far end so it is never
+   adjacent to the primary and cannot be hit by a mis-aimed thumb. */
+.pq-key-reject {
+    margin-right: auto;
+}
+
+/* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */
+.pq-state {
+    padding: 32px 20px 8px;
+    color: var(--sumi-2);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.pq-state b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.pq-state p {
+    margin: 0;
+}
+
+.pq-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.pq-back:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ── loading skeleton rows — same dimensions as a real row (zero shift) ─── */
+.pq-sk {
+    padding: 14px 20px;
+    position: relative;
+}
+
+.pq-sk::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.pq-sk-a,
+.pq-sk-b {
+    display: block;
+    height: 11px;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    opacity: .7;
+}
+
+.pq-sk-a {
+    width: 52%;
+}
+
+.pq-sk-b {
+    width: 34%;
+    margin-top: 8px;
+    height: 9px;
+    opacity: .5;
+}
+
+/* wide: a comfortable master column, not full-bleed */
+@media (min-width: 880px) {
+    .pq {
+        max-width: 720px;
+    }
+}
