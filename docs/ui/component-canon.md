@@ -275,10 +275,19 @@ as §12 (`CookieConsent`) — not a Feed, Form or Settings, not a §4 modal. Ful
 [`blueprints/mobile-pwa-experience.md`](blueprints/mobile-pwa-experience.md) — PWA Install Experience.
 
 - **Shown only after a named engagement signal, never on first paint.** The signal is a conjunction,
-  not a timer: the browser has already deferred a `beforeinstallprompt` event, the visitor has made
-  **≥2 in-app navigations** this circuit (`NavigationManager.LocationChanged`, in-memory — a reload
-  resets it, because a reload is structurally a new first paint), and `CookieConsent` has reached a
-  decided state. Time-on-page is not engagement; two deliberate navigations are.
+  not a timer: either the browser has already deferred a `beforeinstallprompt` event (Chromium-family)
+  **or** the visitor is on iOS Safari and not already standalone (`navigator.standalone !== true` —
+  iOS never fires `beforeinstallprompt` at all, so this is a separate static trigger, not a fallback);
+  the visitor has made **≥2 in-app navigations** this circuit (`NavigationManager.LocationChanged`,
+  in-memory — a reload resets it, because a reload is structurally a new first paint); and
+  `CookieConsent` has reached a decided state. Time-on-page is not engagement; two deliberate
+  navigations are.
+- **iOS Safari gets instructional copy, not a disabled button.** iOS has no programmatic install API,
+  so that variant names the gesture (Поділитися → «На екран Додому», inline Small-tier `share`
+  FlowIcon) and shows one ghost **«Зрозуміло»** key instead of the Chromium path's accept/decline
+  pair — it writes the same `flowos-install-dismissed` 14-day floor. "Already installed" is read via
+  `navigator.standalone === true` in place of the `appinstalled` event, which iOS never fires. Full
+  spec: `components/InstallPrompt/spec.md` → *iOS Safari variant*.
 - **Bottom-anchored means ABOVE the dock, never over it** — the same law as §12: the dock is permanent
   and carries the primary action, so the transient banner moves, offsetting by `--bottom-bar-h`.
   Ordered defensively **below** `CookieConsent` in z-order (`39` vs. `40`), though the consent-decided

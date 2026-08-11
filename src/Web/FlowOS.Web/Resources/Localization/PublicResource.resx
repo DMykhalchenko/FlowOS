@@ -2491,6 +2491,12 @@ Submitted: {4:u}</value>
   <data name="Install.Dismiss" xml:space="preserve">
     <value>Not now</value>
   </data>
+  <data name="Install.IosNoticeText" xml:space="preserve">
+    <value>Share → "Add to Home Screen" — that's how FlowOS installs.</value>
+  </data>
+  <data name="Install.IosAcknowledge" xml:space="preserve">
+    <value>Got it</value>
+  </data>
   <data name="Legal.Privacy.Title" xml:space="preserve">
     <value>Privacy Policy</value>
   </data>

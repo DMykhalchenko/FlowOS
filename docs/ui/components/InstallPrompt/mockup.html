@@ -59,6 +59,11 @@
   .navdock .k.on { color:var(--sumi); background:var(--line); }
   .navdock .k .g { width:19px; height:19px; border-radius:5px; background:var(--sumi-4); }
   .navdock .k.on .g { background:var(--take); }
+
+  /* ── iOS Safari variant — instructional only, one ghost key, no primary ── */
+  .ip-share { display:inline-block; width:16px; height:16px; vertical-align:-3px; margin:0 2px; }
+  .ip-share circle { fill:var(--sumi-2); }
+  .ip-share line { stroke:var(--sumi-2); stroke-width:1.6; }
 </style>
 </head>
 <body>
@@ -98,6 +103,33 @@
         <div class="ip-keys">
           <button class="ip-key primary">Встановити</button>
           <button class="ip-key ghost">Не зараз</button>
+        </div>
+      </section>
+      <nav class="navdock" aria-label="Навігація">
+        <div class="pill">
+          <div class="k on"><span class="g"></span>Стрічка</div>
+          <div class="k"><span class="g"></span>Календар</div>
+          <div class="k"><span class="g"></span>Профіль</div>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- iOS Safari — no beforeinstallprompt ever fires; instructional copy + single acknowledge key -->
+  <div>
+    <p class="frame-note">Install banner · iOS Safari variant · app shell · light · 390px</p>
+    <div class="frame shell" data-theme="light">
+      <div class="pagehint">iOS Safari ніколи не викликає beforeinstallprompt — тригер тут:
+        navigator.standalone !== true. Немає API для встановлення, тому немає й «Встановити».</div>
+      <section class="ip" role="region" aria-label="Встановити застосунок">
+        <p class="ip-copy">
+          <svg class="ip-share" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="18" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><circle cx="6" cy="12" r="2"/>
+            <line x1="7.8" y1="11" x2="16.2" y2="6.3"/><line x1="7.8" y1="13" x2="16.2" y2="17.7"/>
+          </svg>
+          Поділитися → «На екран Додому» — так встановлюється FlowOS.</p>
+        <div class="ip-keys">
+          <button class="ip-key ghost">Зрозуміло</button>
         </div>
       </section>
       <nav class="navdock" aria-label="Навігація">

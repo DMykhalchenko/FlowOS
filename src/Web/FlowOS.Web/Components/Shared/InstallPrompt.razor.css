@@ -52,6 +52,12 @@
     color: var(--sumi-2);
 }
 
+/* Inline share glyph in the iOS instructional copy (mockup.html: vertical-align -3px). */
+.ip-copy svg {
+    vertical-align: -3px;
+    margin-inline: 2px;
+}
+
 .ip-keys {
     display: flex;
     flex: none;
