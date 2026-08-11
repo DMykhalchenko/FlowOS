@@ -49,7 +49,7 @@ internal static class ScheduleEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             var slot = await handler.HandleAsync(
-                new CreateScheduleSlotCommand(tenantId, request.Title, request.StartUtc, request.EndUtc, request.Capacity, request.Discipline), ct);
+                new CreateScheduleSlotCommand(tenantId, request.Title, request.StartUtc, request.EndUtc, request.Capacity, request.Discipline, OpenForBooking: request.OpenForBooking), ct);
             return Results.Created($"/schedule/{slot.Id}", slot);
         }).RequireAuthorization(staffOnly);
 
@@ -118,5 +118,8 @@ internal static class ScheduleEndpoints
 }
 
 // #2507 — Discipline is required: a class without a practice reaches no student's feed.
-internal sealed record CreateSlotRequest(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, string Discipline);
+// #3787 — OpenForBooking mirrors CreateScheduleSlotCommand's own default (true, #3659) so an HTTP
+// caller who omits it gets the same open-for-booking slot the admin form now creates by default,
+// while still being able to opt into a Draft explicitly.
+internal sealed record CreateSlotRequest(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, string Discipline, bool OpenForBooking = true);
 internal sealed record CancelSlotRequest(string ReasonCode);
