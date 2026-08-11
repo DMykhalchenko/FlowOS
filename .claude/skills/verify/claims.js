@@ -1422,6 +1422,37 @@ const CLAIMS = [
     },
   },
   {
+    // #3866 — .pub-av-img is an absolutely-positioned REPLACED element (an <img>) sized only via
+    // `inset: 14px`. Inset alone does not size a replaced element (its width/height fall back to
+    // intrinsic size), so the photo rendered at its own upload resolution and got clipped down to a
+    // sliver by .pub-hero's overflow:hidden — invisible under the placeholder ring. Guards that the
+    // avatar image is constrained to the 68px circle (96px wrap minus 2×14px inset), not its
+    // intrinsic size.
+    id: 'public-profile-avatar-is-cropped-to-the-ring-not-its-intrinsic-size',
+    kind: 'component',
+    description: 'The public profile avatar photo is sized into the 68px ring, not left at its raw upload resolution',
+    route: '/p/marharyta-mykhalchenko',
+    account: 'public',
+    type: 'single',
+    async run(ctx) {
+      const v = await ctx.evaluate(`(() => {
+        const img = document.querySelector('.pub-av-img');
+        if (!img) return '';
+        const r = img.getBoundingClientRect();
+        return JSON.stringify({
+          w: Math.round(r.width), h: Math.round(r.height),
+          naturalW: img.naturalWidth, naturalH: img.naturalHeight,
+        });
+      })()`);
+      if (!v) return { verdict: 'INCONCLUSIVE', evidence: 'No .pub-av-img on this profile — cannot observe (no avatar set?).' };
+      const { w, h, naturalW, naturalH } = JSON.parse(v);
+      const croppedToRing = w > 0 && w <= 70 && h > 0 && h <= 70;
+      return croppedToRing
+        ? { verdict: 'PASS', evidence: `Rendered ${w}x${h}px (intrinsic ${naturalW}x${naturalH}) — cropped into the ring.` }
+        : { verdict: 'FAIL', evidence: `Rendered ${w}x${h}px against a 96px wrap — expected ~68x68px; intrinsic ${naturalW}x${naturalH} suggests the image is unconstrained and clipped by an ancestor instead of sized into the circle.` };
+    },
+  },
+  {
     // #3303 — the horizontal photo drum must open landed on its FOCUS tile (the cell marked
     // data-gallery-focus, today the middle one — owner ruling: NOT the first), its neighbours peeking to
     // either side, the same resting-focus logic the feed drum (data-fd-now) and FlowRing follow. Its

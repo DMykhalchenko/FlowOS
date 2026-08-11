@@ -65,6 +65,8 @@
 .pub-av-img {
     position: absolute;
     inset: 14px;
+    width: calc(100% - 28px);
+    height: calc(100% - 28px);
     border-radius: 50%;
     object-fit: cover;
     display: block;
