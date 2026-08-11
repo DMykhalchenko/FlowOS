@@ -63,8 +63,12 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 
 ## Follow-Up Implementation Tasks
 
-- Add the web app manifest + maskable/touch icons and standalone launch.
-- Add a service worker for app-shell caching + offline/degraded states with tenant-scoped cache invalidation.
+- [x] Add the web app manifest + maskable/touch icons and standalone launch (#3838).
+- [x] Add a service worker for app-shell caching + offline/degraded states with tenant-scoped cache
+  invalidation (#3839). Tenant-scoping is structural: the worker only ever caches a fixed,
+  tenant-agnostic static-asset allowlist (`service-worker.js`) — no page navigation, no API/data GET,
+  and no non-GET request is ever cached, so there is no tenant data in the cache to leak. Sign-out
+  still purges every cache as defense-in-depth.
 - Add the contextual, dismissible install prompt.
 - Prepare web-push wiring behind the notification consent/quiet-hours model.
 

@@ -1164,7 +1164,9 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager)
     {
         await signInManager.SignOutAsync();
-        return Results.Redirect("/account/sign-in");
+        // signedOut=1 — sw-register.js (#3839) reads it once to purge the app-shell service worker's
+        // caches (defense-in-depth; the worker never caches tenant data — see service-worker.js).
+        return Results.Redirect("/account/sign-in?signedOut=1");
     }
 
     private static string RegisterErrorRedirect(List<string> errors, string? fullName, string? email)
