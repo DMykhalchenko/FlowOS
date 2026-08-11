@@ -1,7 +1,4 @@
-using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
-using FlowOS.Web.Platform;
-using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Privacy;
 
@@ -11,11 +8,7 @@ namespace FlowOS.Web.Privacy;
 /// </summary>
 public sealed class DataExportRequestedNotificationHandler : PrivacyRequestArrivedNotificationHandler
 {
-    public DataExportRequestedNotificationHandler(
-        RequestNotificationHandler requestNotification,
-        IPlatformAdminResolver admins,
-        ILogger<DataExportRequestedNotificationHandler> logger)
-        : base(requestNotification, admins, logger)
+    public DataExportRequestedNotificationHandler(PrivacyRequestAdminAlerter alerter) : base(alerter)
     {
     }
 

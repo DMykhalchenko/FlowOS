@@ -49,6 +49,21 @@ internal sealed class FakePrivacyRequestRepository : IPrivacyRequestRepository
         ]);
     }
 
+    // #3915 — the sweep's selection, mirroring the real repository's filter exactly, including the half
+    // that is easiest to lose: a never-alerted request (null) is IN, and a `<` comparison alone would
+    // drop it. That is the majority of what this query exists to find.
+    public Task<IReadOnlyList<UnalertedPrivacyRequest>> GetUnalertedAsync(
+        DateTimeOffset alertedBefore, int limit, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<UnalertedPrivacyRequest>>(
+        [
+            .. _stored
+                .Where(r => r.Status == PrivacyRequestStatus.Requested)
+                .Where(r => r.AdministratorsAlertedAtUtc is null || r.AdministratorsAlertedAtUtc < alertedBefore)
+                .OrderBy(r => r.RequestedAtUtc)
+                .Take(limit)
+                .Select(r => new UnalertedPrivacyRequest(r.Id, r.RequestType, r.RequestedAtUtc))
+        ]);
+
     public Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken)
     {
         _stored.Add(request);

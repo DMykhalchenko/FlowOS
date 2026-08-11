@@ -1,6 +1,7 @@
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Domain.Privacy;
+using FlowOS.Web.Platform;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Privacy;
@@ -14,8 +15,9 @@ public sealed class PrivacyRequestRejectedNotificationHandler : PrivacyRequestRe
 {
     public PrivacyRequestRejectedNotificationHandler(
         RequestNotificationHandler requestNotification,
+        IActorAddressResolver addresses,
         ILogger<PrivacyRequestRejectedNotificationHandler> logger)
-        : base(requestNotification, logger)
+        : base(requestNotification, addresses, logger)
     {
     }
 

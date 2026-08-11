@@ -25,6 +25,14 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
     public string? ResolutionNote { get; private set; }
 
+    // #3915 — when the platform administrators were last actually TOLD about this request, as opposed to
+    // when the event announcing it was published. The two are not the same fact, and the gap between them
+    // is the hole this field closes: an arrival alert raised while no account held a platform admin role
+    // reached nobody, the outbox row was stamped handled, and a role granted the next day re-surfaced
+    // nothing. Null means "nobody has been told yet" — the state of every request that predates the
+    // #3883 consumers, which is why the sweep that reads this needs no backfill migration.
+    public DateTimeOffset? AdministratorsAlertedAtUtc { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private PrivacyRequest() { }
@@ -55,6 +63,23 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
 
         return request;
     }
+
+    /// <summary>
+    /// The platform administrators were told this request is waiting — at least one of them, on at least
+    /// one channel.
+    /// </summary>
+    /// <remarks>
+    /// <para>Called only when somebody was ACTUALLY notified. An alert into an empty room must leave this
+    /// null, because that is the state the periodic sweep reads to find requests nobody has heard about
+    /// yet; recording the attempt instead of the outcome would silence the sweep for exactly the case it
+    /// exists for.</para>
+    ///
+    /// <para>Not restricted to a <see cref="PrivacyRequestStatus.Requested"/> request the way
+    /// <see cref="Resolve"/> is: this records that a message went out, and a message can be in flight
+    /// while an operator resolves the row. Refusing here would turn a harmless race into an exception in
+    /// a background worker. Nothing downstream reads it on a resolved request.</para>
+    /// </remarks>
+    public void MarkAdministratorsAlerted(DateTimeOffset now) => AdministratorsAlertedAtUtc = now;
 
     /// <summary>
     /// The operator did the work the request asks for, and says so.

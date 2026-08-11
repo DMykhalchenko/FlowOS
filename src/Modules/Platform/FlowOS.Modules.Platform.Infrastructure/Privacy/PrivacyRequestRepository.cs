@@ -72,6 +72,25 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
             r.ResolutionNote))];
     }
 
+    // #3915 — the sweep's selection. `AdministratorsAlertedAtUtc == null` is not a special case bolted on
+    // beside the age test: it IS the majority case, covering both a request alerted into an empty room
+    // and every request that predates the #3883 consumers, and it must never be collapsed into a
+    // comparison — `null < alertedBefore` is null in SQL, so a filter written only as `<` silently drops
+    // exactly the rows this exists to find.
+    public async Task<IReadOnlyList<UnalertedPrivacyRequest>> GetUnalertedAsync(
+        DateTimeOffset alertedBefore, int limit, CancellationToken cancellationToken)
+    {
+        var requests = await _db.PrivacyRequests
+            .Where(r => r.Status == PrivacyRequestStatus.Requested)
+            .Where(r => r.AdministratorsAlertedAtUtc == null || r.AdministratorsAlertedAtUtc < alertedBefore)
+            .OrderBy(r => r.RequestedAtUtc)
+            .Take(limit)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. requests.Select(r => new UnalertedPrivacyRequest(r.Id, r.RequestType, r.RequestedAtUtc))];
+    }
+
     public Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken)
     {
         _db.PrivacyRequests.Add(request);

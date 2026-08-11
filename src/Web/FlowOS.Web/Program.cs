@@ -381,6 +381,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLe
 // the drainer marked each handled-with-no-subscriber. The arrival pair alerts whoever currently holds a
 // platform admin role (the queue's own audience); the terminal pair tells the person who asked.
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAdminResolver, FlowOS.Web.Platform.IdentityPlatformAdminResolver>();
+// #3915 — the shared admin fan-out (arrival and reminder), the address read while the account still
+// exists, and the sweep that finds a request nobody was told about: one alerted into an empty room, one
+// alerted and forgotten, or one created before the consumers above existed.
+builder.Services.AddScoped<FlowOS.Web.Platform.IActorAddressResolver, FlowOS.Web.Platform.IdentityActorAddressResolver>();
+builder.Services.AddScoped<FlowOS.Web.Privacy.PrivacyRequestAdminAlerter>();
+builder.Services.AddHostedService<FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();

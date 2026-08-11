@@ -162,6 +162,9 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(r => r.ResolvedBy).HasColumnName("resolved_by").HasMaxLength(256);
             b.Property(r => r.ResolvedAtUtc).HasColumnName("resolved_at_utc");
             b.Property(r => r.ResolutionNote).HasColumnName("resolution_note").HasMaxLength(1000);
+            // #3915 — null on every pre-existing row, and that is the correct value for them: nobody was
+            // told about a request that predates the #3883 consumers. No backfill.
+            b.Property(r => r.AdministratorsAlertedAtUtc).HasColumnName("administrators_alerted_at_utc");
             b.Ignore(r => r.DomainEvents);
 
             // INV-PRIV-001 — at most one Requested request per (ActorId, RequestType); the

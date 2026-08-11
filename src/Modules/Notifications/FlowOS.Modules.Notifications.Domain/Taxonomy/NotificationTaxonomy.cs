@@ -73,6 +73,12 @@ public static class NotificationTaxonomy
         [PrivacyNotificationTemplateKeys.ExportRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
+        // #3915 — the reminder is Transactional for the same reason its arrival twin is: it is the
+        // mechanism enforcing a legal deadline, and Operational would put it one preference toggle away
+        // from the silence this whole slice exists to end.
+        [PrivacyNotificationTemplateKeys.ExportPendingReminder] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
         // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
         // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),
         // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.

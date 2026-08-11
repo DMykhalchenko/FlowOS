@@ -55,6 +55,10 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
     // #3890 — captured at REQUEST time, from whatever the raising domain event already carried, rather
     // than resolved at dispatch time. Immutable afterward, like RequestedAtUtc: a channel resolver reads
     // it as-of the moment the notification was requested, never as-of the moment it happens to send.
+    //
+    // With exactly one exception, and it is a data-handling rule rather than a modelling one:
+    // ForgetRecipientAddress() drops NotificationParameterKeys.RecipientAddress once delivery is over
+    // (#3915). Nothing else is ever removed, and nothing is ever added.
     public IReadOnlyDictionary<string, string> Parameters { get; private set; } = ImmutableDictionary<string, string>.Empty;
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -118,8 +122,16 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
             NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc,
             deferUntilUtc, isDigest, resolvedParameters);
 
+        // #3915 — the ANNOUNCEMENT carries no delivery address, and the row's own scrub is why this
+        // matters rather than being tidiness. This event is serialised whole into the outbox inside the
+        // same SaveChanges, and nothing purges outbox payloads — so an address left in here would survive
+        // in the event log indefinitely, long after ForgetRecipientAddress() removed it from the row, and
+        // the bound the capture is justified by ("it lives for the delivery window and no longer") would
+        // be true of the place nobody keeps data and false of the place everybody does. A subscriber
+        // reacting to "a notification was requested" has no business knowing where it is being sent.
         notification.AddDomainEvent(new NotificationRequested(
-            tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey, resolvedParameters));
+            tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey,
+            WithoutRecipientAddress(resolvedParameters)));
 
         // #3679 — an in-app notification is delivered by EXISTING. There is no transport, no dispatcher and
         // no failure mode: the row is the notification, and the moment it is committed the person can open
@@ -157,6 +169,10 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         WillRetry = false;
         ProviderMessageId = providerMessageId;
 
+        // Delivery is over for this row — it is Sent and MarkSent/MarkFailed both refuse a Sent row —
+        // so a captured address has done its whole job (#3915).
+        ForgetRecipientAddress();
+
         AddDomainEvent(new NotificationSent(TenantId, Id, Channel, deliveredAtUtc, providerMessageId, attemptKey));
         return true;
     }
@@ -178,9 +194,33 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         // notification is FOR is exactly such a reader.
         WillRetry = willRetry;
 
+        // No further attempt is coming, so nothing will read the captured address again (#3915). Kept
+        // while `willRetry` is true — dropping it there would strand the very delivery it exists for.
+        if (!willRetry)
+            ForgetRecipientAddress();
+
         AddDomainEvent(new NotificationFailed(TenantId, Id, Channel, failureCode, failedAtUtc, attemptKey, RetryCount, willRetry));
         return true;
     }
+
+    /// <summary>
+    /// Drops <see cref="NotificationParameterKeys.RecipientAddress"/> once delivery is over.
+    /// </summary>
+    /// <remarks>
+    /// The one exception to "Parameters is immutable after Create", and it is narrow on purpose: a
+    /// captured address is personal data held for a single job — reaching someone whose account may no
+    /// longer exist — and a notification row is not a place to keep it once that job is done (#3915). No
+    /// other key is touched, because every other key IS template data and a message re-read later must
+    /// still render.
+    /// </remarks>
+    private void ForgetRecipientAddress() => Parameters = WithoutRecipientAddress(Parameters);
+
+    private static IReadOnlyDictionary<string, string> WithoutRecipientAddress(IReadOnlyDictionary<string, string> parameters)
+        => parameters.ContainsKey(NotificationParameterKeys.RecipientAddress)
+            ? parameters
+                .Where(pair => pair.Key != NotificationParameterKeys.RecipientAddress)
+                .ToDictionary(pair => pair.Key, pair => pair.Value)
+            : parameters;
 
     public void MarkRead(DateTimeOffset readAtUtc)
     {
