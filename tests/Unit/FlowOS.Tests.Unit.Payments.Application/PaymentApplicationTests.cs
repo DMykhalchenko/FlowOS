@@ -352,6 +352,60 @@ public sealed class PaymentApplicationTests
         Assert.Equal(0, await repo.CountByTenantAsync(Tenant, PaymentStatus.Pending, CancellationToken.None));
     }
 
+    // #3881 — a DEMO tenant's declared placeholder is refused here, in the app, instead of being posted to
+    // LiqPay for LiqPay to reject on its own domain. Distinct from the empty-key refusal above, because the
+    // copy is: nothing here is misconfigured and nobody should reconnect anything.
+    [Fact]
+    public async Task GenerateCheckout_PlaceholderCredential_RefusesWithTheDemoCode()
+    {
+        var resolver = new FakePaymentProviderCredentialResolver { PublicKey = LiqPayCredential.Placeholder("demo_stand").PublicKey };
+        var handler = new GenerateLiqPayCheckoutHandler(
+            new FakePaymentRepository(), Fakes.Orders(), new FakeSignatureService(), resolver, NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-demo", 10000, "Class", "https://cb", "https://ret"), CancellationToken.None));
+
+        Assert.Equal("payment.liqpay_demo_credential", ex.Message);
+    }
+
+    // Same reason #3408 gave for the empty-key refusal: a refusal must leave nothing for the next attempt
+    // to trip on. A demo tenant is walked repeatedly by whoever is testing, so a stranded Pending row here
+    // would block that tenant's provider rotation on every pass.
+    [Fact]
+    public async Task GenerateCheckout_PlaceholderCredential_StrandsNoPaymentRow()
+    {
+        var repo = new FakePaymentRepository();
+        var handler = new GenerateLiqPayCheckoutHandler(
+            repo, Fakes.Orders(), new FakeSignatureService(),
+            new FakePaymentProviderCredentialResolver { PublicKey = LiqPayCredential.Placeholder("demo_stand").PublicKey },
+            NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-demo-stranded", 10000, "Class", "https://cb", "https://ret"), CancellationToken.None));
+
+        Assert.Null(await repo.FindByProviderOrderRefAsync(Tenant, "order-demo-stranded", CancellationToken.None));
+        Assert.Equal(0, await repo.CountByTenantAsync(Tenant, PaymentStatus.Pending, CancellationToken.None));
+    }
+
+    // The control that keeps the rule from swallowing real money: a REAL LiqPay sandbox key looks nothing
+    // like a placeholder to this check, and a studio running in sandbox mode still gets its checkout. A
+    // shape-based rule (`sandbox_`, or a format guess) would have failed exactly here.
+    [Fact]
+    public async Task GenerateCheckout_ARealSandboxKey_IsNotMistakenForAPlaceholder()
+    {
+        var repo = new FakePaymentRepository();
+        var handler = new GenerateLiqPayCheckoutHandler(
+            repo, Fakes.Orders(), new FakeSignatureService(),
+            new FakePaymentProviderCredentialResolver { PublicKey = "sandbox_i00000000" },
+            NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        var result = await handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-real-sandbox", 10000, "Class", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotEqual(Guid.Empty, result.PaymentId);
+    }
+
     // The control: a checkout that SUCCEEDS must still leave its Pending row behind, or the reordering
     // above would have "fixed" the strand by never recording the payment at all.
     [Fact]

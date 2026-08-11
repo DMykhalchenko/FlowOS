@@ -30,6 +30,34 @@ public readonly record struct LiqPayCredential
         return new LiqPayCredential(privateKey.Trim(), publicKey.Trim());
     }
 
+    /// <summary>
+    /// #3881 — the prefix that makes a seeded credential SAY it is not a credential. The demo tenants
+    /// connect LiqPay so the pay path can be walked at all, and a real anonymous visitor reaches them
+    /// through the ordinary public catalog: with an ordinary-looking key the checkout form generated,
+    /// posted, and LiqPay — not FlowOS — reported the failure, on liqpay.ua, in Ukrainian, as
+    /// `public_key_not_found`, with no way back into the app.
+    ///
+    /// A SHAPE check was rejected: a real key's format is LiqPay's to change, and `sandbox_` is one of
+    /// its own live modes, so either rule risks refusing a studio's real money to catch a fixture. A
+    /// declared marker cannot: a key is a placeholder only if it says so in a string no issued key
+    /// contains.
+    /// </summary>
+    public const string PlaceholderPrefix = "flowos_placeholder_";
+
+    /// <summary>
+    /// A credential for a seeded demo tenant. <paramref name="label"/> only distinguishes one fixture
+    /// from another in the stored row; nothing reads it.
+    /// </summary>
+    public static LiqPayCredential Placeholder(string label)
+        => Create($"{PlaceholderPrefix}{label}_private", $"{PlaceholderPrefix}{label}_public");
+
+    /// <summary>
+    /// Whether a public key is a seeded placeholder. Takes the key rather than the pair because the
+    /// checkout path holds a <c>ResolvedProviderCredential</c>, not this type, at the point it must refuse.
+    /// </summary>
+    public static bool IsPlaceholderKey(string? publicKey)
+        => publicKey is not null && publicKey.StartsWith(PlaceholderPrefix, StringComparison.Ordinal);
+
     /// <summary>The single opaque plaintext string carried through <see cref="ProviderCredential"/>.</summary>
     public string Encode() => JsonSerializer.Serialize(new Payload(PrivateKey, PublicKey));
 

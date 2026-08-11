@@ -5,6 +5,7 @@
    no per-detail button row. Booking-choice / cancel-reason sub-sheets and the follow toggles are
    preserved. *@
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -1009,6 +1010,10 @@
     {
         "payment.liqpay_public_key_missing" or "payment.provider_not_connected"
             => Localizer["Detail.PayProviderNotConfigured"],
+        // #3881 — a demo tenant is not a misconfigured one: the copy above names a remedy, and here there
+        // is nothing to remedy. Naming it "demo" is also the only honest thing to say to a visitor who
+        // reached this space through the ordinary public catalog and has no way to know what it is.
+        DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Detail.PayDemoTenant"],
         _ => Localizer["Detail.PayUnavailable"],
     };
 

@@ -162,10 +162,12 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
             .HandleAsync(new SetPaymentTimingPolicyCommand(tenantId, PaymentTimingPolicy.Optional), cancellationToken)
             .ConfigureAwait(false);
 
-        // LiqPay's own sandbox keys — the `sandbox_` prefix IS the mode, LiqPay routes on the key rather
-        // than on a flag, and the callback path already treats status `sandbox` as a success alongside
-        // `success` (ProcessLiqPayCallbackCommand). These are placeholders, not credentials: they let the
-        // checkout form generate and post, and no real money can move through them.
+        // #3881 — a DECLARED placeholder (`LiqPayCredential.Placeholder`), not a plausible-looking sandbox
+        // key. The previous `sandbox_demo_s10_*` strings let the checkout form generate and POST, so a
+        // visitor who reached this fixture ended up on LiqPay's own `public_key_not_found` error page
+        // instead of being told anything by us. `GenerateLiqPayCheckoutHandler` now refuses on the marker
+        // and the app says it is a demo. The connection stays: the pay path must remain REACHABLE here, or
+        // this scenario stops covering the fork it exists for.
         //
         // Both keys, packed the way the real settings UI packs them (#3392) — a bare private-key string
         // decodes as the pre-#3392 legacy shape with an empty PublicKey, which GenerateLiqPayCheckoutHandler
@@ -176,7 +178,7 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
                 new ConnectPaymentProviderCommand(
                     tenantId,
                     PaymentProvider.LiqPay,
-                    LiqPayCredential.Create("sandbox_demo_s10_private_key", "sandbox_demo_s10_public_key").Encode(),
+                    LiqPayCredential.Placeholder("demo_s10").Encode(),
                     new PayoutDestination("IBAN •• 0000 · Demo S10", "ФОП Демо С10"),
                     hostUserId),
                 cancellationToken)

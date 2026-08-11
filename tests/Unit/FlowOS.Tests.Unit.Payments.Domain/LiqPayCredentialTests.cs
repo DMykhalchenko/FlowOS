@@ -53,6 +53,38 @@ public sealed class LiqPayCredentialTests
         Assert.Equal(string.Empty, decoded.PublicKey);
     }
 
+    // #3881 — the demo tenants connect LiqPay so the pay path stays walkable, and a real anonymous visitor
+    // reaches their checkout through the ordinary catalog. A placeholder must therefore SAY it is one: the
+    // marker is what the checkout refuses on, before the form is generated and posted to LiqPay.
+    [Fact]
+    public void Placeholder_DeclaresItself_InBothKeys()
+    {
+        var credential = LiqPayCredential.Placeholder("demo_stand");
+
+        Assert.True(LiqPayCredential.IsPlaceholderKey(credential.PublicKey));
+        Assert.StartsWith(LiqPayCredential.PlaceholderPrefix, credential.PrivateKey, StringComparison.Ordinal);
+        Assert.Contains("demo_stand", credential.PublicKey, StringComparison.Ordinal);
+    }
+
+    // The half that protects real money. A shape rule would have had to guess at LiqPay's own format, and
+    // `sandbox_` is one of LiqPay's live modes, not a mark of a fixture — either would refuse a real
+    // studio's checkout to catch a seeded one. Only a declared marker can tell them apart.
+    [Theory]
+    [InlineData("sandbox_i00000000")]
+    [InlineData("i12345678901")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void IsPlaceholderKey_IsFalse_ForAnythingNotDeclared(string? publicKey)
+        => Assert.False(LiqPayCredential.IsPlaceholderKey(publicKey));
+
+    [Fact]
+    public void Placeholder_SurvivesTheEncodeDecodeRoundTrip()
+    {
+        var decoded = LiqPayCredential.Decode(LiqPayCredential.Placeholder("demo_s10").Encode());
+
+        Assert.True(LiqPayCredential.IsPlaceholderKey(decoded.PublicKey));
+    }
+
     [Fact]
     public void ToString_Is_Redacted_Never_Leaks_The_Key()
     {

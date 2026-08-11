@@ -170,4 +170,21 @@ public sealed class ResumeLiqPayCheckoutHandlerTests
 
         Assert.Null(await h.Resume.HandleAsync(h.Query(), CancellationToken.None));
     }
+
+    // #3881 — a demo tenant's placeholder THROWS here where the empty key above returns null, and the
+    // difference is the whole point: a resume that quietly produces nothing renders «спробуйте трохи
+    // згодом», a promise this tenant will never keep. The callers map an error code to honest copy; they
+    // can map nothing to a null.
+    [Fact]
+    public async Task PlaceholderCredential_RefusesWithACodeTheUiCanSay_NotSilently()
+    {
+        var h = NewHarness();
+        await AFirstCheckoutAsync(h);
+        h.Credential.PublicKey = LiqPayCredential.Placeholder("demo_stand").PublicKey;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Resume.HandleAsync(h.Query(), CancellationToken.None));
+
+        Assert.Equal("payment.liqpay_demo_credential", ex.Message);
+    }
 }

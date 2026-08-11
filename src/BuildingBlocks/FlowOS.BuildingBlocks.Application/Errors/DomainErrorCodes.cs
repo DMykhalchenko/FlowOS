@@ -118,6 +118,10 @@ public static class DomainErrorCodes
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";
         public const string LiqPayNotConfigured = "payment.liqpay_not_configured";
+        // #3881 — a demo tenant's deliberately fake LiqPay credential. Distinct from "not configured":
+        // this studio is not misconfigured and nobody should reconnect anything, so the copy that asks an
+        // owner to fix their keys would be a lie on a fixture that is working as intended.
+        public const string LiqPayDemoCredential = "payment.liqpay_demo_credential";
         public const string MonobankNotConfigured = "payment.monobank_not_configured";
         public const string MonobankInvalidSignature = "payment.monobank_invalid_signature";
         public const string MonobankInvoiceCreateFailed = "payment.monobank_invoice_create_failed";

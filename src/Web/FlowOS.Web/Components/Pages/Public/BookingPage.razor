@@ -1,6 +1,7 @@
 @page "/s/{Slug}/book/{SlotId:guid}"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Attribution
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -104,6 +105,10 @@ else if (_state == BookState.Success)
                 <div class="bk-slot-studio">@Slot.StudioName</div>
                 @DirectionsAction
             </div>
+            @if (_payRefusalKey is not null)
+            {
+                <p class="bk-pay-status" role="status">@PayRefusalMessage</p>
+            }
             <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
         </div>
     </div>
@@ -261,6 +266,13 @@ else
     private bool _isSubmitting;
     private string? _errorKey;
 
+    // #3881 — a checkout refusal that lands AFTER the seat is reserved. It is not the error box's business:
+    // book-then-pay means the booking holds, and showing only the refusal makes a confirmed booking look
+    // like a failed one — the visitor presses Confirm again and is told they already have a booking for the
+    // class they were just shown had not worked. Reported the way the post-checkout `Returned` state
+    // already reports its two facts: the booking is settled, the payment is whatever it is.
+    private string? _payRefusalKey;
+
     // #2950 — the studio's booking payment policy + whether an online provider (LiqPay) can actually charge.
     private PaymentTimingPolicy _policy = PaymentTimingPolicy.Off;
     private bool _liqPayConnected;
@@ -340,7 +352,20 @@ else
         // the student the two are the same event: the studio cannot take the money online right now.
         "payment.provider_not_connected" or "payment.liqpay_public_key_missing"
             => Localizer["Booking.Error.PaymentUnavailable"],
+        // #3881 — separate copy, because "not available right now" invites waiting for something that will
+        // never happen. On a demo tenant nothing is broken and nothing will be fixed; say which it is.
+        DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Booking.Error.PaymentDemoTenant"],
         _ => Localizer["Booking.Error.Generic"]
+    };
+
+    // #3881 — the same keys, said to someone whose seat IS reserved. «Онлайн-оплата недоступна» alone would
+    // be true and still mislead: it is the answer to a question they did not ask, printed where they are
+    // looking for whether they are booked. So the booking is affirmed first, and the payment is the second
+    // fact — the split the `Returned` state already makes for the same reason.
+    private string PayRefusalMessage => _payRefusalKey switch
+    {
+        DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Booking.PayRefused.DemoTenant"],
+        _ => Localizer["Booking.PayRefused.PayAtStudio"],
     };
 
     protected override async Task OnParametersSetAsync()
@@ -503,6 +528,9 @@ else
 
         _isSubmitting = true;
         _errorKey = null;
+        // Set the moment the seat exists, so the catch below can tell a pre-booking refusal from a
+        // post-booking one. The `booking` local lives inside the try and is not reachable from the catch.
+        Guid? bookingId = null;
 
         var payOnline = PayFlow == BookingPayFlow.OnlineRequired
             || (PayFlow == BookingPayFlow.Choice && _payChoice == PayChoice.Online);
@@ -550,6 +578,8 @@ else
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                 TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
 
+            bookingId = booking.Id;
+
             // #3643 — a Free trial is never charged (Feature A reuses the StudioOnly no-charge flow, #2981):
             // it takes the same success branch a free/StudioOnly booking does and never reaches the LiqPay
             // checkout below. A DISCOUNTED trial is NOT exempt — it owes the studio's configured price, same
@@ -585,7 +615,21 @@ else
         }
         catch (InvalidOperationException ex)
         {
-            _errorKey = ex.Message;
+            // #3881 — WHERE the refusal happened decides how it is reported. Everything up to and including
+            // CreateBookingCommand refuses without reserving anything, so it belongs in the error box with
+            // the confirm button still live. A refusal from the CHECKOUT does not: the seat is already held
+            // (book-then-pay, above), and putting that in the error box tells a booked student their booking
+            // failed — they press Confirm again and get `booking.duplicate_active_booking` for the booking
+            // they were just shown had not worked. On a demo tenant that was the guaranteed outcome.
+            if (bookingId is not null)
+            {
+                _payRefusalKey = ex.Message;
+                _state = BookState.Success;
+            }
+            else
+            {
+                _errorKey = ex.Message;
+            }
         }
         finally
         {

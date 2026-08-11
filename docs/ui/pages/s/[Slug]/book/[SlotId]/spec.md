@@ -21,6 +21,17 @@ The conversion point of the public discovery funnel: an anonymous visitor browsi
 - Booking creation: `CreateBookingHandler.HandleAsync(CreateBookingCommand)` (`FlowOS.Modules.Booking.Application.Commands`) — the actual Booking-context aggregate boundary; this page is a thin Web-layer caller, not where booking invariants live.
 - Tenant suspension check: `ITenantStatusQuery.GetStatusAsync(Slot.TenantId)` is queried **at confirm time** (not at page load) and passed into the command as a `suspended` flag — the domain, not this page, decides what a suspended tenant means for the booking.
 - Domain error surface: `InvalidOperationException` with a dot-namespaced message key (per AGENTS.md domain-error convention) — `booking.class_is_full`, `booking.duplicate_active_booking`, `tenant.suspended`, and `booking.instructor_cannot_book_own_class` (#3006) are the four keys this page maps to localized copy; anything else falls to a generic error message.
+
+- **Payment refusals are mapped in three tiers, not two** (#3881). `payment.provider_not_connected` and
+  `payment.liqpay_public_key_missing` share one message — to a student the studio's missing credential and
+  its incomplete one are the same event. `payment.liqpay_demo_credential` gets its **own**: a seeded demo
+  tenant (`demo-stand`, and the trial-class fixture) is publicly listable like any real studio, so an
+  anonymous visitor does reach its checkout, and "not available right now" would invite them to wait for
+  something that will never happen. Before this the page did not refuse at all: the placeholder key passed
+  the empty-key guard, the form generated and POSTed, and **LiqPay** answered — a raw
+  `public_key_not_found` page on `liqpay.ua`, in Ukrainian whatever the visitor's locale, with a technical
+  code in the URL and no way back into FlowOS. The refusal is now the app's, in the app, in the reader's
+  language.
 - Teaching a class is not booking it (#3006): `Booking.Create` refuses a seat to the slot's own instructor, resolved actor-to-actor (the booker's `PlatformActorId` vs `StudioInstructor.LinkedActorId`, DEC-032). The page does not decide this and does not pre-hide the action — it asks Scheduling for the boolean and lets the domain refuse, so the same rule holds on every other entry point (public API, admin, Telegram, reschedule) rather than living in this screen. #2719 fixed only the *button* on the event-detail surface; the rule itself did not exist until #3006.
 - **Booking ≠ payment** (page-canon §8a): confirming here creates a `Booking` record — presence constitutes the act — and payment is a *separate* fact hung off it. The two are deliberately not fused: the spot is reserved first and the charge follows (book-then-pay), so an abandoned or failed payment leaves a real booking to settle at the studio rather than losing the seat. This is why the return-from-payment state (#2982) can state the booking with certainty while the payment is still in flight.
 

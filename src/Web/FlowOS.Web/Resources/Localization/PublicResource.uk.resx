@@ -747,6 +747,15 @@ Email: {1}
   <data name="Booking.Error.PaymentUnavailable" xml:space="preserve">
     <value>Онлайн-оплата зараз недоступна для цієї студії.</value>
   </data>
+  <data name="Booking.Error.PaymentDemoTenant" xml:space="preserve">
+    <value>Це демонстраційний простір — онлайн-оплата тут не працює. Решта сторінки справжня, її можна спокійно пробувати.</value>
+  </data>
+  <data name="Booking.PayRefused.DemoTenant" xml:space="preserve">
+    <value>Вас записано. Онлайн-оплата в цьому демонстраційному просторі не працює — жодних коштів не списано.</value>
+  </data>
+  <data name="Booking.PayRefused.PayAtStudio" xml:space="preserve">
+    <value>Вас записано. Онлайн-оплату відкрити не вдалося — оплатіть у студії.</value>
+  </data>
   <data name="Booking.Confirm" xml:space="preserve">
     <value>Підтвердити запис</value>
   </data>
@@ -1917,6 +1926,9 @@ Email: {1}
   </data>
   <data name="Detail.PayProviderNotConfigured" xml:space="preserve">
     <value>Онлайн-оплата для цієї студії ще не налаштована. Якщо ви її власник — перепідключіть платіжного провайдера в налаштуваннях оплат, потрібні обидва ключі.</value>
+  </data>
+  <data name="Detail.PayDemoTenant" xml:space="preserve">
+    <value>Це демонстраційний простір — онлайн-оплата тут не працює. Решта сторінки справжня, її можна спокійно пробувати.</value>
   </data>
   <data name="Detail.RescheduleOriginalNotReleased" xml:space="preserve">
     <value>Нове бронювання створено, але початкове не звільнено — скасуйте його вручну.</value>

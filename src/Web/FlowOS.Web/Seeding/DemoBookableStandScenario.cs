@@ -193,17 +193,20 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
             .HandleAsync(new SetPaymentTimingPolicyCommand(tenantId, PaymentTimingPolicy.Optional), cancellationToken)
             .ConfigureAwait(false);
 
-        // LiqPay's own sandbox keys — the `sandbox_` prefix IS the mode; LiqPay routes on the key, not on a
-        // flag. Placeholders, not credentials: the checkout form generates and posts, and no real money can
-        // move. Both keys packed the way the settings UI packs them (#3392) — a bare private key decodes as
-        // the legacy shape with an empty PublicKey, which the checkout then refuses in a way that is
-        // indistinguishable from a studio that never connected a provider (#3668).
+        // #3881 — a DECLARED placeholder, not a plausible-looking key. This tenant is publicly listable
+        // like any other, so a real visitor reaches its checkout: with the previous `sandbox_demo_stand_*`
+        // strings the form generated and posted, and LiqPay answered with a raw `public_key_not_found`
+        // page on its own domain. The prefix is what `GenerateLiqPayCheckoutHandler` refuses on, so the
+        // visitor now gets an honest in-app message instead of leaving FlowOS. The connection itself stays:
+        // the pay path must still be REACHABLE here, or the demo stops covering it at all. Packed the way
+        // the settings UI packs it (#3392) — a bare private key decodes as the legacy shape with an empty
+        // PublicKey, which reads as a studio that never connected a provider (#3668).
         await services.GetRequiredService<ConnectPaymentProviderHandler>()
             .HandleAsync(
                 new ConnectPaymentProviderCommand(
                     tenantId,
                     PaymentProvider.LiqPay,
-                    LiqPayCredential.Create("sandbox_demo_stand_private_key", "sandbox_demo_stand_public_key").Encode(),
+                    LiqPayCredential.Placeholder("demo_stand").Encode(),
                     new PayoutDestination("IBAN •• 0000 · Демо-стенд", "ФОП Демо-стенд"),
                     hostUserId),
                 cancellationToken)
