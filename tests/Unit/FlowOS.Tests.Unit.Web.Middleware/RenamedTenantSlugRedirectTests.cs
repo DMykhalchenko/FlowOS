@@ -9,12 +9,15 @@ namespace FlowOS.Tests.Unit.Web.Middleware;
 // #3898 — the reference studio's slug was corrected from `sintez` to `syntez`, and the old address is
 // the one printed in its Instagram/Facebook bios, so it moves (301) instead of breaking (404).
 //
-// The decision is tested here rather than only through the live server because its two hard cases cannot
-// both exist in one seeded database: the redirect must fire when NOBODY holds the old slug and must NOT
-// fire while somebody does. `PublicSurfaceExistenceMiddlewareTests` proves the status line and the header
-// over real HTTP; these pin when the redirect is owed at all.
+// The decision is tested here rather than only through the live server because its three cases cannot
+// coexist in one seeded database: the redirect is owed only when NOBODY holds the old slug AND somebody
+// holds the new one. `PublicSurfaceExistenceMiddlewareTests` proves the status line and the header over
+// real HTTP; these pin when it is owed at all — and both refusals matter more than the redirect does,
+// because a 301 is cached indefinitely and a revert cannot reach the clients that stored it.
 public class RenamedTenantSlugRedirectTests
 {
+    private static Tenant Studio(string slug) => Tenant.Create(TenantId.New(), "Синтез", slug);
+
     [Theory]
     [InlineData("/s/sintez", "/s/syntez")]
     [InlineData("/s/sintez/classes", "/s/syntez/classes")]
@@ -26,37 +29,49 @@ public class RenamedTenantSlugRedirectTests
     public async Task ASlugNobodyHolds_MovesToTheCurrentOne(string requested, string expected)
     {
         var target = await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync(
-            requested, new FakeTenantRepository(null), CancellationToken.None);
+            requested, new FakeTenantRepository(Studio("syntez")), CancellationToken.None);
 
         Assert.Equal(expected, target);
     }
 
+    // The reference tenant is in the `reference` seed profile alone, so on a `demo`/`dev-rich` database —
+    // or anywhere this studio was never seeded or has been removed — the target holds nothing. Redirecting
+    // there would be a permanently cached 301 into a 404, strictly worse than the 404 it replaced.
+    [Fact]
+    public async Task AnAddressThatWouldLandOnNothing_StaysA404()
+    {
+        var target = await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync(
+            "/s/sintez", new FakeTenantRepository(), CancellationToken.None);
+
+        Assert.Null(target);
+    }
+
+    // A permanent redirect is for an address nobody holds. While a tenant still answers on the old slug —
+    // the rename not yet applied, or another studio having taken the name — its own states (suspended,
+    // unpublished page, unknown page) stay its own.
+    [Fact]
+    public async Task ASlugSomebodyStillHolds_IsLeftToItsOwner()
+    {
+        var repository = new FakeTenantRepository(Studio("sintez"), Studio("syntez"));
+
+        Assert.Null(await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync("/s/sintez", repository, CancellationToken.None));
+        Assert.Null(await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync("/pages/sintez/no-such-page", repository, CancellationToken.None));
+    }
+
     // Slugs are persisted lower-cased and the repository compares exactly, so an upper-case request must
-    // be normalised before the lookup — otherwise it reads as "nobody holds this" and redirects away from
-    // a tenant that does.
+    // be normalised before the lookups — otherwise it reads as "nobody holds this" and redirects away
+    // from a tenant that does.
     [Fact]
     public async Task AnUpperCaseRequest_IsNormalisedBeforeItIsAnswered()
     {
         var free = await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync(
-            "/s/SINTEZ", new FakeTenantRepository(null), CancellationToken.None);
+            "/s/SINTEZ", new FakeTenantRepository(Studio("syntez")), CancellationToken.None);
 
         var held = await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync(
-            "/s/SINTEZ", new FakeTenantRepository(Tenant.Create(TenantId.New(), "Синтез", "sintez")), CancellationToken.None);
+            "/s/SINTEZ", new FakeTenantRepository(Studio("sintez"), Studio("syntez")), CancellationToken.None);
 
         Assert.Equal("/s/syntez", free);
         Assert.Null(held);
-    }
-
-    // A permanent redirect is cached indefinitely, so it may only ever answer for an address nobody
-    // holds. While a tenant still answers on the old slug — the rename not yet applied, or another studio
-    // having taken the name — its own states (suspended, unpublished page, unknown page) stay its own.
-    [Fact]
-    public async Task ASlugSomebodyStillHolds_IsLeftToItsOwner()
-    {
-        var repository = new FakeTenantRepository(Tenant.Create(TenantId.New(), "Синтез", "sintez"));
-
-        Assert.Null(await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync("/s/sintez", repository, CancellationToken.None));
-        Assert.Null(await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync("/pages/sintez/no-such-page", repository, CancellationToken.None));
     }
 
     [Theory]
@@ -67,7 +82,7 @@ public class RenamedTenantSlugRedirectTests
     public async Task ASlugNobodyRenamed_IsNotRedirectedAtAll(string requested)
     {
         var target = await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync(
-            requested, new FakeTenantRepository(null), CancellationToken.None);
+            requested, new FakeTenantRepository(Studio("syntez")), CancellationToken.None);
 
         Assert.Null(target);
     }
@@ -78,15 +93,15 @@ public class RenamedTenantSlugRedirectTests
     public async Task TheTargetIsReEncoded_NotHandedBackDecoded()
     {
         var target = await PublicSurfaceExistenceMiddleware.RenamedSlugTargetAsync(
-            "/pages/sintez/про-нас", new FakeTenantRepository(null), CancellationToken.None);
+            "/pages/sintez/про-нас", new FakeTenantRepository(Studio("syntez")), CancellationToken.None);
 
         Assert.Equal("/pages/syntez/%D0%BF%D1%80%D0%BE-%D0%BD%D0%B0%D1%81", target);
     }
 
-    private sealed class FakeTenantRepository(Tenant? tenant) : ITenantRepository
+    private sealed class FakeTenantRepository(params Tenant[] tenants) : ITenantRepository
     {
         public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
-            => Task.FromResult(tenant is not null && tenant.Slug == slug ? tenant : null);
+            => Task.FromResult(Array.Find(tenants, t => t.Slug == slug));
 
         public Task<Tenant?> FindAsync(TenantId id, CancellationToken cancellationToken)
             => throw new NotSupportedException();

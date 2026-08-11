@@ -85,6 +85,10 @@ internal sealed class PublicSurfaceExistenceMiddleware
         var moved = await RenamedSlugTargetAsync(path, tenants, context.RequestAborted).ConfigureAwait(false);
         if (moved is not null)
         {
+            // A 301 with no freshness is cached by browsers and crawlers indefinitely — it is the one
+            // thing here a revert cannot undo. A day keeps the permanence search engines act on while
+            // leaving the entry actually retirable, instead of retirable only in a comment.
+            context.Response.Headers.CacheControl = "public, max-age=86400";
             context.Response.Redirect(moved + context.Request.QueryString, permanent: true);
             return;
         }
@@ -128,6 +132,14 @@ internal sealed class PublicSurfaceExistenceMiddleware
         // of being cached forever as "moved to a different studio". This is also why nothing here needs
         // ordering against the database rename in `ReferenceSyntezScenario`.
         if (await tenants.FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false) is not null)
+            return null;
+
+        // …and only TO an address that answers. `reference-syntez` is in the `reference` seed profile
+        // alone (`SeedProfile`), so on every `demo`/`dev-rich` database — and on any environment where
+        // this studio is absent or deactivated — the target holds nothing, and a redirect there would be
+        // a permanently cached 301 into a 404: strictly worse than the 404 it replaced. The argument for
+        // the gate above is the same one, carried the rest of the way.
+        if (await tenants.FindBySlugAsync(current, cancellationToken).ConfigureAwait(false) is null)
             return null;
 
         // Through PathString, not string concatenation: `Request.Path` is percent-DECODED, and writing a

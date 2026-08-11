@@ -78,8 +78,11 @@ The old addresses are the ones printed in the studio's Instagram and Facebook bi
 allowed to break: `PublicSurfaceExistenceMiddleware` answers `/s/sintez…` and `/pages/sintez/…`
 with a **301** to the same path under `syntez` (deep segments and query string carried through, so a
 booking return URL from a checkout started before the rename still lands). It answers only while
-**no tenant holds** the old slug, so it can never redirect away from a live studio — which is also
-why it needs no ordering against the rename above. Use `syntez` in anything new; the redirect is for
+**no tenant holds** the old slug *and* one holds the new — so it can never redirect away from a live
+studio, and never into a 404 on the databases that seed no reference tenant at all (`demo`,
+`dev-rich`). That gate is also why it needs no ordering against the rename above. The response
+carries a one-day `Cache-Control`: a 301 is otherwise cached forever, and no revert reaches a client
+that stored it. Use `syntez` in anything new; the redirect is for
 links already published outside the app, not a second name for the tenant.
 
 ## Never QA-click through the `syntez` tenant
