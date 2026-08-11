@@ -52,15 +52,18 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
     private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
 
     private readonly BookingHostRecipientResolver _recipients;
+    private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly ILogger<BookingHostCancellationNotificationHandler> _logger;
 
     public BookingHostCancellationNotificationHandler(
         BookingHostRecipientResolver recipients,
+        HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         ILogger<BookingHostCancellationNotificationHandler> logger)
     {
         _recipients = recipients;
+        _reachability = reachability;
         _requestNotification = requestNotification;
         _logger = logger;
     }
@@ -116,11 +119,19 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         var templateKey = TemplateKeyFor(payload.ReasonCode);
         var recipient = RecipientRef.ForActor(actorId.Value.Value).ToString();
 
+
+        // #3893 — ask which channels can actually reach this person BEFORE writing a row. A channel they
+        // never connected produced a request that could only fail, three retries deep, on every single
+        // notification. Email is never filtered out, so a host who has connected nothing still hears.
+        var channels = await _reachability
+            .FilterAsync(Channels, tenantId, actorId.Value, cancellationToken)
+            .ConfigureAwait(false);
+
         // Same idempotency/rejection shape as the booking sibling: delivery is at-least-once, a replay
         // collides with the row the first attempt wrote (unique on tenant/recipient/correlation/channel/
         // template) and is refused by the database rather than raced here; any other domain rejection is
         // permanent for this event on this channel and must not be retried forever.
-        foreach (var channel in Channels)
+        foreach (var channel in channels)
         {
             try
             {

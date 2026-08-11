@@ -33,7 +33,9 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
         ScheduleSlot? slot,
         StudioInstructor? instructor,
         PlatformActorId? hostFallback,
-        Func<NotificationChannel, bool> tryAddSucceeds)
+        Func<NotificationChannel, bool> tryAddSucceeds,
+        bool telegramBound = true,
+        bool messengerBound = false)
     {
         var attempted = new List<(NotificationChannel, string)>();
 
@@ -71,11 +73,18 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
 
         var handler = new BookingHostNotifiedNotificationHandler(
             new BookingHostRecipientResolver(slots, instructors, hostResolver),
+            HostReachability.For(ResolvedActor(instructor, hostFallback), telegramBound, messengerBound),
             request,
             NullLogger<BookingHostNotifiedNotificationHandler>.Instance);
 
         return new Built(handler, attempted);
     }
+
+    // The recipient the handler will actually resolve — the same chain BookingHostRecipientResolver walks
+    // (linked instructor first, else the tenant's Host account), so the reachability substitute is keyed on
+    // the person the notification is really addressed to rather than on whoever the test happened to pass.
+    private static PlatformActorId? ResolvedActor(StudioInstructor? instructor, PlatformActorId? hostFallback)
+        => instructor?.LinkedActorId ?? hostFallback;
 
     private static OutboxMessage ABookingCreatedMessage(TenantId tenantId, Guid bookingId, Guid slotId) =>
         OutboxMessage.For(
@@ -103,7 +112,7 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
         var slot = ScheduleSlot.Create(
             tenantId, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New(), instructor.Id);
 
-        var built = Build(slot, instructor, hostFallback: null, _ => true);
+        var built = Build(slot, instructor, hostFallback: null, _ => true, messengerBound: true);
 
         await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
 
@@ -112,6 +121,49 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Messenger);
+    }
+
+    // #3893 — the gate itself. Before it, a host who had connected neither Telegram nor Messenger got a
+    // request row on both, each failing `recipient_not_resolved` three retries deep — measured 4-of-4 on
+    // staging. The assertion is on the SET, not the count: a count alone would pass if the one surviving
+    // row were the wrong channel.
+    [Fact]
+    public async Task HandleAsync_HostWithNoBindings_RequestsEmailOnly()
+    {
+        var tenantId = TenantId.New();
+        var hostActorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(
+            tenantId, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New());
+
+        var built = Build(slot, instructor: null, hostFallback: hostActorId, _ => true, telegramBound: false);
+
+        await built.Handler.HandleAsync(
+            ABookingCreatedMessage(tenantId, Guid.NewGuid(), slot.Id.Value), CancellationToken.None);
+
+        var only = Assert.Single(built.Attempted);
+        Assert.Equal(NotificationChannel.Email, only.Channel);
+    }
+
+    // The control the test above needs: the gate must be capable of saying YES, or "email only" would also
+    // be what a filter that rejects everything produces. Same fixture, bindings present.
+    [Fact]
+    public async Task HandleAsync_HostWithEveryBinding_RequestsEveryChannel()
+    {
+        var tenantId = TenantId.New();
+        var hostActorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(
+            tenantId, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New());
+
+        var built = Build(
+            slot, instructor: null, hostFallback: hostActorId, _ => true,
+            telegramBound: true, messengerBound: true);
+
+        await built.Handler.HandleAsync(
+            ABookingCreatedMessage(tenantId, Guid.NewGuid(), slot.Id.Value), CancellationToken.None);
+
+        Assert.Equal(
+            [NotificationChannel.Email, NotificationChannel.Telegram, NotificationChannel.Messenger],
+            built.Attempted.Select(a => a.Channel).ToArray());
     }
 
     [Fact]
@@ -130,7 +182,9 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
 
         await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
 
-        Assert.Equal(3, built.Attempted.Count);
+        // Two, not three: this host has no Messenger binding, so #3893 does not request a channel that
+        // could only fail. What this test is about is WHICH actor is addressed, asserted below.
+        Assert.Equal(2, built.Attempted.Count);
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{hostActorId.Value}", a.RecipientRef));
     }
 
@@ -148,7 +202,9 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
 
         await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
 
-        Assert.Equal(3, built.Attempted.Count);
+        // Two, not three: this host has no Messenger binding, so #3893 does not request a channel that
+        // could only fail. What this test is about is WHICH actor is addressed, asserted below.
+        Assert.Equal(2, built.Attempted.Count);
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{hostActorId.Value}", a.RecipientRef));
     }
 

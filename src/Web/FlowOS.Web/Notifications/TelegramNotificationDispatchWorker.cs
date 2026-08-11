@@ -123,7 +123,10 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
             return false;
         }
 
-        var binding = await bindings.FindActiveByActorIdAsync(notification.TenantId, actor.Value, cancellationToken);
+        // #3893 — shared with the REQUEST side (HostChannelReachability), so a handler cannot go back to
+        // asking a weaker question than this one and writing rows that could only fail.
+        var binding = await NotificationRecipientReach.DeliverableTelegramBindingAsync(
+            notification.TenantId, actor.Value, bindings, cancellationToken);
         if (binding?.TelegramChatId is not { } chatId)
         {
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(

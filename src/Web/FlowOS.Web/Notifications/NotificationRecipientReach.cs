@@ -1,0 +1,111 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Messenger.Application.Ports;
+using FlowOS.Modules.Messenger.Application.Queries;
+using FlowOS.Modules.Messenger.Domain.Entities;
+using FlowOS.Modules.Telegram.Application.Queries;
+using FlowOS.Modules.Telegram.Domain.Entities;
+
+namespace FlowOS.Web.Notifications;
+
+/// <summary>
+/// #3893 — "can this channel actually reach this person right now", asked by the REQUEST side and the
+/// DISPATCH side through the same code.
+/// </summary>
+/// <remarks>
+/// <para><b>Why this exists as shared code rather than a check copied into the handlers.</b> The bug was
+/// that the host-addressed handlers requested Telegram unconditionally, so a host with no binding got a
+/// row that could only ever fail — measured on staging, <c>recipient_not_resolved</c> on 4 of 4, three
+/// retries each. The obvious fix is to ask the same question before writing the row. The trap is that
+/// "the same question" is only the same until one side gains a step: the Messenger side already has three
+/// conditions (Active status, a non-empty PSID, and a Page connection that is not Disconnected), and
+/// #3858 added the Pending status that the second of those exists to exclude. A copy would not fail
+/// loudly when that happens — it would quietly go back to writing rows that cannot be delivered, which is
+/// exactly this bug returning. Same reasoning as <see cref="BookingHostRecipientResolver"/> (#3871).</para>
+///
+/// <para><b>Deliberately not covering Email.</b> Email needs no binding — it addresses the person's own
+/// address, which is why it was the first channel to reach a practitioner at all (#1967). Its own
+/// "no address on file" case is a different fact with its own terminal failure code (#3862), and gating
+/// on it here would mean a host with no e-mail silently gets no notification row at all, rather than a
+/// visible failure a studio can act on.</para>
+///
+/// <para>Static, with the repositories passed in, so the dispatch workers can keep calling it from their
+/// own DI scope without a signature change to their unit-tested <c>ProcessOneAsync</c> entry points.</para>
+/// </remarks>
+public static class NotificationRecipientReach
+{
+    /// <summary>
+    /// The Telegram binding that can actually be delivered to, or null. An Active binding with no chat id
+    /// is NOT deliverable — the chat id is what the send needs, and a binding can exist without one.
+    /// </summary>
+    public static async Task<TelegramIdentityBinding?> DeliverableTelegramBindingAsync(
+        TenantId tenantId,
+        PlatformActorId actorId,
+        ITelegramIdentityBindingRepository bindings,
+        CancellationToken cancellationToken)
+    {
+        var binding = await bindings
+            .FindActiveByActorIdAsync(tenantId, actorId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return binding?.TelegramChatId is null ? null : binding;
+    }
+
+    /// <summary>
+    /// The actor's Messenger bindings that could be delivered to, newest-first.
+    /// </summary>
+    /// <remarks>
+    /// Status is filtered explicitly rather than trusted from the query name — #3858 appends a Pending
+    /// status to <see cref="MessengerBindingStatus"/>, and a Pending binding has no deliverable PSID.
+    ///
+    /// Ordered newest-first because <c>FindAllForActorAsync</c> has no OrderBy: a person bound on both
+    /// Facebook and Instagram would otherwise be addressed on whichever row Postgres happened to return
+    /// first, and that can differ between two calls for the same notification.
+    /// </remarks>
+    public static async Task<IReadOnlyList<MessengerIdentityBinding>> ActiveMessengerBindingsAsync(
+        TenantId tenantId,
+        PlatformActorId actorId,
+        IMessengerIdentityBindingRepository bindings,
+        CancellationToken cancellationToken)
+    {
+        var all = await bindings
+            .FindAllForActorAsync(tenantId, actorId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. all
+            .Where(b => b.Status == MessengerBindingStatus.Active && !string.IsNullOrWhiteSpace(b.PageScopedUserId))
+            .OrderByDescending(b => b.ActivatedAtUtc)];
+    }
+
+    /// <summary>
+    /// The first candidate whose Page is still connected, or null when none is.
+    /// </summary>
+    /// <remarks>
+    /// Falls through to the next binding rather than failing on the first: a person bound on two surfaces
+    /// whose studio connected only one of them is reachable, and picking the unreachable row first is an
+    /// accident of ordering, not a delivery decision.
+    ///
+    /// Looked up by the binding's OWN PageId, not merely by tenant+surface. The two differ exactly when a
+    /// studio disconnects one Page and connects another: bindings still name the old Page, while a
+    /// tenant+surface lookup happily returns the new one. A Degraded connection is deliberately still
+    /// deliverable — degraded means the token last misbehaved, not that delivery is impossible.
+    /// </remarks>
+    public static async Task<MessengerIdentityBinding?> ChooseDeliverableMessengerBindingAsync(
+        TenantId tenantId,
+        IReadOnlyList<MessengerIdentityBinding> candidates,
+        IMessengerPageConnectionRepository pages,
+        CancellationToken cancellationToken)
+    {
+        foreach (var candidate in candidates)
+        {
+            var connection = await pages
+                .FindAsync(tenantId, candidate.PageId, candidate.Surface, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (connection is not null && connection.Status != MessengerPageConnectionStatus.Disconnected)
+                return candidate;
+        }
+
+        return null;
+    }
+}

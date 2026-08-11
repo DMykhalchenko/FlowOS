@@ -43,7 +43,8 @@ public sealed class PaymentHostNotificationHandlerTests
         Route route,
         Payment? payment,
         Order? order,
-        PlatformActorId? host)
+        PlatformActorId? host,
+        bool telegramBound = true)
     {
         var attempted = new List<(NotificationChannel, string, string, string)>();
 
@@ -80,19 +81,21 @@ public sealed class PaymentHostNotificationHandlerTests
             Substitute.For<IDigestPreferenceRepository>(),
             Substitute.For<ITenantNotificationDefaultsRepository>());
 
+        var reachability = HostReachability.For(host, telegramBound);
+
         PaymentHostNotificationHandler handler = route switch
         {
             Route.Card => new PaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, request,
+                payments, orders, hostResolver, reachability, request,
                 NullLogger<PaymentCompletedHostNotificationHandler>.Instance),
             Route.Monobank => new MonobankPaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, request,
+                payments, orders, hostResolver, reachability, request,
                 NullLogger<MonobankPaymentCompletedHostNotificationHandler>.Instance),
             Route.Pos => new PosChargeCompletedHostNotificationHandler(
-                payments, orders, hostResolver, request,
+                payments, orders, hostResolver, reachability, request,
                 NullLogger<PosChargeCompletedHostNotificationHandler>.Instance),
             Route.Cash => new PaymentAcceptedHostNotificationHandler(
-                payments, orders, hostResolver, request,
+                payments, orders, hostResolver, reachability, request,
                 NullLogger<PaymentAcceptedHostNotificationHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };
@@ -160,6 +163,26 @@ public sealed class PaymentHostNotificationHandlerTests
         Assert.All(built.Attempted, a => Assert.Equal("payment.host_received", a.TemplateKey));
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+    }
+
+    // #3893 — the whole point of the gate: a host who has never connected Telegram gets NO Telegram row,
+    // rather than one that fails `recipient_not_resolved` three retries deep. Measured 4-of-4 on staging
+    // before this existed.
+    [Fact]
+    public async Task HandleAsync_HostWithNoTelegramBinding_RequestsEmailOnly()
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var payment = ASettledPayment(tenantId, order, Route.Card);
+
+        var built = Build(Route.Card, payment, order, new PlatformActorId(Guid.NewGuid()), telegramBound: false);
+
+        await built.Handler.HandleAsync(
+            ASettlementMessage(Route.Card, tenantId, payment.Id.Value), CancellationToken.None);
+
+        // Email is never gated — a host who has connected nothing must still hear about their money.
+        var only = Assert.Single(built.Attempted);
+        Assert.Equal(NotificationChannel.Email, only.Channel);
     }
 
     // The correlation key is what makes a redelivered outbox message collide with the row the first attempt
