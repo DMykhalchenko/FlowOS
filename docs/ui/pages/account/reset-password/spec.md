@@ -17,7 +17,20 @@ Landing page for the emailed password-reset link (`?Email=&Token=`); sets a new 
 
 ## Component inventory
 
-**`FlowLineField`** (New password · Confirm password — both `Type="password"`, so both carry the component's built-in `.lf-eye` show/hide toggle) · hidden `Email`/`Token` inputs · **`AuthDock`** (back-to-sign-in · set-new-password).
+**`FlowLineField`** (New password · Confirm password — both `Type="password"`, so both carry the component's built-in `.lf-eye` show/hide toggle) · hidden `Email`/`Token` inputs · **`AuthDock`** (back-to-sign-in · set-new-password) · **`FlowLanguageSwitcher`** (`.auth-util`, `Separated="true"`).
+
+The switcher is rendered **unconditionally**, outside the state branches (same placement as `/account/verify-email`) — it is present in all four states below, not only where the form is. It was inside the form branch until #3849, which left the invalid/expired-link state with no way to change locale.
+
+**It must stay outside the `<form>`, on every auth page.** `FlowLanguageSwitcher` is itself a `<form>` posting to `/culture/set`, and a nested `<form>` is dropped by the HTML **parser** — so in the *server-rendered* DOM the EN|UA keys become `type="submit"` buttons of the *enclosing* form, and pressing one submits the password form instead of switching language.
+
+The reason this is easy to miss: Blazor's circuit re-inserts the switcher node through DOM APIs (which permit the nesting the parser refuses), so the page repairs itself once interactivity connects, and any check that waits for the circuit sees a working switcher. Measured in Chrome with script execution disabled (parse-only DOM):
+
+| markup | forms in DOM | owner of the EN\|UA keys |
+|---|---|---|
+| nested (pre-#3849, still `/account/forgot-password` — see #3924) | `["/account/forgot-password"]` | `/account/forgot-password` ✗ |
+| hoisted (this page, post-#3849) | `["/account/reset-password", "/culture/set"]` | `/culture/set` ✓ |
+
+`/account/sign-in` already places `.auth-util` after `</form>` for this reason.
 
 ## Behaviour
 
