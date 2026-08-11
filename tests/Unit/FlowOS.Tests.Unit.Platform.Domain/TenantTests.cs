@@ -294,4 +294,25 @@ public sealed class TenantTests
         Assert.Null(tenant.BookingOpensAtUtc);
         Assert.True(tenant.IsBookingOpen(Now));
     }
+
+    [Fact]
+    public void ChangeSlug_NormalizesLikeCreate()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "sintez");
+
+        tenant.ChangeSlug("  SYNTEZ  ");
+
+        Assert.Equal("syntez", tenant.Slug);
+    }
+
+    [Fact]
+    public void ChangeSlug_Blank_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.ChangeSlug("   "));
+
+        Assert.Equal("tenant.slug_required", ex.Message);
+        Assert.Equal("syntez", tenant.Slug);
+    }
 }

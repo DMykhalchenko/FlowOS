@@ -71,7 +71,7 @@ The month day-cell aggregate shows density only, not price; the price appears in
 
 Independent of any slot's own `ScheduleSlotStatus` (which this page already reads via
 `PublicClassStatus.Open`/`Cancelled`), `Tenant.BookingOpensAtUtc` gates whether the studio accepts
-**any** booking at all — null (default) means always open. `sintez` carries the gate until 28.08:
+**any** booking at all — null (default) means always open. `syntez` carries the gate until 28.08:
 the storefront opens 15.08 with a schedule and no booking.
 
 - **The schedule still renders in full** — every capacity state above, every view. The gate hides

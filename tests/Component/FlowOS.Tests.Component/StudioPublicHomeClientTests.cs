@@ -26,7 +26,7 @@ namespace FlowOS.Tests.Component;
 // for every reason it could be absent, including a client that returned nothing at all.
 public sealed class StudioPublicHomeClientTests
 {
-    private const string Slug = "sintez";
+    private const string Slug = "syntez";
 
     [Fact]
     public async Task ActiveTenant_ReturnsThePage_WithTheStudioContactFieldsMappedOneToOne()

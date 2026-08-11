@@ -39,7 +39,7 @@ public sealed class ResumeLiqPayCheckoutHandlerTests
     private static readonly PaymentClientId Client = new(Guid.Parse("22222222-2222-2222-2222-222222222222"));
     private const string OrderRef = "booking-001f33db-7a2b-4eb3-a18a-160752aa1971";
     private const string CallbackUrl = "https://flowos.app/payments/callback?tenantId=t";
-    private const string ReturnUrl = "https://flowos.app/s/sintez/book/slot?booked=b";
+    private const string ReturnUrl = "https://flowos.app/s/syntez/book/slot?booked=b";
 
     private sealed record Harness(
         SeedablePaymentRepository Payments,

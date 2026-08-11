@@ -7,7 +7,7 @@ using Xunit;
 namespace FlowOS.Tests.Unit.Web.Account;
 
 // #3721 — the reference seed set the studio address and phone only while CREATING the tenant, so a fact
-// added to the seed never reached `sintez` on staging, where that tenant has existed for months. The
+// added to the seed never reached `syntez` on staging, where that tenant has existed for months. The
 // phone shipped (#3700), deployed, and did nothing: the storefront renders the call affordance only when
 // the field is non-empty, so the miss was silent.
 //
@@ -21,7 +21,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
     private const string SeededLocality = "Київ";
     private const string SeededTimeZone = "Europe/Kyiv";
 
-    private static Tenant NewTenant() => Tenant.Create(TenantId.New(), "Синтез", "sintez");
+    private static Tenant NewTenant() => Tenant.Create(TenantId.New(), "Синтез", "syntez");
 
     private static Tenant TenantWith(
         string? telephone, string? street = SeededStreet, string? locality = SeededLocality,

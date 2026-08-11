@@ -56,6 +56,20 @@ public sealed class Tenant : IHasDomainEvents
         return new Tenant(id, name.Trim(), slug.Trim().ToLowerInvariant());
     }
 
+    // #3898 — the slug is the studio's public address (`/s/{slug}`, `/pages/{slug}/…`), so changing it
+    // breaks every link already printed outside the app. There is no self-service rename behind this: it
+    // exists for a correction the platform owns — the reference studio was seeded as `sintez`, a
+    // transliteration of a name written `Syntez` everywhere else — and the old address is answered by
+    // `PublicSurfaceExistenceMiddleware`'s renamed-slug redirect, not left to 404. Uniqueness is the
+    // `ix_tenants_slug` index's to enforce, as it is for `Create`.
+    public void ChangeSlug(string slug)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+            throw new InvalidOperationException("tenant.slug_required");
+
+        Slug = slug.Trim().ToLowerInvariant();
+    }
+
     public void Suspend(string actor, string reason, DateTimeOffset now)
     {
         if (Status == TenantStatus.Suspended)

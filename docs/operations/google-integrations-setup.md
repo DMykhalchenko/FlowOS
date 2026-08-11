@@ -317,8 +317,8 @@ broken, it is unconfigured — and nothing on screen advertises a missing featur
 
 After setting it, restart the app and check both consumers:
 
-- Public map: open `/s/sintez/classes` — the map renders only for a tenant that
-  has a **street address**; in the dev seed that is `sintez` alone.
+- Public map: open `/s/syntez/classes` — the map renders only for a tenant that
+  has a **street address**; in the dev seed that is `syntez` alone.
 - Autocomplete: `/admin/settings?active=studio` as the studio owner, type at least
   3 characters into **Вулиця та номер будинку** — suggestions appear under the
   field with a *Powered by Google* credit. Picking one fills the city and stores

@@ -196,6 +196,39 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
         Assert.NotEqual(HttpStatusCode.NotFound, booking.StatusCode);
     }
 
+    // #3898 — the reference studio's slug was corrected from `sintez` to `syntez`, and the old address is
+    // the one printed in its Instagram/Facebook bios. It must move, not break: the same branch that would
+    // have written the 404 answers 301 instead, carrying the rest of the path (deep links keep their
+    // destination) and the query string. The control is in the same test: a slug that was never renamed
+    // still gets the 404 — a middleware that redirected everything would pass the first assertion alone.
+    [Theory]
+    [InlineData("/s/sintez", "/s/syntez")]
+    [InlineData("/s/sintez/classes", "/s/syntez/classes")]
+    [InlineData("/pages/sintez/pro-prostir", "/pages/syntez/pro-prostir")]
+    [InlineData("/s/SINTEZ?utm_source=instagram", "/s/syntez?utm_source=instagram")]
+    public async Task RenamedStudioSlug_Answers301ToTheNewAddress(string requested, string expected)
+    {
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var moved = await noRedirectClient.GetAsync(requested);
+        var neverRenamed = await noRedirectClient.GetAsync("/s/no-such-studio");
+
+        Assert.Equal(HttpStatusCode.MovedPermanently, moved.StatusCode);
+        Assert.Equal(expected, moved.Headers.Location?.ToString());
+        Assert.Equal(HttpStatusCode.NotFound, neverRenamed.StatusCode);
+    }
+
+    // The redirect above is worth nothing if it lands on a 404 — the tenant it names must be the one that
+    // answers. Followed end to end, against the real app, for the storefront the studio's links point at.
+    [Fact]
+    public async Task RenamedStudioSlug_FollowedThrough_AnswersTheStudioItself()
+    {
+        var followed = await _client.GetAsync("/s/sintez");
+
+        Assert.Equal(HttpStatusCode.OK, followed.StatusCode);
+        Assert.Equal("/s/syntez", followed.RequestMessage?.RequestUri?.AbsolutePath);
+    }
+
     private async Task SeedAsync(string connectionString)
     {
         var now = DateTimeOffset.UtcNow;
@@ -204,6 +237,11 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
         await using (var platform = new PlatformDbContext(Options<PlatformDbContext>(connectionString)))
         {
             platform.Tenants.Add(Tenant.Create(realTenant, "Real Studio", "real-studio"));
+
+            // #3898 — the tenant the renamed-slug redirect points AT. Named for the real rename because
+            // the map in the middleware holds that one pair; a redirect to a slug no tenant holds would
+            // be a 301 into a 404, which is what the second assertion of the test below checks it is not.
+            platform.Tenants.Add(Tenant.Create(TenantId.New(), "Синтез", "syntez"));
 
             var suspended = Tenant.Create(TenantId.New(), "Suspended Studio", "suspended-studio");
             suspended.Suspend("test", "unpaid", now);
