@@ -95,32 +95,35 @@
 
     function el(sel) { return root ? root.querySelector(sel) : null; }
 
-    // Publish the band the notice occupies, measured from the VIEWPORT BOTTOM (its height plus its own
-    // bottom offset), into --consent-band-h. It is the mirror of --bottom-bar-h (radzen-theme.css): that
-    // token lets the notice yield to a fixed bottom BAR, this one lets a surface yield to the NOTICE.
+    // Publish the notice's HEIGHT — and only its height — into --consent-h, so a surface that cannot
+    // scroll can reserve the band the notice occupies (#3930). Yielding to fixed bottom BARS
+    // (--bottom-bar-h) was only half the collision: AccountLayout centres its card in 100dvh and
+    // `html, body` are `overflow: hidden` globally, so at 390x844 the EN|UA switcher hit-tested to
+    // `.cc-copy` on all four auth form routes — unreachable, not merely below the fold, and it is the
+    // control a visitor who cannot read the page needs first.
     //
-    // It exists because yielding to bars was only half the collision (#3930). A surface whose content
-    // cannot scroll has no way to move out from under the notice: AccountLayout centres its card in
-    // 100dvh, so at 390x844 the EN|UA switcher hit-tested to `.cc-copy` on forgot-password,
-    // reset-password AND sign-in — 100% covered, unpressable until consent was answered. The control a
-    // visitor who cannot read the page needs first was behind a notice written in the language they may
-    // not read.
+    // HEIGHT ONLY, deliberately. The band is height + the notice's own bottom offset, and it is tempting
+    // to publish the whole thing — but the offset is CSS's to know (`--consent-floor`, radzen-theme.css)
+    // and it changes on ENHANCED NAVIGATION with no size change at all: landing (no bottom bar, 12px
+    // floor) → sign-in (`body:has(.flow-bottom-bar)`, ~70px) moves this node ~58px without resizing it,
+    // so a ResizeObserver never fires. Measured live: the published band stayed at the landing page's
+    // 279px while the true band was 356px. Listening for the navigation instead does NOT fix it —
+    // neither `enhancedload` nor `blazor:navigated` fires on that step (measured: zero events, same JS
+    // context), which is exactly why the position half belongs to the CSS that already reacts to the
+    // same `:has()` condition. What is left here is the one thing CSS cannot compute, and it is also the
+    // one thing a ResizeObserver reliably sees.
     //
-    // MEASURED, not estimated, unlike --bottom-bar-h's static terms: this height is not a constant —
-    // locale, copy wrapping and the expanded manager all change it, and a static estimate re-breaks the
-    // fix silently in whichever language it was not measured in. Set via CSSOM (not a style attribute),
-    // which CSP does not gate.
+    // MEASURED, not estimated: locale, copy wrapping and the expanded manager all change this height, and
+    // a static estimate re-breaks the fix silently in whichever language nobody measured. Set via CSSOM
+    // (not a style attribute), which CSP does not gate.
     var bandRaf = 0;
     function publishBand() {
         bandRaf = 0;
-        var band = 0;
-        if (root && !root.hidden) {
-            var r = root.getBoundingClientRect();
-            // A DISMISSED notice stays in the DOM at 0x0 (#3623/#3624) — measure a non-zero rect, never
-            // element presence, or a hidden banner reserves space nothing occupies.
-            if (r.height > 0) band = Math.max(0, Math.ceil(window.innerHeight - r.top));
-        }
-        document.documentElement.style.setProperty('--consent-band-h', band + 'px');
+        // offsetHeight, NOT getBoundingClientRect().height: the rect includes TRANSFORMS, and this runs
+        // one frame into `cc-rise`. It is also the hidden check — a DISMISSED notice stays in the DOM at
+        // 0x0 (#3623/#3624), so a non-zero box is the precondition, never element presence.
+        var h = root ? Math.max(0, Math.ceil(root.offsetHeight)) : 0;
+        document.documentElement.style.setProperty('--consent-h', h + 'px');
     }
 
     function scheduleBand() {

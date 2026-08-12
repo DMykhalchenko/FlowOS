@@ -1112,13 +1112,19 @@ const CLAIMS = [
     id: 'consent-banner-does-not-capture-the-auth-language-switcher',
     kind: 'component',
     description: 'While the consent notice is displayed, the auth pages’ EN|UA keys stay hit-testable',
-    route: '/account/forgot-password',
+    // ALL FOUR form routes, not just the shortest one, and the auth-dock keys alongside the language
+    // keys — because both things that actually broke here broke on a route this claim would otherwise
+    // never visit: /account/register is the tall variant that overflows the reservation (871px in 844px),
+    // and the first draft's over-reservation moved the dock INTO the notice, which only `.adk` sees.
+    // A fix's own regressions live where the fix had to think hardest.
+    routes: ['/account/forgot-password', '/account/sign-in', '/account/register', '/account/reset-password?token=probe&email=probe%40example.com'],
     account: 'public',
-    type: 'single',
+    type: 'multi-route',
     viewports: ['mobile'],
     themes: ['light'],
     async run(ctx) {
       return ctx.withConsentBanner(async () => {
+        const route = ctx.route;
         // The marker is what makes the wait below about the RELOADED document. The switcher exists on the
         // page already on screen, so waiting for it alone is satisfied before `location.replace` has done
         // anything — and the notice is then read on the pre-reset document, where the harness's seed still
@@ -1128,14 +1134,22 @@ const CLAIMS = [
           try { localStorage.removeItem('flowos-consent'); } catch (e) {}
           document.cookie = 'flowos-consent=; Max-Age=0; path=/';
           window.__ccSwitcherClaimPreReload = true;
-          location.replace('/account/forgot-password');
+          location.replace(${JSON.stringify(route)});
           return true;
         })()`);
 
         if (!await ctx.waitFor(`!window.__ccSwitcherClaimPreReload && document.querySelectorAll('.auth-util .flow-lang-opt').length > 0`, 15000))
-          return { verdict: 'INCONCLUSIVE', evidence: 'The auth page never came back with a language switcher after the consent carriers were cleared, so there was nothing for the notice to cover.' };
-        if (!await ctx.waitFor(`(() => { const n = document.querySelector('[data-cc-notice]'); return !!n && !n.hidden && n.getBoundingClientRect().height > 0; })()`, 8000))
-          return { verdict: 'INCONCLUSIVE', evidence: 'The consent notice never appeared with a non-zero rect, so the collision this claim is about never existed in this run. Both consent carriers must be clear — localStorage AND the cookie mirror (#3624).' };
+          return { verdict: 'INCONCLUSIVE', evidence: `${route} never came back with a language switcher after the consent carriers were cleared, so there was nothing for the notice to cover.` };
+        // Gate on the MECHANISM, not on the notice alone: the notice becomes visible one frame before
+        // consent.js publishes --consent-h and the surface reserves it, so a probe admitted by
+        // visibility alone can hit-test the pre-reservation layout and report a FAIL that is purely a
+        // timing window. A non-zero band means both halves have happened.
+        if (!await ctx.waitFor(`(() => {
+              const n = document.querySelector('[data-cc-notice]');
+              if (!n || n.hidden || !(n.getBoundingClientRect().height > 0)) return false;
+              return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--consent-h')) > 0;
+            })()`, 8000))
+          return { verdict: 'INCONCLUSIVE', evidence: `On ${route} the consent notice never appeared with a non-zero rect AND a published --consent-h, so the collision this claim is about never existed in this run. Both consent carriers must be clear — localStorage AND the cookie mirror (#3624).` };
 
         const probe = `(() => {
           const nm = el => el ? (el.tagName + (el.className && el.className.baseVal === undefined ? '.' + String(el.className).trim().split(/\\s+/).join('.') : '')) : null;
@@ -1147,29 +1161,37 @@ const CLAIMS = [
             return { ok: !!top && !!top.closest(ownerSel), y: Math.round(r.top), hit: nm(top) };
           };
           const keys = [...document.querySelectorAll('.auth-util .flow-lang-opt')];
+          const dock = [...document.querySelectorAll('.auth-dock .adk')];
+          // Read the band off documentElement, where consent.js writes it: reading it off .account-shell
+          // throws the whole probe away as "returned nothing readable" on any route that did not render
+          // the shell — an INCONCLUSIVE pointing at the instrument instead of at the layout failure.
           return JSON.stringify({
             keyCount: keys.length,
-            band: getComputedStyle(document.querySelector('.account-shell')).getPropertyValue('--consent-band-h').trim(),
+            band: getComputedStyle(document.documentElement).getPropertyValue('--consent-h').trim(),
             keys: keys.map(k => ({ label: k.textContent.trim(), ...reaches(k, '.auth-util') })),
+            dock: dock.map(k => ({ label: (k.textContent || '').trim().slice(0, 16) || k.type, ...reaches(k, '.auth-dock') })),
             consent: reaches(document.querySelector('[data-cc-accept-all]'), '[data-cookie-consent]'),
           });
         })()`;
 
         let m;
         try { m = JSON.parse(String(await ctx.evaluate(probe))); }
-        catch (e) { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
+        catch (e) { return { verdict: 'INCONCLUSIVE', evidence: `On ${route} the hit-test probe returned nothing readable, so no surface was measured.` }; }
 
         if (m.keyCount === 0)
-          return { verdict: 'INCONCLUSIVE', evidence: 'The switcher rendered no keys, so reachability could not be read.' };
+          return { verdict: 'INCONCLUSIVE', evidence: `${route} rendered no language keys, so reachability could not be read.` };
 
-        const where = `band=${m.band || '(unset)'} keys ${JSON.stringify(m.keys)}`;
+        const where = `${route}: band=${m.band || '(unset)'} keys ${JSON.stringify(m.keys)} dock ${JSON.stringify(m.dock)}`;
         const dead = m.keys.filter(k => !k.ok);
         if (dead.length > 0)
           return { verdict: 'FAIL', evidence: `${dead.length}/${m.keyCount} language key(s) unreachable — a click at "${dead[0].label}" lands on ${dead[0].hit || 'nothing'}. The notice is covering the one control a visitor who cannot read this page needs first, and this surface cannot scroll out from under it (#3930). ${where}.` };
+        const deadDock = m.dock.filter(k => !k.ok);
+        if (deadDock.length > 0)
+          return { verdict: 'FAIL', evidence: `The language keys are reachable but ${deadDock.length}/${m.dock.length} auth-dock key(s) are not — a click at "${deadDock[0].label}" lands on ${deadDock[0].hit || 'nothing'}. Reserving space for the notice must not push the dock into it (#3930 first draft did exactly that). ${where}.` };
         if (!m.consent.ok)
-          return { verdict: 'FAIL', evidence: `The language keys are reachable but the consent notice is not: a click at «Прийняти всі» lands on ${m.consent.hit || 'nothing'}. Both surfaces must be operable. ${where}.` };
+          return { verdict: 'FAIL', evidence: `Every auth control is reachable but the consent notice is not: a click at «Прийняти всі» lands on ${m.consent.hit || 'nothing'}. Both surfaces must be operable. ${where}.` };
 
-        return { verdict: 'PASS', evidence: `Both EN|UA keys and the consent notice reachable with the notice displayed — ${where}.` };
+        return { verdict: 'PASS', evidence: `EN|UA keys, ${m.dock.length} dock key(s) and the consent notice all reachable with the notice displayed — ${where}.` };
       });
     },
   },

@@ -6,7 +6,9 @@
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: max(env(safe-area-inset-bottom), 12px);
+    /* --consent-floor (radzen-theme.css) is this offset AND the term a reserving surface adds to
+       --consent-h to know the band this notice occupies (#3930) — one source, so the two cannot drift. */
+    bottom: var(--consent-floor);
     z-index: 40; /* above the dock (30) — a first-visit consent choice precedes navigation */
     max-width: 560px;
     margin-inline: auto;
@@ -27,10 +29,10 @@
    own root `.flow-bottom-bar` and publishes its footprint into `--bottom-bar-h` (max() of every
    registered bar, radzen-theme.css) — this rule reads that ONE shared token and never needs to
    name a bar by class again. A future bottom bar registers itself at its own definition; nothing here
-   changes. Public surfaces mount no bottom bar and keep the 12px floor above. */
-body:has(.flow-bottom-bar) .cc {
-    bottom: calc(var(--bottom-bar-h) + 8px);
-}
+   changes. Public surfaces mount no bottom bar and keep the 12px floor above.
+   The `body:has(.flow-bottom-bar)` half of that rule now lives on --consent-floor itself
+   (radzen-theme.css) rather than on `.cc`, so the offset and the clearance a reserving surface computes
+   from it are ONE value (#3930) — `bottom: var(--consent-floor)` above is the whole rule. */
 
 /* Single sanctioned entrance; nothing animates at rest. */
 @media (prefers-reduced-motion: no-preference) {

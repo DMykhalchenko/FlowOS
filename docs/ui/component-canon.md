@@ -264,8 +264,9 @@ Blueprint: [`blueprints/privacy-consent-legal-ux.md`](blueprints/privacy-consent
   is unreachable, not merely below the fold. At 390×844 it covered the EN|UA switcher on **all four**
   auth form routes, hit-testing to `.cc-copy`: the control a visitor who cannot read the page needs first
   sat behind a notice in a language they may not read. The notice therefore **publishes** its band into
-  `--consent-band-h` (live-measured, since locale and the expanded manager change its height) and such a
-  surface reserves it — reserving against a measured **hit-test** failure, never a rectangle overlap, and
+  `--consent-h` (live-measured, since locale and the expanded manager change its height) — the notice's
+  POSITION stays CSS's, in the `--consent-floor` token both it and the reserving surface read, because that
+  offset changes on an enhanced navigation that fires no JS event at all — and such a surface reserves it — reserving against a measured **hit-test** failure, never a rectangle overlap, and
   owning a scroll zone so an over-tall result scrolls instead of clipping.
 - **No dark patterns (blueprint law).** Accept and reject keys carry **equal visual prominence**;
   category toggles are **never pre-checked**; the **essential** toggle is on-and-disabled

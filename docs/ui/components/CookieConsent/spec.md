@@ -51,13 +51,18 @@ archetypes.
   covered on `/account/sign-in`, `/account/register`, `/account/forgot-password` and
   `/account/reset-password`**, `elementFromPoint` at its centre returning `.cc-copy` — so the one control
   a visitor who cannot read the page needs first sat behind a notice written in a language they may not
-  read. So the notice **publishes** the band it occupies (its height plus its own bottom offset, measured
-  from the viewport bottom) into `--consent-band-h`, written live by `consent.js`; a surface that cannot
-  scroll reserves it (`AccountLayout.razor.css`). Three things this fixes only because they are stated
-  this way round:
+  read. So the band the notice occupies is expressed as two terms a surface can add up: **`--consent-h`**, its
+  height, written live by `consent.js`, and **`--consent-floor`**, where its bottom edge sits — one token
+  that `CookieConsent.razor.css` positions itself with and a reserving surface reads
+  (`AccountLayout.razor.css`). Four things this fixes only because they are stated this way round:
   - **Measured, not estimated.** Unlike `--bottom-bar-h`'s static terms this height is not a constant —
     locale, copy wrapping and the expanded manager all change it, and an estimate re-breaks the fix
     silently in whichever language nobody measured.
+  - **JS owns the height, CSS owns the position.** The floor flips with `body:has(.flow-bottom-bar)`, so it
+    changes on an enhanced navigation (landing → sign-in) with **no size change** — a `ResizeObserver`
+    never fires, and measured live, neither does `enhancedload` nor `blazor:navigated`. A JS-published
+    band read 279px there while the true band was 356px. Only the height is published, and only the
+    height is what an observer reliably sees.
   - **The reserving surface also owns a scroll zone**, so an over-tall combination (the register variant
     at 390px is 871px against 844px) scrolls instead of being clipped by the global `overflow: hidden`.
   - **Only a surface that needs it reserves it.** The desktop card (≥768px) deliberately does **not**:

@@ -3,8 +3,13 @@
         display: grid;
         /* `safe` centre, not plain centre: once the clearance below grows, the card can be taller than what
            is left, and a plainly-centred overflow spills off BOTH edges — the top half of it above the
-           scroll origin, where no scroll can reach it. `safe` falls back to start alignment exactly then. */
-        place-items: safe center;
+           scroll origin, where no scroll can reach it. `safe` falls back to start alignment exactly then.
+           Two declarations, not `place-items: safe center`: a UA without the `safe` overflow-position
+           keyword drops the WHOLE declaration, and `place-items` carries the centring itself — the card is
+           `width: 100%; max-width: 400px`, so it would render left-aligned and stretched rather than merely
+           lose the overflow guard. Split, only the second line is ever dropped. */
+        place-items: center;
+        align-items: safe center;
         background: var(--paper, #e8ddc8);
         /* This shell owns its own scroll zone, like every other FlowOS scroll surface: `html, body` are
            `overflow: hidden` globally (app.css — the shell is fixed and the page must never rubber-band),
@@ -20,9 +25,14 @@
            does not scroll, so it cannot move out from under fixed chrome the way a scrolling page does: the
            clearance IS the whole mechanism. box-sizing is border-box globally, so growing the padding
            shrinks the content box inside the same 100dvh and lifts the card rather than adding a scrollbar.
+           The notice's band is its height (--consent-h, published live by consent.js) plus where its bottom
+           edge sits (--consent-floor, the same token CookieConsent.razor.css positions itself with — so the
+           two cannot drift, and the floor tracks `body:has(.flow-bottom-bar)` in CSS rather than through a
+           JS listener that an enhanced navigation never fires). Both rest at values that make this the plain
+           dock clearance on a page whose consent is decided.
            max(), not a sum: the dock clearance already covers the band the notice sits above, so adding
-           them would double-count and push the card off the top. --consent-band-h rests at 0px. */
-        padding: 24px 16px max(calc(132px + env(safe-area-inset-bottom)), calc(var(--consent-band-h, 0px) + 12px));
+           them would double-count and push the card off the top. */
+        padding: 24px 16px max(calc(132px + env(safe-area-inset-bottom)), calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
     }
 
     .account-card {
