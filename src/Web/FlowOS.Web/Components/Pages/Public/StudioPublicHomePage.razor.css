@@ -147,6 +147,14 @@ a.pub-fd-row:focus-visible {
     opacity: 0.75;
 }
 
+/* Абонементи (#3740) — the price/buy trailing column reuses .pub-fd-seats's slot (same right-aligned
+   role Розклад's seat count fills), with the buy affordance underneath in the accent ink, per the
+   ratified mockup's `.bk` label under the price. */
+.sh-plan-buy {
+    color: var(--take-ink, #b5502e);
+    font-weight: 600;
+}
+
 .sh-teacher {
     padding: 0.6rem 0.9rem;
     border-radius: 0.625rem;

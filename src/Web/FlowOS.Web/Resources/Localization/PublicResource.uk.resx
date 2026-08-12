@@ -2842,6 +2842,21 @@ Email: {1}
   <data name="StudioHome.ScheduleAll" xml:space="preserve">
     <value>Повний розклад</value>
   </data>
+  <data name="StudioHome.PlansHeading" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
+  <data name="StudioHome.PlanVisits" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="StudioHome.PlanUnlimited" xml:space="preserve">
+    <value>Безліміт</value>
+  </data>
+  <data name="StudioHome.PlanValidity" xml:space="preserve">
+    <value>діє {0} днів</value>
+  </data>
+  <data name="StudioHome.PlanBuy" xml:space="preserve">
+    <value>Придбати</value>
+  </data>
   <data name="StudioHome.TeachersHeading" xml:space="preserve">
     <value>Викладачі</value>
   </data>

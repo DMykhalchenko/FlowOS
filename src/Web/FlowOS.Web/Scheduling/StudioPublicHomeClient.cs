@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -26,6 +27,10 @@ public sealed record StudioPublicTeacher(Guid Id, string DisplayName, Guid? Link
 // #3745 — IsBookingOpen/BookingOpensAtUtc, same pair PublicScheduleClient's StudioNapProfile carries: one
 // field behind the front door's honest string and its dropped booking links, so a moved gate date cannot
 // leave the two disagreeing.
+// #3740 — Абонементи. MembershipPlanDto (Memberships.Application) reused as-is, the same composition-root
+// posture as AvailableSlotDto/StudioPublicTeacher above — this record already carries exactly what
+// page-canon §6d's row grammar shows (Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks) and
+// nothing this page must not show (no copy field, no recommended-plan notion — spec → Абонементи).
 public sealed record StudioPublicHome(
     string Name,
     string Slug,
@@ -35,6 +40,7 @@ public sealed record StudioPublicHome(
     string? GoogleBusinessProfileUrl,
     IReadOnlyList<AvailableSlotDto> UpcomingSlots,
     IReadOnlyList<StudioPublicTeacher> Teachers,
+    IReadOnlyList<MembershipPlanDto> Plans,
     bool IsBookingOpen = true,
     DateTimeOffset? BookingOpensAtUtc = null);
 
@@ -108,6 +114,11 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             publicTeachers.Add(new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, t.AvatarUrl, profileSlug));
         }
 
+        // #3730 — unpaged, deliberately: a plan catalog is authored, not unbounded like the schedule, so
+        // this region takes no Take(n) (spec → Абонементи, "Bounded by authorship, not by a page size").
+        var plans = await sp.GetRequiredService<GetMembershipPlansHandler>().HandleAsync(
+            new GetMembershipPlansQuery(tenant.Id, ActiveOnly: true), cancellationToken).ConfigureAwait(false);
+
         return new StudioPublicHome(
             tenant.Name,
             tenant.Slug,
@@ -117,6 +128,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.GoogleBusinessProfileUrl,
             slots.OrderBy(s => s.StartUtc).Take(UpcomingSlotLimit).ToList(),
             publicTeachers,
+            plans,
             tenant.IsBookingOpen(now),
             tenant.BookingOpensAtUtc);
     }

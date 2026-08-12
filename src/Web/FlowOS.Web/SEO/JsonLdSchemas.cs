@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FlowOS.BuildingBlocks.Domain.Monetary;
+using FlowOS.Modules.Memberships.Application.Queries;
 
 namespace FlowOS.Web.SEO;
 
@@ -131,6 +132,35 @@ internal static class JsonLdSchemas
                     ["offers"] = Offers(group.Select(s => s.PriceKopecks ?? 0).ToList()),
                 },
             }).ToArray();
+
+        var obj = new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "ItemList",
+            ["itemListElement"] = new JsonArray(elements),
+        };
+        return obj.ToJsonString(Indented);
+    }
+
+    // #3740 — the Абонементи region's structured data, handed over from #3963 (spec → Абонементи, "The
+    // region owes structured data"). One Offer per active plan, off the SAME GetMembershipPlansQuery read
+    // the rows render from — one source, not a second count. No AggregateOffer collapse here: unlike
+    // ServiceList's repeated class titles, a plan catalog is authored and each row is already its own
+    // distinct offering, so there is nothing to group.
+    internal static string MembershipOffers(IReadOnlyList<MembershipPlanDto> plans)
+    {
+        var elements = plans.Select((plan, i) => (JsonNode?)new JsonObject
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 1,
+            ["item"] = new JsonObject
+            {
+                ["@type"] = "Offer",
+                ["name"] = plan.Name,
+                ["price"] = Price(plan.PriceKopecks),
+                ["priceCurrency"] = Currency,
+            },
+        }).ToArray();
 
         var obj = new JsonObject
         {
