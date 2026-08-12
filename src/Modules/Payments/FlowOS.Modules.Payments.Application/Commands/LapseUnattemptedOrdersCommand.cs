@@ -16,7 +16,15 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 //
 // `Ttl` is passed in rather than read here — the domain has no opinion on how long a client may take to
 // reach a checkout; the caller configured with the provider windows does.
-public sealed record LapseUnattemptedOrdersCommand(DateTimeOffset Now, TimeSpan Ttl, int BatchSize = 200);
+//
+// #3991 — `AnnouncedSubjectPrefixes` is passed in for the same reason and a stronger one: what a subject
+// ref MEANS is knowledge this module is not allowed to have (ADR-0004), so the set of kinds anyone is
+// listening for arrives from the composition root as opaque strings. See UnattemptedOrderSweepOptions.
+public sealed record LapseUnattemptedOrdersCommand(
+    DateTimeOffset Now,
+    TimeSpan Ttl,
+    IReadOnlyList<string> AnnouncedSubjectPrefixes,
+    int BatchSize = 200);
 
 public sealed class LapseUnattemptedOrdersHandler
 {
@@ -26,8 +34,19 @@ public sealed class LapseUnattemptedOrdersHandler
 
     public async Task<int> HandleAsync(LapseUnattemptedOrdersCommand command, CancellationToken cancellationToken)
     {
+        // #3991 — refuses rather than sweeping nothing. An empty list would make every tick return zero
+        // and log nothing, which is exactly what a healthy platform looks like: the sweep would be off and
+        // no one would learn it for months. UnattemptedOrderSweepOptions catches this at startup; this
+        // catches a command constructed without going through it.
+        if (command.AnnouncedSubjectPrefixes.Count == 0)
+            throw new InvalidOperationException("payments.unattempted_sweep_unconfigured");
+
         var unattempted = await _orders
-            .GetUnattemptedAsync(command.Now - command.Ttl, command.BatchSize, cancellationToken)
+            .GetUnattemptedAsync(
+                command.Now - command.Ttl,
+                command.AnnouncedSubjectPrefixes,
+                command.BatchSize,
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (unattempted.Count == 0)

@@ -34,13 +34,21 @@ public sealed class OrderRepository : IOrderRepository
     // whole difference from the sweeps on the Payment side: those read `.Where(p => p.Status == ...)`, so
     // an order with ZERO payment rows matches none of them — there is no row for a predicate to be true
     // of. Ordered oldest-first so a backlog drains deterministically rather than starving the earliest.
+    //
+    // #3991 — the subject filter matches the LAST element of subject_refs, not any element, because that
+    // is the ref the announcement will carry (Order.CurrentSubjectRef). An order repointed onto a new
+    // subject stands for that one now; matching the whole array would let a retired ref decide.
     public async Task<IReadOnlyList<Order>> GetUnattemptedAsync(
-        DateTimeOffset createdBefore, int take, CancellationToken cancellationToken)
+        DateTimeOffset createdBefore, IReadOnlyList<string> subjectPrefixes, int take,
+        CancellationToken cancellationToken)
         => await _db.Orders
             .Where(o => o.VoidedAt == null
                      && o.AttemptLapsedAt == null
                      && o.AmountDueKopecks > 0
                      && o.CreatedAt < createdBefore
+                     && subjectPrefixes.Any(prefix =>
+                            EF.Property<List<string>>(o, "_subjectRefs")[
+                                EF.Property<List<string>>(o, "_subjectRefs").Count - 1].StartsWith(prefix))
                      // TenantId is carried into the anti-join for the index, not for correctness: a payment
                      // always shares its order's tenant. ix_payments_tenant_order_id is (TenantId, OrderId),
                      // so matching on OrderId alone leaves the leading column unbound and the subquery

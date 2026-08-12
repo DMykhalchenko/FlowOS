@@ -16,7 +16,10 @@ namespace FlowOS.Web.Payments;
 // on a membership id here would mean keying on a value that does not exist yet.
 public static class MembershipPurchaseOrderId
 {
-    private const string Prefix = "membership-purchase-";
+    // Public since #3991: the composition root hands this prefix to the unattempted-order sweep so the
+    // sweep announces only subjects something is listening for. It is passed as an opaque string —
+    // Payments still cannot say what it means.
+    public const string Prefix = "membership-purchase-";
 
     public static string For(Guid purchaseId) => Prefix + purchaseId;
 
