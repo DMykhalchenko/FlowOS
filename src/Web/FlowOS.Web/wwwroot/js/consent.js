@@ -95,16 +95,51 @@
 
     function el(sel) { return root ? root.querySelector(sel) : null; }
 
+    // Publish the band the notice occupies, measured from the VIEWPORT BOTTOM (its height plus its own
+    // bottom offset), into --consent-band-h. It is the mirror of --bottom-bar-h (radzen-theme.css): that
+    // token lets the notice yield to a fixed bottom BAR, this one lets a surface yield to the NOTICE.
+    //
+    // It exists because yielding to bars was only half the collision (#3930). A surface whose content
+    // cannot scroll has no way to move out from under the notice: AccountLayout centres its card in
+    // 100dvh, so at 390x844 the EN|UA switcher hit-tested to `.cc-copy` on forgot-password,
+    // reset-password AND sign-in — 100% covered, unpressable until consent was answered. The control a
+    // visitor who cannot read the page needs first was behind a notice written in the language they may
+    // not read.
+    //
+    // MEASURED, not estimated, unlike --bottom-bar-h's static terms: this height is not a constant —
+    // locale, copy wrapping and the expanded manager all change it, and a static estimate re-breaks the
+    // fix silently in whichever language it was not measured in. Set via CSSOM (not a style attribute),
+    // which CSP does not gate.
+    var bandRaf = 0;
+    function publishBand() {
+        bandRaf = 0;
+        var band = 0;
+        if (root && !root.hidden) {
+            var r = root.getBoundingClientRect();
+            // A DISMISSED notice stays in the DOM at 0x0 (#3623/#3624) — measure a non-zero rect, never
+            // element presence, or a hidden banner reserves space nothing occupies.
+            if (r.height > 0) band = Math.max(0, Math.ceil(window.innerHeight - r.top));
+        }
+        document.documentElement.style.setProperty('--consent-band-h', band + 'px');
+    }
+
+    function scheduleBand() {
+        if (bandRaf) return;
+        bandRaf = window.requestAnimationFrame ? window.requestAnimationFrame(publishBand) : setTimeout(publishBand, 16);
+    }
+
     function show(showManager) {
         if (!root) return;
         root.hidden = false;
         if (notice) notice.hidden = !!showManager;
         if (manager) manager.hidden = !showManager;
         if (showManager) reflectToggles();
+        scheduleBand();
     }
 
     function hide() {
         if (root) root.hidden = true;
+        scheduleBand();
     }
 
     function toggleValue(name) {
@@ -165,6 +200,12 @@
             var t = el('[data-cc-toggle="' + name + '"]');
             if (t) t.addEventListener('click', function () { onToggleClick(name); });
         });
+
+        // The band changes without any click of ours: «Керувати» swaps the collapsed notice for the
+        // taller manager, a rotation or an on-screen keyboard changes innerHeight, and a late webfont
+        // reflows the copy. Observe the element rather than re-publishing at each call site.
+        if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(root);
+        window.addEventListener('resize', scheduleBand);
 
         // First visit → collapsed notice; an existing decision keeps it hidden.
         if (!state.decided) show(false);

@@ -419,6 +419,7 @@
     --auth-dock-h: calc(54px + max(env(safe-area-inset-bottom) - 10px, 8px));
     --bottom-bar-h: max(var(--dock-h), var(--auth-dock-h));
 
+
     /* ── Added tokens (orphan triage 2026-06-27) — see docs/ui/design-tokens.md.
        The deprecated --sp-*/--color-*/--radius-*/etc. bridge aliases were migrated to
        washi at call sites and removed (#1731). These are the genuine additions. */
@@ -466,6 +467,28 @@
     --rz-input-border-focus:      1px solid var(--take);
     --rz-grid-cell-padding:       var(--space-3) var(--space-4);
     --rz-border-radius:           6px;
+}
+
+/* The consent notice's own footprint — the same collision as --bottom-bar-h facing the other way (#3930).
+   --bottom-bar-h lets the notice yield to a fixed bottom BAR; --consent-band-h lets a surface yield to the
+   NOTICE. A scrolling page needs neither (its content moves out from under fixed chrome), but a surface
+   that centres its content in 100dvh cannot: at 390×844 the notice covered the EN|UA switcher on every
+   /account/* page — 100% overlap, hit-testing to `.cc-copy`, so the one control a visitor who cannot read
+   the page needs was unpressable until they answered a notice written in a language they may not read.
+
+   Written LIVE by consent.js (the band measured from the viewport bottom: the notice's height plus its own
+   offset), because unlike every term above it is not a constant — locale, copy wrapping and the expanded
+   manager all change it, and a static estimate re-breaks the fix silently in whichever language nobody
+   measured. 0px is both the resting value and the correct reading for a decided page, so a surface may
+   read it unconditionally.
+
+   DECLARED HERE, deliberately NOT in the token block above: that block is `:root, [data-theme="light"]`,
+   and `.account-shell` carries its own `data-theme` — so a token declared there is RE-declared on the
+   themed subtree and the value JS writes on <html> never reaches it. Measured: the shell read 0px while
+   documentElement read 346px, and the padding silently kept its old value. Any token written at runtime
+   on <html> belongs in a :root-only rule for exactly this reason. */
+:root {
+    --consent-band-h: 0px;
 }
 
 /* auth-dock's desktop footprint (see --auth-dock-h above) — measured live at 1440×900, +margin. */

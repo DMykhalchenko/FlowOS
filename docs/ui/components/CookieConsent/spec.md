@@ -43,6 +43,28 @@ archetypes.
   keep the 12px floor. Being *above* the bar rather than merely *behind* it is the point — a higher
   `z-index` alone left the bar unclickable and a host aiming for Save (or a visitor aiming for
   Зареєструватися) pressed a consent key instead, recording a choice they never made.
+- **And a surface that cannot scroll yields to IT (#3930).** Yielding to bottom bars was only half the
+  collision. A scrolling page needs nothing — its content moves out from under fixed chrome — but a
+  surface that centres its content in `100dvh` cannot, and `html, body` are `overflow: hidden` globally
+  (the app shell owns its scroll zones), so anything the notice covers there is not "below the fold", it
+  is unreachable. Measured at 390×844 with consent unanswered: the EN|UA language switcher was **100%
+  covered on `/account/sign-in`, `/account/register`, `/account/forgot-password` and
+  `/account/reset-password`**, `elementFromPoint` at its centre returning `.cc-copy` — so the one control
+  a visitor who cannot read the page needs first sat behind a notice written in a language they may not
+  read. So the notice **publishes** the band it occupies (its height plus its own bottom offset, measured
+  from the viewport bottom) into `--consent-band-h`, written live by `consent.js`; a surface that cannot
+  scroll reserves it (`AccountLayout.razor.css`). Three things this fixes only because they are stated
+  this way round:
+  - **Measured, not estimated.** Unlike `--bottom-bar-h`'s static terms this height is not a constant —
+    locale, copy wrapping and the expanded manager all change it, and an estimate re-breaks the fix
+    silently in whichever language nobody measured.
+  - **The reserving surface also owns a scroll zone**, so an over-tall combination (the register variant
+    at 390px is 871px against 844px) scrolls instead of being clipped by the global `overflow: hidden`.
+  - **Only a surface that needs it reserves it.** The desktop card (≥768px) deliberately does **not**:
+    measured at 1440×900, every EN|UA key and every dock key already hit-tests to itself there, and
+    padding that card moved the *static* `.auth-dock` into the notice instead of lifting content off it.
+    Reserve against a measured hit-test failure, never against a rectangle overlap — the container-level
+    overlap that suggested a desktop defect was the utility row's empty half.
 - **First visit** (no stored decision): the collapsed notice is shown.
 - **After a decision**: hidden. Persisted in a cookie **and** localStorage (key `flowos-consent`), so
   a later page (JS or server) reads the same state.

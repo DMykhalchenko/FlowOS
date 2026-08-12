@@ -1095,6 +1095,84 @@ const CLAIMS = [
       });
     },
   },
+  // #3930 — the third face of the same collision, and the one the two claims above cannot see: they ask
+  // whether the notice covers a fixed bottom BAR, and the answer was no while it covered the in-flow
+  // content just above one. The auth card is centred in 100dvh and `html, body` are `overflow: hidden`
+  // globally, so what the notice covers there is UNREACHABLE, not below the fold — measured 390x844, the
+  // EN|UA switcher hit-tested to `.cc-copy` on sign-in, register, forgot-password AND reset-password.
+  // The control a visitor who cannot read the page needs first was behind a notice written in a language
+  // they may not read.
+  //
+  // Both directions in one run, as its siblings do: the language keys reachable AND the notice's own keys
+  // reachable, because clearing the switcher by burying the banner is the same defect facing the other
+  // way. Asserts on the KEYS, never the `.auth-util` row — the row's rectangle overlapped the notice at
+  // 1440 while both keys inside it were perfectly clickable, and reserving space against that phantom
+  // moved the desktop dock into the notice for real.
+  {
+    id: 'consent-banner-does-not-capture-the-auth-language-switcher',
+    kind: 'component',
+    description: 'While the consent notice is displayed, the auth pages’ EN|UA keys stay hit-testable',
+    route: '/account/forgot-password',
+    account: 'public',
+    type: 'single',
+    viewports: ['mobile'],
+    themes: ['light'],
+    async run(ctx) {
+      return ctx.withConsentBanner(async () => {
+        // The marker is what makes the wait below about the RELOADED document. The switcher exists on the
+        // page already on screen, so waiting for it alone is satisfied before `location.replace` has done
+        // anything — and the notice is then read on the pre-reset document, where the harness's seed still
+        // suppresses it. That is a false INCONCLUSIVE about a working banner, and it is order-dependent:
+        // this claim passed every filtered run and reported it once, from a full sweep.
+        await ctx.evaluate(`(() => {
+          try { localStorage.removeItem('flowos-consent'); } catch (e) {}
+          document.cookie = 'flowos-consent=; Max-Age=0; path=/';
+          window.__ccSwitcherClaimPreReload = true;
+          location.replace('/account/forgot-password');
+          return true;
+        })()`);
+
+        if (!await ctx.waitFor(`!window.__ccSwitcherClaimPreReload && document.querySelectorAll('.auth-util .flow-lang-opt').length > 0`, 15000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The auth page never came back with a language switcher after the consent carriers were cleared, so there was nothing for the notice to cover.' };
+        if (!await ctx.waitFor(`(() => { const n = document.querySelector('[data-cc-notice]'); return !!n && !n.hidden && n.getBoundingClientRect().height > 0; })()`, 8000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The consent notice never appeared with a non-zero rect, so the collision this claim is about never existed in this run. Both consent carriers must be clear — localStorage AND the cookie mirror (#3624).' };
+
+        const probe = `(() => {
+          const nm = el => el ? (el.tagName + (el.className && el.className.baseVal === undefined ? '.' + String(el.className).trim().split(/\\s+/).join('.') : '')) : null;
+          const reaches = (el, ownerSel) => {
+            if (!el) return { ok: false, why: 'missing' };
+            const r = el.getBoundingClientRect();
+            if (!(r.width > 0 && r.height > 0)) return { ok: false, why: 'zero-rect' };
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { ok: !!top && !!top.closest(ownerSel), y: Math.round(r.top), hit: nm(top) };
+          };
+          const keys = [...document.querySelectorAll('.auth-util .flow-lang-opt')];
+          return JSON.stringify({
+            keyCount: keys.length,
+            band: getComputedStyle(document.querySelector('.account-shell')).getPropertyValue('--consent-band-h').trim(),
+            keys: keys.map(k => ({ label: k.textContent.trim(), ...reaches(k, '.auth-util') })),
+            consent: reaches(document.querySelector('[data-cc-accept-all]'), '[data-cookie-consent]'),
+          });
+        })()`;
+
+        let m;
+        try { m = JSON.parse(String(await ctx.evaluate(probe))); }
+        catch (e) { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
+
+        if (m.keyCount === 0)
+          return { verdict: 'INCONCLUSIVE', evidence: 'The switcher rendered no keys, so reachability could not be read.' };
+
+        const where = `band=${m.band || '(unset)'} keys ${JSON.stringify(m.keys)}`;
+        const dead = m.keys.filter(k => !k.ok);
+        if (dead.length > 0)
+          return { verdict: 'FAIL', evidence: `${dead.length}/${m.keyCount} language key(s) unreachable — a click at "${dead[0].label}" lands on ${dead[0].hit || 'nothing'}. The notice is covering the one control a visitor who cannot read this page needs first, and this surface cannot scroll out from under it (#3930). ${where}.` };
+        if (!m.consent.ok)
+          return { verdict: 'FAIL', evidence: `The language keys are reachable but the consent notice is not: a click at «Прийняти всі» lands on ${m.consent.hit || 'nothing'}. Both surfaces must be operable. ${where}.` };
+
+        return { verdict: 'PASS', evidence: `Both EN|UA keys and the consent notice reachable with the notice displayed — ${where}.` };
+      });
+    },
+  },
   // #3630 — the consent state carried a `v` that was WRITTEN on every save and COMPARED by nobody:
   // normalize() stamped the current VERSION onto whatever it read, erasing the difference. So bumping
   // VERSION invalidated nothing, the notice never re-appeared, and the one lever the product has for
