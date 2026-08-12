@@ -70,21 +70,15 @@ else
             {
                 <div class="pub-aura pub-aura--@entry.element" aria-hidden="true"></div>
             }
+            @* #3947 — Size=140/CorePortion=0.85 matches the profile-hero variant canon (Profile/spec.md
+               §7, #2812): the photo is composited by FlowAvatar itself via ImageSrc, the same call
+               Profile.razor's own-profile hero makes, instead of a hand-rolled <img> overlay sized
+               independently — that duplication is exactly how this hero and the own-profile hero drifted
+               to two different pixel sizes with no shared source of truth. *@
             <div class="pub-av-wrap">
-                @if (_avatarRef is not null)
-                {
-                    <div class="pub-av-ring">
-                        <FlowAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
-                    </div>
-                    <img src="/media/@_avatarRef"
-                         class="pub-av-img"
-                         alt="@Profile.DisplayName"
-                         loading="lazy" />
-                }
-                else
-                {
-                    <FlowAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
-                }
+                <FlowAvatar FirstLetter="@Initials"
+                            ImageSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
+                            Disciplines="@DisciplineWeights" Size="140" CorePortion="0.85" />
             </div>
             <h1 class="pub-name">@Profile.DisplayName</h1>
             <div class="pub-who">
