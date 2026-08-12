@@ -81,7 +81,7 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
     public async Task ReplayingTheSameVoid_DoesNotThrow()
     {
         var payment = CompletedPayment();
-        payment.MarkRefundOwed("payment.order_voided", DateTimeOffset.UtcNow);
+        payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, DateTimeOffset.UtcNow);
         var payments = RepositoryReturning(payment);
 
         await new PaymentRefundOwedOnOrderVoidedHandler(payments)

@@ -45,7 +45,7 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandler : IOutboxEventHandler
             return;
 
         foreach (var payment in owed)
-            payment.MarkRefundOwed("payment.order_voided", now);
+            payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
 
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

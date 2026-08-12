@@ -86,7 +86,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
             return;
 
         foreach (var payment in owed)
-            payment.MarkRefundOwed("booking.cancelled", now);
+            payment.MarkRefundOwed(RefundOwedReason.BookingCancelled, now);
 
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
