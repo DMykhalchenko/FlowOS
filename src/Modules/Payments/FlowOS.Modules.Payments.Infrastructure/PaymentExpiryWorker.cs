@@ -54,15 +54,18 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
     private static readonly TimeSpan UnattemptedTtl = Ttl;
 
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly UnattemptedOrderSweepOptions _unattemptedSweep;
     private readonly ILogger<PaymentExpiryWorker> _logger;
 
     public PaymentExpiryWorker(
         WorkerHeartbeatContext heartbeat,
         IServiceScopeFactory scopeFactory,
+        UnattemptedOrderSweepOptions unattemptedSweep,
         ILogger<PaymentExpiryWorker> logger)
         : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
+        _unattemptedSweep = unattemptedSweep;
         _logger = logger;
     }
 
@@ -101,18 +104,17 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
         // because both are predicates over Payments and this order has no payment to predicate on.
         var unattempted = await scope.ServiceProvider
             .GetRequiredService<LapseUnattemptedOrdersHandler>()
-            .HandleAsync(new LapseUnattemptedOrdersCommand(DateTimeOffset.UtcNow, UnattemptedTtl), cancellationToken)
+            .HandleAsync(
+                new LapseUnattemptedOrdersCommand(
+                    DateTimeOffset.UtcNow, UnattemptedTtl, _unattemptedSweep.AnnouncedSubjectPrefixes),
+                cancellationToken)
             .ConfigureAwait(false);
 
-        // Counts orders ANNOUNCED, not orders acted on, and the gap between those is the normal case rather
-        // than an edge: an ordinary book-then-pay booking settled at the desk has no payment row until the
-        // money is taken, so it crosses this window legitimately and its announcement is parsed as "not
-        // mine" by the only subscriber. Reading this number as a problem count would misread a studio's
-        // booking volume as a fault. Narrowing the sweep to subjects that HAVE a subscriber needs a way to
-        // scope by subject without Payments learning what a subject means — filed separately.
+        // #3991 — now a number worth reading. Until the sweep was scoped to subjects somebody listens for,
+        // this counted every unpaid book-then-pay booking too — a seat the studio settles at the desk,
+        // working exactly as designed — so a studio's booking volume showed up here as a problem count.
         if (unattempted > 0)
             _logger.LogInformation(
-                "Announced {Count} order(s) with no payment attempt after {Ttl} (most have no subscriber — see the note above).",
-                unattempted, UnattemptedTtl);
+                "Announced {Count} order(s) with no payment attempt after {Ttl}.", unattempted, UnattemptedTtl);
     }
 }
