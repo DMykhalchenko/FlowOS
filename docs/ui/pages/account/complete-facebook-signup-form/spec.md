@@ -17,7 +17,9 @@ Facebook OAuth fallback: Facebook does not always return a verified email in its
 
 ## Component inventory
 
-Plain `<input type=email class="flow-field">` (not `FlowLineField` — see Discrepancies) + **`AuthDock`** (back-to-sign-in · confirm/continue), the same dock shape as the rest of the auth funnel.
+Plain `<input type=email class="flow-field">` (not `FlowLineField` — see Discrepancies) + **`AuthDock`** (back-to-sign-in · confirm/continue) + **`FlowLanguageSwitcher`** (`.auth-util`, `Separated="true"`), the same dock shape as the rest of the auth funnel.
+
+Order is **fields → `.auth-util` → `AuthDock`**, as on [`../sign-in/spec.md`](../sign-in/spec.md), [`../forgot-password/spec.md`](../forgot-password/spec.md) and [`../reset-password/spec.md`](../reset-password/spec.md). The switcher and dock are rendered **outside the `<form>`** (#3929) — `FlowLanguageSwitcher` is itself a `<form>` posting to `/culture/set`, and a nested `<form>` is dropped by the HTML **parser**, so in the server-rendered DOM the EN|UA keys became `type="submit"` buttons of the enclosing signup form and pressing one submitted the signup instead of switching language. The dock is lifted out with it (hoisting only the switcher would have left it painted above a still-inside dock but reached after it in tab order) and its confirm key submits by `form="cfsf"`. Same fix as [`../reset-password/spec.md`](../reset-password/spec.md#component-inventory) (#3849) and [`../forgot-password/spec.md`](../forgot-password/spec.md#component-inventory) (#3924).
 
 ## Behaviour
 

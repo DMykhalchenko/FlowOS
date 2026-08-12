@@ -16,7 +16,7 @@
         <div class="signin-error" role="alert">@ErrorMessage</div>
     }
 
-    <form method="post" action="/account/complete-facebook-signup" class="signin-fields">
+    <form id="cfsf" method="post" action="/account/complete-facebook-signup" class="signin-fields">
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
 
         <label class="field-label">
@@ -28,22 +28,27 @@
                    autocomplete="email"
                    required />
         </label>
-
-        <div class="auth-util">
-            <FlowLanguageSwitcher Separated="true" />
-        </div>
-
-        <AuthDock AriaLabel="@Localizer["CompleteFacebookSignup.Title"]">
-            <a href="/account/sign-in" class="adk">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-                <span>@Shared["Common.BackToSignIn"]</span>
-            </a>
-            <button type="submit" class="adk adk-confirm">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                <span>@Localizer["CompleteFacebookSignup.Continue"]</span>
-            </button>
-        </AuthDock>
     </form>
+
+    @* #3929 — outside the signup form, same fix as ResetPasswordPage (#3849) / ForgotPasswordPage (#3924):
+       FlowLanguageSwitcher IS a <form> (posts to /culture/set), and a form nested in a form is dropped by
+       the HTML PARSER — so in the server-rendered DOM its EN|UA keys belonged to the signup form, and
+       pressing one posted the signup form. The dock is lifted out with it (canon order fields → EN|UA →
+       dock, per SignInPage/VerifyEmailPage) and its confirm key submits by `form="cfsf"`. *@
+    <div class="auth-util">
+        <FlowLanguageSwitcher Separated="true" />
+    </div>
+
+    <AuthDock AriaLabel="@Localizer["CompleteFacebookSignup.Title"]">
+        <a href="/account/sign-in" class="adk">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>@Shared["Common.BackToSignIn"]</span>
+        </a>
+        <button type="submit" form="cfsf" class="adk adk-confirm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>@Localizer["CompleteFacebookSignup.Continue"]</span>
+        </button>
+    </AuthDock>
 </div>
 
 @code {
