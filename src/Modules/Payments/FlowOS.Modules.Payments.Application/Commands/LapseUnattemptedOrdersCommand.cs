@@ -37,9 +37,16 @@ public sealed class LapseUnattemptedOrdersHandler
         // #3991 — refuses rather than sweeping nothing. An empty list would make every tick return zero
         // and log nothing, which is exactly what a healthy platform looks like: the sweep would be off and
         // no one would learn it for months. UnattemptedOrderSweepOptions catches this at startup; this
-        // catches a command constructed without going through it.
+        // catches a command constructed without going through it, which every caller in the tests is.
+        //
+        // BOTH refusals, not just the empty one: a blank entry is a prefix of every string, so it restores
+        // the platform-wide sweep this scoping exists to end — and unlike an empty list it reads as
+        // configured. Guarding one and not the other would leave the worse half open.
         if (command.AnnouncedSubjectPrefixes.Count == 0)
             throw new InvalidOperationException("payments.unattempted_sweep_unconfigured");
+
+        if (command.AnnouncedSubjectPrefixes.Any(string.IsNullOrWhiteSpace))
+            throw new InvalidOperationException("payments.unattempted_sweep_prefix_blank");
 
         var unattempted = await _orders
             .GetUnattemptedAsync(

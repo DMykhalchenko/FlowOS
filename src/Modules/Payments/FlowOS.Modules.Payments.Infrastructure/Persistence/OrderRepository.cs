@@ -38,6 +38,13 @@ public sealed class OrderRepository : IOrderRepository
     // #3991 — the subject filter matches the LAST element of subject_refs, not any element, because that
     // is the ref the announcement will carry (Order.CurrentSubjectRef). An order repointed onto a new
     // subject stands for that one now; matching the whole array would let a retired ref decide.
+    //
+    // The window is still measured from CreatedAt, which a repoint does not reset — so an old order
+    // repointed ACROSS kinds onto an announced subject is past its window the moment it arrives and is
+    // announced on the next tick, however fresh that checkout is. Unreachable today: RescheduleClient is
+    // the only caller of RepointOrderSubjectCommand and it repoints booking→booking, which this filter
+    // excludes at both ends. A cross-kind repoint caller must reset the window (or refuse to announce
+    // inside it) before it ships.
     public async Task<IReadOnlyList<Order>> GetUnattemptedAsync(
         DateTimeOffset createdBefore, IReadOnlyList<string> subjectPrefixes, int take,
         CancellationToken cancellationToken)

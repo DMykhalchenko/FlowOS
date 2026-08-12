@@ -44,6 +44,22 @@ public sealed class UnattemptedOrderSweepScopeTests
         Assert.Null(orders.LastSubjectPrefixes);
     }
 
+    // The handler guards the blank case too, not only the empty one. Every caller in these tests builds the
+    // command directly, so "the options type already checked it" is not true of this path — and a blank
+    // prefix is the worse half: it reads as configured while selecting every order in the platform.
+    [Fact]
+    public async Task ABlankPrefix_IsRefusedByTheHandlerToo()
+    {
+        var orders = new RecordingOrderRepository();
+        var handler = new LapseUnattemptedOrdersHandler(orders);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new LapseUnattemptedOrdersCommand(Now, TimeSpan.FromHours(24), [""]), CancellationToken.None));
+
+        Assert.Equal("payments.unattempted_sweep_prefix_blank", error.Message);
+        Assert.Null(orders.LastSubjectPrefixes);
+    }
+
     [Fact]
     public void Options_RefuseAnEmptyPrefixList()
         => Assert.Equal(
