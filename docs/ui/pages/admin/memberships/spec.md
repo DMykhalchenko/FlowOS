@@ -35,6 +35,15 @@ A membership has a **`ValidUntil`**: the **last day** on which it can be used. S
 - The retired row rendered the **raw status string** (`"Active"`). The cell localizes it.
 - Neither the row nor the status could say a membership was **spent**: `RemainingVisits == 0` while still `Active` and in date means it **cannot be used**, and nothing said so. The cell says it.
 
+## Online-purchased memberships (#3742)
+
+An online purchase (`MembershipGrantOnSettlementHandler`) creates the `Membership` row through the same
+`Membership.Create` factory a staff member uses — same table, same columns, no `source` field exists at
+all (owner ruling on #3642). The cell's query (`GetExpiringInWindowAsync`) filters only by tenant and
+`ValidUntil`, so an online-purchased membership renders identically to a manually-created one, with no
+code change needed. Verified live: an online-purchase-shaped row inserted against the dev DB rendered in
+the same cell, same row shape, alongside a manually-created one.
+
 ## Discrepancies / backlog
 
 - Anything else about the memberships surface belongs in [`pages/me/feed/spec.md`](../../me/feed/spec.md).
