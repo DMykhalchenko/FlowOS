@@ -149,6 +149,18 @@ Meta__Scopes           = email,public_profile         # comma-separated (Meta st
 Meta__Instagram__Enabled = false
 ```
 
+**`Meta:AppId` and `Auth:Social:Facebook:AppId` are two different keys, and both have to be set.**
+`MetaAppOptions` (Messenger page-connect + Graph sends) binds the `Meta` section; `AddSocialProviders`
+(Facebook *login*) binds `Auth:Social:Facebook`. Setting one does not populate the other — staging had
+neither, which is #3853 for the login half and #3970 for the Messenger half.
+
+**What a missing `Meta:AppId` *or* `Meta:AppSecret` does now (#3970):** `/connect/messenger-page/{surface}/start` refuses in-app
+and returns the admin to `/admin/settings?active=messenger&messenger=unconfigured`, and the Messenger
+settings category states the reason instead of offering a Connect link. It no longer redirects to Facebook
+with an empty `client_id`, which produced «Недійсний ідентифікатор додатка» on Facebook's own domain. So
+the absence is now visible in the product — but it is still an absence: no studio can connect a Page until
+this key carries the real, Meta-App-Review-approved App ID.
+
 Per-stage secret storage (aligns with cd-spec.md):
 - **Local:** gitignored `.env` / user-secrets (`dotnet user-secrets set
   "Authentication:Facebook:AppId" ...`); names documented in `.env.example`.

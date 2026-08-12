@@ -2179,6 +2179,15 @@
   <data name="MessengerSettings.DisconnectFailed" xml:space="preserve">
     <value>Disconnect failed.</value>
   </data>
+  <data name="MessengerSettings.Connected" xml:space="preserve">
+    <value>Page connected.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailed" xml:space="preserve">
+    <value>Could not connect the page. Please try again.</value>
+  </data>
+  <data name="MessengerSettings.NotConfigured" xml:space="preserve">
+    <value>Facebook and Instagram cannot be connected here: this FlowOS deployment has no Meta app configured. Ask the platform administrator to set one up.</value>
+  </data>
   <data name="Profile.PageTitle" xml:space="preserve">
     <value>My profile</value>
   </data>

@@ -21,6 +21,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 24px; }
 .flow-inline-message { font-size:var(--text-sm); padding:8px 12px; border-radius:var(--r-md); margin:0 0 16px; }
 .flow-inline-message-success { color:var(--take); background:var(--take-lo); }
+.flow-inline-message-error { color:var(--rose); background:var(--rose-lo); }
 .msb-intro { margin:4px 0 20px; font-size:12px; color:var(--sumi-3); line-height:1.5; }
 .msb-grp { padding:6px 0; }
 .msb-grp + .msb-grp { border-top:1px solid var(--line-1); }
@@ -47,6 +48,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
   <button data-state="both-empty" aria-pressed="true" onclick="setState('both-empty')">Both not connected</button>
   <button data-state="facebook-connected" onclick="setState('facebook-connected')">Facebook connected</button>
   <button data-state="degraded" onclick="setState('degraded')">Instagram degraded</button>
+  <button data-state="unconfigured" onclick="setState('unconfigured')">Meta app not configured</button>
 </div>
 <div class="theme-toggle">
   <button aria-pressed="true" onclick="setTheme('light')">Light</button>
@@ -100,6 +102,22 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
         <div class="msb-row"><span class="k">Причина</span><span class="v">токен відкликано провайдером</span></div>
       </div>
       <div class="msb-actions"><button class="flow-btn">Відключити</button></div>
+    </section>
+  </div>
+
+  <!-- #3970 — deployment has no Meta App (Meta:AppId blank). The reason is stated once, above both
+       sections; neither surface offers a Connect link, because that link can only end on Facebook's own
+       «Недійсний ідентифікатор додатка» page. The status rows themselves are unchanged. -->
+  <div class="state-panel" data-state="unconfigured">
+    <p class="flow-inline-message flow-inline-message-error">Підключення Facebook та Instagram недоступне: у цьому середовищі FlowOS не налаштовано застосунок Meta. Зверніться до адміністратора платформи.</p>
+    <p class="msb-intro">Підключіть Facebook Page або Instagram professional-акаунт студії, щоб надсилати сповіщення учасникам у Messenger.</p>
+    <section class="msb-grp">
+      <div class="msb-grp-head"><span class="lbl">Facebook</span><span class="rule"></span></div>
+      <div class="msb-rows"><div class="msb-row"><span class="k">Стан</span><span class="v msb-state off">Не підключено</span></div></div>
+    </section>
+    <section class="msb-grp">
+      <div class="msb-grp-head"><span class="lbl">Instagram</span><span class="rule"></span></div>
+      <div class="msb-rows"><div class="msb-row"><span class="k">Стан</span><span class="v msb-state off">Не підключено</span></div></div>
     </section>
   </div>
 </main>

@@ -2179,6 +2179,15 @@
   <data name="MessengerSettings.DisconnectFailed" xml:space="preserve">
     <value>Не вдалося відключити.</value>
   </data>
+  <data name="MessengerSettings.Connected" xml:space="preserve">
+    <value>Сторінку підключено.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailed" xml:space="preserve">
+    <value>Не вдалося підключити сторінку. Спробуйте ще раз.</value>
+  </data>
+  <data name="MessengerSettings.NotConfigured" xml:space="preserve">
+    <value>Підключити Facebook та Instagram тут неможливо: у цьому середовищі FlowOS не налаштовано застосунок Meta. Зверніться до адміністратора платформи.</value>
+  </data>
   <data name="Profile.PageTitle" xml:space="preserve">
     <value>Мій профіль</value>
   </data>

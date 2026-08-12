@@ -17,6 +17,7 @@ internal static class MessengerPageConnectEndpoints
 {
     private const string StateCookiePrefix = "fw_msgr_page_oauth_state_";
     private const string SettingsReturnPath = "/admin/settings";
+    private const string UnconfiguredReturnUrl = SettingsReturnPath + "?active=messenger&messenger=unconfigured";
 
     internal static IEndpointRouteBuilder MapMessengerPageConnectEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -38,6 +39,9 @@ internal static class MessengerPageConnectEndpoints
     {
         if (!TryParseSurface(surface, out _))
             return Results.NotFound();
+
+        if (!IsMetaAppConfigured(options))
+            return Results.Redirect(UnconfiguredReturnUrl);
 
         var state = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         response.Cookies.Append(StateCookiePrefix + surface, state, new CookieOptions
@@ -69,11 +73,19 @@ internal static class MessengerPageConnectEndpoints
         HttpRequest request,
         HttpResponse response,
         CompleteMessengerPageConnectHandler handler,
+        IOptions<MetaAppOptions> options,
         IConfiguration configuration,
         CancellationToken cancellationToken)
     {
         if (!TryParseSurface(surface, out var parsedSurface))
             return Results.NotFound();
+
+        // The same refusal as StartAsync, and not merely for symmetry: MetaGraphOAuthClient signs the
+        // exchange with both the App ID and the App Secret, so without them this leg cannot succeed either
+        // — and a callback can arrive on a deployment whose credentials were removed after the dialog
+        // opened.
+        if (!IsMetaAppConfigured(options))
+            return Results.Redirect(UnconfiguredReturnUrl);
 
         if (!TenantIntegrationAdminEndpoints.TryGetTenantId(request.HttpContext.User, out var tenantId))
             return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=error");
@@ -111,6 +123,23 @@ internal static class MessengerPageConnectEndpoints
 
         return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=connected");
     }
+
+    // #3970 — a deployment with no Meta App at all (`Meta:AppId` unset, as staging was) would otherwise
+    // build a dialog URL carrying `client_id=`, and Facebook answers «Недійсний ідентифікатор додатка» on
+    // ITS OWN domain — past every FlowOS surface that could have explained what went wrong. #3842 already
+    // ruled on this class for the social sign-in doors: an unconfigured provider door refuses in-app.
+    // Withdrawing the settings link is not enough and never was — this is a plain authorized GET a
+    // bookmark or a stale tab still reaches.
+    //
+    // BOTH halves, not just the one the dialog carries: MetaGraphOAuthClient.ExchangeCodeAsync signs the
+    // code-for-token call with client_secret, so an AppId-without-AppSecret deployment would pass a
+    // client_id check, open the dialog, take the admin's consent — and only then fail the exchange,
+    // reporting a generic «could not connect» on a retry that can never succeed. Half-configured is the
+    // likely state, not a hypothetical one: the two values arrive from different places (see
+    // docs/operations/meta-integrations-setup.md §Step 4).
+    private static bool IsMetaAppConfigured(IOptions<MetaAppOptions> options)
+        => !string.IsNullOrWhiteSpace(options.Value.AppId)
+        && !string.IsNullOrWhiteSpace(options.Value.AppSecret);
 
     private static string BuildCallbackUri(HttpRequest request, IConfiguration configuration, string surface)
     {
