@@ -120,11 +120,9 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
             .ConfigureAwait(false);
 
         var now = DateTimeOffset.UtcNow;
-        var bookableTenantIds = (await slots
-                .GetBookingOpenByTenantIdsAndDateRangeAsync(candidateIds, now, now.Add(BookableHorizon), cancellationToken)
-                .ConfigureAwait(false))
-            .Select(s => s.TenantId)
-            .ToHashSet();
+        var bookableTenantIds = await slots
+                .ListTenantIdsWithBookingOpenSlotAsync(candidateIds, now, now.Add(BookableHorizon), cancellationToken)
+                .ConfigureAwait(false);
 
         return candidates
             .Where(t => publishedTenantIds.Contains(t.Id) || bookableTenantIds.Contains(t.Id))
