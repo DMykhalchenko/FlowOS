@@ -9,7 +9,66 @@
 | **Archetype** | Public-Marketing — see [`../../archetypes.md`](../../archetypes.md) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-LANDING-001 |
-| **Status** | dissolved from blueprint → spec |
+| **Status** | dissolved from blueprint → spec; current shipped structure documented below (#3976) |
+
+---
+
+## Current implementation (#3976) — supersedes §3.2–§3.10 below for shipped sections
+
+The blueprint under *FlowOS Landing Page & Public Website Blueprint* below is a **pre-launch,
+pre-pivot** artifact (#328, predates the practitioner-first pivot #1410 the note at the bottom of
+§3 already flags). It describes aspirational sections (tiered pricing table, analytics
+instrumentation, SEO structured data, a "Request access" funnel) that were never built and are not
+the current design intent. Kept for historical reference to feature/pricing/SEO ambitions, not as
+a spec for the shipped page. The section list below IS what `Home.razor` renders, top to bottom,
+current as of #3976.
+
+**Framing conflict, resolved (#3976):** `docs/product/vision.md`'s one-line positioning ("the
+professional platform for people who teach movement") predates
+`docs/product/target-audience.md`, which explicitly rejects a profession-based audience in favour
+of one defined by a *stance toward knowledge* — because that stance survives war and the
+AI-driven devaluation of professions, while a profession does not. Per target-audience.md's own
+stated precedence, that document governs; vision.md now carries a note pointing here.
+
+1. **Hero** (`lp-hero`, unchanged by #3976) — eyebrow, three-line H1, lede, primary CTA
+   (`.lp-btn-primary`, "Create your practice") + ghost CTA ("Sign in"), a quiet text link for a
+   visitor looking for a teacher rather than hosting one (`/practitioners`, #3599).
+2. **Barrier / manifesto** (`lp-barrier`, **new #3976**) — distills
+   `narrative-foundation-the-why.md`'s actual mechanism instead of leaving it implicit: prose on
+   the left naming the barrier of distrust and the recurring "who is this for?" question; a
+   vertical three-step "threshold" track on the right (reaches for knowledge → crosses the barrier
+   of distrust → becomes someone's Teacher); a three-item instrument row naming visibility /
+   feedback / circulation as what Довіра implements. Two columns ≥880px, stacked on mobile — the
+   same responsive rule `lp-b3`/`lp-roles` already uses.
+3. **Feed panel** (`lp-feed`, **replaces** the old `lp-b2` yoga-only 3D wheel, #3976) — a
+   lightweight abstraction of the real `/me/feed` shape (tabs + avatar-initial rows +
+   time/status), not a screenshot, so this section does not go stale when the real feed's UI
+   changes. Disciplines diversified: yoga, violin, language tutoring, pottery, therapy, martial
+   arts — deliberately not yoga-only, per target-audience.md's generalised "live transfer of
+   practical knowledge requiring presence." Avatar colour cycles through the existing element
+   palette (component-canon §2), not a new per-discipline colour system.
+4. **Roles** (`lp-b3`, unchanged) — Host / Practitioner / Student value columns. (This is the
+   "value per role" block §3's old wheel-era mockup already drew — content is current.)
+5. **Steps** (`lp-steps`, unchanged) — three-step setup flow ("Start in an afternoon").
+6. **FAQ** (`lp-faq`, **new #3976**) — seven `<details>` accordion items: certification,
+   discipline breadth, portability on leaving a studio, zero revenue cut, pricing/free tier, what
+   Довіра is, data export/MIT license. Native `<details>`/`<summary>` — no JS accordion component
+   exists for public pages and one is not warranted for seven static items. First item open by
+   default.
+7. **Final CTA** (`lp-final`, unchanged) — repeats the hero's CTA pair.
+8. **Footer** (`lp-footer`, links extended #3976) — existing links (Create your practice, Sign in,
+   Practitioners, Bring to city, Privacy, Terms, cookie manager) plus four new placeholder links:
+   Pricing, FAQ (`#faq` in-page anchor — real, not a placeholder), "Our thesis" and Open source.
+   The pages behind Pricing/Our thesis/Open source are out of scope for #3976 — `data-coming-soon`
+   renders a small "soon" tag rather than a dead 404 link.
+
+**CTA treatment** — already the canon-compliant take-ink text key (component-canon §3), not a
+filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here.
+
+**Localization** — all new copy goes through `PublicResource.resx` / `PublicResource.uk.resx`
+under new `Home.Barrier*` / `Home.Feed*` / `Home.Faq*` / footer-link keys. The removed wheel
+section's keys (`Home.B2Eyebrow`/`Home.B2Title`/`Home.B2Body`/`Home.B2Far1Ctx` …
+`Home.B2Far2Ess`, 14 keys total) are deleted from both files, not left orphaned.
 
 ---
 

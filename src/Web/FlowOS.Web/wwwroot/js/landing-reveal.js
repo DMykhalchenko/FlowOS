@@ -31,4 +31,13 @@
         initScrollReveal();
     }
     document.addEventListener('blazor:navigated', initScrollReveal);
+
+    // #3976 — footer placeholder links (Pricing / Our thesis / Open source) have no page yet and
+    // carry href="#"; without this, a click still navigates to the fragment (a visible jump to the
+    // page top), contradicting the "does not 404 as a dead link" intent — it should do nothing.
+    // Delegated, CSP-safe (matches the [data-cc-open] pattern), so it survives Blazor re-renders.
+    document.addEventListener('click', function (e) {
+        var el = e.target.closest && e.target.closest('[data-coming-soon]');
+        if (el) e.preventDefault();
+    });
 }());
