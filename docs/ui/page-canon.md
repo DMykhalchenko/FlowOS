@@ -88,7 +88,7 @@ The **feed + calendar is the universal operational surface**. Domain modules (CR
 | Shell home (`Стрічка`) · `Календар` · `Профіль` · settings (gear, tabs) · onboarding (role page) | Bookings · Attendance · CRM clients · Payments · Memberships · Notifications · new-students — surface as typed feeds in the calendar/Стрічка, drilled via day→day-feed→event detail, with next-move actions |
 | **Forms** — create/edit surfaces (`/admin/*/new`, `/admin/*/edit`, `/admin/payments/checkout`, the content block editor) | — a form is not a list; it has nothing to project (component-canon §4a) |
 | **Settings** (`/admin/settings*`) | — inline-saving line-rows in a ring; nothing to submit, nothing to project (§5a) |
-| Public: `/p/{slug}`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…` · Auth · Errors | — |
+| Public: `/p/{slug}`, `/s/{slug}/classes`, `/s/{slug}/book`, `/s/{slug}/buy`, `/pages/…` · Auth · Errors | — |
 | ~~**`/admin/*` stays**~~ **RETIRED (#2473, smith 2026-07-11)** | **Every `/admin/*` management LIST becomes a feed cell** — see below |
 
 **The split is by ARCHETYPE, not by audience (#2473, supersedes the user-facing-vs-admin split this section used to draw).** The old rule — *"user-facing → the feed; admin/operational management → dedicated route screens"* — licensed a second design language for anyone doing operational work: a toolbar with a «Load» button, a bespoke row, a per-row action button. **One design, one experience** (smith): a list is a list, whoever is looking at it.
@@ -165,6 +165,8 @@ spec may say how an edge is drawn, never whether it exists.
 | `/practitioners` (practitioner row) | `/p/{slug}` | the row |
 | `/p/{slug}` | `/p/{slug}/pages/{page}` | the **Сторінки** region (published pages only) |
 | `/p/{slug}/pages/{page}` | `/p/{slug}` | the back-to-author link, labelled with the author's **display name** — same rule as the tenant-name eyebrow above (#3780): the slug is the link's address, never its label |
+| `/s/{slug}` | `/s/{slug}/buy/{PlanId}` | the **Абонементи** region row (active plans only) — #3730, below |
+| `/s/{slug}/buy/{PlanId}` | `/s/{slug}` | the studio-name back-link, the same back-edge `/s/{slug}/classes` carries |
 
 **`/sitemap.xml` is this graph's other half, not a separate concern (#3726).** The table above answers
 *"a visitor who landed here can get anywhere"*; it says nothing about how they landed, and the two fail
@@ -183,7 +185,8 @@ not of a page**, and it is ratified here rather than in each page's spec.
 | `/p/{slug}` | yes | one per **Active** profile |
 | `/p/{slug}/pages/{page}` | yes | one per **Published** page whose author has an Active profile |
 | `/bring-flowos` | **no** | public status unresolved — see #3727 |
-| `/s/{slug}/book/{id}` | **no** | `[Authorize]`; also disallowed in `robots.txt` |
+| `/s/{slug}/book/{id}` | **no** | a conversion endpoint, not a landing page; also disallowed in `robots.txt`. *(This cell read `[Authorize]` until #3730. That is no longer true — #3794 made the route `[AllowAnonymous]` and moved the wall to the bookable branch — but the verdict is unchanged, because what disqualifies it is being an endpoint of the funnel rather than an entrance to it.)* |
+| `/s/{slug}/buy/{PlanId}` | **no** | same posture and same reason as the row above: its content — plan name, terms, price — is already advertised inside `/s/{slug}`. **`RobotsTxtEndpoints` emits `Disallow: /s/*/book/` and nothing for `buy`; #3739 adds the second line.** Written as an instruction and not as a fact, because "same as book, robots included" is exactly the sentence that ships a crawlable conversion endpoint — the reader checks the claim against the sibling, not against the file |
 | `/account/*` (6 routes) | **no** | anonymous so they are reachable without a session, which is not the same as wanting them indexed — a credential flow is not a landing page |
 | `/error/{403,404,500}` | **no** | asking a crawler to index, as content, a page whose purpose is to report that there is none |
 
@@ -194,7 +197,7 @@ little, it is a worse one. Each predicate above is therefore the same one the pa
 `StorefrontDiscoveryGraphCoverageTests` guards the edges; `SitemapCoverageTests` guards this table.
 
 **A sixth edge, found by the sweep that verified the other five, and now closed (#3728).** `/s/{slug}`
-→ `/p/{slug}` is written in `pages/s/[Slug]/spec.md` (*Page regions* §5, "each row leading to
+→ `/p/{slug}` is written in `pages/s/[Slug]/spec.md` (*Page regions* — Викладачі, "each row leading to
 `/p/{slug}` where one exists") but was not built: `StudioPublicHomePage.razor` rendered every teacher
 as a plain `<span>`, never an `<a>`, although `StudioPublicTeacher` carried `LinkedActorId` with no
 profile *slug* to build the link from. It was left open inside #3720 because closing it needed a
@@ -216,6 +219,38 @@ catch a missing edge, because an edge is not a property of a page: nothing about
 in isolation looks incomplete, and the same page is a dead end or not depending on a *different*
 page's link list. The measurement that found them read the **rendered link list of every storefront
 page in one sweep** — which is also how to check this table has not decayed again.
+
+#### The membership OFFER folds into the front door; only the PURCHASE gets a route (#3730)
+
+`/s/{slug}/memberships` was the obvious shape — a sibling of `/s/{slug}/classes`, one route per kind
+of thing a studio sells — and it is deliberately **not** built. The catalog is a **region on the front
+door** (`pages/s/[Slug]/spec.md` → *Абонементи*); the only new route is the **purchase** step,
+`/s/{slug}/buy/{PlanId}`, the twin of `/s/{slug}/book/{SlotId}`. The either/or in #3730 had no single
+answer because its two halves are settled by different facts:
+
+- **The catalog is a list of three rows, and #3720 already ruled on a list that size.** The lineup is
+  the market's — «абонементы на 4, 8 и 12 занятий» (#3642) — plus perhaps an unlimited month, and
+  `GetMembershipPlansQuery(TenantId, ActiveOnly: true)` is **unpaged**, so nothing about the read
+  forces a bound the way the paged content-page list did. When the **Сторінки** region faced this
+  choice it rejected "a new route that does not exist, to hold a list that is typically two or three
+  rows", and that reasoning transfers whole: a route the visitor must pass *through* to read three
+  prices costs a step and buys nothing. The price of the studio's main product belongs on the page
+  where the visitor is deciding, not one navigation away from it.
+- **`/s/{slug}/classes` earns its route on a property a price list does not have.** A schedule is
+  unbounded in time and needs windows, paging and three views (§*Views*); a plan catalog is authored,
+  small, and static. That both are "things the studio sells" is a resemblance, not a shared
+  requirement — and it is the whole of the case for symmetry.
+- **A purchase is not a list at all.** It carries a payment state machine — PayRedirect, resume on
+  reload, Returned (#3739) — and it is persisted as the payment provider's **return URL**, which is
+  exactly why `/s/{slug}/book/{SlotId}` is a route rather than a sheet (see §*slug renamed*, where that
+  persistence is what forces a rename to answer 301). That is a route requirement, and it is met with
+  a route.
+
+**The tiebreaker is that being wrong costs asymmetrically.** Adding the index route later is two rows
+in the tables above plus a page whose content already exists. Removing one after studios have put it
+in an Instagram bio is a redirect we owe forever. Revisit on evidence — a studio that authors more
+plans than the front door carries, or a measured failure to rank for the price query a studio cares
+about — not on the intuition that a sellable thing ought to have its own address.
 
 ## 6c. Discipline → space → event: the qualification chain (#2498)
 
@@ -307,7 +342,7 @@ Every page must handle all of the following states. No raw status text, no expos
 | `/practitioner/*` | `PractitionerGateLayout` (discipline-gated) |
 | `/admin/*` | `AdminDisciplineGateLayout` (settings pages override to `MainLayout`) |
 
-> The public funnel (`/p`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…`) is served on `LandingLayout` — enforced by `PublicFunnelLandingLayoutGuardTests`. Auth stance: browsing is anonymous; **booking** (`/s/.../book/...`) is `[Authorize]` (the conversion point), with the sign-in `ReturnUrl` returning to the booking after login.
+> The public funnel (`/p`, `/s/{slug}/classes`, `/s/{slug}/book`, `/s/{slug}/buy`, `/pages/…`) is served on `LandingLayout` — enforced by `PublicFunnelLandingLayoutGuardTests`. Auth stance: browsing is anonymous; the **conversion points** — booking (`/s/.../book/...`) and membership purchase (`/s/.../buy/...`) — require a signed-in actor, with the sign-in `ReturnUrl` returning to the exact surface after login. Both carry `[AllowAnonymous]` and redirect themselves at the branch that actually converts (#3794): this app's default policy demands an authenticated user unless a page opts out, so a route left without `[AllowAnonymous]` never reaches its own code to decide anything.
 
 > **`LandingLayout` owns the public surface's chrome — the skip link, one `<header>` banner, and the `<main id="lp-main">` landmark around `@Body`** (#3612). A public page authors its **content**, never the bar above it. The banner carries, left to right: the **wordmark linking to `/`** (identity and the way home — the gap #3612 was filed for: a visitor arriving on `/p/{slug}` or `/practitioners` from search saw a bare page with neither), the **Практики** link, and — for an **anonymous** visitor only — **Увійти** and **Почати**, then `FlowLanguageSwitcher`. An authenticated visitor on a public page (mid-booking, say) is offered neither sign-in nor register, because both are nonsense to them; the bar quietly narrows to wordmark · Практики · locale.
 >
@@ -320,6 +355,7 @@ Every page must handle all of the following states. No raw status text, no expos
 Patterns locked from the ratified per-page/per-component mockups (illustrations, not the law; where an эталон disagrees it wins). All obey §0–§4a (lines/tone, no card-fills, editing-surface = drum + contextual dock + Guide).
 
 - **Event detail + registration** (`pages/me/event/[SlotId]/mockup.html`): the «детальніше»/«записатися» destination — hero photo · info line-rows · capacity meter · contextual dock primary by state. **Booking ≠ payment** (presence constitutes the act): «Записатися» creates a Booking; the register sheet offers pay-timing — **візит з абонемента / оплатити зараз / оплатити після**. **From registration the student is a trust actor**: the cancel sheet warns that cancelling without a reason may affect trust and offers to notify the teacher with a reason. States: free → Записатися · booked → Оплатити/Скасувати · full → waitlist.
+- **Membership purchase** (`pages/s/[Slug]/buy/[PlanId]/mockup.html`, #3730): the storefront twin of *Event detail + registration*, for the thing a studio actually lives on. A plan card (name · terms · price) → one key «Придбати» → the same PayRedirect / resume-on-reload / Returned state machine the booking page runs. **Terms are read once and frozen** — the card states what the client is buying and the purchase carries that snapshot to settlement, so a re-price mid-checkout cannot change what they agreed to (`MembershipPurchase.Request`). Unlike booking, **there is no un-paid resting state**: a booking without payment is still a seat, a membership without payment is nothing, so the purchase stays `Requested` and the membership does not exist until money lands. The offer itself is **not** a route — it is the front door's Абонементи region (§6).
 - **Payment & accept**: studio client payment, **separate from platform billing** (platform holds no funds — records a fact). Student pays **now (card)** or **after (terminal/cash)**; payment is not required to book. Host accepts via **Термінал (POS) / Онлайн-посилання / Готівка** (recorded-fact) → проведено. **Refund** only for a completed payment, with a reason, same method. UAH (kopecks storage); status = dot+text.
 - **Closing form** (`pages/me/close/[OccurrenceId]`, redirect from `/me/reflection`; #3144): the single post-class visit where a participant **confirms they were there AND moves trust**. Reached after the class is sealed (auto-seal on the clock, #3142), inside the ~24h window. An **event recap window** (time · teacher · space · «Присутні», with the event photo) → **two gates, in order**: (1) **presence** — «Ви були на цьому занятті?» (retroactive self-attest). **Shown only when presence is the participant's to settle** (a Pending part, or a **timeout**-recorded non-fulfilment); **skipped straight to trust when the host already recorded them present** — the host is the arbiter (Danylo 2026-07-21). Self-attest raises only a timeout non-fulfilment, never a host-recorded absence. Declining ends the visit — **no trust on a class you were not at**. (2) **trust** — reached after presence is settled present: an **unobtrusive** «Чи змінила ця подія вашу довіру?» → only after «Так», a per-role choice **«Зміцнила / Послабила»** on the triad edges (→ teacher, → space/host; **never** student↔student). Direction only — weight is system config. **Never numeric, never stars/reviews, one-sided & private** (recipient never sees it). Neutral = not answering. Supersedes the reflection-only surface this section named before #3144 (presence was assumed settled by the host beforehand); it is now settled here.
 - **Content Hub management** (`pages/practitioner/content/mockup.html`): role-specific (teacher and above), via gear → «Контент-хаб». Self-presentation; optional assist (templates/hints). Pages list (status Чернетка/Опубліковано/Архів) → **block editor** (editing-surface §4a: ordered blocks Heading·Text·CTA·Embed·Image·Gallery + «Додати блок» bottom-sheet) + slug (change = URL-change warning) + **edit-live** notice (no draft-of-published). Web master-detail. Not a feed. **Admin's own editor** (`pages/admin/content/[Id]/mockup.html`) folds an **SEO preview** (`SeoPreviewCard`, #2270) into the SEO fields disclosure — a Google-style search-result + social-share-card rendering that mirrors the public page's real MetaTitle/MetaDescription/OgImageUrl fallback logic, updating on field commit (not per-keystroke), edit-only (not on the create route, which has no SEO fields yet).
