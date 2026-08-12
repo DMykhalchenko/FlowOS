@@ -277,9 +277,11 @@
 
 /* Whole-row action (Smith 2026-07-09): the card root IS the button, so hover / focus / press respond
    on the whole item — not just the chevron. The button reset lives on --clickable so the base .fc-card
-   rule stays box-free (no background). No hover fill (canon §0/§6, #3987 — a background plane behind
+   rule stays box-free (no background). No hover FILL (canon §0/§6, #3987 — a background plane behind
    a row with no border-radius reads as a hard-cornered box, contradicting the file's own "no fill" law
-   above); the chevron lighting + focus-visible outline below carry the interactive signal instead. */
+   above); hover instead lights the row's own bottom-border line below (#3997 — the chevron tint alone
+   was not perceptible, so the row-wide response this comment has always promised needed a real signal
+   that still stays inside the line-only law). */
 .fc-card--clickable {
     appearance: none;
     border: none;
@@ -292,6 +294,17 @@
 }
 
 .fc-card--clickable:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+/* #3997 — the row-wide hover signal: reuse the SAME bottom-border line every row already carries
+   (.fc-card::after), lit + widened the way the drum's «зараз» focus row lights fd-line (FeedPage.razor.css)
+   — take colour, glow, full width. A line getting brighter is not a fill; it stays inside canon §0/§6
+   while actually being visible across the row, not just on a 20px chevron in the corner. */
+.fc-card--clickable:hover::after {
+    width: 100%;
+    height: 2px;
+    background: var(--take);
+    box-shadow: 0 0 9px var(--take-glow);
+}
 
 /* Chevron — a decorative affordance now (the whole row is the target); it lights with the row on hover. */
 .fc-open {

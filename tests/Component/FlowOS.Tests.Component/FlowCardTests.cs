@@ -50,6 +50,21 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.DoesNotContain("take-lo", css);
     }
 
+    // #3997 — #3987 removed the fill and left nothing else: the only surviving hover cue was a colour
+    // shift on a 20px chevron, not perceptible at a glance. The row must still respond edge-to-edge, so
+    // hover lights the row's OWN bottom-border line (the same mechanism the drum's «зараз» row uses) —
+    // a line getting brighter, not a card gaining a background.
+    [Fact]
+    public void FlowCard_ClickableHover_LightsTheRowsOwnBorderLine()
+    {
+        var css = ReadFlowCardCss();
+        var rule = ExtractRuleBlock(css, ".fc-card--clickable:hover::after");
+
+        Assert.Contains("width: 100%", rule);
+        Assert.Contains("background: var(--take);", rule);
+        Assert.Contains("var(--take-glow)", rule);
+    }
+
     // ── Render guard ─────────────────────────────────────────────────────────
 
     [Theory]
