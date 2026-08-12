@@ -30,16 +30,22 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 13 cells, no «Актуальне» (Student absent here), so «Розклад» — the teacher's lowest-rank cell —
-        // is the centre, with frequency fanning outward (TeacherRankOrder).
-        Assert.Equal(13, groups.Count);
+        // 14 cells (#3731 added «Тарифи»), no «Актуальне» (Student absent here), so «Розклад» — the
+        // teacher's lowest-rank cell — is the centre, with frequency fanning outward (TeacherRankOrder).
+        //
+        // «Тарифи» is inserted MID-LIST (below «Абонементи»), so cells ranked before it keep their exact
+        // positions while every cell ranked after it swaps arms: the fan-out alternates sides by rank
+        // index, and one insertion shifts every later index by one. Here that is «Зміст»/«Досягнення»,
+        // which trade the head for the tail.
+        Assert.Equal(14, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.AchievementsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.OrdersId,
+                FeedGroupPolicy.ContentId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.OrdersId,
                 FeedGroupPolicy.BookingsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.SpacesId,
                 FeedGroupPolicy.ScheduleId,
                 FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.SlotsId,
-                FeedGroupPolicy.WaitlistId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.ContentId,
+                FeedGroupPolicy.WaitlistId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.MembershipPlansId,
+                FeedGroupPolicy.AchievementsId,
             ],
             ids);
 
@@ -64,19 +70,25 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Host]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 14 cells (#3183 added «pro-upgrade»), no «Актуальне» here, so «Оплати» — the host's
-        // highest-frequency cell — is the centre, «Клієнти»/«Заняття» flanking it, frequency fanning outward
-        // (HostRankOrder). «pro-upgrade» is ranked LAST, so the fan-out appends it at the tail — every other
-        // cell keeps its exact pre-#3183 position (shown only to a non-Pro studio; the store drops it for Pro).
-        Assert.Equal(14, groups.Count);
+        // 15 cells (#3183 added «pro-upgrade», #3731 «Тарифи»), no «Актуальне» here, so «Оплати» — the
+        // host's highest-frequency cell — is the centre, «Клієнти»/«Заняття» flanking it, frequency fanning
+        // outward (HostRankOrder). «Тарифи» ranks one tier below «Абонементи»; «pro-upgrade» stays ranked
+        // LAST (shown only to a non-Pro studio; the store drops it for Pro).
+        //
+        // «Тарифи» is inserted MID-LIST, so cells ranked before it (Оплати…Абонементи) keep their exact
+        // positions while every cell ranked after it swaps arms — the fan-out alternates sides by rank
+        // index, and one insertion shifts every later index by one: «Зміст»/«Досягнення»/«pro-upgrade»
+        // move to the head, «Сповіщення»/«Практики» to the tail.
+        Assert.Equal(15, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.PractitionersId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.MembershipsId,
-                FeedGroupPolicy.OrdersId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.SlotsId,
+                FeedGroupPolicy.ProUpgradeId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId,
+                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.BookingsId,
+                FeedGroupPolicy.SlotsId,
                 FeedGroupPolicy.PaymentsId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.WaitlistId,
-                FeedGroupPolicy.ProductsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
-                FeedGroupPolicy.ProUpgradeId,
+                FeedGroupPolicy.ProductsId, FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.NotificationsId,
+                FeedGroupPolicy.PractitionersId,
             ],
             ids);
 
@@ -86,6 +98,9 @@ public sealed class FeedGroupPolicyTests
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.NotificationsId).AllowsCreate);
+        // «Тарифи» carries no create trigger either (#3731): the cell's own affordance routes to the plan
+        // form, not to the CreateMenu's event-creation sheet.
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.MembershipPlansId).AllowsCreate);
 
         // «Сповіщення»/«Практики» are HOST-only — present here, absent for the teacher (#2514/#2543).
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
@@ -122,8 +137,8 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
         var ids = groups.Select(g => g.Id).ToList();
 
-        Assert.Equal(20, ids.Count);   // #3183 — +1 for «pro-upgrade» (Host descriptor)
-        Assert.Equal(20, ids.Distinct().Count());
+        Assert.Equal(21, ids.Count);   // #3183 — +1 «pro-upgrade» (Host descriptor); #3731 — +1 «Тарифи»
+        Assert.Equal(21, ids.Distinct().Count());
         Assert.Equal(FeedGroupPolicy.ActualId, ids[(ids.Count - 1) / 2]); // «Актуальне» at the physical centre
     }
 

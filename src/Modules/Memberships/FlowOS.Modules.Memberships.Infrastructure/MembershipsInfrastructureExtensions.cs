@@ -23,6 +23,13 @@ public static class MembershipsInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IMembershipRepository, MembershipRepository>();
+        // #3731 — registered in the same commit as its first caller (the admin plan-management client),
+        // per #3096's rule. MembershipPlan's commands/queries shipped in #3729 with nothing calling them.
+        services.AddScoped<IMembershipPlanRepository, Persistence.MembershipPlanRepository>();
+        services.AddScoped<CreateMembershipPlanHandler>();
+        services.AddScoped<UpdateMembershipPlanHandler>();
+        services.AddScoped<SetMembershipPlanActiveHandler>();
+        services.AddScoped<GetMembershipPlansHandler>();
         // #3738 — registered in the same change as its FIRST caller, per #3096's rule. It shipped
         // unregistered with #3734 because nothing consumed it yet; the membership-purchase cancellation
         // handlers are the first, and DI validation is what said so — the component tests inject

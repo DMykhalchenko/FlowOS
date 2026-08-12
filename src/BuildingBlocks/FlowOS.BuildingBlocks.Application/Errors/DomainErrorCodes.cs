@@ -139,6 +139,15 @@ public static class DomainErrorCodes
         public const string Inactive = "membership.inactive";
         public const string AlreadyExpired = "membership.already_expired";
         public const string NotFound = "membership.not_found";
+
+        // #3731 — MembershipPlan's own guards (MembershipPlan.EnsureSellable / repository lookups, #3729).
+        // Not yet referenced by the aggregate itself (it throws these as raw string literals); added here
+        // so the admin plan-management UI can localize them rather than show the raw code.
+        public const string PlanNotFound = "membership.plan_not_found";
+        public const string PlanNameInvalid = "membership.plan_name_invalid";
+        public const string PlanVisitsInvalid = "membership.plan_visits_invalid";
+        public const string PlanDurationInvalid = "membership.plan_duration_invalid";
+        public const string PlanPriceInvalid = "membership.plan_price_invalid";
     }
 
     public static class Practitioner

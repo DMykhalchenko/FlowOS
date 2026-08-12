@@ -150,6 +150,17 @@ The issue that asked for this assumed a row shows only «16:24 · Mon», so last
 - **«Призупинити»** is a **danger dock key** on `MembershipDetail`, offered **only for an Active** membership, and it asks for the **reason first**: a suspension without a reason is not auditable. **«Редагувати»** navigates to the edit **form**.
 - **Sourced by** `MembershipsFeedSource` → `GetTenantMembershipsInWindowQuery`; the client's name comes from CRM (#1904).
 
+**«Тарифи»** (shipped #3731) — the studio's sellable `MembershipPlan` catalog. New, not a fold: `MembershipPlan` (#3729) shipped with no admin surface to retire, and this cell was built straight into the ring rather than as a dedicated CRUD screen first (page-canon §6, "one design, one experience"). Distinct from **«Абонементи»** above — a plan is the offer, a membership is one purchase of it.
+
+- **Same no-time shape as «Товари» (#2512).** `MembershipPlanDto` carries a name, visit count / unlimited flag, validity-day span, price and an active flag — and not one timestamp. `IFeedItem.HasTime` is false; the row shows no clock.
+- **What orders it: attention, not availability.** A **withdrawn** plan (`IsActive == false`) sits **above «зараз»** — the operator has yet to deal with it — active plans **below**, alphabetical within each half. Same law as «Товари»'s out-of-stock/withdrawn ordering, with sale status playing the part stock plays there.
+- **What bounds it: the catalogue itself.** A studio authors a handful of plans; the cell loads the tenant's whole set and the feed's search filters it.
+- **The row's next-move is «edit»** — tapping the row navigates straight to the edit form, no detail sheet, same shape as «Товари».
+- **Activate/withdraw lives on the edit FORM**, not a dock key: a Status segmented field calls `SetMembershipPlanActiveCommand` as its own step (the domain models activation as a separate command from `UpdateDetails`, so the form issues it as a second call rather than inventing a combined one).
+- **Not Pro-gated**, unlike «Товари»/«Замовлення»/«Досягнення»: selling memberships is core M5 commerce, not a Shop capability.
+- **Create survives as a group-level trigger** → `/admin/memberships/plans/new`.
+- **Sourced by** `MembershipPlansFeedSource` → `GetMembershipPlansQuery(ActiveOnly: false)`.
+
 **«Заняття»** (shipped #2532, epic #2473 — the tenth `/admin/*` fold) — **every** class of the studio, any status. This fold **built the cell that was missing**, not merely a projection of a list:
 
 - **A DRAFT class is invisible everywhere else.** «Студія» / «Розклад» show only slots that are **BookingOpen *and* have an instructor** (`GetHostFeedQuery`). So a draft exists, has a time, and is **on nobody's screen** — the only place it could be seen was the admin list this epic retires. Folding that list away without this cell would have left the studio blind to the classes it has not opened yet.

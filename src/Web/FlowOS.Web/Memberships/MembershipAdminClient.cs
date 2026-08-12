@@ -33,6 +33,14 @@ public interface IMembershipAdminClient
     // The «Абонементи» cell's window (#2529): every membership whose validity ends in [from, to], any
     // status, with the client named.
     Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    // #3731 — the sellable catalog (MembershipPlan), distinct from the memberships ISSUED from it above.
+    // activeOnly=false is the admin catalog's own read: a withdrawn plan must stay visible to be edited or
+    // re-activated, unlike the storefront's (#3739) active-only list.
+    Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken);
+    Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken);
+    Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken);
+    Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
@@ -97,4 +105,20 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
                 m.PlanName, m.Status, m.RemainingVisits, m.ValidFrom, m.ValidUntil))
             .ToList();
     }
+
+    public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken)
+        => InScopeAsync<GetMembershipPlansHandler, IReadOnlyList<MembershipPlanDto>>(
+            h => h.HandleAsync(new GetMembershipPlansQuery(tenantId, activeOnly), cancellationToken));
+
+    public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken)
+        => InScopeAsync<CreateMembershipPlanHandler, MembershipPlanDto>(
+            h => h.HandleAsync(new CreateMembershipPlanCommand(tenantId, name, visitCount, isUnlimited, validityDays, priceKopecks), cancellationToken));
+
+    public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken)
+        => InScopeAsync<UpdateMembershipPlanHandler, MembershipPlanDto>(
+            h => h.HandleAsync(new UpdateMembershipPlanCommand(tenantId, new MembershipPlanId(planId), name, visitCount, isUnlimited, validityDays, priceKopecks), cancellationToken));
+
+    public Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken cancellationToken)
+        => InScopeAsync<SetMembershipPlanActiveHandler, MembershipPlanDto>(
+            h => h.HandleAsync(new SetMembershipPlanActiveCommand(tenantId, new MembershipPlanId(planId), isActive), cancellationToken));
 }

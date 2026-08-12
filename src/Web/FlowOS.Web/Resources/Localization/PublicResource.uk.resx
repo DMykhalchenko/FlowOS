@@ -1425,6 +1425,18 @@ Email: {1}
   <data name="Product.InStock" xml:space="preserve">
     <value>{0} в наявності</value>
   </data>
+  <data name="Feed.GroupMembershipPlans" xml:space="preserve">
+    <value>Тарифи</value>
+  </data>
+  <data name="Feed.MembershipPlansEmpty" xml:space="preserve">
+    <value>Тарифів ще немає.</value>
+  </data>
+  <data name="Feed.MembershipPlansCreate" xml:space="preserve">
+    <value>Новий тариф</value>
+  </data>
+  <data name="MembershipPlan.Withdrawn" xml:space="preserve">
+    <value>Знято з продажу</value>
+  </data>
   <data name="Feed.GroupNotifications" xml:space="preserve">
     <value>Сповіщення</value>
   </data>

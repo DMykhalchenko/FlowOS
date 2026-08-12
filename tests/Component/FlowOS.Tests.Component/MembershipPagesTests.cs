@@ -422,6 +422,18 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
             return Task.FromResult(membership with { Status = "Suspended" });
         }
+
+        public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<MembershipPlanDto>>([]);
+
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken) =>
+            Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
+
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken) =>
+            Task.FromResult(new MembershipPlanDto(planId, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
+
+        public Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken cancellationToken) =>
+            Task.FromResult(new MembershipPlanDto(planId, string.Empty, 0, false, 0, 0, isActive));
     }
 
     private sealed class FakeCrmAdminClient : ICrmAdminClient

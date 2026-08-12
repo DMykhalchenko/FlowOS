@@ -1,0 +1,219 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components.Pages.Admin.Memberships;
+using FlowOS.Web.Memberships;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+// #3731 — the MembershipPlan admin create/edit form. Mirrors CreateProductPageTests: §4a flat line-fields,
+// Save on the contextual dock, no danger key (a plan is withdrawn via Status, never deleted).
+public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
+{
+    private readonly FakeMembershipAdminClient _client = new();
+
+    public CreateMembershipPlanPageTests()
+    {
+        Services.AddSingleton<IMembershipAdminClient>(_client);
+    }
+
+    [Fact]
+    public void Create_ByCount_CallsCreatePlan_WithNoStatusChange_BecauseDefaultHolds()
+    {
+        var tenantId = Guid.NewGuid();
+        var cut = RenderCreatePage(tenantId);
+
+        cut.Find("input[name=plan-name]").Change("8 visits a month");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CreateCalled);
+            Assert.Equal("8 visits a month", _client.CreatedName);
+            Assert.Equal(8, _client.CreatedVisitCount);
+            Assert.False(_client.CreatedIsUnlimited);
+            Assert.Equal(30, _client.CreatedValidityDays);
+            Assert.Equal(120000, _client.CreatedPriceKopecks);
+        });
+        // Create defaults to «У продажу» (IsActive: true) — the form must not issue a needless
+        // second SetPlanActiveAsync round-trip when the default already holds.
+        Assert.False(_client.SetActiveCalled);
+    }
+
+    [Fact]
+    public void Create_Unlimited_HidesVisitsField_AndSendsZero()
+    {
+        var tenantId = Guid.NewGuid();
+        var cut = RenderCreatePage(tenantId);
+
+        cut.Find("input[name=plan-name]").Change("Unlimited month");
+        cut.FindAll("button").First(b => b.TextContent.Contains("Unlimited", StringComparison.OrdinalIgnoreCase)).Click();
+        Assert.Empty(cut.FindAll("input[name=plan-visits]"));
+
+        cut.Find("input[name=plan-validity-days]").Change("30");
+        cut.Find("input[name=plan-price]").Change("2000");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CreatedIsUnlimited);
+            Assert.Equal(0, _client.CreatedVisitCount);
+        });
+    }
+
+    [Fact]
+    public void Create_WithdrawnStatus_IssuesSetPlanActive_AfterCreate()
+    {
+        var tenantId = Guid.NewGuid();
+        var cut = RenderCreatePage(tenantId);
+
+        cut.Find("input[name=plan-name]").Change("Trial");
+        cut.Find("input[name=plan-visits]").Change("1");
+        cut.Find("input[name=plan-validity-days-2]").Change("7");
+        cut.Find("input[name=plan-price]").Change("100");
+        cut.FindAll("button").First(b => b.TextContent.Contains("Withdrawn", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.SetActiveCalled);
+            Assert.False(_client.LastSetActiveValue);
+        });
+    }
+
+    [Fact]
+    public void Edit_PreFills_FieldsFromLoadedPlan()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true)];
+
+        var cut = RenderEditPage(tenantId, id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("8 visits a month", cut.Find("input[name=plan-name]").GetAttribute("value")));
+        Assert.Equal("8", cut.Find("input[name=plan-visits]").GetAttribute("value"));
+        Assert.Equal("30", cut.Find("input[name=plan-validity-days-2]").GetAttribute("value"));
+        Assert.Equal("1200", cut.Find("input[name=plan-price]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Edit_Save_CallsUpdatePlan_AndSkipsSetActive_WhenStatusUnchanged()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true)];
+
+        var cut = RenderEditPage(tenantId, id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("8 visits a month", cut.Find("input[name=plan-name]").GetAttribute("value")));
+
+        cut.Find("input[name=plan-name]").Change("12 visits a month");
+        cut.Find("input[name=plan-visits]").Change("12");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.UpdateCalled);
+            Assert.False(_client.CreateCalled);
+            Assert.Equal(id, _client.LastUpdatePlanId);
+            Assert.Equal("12 visits a month", _client.LastUpdateName);
+            Assert.Equal(12, _client.LastUpdateVisitCount);
+        });
+        Assert.False(_client.SetActiveCalled);   // status stayed active — no second call
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreatePage(Guid tenantId)
+    {
+        var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateMembershipPlanPage>());
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEditPage(Guid tenantId, Guid planId)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"/admin/memberships/plans/{planId}/edit");
+
+        var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateMembershipPlanPage>(child => child.Add(p => p.PlanId, planId)));
+    }
+
+    private static ClaimsPrincipal BuildUser(Guid tenantId) =>
+        new(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Receptionist"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim("tenant_id", tenantId.ToString())
+        ], "test"));
+
+    private sealed class FakeMembershipAdminClient : IMembershipAdminClient
+    {
+        public IReadOnlyList<MembershipPlanDto> Plans { get; set; } = [];
+
+        public bool CreateCalled { get; private set; }
+        public string CreatedName { get; private set; } = string.Empty;
+        public int CreatedVisitCount { get; private set; }
+        public bool CreatedIsUnlimited { get; private set; }
+        public int CreatedValidityDays { get; private set; }
+        public long CreatedPriceKopecks { get; private set; }
+
+        public bool UpdateCalled { get; private set; }
+        public Guid? LastUpdatePlanId { get; private set; }
+        public string LastUpdateName { get; private set; } = string.Empty;
+        public int LastUpdateVisitCount { get; private set; }
+
+        public bool SetActiveCalled { get; private set; }
+        public bool LastSetActiveValue { get; private set; }
+
+        public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken ct)
+            => Task.FromResult(Plans);
+
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct)
+        {
+            CreateCalled = true;
+            CreatedName = name;
+            CreatedVisitCount = visitCount;
+            CreatedIsUnlimited = isUnlimited;
+            CreatedValidityDays = validityDays;
+            CreatedPriceKopecks = priceKopecks;
+            return Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
+        }
+
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct)
+        {
+            UpdateCalled = true;
+            LastUpdatePlanId = planId;
+            LastUpdateName = name;
+            LastUpdateVisitCount = visitCount;
+            return Task.FromResult(new MembershipPlanDto(planId, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
+        }
+
+        public Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken ct)
+        {
+            SetActiveCalled = true;
+            LastSetActiveValue = isActive;
+            return Task.FromResult(new MembershipPlanDto(planId, string.Empty, 0, false, 0, 0, isActive));
+        }
+
+        public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

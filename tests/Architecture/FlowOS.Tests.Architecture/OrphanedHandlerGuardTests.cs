@@ -137,10 +137,6 @@ public sealed class OrphanedHandlerGuardTests
         ["RefreshExternalTokenHandler"] =
             "#3173 — unreachable since a92ce270 (#167); the OAuth flow that refreshes a token is what "
             + "reaches it, so it is the same Feature's work and #3173 names it in its criteria",
-        ["CreateMembershipPlanHandler"] = "#3731 — the admin plan-management UI is its intended caller",
-        ["UpdateMembershipPlanHandler"] = "#3731 — the admin plan-management UI is its intended caller",
-        ["SetMembershipPlanActiveHandler"] = "#3731 — the admin plan-management UI is its intended caller",
-        ["GetMembershipPlansHandler"] = "#3731 — the admin catalog must show every plan, not only sellable",
         ["RequestMembershipPurchaseHandler"] = "#3642 — the online membership-purchase flow is its caller",
         ["GetMembershipPurchaseStateQueryHandler"] = "#3642 — the online membership-purchase flow reads it",
         ["InitiatePosChargeHandler"] = "#2873 — the in-person POS charge UI is its intended caller",

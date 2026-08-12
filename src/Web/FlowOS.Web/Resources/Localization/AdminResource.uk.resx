@@ -1015,6 +1015,69 @@
   <data name="CreateProduct.StatusHidden" xml:space="preserve">
     <value>Прихований</value>
   </data>
+  <data name="CreateMembershipPlan.PageTitle" xml:space="preserve">
+    <value>Новий тариф</value>
+  </data>
+  <data name="CreateMembershipPlan.Title" xml:space="preserve">
+    <value>Новий тариф</value>
+  </data>
+  <data name="CreateMembershipPlan.ForbiddenBody" xml:space="preserve">
+    <value>Керування тарифами потребує вибраного контексту студії.</value>
+  </data>
+  <data name="CreateMembershipPlan.FormAria" xml:space="preserve">
+    <value>Форма створення тарифу</value>
+  </data>
+  <data name="CreateMembershipPlan.Name" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="CreateMembershipPlan.NamePlaceholder" xml:space="preserve">
+    <value>8 занять на місяць</value>
+  </data>
+  <data name="CreateMembershipPlan.Type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="CreateMembershipPlan.TypeByCount" xml:space="preserve">
+    <value>За кількістю</value>
+  </data>
+  <data name="CreateMembershipPlan.TypeUnlimited" xml:space="preserve">
+    <value>Безліміт</value>
+  </data>
+  <data name="CreateMembershipPlan.Visits" xml:space="preserve">
+    <value>Занять</value>
+  </data>
+  <data name="CreateMembershipPlan.ValidityDays" xml:space="preserve">
+    <value>Строк, днів</value>
+  </data>
+  <data name="CreateMembershipPlan.PriceUah" xml:space="preserve">
+    <value>Ціна (грн)</value>
+  </data>
+  <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
+    <value>Створити тариф</value>
+  </data>
+  <data name="CreateMembershipPlan.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="CreateMembershipPlan.StatusActive" xml:space="preserve">
+    <value>У продажу</value>
+  </data>
+  <data name="CreateMembershipPlan.StatusWithdrawn" xml:space="preserve">
+    <value>Знято з продажу</value>
+  </data>
+  <data name="EditMembershipPlan.PageTitle" xml:space="preserve">
+    <value>Редагувати тариф</value>
+  </data>
+  <data name="EditMembershipPlan.Title" xml:space="preserve">
+    <value>Редагувати тариф</value>
+  </data>
+  <data name="EditMembershipPlan.Subtitle" xml:space="preserve">
+    <value>Редагування</value>
+  </data>
+  <data name="EditMembershipPlan.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="EditMembershipPlan.NotFound" xml:space="preserve">
+    <value>Тариф не знайдено.</value>
+  </data>
   <data name="OrderList.Title" xml:space="preserve">
     <value>Замовлення</value>
   </data>
