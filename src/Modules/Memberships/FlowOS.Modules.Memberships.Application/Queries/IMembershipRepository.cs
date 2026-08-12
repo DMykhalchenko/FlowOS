@@ -17,8 +17,13 @@ public interface IMembershipRepository
 
     // Cross-tenant by design (#2017) — a student's own memberships span studios; the relationship
     // graph is platform-scoped (mirrors GetStudentFeedQuery, DEC-031/033). Self-service only:
-    // scoped by the caller's own ClientId, never used for cross-tenant listing of OTHER clients.
-    Task<IReadOnlyList<Membership>> GetByClientAcrossTenantsAsync(MembershipClientId clientId, CancellationToken cancellationToken);
+    // scoped by the caller's own ClientIds, never used for cross-tenant listing of OTHER clients.
+    //
+    // #3961 — a SET, not one id. A MembershipClientId is a CRM ClientId, and CRM mints a separate
+    // Client per tenant for the same person (Client.CreateLinked → ClientId.New()). So "this student's
+    // memberships across studios" is a query over every client row linked to their platform actor, not
+    // over one id: a singular parameter can only ever answer for one studio, while its name promises all.
+    Task<IReadOnlyList<Membership>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken);
 
     Task AddAsync(Membership membership, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);

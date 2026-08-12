@@ -9,7 +9,12 @@ namespace FlowOS.Modules.Memberships.Application.Queries;
 // question the domain deliberately refuses to answer (Membership.IsValidOn's remarks — a UTC "today" is
 // the wrong day for three hours every Kyiv evening). It feeds the aggregate's own IsValidOn so this read
 // reports the SAME validity the booking/seal path enforces, instead of the stale Status field.
-public sealed record GetClientMembershipsAcrossTenantsQuery(MembershipClientId ClientId, DateOnly StudioToday);
+//
+// #3961 — ClientIds is a SET because the caller is a PERSON and a MembershipClientId is a CRM ClientId,
+// which CRM mints per tenant. One id answers for one studio; the student holds one client row per studio
+// they have ever booked at. Resolving actor → client rows is the host's job (Web composes CRM with
+// Memberships, #1904): this module must not know CRM exists.
+public sealed record GetClientMembershipsAcrossTenantsQuery(IReadOnlyCollection<MembershipClientId> ClientIds, DateOnly StudioToday);
 
 public sealed class GetClientMembershipsAcrossTenantsQueryHandler
 {
@@ -22,7 +27,7 @@ public sealed class GetClientMembershipsAcrossTenantsQueryHandler
         GetClientMembershipsAcrossTenantsQuery query,
         CancellationToken cancellationToken)
     {
-        var memberships = await _repository.GetByClientAcrossTenantsAsync(query.ClientId, cancellationToken).ConfigureAwait(false);
+        var memberships = await _repository.GetByClientsAcrossTenantsAsync(query.ClientIds, cancellationToken).ConfigureAwait(false);
         return memberships.Select(m => TenantScopedMembershipDto.From(m, query.StudioToday)).ToList();
     }
 }

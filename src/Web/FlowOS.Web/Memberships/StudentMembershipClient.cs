@@ -1,4 +1,6 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -24,8 +26,17 @@ public interface IStudentMembershipClient
     // membership — so the comment described a constraint the code did not rely on and the schema did not
     // enforce. Corrected rather than deleted, because a reader who believed it would collapse these
     // entries into one on the next UI pass.
+    //
+    // #3961 — takes the PLATFORM ACTOR, and resolves the CRM clients itself. It used to take a bare
+    // `Guid userId` that the caller wrapped straight into a MembershipClientId, and the profile page
+    // handed it the Identity user id — so every student saw an empty list while holding a valid
+    // membership. Those are two different identifiers: a Membership is stored under a CRM ClientId,
+    // which Client.CreateLinked mints fresh per tenant and which never equals the user id (confirmed on
+    // the dev database: of 5 membership rows, 0 whose ClientId matched an AspNetUsers.Id and 2 that
+    // matched a crm.clients.id). The parameter is typed PlatformActorId rather than Guid so the
+    // substitution cannot be made again silently — a Guid parameter accepts either id equally well.
     Task<IReadOnlyList<StudioMembershipDto>> GetActiveMembershipsAsync(
-        Guid userId, CancellationToken cancellationToken);
+        PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
 public sealed class StudentMembershipClient : IStudentMembershipClient
@@ -39,15 +50,22 @@ public sealed class StudentMembershipClient : IStudentMembershipClient
     public StudentMembershipClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<IReadOnlyList<StudioMembershipDto>> GetActiveMembershipsAsync(
-        Guid userId, CancellationToken cancellationToken)
+        PlatformActorId actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var tenants = sp.GetRequiredService<ITenantRepository>();
 
-        var clientId = new MembershipClientId(userId);
+        // #3961 — actor → CRM client rows → memberships. The join CRM already owns: every studio this
+        // person is a client of (the same read the notification-settings page needs, #2659). Composed
+        // here because Memberships must not reference CRM (#1904).
+        var clients = await sp.GetRequiredService<IClientRepository>()
+            .GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false);
+        if (clients.Count == 0) return [];
+
+        var clientIds = clients.Select(c => new MembershipClientId(c.Id.Value)).ToList();
         var memberships = await sp.GetRequiredService<GetClientMembershipsAcrossTenantsQueryHandler>().HandleAsync(
-            new GetClientMembershipsAcrossTenantsQuery(clientId, DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today)), cancellationToken).ConfigureAwait(false);
+            new GetClientMembershipsAcrossTenantsQuery(clientIds, DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today)), cancellationToken).ConfigureAwait(false);
 
         // #3090 — the aggregate's IsValidOn verdict, not the stale Status string. A past-ValidUntil or
         // fully-spent membership is not one the student can still use, so it is not listed as one they hold

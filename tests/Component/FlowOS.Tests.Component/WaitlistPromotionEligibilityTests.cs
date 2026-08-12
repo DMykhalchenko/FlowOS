@@ -170,7 +170,7 @@ public sealed class WaitlistPromotionEligibilityTests
             TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<Membership>> GetByClientAcrossTenantsAsync(MembershipClientId clientId, CancellationToken ct)
+        public Task<IReadOnlyList<Membership>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task AddAsync(Membership membership, CancellationToken ct) => throw new NotSupportedException();
