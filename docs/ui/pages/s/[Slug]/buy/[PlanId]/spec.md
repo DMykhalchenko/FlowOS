@@ -183,7 +183,7 @@ A **plan card** (`mp-plan-card`) — name · terms · price — rendered in ever
    | `MembershipPurchase.Status` | Reading |
    |---|---|
    | `Completed` | «Абонемент активний» + the card in `is-acquired` with the terms **from the snapshot**, and the one next move: `/s/{Slug}/classes`, because a pass the client cannot immediately spend is a receipt, not a product. |
-   | `Requested` | Honest in-flight copy — the payment is still settling. Not an error, not a success, and **not a spinner that implies it will resolve on this screen**: settlement is an outbox event, and the client may close the tab. Says where they will see it (their own memberships) rather than asking them to wait — **which is a promise #3961 currently breaks**, since that list is queried by a different id than memberships are stored under and comes back empty. This copy must not ship pointing at an empty page: either #3961 lands first, or this row names the studio instead. |
+   | `Requested` | Honest in-flight copy — the payment is still settling. Not an error, not a success, and **not a spinner that implies it will resolve on this screen**: settlement is an outbox event, and the client may close the tab. Says where they will see it (their own memberships) rather than asking them to wait — **which is a promise #3961 currently breaks**, since that list is queried by a different id than memberships are stored under and comes back empty. **#3961 ships first; the copy is not to be hedged** (Yoda, 2026-08-12). An earlier draft of this row offered the alternative of naming the studio instead — that was wrong: rewording the sentence hides the same defect under another word, and «успішна покупка, що виглядає невдалою» is the most expensive text this page could carry. Epic #3934 cannot be counted closed without a **live** confirmation of #3961. |
    | `Cancelled` | The payment failed or expired; nothing was granted and nothing is owed. Offers the buy key again — a fresh attempt is a new purchase, which the domain permits and which is the whole recovery. |
    | **`null`** (the read did not resolve) | Falls through to **Ready**, with no claim made either way. This row exists because the query is nullable and the three statuses above do not cover it: a mistyped or stale id, another tenant's purchase, or a `booked=`-style pairing that failed the ownership check all arrive here, and every one of them is answered correctly by "here is the plan, buy it if you want". Silence is the only honest reading — the page cannot distinguish "no such purchase" from "not yours", and must not try. |
 
@@ -231,10 +231,36 @@ it does not otherwise need.
 - **Withdrawn is its own message, and NotFound is one message for all three of its causes** — assert the cross-tenant plan and the missing plan render *identically*.
 - Ready requires sign-in: an anonymous visitor on a live plan redirects with a `returnUrl` naming this exact route; an anonymous visitor on a *withdrawn* plan is **not** redirected and reads the refusal (the #3794 ordering, which is the whole reason the attribute is `[AllowAnonymous]`).
 - **Resume-on-reload**: a `Requested` purchase with an owed order loads straight into PayRedirect with a checkout, and a **`Completed`** one does not divert. Assert the resumed checkout carries the **same** order reference — a test that only asserts "a form rendered" passes for the double-charge bug.
+
+  > **Do not write a second test template for this, and probably do not write a second handler either**
+  > (Yoda, 2026-08-12: mirror the type of test that already guards this state machine on `BookingPage`
+  > rather than inventing one). That guard is `ResumeLiqPayCheckoutHandlerTests` — **unit** tests on the
+  > handler, not component tests — and it already carries the non-vacuity control this page needs
+  > (`TheEqualityAboveIsNotVacuous_ADifferentChargeProducesADifferentPayload`), plus the
+  > settled-order, expired-attempt and placeholder-credential branches.
+  >
+  > **And the handler itself looks reusable as-is:** `ResumeLiqPayCheckoutQuery(TenantId, string
+  > OrderId, …)` resolves the order with `FindBySubjectRefAsync` — it is **subject-ref opaque**, the
+  > same property that let `OrderOnMembershipPurchaseRequestedHandler` reuse the generic Order in
+  > #3735. A membership purchase's subject ref is `MembershipPurchaseOrderId`, so resume plausibly
+  > costs a *call*, not a mechanism. Verify that before building anything — the claim here is that the
+  > query does not care what the subject is, which is measured; that nothing else in the path does is
+  > not.
+  >
+  > What remains genuinely this page's to test is therefore narrower than it looks: **the routing into
+  > resume** (which state the page enters, given a purchase status and an owed order), at the component
+  > level. The resume itself is already covered one layer down.
 - The active-membership line renders as information and **does not** disable the key (stacking is allowed, #3732) — with a control case asserting the key is live in exactly that state.
 - Returned admits the purchase id only when it is both owned and for this plan; the mismatched pairing falls through to Ready.
 - GateClosed: no key in any branch, the date renders; control case — a tenant with no gate reaches Ready normally.
 - Payment refusals: all three tiers map to their own copy, with `provider_not_connected` and `liqpay_public_key_missing` asserted to share one.
+
+**No `RequiresE2E` purchase smoke** — #3739's acceptance criteria ask for one; it is not worth writing
+as a gate (Yoda, 2026-08-12). `docs/process/quality-gates.md` excludes `RequiresE2E` from **every**
+local and CI gate; it is observed only by a scheduled staging run reported to the chat, so such a test
+blocks nothing and its absence breaks nothing. The component + unit pair above is the real net. The
+live pass over the built surface happens after deploy, by hand, as it does for every other payment
+change.
 - Purchase-time terms are read from the **snapshot**: a plan re-priced after `Request` renders the bought price, not the current one.
 
 ## Discrepancies / backlog
