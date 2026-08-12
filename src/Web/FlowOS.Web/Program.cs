@@ -106,7 +106,14 @@ builder.Services.AddCrmInfrastructure(builder.Configuration);
 builder.Services.AddAttendanceInfrastructure(builder.Configuration);
 builder.Services.AddNotificationsInfrastructure(builder.Configuration);
 builder.Services.AddMembershipsInfrastructure(builder.Configuration);
-builder.Services.AddPaymentsInfrastructure(builder.Configuration);
+// #3991 — the subject kinds whose abandonment somebody is listening for, and the reason the list lives
+// HERE: this file is where the listeners are registered (MembershipPurchaseOnOrderUnattemptedHandler,
+// below), so the two facts sit in one place. Payments takes them as opaque strings and never interprets
+// them (ADR-0004). Adding an OrderAbandonedWithoutAttempt subscriber for a new kind of subject means
+// adding its prefix here too — without it the sweep will never announce that kind at all.
+builder.Services.AddPaymentsInfrastructure(
+    builder.Configuration,
+    [FlowOS.Web.Payments.MembershipPurchaseOrderId.Prefix]);
 builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);

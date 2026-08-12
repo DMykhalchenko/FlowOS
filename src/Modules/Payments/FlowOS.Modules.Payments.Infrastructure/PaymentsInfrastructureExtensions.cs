@@ -19,10 +19,20 @@ namespace FlowOS.Modules.Payments.Infrastructure;
 
 public static class PaymentsInfrastructureExtensions
 {
+    // #3991 — `announcedSubjectPrefixes` is a REQUIRED parameter, not an optional one with a sensible
+    // default: the subject kinds anyone listens for are knowledge this module may not hold (ADR-0004), and
+    // any default it could pick would be either the platform-wide sweep this scoping exists to end or an
+    // empty list that silently sweeps nothing. A compile error is the only version of this the next caller
+    // cannot miss.
     public static IServiceCollection AddPaymentsInfrastructure(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IReadOnlyList<string> announcedSubjectPrefixes)
     {
+        // Constructed eagerly, so a missing or blank prefix list fails at STARTUP rather than at the first
+        // sweep tick fifteen minutes later, into a log nobody is reading.
+        services.AddSingleton(new UnattemptedOrderSweepOptions(announcedSubjectPrefixes));
+
         var connectionString = configuration.GetConnectionString("Payments")
             ?? configuration.GetConnectionString("Platform")
             ?? throw new InvalidOperationException(

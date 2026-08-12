@@ -26,7 +26,17 @@ public interface IOrderRepository
     // precisely so a later caller cannot invent a debt against it, and it will never have a settlement
     // row because there is nothing to settle. Sweeping those would announce an abandonment on every
     // order that is working exactly as designed.
-    Task<IReadOnlyList<Order>> GetUnattemptedAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+    //
+    // #3991 — and narrowed to orders whose CURRENT subject ref starts with one of `subjectPrefixes`: the
+    // kinds somebody upstairs is actually listening for. Without it every unpaid book-then-pay booking —
+    // a seat the studio will settle at the desk, working exactly as designed — produced an outbox row that
+    // no subscriber claimed, forever. The prefixes stay opaque strings here; see
+    // UnattemptedOrderSweepOptions for why the list arrives from the composition root.
+    Task<IReadOnlyList<Order>> GetUnattemptedAsync(
+        DateTimeOffset createdBefore,
+        IReadOnlyList<string> subjectPrefixes,
+        int take,
+        CancellationToken cancellationToken);
 
     Task AddAsync(Order order, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
