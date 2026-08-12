@@ -125,8 +125,17 @@ internal static class PaymentEndpoints
         app.MapPost("/payments/mono/callback", async (
             HttpRequest httpRequest,
             ProcessMonobankCallbackHandler handler,
+            ILogger<PaymentEndpointsMarker> logger,
             CancellationToken ct) =>
         {
+            // #3971 — mirrors the LiqPay origin line above (#3967): first statement in the body, so a
+            // payload that fails signature verification still leaves its origin on the record.
+            var origin = CallbackOrigin.From(httpRequest);
+            logger.LogInformation(
+                "monobank callback received from CF-Connecting-IP {ConnectingIp}, "
+                + "X-Forwarded-For {ForwardedFor}, remote address {RemoteIp}.",
+                origin.ConnectingIp, origin.ForwardedFor, origin.RemoteIp);
+
             var xSign = httpRequest.Headers["X-Sign"].FirstOrDefault() ?? string.Empty;
             var body = await new StreamReader(httpRequest.Body).ReadToEndAsync(ct);
 

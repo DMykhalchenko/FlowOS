@@ -268,6 +268,69 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
             l => l.Contains("LiqPay callback received", StringComparison.Ordinal)
               && l.Contains(tenant.Value.ToString(), StringComparison.OrdinalIgnoreCase));
 
+    // #3971 — the monobank sibling of the pair above (#3967 shipped LiqPay only). Origin is written
+    // BEFORE the signature check, so a forged signature — which the pair below deliberately sends,
+    // to keep these tests independent of a seeded payment — still leaves the line on the record. The
+    // invoice id, not a tenant id, is the correlation key: the monobank endpoint takes no tenant.
+    [Fact]
+    public async Task MonobankCallback_LogsCloudflareConnectingIp_WhenHeaderIsPresent()
+    {
+        var body = MonobankBody("inv_origin_present", status: "success",
+            walletCardToken: "wallet-origin-1", maskedPan: "444403******1902");
+
+        await PostMonobankAsync(body, xSign: "forged", new Dictionary<string, string>
+        {
+            ["CF-Connecting-IP"] = "185.35.145.3",
+            ["X-Forwarded-For"] = "185.35.145.3, 172.19.0.4",
+        });
+
+        var line = SingleMonobankCallbackLogLine();
+        Assert.Contains("CF-Connecting-IP 185.35.145.3", line, StringComparison.Ordinal);
+        Assert.Contains("X-Forwarded-For 185.35.145.3, 172.19.0.4", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MonobankCallback_LogsOriginAsUnknown_WhenHeadersAreAbsent()
+    {
+        var body = MonobankBody("inv_origin_absent", status: "success",
+            walletCardToken: "wallet-origin-2", maskedPan: "444403******1902");
+
+        await PostMonobankAsync(body, xSign: "forged");
+
+        var line = SingleMonobankCallbackLogLine();
+        Assert.Contains("CF-Connecting-IP unknown", line, StringComparison.Ordinal);
+        Assert.Contains("X-Forwarded-For unknown", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MonobankCallback_LogsNoPayloadOrSignature()
+    {
+        var body = MonobankBody("inv_origin_clean", status: "success",
+            walletCardToken: "wallet-secret-token", maskedPan: "444403******1902");
+        const string xSign = "forged-signature-value";
+        var before = _factory.Logs.Snapshot().Count;
+
+        await PostMonobankAsync(body, xSign, new Dictionary<string, string>
+        {
+            ["CF-Connecting-IP"] = "185.35.145.4",
+        });
+
+        var written = _factory.Logs.Snapshot().Skip(before).ToList();
+        Assert.NotEmpty(written);
+        foreach (var line in written)
+        {
+            Assert.DoesNotContain(body, line, StringComparison.Ordinal);
+            Assert.DoesNotContain(xSign, line, StringComparison.Ordinal);
+            Assert.DoesNotContain("wallet-secret-token", line, StringComparison.Ordinal);
+        }
+    }
+
+    // Each test uses its own invoice id, which the message carries — asserting a SINGLE match also
+    // proves the line was emitted exactly once per request rather than not at all.
+    private string SingleMonobankCallbackLogLine() =>
+        Assert.Single(_factory.Logs.Snapshot(),
+            l => l.Contains("monobank callback received", StringComparison.Ordinal));
+
     // ── payload builders ─────────────────────────────────────────────────────────
 
     private static string MonobankBody(string invoiceId, string status, string walletCardToken, string maskedPan) =>
@@ -302,12 +365,21 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
 
     // ── HTTP ─────────────────────────────────────────────────────────────────────
 
-    private async Task<HttpResponseMessage> PostMonobankAsync(string body, string xSign)
+    private async Task<HttpResponseMessage> PostMonobankAsync(
+        string body, string xSign, IDictionary<string, string>? headers = null)
     {
         using var client = _factory.CreateClient();
-        using var content = new StringContent(body, Encoding.UTF8, "application/json");
-        content.Headers.Add("X-Sign", xSign);
-        return await client.PostAsync("/payments/mono/callback", content);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/payments/mono/callback")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        request.Headers.TryAddWithoutValidation("X-Sign", xSign);
+
+        // Request headers, not content headers — CF-Connecting-IP is set by the tunnel on the request.
+        foreach (var (name, value) in headers ?? new Dictionary<string, string>())
+            request.Headers.TryAddWithoutValidation(name, value);
+
+        return await client.SendAsync(request);
     }
 
     private async Task<HttpResponseMessage> PostLiqPayAsync(
