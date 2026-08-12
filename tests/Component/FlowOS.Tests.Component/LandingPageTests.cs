@@ -5,13 +5,13 @@ namespace FlowOS.Tests.Component;
 public sealed class LandingPageTests : FlowOSTestContext
 {
     [Fact]
-    public void Renders_Single_H1_With_Practitioner_First_Positioning()
+    public void Renders_Single_H1_With_Hero_Triptych()
     {
         var cut = Render<Home>();
 
         var h1 = cut.FindAll("h1");
         Assert.Single(h1);
-        Assert.Contains("Your name on it", h1[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Your space.", h1[0].TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
