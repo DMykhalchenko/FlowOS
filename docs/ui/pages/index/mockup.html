@@ -40,19 +40,14 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .lt .lang{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--sumi-2);cursor:pointer}.lt .lang svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}.lt .lang .cv{width:11px;height:11px}
 .mobv .lt{padding:13px 14px}.mobv .lt .nav{gap:14px}.mobv .lt .nav a:not(.enter){display:none}
 
-/* hero */
+/* hero — static three-line H1, matching the shipped lp-hero (Home.razor), NOT part of #3976's
+   diff (hero markup is untouched). A 3D role-barrel used to render here; it never matched the
+   shipped page (caught in review on PR #3979) and is removed rather than left showing a design
+   that was never built. */
 .hero{padding:24px 24px 28px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;overflow:hidden}
-.hero .aura{position:absolute;top:-30px;left:50%;transform:translateX(-50%);width:520px;height:360px;filter:blur(40px);opacity:.5;z-index:0;pointer-events:none}
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--sumi-3);position:relative;z-index:1}
-.barrel{position:relative;z-index:1;height:228px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;perspective:760px;perspective-origin:center center;margin:14px 0 6px;
-  -webkit-mask:linear-gradient(to bottom,transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(to bottom,transparent,#000 26%,#000 74%,transparent)}
-.bi{font-family:'Zen Old Mincho',serif;line-height:1.1;transform-style:preserve-3d;white-space:nowrap}
-.bi .sm{display:block;font-family:'Zen Kaku Gothic New',sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--sumi-4);margin-bottom:3px}
-.bi.far{font-size:22px;color:var(--sumi-3);opacity:.5;transform:translateZ(-90px) scale(.9)}
-.bi.near{font-size:24px;color:var(--sumi-3);opacity:.72;transform:translateZ(-44px) scale(.96)}
-.bi.focus{font-size:38px;color:var(--sumi)}
-.bi.focus .accentword{color:var(--take);text-shadow:0 0 16px var(--take-glow)}
-.mobv .bi.focus{font-size:30px}.mobv .bi.far{font-size:18px}.mobv .bi.near{font-size:20px}.mobv .barrel{height:200px}
+.hero h1{font-family:'Zen Old Mincho',serif;font-weight:600;font-size:26px;line-height:1.12;color:var(--sumi);margin:12px 0 10px}
+.mobv .hero h1{font-size:22px}
 .promise{position:relative;z-index:1;font-size:13.5px;color:var(--sumi-2);line-height:1.6;max-width:440px;margin-top:8px}.promise b{color:var(--sumi)}
 .cta{position:relative;z-index:1;display:flex;gap:10px;align-items:center;margin-top:20px}
 /* component-canon.md §3 Buttons (NO fill) — primary is take-coloured text at normal weight,
@@ -151,15 +146,11 @@ const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const GLOBE='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>';
 const CHEV='<svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 function topbar(){return `<div class="lt"><span class="logo">${LOGO}</span><span class="nav"><a href="#">Як це працює</a><a href="#">Для студій</a><span class="lang">${GLOBE}UA${CHEV}</span><a href="#" class="enter">Увійти</a></span></div>`;}
-function hbarrel(){return `<div class="barrel">`+
-  `<div class="bi far">Твоя гостинність</div>`+
-  `<div class="bi focus"><span class="sm">Викладач</span>Твої <span class="accentword">знання</span></div>`+
-  `<div class="bi near">Твоя допитливість</div>`+
-  `</div>`;}
-function aura(){return `<div class="aura" style="background:radial-gradient(ellipse 44% 40% at 32% 36%, rgba(var(--fire),.22), transparent 60%),radial-gradient(ellipse 46% 42% at 66% 40%, rgba(var(--wood),.24), transparent 60%),radial-gradient(ellipse 40% 40% at 50% 72%, rgba(var(--water),.20), transparent 60%)"></div>`;}
-function hero(){return `<div class="hero">${aura()}<div class="eyebrow">Простір сталої взаємодії</div>${hbarrel()}`+
-  `<div class="promise">Простір, де стосунки тримаються на <b>довірі</b>, <b>намірі</b> й <b>відповідальності</b> — а не на замку платформи. Три ролі — один потік.</div>`+
-  `<div class="cta"><span class="pk">${PLAY}Почати</span><span class="gk">Як це працює</span></div></div>`;}
+// Static three-line hero — matches the shipped lp-hero (Home.razor), untouched by #3976.
+function hero(){return `<div class="hero"><div class="eyebrow">Простір сталої взаємодії</div>`+
+  `<h1>Ваша практика.<br>Ваші люди.<br>Ваше ім'я на ній.</h1>`+
+  `<div class="promise">FlowOS дає незалежним викладачам і студіям усе для керування записами, оплатами та спільнотою — а ви зберігаєте свій бренд, своїх клієнтів і репутацію, яку заслужили.</div>`+
+  `<div class="cta"><span class="pk">${PLAY}Створити свою практику</span><span class="gk">Увійти</span></div></div>`;}
 
 // barrier / manifesto (#3976) — distills narrative-foundation-the-why.md instead of leaving it implicit
 function blockBarrier(){return `<div class="barrier">`+
@@ -183,7 +174,7 @@ function frow(av,el,ctx,title,time,day,status){return `<div class="feed-row"><sp
 function block2(){return `<div class="feed"><div class="feed-head"><div class="eyebrow">Не лише один вид практики</div><h2>Йога. Скрипка. Мовний тьюторинг. Гончарство.</h2><p>Продукту байдуже, що саме ти викладаєш. Це твоя стрічка, стилізована — а не скріншот, який застаріє того дня, коли зміниться справжня.</p></div>`+
   `<div class="feed-panel"><div class="feed-tabs"><span class="feed-tab active">Огляд</span><span class="feed-tab">Останні</span><span class="feed-tab">Обране</span></div>`+
   frow('Х','--take','Хатха · «Моя Студія»','Ранкова практика','08:00','Завтра','вільно 4')+
-  frow('С','--water','Скрипка · «Studio Andante»','Робота над репертуаром','17:00','Чт','вільно 1')+
+  frow('С','--ai','Скрипка · «Studio Andante»','Робота над репертуаром','17:00','Чт','вільно 1')+
   frow('У','--take','Українська · Онлайн','Розмовний клуб','11:00','Сб','Відкрито')+
   `</div></div>`;}
 
