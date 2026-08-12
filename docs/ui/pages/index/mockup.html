@@ -40,10 +40,10 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .lt .lang{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--sumi-2);cursor:pointer}.lt .lang svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}.lt .lang .cv{width:11px;height:11px}
 .mobv .lt{padding:13px 14px}.mobv .lt .nav{gap:14px}.mobv .lt .nav a:not(.enter){display:none}
 
-/* hero — static three-line H1, matching the shipped lp-hero (Home.razor), NOT part of #3976's
-   diff (hero markup is untouched). A 3D role-barrel used to render here; it never matched the
-   shipped page (caught in review on PR #3979) and is removed rather than left showing a design
-   that was never built. */
+/* hero — static three-line H1, matching the shipped lp-hero (Home.razor). Eyebrow removed
+   entirely (#4002, owner decision); H1 is now the curiosity/knowledge/space triptych. A 3D
+   role-barrel used to render here pre-#3976; it never matched the shipped page (caught in
+   review on PR #3979) and was removed rather than left showing a design that was never built. */
 .hero{padding:24px 24px 28px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;overflow:hidden}
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--sumi-3);position:relative;z-index:1}
 .hero h1{font-family:'Zen Old Mincho',serif;font-weight:600;font-size:26px;line-height:1.12;color:var(--sumi);margin:12px 0 10px}
@@ -146,62 +146,63 @@ const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const GLOBE='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>';
 const CHEV='<svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 function topbar(){return `<div class="lt"><span class="logo">${LOGO}</span><span class="nav"><a href="#">Як це працює</a><a href="#">Для студій</a><span class="lang">${GLOBE}UA${CHEV}</span><a href="#" class="enter">Увійти</a></span></div>`;}
-// Static three-line hero — matches the shipped lp-hero (Home.razor), untouched by #3976.
-function hero(){return `<div class="hero"><div class="eyebrow">Простір сталої взаємодії</div>`+
-  `<h1>Ваша практика.<br>Ваші люди.<br>Ваше ім'я на ній.</h1>`+
-  `<div class="promise">FlowOS дає незалежним викладачам і студіям усе для керування записами, оплатами та спільнотою — а ви зберігаєте свій бренд, своїх клієнтів і репутацію, яку заслужили.</div>`+
+// Hero triptych (#4002) — eyebrow removed entirely (owner decision); three-line H1 names all three
+// stances (curiosity / knowledge / space) instead of one generic promise.
+function hero(){return `<div class="hero">`+
+  `<h1>Твоя цікавість.<br>Твої знання.<br>Твій простір.</h1>`+
+  `<div class="promise">FlowOS — для тих, хто шукає знання, хто їх передає, і хто створює для цього простір. Середовище, побудоване на довірі.</div>`+
   `<div class="cta"><span class="pk">${PLAY}Створити свою практику</span><span class="gk">Увійти</span></div></div>`;}
 
-// barrier / manifesto (#3976) — distills narrative-foundation-the-why.md instead of leaving it implicit
+// barrier / manifesto (#4002 copy, #3976 structure) — distills narrative-foundation-the-why.md
 function blockBarrier(){return `<div class="barrier">`+
-  `<div class="barrier-text"><div class="eyebrow">Навіщо це існує</div><h2>Усі забувають одне й те саме, двічі.</h2>`+
-  `<p>Відсутність диплома закриває двері, які мав би тримати відкритими розум. Ринок, щойно виявивши, що твою навичку можна замінити, продає курс, як здаватися цінним.</p>`+
-  `<p>Обмін по-справжньому починається лише тоді, коли <b>довіра перетинає поріг</b>. Не диплом. Не алгоритм.</p></div>`+
+  `<div class="barrier-text"><div class="eyebrow">Навіщо це існує</div><h2>Знання передається лише через довіру</h2>`+
+  `<p>Світ звик міряти знання дипломами й рейтингами. Але диплом не гарантує вміння, а рейтинг можна купити. Справжній учитель часто лишається невидимим.</p>`+
+  `<p>Обмін по-справжньому починається лише тоді, коли <b>людина вирішує довіритись</b>. Не диплом. Не алгоритм. Це робить довіра.</p></div>`+
   `<div class="threshold">`+
-    `<div class="t-step"><div class="tl">Тягнеться до знання</div><div class="ts">Людина, а не роль.</div></div>`+
-    `<div class="t-step"><div class="tl">Перетинає бар'єр недовіри</div><div class="ts">До цього нічого не рахувалося.</div></div>`+
-    `<div class="t-step final"><div class="tl">Стає для когось Учителем</div><div class="ts">FlowOS робить цей перетин видимим.</div></div>`+
+    `<div class="t-step"><div class="tl">Тягнешся до знання</div><div class="ts">Шукаєш того, хто справді вміє.</div></div>`+
+    `<div class="t-step"><div class="tl">Перетинаєш бар'єр недовіри</div><div class="ts">Бачиш зроблене, не обіцянки.</div></div>`+
+    `<div class="t-step final"><div class="tl">Знаходиш свого Учителя</div><div class="ts">Учителем робить не диплом, а довіра.</div></div>`+
   `</div>`+
   `<div class="instruments">`+
-    `<div class="in"><div class="il">Видимість</div><div class="it">Репутація, на яку можна вказати</div><div class="ib">Те, що ти зробив, а не диплом.</div></div>`+
-    `<div class="in"><div class="il">Зворотний зв'язок</div><div class="it">Бар'єр, зроблений видимим</div><div class="ib">Кожна взаємодія може його зрушити.</div></div>`+
-    `<div class="in"><div class="il">Обіг</div><div class="it">Вона подорожує з тобою</div><div class="ib">Довіра належить людині, не студії.</div></div>`+
+    `<div class="in"><div class="il">Видимість</div><div class="it">Тебе видно за ділами</div><div class="ib">Репутація складається з проведених занять. Не з паперів.</div></div>`+
+    `<div class="in"><div class="il">Зворотний зв'язок</div><div class="it">Довіру видно</div><div class="ib">Кожне заняття — видимий крок. Факти, не зірочки.</div></div>`+
+    `<div class="in"><div class="il">Обіг</div><div class="it">Довіра йде за тобою</div><div class="ib">Змінюєш студію, місто — вона лишається з тобою.</div></div>`+
   `</div></div>`;}
 
-// feed panel (#3976) — replaces the old zoomed event wheel; a lightweight abstraction of /me/feed,
+// feed panel (#4002 copy, #3976 structure) — a lightweight abstraction of /me/feed,
 // disciplines diversified (not yoga-only) per target-audience.md's generalised framing
 function frow(av,el,ctx,title,time,day,status){return `<div class="feed-row"><span class="fav" style="background:var(${el})">${av}</span><div class="fmid"><div class="fctx">${ctx}</div><div class="ftitle">${title}</div></div><div class="fright"><div class="ftime">${time}</div><div class="fstatus">${day}${status?' · '+status:''}</div></div></div>`;}
-function block2(){return `<div class="feed"><div class="feed-head"><div class="eyebrow">Не лише один вид практики</div><h2>Йога. Скрипка. Мовний тьюторинг. Гончарство.</h2><p>Продукту байдуже, що саме ти викладаєш. Це твоя стрічка, стилізована — а не скріншот, який застаріє того дня, коли зміниться справжня.</p></div>`+
+function block2(){return `<div class="feed"><div class="feed-head"><div class="eyebrow">Будь-яка практика</div><h2>Йога. Скрипка. Мова. Гончарство. Крав-мага.</h2><p>FlowOS не питає, що саме ти викладаєш. Одна стрічка: твої заняття, твої люди, твій розклад.</p></div>`+
   `<div class="feed-panel"><div class="feed-tabs"><span class="feed-tab active">Огляд</span><span class="feed-tab">Останні</span><span class="feed-tab">Обране</span></div>`+
   frow('Х','--take','Хатха · «Моя Студія»','Ранкова практика','08:00','Завтра','вільно 4')+
   frow('С','--ai','Скрипка · «Studio Andante»','Робота над репертуаром','17:00','Чт','вільно 1')+
   frow('У','--take','Українська · Онлайн','Розмовний клуб','11:00','Сб','Відкрито')+
   `</div></div>`;}
 
-// block 3 — value per role
+// block 3 — value per role; essences realigned to the hero triptych (#4002): Хост=Простір, Учень=Цікавість
 const RV=[
- ['--fire','Хост','Гостинність',['Зали, штат і розклад студії','Оплати та нові учні','Усе в одному потоці']],
- ['--wood','Викладач','Знання',['Заняття за кілька кроків','Учні й жива репутація','Портативний профіль і сторінки']],
- ['--water','Учень','Допитливість',['Заняття за твоїми дисциплінами','Запис і оплата як зручно','Довіра, що подорожує з тобою']]];
+ ['--fire','Хост','Простір',['Простір, команда й розклад','Оплати та нові учні','Усе в одному потоці']],
+ ['--wood','Викладач','Знання',['Заняття за кілька кроків','Учні й жива репутація','Профіль, який іде за тобою']],
+ ['--water','Учень','Цікавість',['Заняття за твоїми інтересами','Запис і оплата у два дотики','Довіра, що подорожує з тобою']]];
 function block3(){return `<div class="b3"><h2>Чим корисний — кожному</h2><div class="roles">`+
   RV.map(r=>`<div class="rc" style="--rc:var(${r[0]})"><div class="rrole">${r[1]}</div><div class="ress">${r[2]}</div>${r[3].map(l=>`<div class="rl"><span class="dt"></span><span>${l}</span></div>`).join('')}</div>`).join('')+
   `</div></div><div class="foot">flowOS · довіра · намір · відповідальність</div>`;}
 
 const HOWIC={disc:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',flow:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/></svg>',shield:'<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9.2 12l2 2 3.6-4"/></svg>'};
 const STEPS=[
- ['--fire','disc','01','Обери свій шлях','Активуй роль і дисципліни — учень, викладач або хост.'],
- ['--wood','flow','02','Зустрічайся у потоці','Знаходь заняття за дисциплінами й записуйся; ведеш — створюй.'],
- ['--water','shield','03','Зростай у довірі','Присутність робить акт; довіра накопичується — приватно, без чисел.']];
-function blockHow(){return `<div class="how"><h2>Як це працює</h2><div class="steps">`+
+ ['--fire','disc','01','Створи свою практику','Налаштуй свій простір, послуги та розклад.'],
+ ['--wood','flow','02','Запроси своїх людей','Вони записуються, оплачують і лишаються на зв’язку.'],
+ ['--water','shield','03','Викладай — решта працює сама','Нагадування й оплати працюють самі, доки твоя Довіра зростає.']];
+function blockHow(){return `<div class="how"><h2>Почни за один день</h2><div class="steps">`+
   STEPS.map(s=>`<div class="stp" style="--sc:var(${s[0]})"><div class="si">${HOWIC[s[1]]}</div><div class="sn">${s[2]}</div><div class="stt">${s[3]}</div><div class="spp">${s[4]}</div></div>`).join('')+
   `</div></div>`;}
 
-// FAQ (#3976) — seven items in the shipped page; three shown here for the mockup
+// FAQ (#4002 copy, #3976 structure) — seven items in the shipped page; three shown here for the mockup
 const FAQ=[
- ['Чи потрібен сертифікат, щоб приєднатися?','Ні. Репутація на FlowOS будується на тому, що ти справді зробив, а не на дипломі.',true],
- ['Це лише для викладачів йоги й руху?','Ні — підходить будь-яка жива, особиста передача практичного знання.',false],
- ['Чи бере FlowOS частку з того, що я заробляю?','Нуль відсотків, завжди.',false]];
-function blockFaq(){return `<div class="faq"><h2>Питання, на які варто відповісти прямо</h2>`+
+ ['Чи потрібен сертифікат?','Ні. Репутація тут будується на зробленому: проведених заняттях і учнях, які повернулися.',true],
+ ['Це лише для йоги й руху?','Ні. Музика, мови, ремесла, бойові мистецтва, терапія — будь-яке знання, що передається особисто.',false],
+ ['Чи бере FlowOS відсоток?','Ні. Нуль відсотків з твого доходу — завжди.',false]];
+function blockFaq(){return `<div class="faq"><h2>Прямі питання — прямі відповіді</h2>`+
   FAQ.map(f=>`<div class="faq-item${f[2]?' open':''}"><div class="fq">${f[0]}</div><div class="fa">${f[1]}</div></div>`).join('')+
   `</div>`;}
 function page(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="web t-${theme} ${theme==='dark'?'dark':''}">${topbar()}${hero()}${blockBarrier()}${block2()}${block3()}${blockHow()}${blockFaq()}</div></div>`;}
