@@ -26,6 +26,8 @@ internal static class FeedDayMarkerRule
     // Feeds whose order is a relationship or a catalogue, not a clock.
     private static readonly HashSet<FeedRole> Timeless =
         [FeedRole.NewStudents, FeedRole.Discover, FeedRole.Practitioners, FeedRole.Products, FeedRole.Favorites,
+         // #3731 — same shape as Products: a MembershipPlan carries no timestamp anywhere.
+         FeedRole.MembershipPlans,
          // #3183 — the Unlock-Pro affordance carries no rows at all (its assist card is its whole content),
          // so it has no clock to divide by.
          FeedRole.ProUpgrade];

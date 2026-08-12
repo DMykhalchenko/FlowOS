@@ -464,6 +464,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.NotificationsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.WaitlistFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.OrdersFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.MembershipsFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.MembershipPlansFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SlotsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.BookingsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();

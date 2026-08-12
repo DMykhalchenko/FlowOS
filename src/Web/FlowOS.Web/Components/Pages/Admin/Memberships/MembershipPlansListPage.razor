@@ -1,0 +1,29 @@
+@page "/admin/memberships/plans"
+@using FlowOS.Web.Feed
+@inject NavigationManager Nav
+
+@* /admin/memberships/plans is not a screen (#3731) — same law as every other admin list (page-canon §6,
+   "one design, one experience"). The MembershipPlan catalog is a FEED CELL: «Тарифи» in the Стрічка ring.
+   This route survives only as a redirect. There is no retired screen to replace — the catalog (#3729) is
+   new — so this is the first PR to build both the domain wiring's caller AND its cell at once.
+
+   The plan FORMS are their own route (/admin/memberships/plans/new, /{id}/edit) — a create/edit surface is
+   a form and is not folded (page-canon §6).
+
+   This cell's items have NO TIME AT ALL, same shape as «Товари» (#2512) — a plan carries no timestamp
+   anywhere. Rows render no clock (IFeedItem.HasTime = false).
+
+   What the cell does:
+     · the list        → the drum. With no time to order by, ATTENTION orders it: a withdrawn plan sits
+                         above «зараз» (the operator has yet to deal with it — re-activate or leave it),
+                         active plans below, alphabetical within each half.
+     · pagination      → none needed. There is no clock to window by, so the catalogue itself bounds the
+                         cell: it loads the whole tenant catalog, and the feed's search filters it.
+     · activate/deactivate → a Status segmented field on the edit FORM, mirroring «Товари»'s own
+                         available/hidden toggle — not a separate dock action or detail sheet.
+     · «Новий тариф»   → a group-level trigger on the cell → /admin/memberships/plans/new. *@
+
+@code {
+    protected override void OnInitialized() =>
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", replace: true);
+}

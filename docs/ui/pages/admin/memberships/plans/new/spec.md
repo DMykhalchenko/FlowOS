@@ -1,0 +1,47 @@
+# Create / edit membership plan (`/admin/memberships/plans/new`, `/admin/memberships/plans/{PlanId:guid}/edit`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/admin/memberships/plans/new` (create) and `/admin/memberships/plans/{PlanId:guid}/edit` (edit, same page) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPlanPage.razor` |
+| **Layout** | AdminDisciplineGateLayout |
+| **Auth** | auth (gate) |
+| **Archetype** | Admin (create-form), §4a flat line-fields + action dock |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Эталон** | page-canon §8 (Admin archetype); component-canon §4a (editing surface) |
+| **Status** | new (#3731) |
+
+## Purpose
+
+Give studio staff a surface to sell a membership: name, plan type (visit-count vs unlimited), visit count or validity span, price, and sale status — reached from `/admin/memberships/plans`'s «Новий тариф» trigger (create) or a «Тарифи» row (edit).
+
+## Component inventory
+
+`FlowCreatePanel` (title + parent back-link to `/admin/memberships/plans`; Save on its bottom action-dock, #2065, mirroring `CreateProductPage`) · `EditForm`+`DataAnnotationsValidator` · `FlowLineField` (Назва) · `FlowSegmented` (Тип: «За кількістю» / «Безліміт») · `FlowFieldRow` with two `FlowLineField`s (Занять — hidden when Безліміт — and Строк, днів) · `FlowLineField` (Ціна, грн) · `FlowSegmented` (Статус: «У продажу» / «Знято з продажу»). No inline submit button — Save lives on the dock. No danger/delete dock key — a plan is withdrawn via the Status field, never deleted (there is no `DeleteMembershipPlanCommand`; `Deactivate` doesn't revoke issued memberships either, so nothing here is destructive enough to need a two-step confirm).
+
+## Behaviour
+
+**No pre-filled default anywhere (Yoda's correction on #3642, 2026-08-06).** `ValidityDays` and the other numeric fields start **blank**, never seeded with a plausible-looking number: the founder's confirmed pricing today has no duration data, only visit-count and price, so a default here would be a promise the studio never made. `[Required]` on every numeric field enforces this the same way `CreateProductPage`'s does.
+
+**Type segmented control** (`IsUnlimited`). Selecting «За кількістю» reveals the Visits field (required, `> 0` — `membership.plan_visits_invalid`); selecting «Безліміт» hides it and the submitted `VisitCount` is `0` (the domain holds it at 0 when unlimited — `MembershipPlan.cs`). Mirrors `CreateProductPage`'s `FlowSegmented` pattern one field over.
+
+**Price** is entered in UAH and converted to kopecks via `Money.FromUah` on submit, same as the product form; `<= 0` is rejected client-side before the domain ever sees it (`membership.plan_price_invalid`).
+
+**Status segmented control** (`IsActive`). Defaults to «У продажу» on create (`MembershipPlan.Create` defaults `IsActive: true`); on edit, prefilled from the loaded plan. Unlike the product form (where availability is one field of `UpdateProductAsync`), a status *change* here calls the domain's own **`SetPlanActiveAsync`** as a second step after `UpdatePlanAsync`/`CreatePlanAsync` succeeds — `MembershipPlan` exposes activation as its own command (`SetMembershipPlanActiveCommand`), not a parameter of `UpdateDetails`, so the UI issues two calls rather than inventing a combined one the domain doesn't have. A create only issues the second call when the studio picked «Знято з продажу» explicitly (skipping it when the default holds saves a needless round-trip).
+
+Proper client-side validation throughout: `[Required]` data annotations drive inline `ValidationMessage`s before Save is attempted, mirroring `CreateProductPage`'s reference-quality pattern rather than the checkout/place-order forms' computed-boolean gate.
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
+| edit, not found | Not-found inline message; form stays empty |
+| validation failure | Per-field inline errors via `DataAnnotationsValidator`/`ValidationMessage` |
+| mutation success | Full navigation back to `/admin/memberships/plans` — no toast/inline confirmation on this page itself |
+| mutation failure | Inline `flow-inline-message-error` (domain error localized via `DomainErrorLocalizer`, or generic) |
+
+## Discrepancies / backlog
+
+- No inline success confirmation before navigating away, same posture as `CreateProductPage` — page-canon §8 allows either an inline confirm or a toast, but this page does neither.
+- Withdrawing a plan (Status → «Знято з продажу») does not warn that memberships already issued from it are unaffected — `MembershipPlan.Deactivate`'s own doc comment states this, but nothing on this form repeats it to the operator. Recorded, not silently dropped; revisit if it causes real confusion.

@@ -93,7 +93,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -613,6 +613,41 @@
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else if (_active?.Role == FeedRole.MembershipPlans)
+            {
+                @* «Тарифи» (#3731) — the sellable MembershipPlan catalog, built straight into a feed cell
+                   rather than a dedicated CRUD screen (there was no retired page to fold — #3729 shipped
+                   with no admin surface at all). Same shape as «Товари» (#2512): a plan carries NO TIME, so
+                   rows render no clock, and ATTENTION orders the drum instead — a withdrawn plan sits above
+                   «зараз». The row's next-move is EDIT, navigating straight to the form; activate/withdraw
+                   lives on that form's Status field, not here. *@
+                <div class="fd-ct">
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.MembershipPlansCreate"]" Href="/admin/memberships/plans/new" />
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.MembershipPlansEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupMembershipPlans"]" @ref="_drum">
+                            @{ var rows = Visible.OfType<MembershipPlanFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
+                            {
+                                var item = (MembershipPlanFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Plan.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembershipPlan(item))" BeltManaged="true" />
                                 </div>
                             }
                         </div>
@@ -1293,6 +1328,10 @@
                     // a catalogue you scan alphabetically, not a stream you scroll chronologically.
                     : _active.Role == FeedRole.Products
                         ? [.. items.OrderByDescending(i => i is ProductFeedItem { NeedsAttention: true }).ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)]
+                    // Membership plans (#3731): same shape as Products — no time, so ATTENTION orders them:
+                    // a withdrawn plan first (the operator has yet to deal with it), then alphabetical.
+                    : _active.Role == FeedRole.MembershipPlans
+                        ? [.. items.OrderByDescending(i => i is MembershipPlanFeedItem { NeedsAttention: true }).ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)]
                     // Notifications (#2514): the «Оплати» axis again — a REQUESTED notification is what the
                     // studio still owes its client (above «зараз»); sent and failed are history below.
                     : _active.Role == FeedRole.Notifications
@@ -1362,6 +1401,8 @@
                 FeedRole.Content => _items.FirstOrDefault(i => i is not ContentPageFeedItem { IsDraft: true })?.Id,
                 // The boundary row: the first HEALTHY product — the top of the "nothing to do here" half.
                 FeedRole.Products => _items.FirstOrDefault(i => i is not ProductFeedItem { NeedsAttention: true })?.Id,
+                // The boundary row: the first ON-SALE plan — the top of the "nothing to do here" half.
+                FeedRole.MembershipPlans => _items.FirstOrDefault(i => i is not MembershipPlanFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first notification already dealt with (sent or failed).
                 FeedRole.Notifications => _items.FirstOrDefault(i => i is not NotificationFeedItem { IsRequested: true })?.Id,
                 // The boundary row: the first entry no longer waiting (promoted or removed).
@@ -1540,6 +1581,9 @@
 
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
+
+    // #3731 — Тарифи rows navigate to the plan EDIT form, same shape as Товари: no detail sheet.
+    private void OpenMembershipPlan(MembershipPlanFeedItem item) => Nav.NavigateTo($"/admin/memberships/plans/{item.Plan.Id}/edit");
 
     // #2536 — Бронювання rows open BookingDetail; «Скасувати» is a danger dock key that asks for the reason
     // ONLY (the class start and the window are resolved, never typed).

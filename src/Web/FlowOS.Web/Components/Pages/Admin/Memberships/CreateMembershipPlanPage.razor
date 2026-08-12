@@ -1,0 +1,262 @@
+@page "/admin/memberships/plans/new"
+@page "/admin/memberships/plans/{PlanId:guid}/edit"
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Memberships
+@inject IMembershipAdminClient MembershipClient
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreateMembershipPlanPage> Logger
+
+<PageTitle>@(IsEdit ? Localizer["EditMembershipPlan.PageTitle"] : Localizer["CreateMembershipPlan.PageTitle"]) - FlowOS</PageTitle>
+
+@* §4a create/edit surface (#3731), mirroring CreateProductPage (#2197/#2065): flat line-fields, Save on
+   the FlowCreatePanel dock. No danger/delete key — a plan is withdrawn via the Status field, never
+   deleted (there is no delete command, and Deactivate doesn't revoke issued memberships either, so
+   nothing here needs a two-step confirm). *@
+
+<FlowCreatePanel Title="@PanelTitle"
+                 Subtitle="@PanelSubtitle"
+                 ParentLabel="@Shared["Nav.Memberships"]"
+                 ParentHref="/admin/memberships/plans"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@SaveLabel"
+                 CanSave="@(!_isLoading)">
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["CreateMembershipPlan.ForbiddenBody"]</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section aria-label="@Localizer["CreateMembershipPlan.FormAria"]">
+            <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
+                <DataAnnotationsValidator />
+                <FlowLineField Label="@Localizer["CreateMembershipPlan.Name"]"
+                               Name="plan-name"
+                               @bind-Value="_model.Name" />
+
+                <FlowSegmented Label="@Localizer["CreateMembershipPlan.Type"]"
+                               Items="@TypeLabels"
+                               ActiveIndex="@(_isUnlimited ? 1 : 0)"
+                               ActiveIndexChanged="OnTypeChanged"
+                               Filled="true" />
+
+                @if (_isUnlimited)
+                {
+                    <FlowLineField Label="@Localizer["CreateMembershipPlan.ValidityDays"]"
+                                   Name="plan-validity-days"
+                                   Type="number"
+                                   @bind-Value="_model.ValidityDaysText" />
+                }
+                else
+                {
+                    <FlowFieldRow>
+                        <FlowLineField Label="@Localizer["CreateMembershipPlan.Visits"]"
+                                       Name="plan-visits"
+                                       Type="number"
+                                       @bind-Value="_model.VisitsText" />
+                        <FlowLineField Label="@Localizer["CreateMembershipPlan.ValidityDays"]"
+                                       Name="plan-validity-days-2"
+                                       Type="number"
+                                       @bind-Value="_model.ValidityDaysText" />
+                    </FlowFieldRow>
+                }
+
+                <FlowLineField Label="@Localizer["CreateMembershipPlan.PriceUah"]"
+                               Name="plan-price"
+                               Type="number"
+                               @bind-Value="_model.PriceText" />
+
+                <FlowSegmented Label="@Localizer["CreateMembershipPlan.Status"]"
+                               Items="@StatusLabels"
+                               ActiveIndex="@(_isActive ? 0 : 1)"
+                               ActiveIndexChanged="OnStatusChanged"
+                               Filled="true" />
+            </EditForm>
+        </section>
+    }
+</FlowCreatePanel>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // Edit mode (/admin/memberships/plans/{PlanId}/edit) binds this; /new leaves it default.
+    [Parameter] public Guid PlanId { get; set; }
+    private bool IsEdit => PlanId != Guid.Empty;
+    private bool _editLoaded;
+
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+    private bool _forbidden;
+    private TenantId? _tenantId;
+    private bool _isUnlimited;
+    private bool _isActive = true;
+    // Loaded-from-server status, so Save only calls SetPlanActiveAsync when it actually changed.
+    private bool _loadedIsActive = true;
+
+    private readonly CreateMembershipPlanModel _model = new();
+    private EditContext _editContext = default!;
+
+    private string[] TypeLabels => [Localizer["CreateMembershipPlan.TypeByCount"], Localizer["CreateMembershipPlan.TypeUnlimited"]];
+    private string[] StatusLabels => [Localizer["CreateMembershipPlan.StatusActive"], Localizer["CreateMembershipPlan.StatusWithdrawn"]];
+
+    private string PanelTitle => IsEdit ? Localizer["EditMembershipPlan.Title"] : Localizer["CreateMembershipPlan.Title"];
+    private string? PanelSubtitle => IsEdit ? Localizer["EditMembershipPlan.Subtitle"].Value : null;
+    private string SaveLabel => IsEdit ? Localizer["EditMembershipPlan.Save"] : Localizer["CreateMembershipPlan.CreatePlan"];
+
+    private void OnTypeChanged(int index) => _isUnlimited = index == 1;
+    private void OnStatusChanged(int index) => _isActive = index == 0;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+
+        if (_tenantId is not null && IsEdit && !_editLoaded)
+            await LoadForEditAsync(_tenantId.Value);
+    }
+
+    private async Task LoadForEditAsync(TenantId tenantId)
+    {
+        _editLoaded = true;
+        // activeOnly: false — an edit must be able to load a withdrawn plan too.
+        var plans = await MembershipClient.GetPlansAsync(tenantId, activeOnly: false, CancellationToken.None);
+        var plan = plans.FirstOrDefault(p => p.Id == PlanId);
+        if (plan is null)
+        {
+            _isSuccess = false;
+            _message = Localizer["EditMembershipPlan.NotFound"];
+            return;
+        }
+
+        _model.Name = plan.Name;
+        _isUnlimited = plan.IsUnlimited;
+        _model.VisitsText = plan.VisitCount.ToString(CultureInfo.InvariantCulture);
+        _model.ValidityDaysText = plan.ValidityDays.ToString(CultureInfo.InvariantCulture);
+        _model.PriceText = Money.FromKopecks(plan.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+        _isActive = plan.IsActive;
+        _loadedIsActive = plan.IsActive;
+    }
+
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+            await SubmitAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_tenantId is null) return;
+
+        if (!_isUnlimited && (!int.TryParse(_model.VisitsText, out var visits) || visits <= 0))
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(DomainErrorCodes.Membership.PlanVisitsInvalid);
+            return;
+        }
+        var visitCount = _isUnlimited ? 0 : int.Parse(_model.VisitsText!, CultureInfo.InvariantCulture);
+
+        if (!int.TryParse(_model.ValidityDaysText, out var validityDays) || validityDays is < 1 or > 3650)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(DomainErrorCodes.Membership.PlanDurationInvalid);
+            return;
+        }
+
+        if (!decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah <= 0)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(DomainErrorCodes.Membership.PlanPriceInvalid);
+            return;
+        }
+
+        var priceKopecks = Money.FromUah(priceUah).Kopecks;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            Guid planId;
+            if (IsEdit)
+            {
+                await MembershipClient.UpdatePlanAsync(
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None);
+                planId = PlanId;
+            }
+            else
+            {
+                var created = await MembershipClient.CreatePlanAsync(
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None);
+                planId = created.Id;
+            }
+
+            // SetMembershipPlanActiveCommand is its own domain command, not a parameter of
+            // Create/UpdateDetails (MembershipPlan.cs) — issued as a second call, and only when the
+            // status actually changed (a create whose default holds needs no second round-trip).
+            if (_isActive != _loadedIsActive)
+                await MembershipClient.SetPlanActiveAsync(_tenantId.Value, planId, _isActive, CancellationToken.None);
+
+            Navigation.NavigateTo("/admin/memberships/plans");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving membership plan failed for tenant {TenantId}", _tenantId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private sealed class CreateMembershipPlanModel
+    {
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.NameRequired))]
+        [MaxLength(128)]
+        public string? Name { get; set; }
+
+        public string? VisitsText { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.NameRequired))]
+        public string? ValidityDaysText { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.PriceRequired))]
+        public string? PriceText { get; set; }
+    }
+}

@@ -78,19 +78,17 @@ public sealed class FeedGroupOrderTests
         var ids = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToArray();
         Assert.Equal(
             [
-                // #3183 — «Розблокувати Pro» is ranked LAST (lowest frequency), so the fan-out places it at
-                // the back seam (index 0, ring-adjacent to «Обране» at the tail). Every other cell keeps its
-                // exact pre-#3183 position relative to «Актуальне» — appending, not inserting, is what makes
-                // that true. (Resolve is pure and lists all cells; the store shows this one only to a non-Pro
-                // studio, so a Pro studio's actual ring is this sequence minus «pro-upgrade».)
-                FeedGroupPolicy.ProUpgradeId,
-                FeedGroupPolicy.DiscoverId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId,
-                FeedGroupPolicy.ProductsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.StudioId,
-                FeedGroupPolicy.ClientsId,
+                // #3731 — «Тарифи» (membership-plans) is ranked one tier below «Абонементи», ahead of
+                // «Сторінки»/«Сповіщення»/«Досягнення» in the rank list, so it lands in the fan-out here.
+                // Every other cell keeps its exact pre-#3731 position relative to «Актуальне» — appending
+                // to the rank list one slot in, not inserting elsewhere, is what makes that true.
+                FeedGroupPolicy.FavoritesId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.NotificationsId,
+                FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.WaitlistId,
+                FeedGroupPolicy.StudioId, FeedGroupPolicy.ClientsId,
                 FeedGroupPolicy.ActualId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.SlotsId, FeedGroupPolicy.BookingsId,
-                FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.NotificationsId,
-                FeedGroupPolicy.PractitionersId, FeedGroupPolicy.FavoritesId,
+                FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.ContentId,
+                FeedGroupPolicy.AchievementsId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.ProUpgradeId,
             ],
             ids);
     }
@@ -108,7 +106,7 @@ public sealed class FeedGroupOrderTests
     {
         // Reordering must preserve the exact resolved inventory — the fan-out only rearranges.
         var host = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToHashSet();
-        Assert.Equal(17, host.Count);   // #3183 — +1 for «pro-upgrade» (shown only to a non-Pro studio)
+        Assert.Equal(18, host.Count);   // #3183 — +1 for «pro-upgrade»; #3731 — +1 for «membership-plans»
         Assert.Contains(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.ActualId, host);
         Assert.Contains(FeedGroupPolicy.StudioId, host);

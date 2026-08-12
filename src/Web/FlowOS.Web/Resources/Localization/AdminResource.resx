@@ -1015,6 +1015,69 @@
   <data name="CreateProduct.StatusHidden" xml:space="preserve">
     <value>Hidden</value>
   </data>
+  <data name="CreateMembershipPlan.PageTitle" xml:space="preserve">
+    <value>New plan</value>
+  </data>
+  <data name="CreateMembershipPlan.Title" xml:space="preserve">
+    <value>New plan</value>
+  </data>
+  <data name="CreateMembershipPlan.ForbiddenBody" xml:space="preserve">
+    <value>Membership plan management requires a selected studio context.</value>
+  </data>
+  <data name="CreateMembershipPlan.FormAria" xml:space="preserve">
+    <value>Create plan form</value>
+  </data>
+  <data name="CreateMembershipPlan.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CreateMembershipPlan.NamePlaceholder" xml:space="preserve">
+    <value>8 visits a month</value>
+  </data>
+  <data name="CreateMembershipPlan.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="CreateMembershipPlan.TypeByCount" xml:space="preserve">
+    <value>By visit count</value>
+  </data>
+  <data name="CreateMembershipPlan.TypeUnlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
+  <data name="CreateMembershipPlan.Visits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="CreateMembershipPlan.ValidityDays" xml:space="preserve">
+    <value>Valid for, days</value>
+  </data>
+  <data name="CreateMembershipPlan.PriceUah" xml:space="preserve">
+    <value>Price (UAH)</value>
+  </data>
+  <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
+    <value>Create plan</value>
+  </data>
+  <data name="CreateMembershipPlan.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="CreateMembershipPlan.StatusActive" xml:space="preserve">
+    <value>On sale</value>
+  </data>
+  <data name="CreateMembershipPlan.StatusWithdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="EditMembershipPlan.PageTitle" xml:space="preserve">
+    <value>Edit plan</value>
+  </data>
+  <data name="EditMembershipPlan.Title" xml:space="preserve">
+    <value>Edit plan</value>
+  </data>
+  <data name="EditMembershipPlan.Subtitle" xml:space="preserve">
+    <value>Editing</value>
+  </data>
+  <data name="EditMembershipPlan.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="EditMembershipPlan.NotFound" xml:space="preserve">
+    <value>Plan not found.</value>
+  </data>
   <data name="OrderList.Title" xml:space="preserve">
     <value>Orders</value>
   </data>

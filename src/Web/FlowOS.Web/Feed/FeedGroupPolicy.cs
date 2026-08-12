@@ -30,6 +30,7 @@ public static class FeedGroupPolicy
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
     public const string MembershipsId = "memberships";
+    public const string MembershipPlansId = "membership-plans";
     public const string PractitionersId = "practitioners";
     public const string SlotsId = "slots";
     public const string BookingsId = "bookings";
@@ -113,6 +114,12 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships));
 
+        // «Тарифи» — the sellable MembershipPlan catalog (#3731), new (there was no admin screen to
+        // retire). AllowsCreate stays FALSE for the same reason as «Товари»: the cell's own create trigger
+        // routes to the plan FORM, not to the CreateMenu's event-creation sheet.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(MembershipPlansId, "Feed.GroupMembershipPlans", AllowsCreate: false, FeedRole.MembershipPlans));
+
         // «Практики» — the practitioners whose disciplines the studio welcomes (#2543), replacing the
         // retired /admin/practitioners browse. HOST ONLY, like «Сповіщення» and like the page it replaces:
         // a fold must not quietly widen who can see — or invite — on the studio's behalf.
@@ -165,7 +172,7 @@ public static class FeedGroupPolicy
     private static readonly string[] HostRankOrder =
     [
         ActualId, PaymentsId, ClientsId, SlotsId, StudioId, BookingsId, WaitlistId,
-        OrdersId, ProductsId, MembershipsId, ContentId, NotificationsId, AchievementsId,
+        OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId, NotificationsId, AchievementsId,
         PractitionersId, DiscoverId, FavoritesId,
         // #3183 — LAST, deliberately: a persistent upgrade affordance is the lowest-frequency cell, so it
         // belongs at the ring's back edge (the wrap seam). Appending it (rather than inserting mid-list)
@@ -181,7 +188,7 @@ public static class FeedGroupPolicy
     private static readonly string[] TeacherRankOrder =
     [
         ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId, ClientsId, SlotsId,
-        BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, ContentId,
+        BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
         AchievementsId, DiscoverId, FavoritesId,
     ];
 
