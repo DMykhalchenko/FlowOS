@@ -60,6 +60,17 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             .OrderBy(s => s.TimeRange.StartUtc)
             .ToList());
 
+    public Task<IReadOnlySet<TenantId>> ListTenantIdsWithBookingOpenSlotAsync(
+        IReadOnlyCollection<TenantId> candidateTenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlySet<TenantId>>(
+            _store.Where(s =>
+                candidateTenantIds.Contains(s.TenantId) &&
+                s.Status == ScheduleSlotStatus.BookingOpen &&
+                s.TimeRange.StartUtc >= from &&
+                s.TimeRange.StartUtc < to)
+            .Select(s => s.TenantId)
+            .ToHashSet());
+
     public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(
         IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<ScheduleSlot>>(

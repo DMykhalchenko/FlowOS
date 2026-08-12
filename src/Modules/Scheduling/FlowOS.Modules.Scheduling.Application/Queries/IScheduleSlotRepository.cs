@@ -24,6 +24,11 @@ public interface IScheduleSlotRepository
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    // #3752 — the public studio directory's listability check needs only the SET of candidate tenants
+    // with a booking-open slot in the window, not the slots themselves. Mirrors
+    // IContentPageRepository.ListTenantIdsWithPublishedPageAsync (#3610): a Distinct projection, no
+    // tracking, no ordering — the shape the caller actually needs instead of every matching aggregate.
+    Task<IReadOnlySet<TenantId>> ListTenantIdsWithBookingOpenSlotAsync(IReadOnlyCollection<TenantId> candidateTenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // Used by the student feed: open slots taught by the given instructor roster entries.
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // Teacher «Актуальне» commitments (#2100): ALL non-cancelled slots led by the given instructor roster
