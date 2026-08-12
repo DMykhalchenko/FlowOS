@@ -1,0 +1,213 @@
+/* #3741 — /s/{Slug}/buy/{PlanId}, the storefront's membership conversion surface.
+   Canon: docs/ui/pages/s/[Slug]/buy/[PlanId]/{spec.md, mockup.html}; component-canon §3 (the lit key),
+   §4a (form/detail surface). Sized to the phone first — this is where the decision is made. */
+
+    .mp-shell {
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    /* The discovery-graph edge this route owes its visitor (page-canon §6). --take-ink, not --take: plain
+       --take as text on the public paper measures 3.70:1, under AA (#3493). */
+    .mp-back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-bottom: -8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--take-ink, #4b6132);
+        text-decoration: none;
+    }
+
+    .mp-back:hover { text-decoration: underline; }
+
+    .mp-back:focus-visible {
+        outline: 2px solid var(--take, #6e8c4a);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    .mp-plan-card {
+        width: 100%;
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: var(--r-lg, 14px);
+        padding: 20px;
+        background: var(--paper-1, #f7f2e6);
+    }
+
+    .mp-plan-card.is-acquired { border-color: var(--take, #5e7a3f); }
+
+    .mp-plan-name {
+        display: block;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: var(--text-lg, 20px);
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        margin-bottom: 6px;
+    }
+
+    .mp-plan-terms {
+        margin: 2px 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--sumi-2, #574f43);
+    }
+
+    /* One notch above the terms beside it: the price is what decides whether the reader goes on. */
+    .mp-plan-price {
+        margin: 10px 0 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    /* The canon lit key (component-canon §3): take-toned text + underline + glow, NO fill. Deliberately not
+       the bordered pill the booking page still ships — that is a known §3 violation in its own
+       Discrepancies, and a new surface does not inherit it.
+
+       The GLYPHS are --take-ink (5.11:1 on light paper); the underline BAR keeps --take, because it is a
+       graphic judged at 3:1 and it is what carries the accent identity. Getting this backwards is easy and
+       invisible — the key looks lit either way (#3493). */
+    .mp-buy {
+        position: relative;
+        display: inline-block;
+        border: none;
+        background: none;
+        color: var(--take-ink, #4b6132);
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 15px;
+        font-weight: 600;
+        text-shadow: 0 0 10px var(--take-glow, rgba(94,122,63,.22));
+        cursor: pointer;
+        padding: 12px 4px;
+        min-height: 48px;
+    }
+
+    .mp-buy::after {
+        content: '';
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        bottom: 6px;
+        height: 1.5px;
+        border-radius: 1px;
+        background: var(--take, #5e7a3f);
+        box-shadow: 0 0 7px var(--take-glow, rgba(94,122,63,.22));
+    }
+
+    .mp-buy:hover:not(:disabled) { text-shadow: 0 0 14px var(--take-glow, rgba(94,122,63,.32)); }
+
+    .mp-buy:focus-visible {
+        outline: 2px solid var(--take, #6e8c4a);
+        outline-offset: 3px;
+        border-radius: 4px;
+    }
+
+    /* Disabled carries the state in the TONE as well as in the relabelled text, so it does not rely on
+       reading the word alone. */
+    .mp-buy:disabled {
+        color: var(--sumi-3, #897e6c);
+        text-shadow: none;
+        cursor: not-allowed;
+    }
+
+    .mp-buy:disabled::after {
+        background: var(--sumi-4, #b3a894);
+        box-shadow: none;
+    }
+
+    /* Quiet meta tone, never an alert colour: the stacking line, the in-flight line and the settled line all
+       sit under a card that states itself, so none of them is an emergency. Colouring the failed-payment
+       reading red would shout about the one fact that cost the client nothing. */
+    .mp-note {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--sumi-2, #574f43);
+    }
+
+    .mp-refusal {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--sumi-2, #574f43);
+    }
+
+    .mp-error-box {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: var(--r-md, 10px);
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        border: 1px solid var(--rose-line, rgba(184,116,112,.3));
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: var(--text-sm, 13px);
+        color: var(--sumi-2, #574f43);
+    }
+
+    .mp-error-box p { margin: 0; }
+
+    /* --take-ink, not the mockup's --take: #3571's guard measures every token used as a text COLOUR, and
+       --take is a fill/border/glow tone that does not clear AA as ink. The mark is decorative and
+       aria-hidden, so an allowlist entry would have been defensible — but the text-safe green is the same
+       colour to look at and needs no exception, and an allowlist that grows for cosmetic reasons is how
+       --ouchre sat at 2.82:1 for months. Recorded against the mockup in the spec's Discrepancies. */
+    .mp-acquired-mark {
+        font-size: 32px;
+        line-height: 1;
+        color: var(--take-ink, #495e30);
+    }
+
+    /* --wave-ink for the same reason as the mark above: this one is a real 13px link, so the AA failure the
+       mockup's --wave carries would land on text a client has to read. */
+    .mp-onward {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--wave-ink, #425669);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .mp-onward:focus-visible {
+        outline: 2px solid var(--wave-ink, #425669);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    /* A real skeleton, reserving the plan card's exact dimensions — every bar is the height of the line it
+       stands in for, so nothing shifts when the data lands. The booking route's plain "Loading…" text is a
+       facet-wide gap flagged in its own spec; a new surface does not inherit it. */
+    .mp-skeleton {
+        width: 100%;
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: var(--r-lg, 14px);
+        padding: 20px;
+        background: var(--paper-1, #f7f2e6);
+    }
+
+    .mp-sk-line {
+        display: block;
+        background: var(--paper-2, #f3ecdd);
+        border-radius: 4px;
+    }
+
+    .mp-sk-name { height: 19px; width: 62%; margin-bottom: 10px; }
+    .mp-sk-terms { height: 13px; width: 78%; margin-bottom: 6px; }
+    .mp-sk-validity { height: 13px; width: 46%; margin-bottom: 12px; }
+    .mp-sk-price { height: 17px; width: 34%; }
+
+    @media (max-width: 480px) {
+        .mp-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    }

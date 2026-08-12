@@ -44,6 +44,7 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // BookingPageTests (BookingPageTests.cs), which already carries this page's full harness, the
         // same precedent as PractitionerDirectoryPage's front-door edge below.
         ["BookingPage.razor"] = "→ /s/{slug}/classes (back to classes, rendered in every state)",
+        ["MembershipPurchasePage.razor"] = "→ /s/{slug} (the studio's name, rendered in every state), /s/{slug}/classes (the next move after a settled purchase)",
     };
 
     /// Anonymous pages that are correctly terminal — each with the reason it owes no onward edge.

@@ -53,6 +53,14 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<GetMembershipForEditHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();
         services.AddScoped<GetClientMembershipsAcrossTenantsQueryHandler>();
+        // #3741 — the storefront purchase page is the FIRST caller of all three, so all three are registered
+        // here, in the commit that consumes them (#3096 rule). The first two shipped unregistered with
+        // #3734/#3733: nothing had asked for them, and nothing said so, because the component tests inject
+        // substitutes — a DI container that cannot build the handler is green all the way to production
+        // (exactly what the #3738 note above records happening once already).
+        services.AddScoped<RequestMembershipPurchaseHandler>();
+        services.AddScoped<GetMembershipPurchaseStateQueryHandler>();
+        services.AddScoped<GetLatestMembershipPurchaseForPlanQueryHandler>();
 
         return services;
     }

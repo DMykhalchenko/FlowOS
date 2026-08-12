@@ -1,0 +1,692 @@
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Memberships;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// #3741 — the storefront membership purchase surface, against
+/// docs/ui/pages/s/[Slug]/buy/[PlanId]/spec.md → Test plan.
+///
+/// <para>What is tested HERE is deliberately narrower than it looks: the ROUTING into each state, given a
+/// plan, a purchase status and an owed order. The resume itself is already covered one layer down by
+/// <c>ResumeLiqPayCheckoutHandlerTests</c> — including its non-vacuity control
+/// (<c>TheEqualityAboveIsNotVacuous_ADifferentChargeProducesADifferentPayload</c>) — and mirroring that
+/// template here would be a second guard on the same mechanism rather than coverage of this page.</para>
+/// </summary>
+public sealed class MembershipPurchasePageTests : FlowOSTestContext
+{
+    private const string Slug = "demo-studio";
+    private static readonly TenantId Tenant = new(Guid.NewGuid());
+    private static readonly Guid PlanId = Guid.NewGuid();
+    private static readonly Guid ActorId = Guid.NewGuid();
+    private static readonly Guid ClientId = Guid.NewGuid();
+
+    private static MembershipPlanDto ActivePlan(long priceKopecks = 560_000) =>
+        new(PlanId, "Абонемент 8", VisitCount: 8, IsUnlimited: false, ValidityDays: 60, priceKopecks, IsActive: true);
+
+    private static MembershipPurchaseDto Purchase(
+        MembershipPurchaseStatus status, Guid? id = null, long priceKopecks = 560_000, Guid? membershipId = null) =>
+        new(id ?? Guid.NewGuid(), status.ToString(), "Абонемент 8", VisitCount: 8, IsUnlimited: false,
+            ValidityDays: 60, priceKopecks, membershipId);
+
+    private static ClaimsPrincipal SignedInClient() => new(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, ActorId.ToString()),
+            new Claim(ClaimTypes.NameIdentifier, ActorId.ToString()),
+            new Claim(ClaimTypes.Email, "client@example.com"),
+        ], "test"));
+
+    private static ClaimsPrincipal AnonymousVisitor() => new(new ClaimsIdentity());
+
+    private (IRenderedComponent<MembershipPurchasePage> Cut, NavigationManager Nav) RenderPage(
+        FakePurchaseClient client, ClaimsPrincipal user, Guid? returnedPurchaseId = null)
+    {
+        Services.AddScoped<IMembershipPurchaseClient>(_ => client);
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        if (returnedPurchaseId is { } id)
+            nav.NavigateTo($"/s/{Slug}/buy/{PlanId}?purchase={id}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<MembershipPurchasePage>(cps => cps
+                .Add(p => p.Slug, Slug)
+                .Add(p => p.PlanId, PlanId)));
+
+        return (cut.FindComponent<MembershipPurchasePage>(), nav);
+    }
+
+    // ── The refusals ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AMissingPlan_ReadsNotFound_AndOffersTheWayBack()
+    {
+        var (cut, _) = RenderPage(new FakePurchaseClient { Plan = null }, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.Contains("There is no such membership", cut.Find(".mp-refusal").TextContent));
+        Assert.Empty(cut.FindAll(".mp-buy"));
+        Assert.Equal($"/s/{Slug}", cut.Find(".mp-back").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void AnUnresolvableSlug_ReadsNotFound()
+    {
+        // PublicSurfaceExistenceMiddleware's 404 does NOT police this route — it matches only /s/{slug} and
+        // /s/{slug}/classes, and answers the conversion routes through Blazor. So an unresolvable slug
+        // arrives at the component, and the component is what must answer it.
+        var (cut, _) = RenderPage(new FakePurchaseClient { Context = null }, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.Contains("There is no such membership", cut.Find(".mp-refusal").TextContent));
+        Assert.Empty(cut.FindAll(".mp-buy"));
+    }
+
+    [Fact]
+    public void ACrossTenantPlanAndAMissingPlan_ReadIDENTICALLY()
+    {
+        // The point of the assertion: separating them would answer "does this studio have a plan with this
+        // id" for anyone who asks. The command layer already makes the two indistinguishable; the page keeps
+        // that property rather than undoing it. A cross-tenant plan does not resolve for THIS tenant, so the
+        // client's answer for it is the same null a deleted plan produces.
+        var (missing, _) = RenderPage(new FakePurchaseClient { Plan = null }, SignedInClient());
+        var missingText = missing.Find(".mp-refusal").TextContent.Trim();
+
+        // A fresh context, because the fake is registered per-render.
+        using var second = new MembershipPurchasePageTests();
+        var (crossTenant, _) = second.RenderPage(
+            new FakePurchaseClient { Plan = null, PlanBelongsToAnotherTenant = true }, SignedInClient());
+        var crossTenantText = crossTenant.Find(".mp-refusal").TextContent.Trim();
+
+        Assert.Equal(missingText, crossTenantText);
+    }
+
+    [Fact]
+    public void AWithdrawnPlan_GetsItsOwnMessage_NotTheNotFoundOne()
+    {
+        var withdrawn = ActivePlan() with { IsActive = false };
+        var (cut, _) = RenderPage(new FakePurchaseClient { Plan = withdrawn }, SignedInClient());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("no longer on sale", cut.Find(".mp-refusal").TextContent));
+        Assert.DoesNotContain("There is no such membership", cut.Markup);
+        Assert.Empty(cut.FindAll(".mp-buy"));
+    }
+
+    [Fact]
+    public void AClosedGate_StatesTheOpeningDate_AndOffersNoKeyInAnyBranch()
+    {
+        var client = new FakePurchaseClient
+        {
+            IsBookingOpen = false,
+            BookingOpensAtUtc = new DateTimeOffset(2026, 8, 28, 0, 0, 0, TimeSpan.Zero),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.Contains("The space opens on", cut.Find(".mp-refusal").TextContent));
+        Assert.Contains("28 August", cut.Find(".mp-refusal").TextContent);
+        Assert.Empty(cut.FindAll(".mp-buy"));
+    }
+
+    [Fact]
+    public void ATenantWithNoGate_ReachesReadyNormally()
+    {
+        // The control for the case above: without it, "no key rendered" passes for a page that renders no key
+        // in any circumstance whatsoever.
+        var (cut, _) = RenderPage(new FakePurchaseClient(), SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Empty(cut.FindAll(".mp-refusal"));
+    }
+
+    // ── The auth wall, and its ORDER ─────────────────────────────────────────
+
+    [Fact]
+    public void AnAnonymousVisitorOnALivePlan_IsSentToSignIn_WithAReturnUrlNamingThisRoute()
+    {
+        var (_, nav) = RenderPage(new FakePurchaseClient(), AnonymousVisitor());
+
+        var expected = Uri.EscapeDataString($"/s/{Slug}/buy/{PlanId}");
+        Assert.Contains("/account/sign-in", nav.Uri);
+        Assert.Contains(expected, nav.Uri);
+    }
+
+    [Fact]
+    public void AnAnonymousVisitorOnAWithdrawnPlan_IsNOTRedirected_AndReadsTheRefusal()
+    {
+        // #3794's ordering, and the whole reason this route carries [AllowAnonymous] rather than [Authorize]:
+        // the app's default policy would redirect before the component's code ran, and a visitor would be
+        // asked to sign in only to be told the plan is not for sale. The refusals run FIRST.
+        var withdrawn = ActivePlan() with { IsActive = false };
+        var (cut, nav) = RenderPage(new FakePurchaseClient { Plan = withdrawn }, AnonymousVisitor());
+
+        Assert.DoesNotContain("/account/sign-in", nav.Uri);
+        cut.WaitForAssertion(() =>
+            Assert.Contains("no longer on sale", cut.Find(".mp-refusal").TextContent));
+    }
+
+    // ── Ready, and the stacking line ─────────────────────────────────────────
+
+    [Fact]
+    public void AnExistingActiveMembership_RendersAsInformation_AndLeavesTheKeyLIVE()
+    {
+        var client = new FakePurchaseClient
+        {
+            UsableMembership = new MembershipDto(
+                Guid.NewGuid(), ClientId, "Абонемент 8", RemainingVisits: 4, Status: "Active",
+                ValidFrom: DateTimeOffset.UtcNow.AddDays(-10),
+                ValidUntil: new DateTimeOffset(2026, 9, 14, 0, 0, 0, TimeSpan.Zero)),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.Contains("already have a membership active until", cut.Find(".mp-note").TextContent));
+        Assert.Contains("14 September", cut.Find(".mp-note").TextContent);
+
+        // The control that carries the whole point: stacking is allowed by owner ruling (#3732), so this line
+        // must not become a refusal, a confirm dialog or a disabled key. Asserting only that the line renders
+        // would pass for a page that renders it above a dead button.
+        var key = cut.Find(".mp-buy");
+        Assert.False(key.HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void AFailingMembershipRead_RendersThePageWithoutTheLine_RatherThanBlockingThePurchase()
+    {
+        // Partial failure (spec → required states): an informational line is not worth a refusal.
+        var client = new FakePurchaseClient { ThrowOnUsableMembership = true };
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Empty(cut.FindAll(".mp-note"));
+    }
+
+    // ── Resume-on-reload ─────────────────────────────────────────────────────
+
+    [Fact]
+    public void ARequestedPurchaseWithAnOwedOrder_LoadsStraightIntoPayRedirect()
+    {
+        var purchase = Purchase(MembershipPurchaseStatus.Requested);
+        var client = new FakePurchaseClient
+        {
+            LatestPurchase = purchase,
+            ResumeResult = new LiqPayCheckoutResult("resumed-data", "resumed-signature", Guid.NewGuid()),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action*='liqpay']")));
+        Assert.Equal("resumed-data", cut.Find("input[name='data']").GetAttribute("value"));
+        Assert.Empty(cut.FindAll(".mp-error-box"));
+    }
+
+    [Fact]
+    public void TheResumedCheckoutCarriesTheSAMEOrderReference_NotAFreshOne()
+    {
+        // A test asserting only "a form rendered" passes for the double-charge bug. An order's provider-facing
+        // reference is unique per tenant (ADR-0017), so what makes the resume safe is that it asks for the
+        // reference the attempt already has — the purchase's own subject ref — and never mints a second one.
+        var purchase = Purchase(MembershipPurchaseStatus.Requested);
+        var client = new FakePurchaseClient
+        {
+            LatestPurchase = purchase,
+            ResumeResult = new LiqPayCheckoutResult("resumed-data", "resumed-signature", Guid.NewGuid()),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action*='liqpay']")));
+
+        Assert.Equal($"membership-purchase-{purchase.Id}", client.ResumedOrderId);
+        // And nothing opened a NEW checkout alongside it.
+        Assert.Null(client.StartedOrderId);
+    }
+
+    [Fact]
+    public void ACompletedPurchase_DoesNotDivertIntoResume()
+    {
+        // Nothing is left to pay, so diverting would attempt a second checkout against a settled order —
+        // refused as payment.order_id_exists at best. On a cold load it falls through to Ready, where the key
+        // stays live: buying a second pass of the same plan is permitted (#3732), and locking the page on an
+        // old completed purchase would forbid exactly what that ruling allows.
+        var client = new FakePurchaseClient
+        {
+            LatestPurchase = Purchase(MembershipPurchaseStatus.Completed, membershipId: Guid.NewGuid()),
+            ResumeResult = new LiqPayCheckoutResult("should-not-be-used", "sig", Guid.NewGuid()),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Empty(cut.FindAll("form[action*='liqpay']"));
+        Assert.Null(client.ResumedOrderId);
+    }
+
+    [Fact]
+    public void ACancelledPurchase_DoesNotDivertIntoResume()
+    {
+        var client = new FakePurchaseClient
+        {
+            LatestPurchase = Purchase(MembershipPurchaseStatus.Cancelled),
+            ResumeResult = new LiqPayCheckoutResult("should-not-be-used", "sig", Guid.NewGuid()),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Empty(cut.FindAll("form[action*='liqpay']"));
+        Assert.Null(client.ResumedOrderId);
+    }
+
+    [Fact]
+    public void AResumeThatRefusesOnTheStudiosCredential_ReportsItAndLeavesThePageUsable()
+    {
+        // This runs during the page's LOAD. Uncaught it takes the circuit down before anything renders, which
+        // would leave a studio with an incomplete credential unable to show this page AT ALL to every client
+        // holding an unpaid purchase — strictly worse than the bug the resume exists for.
+        var client = new FakePurchaseClient
+        {
+            LatestPurchase = Purchase(MembershipPurchaseStatus.Requested),
+            ResumeThrows = new InvalidOperationException("payment.provider_not_connected"),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("Online payment is unavailable right now", cut.Find(".mp-error-box").TextContent));
+        Assert.NotEmpty(cut.FindAll(".mp-plan-card"));
+    }
+
+    // ── Returned ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AReturnedCompletedPurchase_StatesTheMembershipAndTheNextMove()
+    {
+        var purchaseId = Guid.NewGuid();
+        var membershipId = Guid.NewGuid();
+        var purchase = Purchase(MembershipPurchaseStatus.Completed, purchaseId, membershipId: membershipId);
+
+        var client = new FakePurchaseClient
+        {
+            PurchaseById = purchase,
+            LatestPurchase = purchase,
+            AcquiredMembership = new MembershipDto(
+                membershipId, ClientId, "Абонемент 8", RemainingVisits: 8, Status: "Active",
+                ValidFrom: DateTimeOffset.UtcNow,
+                ValidUntil: new DateTimeOffset(2026, 10, 11, 0, 0, 0, TimeSpan.Zero)),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: purchaseId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-plan-card.is-acquired")));
+        Assert.Contains("Your membership is active", cut.Markup);
+        Assert.Contains("11 October", cut.Find(".mp-plan-card.is-acquired").TextContent);
+        Assert.Equal($"/s/{Slug}/classes", cut.Find(".mp-onward").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void AReturnedRequestedPurchase_IsHonestlyInFlight_AndIsNeitherAnErrorNorASuccess()
+    {
+        var purchaseId = Guid.NewGuid();
+        var purchase = Purchase(MembershipPurchaseStatus.Requested, purchaseId);
+        var client = new FakePurchaseClient { PurchaseById = purchase, LatestPurchase = purchase };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: purchaseId);
+
+        cut.WaitForAssertion(() => Assert.Contains("The payment is still being processed", cut.Find(".mp-note").TextContent));
+        Assert.Empty(cut.FindAll(".mp-error-box"));
+        Assert.Empty(cut.FindAll(".mp-plan-card.is-acquired"));
+        // Not a success claim, and no acquired mark.
+        Assert.DoesNotContain("Your membership is active", cut.Markup);
+    }
+
+    [Fact]
+    public void AReturnedCancelledPurchase_SaysNothingWasChargedAndOffersTheKeyAgain()
+    {
+        var purchaseId = Guid.NewGuid();
+        var purchase = Purchase(MembershipPurchaseStatus.Cancelled, purchaseId);
+        var client = new FakePurchaseClient { PurchaseById = purchase, LatestPurchase = purchase };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: purchaseId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Nothing was charged", cut.Find(".mp-note").TextContent));
+        // A fresh attempt is a new purchase, which the domain permits and which is the whole recovery.
+        Assert.NotEmpty(cut.FindAll(".mp-buy"));
+    }
+
+    [Fact]
+    public void ACancelledPurchaseIsNotReadAsSuccess_EvenThoughItsAttemptHasRESOLVED()
+    {
+        // MembershipPurchaseState.IsResolved is `Status != Requested`, so it answers "has this attempt
+        // finished" — not "did it succeed". A page reading it as success shows a cancelled purchase as a
+        // bought membership. This is that assertion, stated as its own case because the two readings are one
+        // character apart in the source.
+        var purchaseId = Guid.NewGuid();
+        var purchase = Purchase(MembershipPurchaseStatus.Cancelled, purchaseId);
+        var client = new FakePurchaseClient { PurchaseById = purchase, LatestPurchase = purchase };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: purchaseId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-plan-card")));
+        Assert.Empty(cut.FindAll(".mp-plan-card.is-acquired"));
+        Assert.Empty(cut.FindAll(".mp-acquired-mark"));
+        Assert.DoesNotContain("Your membership is active", cut.Markup);
+    }
+
+    [Fact]
+    public void APurchaseIdPairedWithAnotherPlansRoute_FallsThroughToReady()
+    {
+        // Ownership alone is not enough. Pairing one's own cheap purchase with an expensive plan's route
+        // would render that plan's name and price above an "active" line — a screenshot that reads as a
+        // receipt for something nobody bought. Nothing server-side is corrupted, which is exactly why it
+        // would go unnoticed; the damage lands on whoever reads the screen at the desk.
+        var otherPlansPurchase = Purchase(MembershipPurchaseStatus.Completed, membershipId: Guid.NewGuid());
+        var client = new FakePurchaseClient
+        {
+            PurchaseById = otherPlansPurchase,
+            // This client's newest attempt at THIS plan is a different one — so the id in the URL is not it.
+            LatestPurchase = null,
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: otherPlansPurchase.Id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Empty(cut.FindAll(".mp-plan-card.is-acquired"));
+        Assert.DoesNotContain("Your membership is active", cut.Markup);
+    }
+
+    [Fact]
+    public void APurchaseIdThatDoesNotResolve_FallsThroughToReady_WithNoClaimEitherWay()
+    {
+        // The query is nullable and the three statuses do not cover it: a mistyped id, another tenant's
+        // purchase, or a pairing that failed the ownership check all arrive here. Silence is the only honest
+        // reading — the page cannot distinguish "no such purchase" from "not yours", and must not try.
+        var client = new FakePurchaseClient { PurchaseById = null };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Empty(cut.FindAll(".mp-plan-card.is-acquired"));
+    }
+
+    // ── Buying ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void TappingBuy_OpensThePurchaseAndEntersPayRedirect()
+    {
+        var client = new FakePurchaseClient();
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action*='liqpay']")));
+        Assert.NotNull(client.RequestedPlanId);
+        Assert.Equal(PlanId, client.RequestedPlanId);
+        // The charge is keyed on the PURCHASE, so the callback resolves to exactly this attempt.
+        Assert.Equal($"membership-purchase-{client.LastRequestedPurchaseId}", client.StartedOrderId);
+    }
+
+    [Fact]
+    public void TheChargeUsesTheSNAPSHOTSPrice_NotTheLivePlans()
+    {
+        // The studio may re-price between the tap and the callback, and only one of those numbers is what the
+        // client agreed to. The purchase freezes the terms; the checkout must be priced off that freeze.
+        var client = new FakePurchaseClient
+        {
+            Plan = ActivePlan(priceKopecks: 900_000),
+            PurchaseToReturn = Purchase(MembershipPurchaseStatus.Requested, priceKopecks: 560_000),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(client.StartedAmountKopecks));
+        Assert.Equal(560_000, client.StartedAmountKopecks);
+    }
+
+    [Fact]
+    public void APlanWithdrawnBetweenTheTapAndTheCommand_KeepsThePageOnReadyWithAnInlineError()
+    {
+        var client = new FakePurchaseClient
+        {
+            RequestThrows = new InvalidOperationException("membership.plan_not_available"),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("no longer on sale", cut.Find(".mp-error-box").TextContent));
+        // Stays on Ready so a retry costs no navigation.
+        Assert.NotEmpty(cut.FindAll(".mp-buy"));
+        Assert.NotEmpty(cut.FindAll(".mp-plan-card"));
+    }
+
+    [Fact]
+    public void APlanThatDoesNotResolveAtCommandTime_IsMappedTOO_NotLeftRaw()
+    {
+        // The commoner of the two refusals and the one easiest to miss: a stale bookmark, a deleted plan or
+        // another studio's id all produce plan_not_found, and mapping only plan_not_available leaves this one
+        // surfacing raw on the likeliest path.
+        var client = new FakePurchaseClient
+        {
+            RequestThrows = new InvalidOperationException("membership.plan_not_found"),
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-error-box")));
+        var text = cut.Find(".mp-error-box").TextContent;
+        Assert.Contains("There is no such membership", text);
+        Assert.DoesNotContain("membership.plan_not_found", text);
+    }
+
+    // ── Payment refusals: three tiers, two messages ──────────────────────────
+
+    [Theory]
+    [InlineData("payment.provider_not_connected")]
+    [InlineData("payment.liqpay_public_key_missing")]
+    public void AMissingOrIncompleteCredential_ShareOneMessage(string errorKey)
+    {
+        var client = new FakePurchaseClient { StartThrows = new InvalidOperationException(errorKey) };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("Online payment is unavailable right now", cut.Find(".mp-error-box").TextContent));
+    }
+
+    [Fact]
+    public void TheTwoCredentialTiersRenderTheSAMEString_AndTheDemoTenantRendersADifferentOne()
+    {
+        // The assertion the theory above cannot make on its own: that the first two SHARE their copy while
+        // the third does not. To a client a missing credential and an incomplete one are the same event; a
+        // demo tenant is not, because "try again later" would invite a wait for something that will never
+        // happen.
+        var notConnected = MessageFor("payment.provider_not_connected");
+        var keyMissing = MessageFor("payment.liqpay_public_key_missing");
+        var demo = MessageFor(DomainErrorCodes.Payment.LiqPayDemoCredential);
+
+        Assert.Equal(notConnected, keyMissing);
+        Assert.NotEqual(notConnected, demo);
+        Assert.Contains("demonstration", demo);
+    }
+
+    private static string MessageFor(string errorKey)
+    {
+        using var ctx = new MembershipPurchasePageTests();
+        var client = new FakePurchaseClient { StartThrows = new InvalidOperationException(errorKey) };
+        var (cut, _) = ctx.RenderPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.Find(".mp-buy").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-error-box")));
+        return cut.Find(".mp-error-box").TextContent.Trim();
+    }
+
+    // ── Loading + double-submit ──────────────────────────────────────────────
+
+    [Fact]
+    public void TheLoadingStateIsARealSkeleton_SizedToTheCardItReplaces()
+    {
+        // A gate so the page cannot regress to the booking route's plain "Loading…" text, which that page's
+        // own spec flags as a facet-wide gap. Held in the loading state by a context read that never returns.
+        var client = new FakePurchaseClient { HangOnContext = true };
+        Services.AddScoped<IMembershipPurchaseClient>(_ => client);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(SignedInClient())))
+            .AddChildContent<MembershipPurchasePage>(cps => cps
+                .Add(p => p.Slug, Slug)
+                .Add(p => p.PlanId, PlanId)));
+
+        var page = cut.FindComponent<MembershipPurchasePage>();
+        Assert.NotEmpty(page.FindAll(".mp-skeleton"));
+        Assert.NotEmpty(page.FindAll(".mp-sk-price"));
+    }
+
+    [Fact]
+    public void TheKeyDisablesAndRelabelsWhileSubmitting_SoASecondTapCannotRaiseASecondPurchase()
+    {
+        // A second purchase is a second order and a second charge.
+        var gate = new TaskCompletionSource();
+        var client = new FakePurchaseClient { RequestGate = gate.Task };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".mp-buy").HasAttribute("disabled")));
+        Assert.Contains("Processing", cut.Find(".mp-buy").TextContent);
+
+        gate.SetResult();
+    }
+
+    /// <summary>
+    /// One fake for the page's single collaborator — which is the payoff of routing every read and write
+    /// through <see cref="IMembershipPurchaseClient"/>: the states below are reached by SETTING DATA, not by
+    /// assembling seven handlers over ten substituted repositories.
+    /// </summary>
+    private sealed class FakePurchaseClient : IMembershipPurchaseClient
+    {
+        public MembershipPlanDto? Plan { get; set; } = ActivePlan();
+        public StorefrontPurchaseContext? Context { get; set; } = Sentinel;
+        public bool PlanBelongsToAnotherTenant { get; set; }
+        public bool IsBookingOpen { get; set; } = true;
+        public DateTimeOffset? BookingOpensAtUtc { get; set; }
+        public bool HangOnContext { get; set; }
+
+        public MembershipDto? UsableMembership { get; set; }
+        public bool ThrowOnUsableMembership { get; set; }
+        public MembershipDto? AcquiredMembership { get; set; }
+
+        public MembershipPurchaseDto? LatestPurchase { get; set; }
+        public MembershipPurchaseDto? PurchaseById { get; set; }
+        public MembershipPurchaseDto? PurchaseToReturn { get; set; }
+
+        public LiqPayCheckoutResult? ResumeResult { get; set; }
+        public Exception? ResumeThrows { get; set; }
+        public Exception? RequestThrows { get; set; }
+        public Exception? StartThrows { get; set; }
+        public Task? RequestGate { get; set; }
+
+        public string? ResumedOrderId { get; private set; }
+        public string? StartedOrderId { get; private set; }
+        public long? StartedAmountKopecks { get; private set; }
+        public Guid? RequestedPlanId { get; private set; }
+        public Guid? LastRequestedPurchaseId { get; private set; }
+
+        // A marker meaning "build the context from the properties above". Distinguishing it from an explicit
+        // null is what lets a test say Context = null to mean "this slug resolves to nothing".
+        private static readonly StorefrontPurchaseContext Sentinel =
+            new(default, "sentinel", null, true, null);
+
+        public async Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
+            string tenantSlug, Guid planId, CancellationToken cancellationToken)
+        {
+            if (HangOnContext)
+                await new TaskCompletionSource().Task;
+
+            if (!ReferenceEquals(Context, Sentinel))
+                return Context;
+
+            return new StorefrontPurchaseContext(
+                Tenant, "My Studio", PlanBelongsToAnotherTenant ? null : Plan, IsBookingOpen, BookingOpensAtUtc);
+        }
+
+        public Task<Guid> ResolveClientIdAsync(
+            TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken)
+            => Task.FromResult(ClientId);
+
+        public Task<MembershipDto?> GetUsableMembershipAsync(
+            TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => ThrowOnUsableMembership
+                ? throw new InvalidOperationException("memberships.unavailable")
+                : Task.FromResult(UsableMembership);
+
+        public Task<MembershipDto?> GetActiveMembershipAsync(
+            TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+            => Task.FromResult(AcquiredMembership);
+
+        public Task<MembershipPurchaseDto?> GetLatestPurchaseForPlanAsync(
+            TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
+            => Task.FromResult(LatestPurchase);
+
+        public Task<MembershipPurchaseDto?> GetPurchaseStateAsync(
+            TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
+            => Task.FromResult(PurchaseById);
+
+        public async Task<MembershipPurchaseDto> RequestPurchaseAsync(
+            TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
+        {
+            if (RequestGate is not null)
+                await RequestGate;
+
+            if (RequestThrows is not null)
+                throw RequestThrows;
+
+            RequestedPlanId = planId;
+            var purchase = PurchaseToReturn ?? Purchase(MembershipPurchaseStatus.Requested);
+            LastRequestedPurchaseId = purchase.Id;
+            return purchase;
+        }
+
+        public Task<LiqPayCheckoutResult?> ResumeCheckoutAsync(
+            TenantId tenantId, string orderId, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+        {
+            if (ResumeThrows is not null)
+                throw ResumeThrows;
+
+            ResumedOrderId = orderId;
+            return Task.FromResult(ResumeResult);
+        }
+
+        public Task<LiqPayCheckoutResult> StartCheckoutAsync(
+            TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
+            string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+        {
+            if (StartThrows is not null)
+                throw StartThrows;
+
+            StartedOrderId = orderId;
+            StartedAmountKopecks = amountKopecks;
+            return Task.FromResult(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid()));
+        }
+    }
+}

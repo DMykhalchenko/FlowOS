@@ -95,6 +95,14 @@ file sealed class FakeMembershipPurchaseRepository : IMembershipPurchaseReposito
     private readonly List<MembershipPurchase> _store = [];
     public Task<MembershipPurchase?> FindAsync(MembershipPurchaseId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    // #3741 — the newest attempt, mirroring the EF ordering (RequestedAt descending) rather than store order,
+    // so a test that depends on WHICH attempt comes back agrees with production.
+    public Task<MembershipPurchase?> FindLatestForPlanAsync(
+        TenantId tenantId, MembershipClientId clientId, MembershipPlanId planId, CancellationToken ct)
+        => Task.FromResult(_store
+            .Where(p => p.TenantId == tenantId && p.ClientId == clientId && p.PlanId == planId)
+            .OrderByDescending(p => p.RequestedAt)
+            .FirstOrDefault());
     public Task AddAsync(MembershipPurchase purchase, CancellationToken ct) { _store.Add(purchase); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -401,6 +409,103 @@ public sealed class MembershipApplicationTests
         Assert.NotNull(state);
         Assert.True(state!.IsResolved);
         Assert.Equal("Completed", state.Purchase.Status);
+    }
+
+    // ── GetLatestMembershipPurchaseForPlanQueryHandler (#3741) ──────────
+    //
+    // The read the storefront purchase page's resume-on-reload has no other way to get: on a cold load it
+    // holds the slug, the plan and who is asking, and no purchase id.
+    //
+    // WHAT THESE DO NOT COVER, stated so nobody reads more into them: the predicate under test is the one in
+    // FakeMembershipPurchaseRepository, not the EF translation in MembershipPurchaseRepository. The two are
+    // written to match (same three-way filter, same RequestedAt-descending order) and the fake carries a note
+    // saying so, but a divergence between them would leave these green. They fix the handler's CONTRACT —
+    // scoped by tenant, client and plan; newest first; null for "no attempt" — which is what the page's
+    // routing depends on.
+
+    [Fact]
+    public async Task GetLatestPurchaseForPlan_NoAttempt_ReturnsNull()
+    {
+        // "This is a first purchase" is an ANSWER, not a failure — the page shows the buy key.
+        var purchases = new FakeMembershipPurchaseRepository();
+
+        var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
+            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, MembershipPlanId.New()),
+            CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetLatestPurchaseForPlan_SeveralAttempts_ReturnsTheNewest()
+    {
+        // Stacking is permitted (#3732), so a client may hold several attempts at one plan — a cancelled one
+        // from last week and a live one from a minute ago. The newest is the one that decides what the page
+        // shows; returning the oldest would strand a client on a cancelled attempt while their real,
+        // unpaid one sat waiting for a checkout.
+        var plan = ActivePlan();
+        var purchases = new FakeMembershipPurchaseRepository();
+
+        var older = MembershipPurchase.Request(plan, Client, Now.AddDays(-7));
+        older.Cancel("payment.expired", Now.AddDays(-6));
+        var newer = MembershipPurchase.Request(plan, Client, Now);
+
+        await purchases.AddAsync(older, CancellationToken.None);
+        await purchases.AddAsync(newer, CancellationToken.None);
+
+        var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
+            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal(newer.Id.Value, dto!.Id);
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    [Fact]
+    public async Task GetLatestPurchaseForPlan_AnotherPlansAttempt_IsNotReturned()
+    {
+        // Otherwise the page would resume a checkout for a plan the visitor is not looking at, and the
+        // acquired reading would report one plan's purchase under another plan's name and price.
+        var plan = ActivePlan();
+        var otherPlan = MembershipPlan.Create(Tenant, "Безліміт", 0, true, 30, 300_000);
+        var purchases = new FakeMembershipPurchaseRepository();
+        await purchases.AddAsync(MembershipPurchase.Request(otherPlan, Client, Now), CancellationToken.None);
+
+        var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
+            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetLatestPurchaseForPlan_AnotherClientsAttempt_IsNotReturned()
+    {
+        // The ownership half of the page's return-URL check rests on this: a purchase id is an input, not a
+        // credential, and this read is what decides whether it belongs to whoever is asking.
+        var plan = ActivePlan();
+        var purchases = new FakeMembershipPurchaseRepository();
+        await purchases.AddAsync(
+            MembershipPurchase.Request(plan, MembershipClientId.New(), Now), CancellationToken.None);
+
+        var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
+            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetLatestPurchaseForPlan_AnotherTenantsAttempt_IsNotReturned()
+    {
+        // Tenancy is a hard invariant, and this query is read on an ANONYMOUS-reachable route: without the
+        // tenant predicate a plan id from another studio would surface that studio's purchase.
+        var plan = ActivePlan();
+        var purchases = new FakeMembershipPurchaseRepository();
+        await purchases.AddAsync(MembershipPurchase.Request(plan, Client, Now), CancellationToken.None);
+
+        var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
+            new GetLatestMembershipPurchaseForPlanQuery(TenantId.New(), Client, plan.Id), CancellationToken.None);
+
+        Assert.Null(dto);
     }
 
     // ── Booking membership gate ─────────────────────────────────────────

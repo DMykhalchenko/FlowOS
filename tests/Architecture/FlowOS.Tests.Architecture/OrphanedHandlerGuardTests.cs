@@ -137,8 +137,8 @@ public sealed class OrphanedHandlerGuardTests
         ["RefreshExternalTokenHandler"] =
             "#3173 — unreachable since a92ce270 (#167); the OAuth flow that refreshes a token is what "
             + "reaches it, so it is the same Feature's work and #3173 names it in its criteria",
-        ["RequestMembershipPurchaseHandler"] = "#3642 — the online membership-purchase flow is its caller",
-        ["GetMembershipPurchaseStateQueryHandler"] = "#3642 — the online membership-purchase flow reads it",
+        // #3741 removed both: the storefront purchase page (/s/{Slug}/buy/{PlanId}) is the caller they were
+        // waiting for, and it registers them in the same commit it consumes them (#3096 rule).
         ["InitiatePosChargeHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
         ["MarkPosChargeCompletedHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
         ["MarkPosChargeFailedHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
