@@ -80,8 +80,13 @@ public sealed class FeedGroupOrderTests
             [
                 // #3731 — «Тарифи» (membership-plans) is ranked one tier below «Абонементи», ahead of
                 // «Сторінки»/«Сповіщення»/«Досягнення» in the rank list, so it lands in the fan-out here.
-                // Every other cell keeps its exact pre-#3731 position relative to «Актуальне» — appending
-                // to the rank list one slot in, not inserting elsewhere, is what makes that true.
+                //
+                // Cells ranked BEFORE it keep their exact pre-#3731 positions; cells ranked AFTER it do
+                // NOT. The fan-out alternates sides by rank INDEX, so inserting one cell mid-list shifts
+                // every later index by one and swaps the side it lands on: «Сторінки»/«Досягнення»/
+                // «Досліджуй»/«pro-upgrade» move from the left arm to the right, «Сповіщення»/«Практики»/
+                // «Обране» the other way. Only an append at the very END of the rank list (#3183's
+                // «pro-upgrade») leaves every other cell's position untouched.
                 FeedGroupPolicy.FavoritesId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.NotificationsId,
                 FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.WaitlistId,
                 FeedGroupPolicy.StudioId, FeedGroupPolicy.ClientsId,
