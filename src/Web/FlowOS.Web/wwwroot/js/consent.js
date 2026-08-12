@@ -95,16 +95,54 @@
 
     function el(sel) { return root ? root.querySelector(sel) : null; }
 
+    // Publish the notice's HEIGHT — and only its height — into --consent-h, so a surface that cannot
+    // scroll can reserve the band the notice occupies (#3930). Yielding to fixed bottom BARS
+    // (--bottom-bar-h) was only half the collision: AccountLayout centres its card in 100dvh and
+    // `html, body` are `overflow: hidden` globally, so at 390x844 the EN|UA switcher hit-tested to
+    // `.cc-copy` on all four auth form routes — unreachable, not merely below the fold, and it is the
+    // control a visitor who cannot read the page needs first.
+    //
+    // HEIGHT ONLY, deliberately. The band is height + the notice's own bottom offset, and it is tempting
+    // to publish the whole thing — but the offset is CSS's to know (`--consent-floor`, radzen-theme.css)
+    // and it changes on ENHANCED NAVIGATION with no size change at all: landing (no bottom bar, 12px
+    // floor) → sign-in (`body:has(.flow-bottom-bar)`, ~70px) moves this node ~58px without resizing it,
+    // so a ResizeObserver never fires. Measured live: the published band stayed at the landing page's
+    // 279px while the true band was 356px. Listening for the navigation instead does NOT fix it —
+    // neither `enhancedload` nor `blazor:navigated` fires on that step (measured: zero events, same JS
+    // context), which is exactly why the position half belongs to the CSS that already reacts to the
+    // same `:has()` condition. What is left here is the one thing CSS cannot compute, and it is also the
+    // one thing a ResizeObserver reliably sees.
+    //
+    // MEASURED, not estimated: locale, copy wrapping and the expanded manager all change this height, and
+    // a static estimate re-breaks the fix silently in whichever language nobody measured. Set via CSSOM
+    // (not a style attribute), which CSP does not gate.
+    var bandRaf = 0;
+    function publishBand() {
+        bandRaf = 0;
+        // offsetHeight, NOT getBoundingClientRect().height: the rect includes TRANSFORMS, and this runs
+        // one frame into `cc-rise`. It is also the hidden check — a DISMISSED notice stays in the DOM at
+        // 0x0 (#3623/#3624), so a non-zero box is the precondition, never element presence.
+        var h = root ? Math.max(0, Math.ceil(root.offsetHeight)) : 0;
+        document.documentElement.style.setProperty('--consent-h', h + 'px');
+    }
+
+    function scheduleBand() {
+        if (bandRaf) return;
+        bandRaf = window.requestAnimationFrame ? window.requestAnimationFrame(publishBand) : setTimeout(publishBand, 16);
+    }
+
     function show(showManager) {
         if (!root) return;
         root.hidden = false;
         if (notice) notice.hidden = !!showManager;
         if (manager) manager.hidden = !showManager;
         if (showManager) reflectToggles();
+        scheduleBand();
     }
 
     function hide() {
         if (root) root.hidden = true;
+        scheduleBand();
     }
 
     function toggleValue(name) {
@@ -165,6 +203,12 @@
             var t = el('[data-cc-toggle="' + name + '"]');
             if (t) t.addEventListener('click', function () { onToggleClick(name); });
         });
+
+        // The band changes without any click of ours: «Керувати» swaps the collapsed notice for the
+        // taller manager, a rotation or an on-screen keyboard changes innerHeight, and a late webfont
+        // reflows the copy. Observe the element rather than re-publishing at each call site.
+        if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(root);
+        window.addEventListener('resize', scheduleBand);
 
         // First visit → collapsed notice; an existing decision keeps it hidden.
         if (!state.decided) show(false);

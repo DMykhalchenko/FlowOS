@@ -258,6 +258,16 @@ Blueprint: [`blueprints/privacy-consent-legal-ux.md`](blueprints/privacy-consent
   dock is mounted the notice offsets itself by `--dock-h`; public surfaces mount no dock and keep the
   12px floor. Any other fixed bottom-anchored chrome added later inherits this rule — the dock is
   permanent and carries the primary action, so the transient surface is the one that moves.
+- **…and a surface that cannot scroll yields to the notice (#3930).** The rule above is only half the
+  collision: a scrolling page moves out from under fixed chrome, but a surface that centres its content
+  in `100dvh` cannot, and `html, body` are `overflow: hidden` globally — so what the notice covers there
+  is unreachable, not merely below the fold. At 390×844 it covered the EN|UA switcher on **all four**
+  auth form routes, hit-testing to `.cc-copy`: the control a visitor who cannot read the page needs first
+  sat behind a notice in a language they may not read. The notice therefore **publishes** its band into
+  `--consent-h` (live-measured, since locale and the expanded manager change its height) — the notice's
+  POSITION stays CSS's, in the `--consent-floor` token both it and the reserving surface read, because that
+  offset changes on an enhanced navigation that fires no JS event at all — and such a surface reserves it — reserving against a measured **hit-test** failure, never a rectangle overlap, and
+  owning a scroll zone so an over-tall result scrolls instead of clipping.
 - **No dark patterns (blueprint law).** Accept and reject keys carry **equal visual prominence**;
   category toggles are **never pre-checked**; the **essential** toggle is on-and-disabled
   (strictly-necessary is never gated).

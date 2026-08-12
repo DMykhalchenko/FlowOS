@@ -468,6 +468,44 @@
     --rz-border-radius:           6px;
 }
 
+/* The consent notice's own footprint — the same collision as --bottom-bar-h facing the other way (#3930).
+   --bottom-bar-h lets the notice yield to a fixed bottom BAR; these two let a surface yield to the NOTICE.
+   A scrolling page needs neither (its content moves out from under fixed chrome), but a surface that
+   centres its content in 100dvh cannot, and `html, body` are `overflow: hidden` globally — so at 390×844
+   the notice covered the EN|UA switcher on every /account/* form route, hit-testing to `.cc-copy`: the one
+   control a visitor who cannot read the page needs was unpressable until they answered a notice written in
+   a language they may not read.
+
+   The band the notice occupies is --consent-h + --consent-floor, and the split between them is the whole
+   design:
+
+   - **--consent-floor** — where the notice's bottom edge sits, and the SINGLE source for it: CookieConsent
+     .razor.css sets `bottom: var(--consent-floor)` and a reserving surface adds the same token. It flips
+     on the same `:has()` condition the notice already used, so it needs no JavaScript and cannot go stale.
+     That matters more than it sounds: the offset changes on ENHANCED NAVIGATION with no size change at all
+     (landing, 12px floor → sign-in, `.flow-bottom-bar` mounted, ~70px), a ResizeObserver never fires, and
+     neither `enhancedload` nor `blazor:navigated` fires either (measured: zero events, same JS context).
+     A JS-published band read 279px there while the true band was 356px.
+   - **--consent-h** — the notice's height, the one term CSS cannot compute, written live by consent.js and
+     the one a ResizeObserver does reliably see. Measured rather than estimated: locale, copy wrapping and
+     the expanded manager all change it, and an estimate re-breaks the fix silently in whichever language
+     nobody measured. 0px is both the resting value and the correct reading for a decided page, so a
+     surface may read it unconditionally.
+
+   --consent-h is DECLARED HERE, deliberately NOT in the token block above: that block is
+   `:root, [data-theme="light"]`, and `.account-shell` carries its own `data-theme` — so a token declared
+   there is RE-declared on the themed subtree and the value JS writes on <html> never reaches it. Measured:
+   the shell read 0px while documentElement read 346px, and the padding silently kept its old value. Any
+   token written at runtime on <html> belongs in a :root-only rule for exactly this reason. */
+:root {
+    --consent-h: 0px;
+    --consent-floor: max(env(safe-area-inset-bottom), 12px);
+}
+
+body:has(.flow-bottom-bar) {
+    --consent-floor: calc(var(--bottom-bar-h) + 8px);
+}
+
 /* auth-dock's desktop footprint (see --auth-dock-h above) — measured live at 1440×900, +margin. */
 @media (min-width: 768px) {
     :root {

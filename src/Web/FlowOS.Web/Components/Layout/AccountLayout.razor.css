@@ -1,10 +1,38 @@
     .account-shell {
         min-height: 100dvh;
         display: grid;
+        /* `safe` centre, not plain centre: once the clearance below grows, the card can be taller than what
+           is left, and a plainly-centred overflow spills off BOTH edges — the top half of it above the
+           scroll origin, where no scroll can reach it. `safe` falls back to start alignment exactly then.
+           Two declarations, not `place-items: safe center`: a UA without the `safe` overflow-position
+           keyword drops the WHOLE declaration, and `place-items` carries the centring itself — the card is
+           `width: 100%; max-width: 400px`, so it would render left-aligned and stretched rather than merely
+           lose the overflow guard. Split, only the second line is ever dropped. */
         place-items: center;
+        align-items: safe center;
         background: var(--paper, #e8ddc8);
-        /* bottom clearance so the centred form never sits under the floating action dock */
-        padding: 24px 16px calc(132px + env(safe-area-inset-bottom));
+        /* This shell owns its own scroll zone, like every other FlowOS scroll surface: `html, body` are
+           `overflow: hidden` globally (app.css — the shell is fixed and the page must never rubber-band),
+           so anything past 100dvh here is not "below the fold", it is UNREACHABLE. Measured while fixing
+           #3930: reserving the notice's band pushed the /account/register variant to 1060px inside a 900px
+           viewport with `document.scrollHeight === 900`, and its auth-dock keys hit-tested to `.cc-key` —
+           the fix for one covered control had covered three others. The clearance below can therefore be
+           honest about what it needs; when the sum genuinely does not fit, this scrolls instead of clipping. */
+        max-height: 100dvh;
+        overflow-y: auto;
+        /* Bottom clearance so the centred form never sits under the floating action dock — and, while the
+           consent notice is up, under the notice either (#3930). The card is centred in 100dvh and the page
+           does not scroll, so it cannot move out from under fixed chrome the way a scrolling page does: the
+           clearance IS the whole mechanism. box-sizing is border-box globally, so growing the padding
+           shrinks the content box inside the same 100dvh and lifts the card rather than adding a scrollbar.
+           The notice's band is its height (--consent-h, published live by consent.js) plus where its bottom
+           edge sits (--consent-floor, the same token CookieConsent.razor.css positions itself with — so the
+           two cannot drift, and the floor tracks `body:has(.flow-bottom-bar)` in CSS rather than through a
+           JS listener that an enhanced navigation never fires). Both rest at values that make this the plain
+           dock clearance on a page whose consent is decided.
+           max(), not a sum: the dock clearance already covers the band the notice sits above, so adding
+           them would double-count and push the card off the top. */
+        padding: 24px 16px max(calc(132px + env(safe-area-inset-bottom)), calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
     }
 
     .account-card {
@@ -38,6 +66,14 @@
             padding: 0;
         }
 
+        /* NO consent reservation here, deliberately (#3930). Desktop was measured before assuming it needed
+           one and it does not: at 1440×900 every EN|UA key and every dock key hit-tests to itself on all
+           five auth routes in both themes, because --auth-dock-h already keeps the notice clear of this
+           column. Adding a reservation here actively broke that — the .auth-dock is STATIC inside this card
+           at ≥768px, so padding this element moves the dock rather than lifting content off it, and all
+           three register keys then hit-tested to `.cc-key`. The container-level overlap that suggested a
+           desktop defect was `.auth-util`'s empty right half; the keys themselves were never covered.
+           Measure the control, not the row that holds it. */
         .account-card {
             min-height: 100dvh;
             padding: 64px 16px 56px;
