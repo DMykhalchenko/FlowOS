@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
@@ -64,6 +65,10 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
                 .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(
                     "__ef_migrations_history_platform", "content_hub"))
                 .Options));
+        // #3740 — the front door's Абонементи region now reads MembershipsDbContext through this same
+        // request path (StudioPublicHomeClient → GetMembershipPlansHandler), which needs its table to
+        // exist even though this test class asserts nothing about plans.
+        await MigrateAsync(new MembershipsDbContext(Options<MembershipsDbContext>(connectionString)));
 
         await SeedAsync(connectionString);
 
@@ -335,6 +340,10 @@ internal sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
             Repoint<SchedulingDbContext>(services);
             Repoint<ContentHubDbContext>(services);
             Repoint<ContentHubPlatformDbContext>(services);
+            // #3740 — the front door's Абонементи region reads MembershipsDbContext through the same
+            // request path this factory drives; without this it throws "ConnectionString property has
+            // not been initialized" exactly like the five above would without their own Repoint call.
+            Repoint<MembershipsDbContext>(services);
         });
     }
 
