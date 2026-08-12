@@ -59,16 +59,25 @@ public sealed class WorkerHeartbeatRegistryTests
     {
         // ObservabilityExtensions adds this exact name to the OTel metrics pipeline; a rename that only
         // touched one side would leave the gauges collected by nobody, silently.
+        //
+        // MeterListener.InstrumentPublished fires process-wide for every Meter named MeterName, on
+        // whatever thread published it — including a WorkerHeartbeatRegistry another test builds in a
+        // parallel collection. Filtering on name alone let that other test's callback append to this
+        // test's plain List while this test's own assertions enumerated it ("Collection was modified
+        // during enumeration", #3958). TestMeterFactory stamps each Meter's Scope with the factory
+        // instance that created it, so filtering on scope as well keeps this listener deaf to every
+        // meter but the one this test built.
+        var factory = new TestMeterFactory();
         var collected = new List<string>();
         using var listener = new MeterListener();
         listener.InstrumentPublished = (instrument, l) =>
         {
-            if (instrument.Meter.Name == WorkerHeartbeatRegistry.MeterName)
+            if (instrument.Meter.Name == WorkerHeartbeatRegistry.MeterName && ReferenceEquals(instrument.Meter.Scope, factory))
                 collected.Add(instrument.Name);
         };
         listener.Start();
 
-        _ = Build(out _);
+        _ = new WorkerHeartbeatRegistry(new FakeTimeProvider(Start), factory);
 
         Assert.Contains("flowos.worker.silence", collected);
         Assert.Contains("flowos.worker.stale", collected);
