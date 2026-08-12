@@ -44,33 +44,16 @@
     pointer-events: none;
 }
 
-/* Avatar wrapper — ouroboros ring + optional photo overlay */
+/* Avatar wrapper — sized to the profile-hero canon (140px, Profile/spec.md §7, #2812/#3947); the photo
+   is composited by FlowAvatar itself (ImageSrc), not a separately-sized overlay. */
 .pub-av-wrap {
     position: relative;
-    width: 96px;
-    height: 96px;
+    width: 140px;
+    height: 140px;
     margin-bottom: 16px;
     z-index: 1;
     display: grid;
     place-items: center;
-}
-
-.pub-av-ring {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-}
-
-.pub-av-img {
-    position: absolute;
-    inset: 14px;
-    width: calc(100% - 28px);
-    height: calc(100% - 28px);
-    border-radius: 50%;
-    object-fit: cover;
-    display: block;
-    z-index: 1;
 }
 
 .pub-name {

@@ -124,13 +124,15 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var img = cut.Find("img.pub-av-img");
-            Assert.Equal("/media/p.abc.def", img.GetAttribute("src"));
+            // #3947 — FlowAvatar clips the photo into the ring via an SVG <image href="/media/…">
+            // (Size=140/CorePortion=0.85, matching the profile-hero canon), not a separate <img> overlay.
+            var img = cut.Find("image");
+            Assert.Equal("/media/p.abc.def", img.GetAttribute("href"));
         });
     }
 
     // The other half of the same rule: a person with no face falls back to the letter avatar, never a
-    // broken <img>.
+    // broken <image>.
     [Fact]
     public void ShowsNoAvatarImage_WhenThePersonHasNoFace()
     {
@@ -139,7 +141,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-av-wrap")));
-        Assert.Empty(cut.FindAll("img.pub-av-img"));
+        Assert.Empty(cut.FindAll("image"));
     }
 
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>

@@ -129,6 +129,8 @@ studios right. CTA returns to bounded width.
 | Region | Content | Source |
 |--------|---------|--------|
 | Hero | Avatar, practitioner name (serif), discipline chips, tier-trust badge | `GetPractitionerPublicProfile` |
+
+**Avatar sizing (#3947).** The hero avatar is `FlowAvatar Size="140" CorePortion="0.85"` — the same profile-hero pair `components/Profile/spec.md` §*Identity hero* defines, so this page's identity hero reads at the same visual weight as `/me/profile`'s own-profile hero. The photo is composited by `FlowAvatar` itself via `ImageSrc` (an SVG `<image>` clipped into the core), not a separately-sized `<img>` overlay — the previous hand-rolled overlay (`Size="96"`, a fixed-inset `<img>`) is what let the two heroes drift to different pixel sizes with no shared token.
 | About | The practitioner's «Про себе» bio (`.pub-bio`, under the identity cluster, centred, preserves line breaks). Built #2773 — `PublicPractitionerProfileDto.Bio` ← `PractitionerProfile.Bio`. Absent (no empty box) when unset. | profile projection |
 | Sessions | Upcoming bookable sessions across all studios — class name, time (num font), studio label, availability indicator, capacity | Scheduling read model via projection |
 | Where I teach | Studios the practitioner actively collaborates with (label only) | `StudioCollaboration` (Active) via projection |
