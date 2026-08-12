@@ -30,6 +30,27 @@ public sealed class OrderRepository : IOrderRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    // The "no attempt ever" half is an anti-join against Payments, not a status filter, and that is the
+    // whole difference from the sweeps on the Payment side: those read `.Where(p => p.Status == ...)`, so
+    // an order with ZERO payment rows matches none of them — there is no row for a predicate to be true
+    // of. Ordered oldest-first so a backlog drains deterministically rather than starving the earliest.
+    public async Task<IReadOnlyList<Order>> GetUnattemptedAsync(
+        DateTimeOffset createdBefore, int take, CancellationToken cancellationToken)
+        => await _db.Orders
+            .Where(o => o.VoidedAt == null
+                     && o.AttemptLapsedAt == null
+                     && o.AmountDueKopecks > 0
+                     && o.CreatedAt < createdBefore
+                     // TenantId is carried into the anti-join for the index, not for correctness: a payment
+                     // always shares its order's tenant. ix_payments_tenant_order_id is (TenantId, OrderId),
+                     // so matching on OrderId alone leaves the leading column unbound and the subquery
+                     // degrades to a seq scan of payments on every one of these sweeps.
+                     && !_db.Payments.Any(p => p.TenantId == o.TenantId && p.OrderId == o.Id))
+            .OrderBy(o => o.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(Order order, CancellationToken cancellationToken)
     {
         _db.Orders.Add(order);

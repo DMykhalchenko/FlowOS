@@ -45,6 +45,14 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
     // roughly a checkout session rather than to a provider's limit.
     private static readonly TimeSpan FailureGrace = TimeSpan.FromMinutes(30);
 
+    // #3988 — how long an order may carry a debt with no settlement row attempted against it before that
+    // is announced. Set to Ttl deliberately rather than to FailureGrace: an order with no payment row is
+    // indistinguishable from one whose client is mid-checkout RIGHT NOW — the row appears only when the
+    // provider form is generated — so this window must clear a full checkout session the same way Ttl
+    // does, not a "looking for another card" pause. Announcing too early would cancel a purchase out from
+    // under a client still on the provider's page.
+    private static readonly TimeSpan UnattemptedTtl = Ttl;
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<PaymentExpiryWorker> _logger;
 
@@ -87,5 +95,24 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
         if (lapsed > 0)
             _logger.LogInformation(
                 "Lapsed {Count} refused payment(s) left unretried for {Grace}.", lapsed, FailureGrace);
+
+        // #3988 — the third sweep, and the only one that does not start from a Payment row. Same scope and
+        // tick for the reason above; the case it covers is the one the two before it cannot see at all,
+        // because both are predicates over Payments and this order has no payment to predicate on.
+        var unattempted = await scope.ServiceProvider
+            .GetRequiredService<LapseUnattemptedOrdersHandler>()
+            .HandleAsync(new LapseUnattemptedOrdersCommand(DateTimeOffset.UtcNow, UnattemptedTtl), cancellationToken)
+            .ConfigureAwait(false);
+
+        // Counts orders ANNOUNCED, not orders acted on, and the gap between those is the normal case rather
+        // than an edge: an ordinary book-then-pay booking settled at the desk has no payment row until the
+        // money is taken, so it crosses this window legitimately and its announcement is parsed as "not
+        // mine" by the only subscriber. Reading this number as a problem count would misread a studio's
+        // booking volume as a fault. Narrowing the sweep to subjects that HAVE a subscriber needs a way to
+        // scope by subject without Payments learning what a subject means — filed separately.
+        if (unattempted > 0)
+            _logger.LogInformation(
+                "Announced {Count} order(s) with no payment attempt after {Ttl} (most have no subscriber — see the note above).",
+                unattempted, UnattemptedTtl);
     }
 }

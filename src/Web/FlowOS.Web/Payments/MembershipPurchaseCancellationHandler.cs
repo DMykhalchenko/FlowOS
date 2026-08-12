@@ -33,6 +33,11 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
     private readonly IPaymentRepository _payments;
     private readonly ILogger _logger;
 
+    /// <summary>The order and settlement reads, exposed so a subclass can re-check its OWN trigger's premise.</summary>
+    protected IOrderRepository Orders => _orders;
+
+    protected IPaymentRepository Payments => _payments;
+
     protected MembershipPurchaseCancellationHandler(
         IMembershipPurchaseRepository purchases,
         IOrderRepository orders,
@@ -50,19 +55,50 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
     /// <summary>The reason recorded on both the purchase and the voided order, so the two agree.</summary>
     protected abstract string ReasonCode { get; }
 
-    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    /// <summary>
+    /// Reads the event's payload down to the two things this handler acts on: whose tenant it is, and
+    /// which membership purchase — if any — it is about.
+    /// </summary>
+    /// <remarks>
+    /// Virtual because #3988 added a cancellation trigger that is NOT a payment outcome: an order whose
+    /// window ran out with no settlement row ever created against it names no <c>PaymentId</c> and carries
+    /// its subject reference under its own field, because there is no provider-facing ref when there was
+    /// no provider call. The two halves below — cancel the purchase, void the order — are identical for
+    /// both and stay in one place; only the reading of the envelope differs.
+    /// </remarks>
+    protected virtual bool TryReadPurchase(string payload, out TenantId tenantId, out Guid purchaseId)
     {
-        var payload = JsonSerializer.Deserialize<PaymentOutcomePayload>(message.Payload)
+        var outcome = JsonSerializer.Deserialize<PaymentOutcomePayload>(payload)
             ?? throw new InvalidOperationException("outbox.payment_outcome_unreadable");
+
+        tenantId = new TenantId(outcome.TenantId.Value);
 
         // The event's OrderId carries the payment's provider-facing order ref, which for a membership
         // checkout IS the purchase's subject ref. Anything this convention did not produce — a booking
         // payment, a shop order — parses false: not ours, nothing to cancel. Every consumer sees every
         // payment, so "not mine" is the ordinary answer here, not an error.
-        if (!MembershipPurchaseOrderId.TryParsePurchaseId(payload.OrderId, out var purchaseId))
+        return MembershipPurchaseOrderId.TryParsePurchaseId(outcome.OrderId, out purchaseId);
+    }
+
+    /// <summary>
+    /// Re-checks the TRIGGER's own premise against live state before anything is cancelled. Default: true —
+    /// a payment outcome is a fact about a row that has already happened and cannot be undone by later state.
+    /// </summary>
+    /// <remarks>
+    /// #3988 needs it because its trigger's premise is an ABSENCE ("this order has no payment row"), measured
+    /// by a sweep's SELECT and not revalidated when the outbox row drains. An absence can stop being true
+    /// between the two, and the window is not theoretical: the first tick after a deploy drains a backlog.
+    /// </remarks>
+    protected virtual Task<bool> StillAppliesAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
+        => Task.FromResult(true);
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        if (!TryReadPurchase(message.Payload, out var tenantId, out var purchaseId))
             return;
 
-        var tenantId = new TenantId(payload.TenantId.Value);
+        if (!await StillAppliesAsync(tenantId, purchaseId, cancellationToken).ConfigureAwait(false))
+            return;
 
         var purchase = await _purchases
             .FindAsync(new MembershipPurchaseId(purchaseId), tenantId, cancellationToken)

@@ -92,6 +92,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("amount_due_kopecks");
 
+                    b.Property<DateTimeOffset?>("AttemptLapsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("attempt_lapsed_at");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
@@ -125,6 +129,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnName("subject_refs");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_orders_unattempted_created_at")
+                        .HasFilter("voided_at IS NULL AND attempt_lapsed_at IS NULL AND amount_due_kopecks > 0");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_orders_tenant_id");

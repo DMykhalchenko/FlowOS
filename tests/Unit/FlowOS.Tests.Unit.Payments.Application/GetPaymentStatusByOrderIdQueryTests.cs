@@ -55,6 +55,9 @@ internal sealed class SeedableOrderRepository : IOrderRepository
     public Task<IReadOnlyList<Order>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     => Task.FromResult<IReadOnlyList<Order>>([]);
 
+    public Task<IReadOnlyList<Order>> GetUnattemptedAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>([]);
+
     public Task AddAsync(Order order, CancellationToken ct) { _store.Add(order); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

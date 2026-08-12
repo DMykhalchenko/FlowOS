@@ -70,6 +70,9 @@ public static class PaymentsInfrastructureExtensions
         // #3832 — the refusal-grace sibling of the sweep above, resolved by the same worker on the same
         // tick, so the pair cannot drift apart into "registered but nobody sweeps it".
         services.AddScoped<LapseFailedPaymentsHandler>();
+        // #3988 — the third sweep on that same tick: the orders that never got a payment row at all, which
+        // neither predicate above can reach.
+        services.AddScoped<LapseUnattemptedOrdersHandler>();
         services.AddHeartbeatWorker<PaymentExpiryWorker>(
             "payments-expiry", PaymentExpiryWorker.SweepInterval);
         // #2872 — the PrivatBank «Термінал» (NFC POS) charge handlers (InitiatePosCharge /
