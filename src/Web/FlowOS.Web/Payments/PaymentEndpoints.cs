@@ -59,9 +59,23 @@ internal static class PaymentEndpoints
             [FromForm] string data,
             [FromForm] string signature,
             [FromQuery] Guid tenantId,
+            HttpRequest httpRequest,
             ProcessLiqPayCallbackHandler handler,
+            ILogger<PaymentEndpointsMarker> logger,
             CancellationToken ct) =>
         {
+            // #3967 — the origin of a callback was previously unreadable: Serilog recorded the request
+            // but no address, so the first real LiqPay push (payment e4e69b48, 2026-08-12) had to be
+            // ARGUED to be LiqPay's rather than read. First statement in the body, so a payload that
+            // fails base64/JSON decoding or signature verification still leaves its origin on the
+            // record — but NOT a request that fails form binding, which 400s before this runs.
+            // Origin metadata only: the payload, the signature and the card fields are never logged.
+            var origin = CallbackOrigin.From(httpRequest);
+            logger.LogInformation(
+                "LiqPay callback received for tenant {TenantId} from CF-Connecting-IP {ConnectingIp}, "
+                + "X-Forwarded-For {ForwardedFor}, remote address {RemoteIp}.",
+                tenantId, origin.ConnectingIp, origin.ForwardedFor, origin.RemoteIp);
+
             // TenantId is passed as a query param in the callback URL generated at checkout.
             var tenant = new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(tenantId);
             var decoded = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(data));
@@ -141,6 +155,8 @@ internal static class PaymentEndpoints
 
         return app;
     }
+
+    private sealed class PaymentEndpointsMarker;
 }
 
 internal sealed record CheckoutRequest(

@@ -17,6 +17,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -163,6 +164,110 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         Assert.Single(await GetStoredMethodsAsync(tenant, clientId));
     }
 
+    // #3967 — the first real LiqPay push on staging left no readable origin: Serilog recorded the
+    // request and cloudflared logged no per-request detail, so "this came from LiqPay" had to be
+    // ARGUED from the payload and the port bindings. These two assert the endpoint now writes the
+    // answer down. They are a pair on purpose: the absence case is the one that matters, because a
+    // field omitted from the line is indistinguishable from a line written before this existed, and
+    // a silence that reads as a clean result is exactly what epic #3386 exists to stop.
+    [Fact]
+    public async Task LiqPayCallback_LogsCloudflareConnectingIp_WhenHeaderIsPresent()
+    {
+        var tenant = TenantId.New();
+        const string orderId = "order_liq_origin_present";
+        await SeedLiqPayPaymentAsync(tenant, new PaymentClientId(Guid.NewGuid()), orderId);
+
+        var data = LiqPayData(orderId, status: "success", token: "liq-origin-1", mask: "473118*50", brand: "visa");
+        await PostLiqPayAsync(tenant, data, LiqPaySignature(data), new Dictionary<string, string>
+        {
+            ["CF-Connecting-IP"] = "185.35.145.1",
+            ["X-Forwarded-For"] = "185.35.145.1, 172.19.0.4",
+        });
+
+        var line = SingleCallbackLogLineFor(tenant);
+        Assert.Contains("CF-Connecting-IP 185.35.145.1", line, StringComparison.Ordinal);
+        Assert.Contains("X-Forwarded-For 185.35.145.1, 172.19.0.4", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task LiqPayCallback_LogsOriginAsUnknown_WhenHeadersAreAbsent()
+    {
+        var tenant = TenantId.New();
+        const string orderId = "order_liq_origin_absent";
+        await SeedLiqPayPaymentAsync(tenant, new PaymentClientId(Guid.NewGuid()), orderId);
+
+        var data = LiqPayData(orderId, status: "success", token: "liq-origin-2", mask: "473118*50", brand: "visa");
+        await PostLiqPayAsync(tenant, data, LiqPaySignature(data));
+
+        // Written down as "unknown", never dropped from the line — that is the whole assertion.
+        var line = SingleCallbackLogLineFor(tenant);
+        Assert.Contains("CF-Connecting-IP unknown", line, StringComparison.Ordinal);
+        Assert.Contains("X-Forwarded-For unknown", line, StringComparison.Ordinal);
+    }
+
+    // Nothing on this path may write the payload, the signature or a card field into the log. Asserted
+    // over EVERY line the request produced, not over the origin line alone: the origin line cannot
+    // contain them by construction, so scoping the check to it would pass green while a LogDebug of the
+    // payload added next door leaked exactly what this names. The sink holds the whole request because
+    // the factory replaces ILoggerFactory wholesale.
+    [Fact]
+    public async Task LiqPayCallback_LogsNoPayloadSignatureOrCardData()
+    {
+        var tenant = TenantId.New();
+        const string orderId = "order_liq_origin_clean";
+        await SeedLiqPayPaymentAsync(tenant, new PaymentClientId(Guid.NewGuid()), orderId);
+
+        var data = LiqPayData(orderId, status: "success", token: "liq-secret-token", mask: "473118*50", brand: "visa");
+        var signature = LiqPaySignature(data);
+        var before = _factory.Logs.Snapshot().Count;
+        await PostLiqPayAsync(tenant, data, signature, new Dictionary<string, string>
+        {
+            ["CF-Connecting-IP"] = "185.35.145.2",
+        });
+
+        // Everything written from this request onward. Asserting it is non-empty first keeps the three
+        // DoesNotContain checks from passing over nothing at all.
+        var written = _factory.Logs.Snapshot().Skip(before).ToList();
+        Assert.NotEmpty(written);
+        foreach (var line in written)
+        {
+            Assert.DoesNotContain(data, line, StringComparison.Ordinal);
+            Assert.DoesNotContain(signature, line, StringComparison.Ordinal);
+            Assert.DoesNotContain("liq-secret-token", line, StringComparison.Ordinal);
+            Assert.DoesNotContain("473118*50", line, StringComparison.Ordinal);
+        }
+    }
+
+    // #3967 — the header budget is ~32KB and this endpoint is anonymous and unthrottled, so an
+    // unbounded copy into the log is a free amplifier. Bound, and the bound is asserted.
+    [Fact]
+    public async Task LiqPayCallback_TruncatesAnOverlongOriginHeader()
+    {
+        var tenant = TenantId.New();
+        const string orderId = "order_liq_origin_long";
+        await SeedLiqPayPaymentAsync(tenant, new PaymentClientId(Guid.NewGuid()), orderId);
+
+        var data = LiqPayData(orderId, status: "success", token: "liq-origin-3", mask: "473118*50", brand: "visa");
+        var padded = new string('9', 4000);
+        await PostLiqPayAsync(tenant, data, LiqPaySignature(data), new Dictionary<string, string>
+        {
+            ["CF-Connecting-IP"] = padded,
+        });
+
+        var line = SingleCallbackLogLineFor(tenant);
+        Assert.DoesNotContain(padded, line, StringComparison.Ordinal);
+        Assert.Contains("…[truncated]", line, StringComparison.Ordinal);
+        Assert.True(line.Length < 500, $"origin line grew to {line.Length} chars — the cap is not holding.");
+    }
+
+    // The factory is shared by every test in this class, so the sink holds every callback's line.
+    // Each test uses its own TenantId, which the message carries — asserting a SINGLE match also
+    // proves the line was emitted exactly once per request rather than not at all.
+    private string SingleCallbackLogLineFor(TenantId tenant) =>
+        Assert.Single(_factory.Logs.Snapshot(),
+            l => l.Contains("LiqPay callback received", StringComparison.Ordinal)
+              && l.Contains(tenant.Value.ToString(), StringComparison.OrdinalIgnoreCase));
+
     // ── payload builders ─────────────────────────────────────────────────────────
 
     private static string MonobankBody(string invoiceId, string status, string walletCardToken, string maskedPan) =>
@@ -205,15 +310,25 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         return await client.PostAsync("/payments/mono/callback", content);
     }
 
-    private async Task<HttpResponseMessage> PostLiqPayAsync(TenantId tenant, string data, string signature)
+    private async Task<HttpResponseMessage> PostLiqPayAsync(
+        TenantId tenant, string data, string signature, IDictionary<string, string>? headers = null)
     {
         using var client = _factory.CreateClient();
-        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, $"/payments/callback?tenantId={tenant.Value}")
         {
-            ["data"] = data,
-            ["signature"] = signature,
-        });
-        return await client.PostAsync($"/payments/callback?tenantId={tenant.Value}", content);
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["data"] = data,
+                ["signature"] = signature,
+            }),
+        };
+
+        // Request headers, not content headers — CF-Connecting-IP is set by the tunnel on the request.
+        foreach (var (name, value) in headers ?? new Dictionary<string, string>())
+            request.Headers.TryAddWithoutValidation(name, value);
+
+        return await client.SendAsync(request);
     }
 
     // ── seeding + read-back (real container DB, via the app's DI) ─────────────────
@@ -277,6 +392,9 @@ internal sealed class PaymentWebhookWebFactory : WebApplicationFactory<Program>
     private readonly string _dataProtectionKeyDir =
         Path.Combine(Path.GetTempPath(), "flowos-pay-webhook-tests", Guid.NewGuid().ToString("N"));
 
+    // #3967 — every log line the app writes through ILogger, captured for assertion.
+    public CapturedLogSink Logs { get; } = new();
+
     public PaymentWebhookWebFactory(string paymentsConnectionString, string monobankPublicKeyPem, string liqPayPrivateKey)
     {
         _paymentsConnectionString = paymentsConnectionString;
@@ -312,6 +430,13 @@ internal sealed class PaymentWebhookWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
+            // #3967 — Program calls UseSerilog() WITHOUT writeToProviders, so a plain ILoggerProvider
+            // registered here would never be written to and every assertion on the log would pass an
+            // empty sink. Replacing ILoggerFactory outright is the one swap that actually intercepts
+            // what the endpoint's ILogger<T> emits.
+            services.RemoveAll<ILoggerFactory>();
+            services.AddSingleton<ILoggerFactory>(new LoggerFactory([new CapturingLoggerProvider(Logs)]));
+
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(_dataProtectionKeyDir))
                 .SetApplicationName("FlowOS");
@@ -339,5 +464,48 @@ internal sealed class PaymentWebhookWebFactory : WebApplicationFactory<Program>
     {
         public Task<string> GetPublicKeyAsync(CancellationToken cancellationToken) => Task.FromResult(pem);
         public Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}
+
+// #3967 — the app writes concurrently (the test host serves each request on its own thread), so the
+// list is guarded and read back as a snapshot rather than enumerated live.
+internal sealed class CapturedLogSink
+{
+    private readonly List<string> _lines = [];
+
+    internal void Add(string line)
+    {
+        lock (_lines)
+            _lines.Add(line);
+    }
+
+    internal IReadOnlyList<string> Snapshot()
+    {
+        lock (_lines)
+            return [.. _lines];
+    }
+}
+
+internal sealed class CapturingLoggerProvider(CapturedLogSink sink) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName) => new CapturingLogger(sink);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class CapturingLogger(CapturedLogSink sink) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+                sink.Add(formatter(state, exception));
+        }
     }
 }
