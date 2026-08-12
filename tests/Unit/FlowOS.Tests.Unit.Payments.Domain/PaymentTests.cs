@@ -124,6 +124,30 @@ public sealed class PaymentTests
         Assert.Single(p.DomainEvents.OfType<PaymentRefundOwed>());
     }
 
+    // #3824 — RefundReason is a closed set (RefundOwedReason), not a free string. A call site inventing a
+    // sixth spelling must fail here, at the one place every call site passes through, rather than silently
+    // widening the set every reader of RefundReason has to know about.
+    [Fact]
+    public void MarkRefundOwed_UnrecognisedReason_Throws()
+    {
+        var p = Pending();
+        p.MarkCompleted("data", Now);
+        Assert.Throws<InvalidOperationException>(() => p.MarkRefundOwed("payment.order_voided", Now));
+    }
+
+    [Theory]
+    [MemberData(nameof(ClosedSetReasons))]
+    public void MarkRefundOwed_EveryClosedSetReason_IsAccepted(string reason)
+    {
+        var p = Pending();
+        p.MarkCompleted("data", Now);
+        p.MarkRefundOwed(reason, Now);
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Equal(reason, p.RefundReason);
+    }
+
+    public static TheoryData<string> ClosedSetReasons() => new(RefundOwedReason.All);
+
     [Fact]
     public void AttachMonobankInvoice_FromPending_EmitsMonobankInvoiceCreated()
     {

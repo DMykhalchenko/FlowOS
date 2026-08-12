@@ -92,7 +92,7 @@ public sealed class ProcessLiqPayCallbackHandler
             // immediately instead of waiting for a cancellation that already happened.
             var order = await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
             if (order is { IsVoided: true })
-                payment.MarkRefundOwed("payment.completed_against_voided_order", now);
+                payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
         }
         // #3832 — the failure branch is a WHITELIST, not an else, for the same reason #3830 made Monobank's
         // one: LiqPay posts to this callback on intermediate statuses too (wait_secure, 3ds_verify,

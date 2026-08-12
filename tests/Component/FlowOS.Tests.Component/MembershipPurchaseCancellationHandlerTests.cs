@@ -150,7 +150,7 @@ public sealed class MembershipPurchaseCancellationHandlerTests
             .HandleAsync(Message(purchase, expired: false), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
-        Assert.Equal("membership_purchase.cancelled_after_settlement", charge.RefundReason);
+        Assert.Equal(RefundOwedReason.SettledAfterOrderVoided, charge.RefundReason);
         await settled.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

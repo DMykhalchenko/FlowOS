@@ -146,7 +146,7 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
             // Idempotent under at-least-once delivery: a replay finds each row already RefundOwed and
             // MarkRefundOwed's own guard skips it.
             foreach (var payment in owed)
-                payment.MarkRefundOwed("membership_purchase.cancelled_after_settlement", DateTimeOffset.UtcNow);
+                payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, DateTimeOffset.UtcNow);
 
             await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

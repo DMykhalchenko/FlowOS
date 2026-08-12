@@ -384,12 +384,22 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // DEC-069 — cancelling the booking this payment funded records the obligation; it makes no
     // provider-side call (#3419's scope). Idempotent: at-least-once outbox delivery must be able to
     // see the same cancellation twice without erroring on the second one.
+    //
+    // #3824 — reason is a CLOSED set (RefundOwedReason), not a free string: five call sites had already
+    // drifted onto five spellings of the same two facts before this guard existed. Enforced here, at the
+    // one place every call site passes through, so a sixth spelling fails at the call site that invents
+    // it rather than silently widening the set a report has to know about. Checked AFTER the idempotent
+    // early-return above it, not before — a replay of an already-RefundOwed row must still no-op per the
+    // DEC-069 at-least-once guarantee, whatever reason string a stale or misbehaving caller passes it.
     public void MarkRefundOwed(string reason, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
         if (Status is PaymentStatus.RefundOwed)
             return;
+
+        if (!RefundOwedReason.All.Contains(reason))
+            throw new InvalidOperationException("payment.refund_owed_reason_not_recognised");
 
         if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
             throw new InvalidOperationException("payment.refund_owed_requires_completed");

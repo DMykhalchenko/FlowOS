@@ -37,16 +37,11 @@ namespace FlowOS.Web.Payments;
 /// a settlement paid for). Both are needed and neither subsumes the other: one is what the client gets
 /// when the order stands, the other is what they are owed when it does not.</para>
 /// </remarks>
+// #3824 — this handler used to write its own third spelling of the same outcome
+// PaymentRefundOwedOnOrderVoidedHandler and ProcessLiqPayCallbackCommand also record. All three (and
+// MembershipPurchaseCancellationHandler's fourth) now write the shared RefundOwedReason.SettledAfterOrderVoided.
 public abstract class PaymentRefundOwedOnSettlementOfVoidedOrderHandler : IOutboxEventHandler
 {
-    // One outcome, and it can already be recorded under two other codes depending on which writer got
-    // there first: "payment.order_voided" (PaymentRefundOwedOnOrderVoidedHandler, the void-time sweep) and
-    // "payment.completed_against_voided_order" (ProcessLiqPayCallbackCommand, applied inline). Which one a
-    // row ends up with is genuinely nondeterministic, so anything filtering or reporting on RefundReason
-    // must know all three. Named here rather than silently adding a third — consolidating them is a
-    // separate change, since the existing two are already on live rows.
-    private const string Reason = "payment.settled_after_order_voided";
-
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
     private readonly ILogger _logger;
@@ -101,7 +96,7 @@ public abstract class PaymentRefundOwedOnSettlementOfVoidedOrderHandler : IOutbo
         // Stamped with the SETTLEMENT's own instant, not the drain's. Under a backlog those differ
         // arbitrarily, and RefundOwedAt is what the money views read — an obligation dated by when the
         // outbox got round to it is not dated at all. Same reasoning as #3737's validity window.
-        payment.MarkRefundOwed(Reason, payload.OccurredAt);
+        payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, payload.OccurredAt);
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _logger.LogWarning(

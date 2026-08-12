@@ -35,7 +35,7 @@ public sealed class PaymentRefundOwedOnSettlementOfVoidedOrderHandlerTests
         await Handler(order, payment).HandleAsync(Message(payment), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
-        Assert.Equal("payment.settled_after_order_voided", payment.RefundReason);
+        Assert.Equal(RefundOwedReason.SettledAfterOrderVoided, payment.RefundReason);
     }
 
     // THE control. The same handler, the same event, the same payment — only the order is still standing.
@@ -141,18 +141,25 @@ public sealed class PaymentRefundOwedOnSettlementOfVoidedOrderHandlerTests
     // #3699's handler already ran at void time and swept the settlements that existed then. A row it
     // already marked must not be disturbed — and must not throw here, which is what would happen if the
     // handler called MarkRefundOwed without reading the current status first.
+    //
+    // #3824 folded the void-time sweep's reason into the same RefundOwedReason.SettledAfterOrderVoided
+    // this handler also writes, so RefundReason alone can no longer distinguish "left alone" from
+    // "overwritten with the same value" — asserting RefundOwedAt is unchanged is what actually proves
+    // the guard skipped a second write, the same control ARedeliveredEvent_IsANoOp_AndDoesNotThrow above uses.
     [Fact]
     public async Task ARowAlreadyMarkedByTheVoidTimeSweep_IsLeftAlone()
     {
         var (order, payment) = OrderWithPayment();
         payment.MarkCompleted("callback", DateTimeOffset.UtcNow);
         order.Void([], "order_cancelled", DateTimeOffset.UtcNow);
-        payment.MarkRefundOwed("payment.order_voided", DateTimeOffset.UtcNow);
+        payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, DateTimeOffset.UtcNow);
+        var owedAt = payment.RefundOwedAt;
 
         await Handler(order, payment).HandleAsync(Message(payment), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
-        Assert.Equal("payment.order_voided", payment.RefundReason);
+        Assert.Equal(RefundOwedReason.SettledAfterOrderVoided, payment.RefundReason);
+        Assert.Equal(owedAt, payment.RefundOwedAt);
     }
 
     // A payment this tenant does not have — a stale event, or one for another tenant. Nothing to do, and
