@@ -51,4 +51,29 @@ public sealed class ResetPasswordLanguageSwitcherTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form.reset-fields"));
         Assert.Single(cut.FindAll(".auth-util form.flow-lang-switch"));
     }
+
+    // Regression cover for #3969. Canon order is fields → EN|UA → dock (ForgotPasswordPage,
+    // VerifyEmailPage) — this page rendered dock BEFORE the switcher, the reverse of every sibling.
+    // Assert the order, not only presence, and that the hoisted dock still submits the form it no
+    // longer wraps.
+    [Fact]
+    public void ReadyState_OrdersFieldsThenSwitcherThenDock()
+    {
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("http://localhost/account/reset-password?Email=a%40b.co&Token=tok");
+
+        var cut = Render<ResetPasswordPage>();
+
+        // Label by the selector that matched, not by ClassList.First() — AuthDock renders a FlowPlate
+        // whose first class is the plate's own ("fp"), which says nothing about the dock.
+        var order = cut.FindAll("form.reset-fields, .auth-util, .auth-dock")
+            .Select(e => e.ClassList.Contains("reset-fields") ? "fields"
+                       : e.ClassList.Contains("auth-util") ? "switcher"
+                       : "dock")
+            .ToArray();
+        Assert.Equal(["fields", "switcher", "dock"], order);
+
+        Assert.Equal("rpf", cut.Find("form.reset-fields").Id);
+        Assert.Equal("rpf", cut.Find("button.adk-confirm").GetAttribute("form"));
+    }
 }

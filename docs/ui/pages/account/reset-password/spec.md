@@ -32,6 +32,8 @@ The reason this is easy to miss: Blazor's circuit re-inserts the switcher node t
 
 `/account/sign-in` already places `.auth-util` after `</form>` for this reason.
 
+**Canon render order (post-#3969): fields → EN|UA → AuthDock**, matching `/account/forgot-password` and `/account/verify-email`. `AuthDock` is hoisted out of the `<form>` alongside the switcher — leaving it inside painted it above `.auth-util`, the reverse of every sibling page — and its confirm key submits via `form="rpf"`, the same pattern `ForgotPasswordPage` uses.
+
 ## Behaviour
 
 Four mutually exclusive render states, resolved in this order:
