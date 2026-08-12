@@ -158,6 +158,7 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(o => o.CreatedAt).HasColumnName("created_at");
             b.Property(o => o.VoidedAt).HasColumnName("voided_at");
             b.Property(o => o.VoidReason).HasColumnName("void_reason").HasMaxLength(256);
+            b.Property(o => o.AttemptLapsedAt).HasColumnName("attempt_lapsed_at");
 
             // The append-only subject list, stored as a PostgreSQL text[] from the aggregate's private
             // backing field. The aggregate exposes it read-only, so the mapping addresses the field.
@@ -173,6 +174,14 @@ public sealed class PaymentsDbContext : DbContext
             b.Ignore(o => o.DomainEvents);
 
             b.HasIndex(nameof(Order.TenantId)).HasDatabaseName("ix_orders_tenant_id");
+            // #3988 — the unattempted sweep's index. PARTIAL, because the sweep's whole point is that it
+            // almost always returns nothing: the filter matches only orders still eligible to be announced,
+            // so the index stays a small fraction of the table and every row already announced or voided
+            // leaves it for good. Without it the every-15-minute platform-wide scan is a seq scan + sort of
+            // a table that only grows — the same shape #3417 indexed deliberately (ix_payments_status_created_at).
+            b.HasIndex(nameof(Order.CreatedAt))
+             .HasDatabaseName("ix_orders_unattempted_created_at")
+             .HasFilter("voided_at IS NULL AND attempt_lapsed_at IS NULL AND amount_due_kopecks > 0");
             // FindBySubjectRefAsync is `<ref> = ANY(subject_refs)`, which a GIN index on the array serves.
             b.HasIndex("_subjectRefs").HasMethod("gin").HasDatabaseName("ix_orders_subject_refs");
         });

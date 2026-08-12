@@ -63,8 +63,15 @@ page and the admin catalog (#3731) that authors the plans — not a backend.
   is the same `GenerateLiqPayCheckoutCommand` the booking page uses.
 - **The grant**: `MembershipGrantOnSettlementHandler` (+ four provider subclasses) creates the
   `Membership` through the ordinary `Membership.Create` factory on settlement, idempotently. Its twin
-  `MembershipPurchaseCancellationHandler` (+ four) cancels the purchase on a failed/expired payment,
-  so no `Requested` row is left with no path forward.
+  `MembershipPurchaseCancellationHandler` (+ five) cancels the purchase on a failed/expired payment,
+  so no `Requested` row is left with no path forward. **The fifth subscriber is the one that closes the
+  case the other four cannot see** (#3988): all of them key on a `Payment` row's transition, and a tap
+  whose checkout is refused *before* any payment row exists — a studio with no usable connection — leaves
+  nothing for a predicate over `Payment` to be true of. Measured live 2026-08-12: two taps, two `Requested`
+  purchases, two live orders, **zero** payment rows, every outbox message handled without error. Nothing
+  was broken; nothing was watching. `Order.LapseWithoutAttempt` now announces such an order after the same
+  24h window a checkout gets, and `MembershipPurchaseOnOrderUnattemptedHandler` cancels the purchase and
+  voids the order from it.
 - **Identity**: the payer is resolved actor → the tenant's own CRM client (DEC-032), the same
   resolution the booking page performs — never the raw actor id, so one person is billed consistently
   across both flows (#3735).
@@ -272,7 +279,7 @@ change.
 - **`GetLatestMembershipPurchaseForPlanQuery` was added by #3741, and the issue's stated Command/Query Scope ("existing, unchanged") was incomplete.** Resume-on-reload needs to find the client's open attempt on a load that carries no purchase id, and `IMembershipPurchaseRepository` had only `FindAsync(id)`. Without it the resume half of this spec is unimplementable, not merely unimplemented.
 - **Two architecture guards demanded entries the day the Razor file landed, and neither failed before then** — both are driven by the routes actually on disk, not by the canon tables, which is why #3730 could add the table rows without turning CI red. #3741 added `MembershipPurchasePage.razor` to `StorefrontDiscoveryGraphCoverageTests.EdgesOwed` (with the rendered-link assertion for the `/s/{Slug}` back-edge) and its route to `SitemapCoverageTests.Excluded`, plus the `Disallow: /s/*/buy/` line page-canon §6 instructs. A third guard was NOT anticipated here and cost a CI round: `PageSpecRouteGuardTests` treats the planned-route marker as self-clearing, so the **Page file** cell above had to change in the same commit — see the warning in that cell about restating its wording.
 - **`RequestMembershipPurchaseHandler` and `GetMembershipPurchaseStateQueryHandler` were unregistered in DI until #3741**, listed as known orphans since #3734/#3733. Component tests inject substitutes, so nothing was red while the container could not build either handler — the trap `MembershipsInfrastructureExtensions`' own #3738 comment records happening once already on this very chain.
-- **An expired attempt is unpayable, and here that is louder than on the booking route.** `PaymentExpiryWorker` flips a checkout still Pending after 24h to `Expired`, at which point `MembershipPurchaseOnPaymentExpiredHandler` cancels the purchase — so the client's recovery is to buy again, which this page supports. The underlying "one attempt, one provider reference" gap is #3655 (ADR-0017's target shape); nothing here works around it.
+- **An expired attempt is unpayable, and here that is louder than on the booking route.** `PaymentExpiryWorker` flips a checkout still Pending after 24h to `Expired`, at which point `MembershipPurchaseOnPaymentExpiredHandler` cancels the purchase — so the client's recovery is to buy again, which this page supports. **The same worker sweeps the attempt that never began** (#3988): a refusal on this page leaves the purchase `Requested` with the buy key live, and until that sweep runs, a client who taps twice has two `Requested` purchases and two live orders. The page is correct throughout — it shows the mapped refusal and a reload does not strand — so this is residue, not a visible defect, and it is reaped rather than ratified. The underlying "one attempt, one provider reference" gap is #3655 (ADR-0017's target shape); nothing here works around it.
 - **A purchase can be `Cancelled` with money landing afterwards, and nothing refunds it automatically** — `MembershipGrantOnSettlementHandler` logs a warning naming exactly that (`no membership granted and NO refund is recorded automatically`). This page cannot see that state (it reads `Cancelled` and offers a fresh purchase), so a client in it has paid for nothing until a human acts. Consolidating the refund codes across this path is #3824; the surfacing of it to the **host** belongs to #3742's admin visibility, not here.
 - **#3961 — a client cannot see any membership they hold**, because the student profile reads them by a
   different id than every write path uses. Filed from this pass. It is not this page's bug, but it is

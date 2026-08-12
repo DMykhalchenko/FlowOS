@@ -420,6 +420,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPu
 // Pending rows, and a refused one is Failed).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnMonobankPaymentFailedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPosChargeFailedHandler>();
+// #3988 — and the case none of the four above can reach, because all four key on a Payment row's
+// transition: a tap whose checkout was REFUSED before any payment row existed (a studio with no usable
+// connection). No payment to fail, none to expire, so the purchase stayed Requested and its order live
+// with nothing watching either. LapseUnattemptedOrdersCommand announces it; this acts on it.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnOrderUnattemptedHandler>();
 // #3737 — the success end: the money landed, so the client gets an ordinary Membership built from the
 // purchase's frozen snapshot. The FIRST consumer of PaymentCompleted in the codebase (#3639).
 //

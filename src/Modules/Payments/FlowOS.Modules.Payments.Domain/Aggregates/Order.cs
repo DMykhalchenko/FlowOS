@@ -26,6 +26,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? VoidedAt { get; private set; }
     public string? VoidReason { get; private set; }
+    public DateTimeOffset? AttemptLapsedAt { get; private set; }
 
     public bool IsVoided => VoidedAt is not null;
 
@@ -139,5 +140,29 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         VoidedAt = now;
         VoidReason = reason;
         _events.Add(new OrderVoided(TenantId, Id, reason, now));
+    }
+
+    // #3988 — this order's window ran out with NO settlement row ever created against it: not a failed
+    // attempt, not an expired one, but an attempt that never began. The gap this closes is that every
+    // other net in the module keys on a Payment row's transition, so a debt whose checkout was refused
+    // before the row existed was invisible to all of them — no Payment to expire, no Payment to lapse.
+    //
+    // It announces and does NOT void, and that asymmetry against Void is the whole point. What an
+    // unattempted order MEANS depends on what it is for, and Payments is the one module that must not
+    // know: a membership purchase without money is nothing and must be cancelled, while a booking's is a
+    // held seat the studio can still settle at the desk (the pay-then-get / book-then-pay asymmetry).
+    // Voiding here would destroy the second to fix the first. The subscriber that understands the subject
+    // decides; this says only that nothing was ever attempted.
+    //
+    // Idempotent, and the marker is why: the sweep runs every 15 minutes forever, so without a recorded
+    // lapse an order that no subscriber acts on re-announces on every tick for the life of the row.
+    // Mirrors Payment.FailureLapsedAt, which exists for the same reason.
+    public void LapseWithoutAttempt(DateTimeOffset now)
+    {
+        if (AttemptLapsedAt is not null || IsVoided)
+            return;
+
+        AttemptLapsedAt = now;
+        _events.Add(new OrderAbandonedWithoutAttempt(TenantId, Id, CurrentSubjectRef, now));
     }
 }

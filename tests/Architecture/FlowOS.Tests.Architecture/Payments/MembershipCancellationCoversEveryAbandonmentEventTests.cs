@@ -30,6 +30,9 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
     private static readonly string PaymentAggregate =
         Path.Combine(RepoRoot, "src/Modules/Payments/FlowOS.Modules.Payments.Domain/Aggregates/Payment.cs");
 
+    private static readonly string OrderAggregate =
+        Path.Combine(RepoRoot, "src/Modules/Payments/FlowOS.Modules.Payments.Domain/Aggregates/Order.cs");
+
     private static readonly string WebPaymentsDir = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Payments");
 
     private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
@@ -57,6 +60,18 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
         Assert.Contains(EventsNamespace + "MonobankPaymentFailed", abandonmentEvents);
         Assert.Contains(EventsNamespace + "PosChargeFailed", abandonmentEvents);
 
+        // #3988 — the Order-sourced half. Its own control, and not a formality: this parse reads a
+        // different file with a different shape (a marker assignment, not a status enum), so a change that
+        // silently stopped it matching would restore the exact blindness the widening removed, while the
+        // four asserts above kept the test green and reassuring.
+        Assert.Contains(EventsNamespace + "OrderAbandonedWithoutAttempt", abandonmentEvents);
+
+        // The negative half for that source: voiding an order is a subscriber's CONSEQUENCE, not an
+        // announcement of abandonment. If OrderVoided were pulled in, every booking void would demand a
+        // membership-cancellation subscriber and this guard would be unsatisfiable for the right reason —
+        // asserted so the distinction cannot erode into "any Order event counts".
+        Assert.DoesNotContain(EventsNamespace + "OrderVoided", abandonmentEvents);
+
         // The negative half of the control. MarkRefundRejected is also a settlement attempt that failed —
         // but on a Refund-kind row, where the money was going OUT: the client keeps the membership the
         // original charge bought, and cancelling their purchase because a refund could not be paid would
@@ -66,10 +81,28 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
     }
 
     /// <summary>
-    /// Every event raised by a transition that ends the payment attempt with no money collected. A refund
-    /// or settlement transition raises its own events and is not in scope here.
+    /// Every event meaning "this obligation ended with no money", from BOTH aggregates that can say it.
     /// </summary>
+    /// <remarks>
+    /// #3988 widened this from Payment alone, and the reason is the defect it missed. This guard read
+    /// "every way a payment can end without money" — which is true of every transition it enumerates, and
+    /// silent about an attempt that NEVER BEGAN. A checkout refused before the payment row was created
+    /// leaves no row for any predicate over <c>Payment</c> to be true of, so the purchase stayed
+    /// <c>Requested</c> and its order live, and this test was green throughout — by construction, exactly
+    /// as <see cref="MembershipGrantCoversEverySettlementEventTests"/> was green through #3830.
+    /// <para>The lesson is the one that keeps recurring here: a guard derived from ONE aggregate's surface
+    /// can only ever ask "did we handle every way THIS thing goes wrong", never "is this the only thing
+    /// that can go wrong". Order is now the second source, and a third abandonment-shaped aggregate would
+    /// need the same treatment.</para>
+    /// </remarks>
     private static HashSet<string> AbandonmentEventsRaisedByPaymentAggregate()
+    {
+        var events = AbandonmentEventsRaisedByPaymentStatusTransitions();
+        events.UnionWith(AbandonmentEventsRaisedByOrderAggregate());
+        return events;
+    }
+
+    private static HashSet<string> AbandonmentEventsRaisedByPaymentStatusTransitions()
     {
         var source = File.ReadAllText(PaymentAggregate);
         var events = new HashSet<string>();
@@ -79,6 +112,31 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
         foreach (var body in Regex.Split(source, @"\n    public void ").Skip(1))
         {
             if (!Regex.IsMatch(body, @"Status = PaymentStatus\.(Failed|Expired)\b"))
+                continue;
+
+            foreach (Match raised in Regex.Matches(body, @"_events\.Add\(new (\w+)\("))
+                events.Add(EventsNamespace + raised.Groups[1].Value);
+        }
+
+        return events;
+    }
+
+    /// <summary>
+    /// The Order side: a transition that records the attempt-lapse marker is saying the obligation ran out
+    /// of road with nothing ever settled against it. Keyed on the marker assignment rather than on a status
+    /// (Order has no status enum — its state is the nullable <c>VoidedAt</c>/<c>AttemptLapsedAt</c> pair).
+    /// <para><c>Void</c> is deliberately NOT in scope: it is the CONSEQUENCE a subscriber applies after
+    /// deciding, not an announcement that something was abandoned, and folding it in here would demand a
+    /// cancellation subscriber for every ordinary booking void.</para>
+    /// </summary>
+    private static HashSet<string> AbandonmentEventsRaisedByOrderAggregate()
+    {
+        var source = File.ReadAllText(OrderAggregate);
+        var events = new HashSet<string>();
+
+        foreach (var body in Regex.Split(source, @"\n    public void ").Skip(1))
+        {
+            if (!Regex.IsMatch(body, @"AttemptLapsedAt = "))
                 continue;
 
             foreach (Match raised in Regex.Matches(body, @"_events\.Add\(new (\w+)\("))

@@ -1,0 +1,43 @@
+using FlowOS.Modules.Payments.Application.Queries;
+
+namespace FlowOS.Modules.Payments.Application.Commands;
+
+// #3988 — announce the orders whose window ran out with no settlement row EVER created against them.
+//
+// The third sweep in this module, and the only one that does not start from a Payment row. Its siblings
+// resolve attempts that happened and went wrong: ExpireStalePaymentsCommand takes Pending past its TTL,
+// LapseFailedPaymentsCommand takes Failed past its grace. Both are `.Where(p => ...)` over Payments, so
+// neither can see a debt whose checkout was refused BEFORE the row existed — there is no row to be the
+// subject of the predicate, and the absence looks exactly like nothing being wrong.
+//
+// Platform-wide, not tenant-scoped, for the same reason as its siblings: no tenant is in context when a
+// timer fires, and a stranded row blocks the tenant that owns it whether or not anyone is logged in. Each
+// order is judged against its own state only, so nothing crosses a tenant boundary.
+//
+// `Ttl` is passed in rather than read here — the domain has no opinion on how long a client may take to
+// reach a checkout; the caller configured with the provider windows does.
+public sealed record LapseUnattemptedOrdersCommand(DateTimeOffset Now, TimeSpan Ttl, int BatchSize = 200);
+
+public sealed class LapseUnattemptedOrdersHandler
+{
+    private readonly IOrderRepository _orders;
+
+    public LapseUnattemptedOrdersHandler(IOrderRepository orders) => _orders = orders;
+
+    public async Task<int> HandleAsync(LapseUnattemptedOrdersCommand command, CancellationToken cancellationToken)
+    {
+        var unattempted = await _orders
+            .GetUnattemptedAsync(command.Now - command.Ttl, command.BatchSize, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (unattempted.Count == 0)
+            return 0;
+
+        foreach (var order in unattempted)
+            order.LapseWithoutAttempt(command.Now);
+
+        await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return unattempted.Count;
+    }
+}

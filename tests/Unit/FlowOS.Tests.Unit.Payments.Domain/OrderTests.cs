@@ -322,4 +322,70 @@ public sealed class OrderTests
         Assert.Equal(PaymentStatus.Accepted, line.Status);
         Assert.True(order.IsSettled([line]));
     }
+
+    // #3988 — the order's window ran out with no settlement row EVER created against it. It ANNOUNCES and
+    // does not void, and that asymmetry against Void is the whole design: what an unattempted order means
+    // depends on what it is for, and Payments is the one module that must not know. A membership purchase
+    // without money is nothing and must be cancelled; a booking's is a held seat still settleable at the
+    // desk. Voiding here would destroy the second to fix the first.
+    [Fact]
+    public void LapseWithoutAttempt_AnnouncesAndDoesNotVoid()
+    {
+        var order = NewOrder();
+
+        order.LapseWithoutAttempt(Now);
+
+        Assert.Equal(Now, order.AttemptLapsedAt);
+        Assert.False(order.IsVoided);
+        Assert.Equal(30000, order.OutstandingKopecks([]));
+
+        var announced = Assert.Single(order.DomainEvents.OfType<OrderAbandonedWithoutAttempt>());
+        Assert.Equal(order.Id, announced.OrderId);
+        Assert.Equal(order.CurrentSubjectRef, announced.SubjectRef);
+    }
+
+    // The marker is what makes the 15-minute sweep survivable: without it, an order no subscriber acts on
+    // re-announces on every tick for the life of the row. Mirrors Payment.FailureLapsedAt.
+    [Fact]
+    public void LapseWithoutAttempt_IsIdempotentOnRepeat()
+    {
+        var order = NewOrder();
+        order.LapseWithoutAttempt(Now);
+        order.ClearDomainEvents();
+
+        order.LapseWithoutAttempt(Now.AddHours(1));
+
+        Assert.Equal(Now, order.AttemptLapsedAt);
+        Assert.Empty(order.DomainEvents.OfType<OrderAbandonedWithoutAttempt>());
+    }
+
+    // An order already taken off the books has nothing left to abandon, and announcing it would ask every
+    // subscriber to act a second time on an obligation that is already gone.
+    [Fact]
+    public void LapseWithoutAttempt_SaysNothingAboutAnAlreadyVoidedOrder()
+    {
+        var order = NewOrder();
+        order.Void([], "booking.cancelled", Now);
+        order.ClearDomainEvents();
+
+        order.LapseWithoutAttempt(Now.AddHours(1));
+
+        Assert.Null(order.AttemptLapsedAt);
+        Assert.Empty(order.DomainEvents.OfType<OrderAbandonedWithoutAttempt>());
+    }
+
+    // The announcement names what the order stands for NOW. The subject list is append-only (#3443), so a
+    // repointed order must not announce the subject it no longer covers — that would cancel a purchase the
+    // money has legitimately moved away from.
+    [Fact]
+    public void LapseWithoutAttempt_NamesTheCurrentSubject_NotTheOriginalOne()
+    {
+        var order = NewOrder();
+        order.RepointSubject("booking-2", 30000, "Інше заняття", Now);
+
+        order.LapseWithoutAttempt(Now);
+
+        var announced = Assert.Single(order.DomainEvents.OfType<OrderAbandonedWithoutAttempt>());
+        Assert.Equal("booking-2", announced.SubjectRef);
+    }
 }

@@ -18,6 +18,16 @@ public interface IOrderRepository
     // here without the ledger to compare against.
     Task<IReadOnlyList<Order>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    // #3988 — the orders opened before `createdBefore` that have NO settlement row at all and have not
+    // already been announced. Platform-wide, not tenant-scoped, for the reason every sweep here is: no
+    // tenant is in context when a timer fires, and each row is judged against its own state only.
+    //
+    // Zero-amount orders are excluded. A free class's order is a deliberate tombstone (#3656) — it exists
+    // precisely so a later caller cannot invent a debt against it, and it will never have a settlement
+    // row because there is nothing to settle. Sweeping those would announce an abandonment on every
+    // order that is working exactly as designed.
+    Task<IReadOnlyList<Order>> GetUnattemptedAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+
     Task AddAsync(Order order, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
