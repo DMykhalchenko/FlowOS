@@ -23,6 +23,11 @@ public sealed class UnattemptedOrderSweepTests : IAsyncLifetime
     private static readonly DateTimeOffset Now = new(2026, 8, 12, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Ttl = TimeSpan.FromHours(24);
 
+    // #3991 — what the composition root supplies in production: the one subject kind that has an
+    // OrderAbandonedWithoutAttempt subscriber. Written as a literal rather than referenced from
+    // MembershipPurchaseOrderId, which lives in the Web layer this module may not see.
+    private static readonly string[] AnnouncedPrefixes = ["membership-purchase-"];
+
     private readonly TenantId _tenant = TenantId.New();
     private readonly PaymentClientId _client = new(Guid.NewGuid());
 
@@ -119,7 +124,11 @@ public sealed class UnattemptedOrderSweepTests : IAsyncLifetime
     public async Task AZeroAmountTombstoneOrder_IsNotSwept()
     {
         await MigrateAsync();
-        await SeedAsync(OrderAt(Now - TimeSpan.FromHours(30), "booking-" + Guid.NewGuid(), amountDueKopecks: 0));
+        // #3991 — an ANNOUNCED subject kind, so the zero amount is the only thing that can be keeping it
+        // out. With the booking-shaped ref this test was written with, the subject filter would exclude it
+        // too and the test would stay green with the tombstone rule deleted.
+        await SeedAsync(OrderAt(
+            Now - TimeSpan.FromHours(30), "membership-purchase-" + Guid.NewGuid(), amountDueKopecks: 0));
 
         Assert.Equal(0, await SweepAsync());
     }
@@ -135,6 +144,57 @@ public sealed class UnattemptedOrderSweepTests : IAsyncLifetime
         await SeedAsync(voided);
 
         Assert.Equal(0, await SweepAsync());
+    }
+
+    // #3991 — the sweep announces only subjects something is LISTENING for. A book-then-pay booking with no
+    // payment row is not a fault: the seat is real and the studio settles it at the desk, so it crosses this
+    // window on merit, and announcing it produced an outbox row every subscriber discarded — one per unpaid
+    // booking, forever, plus the whole history on the first tick after deploy.
+    //
+    // Both subjects in ONE test and one sweep, deliberately: apart, "the booking was not swept" passes for
+    // any reason at all, including a filter that selects nothing. The membership order beside it is the
+    // control that makes the negative mean something.
+    [Fact]
+    public async Task ABookingShapedSubject_IsNotAnnouncedWhileAMembershipShapedOneIs()
+    {
+        await MigrateAsync();
+
+        var booking = OrderAt(Now - TimeSpan.FromHours(30), "booking-" + Guid.NewGuid());
+        var purchase = OrderAt(Now - TimeSpan.FromHours(30), "membership-purchase-" + Guid.NewGuid());
+        await SeedAsync(booking);
+        await SeedAsync(purchase);
+
+        Assert.Equal(1, await SweepAsync());
+
+        await using var ctx = new PaymentsDbContext(Options());
+        Assert.Null((await ctx.Orders.SingleAsync(o => o.Id == booking.Id)).AttemptLapsedAt);
+        Assert.Equal(Now, (await ctx.Orders.SingleAsync(o => o.Id == purchase.Id)).AttemptLapsedAt);
+    }
+
+    // The subject filter reads the CURRENT ref — the last element of the append-only list — because that is
+    // the one the announcement will carry. An order repointed off a booking and onto a membership purchase
+    // (or the reverse) must be judged by what it stands for now, not by what it once did.
+    [Fact]
+    public async Task ARepointedOrder_IsJudgedByItsCurrentSubject()
+    {
+        await MigrateAsync();
+
+        var ontoPurchase = OrderAt(Now - TimeSpan.FromHours(30), "booking-" + Guid.NewGuid());
+        ontoPurchase.RepointSubject(
+            "membership-purchase-" + Guid.NewGuid(), 180000, "Безліміт на місяць", Now - TimeSpan.FromHours(29));
+
+        var offPurchase = OrderAt(Now - TimeSpan.FromHours(30), "membership-purchase-" + Guid.NewGuid());
+        offPurchase.RepointSubject(
+            "booking-" + Guid.NewGuid(), 180000, "Ранкова практика", Now - TimeSpan.FromHours(29));
+
+        await SeedAsync(ontoPurchase);
+        await SeedAsync(offPurchase);
+
+        Assert.Equal(1, await SweepAsync());
+
+        await using var ctx = new PaymentsDbContext(Options());
+        Assert.Equal(Now, (await ctx.Orders.SingleAsync(o => o.Id == ontoPurchase.Id)).AttemptLapsedAt);
+        Assert.Null((await ctx.Orders.SingleAsync(o => o.Id == offPurchase.Id)).AttemptLapsedAt);
     }
 
     private async Task MigrateAsync()
@@ -157,6 +217,7 @@ public sealed class UnattemptedOrderSweepTests : IAsyncLifetime
     {
         await using var ctx = new PaymentsDbContext(Options());
         var handler = new LapseUnattemptedOrdersHandler(new OrderRepository(ctx));
-        return await handler.HandleAsync(new LapseUnattemptedOrdersCommand(Now, Ttl), CancellationToken.None);
+        return await handler.HandleAsync(
+            new LapseUnattemptedOrdersCommand(Now, Ttl, AnnouncedPrefixes), CancellationToken.None);
     }
 }
