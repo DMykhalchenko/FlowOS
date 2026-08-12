@@ -39,8 +39,8 @@ public static class IntegrationsInfrastructureExtensions
         // second instance: the app is deployed as a single container today, so it happens to work, and it
         // would break the moment a deploy lands mid-flow or a second replica answers the callback.
         //
-        // A real connect flow needs a durable store, and that decision belongs to the #1313 decomposition
-        // (which owns the connect/disconnect surface) rather than to a testing task. Left as it is on
+        // A real connect flow needs a durable store, and that decision belongs to #3173 (#1313 shipped the
+        // health+revoke half and deferred connect to it) rather than to a testing task. Left as it is on
         // purpose — quietly swapping in a database-backed store here would settle a design question in a
         // commit whose subject is "add tests", which is how decisions stop being visible.
         services.AddSingleton<IOAuthStateStore, InMemoryOAuthStateStore>();
@@ -69,8 +69,13 @@ public static class IntegrationsInfrastructureExtensions
         //
         // I argued the opposite in the first draft ("it leaves the remaining gap visible") and was wrong:
         // an unregistered handler fails loudly the moment someone tries to resolve it, while a registered
-        // one with no caller fails silently forever. Wire them WITH the endpoint that calls them, under
-        // #1313 — or delete them.
+        // one with no caller fails silently forever. Wire them WITH the endpoint that calls them.
+        //
+        // That endpoint is #3173's, not #1313's (#3933): #1313 shipped the health-view + disconnect/revoke
+        // half of the settings tab and deferred the CONNECT half — Google & Meta challenge+callback, a
+        // durable OAuth state store, live health probes — to #3173, which is open and names these three
+        // handlers in its criteria. RefreshExternalTokenHandler belongs to the same flow: nothing can
+        // refresh a token that no flow ever obtained. Read #3173 before deleting any of them.
 
         return services;
     }
