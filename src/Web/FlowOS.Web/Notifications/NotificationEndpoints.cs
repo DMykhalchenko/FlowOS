@@ -34,6 +34,14 @@ internal static class NotificationEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
+            // Unlike the admin sheet (which synthesizes a per-send key for its curated no-key templates,
+            // #4009 review), this API has no template catalog to know which caller has a real correlation
+            // identity and which does not — so it keeps requiring one explicitly, same as before the domain
+            // guard was relaxed, just as a clean 400 instead of the ArgumentException the domain used to
+            // throw for every caller (previously surfaced as an unhandled 500 here).
+            if (string.IsNullOrWhiteSpace(request.CorrelationKey))
+                return Results.BadRequest(new { error = "notification.correlation_key_required" });
+
             var notification = await handler.HandleAsync(
                 new RequestNotificationCommand(
                     tenantId,
