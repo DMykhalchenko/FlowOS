@@ -45,52 +45,99 @@
         </div>
     </section>
 
-    <section class="lp-b2 lp-zone-raised" aria-labelledby="lp-b2-title">
-        <div class="lp-b2-inner">
-            <div class="lp-b2-wheel" aria-hidden="true">
-                <div class="lp-wstack">
-                    <div class="lp-ec lp-ec-far">
-                        <span class="lp-ec-av lp-ec-av--water">M</span>
-                        <div class="lp-ec-body">
-                            <div class="lp-ec-ctx">@Localizer["Home.B2Far1Ctx"]</div>
-                            <div class="lp-ec-ess">@Localizer["Home.B2Far1Ess"]</div>
-                        </div>
-                    </div>
-                    <div class="lp-ec lp-ec-near">
-                        <span class="lp-ec-av lp-ec-av--wood">I</span>
-                        <div class="lp-ec-body">
-                            <div class="lp-ec-ctx">@Localizer["Home.B2Near1Ctx"]</div>
-                            <div class="lp-ec-ess">@Localizer["Home.B2Near1Ess"]</div>
-                        </div>
-                    </div>
-                    <div class="lp-ec lp-ec-focus">
-                        <span class="lp-ec-av lp-ec-av--take">E</span>
-                        <div class="lp-ec-body">
-                            <div class="lp-ec-ctx">@Localizer["Home.B2FocusCtx"]</div>
-                            <div class="lp-ec-ess">@Localizer["Home.B2FocusEss"]</div>
-                            <div class="lp-ec-det">@Localizer["Home.B2FocusDet"]</div>
-                        </div>
-                    </div>
-                    <div class="lp-ec lp-ec-near">
-                        <span class="lp-ec-av lp-ec-av--fire">D</span>
-                        <div class="lp-ec-body">
-                            <div class="lp-ec-ctx">@Localizer["Home.B2Near2Ctx"]</div>
-                            <div class="lp-ec-ess">@Localizer["Home.B2Near2Ess"]</div>
-                        </div>
-                    </div>
-                    <div class="lp-ec lp-ec-far">
-                        <span class="lp-ec-av lp-ec-av--water">A</span>
-                        <div class="lp-ec-body">
-                            <div class="lp-ec-ctx">@Localizer["Home.B2Far2Ctx"]</div>
-                            <div class="lp-ec-ess">@Localizer["Home.B2Far2Ess"]</div>
-                        </div>
-                    </div>
+    @* #3976 — distills narrative-foundation-the-why.md's barrier-of-distrust mechanism instead of
+       leaving the manifesto entirely implicit. Two columns ≥880px, stacked on mobile, matching the
+       lp-b3/lp-roles responsive rule. *@
+    <section class="lp-barrier lp-zone-raised" aria-labelledby="lp-barrier-title">
+        <div class="lp-section-inner lp-barrier-inner">
+            <div class="lp-scroll">
+                <p class="lp-eyebrow">@Localizer["Home.BarrierEyebrow"]</p>
+                <h2 id="lp-barrier-title">@Localizer["Home.BarrierTitle"]</h2>
+                <p class="lp-barrier-p">@Localizer["Home.BarrierBody1"]</p>
+                <p class="lp-barrier-p">@Localizer["Home.BarrierBody2"]</p>
+                <p class="lp-barrier-p">@Localizer["Home.BarrierBody3"]</p>
+            </div>
+            <ol class="lp-threshold lp-scroll" role="list">
+                <li class="lp-t-step">
+                    <div class="lp-t-label">@Localizer["Home.BarrierStep1Label"]</div>
+                    <p class="lp-t-sub">@Localizer["Home.BarrierStep1Sub"]</p>
+                </li>
+                <li class="lp-t-step">
+                    <div class="lp-t-label">@Localizer["Home.BarrierStep2Label"]</div>
+                    <p class="lp-t-sub">@Localizer["Home.BarrierStep2Sub"]</p>
+                </li>
+                <li class="lp-t-step lp-t-step-final">
+                    <div class="lp-t-label">@Localizer["Home.BarrierStep3Label"]</div>
+                    <p class="lp-t-sub">@Localizer["Home.BarrierStep3Sub"]</p>
+                </li>
+            </ol>
+            <div class="lp-instruments lp-scroll">
+                <div class="lp-instrument">
+                    <p class="lp-instrument-label">@Localizer["Home.BarrierInstrument1Label"]</p>
+                    <h3>@Localizer["Home.BarrierInstrument1Title"]</h3>
+                    <p>@Localizer["Home.BarrierInstrument1Body"]</p>
+                </div>
+                <div class="lp-instrument">
+                    <p class="lp-instrument-label">@Localizer["Home.BarrierInstrument2Label"]</p>
+                    <h3>@Localizer["Home.BarrierInstrument2Title"]</h3>
+                    <p>@Localizer["Home.BarrierInstrument2Body"]</p>
+                </div>
+                <div class="lp-instrument">
+                    <p class="lp-instrument-label">@Localizer["Home.BarrierInstrument3Label"]</p>
+                    <h3>@Localizer["Home.BarrierInstrument3Title"]</h3>
+                    <p>@Localizer["Home.BarrierInstrument3Body"]</p>
                 </div>
             </div>
-            <div class="lp-b2-text">
-                <p class="lp-eyebrow lp-scroll">@Localizer["Home.B2Eyebrow"]</p>
-                <h2 id="lp-b2-title" class="lp-scroll">@Localizer["Home.B2Title"]</h2>
-                <p class="lp-section-lede lp-scroll">@Localizer["Home.B2Body"]</p>
+        </div>
+    </section>
+
+    @* #3976 — replaces the yoga-only 3D wheel: a lightweight abstraction of the real /me/feed shape
+       (tabs + avatar-initial rows + time/status), not a screenshot, so this section does not go
+       stale when the real feed's UI changes. Disciplines diversified per target-audience.md's
+       generalised "live transfer of practical knowledge requiring presence" — not yoga-only. *@
+    <section class="lp-feed" aria-labelledby="lp-feed-title">
+        <div class="lp-section-inner">
+            <div class="lp-feed-head lp-scroll">
+                <p class="lp-eyebrow">@Localizer["Home.FeedEyebrow"]</p>
+                <h2 id="lp-feed-title">@Localizer["Home.FeedTitle"]</h2>
+                <p class="lp-section-lede">@Localizer["Home.FeedBody"]</p>
+            </div>
+            <div class="lp-feed-panel lp-scroll" aria-hidden="true">
+                <div class="lp-feed-tabs">
+                    <span class="lp-feed-tab lp-feed-tab-active">@Localizer["Home.FeedTabDiscover"]</span>
+                    <span class="lp-feed-tab">@Localizer["Home.FeedTabLatest"]</span>
+                    <span class="lp-feed-tab">@Localizer["Home.FeedTabFavorites"]</span>
+                </div>
+                <div class="lp-feed-row">
+                    <span class="lp-feed-av lp-feed-av--take">H</span>
+                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow1Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow1Title"]</div></div>
+                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow1Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow1Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow1Status"]</div></div>
+                </div>
+                <div class="lp-feed-row">
+                    <span class="lp-feed-av lp-feed-av--water">V</span>
+                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow2Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow2Title"]</div></div>
+                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow2Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow2Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow2Status"]</div></div>
+                </div>
+                <div class="lp-feed-row">
+                    <span class="lp-feed-av lp-feed-av--take">U</span>
+                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow3Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow3Title"]</div></div>
+                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow3Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow3Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow3Status"]</div></div>
+                </div>
+                <div class="lp-feed-row">
+                    <span class="lp-feed-av lp-feed-av--water">P</span>
+                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow4Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow4Title"]</div></div>
+                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow4Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow4Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow4Status"]</div></div>
+                </div>
+                <div class="lp-feed-row">
+                    <span class="lp-feed-av lp-feed-av--take">S</span>
+                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow5Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow5Title"]</div></div>
+                    <div class="lp-feed-right"><div class="lp-feed-day">@Localizer["Home.FeedRow5Day"]</div></div>
+                </div>
+                <div class="lp-feed-row">
+                    <span class="lp-feed-av lp-feed-av--water">K</span>
+                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow6Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow6Title"]</div></div>
+                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow6Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow6Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow6Status"]</div></div>
+                </div>
             </div>
         </div>
     </section>
@@ -163,6 +210,48 @@
         </div>
     </section>
 
+    @* #3976 — seven anticipated objections, grounded in target-audience.md / market-thesis.md /
+       licensing-and-monetization.md. Native <details>/<summary>: no JS accordion exists for public
+       pages and one is not warranted for seven static items. *@
+    <section class="lp-faq lp-zone-raised" aria-labelledby="lp-faq-title">
+        <div class="lp-section-inner">
+            <div class="lp-faq-head lp-scroll">
+                <p class="lp-eyebrow">@Localizer["Home.FaqEyebrow"]</p>
+                <h2 id="lp-faq-title">@Localizer["Home.FaqTitle"]</h2>
+            </div>
+            <div class="lp-faq-list lp-scroll">
+                <details class="lp-faq-item" open>
+                    <summary>@Localizer["Home.FaqQ1"]</summary>
+                    <p class="lp-faq-a">@Localizer["Home.FaqA1"]</p>
+                </details>
+                <details class="lp-faq-item">
+                    <summary>@Localizer["Home.FaqQ2"]</summary>
+                    <p class="lp-faq-a">@Localizer["Home.FaqA2"]</p>
+                </details>
+                <details class="lp-faq-item">
+                    <summary>@Localizer["Home.FaqQ3"]</summary>
+                    <p class="lp-faq-a">@Localizer["Home.FaqA3"]</p>
+                </details>
+                <details class="lp-faq-item">
+                    <summary>@Localizer["Home.FaqQ4"]</summary>
+                    <p class="lp-faq-a">@Localizer["Home.FaqA4"]</p>
+                </details>
+                <details class="lp-faq-item">
+                    <summary>@Localizer["Home.FaqQ5"]</summary>
+                    <p class="lp-faq-a">@Localizer["Home.FaqA5"]</p>
+                </details>
+                <details class="lp-faq-item">
+                    <summary>@Localizer["Home.FaqQ6"]</summary>
+                    <p class="lp-faq-a">@Localizer["Home.FaqA6"]</p>
+                </details>
+                <details class="lp-faq-item">
+                    <summary>@Localizer["Home.FaqQ7"]</summary>
+                    <p class="lp-faq-a">@Localizer["Home.FaqA7"]</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
     <section class="lp-final lp-zone-deep" aria-labelledby="lp-final-title">
         <div class="lp-section-inner lp-scroll">
             <h2 id="lp-final-title">@Localizer["Home.FinalTitle"]</h2>
@@ -184,6 +273,13 @@
             <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
             <a class="lp-link" href="/practitioners">@Localizer["Home.Practitioners"]</a>
             <a class="lp-link" href="/bring-flowos">@Localizer["Home.BringToCity"]</a>
+            @* #3976 — placeholder links (DoD: must not 404 as dead links). FAQ is a real in-page
+               anchor. Pricing/Our thesis/Open source have no page yet (explicitly out of scope for
+               #3976) — data-coming-soon renders a small "soon" tag instead of navigating to a 404. *@
+            <a class="lp-link" href="#pricing-soon" data-coming-soon>@Localizer["Home.Pricing"] <span class="lp-soon">@Localizer["Home.ComingSoon"]</span></a>
+            <a class="lp-link" href="#lp-faq-title">@Localizer["Home.Faq"]</a>
+            <a class="lp-link" href="#our-thesis-soon" data-coming-soon>@Localizer["Home.OurThesis"] <span class="lp-soon">@Localizer["Home.ComingSoon"]</span></a>
+            <a class="lp-link" href="#open-source-soon" data-coming-soon>@Localizer["Home.OpenSource"] <span class="lp-soon">@Localizer["Home.ComingSoon"]</span></a>
             @* Legal access points (#3540) — privacy-consent-legal-ux.md → "Public footer and the
                account area link to the current Terms and Privacy Policy." Until a universal public
                footer exists, this one and the auth screen are the two entry points. *@

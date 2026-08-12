@@ -471,47 +471,230 @@ Email: {1}
   <data name="Home.HeroPromise" xml:space="preserve">
     <value>Одна платформа. Три ролі.</value>
   </data>
-  <data name="Home.B2Eyebrow" xml:space="preserve">
-    <value>Жива стрічка</value>
+  <data name="Home.BarrierEyebrow" xml:space="preserve">
+    <value>Навіщо це існує</value>
   </data>
-  <data name="Home.B2Title" xml:space="preserve">
-    <value>Усе важливе — у фокусі</value>
+  <data name="Home.BarrierTitle" xml:space="preserve">
+    <value>Усі забувають одне й те саме, двічі.</value>
   </data>
-  <data name="Home.B2Body" xml:space="preserve">
-    <value>Заняття твоїх викладачів і студій, без шуму. Те, що зараз — попереду; решта тихо відступає.</value>
+  <data name="Home.BarrierBody1" xml:space="preserve">
+    <value>Відсутність диплома закриває двері, які мав би тримати відкритими розум. Ринок, щойно виявивши, що твою навичку можна замінити, замість цього продає курс, як здаватися цінним.</value>
   </data>
-  <data name="Home.B2Far1Ctx" xml:space="preserve">
-    <value>Yin · «Тиша»</value>
+  <data name="Home.BarrierBody2" xml:space="preserve">
+    <value>А кожен викладач носить одне й те саме тихе питання, на яке немає ринкової ціни: для кого це? Сенс проявляється як те, що ти справді накопичив — засвідчене тим, хто в це вірить.</value>
   </data>
-  <data name="Home.B2Far1Ess" xml:space="preserve">
-    <value>Вечірня Yin</value>
+  <data name="Home.BarrierBody3" xml:space="preserve">
+    <value>Обмін по-справжньому починається лише тоді, коли довіра перетинає поріг. Не диплом. Не алгоритм. FlowOS побудований саме навколо цього порогу.</value>
   </data>
-  <data name="Home.B2Near1Ctx" xml:space="preserve">
-    <value>Виньяса · «Flow Studio»</value>
+  <data name="Home.BarrierStep1Label" xml:space="preserve">
+    <value>Тягнеться до знання</value>
   </data>
-  <data name="Home.B2Near1Ess" xml:space="preserve">
-    <value>Потік середній</value>
+  <data name="Home.BarrierStep1Sub" xml:space="preserve">
+    <value>Той, хто шукає, або фахівець, який знайшов сенс у передачі знання далі. У будь-якому разі — людина, а не роль.</value>
   </data>
-  <data name="Home.B2FocusCtx" xml:space="preserve">
+  <data name="Home.BarrierStep2Label" xml:space="preserve">
+    <value>Перетинає бар'єр недовіри</value>
+  </data>
+  <data name="Home.BarrierStep2Sub" xml:space="preserve">
+    <value>Момент, коли знання незнайомця стає вартим дії. До цього нічого не рахувалося.</value>
+  </data>
+  <data name="Home.BarrierStep3Label" xml:space="preserve">
+    <value>Стає для когось Учителем</value>
+  </data>
+  <data name="Home.BarrierStep3Sub" xml:space="preserve">
+    <value>Учителем може стати будь-хто. Справжнім це робить саме перетин — і FlowOS робить цей перетин видимим.</value>
+  </data>
+  <data name="Home.BarrierInstrument1Label" xml:space="preserve">
+    <value>Видимість</value>
+  </data>
+  <data name="Home.BarrierInstrument1Title" xml:space="preserve">
+    <value>Репутація, на яку можна вказати</value>
+  </data>
+  <data name="Home.BarrierInstrument1Body" xml:space="preserve">
+    <value>Те, що ти зробив, а не диплом, куплений один раз.</value>
+  </data>
+  <data name="Home.BarrierInstrument2Label" xml:space="preserve">
+    <value>Зворотний зв'язок</value>
+  </data>
+  <data name="Home.BarrierInstrument2Title" xml:space="preserve">
+    <value>Бар'єр, зроблений видимим</value>
+  </data>
+  <data name="Home.BarrierInstrument2Body" xml:space="preserve">
+    <value>Кожна реальна взаємодія може його зрушити.</value>
+  </data>
+  <data name="Home.BarrierInstrument3Label" xml:space="preserve">
+    <value>Обіг</value>
+  </data>
+  <data name="Home.BarrierInstrument3Title" xml:space="preserve">
+    <value>Вона подорожує разом з тобою</value>
+  </data>
+  <data name="Home.BarrierInstrument3Body" xml:space="preserve">
+    <value>Довіра належить людині, а не студії.</value>
+  </data>
+  <data name="Home.FeedEyebrow" xml:space="preserve">
+    <value>Не лише один вид практики</value>
+  </data>
+  <data name="Home.FeedTitle" xml:space="preserve">
+    <value>Йога. Скрипка. Мовний тьюторинг. Гончарство. Усе, що ти справді опанував.</value>
+  </data>
+  <data name="Home.FeedBody" xml:space="preserve">
+    <value>Продукту байдуже, що саме ти викладаєш. Важливо, що ти є, і що ті, хто тобі довіряє, можуть знайти тебе знову. Це твоя стрічка, стилізована — а не скріншот, який застаріє того дня, коли зміниться справжня.</value>
+  </data>
+  <data name="Home.FeedTabDiscover" xml:space="preserve">
+    <value>Огляд</value>
+  </data>
+  <data name="Home.FeedTabLatest" xml:space="preserve">
+    <value>Останні</value>
+  </data>
+  <data name="Home.FeedTabFavorites" xml:space="preserve">
+    <value>Обране</value>
+  </data>
+  <data name="Home.FeedRow1Ctx" xml:space="preserve">
     <value>Хатха · «Моя Студія»</value>
   </data>
-  <data name="Home.B2FocusEss" xml:space="preserve">
+  <data name="Home.FeedRow1Title" xml:space="preserve">
     <value>Ранкова практика</value>
   </data>
-  <data name="Home.B2FocusDet" xml:space="preserve">
-    <value>Олена · завтра 08:00 · вільно 4</value>
+  <data name="Home.FeedRow1Time" xml:space="preserve">
+    <value>08:00</value>
   </data>
-  <data name="Home.B2Near2Ctx" xml:space="preserve">
-    <value>Аштанга · «Простір»</value>
+  <data name="Home.FeedRow1Day" xml:space="preserve">
+    <value>Завтра</value>
   </data>
-  <data name="Home.B2Near2Ess" xml:space="preserve">
-    <value>Динаміка</value>
+  <data name="Home.FeedRow1Status" xml:space="preserve">
+    <value>вільно 4</value>
   </data>
-  <data name="Home.B2Far2Ctx" xml:space="preserve">
-    <value>Power · «Дім»</value>
+  <data name="Home.FeedRow2Ctx" xml:space="preserve">
+    <value>Скрипка · «Studio Andante»</value>
   </data>
-  <data name="Home.B2Far2Ess" xml:space="preserve">
-    <value>Сила</value>
+  <data name="Home.FeedRow2Title" xml:space="preserve">
+    <value>Робота над репертуаром</value>
+  </data>
+  <data name="Home.FeedRow2Time" xml:space="preserve">
+    <value>17:00</value>
+  </data>
+  <data name="Home.FeedRow2Day" xml:space="preserve">
+    <value>Чт</value>
+  </data>
+  <data name="Home.FeedRow2Status" xml:space="preserve">
+    <value>вільно 1</value>
+  </data>
+  <data name="Home.FeedRow3Ctx" xml:space="preserve">
+    <value>Українська · Онлайн</value>
+  </data>
+  <data name="Home.FeedRow3Title" xml:space="preserve">
+    <value>Розмовний клуб</value>
+  </data>
+  <data name="Home.FeedRow3Time" xml:space="preserve">
+    <value>11:00</value>
+  </data>
+  <data name="Home.FeedRow3Day" xml:space="preserve">
+    <value>Сб</value>
+  </data>
+  <data name="Home.FeedRow3Status" xml:space="preserve">
+    <value>Відкрито</value>
+  </data>
+  <data name="Home.FeedRow4Ctx" xml:space="preserve">
+    <value>Гончарство · «The Wheel Room»</value>
+  </data>
+  <data name="Home.FeedRow4Title" xml:space="preserve">
+    <value>Основи ліплення</value>
+  </data>
+  <data name="Home.FeedRow4Time" xml:space="preserve">
+    <value>14:00</value>
+  </data>
+  <data name="Home.FeedRow4Day" xml:space="preserve">
+    <value>Нд</value>
+  </data>
+  <data name="Home.FeedRow4Status" xml:space="preserve">
+    <value>вільно 3</value>
+  </data>
+  <data name="Home.FeedRow5Ctx" xml:space="preserve">
+    <value>Соматична терапія · Приватно</value>
+  </data>
+  <data name="Home.FeedRow5Title" xml:space="preserve">
+    <value>Індивідуальна сесія</value>
+  </data>
+  <data name="Home.FeedRow5Day" xml:space="preserve">
+    <value>За запитом</value>
+  </data>
+  <data name="Home.FeedRow6Ctx" xml:space="preserve">
+    <value>Крав-мага · «City Dojo»</value>
+  </data>
+  <data name="Home.FeedRow6Title" xml:space="preserve">
+    <value>Основи</value>
+  </data>
+  <data name="Home.FeedRow6Time" xml:space="preserve">
+    <value>19:00</value>
+  </data>
+  <data name="Home.FeedRow6Day" xml:space="preserve">
+    <value>Вт</value>
+  </data>
+  <data name="Home.FeedRow6Status" xml:space="preserve">
+    <value>вільно 6</value>
+  </data>
+  <data name="Home.FaqEyebrow" xml:space="preserve">
+    <value>Перш ніж почати</value>
+  </data>
+  <data name="Home.FaqTitle" xml:space="preserve">
+    <value>Питання, на які варто відповісти прямо</value>
+  </data>
+  <data name="Home.FaqQ1" xml:space="preserve">
+    <value>Чи потрібен сертифікат, щоб приєднатися?</value>
+  </data>
+  <data name="Home.FaqA1" xml:space="preserve">
+    <value>Ні. Репутація на FlowOS будується на тому, що ти справді зробив — проведені заняття, учні, які повернулися — а не на дипломі чи бейджі. Якщо дисципліна, яку ти викладаєш, має власне юридичне ліцензування (наприклад, терапія) — це питання між тобою і регулятором; FlowOS не додає власного бар'єру у вигляді сертифіката.</value>
+  </data>
+  <data name="Home.FaqQ2" xml:space="preserve">
+    <value>Це лише для викладачів йоги й руху?</value>
+  </data>
+  <data name="Home.FaqA2" xml:space="preserve">
+    <value>Ні — підходить будь-яка жива, особиста передача практичного знання: музика, мова, ремесло, бойові мистецтва, терапія, репетиторство. Рух — це те, з чого ми почали. Не те, на чому продукт зупиняється.</value>
+  </data>
+  <data name="Home.FaqQ3" xml:space="preserve">
+    <value>Що станеться з моїми клієнтами й історією, якщо я піду зі студії?</value>
+  </data>
+  <data name="Home.FaqA3" xml:space="preserve">
+    <value>Вони залишаться твоїми. Твій профіль, історія бронювань і твоя Довіра подорожують разом з тобою туди, де ти викладатимеш далі — студія приймає твою практику, а не володіє нею.</value>
+  </data>
+  <data name="Home.FaqQ4" xml:space="preserve">
+    <value>Чи бере FlowOS частку з того, що я заробляю?</value>
+  </data>
+  <data name="Home.FaqA4" xml:space="preserve">
+    <value>Нуль відсотків, завжди. Це обіцянка, а не вступна пропозиція.</value>
+  </data>
+  <data name="Home.FaqQ5" xml:space="preserve">
+    <value>Це безкоштовно?</value>
+  </data>
+  <data name="Home.FaqA5" xml:space="preserve">
+    <value>Самостійний хостинг FlowOS має ліцензію MIT і безкоштовний назавжди. Якщо не хочеш підтримувати власну інфраструктуру — хмарний хостинг коштує фіксовану щомісячну плату, ніколи не відсоток від доходу.</value>
+  </data>
+  <data name="Home.FaqQ6" xml:space="preserve">
+    <value>Що таке Довіра насправді?</value>
+  </data>
+  <data name="Home.FaqA6" xml:space="preserve">
+    <value>Реєстр довіри, а не рейтинг зірочок. Він фіксує реальні дії — заняття, що відбулися, стосунки, що протрималися — і ніхто не може купити в ньому місце. Він рухається разом з людиною, якій належить, а не зі студією.</value>
+  </data>
+  <data name="Home.FaqQ7" xml:space="preserve">
+    <value>Чи можу я забрати свої дані з собою?</value>
+  </data>
+  <data name="Home.FaqA7" xml:space="preserve">
+    <value>Експортуй список клієнтів та історію будь-коли — це право, а не звернення в підтримку. FlowOS — відкритий код (MIT), тож той самий код, який може запустити будь-хто, і є кодом, у якому живуть твої дані.</value>
+  </data>
+  <data name="Home.Pricing" xml:space="preserve">
+    <value>Ціни</value>
+  </data>
+  <data name="Home.Faq" xml:space="preserve">
+    <value>Питання</value>
+  </data>
+  <data name="Home.OurThesis" xml:space="preserve">
+    <value>Наша теза</value>
+  </data>
+  <data name="Home.OpenSource" xml:space="preserve">
+    <value>Відкритий код</value>
+  </data>
+  <data name="Home.ComingSoon" xml:space="preserve">
+    <value>скоро</value>
   </data>
   <data name="Home.B3Title" xml:space="preserve">
     <value>Чим корисний — кожному</value>

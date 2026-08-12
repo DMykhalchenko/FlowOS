@@ -3,6 +3,14 @@
 Trace ID: TRC-VISION-001
 Related: #163, #164, #326
 
+> **Framing note (#3976):** the one-line positioning below predates
+> `docs/product/target-audience.md`, which explicitly rejects a profession-based audience
+> ("movement teachers") in favour of one defined by a *stance toward knowledge* — because that
+> stance survives war and the AI-driven devaluation of professions, while a profession does not.
+> Per target-audience.md's own stated precedence ("where this document and others conflict, this
+> one governs"), that is the current framing; this page's "movement teachers" line is historical
+> and narrower than the product now is. Read target-audience.md for the live definition.
+
 ---
 
 ## One-line positioning
