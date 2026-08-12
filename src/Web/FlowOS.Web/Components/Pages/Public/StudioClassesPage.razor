@@ -39,7 +39,13 @@
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(StudioName, url, _nap?.StreetAddress, _nap?.AddressLocality, _nap?.Telephone, _nap?.GoogleBusinessProfileUrl))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["StudioClasses.BreadcrumbHome"].Value, Nav.BaseUri), (classesTitle, url)]))</script>
-        var offered = _slots.Where(s => s.Status == PublicClassStatus.Open).Select(s => s.Title).Distinct().ToList();
+        @* #3963 — the price the card shows, in the field a crawler reads. Same projection, no second
+           count: `PriceKopecks` is the value `Price(slot)` renders below. A CANCELLED slot is excluded
+           here exactly as it renders no price on the card — it is inert and there is nothing to buy. *@
+        var offered = _slots
+            .Where(s => s.Status == PublicClassStatus.Open)
+            .Select(s => new PublicServiceOffering(s.Title, s.PriceKopecks))
+            .ToList();
         @if (offered.Count > 0)
         {
             <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ServiceList(StudioName, url, offered))</script>

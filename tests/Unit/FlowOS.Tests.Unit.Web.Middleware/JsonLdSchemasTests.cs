@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using FlowOS.Web.SEO;
 using Xunit;
@@ -87,10 +88,18 @@ public sealed class JsonLdSchemasTests
 
     // ── ServiceList ────────────────────────────────────────────────────────
 
+    private static string ServiceListOf(params PublicServiceOffering[] services) =>
+        JsonLdSchemas.ServiceList("Yoga Studio", "https://example.com/s/yoga/classes", services);
+
+    private static JsonElement FirstOffer(string json) =>
+        Parse(json).RootElement
+            .GetProperty("itemListElement").EnumerateArray().First()
+            .GetProperty("item").GetProperty("offers");
+
     [Fact]
     public void ServiceList_wraps_services_with_provider_reference()
     {
-        var json = JsonLdSchemas.ServiceList("Yoga Studio", "https://example.com/s/yoga/classes", ["Morning Flow", "Evening Stretch"]);
+        var json = ServiceListOf(new PublicServiceOffering("Morning Flow", 88800), new PublicServiceOffering("Evening Stretch", 50000));
         var doc = Parse(json).RootElement;
 
         Assert.Equal("ItemList", doc.GetProperty("@type").GetString());
@@ -99,6 +108,67 @@ public sealed class JsonLdSchemasTests
         Assert.Equal("Service", items[0].GetProperty("item").GetProperty("@type").GetString());
         Assert.Equal("Morning Flow", items[0].GetProperty("item").GetProperty("name").GetString());
         Assert.Equal("Yoga Studio", items[0].GetProperty("item").GetProperty("provider").GetProperty("name").GetString());
+        Assert.Equal(1, items[0].GetProperty("position").GetInt32());
+        Assert.Equal(2, items[1].GetProperty("position").GetInt32());
+    }
+
+    [Fact]
+    public void ServiceList_carries_the_price_as_an_Offer_in_UAH()
+    {
+        var offers = FirstOffer(ServiceListOf(new PublicServiceOffering("Morning Flow", 88800)));
+
+        Assert.Equal("Offer", offers.GetProperty("@type").GetString());
+        Assert.Equal("888.00", offers.GetProperty("price").GetString());
+        Assert.Equal("UAH", offers.GetProperty("priceCurrency").GetString());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0L)]
+    public void ServiceList_prices_a_free_class_at_zero(long? priceKopecks)
+    {
+        var offers = FirstOffer(ServiceListOf(new PublicServiceOffering("Open Practice", priceKopecks)));
+
+        Assert.Equal("Offer", offers.GetProperty("@type").GetString());
+        Assert.Equal("0.00", offers.GetProperty("price").GetString());
+    }
+
+    [Fact]
+    public void ServiceList_collapses_repeats_of_one_title_into_one_service()
+    {
+        var json = ServiceListOf(new PublicServiceOffering("Morning Flow", 88800), new PublicServiceOffering("Morning Flow", 88800));
+        var items = Parse(json).RootElement.GetProperty("itemListElement").EnumerateArray().ToList();
+
+        Assert.Single(items);
+        Assert.Equal("Offer", items[0].GetProperty("item").GetProperty("offers").GetProperty("@type").GetString());
+    }
+
+    [Fact]
+    public void ServiceList_spans_a_split_price_rather_than_picking_one()
+    {
+        var offers = FirstOffer(ServiceListOf(new PublicServiceOffering("Morning Flow", 50000), new PublicServiceOffering("Morning Flow", 88800)));
+
+        Assert.Equal("AggregateOffer", offers.GetProperty("@type").GetString());
+        Assert.Equal("500.00", offers.GetProperty("lowPrice").GetString());
+        Assert.Equal("888.00", offers.GetProperty("highPrice").GetString());
+        Assert.Equal("UAH", offers.GetProperty("priceCurrency").GetString());
+        Assert.False(offers.TryGetProperty("price", out _));
+    }
+
+    // A comma decimal separator is unparseable to a crawler and looks like nothing is wrong on the page.
+    [Fact]
+    public void ServiceList_writes_the_price_invariantly_under_a_comma_decimal_culture()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("uk-UA");
+        try
+        {
+            Assert.Equal("888.00", FirstOffer(ServiceListOf(new PublicServiceOffering("Morning Flow", 88800))).GetProperty("price").GetString());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]
@@ -110,7 +180,7 @@ public sealed class JsonLdSchemasTests
             JsonLdSchemas.Person("N", "https://example.com", ["Yoga"]),
             JsonLdSchemas.Event("N", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), "https://example.com", "Org", "https://example.com"),
             JsonLdSchemas.BreadcrumbList([("Home", "https://example.com")]),
-            JsonLdSchemas.ServiceList("N", "https://example.com", ["Svc"]),
+            JsonLdSchemas.ServiceList("N", "https://example.com", [new PublicServiceOffering("Svc", 12345)]),
         };
 
         foreach (var s in schemas)
