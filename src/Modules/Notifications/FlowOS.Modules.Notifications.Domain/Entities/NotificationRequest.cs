@@ -108,7 +108,11 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(templateKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(recipientRef);
-        ArgumentException.ThrowIfNullOrWhiteSpace(correlationKey);
+        // Not ThrowIfNullOrWhiteSpace: not every template correlates to a business entity (e.g. a
+        // broadcast schedule/booking-list nudge), and for those the UI legitimately sends "" — the
+        // column is NOT NULL but not NOT-EMPTY, and the (recipient, correlation, channel, template)
+        // dedup tuple works the same whether correlationKey is "" or a real ref (#4009).
+        ArgumentNullException.ThrowIfNull(correlationKey);
 
         if (!channelConfigured)
             throw new InvalidOperationException("notification.channel_not_configured");

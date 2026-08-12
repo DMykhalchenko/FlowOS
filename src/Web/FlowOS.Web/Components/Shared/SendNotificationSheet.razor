@@ -128,7 +128,13 @@
                 _templateKey!,
                 // The typed recipient ref the module stores; the cell reads it back and resolves the name.
                 $"client:{_client.Id}",
-                SelectedTemplate?.RequiresCorrelationKey == true ? _correlationKey : string.Empty);
+                // Not string.Empty: ux_notification_requests_inapp_correlation dedups InApp on
+                // (tenant, recipient, correlation_key, template_key) with NO status filter — "" is an
+                // ordinary value to that unique index, so a blank key would collapse every future send of
+                // a no-key template to this recipient into the SAME dedup slot forever after the first one
+                // (#4009 review). A fresh per-send key keeps every explicit "Send" distinct, which is what
+                // an admin clicking it repeatedly actually means for a template with no natural identity.
+                SelectedTemplate?.RequiresCorrelationKey == true ? _correlationKey : $"adhoc:{Guid.NewGuid():N}");
 
             var result = await NotificationsClient.RequestAsync(TenantId, input, CancellationToken.None);
             if (result.Kind != NotificationsAdminResultKind.Success)

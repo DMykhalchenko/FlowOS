@@ -65,6 +65,43 @@ public sealed class NotificationRequestTests
         Assert.Equal(parameters, raised.Parameters);
     }
 
+    // #4009 — four of the seven admin-catalogued templates are explicitly not keyed to a business
+    // entity (a broadcast schedule/booking-list nudge), so the UI legitimately sends "". Before this
+    // fix, NotificationRequest.Create demanded a non-blank CorrelationKey unconditionally — the domain's
+    // own guard disagreed with the UI's RequiresCorrelationKey flag, and the domain won, so none of
+    // those four templates could ever be sent through the admin form.
+    [Fact]
+    public void Create_WithEmptyCorrelationKey_Succeeds()
+    {
+        var notification = NotificationRequest.Create(
+            TenantId.New(),
+            NotificationChannel.Telegram,
+            "telegram.schedule.no_slots",
+            "client:42",
+            string.Empty,
+            channelConfigured: true,
+            duplicateRequest: false);
+
+        Assert.Equal(string.Empty, notification.CorrelationKey);
+        Assert.Equal(NotificationDeliveryStatus.Requested, notification.Status);
+    }
+
+    // The control for the fix above: a genuinely missing argument must still fail loudly rather than
+    // silently persisting a null into a NOT NULL column.
+    [Fact]
+    public void Create_WithNullCorrelationKey_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            NotificationRequest.Create(
+                TenantId.New(),
+                NotificationChannel.Telegram,
+                "telegram.schedule.no_slots",
+                "client:42",
+                null!,
+                channelConfigured: true,
+                duplicateRequest: false));
+    }
+
     [Fact]
     public void Create_WhenChannelMissing_ThrowsStableErrorCode()
     {
