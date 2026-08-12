@@ -131,6 +131,49 @@ Per-event detail and the exact reading code are recorded in `docs/domain/events.
 entry, and in the machine-checked matrix `tests/Architecture/FlowOS.Tests.Architecture/Payments/PaymentOutcomeConsumerCensusTests.cs`
 (#3909).
 
+## Unattempted-order sweep — announce, never void (#3988/#3991/#4000)
+
+An order whose checkout was refused *before* any `Payment` row existed is invisible to every other net in
+this module, because all of them are predicates over a `Payment` (`ExpireStalePayments` takes `Pending`,
+`LapseFailedPayments` takes `Failed`, the cancellation handlers key on a payment *event*). With zero rows
+there is nothing for a predicate to be true of. `PaymentExpiryWorker`'s third sweep closes that hole:
+`LapseUnattemptedOrdersCommand` finds live orders older than the 24h `Ttl` with no settlement row
+(`IOrderRepository.GetUnattemptedAsync`, an anti-join), and `Order.LapseWithoutAttempt` sets an
+`AttemptLapsedAt` marker and raises `OrderAbandonedWithoutAttempt`.
+
+**It announces; it does not void.** A subject ref is opaque to Payments by design (ADR-0004) and the right
+reaction differs by owner: pay-then-get means a membership with no money is nothing and should be
+cancelled, while book-then-pay means a booking's unattempted order is a **held seat the studio can still
+settle at the desk**. Voiding centrally would destroy the second to fix the first, so the Web-layer
+subscriber decides.
+
+**The sweep is scoped to subjects that have a subscriber** (#3991). `AddPaymentsInfrastructure` takes the
+announced prefixes from `Program.cs`, next to the handler registrations, so the two facts sit in one place —
+*adding an `OrderAbandonedWithoutAttempt` subscriber for a new kind of subject means adding its prefix
+there too, or the sweep will never announce that kind at all.*
+
+### The marker is a one-way door — why the pre-#3991 residue was cleared (#4000)
+
+`LapseWithoutAttempt` returns early on a non-null `AttemptLapsedAt`, permanently; `GetUnattemptedAsync`'s
+filter and the partial index `ix_orders_unattempted_created_at` both exclude a marked row. That is correct
+for a row whose subscriber saw the announcement, and a trap for one whose subject had no subscriber: the
+row stays invisible to a subscriber added later, and looks exactly like a row that was correctly handled.
+
+#3988 shipped announcing every subject and ran that way for ~55 minutes on staging before #3991 deployed,
+marking orders nobody listens for. **Decision: cleared, not accepted** — via the data migration
+`20260812210756_ClearPreScopeAttemptLapseMarkers`, so every stand converges rather than depending on
+someone remembering to run SQL.
+
+It clears the marker on orders that are **otherwise still sweepable** — live, unsettled, non-tombstone —
+and that predicate is the point. It is not keyed on subject shape, because which refs went unsubscribed is
+a Web-layer fact this module must not learn (ADR-0004). It is also **not keyed on a timestamp**, which was
+the first attempt and is subtly wrong: only staging auto-deploys on merge, while prod and demo are promoted
+manually by digest, so a stand running the #3988 digest necessarily runs it *after* any instant measured on
+staging — the environments a staging-derived cutoff most needs to describe are exactly the ones it cannot.
+Targeting the stuck state instead is environment-independent, and it also removes the re-announcement
+question rather than answering it: a marker on a voided or settled order is left standing, because
+`GetUnattemptedAsync` excludes those rows anyway and clearing it would change nothing.
+
 ## Entitlement Mapping (RES-S4-3)
 
 "Entitlement" is an umbrella concept over existing constructs; it is NOT a new aggregate:
