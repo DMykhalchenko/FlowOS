@@ -199,6 +199,18 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > line already required near the schedule («Простір відкривається <дата>…») covers the page; this
    > region needs no second date.
    >
+   > **The region owes structured data, and it is #3739's to ship (#3963).** Whoever builds these rows
+   > also emits a `schema.org/Offer` per active plan — name, `price`, `priceCurrency: UAH` — off the same
+   > `GetMembershipPlansQuery` read the rows render from, reusing `JsonLdSchemas`' offer shape (built for
+   > `/s/{slug}/classes` in #3963, which is where the working example is). There is **no free branch**:
+   > `MembershipPlan.Create` refuses a non-positive price (`membership.plan_price_invalid`), unlike a class,
+   > whose unpriced slot is a real zero-priced offer. #3963 stopped here deliberately rather than emitting
+   > the markup ahead of the rows: structured data must describe what the page *shows*, so plan prices in
+   > the head of a front door that displays none is precisely the defect a validator exists to catch — and
+   > it would also make §6's *"already advertised inside `/s/{slug}`"* look satisfied while a visitor still
+   > sees nothing. Half the case against a `/s/{slug}/memberships` route rests on this markup existing, so
+   > it is not a finishing touch on the region; it is part of what makes the region the ruled answer.
+   >
    > This forgoes real prepaid revenue, which is a commercial call for the owner, not a canon one:
    > **if pre-opening sales are wanted, the fix is in the domain, not here** — the window would start at
    > the later of payment day and the tenant's opening day, which is a change to

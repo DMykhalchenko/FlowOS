@@ -1,7 +1,11 @@
 using System.Globalization;
+using System.Text.Json;
+using Bunit;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -266,6 +270,86 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains("cls-price", classes[0]);
         Assert.Contains("cls-spots", classes[1]);
         Assert.Contains("cls-book-btn", classes[2]);
+    }
+
+    // ── #3963: the same price, in the field a crawler reads ──
+    //
+    // The card above is only half the surface. These assert the JSON-LD the head emits, which is where the
+    // page had been telling a human the price and a crawler nothing. <HeadContent> reaches the markup only
+    // alongside a <HeadOutlet> (the technique PractitionerDirectoryPageTests uses for its meta assertions).
+
+    private IRenderedComponent<IComponent> RenderPageWithHead(params PublicClassSlot[] slots)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots));
+        return Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<StudioClassesPage>(1);
+            builder.AddAttribute(2, nameof(StudioClassesPage.Slug), "demo-studio");
+            builder.CloseComponent();
+        });
+    }
+
+    // The ItemList the page emits, or null while it has none.
+    private static JsonElement? ServiceList(IRenderedComponent<IComponent> cut)
+    {
+        foreach (var script in cut.FindAll("script[type='application/ld+json']"))
+        {
+            var doc = JsonDocument.Parse(script.TextContent).RootElement;
+            if (doc.GetProperty("@type").GetString() == "ItemList"
+                && doc.GetProperty("itemListElement").EnumerateArray()
+                    .Any(e => e.GetProperty("item").GetProperty("@type").GetString() == "Service"))
+            {
+                return doc;
+            }
+        }
+
+        return null;
+    }
+
+    [Fact]
+    public void ServiceListMarkup_CarriesTheSamePriceTheCardShows()
+    {
+        var cut = RenderPageWithHead(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
+
+        cut.WaitForAssertion(() => Assert.NotNull(ServiceList(cut)));
+        Assert.Contains("888 ₴", cut.Markup);
+
+        var offers = ServiceList(cut)!.Value
+            .GetProperty("itemListElement").EnumerateArray().Single()
+            .GetProperty("item").GetProperty("offers");
+        Assert.Equal("888.00", offers.GetProperty("price").GetString());
+        Assert.Equal("UAH", offers.GetProperty("priceCurrency").GetString());
+    }
+
+    // The same rule the card already follows: a cancelled slot is inert and there is nothing to buy, so it
+    // carries no price — and must carry none in the markup either, where nobody would see it.
+    [Fact]
+    public void CancelledSlot_IsAbsentFromTheServiceListMarkup()
+    {
+        var cut = RenderPageWithHead(
+            Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800),
+            Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 45_000));
+
+        cut.WaitForAssertion(() => Assert.NotNull(ServiceList(cut)));
+
+        var names = ServiceList(cut)!.Value.GetProperty("itemListElement").EnumerateArray()
+            .Select(e => e.GetProperty("item").GetProperty("name").GetString()).ToList();
+        Assert.Equal([$"Class {OpenId.ToString()[..4]}"], names);
+        Assert.DoesNotContain("450.00", ServiceList(cut)!.Value.ToString());
+    }
+
+    // A window of nothing but cancelled classes has no offering at all — an empty ItemList would be a
+    // structurally valid statement that the studio offers zero services, which is not what it means.
+    [Fact]
+    public void AllCancelledWindow_EmitsNoServiceListAtAll()
+    {
+        var cut = RenderPageWithHead(Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 45_000));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
+        Assert.Null(ServiceList(cut));
     }
 
     [Fact]
