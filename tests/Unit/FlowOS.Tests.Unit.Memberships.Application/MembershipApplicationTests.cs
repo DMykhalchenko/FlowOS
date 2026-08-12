@@ -30,8 +30,8 @@ file sealed class FakeMembershipRepository : IMembershipRepository
         => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).Skip(skip).Take(take).ToList());
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
         => Task.FromResult(_store.Count(m => m.TenantId == tenantId && m.ClientId == clientId));
-    public Task<IReadOnlyList<Membership>> GetByClientAcrossTenantsAsync(MembershipClientId clientId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.ClientId == clientId).ToList());
+    public Task<IReadOnlyList<Membership>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => clientIds.Contains(m.ClientId)).ToList());
     public Task AddAsync(Membership m, CancellationToken ct) { _store.Add(m); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -496,7 +496,7 @@ public sealed class MembershipApplicationTests
 
         var today = DateOnly.FromDateTime(Now.UtcDateTime);
         var result = await new GetClientMembershipsAcrossTenantsQueryHandler(repo)
-            .HandleAsync(new GetClientMembershipsAcrossTenantsQuery(Client, today), CancellationToken.None);
+            .HandleAsync(new GetClientMembershipsAcrossTenantsQuery([Client], today), CancellationToken.None);
 
         var expiredDto = result.Single(m => m.Id == expired.Id.Value);
         var validDto = result.Single(m => m.Id == valid.Id.Value);

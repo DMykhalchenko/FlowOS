@@ -22,6 +22,7 @@ namespace FlowOS.Tests.Component;
 public sealed class StudentProfileMembershipTests : FlowOSTestContext
 {
     private readonly PlatformActorId _actorId = new(Guid.NewGuid());
+    private readonly Guid _identityUserId = Guid.NewGuid();
     private readonly FakeMembershipClient _memberships = new();
 
     public StudentProfileMembershipTests()
@@ -96,13 +97,33 @@ public sealed class StudentProfileMembershipTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pf-list-empty"));
     }
 
+    // #3961 — the identifier the page hands the client. It passed ClaimTypes.NameIdentifier, an ASP.NET
+    // Identity user id, while a Membership is stored under a CRM ClientId; the list came back empty for
+    // every student who held one. The client now takes a PlatformActorId and resolves the CRM clients
+    // itself, so the page's only job is to hand over the actor — this asserts it hands over that one.
+    [Fact]
+    public void AsksForTheActor_NotTheIdentityUserId()
+    {
+        // Not vacuous: if the two ids coincided, asserting one would silently assert the other.
+        Assert.NotEqual(_actorId.Value, _identityUserId);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotNull(_memberships.AskedFor));
+        Assert.Equal(_actorId, _memberships.AskedFor);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(FlowClaimTypes.PlatformActorId, _actorId.Value.ToString()),
-            // The membership fetch keys on NameIdentifier (the retired page's user id), not the actor id.
-            new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+            // #3961 — deliberately DIFFERENT from the actor claim. In production these two carry the same
+            // value (FlowOsUserClaimsPrincipalFactory emits platform_actor_id as user.Id), which is exactly
+            // why the defect was invisible to a fixture that let them coincide: the page keyed the fetch on
+            // this claim, and either id would have looked equally plausible. Keeping them apart here is what
+            // lets AsksForTheActor_NotTheIdentityUserId below actually be able to fail.
+            new Claim(ClaimTypes.NameIdentifier, _identityUserId.ToString()),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
@@ -116,8 +137,11 @@ public sealed class StudentProfileMembershipTests : FlowOSTestContext
         public IReadOnlyList<StudioMembershipDto> Result { get; set; } = [];
         public Exception? Throws { get; set; }
 
-        public Task<IReadOnlyList<StudioMembershipDto>> GetActiveMembershipsAsync(Guid userId, CancellationToken cancellationToken)
+        public PlatformActorId? AskedFor { get; private set; }
+
+        public Task<IReadOnlyList<StudioMembershipDto>> GetActiveMembershipsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         {
+            AskedFor = actorId;
             if (Throws is { } ex) throw ex;
             return Task.FromResult(Result);
         }

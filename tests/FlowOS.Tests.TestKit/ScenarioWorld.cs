@@ -1,5 +1,6 @@
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -87,6 +88,9 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         await MigrateAsync<BookingDbContext>(connectionString, o => new BookingDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<CrmDbContext>(connectionString, o => new CrmDbContext(o), "crm").ConfigureAwait(false);
         await MigrateAsync<PaymentsDbContext>(connectionString, o => new PaymentsDbContext(o), "public").ConfigureAwait(false);
+        // #3961 — "public" mirrors this context's own DI registration (MembershipsInfrastructureExtensions
+        // pins MigrationsHistoryTable to public); the history schema is not a free choice, see below.
+        await MigrateAsync<MembershipsDbContext>(connectionString, o => new MembershipsDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<NotificationsDbContext>(connectionString, o => new NotificationsDbContext(o), "notifications").ConfigureAwait(false);
 
         // After migrations, unconditionally (#2995). Platform's migration has already created the table

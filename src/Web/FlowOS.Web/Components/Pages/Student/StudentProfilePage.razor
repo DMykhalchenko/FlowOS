@@ -165,22 +165,24 @@ else
 
         _actorId = new PlatformActorId(guid);
         await ReloadHeroAsync();
-        await LoadMembershipsAsync(auth);
+        await LoadMembershipsAsync();
         _loading = false;
     }
 
-    // Cross-tenant membership fetch (#2903). Keyed on NameIdentifier — the same user id the retired
-    // /me/membership page used (MembershipClientId), NOT the PlatformActorId. Guarded: a failure leaves
-    // _membershipsLoaded false so the section simply doesn't render (spec.md — degrade, don't blank).
-    private async Task LoadMembershipsAsync(AuthenticationState auth)
+    // Cross-tenant membership fetch (#2903). Keyed on the PLATFORM ACTOR, which the client resolves to
+    // this person's CRM client row in each studio — a Membership is stored under that CRM ClientId, never
+    // under the Identity user id (#3961: this page passed NameIdentifier and every student's list came
+    // back empty). The two claims it used to distinguish are in fact the same value —
+    // FlowOsUserClaimsPrincipalFactory emits platform_actor_id AS user.Id — so the old comment named the
+    // wrong difference twice. Guarded: a failure leaves _membershipsLoaded false so the section simply
+    // doesn't render (spec.md — degrade, don't blank).
+    private async Task LoadMembershipsAsync()
     {
-        var userIdValue = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (userIdValue is null || !Guid.TryParse(userIdValue, out var userGuid))
-            return;
+        if (_actorId is not { } actor) return;
 
         try
         {
-            _memberships = (await MembershipClient.GetActiveMembershipsAsync(userGuid, CancellationToken.None)).ToList();
+            _memberships = (await MembershipClient.GetActiveMembershipsAsync(actor, CancellationToken.None)).ToList();
             _membershipsLoaded = true;
         }
         catch (Exception ex)
