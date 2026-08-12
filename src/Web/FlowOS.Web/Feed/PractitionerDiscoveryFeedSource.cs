@@ -65,6 +65,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         // plain records, holding no tracked entity).
         await using var scope = _scopeFactory.CreateAsyncScope();
         var practitioners = scope.ServiceProvider.GetRequiredService<GetPractitionersByDisciplineHandler>();
+        var practitionersByActor = scope.ServiceProvider.GetRequiredService<GetPractitionersByActorIdsHandler>();
         var slotsHandler = scope.ServiceProvider.GetRequiredService<GetPublicOpenSlotsHandler>();
         var collaborations = scope.ServiceProvider.GetRequiredService<IStudioCollaborationRepository>();
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
@@ -84,6 +85,33 @@ internal sealed class PractitionerDiscoveryFeedSource
                 byActor.TryAdd(profile.ActorId, profile);
         }
 
+        // Their upcoming classes, already discipline-filtered by the same rule the feed applies (#2500),
+        // so a Yoga teacher's Capoeira class does not count toward what they have *for you*.
+        var slots = await slotsHandler
+            .HandleAsync(new GetPublicOpenSlotsQuery(from, to, disciplines), cancellationToken)
+            .ConfigureAwait(false);
+
+        // #3966 — the CLASS's own discipline tag is authoritative here, the same as the storefront and
+        // the booking path; a teacher's declared specialities are not a second gate on top of it. `slots`
+        // above already passed GetPublicOpenSlotsHandler's discipline filter, so any instructor teaching
+        // one of them belongs in Discover even when their profile has not declared that discipline (a
+        // cover class, a new offering) — fetch the ones the declared-discipline pass above missed.
+        var undeclaredInstructorIds = slots
+            .Where(s => s.InstructorActorId.HasValue && !byActor.ContainsKey(s.InstructorActorId.Value))
+            .Select(s => new PlatformActorId(s.InstructorActorId!.Value))
+            .Distinct()
+            .ToList();
+
+        if (undeclaredInstructorIds.Count > 0)
+        {
+            var undeclared = await practitionersByActor
+                .HandleAsync(new GetPractitionersByActorIdsQuery(undeclaredInstructorIds), cancellationToken)
+                .ConfigureAwait(false);
+
+            foreach (var profile in undeclared)
+                byActor.TryAdd(profile.ActorId, profile);
+        }
+
         if (byActor.Count == 0) return [];
 
         // One read for the whole cell, not one per row: the studio's standing with every practitioner it
@@ -94,12 +122,6 @@ internal sealed class PractitionerDiscoveryFeedSource
             foreach (var c in await collaborations.GetByTenantAsync(tenant, 0, int.MaxValue, cancellationToken).ConfigureAwait(false))
                 standing[c.PractitionerActorId.Value] = c.Status.ToString();
         }
-
-        // Their upcoming classes, already discipline-filtered by the same rule the feed applies (#2500),
-        // so a Yoga teacher's Capoeira class does not count toward what they have *for you*.
-        var slots = await slotsHandler
-            .HandleAsync(new GetPublicOpenSlotsQuery(from, to, disciplines), cancellationToken)
-            .ConfigureAwait(false);
 
         // #2681 — the row IS a person, so its face comes from the person, not from the practitioner
         // profile the row was built from. One call for the whole cell, not one per row.

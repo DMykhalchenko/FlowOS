@@ -36,9 +36,27 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ConfigureAwait(false);
 
         return [.. profiles
-            .Where(p => p.Disciplines.Any(d => d.Name == disciplineName))
+            .Where(p => p.Disciplines.Any(d => string.Equals(d.Name, disciplineName, StringComparison.OrdinalIgnoreCase)))
             .Skip(skip)
             .Take(take)];
+    }
+
+    // #3966 — unlike Slug/Disciplines above, ActorId has no JSONB or owned-type limitation to work
+    // around: it is a plain scalar column (converter, not JSONB), so the provider translates
+    // actorIds.Contains(p.ActorId) into SQL directly, same as ContentPageRepository's
+    // candidateTenantIds.Contains(p.TenantId). Active-only, same rule ListPublicProfilesAsync and
+    // SearchAsync already apply — this is the ONE caller (Discover's undeclared-teacher fallback) that
+    // resolves a profile by actor id without the caller already knowing it is public, so the filter has
+    // to live here rather than be trusted of every caller.
+    public async Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(
+        IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)
+    {
+        if (actorIds.Count == 0) return [];
+
+        return await _db.PractitionerProfiles
+            .Where(p => actorIds.Contains(p.ActorId) && p.Status == PractitionerStatus.Active)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken cancellationToken)

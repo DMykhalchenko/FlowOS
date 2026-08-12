@@ -33,8 +33,18 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
         string disciplineName, int skip, int take, CancellationToken cancellationToken)
     {
         IReadOnlyList<PractitionerProfile> results = _store.Values
-            .Where(p => p.Disciplines.Any(d => d.Name == disciplineName))
+            .Where(p => p.Disciplines.Any(d => string.Equals(d.Name, disciplineName, StringComparison.OrdinalIgnoreCase)))
             .Skip(skip).Take(take).ToList();
+        return Task.FromResult(results);
+    }
+
+    public Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(
+        IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)
+    {
+        var wanted = actorIds.Select(a => a.Value).ToHashSet();
+        IReadOnlyList<PractitionerProfile> results = _store.Values
+            .Where(p => wanted.Contains(p.ActorId.Value) && p.Status == PractitionerStatus.Active)
+            .ToList();
         return Task.FromResult(results);
     }
 
