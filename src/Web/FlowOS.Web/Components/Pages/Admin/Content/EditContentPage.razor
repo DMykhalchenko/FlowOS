@@ -4,10 +4,12 @@
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.Admin
 @using FlowOS.Web.ContentHub
+@using FlowOS.Web.Localization
 @inject IContentAdminClient ContentClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> PublicLocalizer
 @inject ILogger<EditContentPage> Logger
 
 <PageTitle>@Localizer["EditContent.PageTitle"] - FlowOS</PageTitle>
@@ -40,7 +42,7 @@
     {
         <section aria-label="@Localizer["EditContent.EditAria"]">
             <div class="flow-field-row flow-field-row-meta">
-                <span class="@BadgeClass(_page.Status)">@_page.Status</span>
+                <span class="@BadgeClass(_page.Status)">@LocalizeStatus(_page.Status)</span>
                 <span class="flow-muted">@Localizer["EditContent.UpdatedAt", _page.UpdatedAt.ToString("d MMM yyyy")]</span>
             </div>
 
@@ -193,6 +195,14 @@
 
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    // _page.Status is ContentPageStatus.ToString() — a raw enum name that must not reach the UI unlocalized
+    // (ContentPagesFeedSource.LocalizeStatus does the same for the same "ContentPage.*" keys, #3760).
+    private string LocalizeStatus(string status)
+    {
+        var localized = PublicLocalizer[$"ContentPage.{status}"];
+        return localized.ResourceNotFound ? status : localized.Value;
+    }
 
     protected override async Task OnParametersSetAsync()
     {

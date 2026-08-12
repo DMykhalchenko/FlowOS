@@ -76,6 +76,19 @@ public sealed class FeedPageContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-shell"));
     }
 
+    // #3760 — EndUtc is the page's UpdatedAt, always in the past, so the class/slot «Відбулося» past-mark
+    // would read on every row and say nothing (same bug and same fix as «Клієнти», #3373).
+    [Fact]
+    public void ContentCell_NeverShowsThePastMark()
+    {
+        var page = Item("About us", ContentPageStatus.Published, DateTimeOffset.UtcNow.AddDays(-10));
+        var cut = RenderFeed(new ContentOnlyFeedStore([page]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+        Assert.DoesNotContain("fc-card--past", cut.Find(".fc-card").ClassList);
+    }
+
     [Fact]
     public void ContentCell_CreateTrigger_StaysReachable_WhenThereAreNoPages()
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -114,6 +115,27 @@ public sealed class EditContentPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
             Assert.Equal("About Sunrise Yoga Studio", cut.Find(".seopv-serp-title").TextContent.Trim()));
+    }
+
+    // #3760 — the badge must go through the same "ContentPage.*" localization keys as the feed
+    // (ContentPagesFeedSource.LocalizeStatus), not print the raw enum name, in a Ukrainian interface.
+    [Fact]
+    public void StatusBadge_IsLocalized_InUkrainian()
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() =>
+                Assert.Equal("Чернетка", cut.Find(".flow-status-badge").TextContent.Trim()));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
     }
 
     [Fact]
