@@ -11,6 +11,11 @@ public interface IPractitionerProfileRepository
     Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken);
     Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken cancellationToken);
     Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken cancellationToken);
+    // #3966 — batch lookup by actor id, for a caller that already knows WHO (from a class roster) rather
+    // than WHAT (a declared discipline). Discover's fallback path needs this: a slot's own discipline tag
+    // is authoritative, so the teacher of a matching slot belongs in the cell even when their profile has
+    // not declared that discipline.
+    Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken);
     // #3726 — every publicly visible profile, for /sitemap.xml. It exists so that "a practitioner is
     // public" is not spelled out a third time: `/p/{slug}` hides anything that is not Active
     // (GetPublicProfileBySlugQuery) and the directory filters the same way, but the sitemap had NO

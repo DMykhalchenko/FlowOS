@@ -136,6 +136,47 @@ public sealed class PractitionerProfileHandlerTests
         Assert.Single(results);
     }
 
+    // #3966 — Discover's undeclared-teacher fallback resolves a profile by actor id alone, with no
+    // discipline gate in front of it to make "you must have declared this" an implicit Active check.
+    // GetByActorIdsAsync has to enforce Active itself, or a Draft/Suspended/Deleted profile could surface
+    // in a public feed the moment its actor teaches a matching-discipline slot.
+    [Fact]
+    public async Task GetPractitionersByActorIds_ExcludesNonActiveProfiles()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Демо Викладач"), CancellationToken.None);
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
+            .HandleAsync(new AddDisciplineCommand(
+                PractitionerProfileId.From(created.Id), "Vinyasa", "Yoga"),
+                CancellationToken.None);
+        // Deliberately left in Draft — never Activated.
+
+        var results = await new GetPractitionersByActorIdsHandler(repo)
+            .HandleAsync(new GetPractitionersByActorIdsQuery([Actor]), CancellationToken.None);
+
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public async Task GetPractitionersByActorIds_ReturnsActiveMatchingProfile()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Демо Викладач"), CancellationToken.None);
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
+            .HandleAsync(new AddDisciplineCommand(
+                PractitionerProfileId.From(created.Id), "Vinyasa", "Yoga"),
+                CancellationToken.None);
+        await new ActivatePractitionerProfileHandler(repo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(PractitionerProfileId.From(created.Id)), CancellationToken.None);
+
+        var results = await new GetPractitionersByActorIdsHandler(repo)
+            .HandleAsync(new GetPractitionersByActorIdsQuery([Actor]), CancellationToken.None);
+
+        Assert.Single(results);
+    }
+
     [Fact]
     public async Task CreatePractitionerProfile_EmptyDisplayName_Throws()
     {
