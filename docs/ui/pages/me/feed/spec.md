@@ -103,6 +103,7 @@ The issue that asked for this assumed a row shows only «16:24 · Mon», so last
 - **The row's next-move is «open the editor»**, and so — unlike «Досягнення» — this row *does* open something and keeps its chevron. It **navigates to the editor route** rather than opening a detail sheet: the block editor is a create/edit surface, and page-canon §6 keeps those as forms. A sheet here would only repeat the row and offer a button to leave it.
 - **Create survives as a group-level trigger** («+ Створити сторінку» → `/admin/content/new`, the form), above the drum and reachable with zero pages — the same shape as «Оплати»'s «Новий чек».
 - **Sourced by** `ContentPagesFeedSource` → `GetAllTenantContentPagesQuery`.
+- **No row carries the «Відбулося» past-mark (#3760), same fix and same reason as «Клієнти» (#3373).** `ContentPageFeedItem.EndUtc` is the page's `UpdatedAt` — the only instant a document has — which is always in the past, so the class/slot past-mark would read on every single row and say nothing; it also spoke the wrong dictionary (a page did not "happen"). `FlowCard Stream="true"` suppresses only that mark; the status pill (Чернетка/Опубліковано/Архів, already localized via `ContentPage.*`) is what actually carries the row's state, same as «Оплати».
 
 **«Товари»** (shipped #2512, epic #2473 — the fourth `/admin/*` fold) — the studio's shop catalogue. Where «Сторінки» is a cell whose items are not *events*, this is the cell whose items have **no time at all**:
 

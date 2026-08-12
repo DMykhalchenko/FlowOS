@@ -430,7 +430,11 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Page.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" />
+                                    @* #3760 — same fix as the Client group's #3373: EndUtc is the page's
+                                       UpdatedAt, always in the past, so the «Відбулося» class/slot past-mark
+                                       would read on every row and say nothing. Stream suppresses only that
+                                       mark; the status pill (StudioName) already carries the real state. *@
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" Stream="true" />
                                 </div>
                             }
                         </div>
