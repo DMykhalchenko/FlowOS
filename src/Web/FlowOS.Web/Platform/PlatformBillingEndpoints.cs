@@ -1,4 +1,5 @@
 using FlowOS.Modules.Platform.Application.Billing;
+using FlowOS.Web.Payments;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Platform;
@@ -17,13 +18,26 @@ internal static class PlatformBillingEndpoints
         app.MapPost("/platform/billing/callback", async (
             [FromForm] string data,
             [FromForm] string signature,
+            HttpRequest httpRequest,
             ReconcileBillingWebhookHandler handler,
+            ILogger<PlatformBillingEndpointsMarker> logger,
             CancellationToken ct) =>
         {
+            // #3971 — mirrors the LiqPay origin line on /payments/callback (#3967): first statement in
+            // the body, so a payload that fails signature verification still leaves its origin on the
+            // record. Origin metadata only: the payload and the signature are never logged.
+            var origin = CallbackOrigin.From(httpRequest);
+            logger.LogInformation(
+                "platform billing callback received from CF-Connecting-IP {ConnectingIp}, "
+                + "X-Forwarded-For {ForwardedFor}, remote address {RemoteIp}.",
+                origin.ConnectingIp, origin.ForwardedFor, origin.RemoteIp);
+
             await handler.HandleAsync(new ReconcileBillingWebhookCommand(data, signature), ct);
             return Results.Ok();
         }).DisableAntiforgery();
 
         return app;
     }
+
+    private sealed class PlatformBillingEndpointsMarker;
 }
