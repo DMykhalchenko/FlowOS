@@ -1891,6 +1891,12 @@
   <data name="Settings.MessengerLabel" xml:space="preserve">
     <value>Facebook / Instagram</value>
   </data>
+  <data name="Settings.MessengerOutcome.Connected" xml:space="preserve">
+    <value>Facebook / Instagram: the page connected.</value>
+  </data>
+  <data name="Settings.MessengerOutcome.Failed" xml:space="preserve">
+    <value>Facebook / Instagram: could not connect the page. Please try again.</value>
+  </data>
   <data name="StudioSettings.PageTitle" xml:space="preserve">
     <value>Studio Settings</value>
   </data>

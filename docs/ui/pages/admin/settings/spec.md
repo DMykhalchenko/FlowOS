@@ -31,12 +31,19 @@ The Admin → Налаштування hub: a static list of settings sections t
 
 The ring categories (the ratified tab set above), switched client-side (`_active`, deep-linkable via `?active=`); the active one renders its body inline. Default tab is `studio`, or `disciplines` when the hard discipline gate is active. No page-level data fetch — each body owns its own loading and mutation.
 
+**Connect-outcome forwarding (`messenger=`, #3978).** `?active=` is a *request*, not a guarantee: under the hard discipline gate the page forces `disciplines` and every other category is locked. A category body that never mounts cannot read its own query param, so `/connect/messenger-page/{surface}/callback`'s `messenger=connected|error|unconfigured` was silently dropped for exactly the hosts the refusal was written for (#3970) — the admin returned to a page that said nothing.
+
+The rule is **whoever renders it, states it once**, keyed on the *resolved* category rather than on the gate: when `messenger` opens, `MessengerSettingsBody` owns the param and the page stays silent; when the page resolves anywhere else, it states the outcome itself in a `.stg-outcome` `flow-inline-message` **above the ring** — it belongs to no category, and it answers the navigation that just happened, so it sits first in the reading flow. Non-overlapping by construction, so the sentence can never appear twice on one screen. **The gate is not weakened** — the requested category still does not open; only the outcome follows the admin to where the gate put them.
+
+`unconfigured` **does** render a line here, unlike in the body — there the standing deployment-level note already carries that text, and anywhere else it does not. The param is **consumed** (stripped after render, `replace: true`) for the same reason the body consumes it: nothing else strips it, so it would re-announce a stale outcome on every re-entry. The strip is deliberately not `firstRender`-gated — the first render is the pre-gate skeleton, before the outcome is resolved.
+
 ## Required states (page-canon §8)
 
 | State | Handling |
 |---|---|
 | **initial loading (#2453)** | The hub **does** have one page-level fetch after all: the discipline hard-gate check (`AdminDisciplineGateState` → `IStudioSettingsClient`). Until it resolves, the page renders a `FlowSkeleton` and **no settings body is mounted** — deliberately, not incidentally: the gate query and a body's own load would otherwise run concurrently on the same circuit-scoped EF DbContext and crash the page (#2453). Holding the shell back serialises them by construction, and stops a hard-gated host from briefly seeing the studio body before being forced onto «disciplines». |
 | loaded | The ring + the active category's body. |
+| **connect outcome (#3978)** | When a `messenger=` param arrives and the resolved category is not `messenger`, a one-shot `.stg-outcome` line above the ring — `flow-inline-message-success` (`role="status"`) for `connected`, `flow-inline-message-error` (`role="alert"`) for `error` / `unconfigured`. Consumed from the URL after it renders. |
 
 Beyond that the hub has no mutation of its own; empty / error states belong to each settings body.
 

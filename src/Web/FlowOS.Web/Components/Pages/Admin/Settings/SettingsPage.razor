@@ -18,6 +18,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<PublicResource> Common
+@inject NavigationManager Nav
 
 <PageTitle>@Localizer["Settings.PageTitle"] - FlowOS</PageTitle>
 
@@ -37,6 +38,17 @@
 }
 else
 {
+@* #3978 — a connect round-trip's outcome, stated at page level because the category that would have
+   stated it never opened. Under the disciplines hard gate every other category is locked, so a host
+   returning from /connect/messenger-page/… landed on «Дисципліни» with the `messenger=` param silently
+   dropped: no error, no success, no reason. The gate is NOT weakened to fix this — the outcome follows
+   the admin to the page the gate put them on. Rendered above the ring: it belongs to no category, and
+   it answers the navigation that just happened, so it sits first in the reading flow. *@
+@if (_outcome is not null)
+{
+    <p class="stg-outcome flow-inline-message @(_outcomeIsError ? "flow-inline-message-error" : "flow-inline-message-success")"
+       role="@(_outcomeIsError ? "alert" : "status")">@_outcome</p>
+}
 <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.Title"]">
     @switch (_active)
     {
@@ -95,8 +107,17 @@ else
     private string? _studioName;
     private IReadOnlyList<SettingsCategory> _categories = [];
 
+    private string? _outcome;
+    private bool _outcomeIsError;
+    private bool _outcomeConsumed;
+
     [SupplyParameterFromQuery(Name = "active")]
     public string? RequestedActive { get; set; }
+
+    // #3978 — the Messenger connect round-trip's own result. MessengerSettingsBody reads the same param
+    // and is the right owner WHEN IT MOUNTS; this page picks it up only when it does not.
+    [SupplyParameterFromQuery(Name = "messenger")]
+    public string? MessengerResult { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -108,8 +129,50 @@ else
         if (_tenantId is { } tid)
             _studioName = (await StudioSettings.GetAsync(tid, CancellationToken.None))?.Name;
         _active = _hardGateActive ? "disciplines" : (RequestedActive ?? "studio");
+        ResolveMessengerOutcome();
         RefreshCategories();
         _initialized = true;
+    }
+
+    // The rule is "whoever renders it, states it once" — keyed on the RESOLVED category, not on the gate.
+    // When «messenger» actually opens, MessengerSettingsBody owns the param and this stays silent (saying
+    // it twice on one screen reads as a rendering bug); whenever the page resolves anywhere else — the
+    // hard gate forcing «disciplines», or any other divergence from what `active=` asked for — the outcome
+    // would otherwise be dropped, so it is stated here instead. Non-overlapping by construction.
+    //
+    // `unconfigured` DOES get a line here, unlike in the body: there the standing deployment-level note is
+    // already on screen carrying that exact text, and on any other category it is not — the case that
+    // reaches this page most often (#3970's refusal) is precisely the one that would say nothing.
+    private void ResolveMessengerOutcome()
+    {
+        if (_active == "messenger" || string.IsNullOrEmpty(MessengerResult))
+            return;
+
+        (_outcome, _outcomeIsError) = MessengerResult switch
+        {
+            "connected" => (Localizer["Settings.MessengerOutcome.Connected"].Value, false),
+            "error" => (Localizer["Settings.MessengerOutcome.Failed"].Value, true),
+            "unconfigured" => (Localizer["MessengerSettings.NotConfigured"].Value, true),
+            _ => (null, false),
+        };
+    }
+
+    // Consumed, not merely read — nothing else strips it (the category switch only mutates a field), so
+    // the URL would keep announcing the same outcome on every re-entry, long after the state it describes
+    // has changed. Deliberately NOT gated on `firstRender`: the first render is the pre-gate skeleton, at
+    // which point OnInitializedAsync has not resolved the outcome yet, so a firstRender-only strip would
+    // never fire at all. OnAfterRender does not run during prerender, so this cannot hit the redirect-throw
+    // that forced MessengerSettingsBody's own strip out of its parameter handler.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_outcome is null || _outcomeConsumed)
+            return;
+
+        _outcomeConsumed = true;
+        Nav.NavigateTo(
+            Nav.GetUriWithQueryParameter("messenger", (string?)null),
+            forceLoad: false,
+            replace: true);
     }
 
     private void RefreshCategories()
