@@ -354,12 +354,48 @@ Event rules:
 
 ### PaymentRefunded
 - Classification: Integration Event
-- Description: Payment refunded (fully). Permitted from Completed (provider-settled) or Accepted (offline-confirmed) status. Reason is mandatory.
+- Description: Payment refunded (fully). Permitted from Completed (provider-settled), Accepted (offline-confirmed), or RefundOwed status. Reason is mandatory.
 - Producer Context: Payments
-- Consumer Contexts: Memberships, Commerce, Analytics, Notifications
+- Consumer Contexts: none (#3913 — audited; corrected from a stale "Memberships, Commerce, Analytics, Notifications" claim that matched no registered `IOutboxEventHandler`). Justified absence: this is a host- and client-facing bookkeeping fact read directly off the `Payment` row/DTO, not something a consumer reacts to — the host detail sheet (`PaymentDetail.razor`) reads `RefundedAt` straight off the queried feed row, and the client receipt page (`BookingPage.razor`) reads `PaymentStatus.Refunded` the same way. No backlog item asks for a push notification on this event; see `docs/patterns/payment-patterns.md` → *Refund lifecycle*.
 - Required Data: TenantId, PaymentId, OrderId, Reason, RefundedAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — refund is allowed only once
+
+### PaymentRefundOwed
+- Classification: Domain Event
+- Description: The host now owes money back on a settled payment — recorded, never provider-called (DEC-069, #3419 scope). Raised by booking cancellation, order voidance, or a membership-purchase cancellation settling after its order was voided; reason is a closed set (`RefundOwedReason`).
+- Producer Context: Payments
+- Consumer Contexts: none (#3913 — audited). Justified absence, same reasoning as `PaymentRefunded`: `PaymentDetail.razor` reads `RefundOwedAt` directly off the queried row and gates the host's own "settle" action on `Status == RefundOwed` (`IsRefundOwed`, #3444) — the obligation is discovered by the host viewing the row, not pushed to them.
+- Required Data: TenantId, PaymentId, OrderId, Reason, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by PaymentId — `MarkRefundOwed` returns early once already `RefundOwed`, so at-least-once redelivery of whatever triggers it raises no second event
+
+### PaymentRefundedManually
+- Classification: Domain Event
+- Description: A host attested a refund happened via the provider's own back-office dashboard, out of band from `IRefundProvider` (DEC-069-A, #3419 ruling #5). Carries actor identity and a provider transaction reference so the attestation is auditable and distinguishable from a real `IRefundProvider` confirmation.
+- Producer Context: Payments
+- Consumer Contexts: none (#3913 — audited). Justified absence, same read path as `PaymentRefunded`: it sets the same `RefundedAt`/`RefundReason` fields `PaymentDetail.razor` already reads, distinguished only by `RefundSourceKind` in reports that need to tell a provider-confirmed refund from a manually-attested one.
+- Required Data: TenantId, PaymentId, OrderId, Reason, ActorId, ProviderTransactionReference, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by PaymentId — same guard as `PaymentRefunded` (Completed/Accepted/RefundOwed only)
+
+### PaymentRefundConfirmed
+- Classification: Domain Event
+- Description: The provider confirmed a refund-attempt row's money moved (DEC-069-A, #3419). Raised on the Refund-kind row itself, never on the charge row it reverses — the charge row's own transition to `Refunded` is a separate event (`PaymentRefunded`) on a separate row.
+- Producer Context: Payments
+- Consumer Contexts: none (#3913 — audited). Justified absence, but for a DIFFERENT reason than the other four: this event is a reversal attempt's own outcome, not a subject-funding fact — nothing needs to react to it, because `PaymentRefunded` (raised on the original charge row in the same command) is the event that actually matters to a subject. Delivered to the host synchronously anyway, as the return value of the settle command (`SettleRefundCommand` → `HostPaymentClient.SettleRefundAsync`), not via the outbox.
+- Required Data: TenantId, PaymentId, ProviderOrderRef, RefundOfPaymentId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: guarded by `IsSettleable` — a non-settleable row throws rather than re-raising
+
+### PaymentRefundRejected
+- Classification: Domain Event
+- Description: The provider explicitly rejected a refund attempt (never for a timeout or an ambiguous response — DEC-069-A ruling #6 keeps an ambiguous attempt `Pending` for the reconciliation worker). The original charge row is untouched: it stays `RefundOwed` so a host can retry.
+- Producer Context: Payments
+- Consumer Contexts: none (#3913 — audited). Justified absence: because the original charge row deliberately stays `RefundOwed` on rejection (by construction, so a host can retry), the same `RefundOwedAt` read path that surfaces `PaymentRefundOwed` already re-surfaces this outcome — the host sees "still owed" and retries, whether the attempt failed once or was never tried. This holds whether the rejection came from the host's own synchronous settle action (return value, no outbox involved) or from `ReconcileStuckRefundsCommand`'s background sweep (no synchronous caller, but the row's read state is unchanged from what a fresh RefundOwed already displays).
+- Required Data: TenantId, PaymentId, ProviderOrderRef, RefundOfPaymentId, FailureCode, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: guarded by `IsSettleable` — a non-settleable row throws rather than re-raising
 
 ### PaymentExpired
 - Classification: Domain Event

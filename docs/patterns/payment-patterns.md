@@ -103,6 +103,34 @@ State transitions must be auditable and idempotent.
 
 Internal credit transactions must also be auditable and idempotent.
 
+### Refund lifecycle — no outbox consumer, by design (#3913)
+
+`Payment.cs`'s five refund transitions (`MarkRefundOwed`, `MarkRefunded`, `MarkRefundedManually`,
+`MarkRefundConfirmed`, `MarkRefundRejected`) raise `PaymentRefundOwed` / `PaymentRefunded` /
+`PaymentRefundedManually` / `PaymentRefundConfirmed` / `PaymentRefundRejected`, and **none of the five has a
+registered `IOutboxEventHandler`** — confirmed by grep of every `AddScoped<IOutboxEventHandler, ...>()`
+registration in `Program.cs` against every handler's declared `EventType` (#3913 audit, 2026-08-12).
+Audited and found to be a **justified absence**, not a gap:
+
+- All five are host- and/or client-facing bookkeeping facts, read directly off the queried `Payment`
+  row/DTO rather than pushed. The host detail sheet (`PaymentDetail.razor`) reads `RefundedAt` and
+  `RefundOwedAt` straight off the feed row it already has, and gates its own "settle the refund" action on
+  `Status == RefundOwed` (#3444). The client receipt page (`BookingPage.razor`) reads `PaymentStatus.Refunded`
+  the same way.
+- `PaymentRefundConfirmed` and `PaymentRefundRejected` (both raised on the Refund-kind attempt row, never the
+  charge row) reach the host **synchronously** as the return value of `SettleRefundCommand` →
+  `HostPaymentClient.SettleRefundAsync` when triggered by a host action, and via `ReconcileStuckRefundsCommand`
+  otherwise — in the reject case, the original charge row deliberately stays `RefundOwed` so the same
+  `RefundOwedAt` read path re-surfaces the "still owed" fact regardless of which path resolved it.
+- No backlog item asks for a push notification on any of the five — `PaymentHostNotificationHandler`
+  (#3872/#3821, the "studio learns nothing" notification) explicitly excludes them: it fans out only over
+  the four *money-in* settlement events and re-reads the row's current status specifically to avoid
+  announcing a stale "you were paid" fact on a row that has since moved to `RefundOwed`/`Refunded`.
+
+Per-event detail and the exact reading code are recorded in `docs/domain/events.md` under each event's own
+entry, and in the machine-checked matrix `tests/Architecture/FlowOS.Tests.Architecture/Payments/PaymentOutcomeConsumerCensusTests.cs`
+(#3909).
+
 ## Entitlement Mapping (RES-S4-3)
 
 "Entitlement" is an umbrella concept over existing constructs; it is NOT a new aggregate:
