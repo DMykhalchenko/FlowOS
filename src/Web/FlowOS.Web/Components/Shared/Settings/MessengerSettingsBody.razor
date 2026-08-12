@@ -11,7 +11,11 @@
 @using FlowOS.Modules.Messenger.Domain.Entities
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Messenger
+@using FlowOS.Modules.Messenger.Infrastructure
+@using Microsoft.Extensions.Options
 @inject IMessengerAdminClient MessengerClient
+@inject IOptions<MetaAppOptions> MetaApp
+@inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -24,6 +28,11 @@
 }
 else
 {
+    @if (!MetaAppConfigured)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["MessengerSettings.NotConfigured"]</p>
+    }
+
     @if (!string.IsNullOrWhiteSpace(_message))
     {
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
@@ -57,22 +66,28 @@ else
                         </div>
                     }
                 </div>
-                <div class="msb-actions">
-                    @if (status.StatusCode == "NotConnected")
-                    {
-                        <a class="msb-action" href="@ConnectRoute(status.Surface)">
-                            @Localizer["MessengerSettings.ConnectPage"]
-                        </a>
-                    }
-                    else
-                    {
-                        <FlowButton Text="@(IsBusy(status.Surface) ? Localizer["MessengerSettings.Disconnecting"] : Localizer["MessengerSettings.DisconnectPage"])"
-                                    Icon="link_off"
-                                    Style="FlowButtonStyle.Destructive"
-                                    Disabled="@(_busySurface is not null)"
-                                    Click="@(_ => DisconnectAsync(status.Surface))" />
-                    }
-                </div>
+                @* An action slot is rendered only when it has something that can actually succeed: on a
+                   deployment with no Meta App the Connect link is withdrawn entirely (#3970) rather than
+                   shown disabled — the note above states why, once, for both surfaces. *@
+                @if (status.StatusCode != "NotConnected" || MetaAppConfigured)
+                {
+                    <div class="msb-actions">
+                        @if (status.StatusCode == "NotConnected")
+                        {
+                            <a class="msb-action" href="@ConnectRoute(status.Surface)">
+                                @Localizer["MessengerSettings.ConnectPage"]
+                            </a>
+                        }
+                        else
+                        {
+                            <FlowButton Text="@(IsBusy(status.Surface) ? Localizer["MessengerSettings.Disconnecting"] : Localizer["MessengerSettings.DisconnectPage"])"
+                                        Icon="link_off"
+                                        Style="FlowButtonStyle.Destructive"
+                                        Disabled="@(_busySurface is not null)"
+                                        Click="@(_ => DisconnectAsync(status.Surface))" />
+                        }
+                    </div>
+                }
             </section>
         }
     }
@@ -89,14 +104,69 @@ else
     private bool _forbidden;
     private MessengerSurface? _busySurface;
 
+    // #3970 — the round-trip's own outcome, which was previously discarded: /connect/messenger-page/…
+    // /callback has always redirected here with ?messenger=connected|error, and nothing read it, so a
+    // refused connect returned the admin to a page that said nothing at all.
+    [SupplyParameterFromQuery(Name = "messenger")]
+    public string? ConnectResult { get; set; }
+
+    // DEC-064 — one shared FlowOS Meta App for every tenant, so this is a DEPLOYMENT-level condition, not
+    // a per-tenant or per-surface one. Both halves, matching MessengerPageConnectEndpoints' own guard: a
+    // link this page offers and that endpoint then refuses is the same dead end in a different place.
+    private bool MetaAppConfigured =>
+        !string.IsNullOrWhiteSpace(MetaApp.Value.AppId) && !string.IsNullOrWhiteSpace(MetaApp.Value.AppSecret);
+
     private bool IsBusy(MessengerSurface surface) => _busySurface == surface;
 
     protected override async Task OnParametersSetAsync()
     {
+        ApplyConnectResult();
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
         if (!_forbidden)
             await LoadStatusAsync();
+    }
+
+    // `unconfigured` deliberately produces no message: the standing note above already carries that text,
+    // and a screen that says the same sentence twice reads as a rendering bug.
+    //
+    // The param is CONSUMED, not merely read. Nothing else strips it — SettingsPage's category switch only
+    // mutates its own field — so the URL would keep saying `messenger=connected` for the rest of the
+    // session: leave the category and come back, or reload, and a fresh instance re-announces «Сторінку
+    // підключено» above a row that now reads «Не підключено», because the admin disconnected in between. A
+    // one-shot outcome that outlives its outcome is worse than no message.
+    private void ApplyConnectResult()
+    {
+        switch (ConnectResult)
+        {
+            case "connected":
+                _message = Localizer["MessengerSettings.Connected"];
+                _isError = false;
+                break;
+            case "error":
+                _message = Localizer["MessengerSettings.ConnectFailed"];
+                _isError = true;
+                break;
+            default:
+                break;
+        }
+    }
+
+    // The strip happens HERE, not where the param is read, and the difference is not stylistic: during the
+    // prerender pass NavigationManager.NavigateTo THROWS a NavigationException, which the framework turns
+    // into an HTTP redirect — the page then reloads at the stripped URL and rebuilds this component with no
+    // param, so the message is consumed and thrown away. Measured live: the URL lost `messenger=connected`
+    // and no success line ever rendered. By the first interactive render the message is on screen and the
+    // circuit is live, so replacing the URL is a history edit and nothing more.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender || string.IsNullOrEmpty(ConnectResult))
+            return;
+
+        Nav.NavigateTo(
+            Nav.GetUriWithQueryParameter("messenger", (string?)null),
+            forceLoad: false,
+            replace: true);
     }
 
     private async Task LoadStatusAsync()

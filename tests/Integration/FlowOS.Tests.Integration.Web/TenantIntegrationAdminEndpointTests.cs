@@ -172,7 +172,9 @@ public sealed class TenantIntegrationAdminEndpointTests : IDisposable
     }
 }
 
-internal sealed class IntegrationsAdminWebFactory : WebApplicationFactory<Program>
+// Not sealed: MessengerPageConnectDoorTests derives from it to add Meta:AppId, so that the configured and
+// unconfigured cases differ in that value and in nothing else.
+internal class IntegrationsAdminWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-integrations-admin-tests", Guid.NewGuid().ToString("N"));
@@ -195,6 +197,13 @@ internal sealed class IntegrationsAdminWebFactory : WebApplicationFactory<Progra
         ["ConnectionStrings:Scheduling"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
         ["ConnectionStrings:Shop"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
         ["ConnectionStrings:Telegram"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+
+        // Pinned, not merely absent (#3970). WebApplicationFactory inherits the host's environment, so on a
+        // machine that exports Meta__AppId — a dev box mirroring staging, a build node carrying staging env
+        // — MessengerPageConnectDoorTests' unconfigured cases would fail against correct code. The
+        // configured control overrides these, so the two differ in this key and nothing else.
+        ["Meta:AppId"] = string.Empty,
+        ["Meta:AppSecret"] = string.Empty,
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

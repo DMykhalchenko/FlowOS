@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using FlowOS.Modules.Messenger.Domain.Entities;
+using FlowOS.Modules.Messenger.Infrastructure;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Messenger;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -83,7 +85,98 @@ public sealed class MessengerSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(MessengerSurface.Facebook, client.LastDisconnectedSurface));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(FakeMessengerAdminClient client)
+    /// <summary>
+    /// #3970 — the deployment has no Meta App (<c>Meta:AppId</c> blank, as staging had). The Connect link
+    /// must be gone from BOTH surfaces: following it built a dialog URL carrying <c>client_id=</c> and
+    /// Facebook refused with «Недійсний ідентифікатор додатка» on its own domain.
+    /// </summary>
+    [Fact]
+    public void MetaAppNotConfigured_WithdrawsBothConnectLinks_AndSaysWhy()
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(
+        [
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+        ]), metaAppId: string.Empty);
+
+        cut.WaitForAssertion(() =>
+        {
+            // Both surfaces still state their own status — what is withdrawn is the affordance, not the row.
+            Assert.Equal(2, cut.FindAll("section.msb-grp").Count);
+            Assert.Empty(cut.FindAll("a.msb-action"));
+            Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
+        });
+    }
+
+    /// <summary>
+    /// The control, and it is not optional: a guard that withdrew the link UNCONDITIONALLY — an inverted
+    /// <c>!</c>, or an options binding that resolves empty in every environment — passes the test above and
+    /// leaves the suite green while no studio anywhere can connect a Page. The only difference between the
+    /// two cases must be the configured App ID.
+    /// </summary>
+    [Fact]
+    public void MetaAppConfigured_StillOffersTheConnectLink_AndNoWarning()
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(
+        [
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+        ]), metaAppId: "test-meta-app-id");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll("a.msb-action").Count);
+            Assert.Empty(cut.FindAll(".flow-inline-message-error"));
+        });
+    }
+
+    /// <summary>
+    /// An App ID with no App Secret is treated as unconfigured. Offering the link here would open the
+    /// consent dialog, take the admin's grant, and only then fail the code-for-token exchange — which the
+    /// admin can only read as «could not connect», on a retry that can never succeed. The two values come
+    /// from different places, so half-configured is the likely state, not a contrived one.
+    /// </summary>
+    [Fact]
+    public void MetaAppIdWithoutSecret_IsTreatedAsUnconfigured()
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(
+        [
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+        ]), metaAppId: "test-meta-app-id", metaAppSecret: string.Empty);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("a.msb-action"));
+            Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
+        });
+    }
+
+    /// <summary>
+    /// A connected surface keeps its Disconnect action even on an unconfigured deployment — the credential
+    /// gap blocks NEW consent, and a studio that connected while the app was configured must still be able
+    /// to sever the link (the same reason a Degraded connection keeps its Disconnect, per the page spec).
+    /// </summary>
+    [Fact]
+    public void MetaAppNotConfigured_StillOffersDisconnectForAConnectedSurface()
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(
+        [
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "Connected", null),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+        ]), metaAppId: string.Empty);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("a.msb-action"));
+            Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
+        FakeMessengerAdminClient client,
+        string metaAppId = "test-meta-app-id",
+        string metaAppSecret = "test-meta-app-secret")
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -93,6 +186,8 @@ public sealed class MessengerSettingsBodyTests : FlowOSTestContext
         var authState = Task.FromResult(new AuthenticationState(user));
 
         Services.AddSingleton<IMessengerAdminClient>(client);
+        Services.AddSingleton<IOptions<MetaAppOptions>>(
+            Options.Create(new MetaAppOptions { AppId = metaAppId, AppSecret = metaAppSecret }));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
