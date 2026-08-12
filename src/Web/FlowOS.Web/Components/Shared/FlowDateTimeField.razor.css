@@ -31,6 +31,14 @@
     border-bottom-color: var(--rose);
 }
 
+/* #3943 — TimeOnlyMode renders FlowTimeField instead of .dtf-native/.dtf-trigger, so the invalid state
+   above never reached it; FlowTimeField carries no invalid state of its own (it is used standalone on
+   settings rows with no validation), so FlowDateTimeField applies the rose underline itself via the
+   Class parameter it passes down. */
+.dtf-time-invalid .ftf-sel select {
+    border-bottom-color: var(--rose);
+}
+
 .dtf-msg {
     margin: 5px 0 0;
     font-size: var(--text-xs, 11px);
