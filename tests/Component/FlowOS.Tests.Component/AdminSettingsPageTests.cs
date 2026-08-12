@@ -2,11 +2,14 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.Queries;
+using FlowOS.Modules.Messenger.Domain.Entities;
+using FlowOS.Modules.Messenger.Infrastructure;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components.Pages.Admin.Settings;
 using FlowOS.Web.Components.Pages.Admin.Settings.Telegram;
+using FlowOS.Web.Messenger;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
@@ -45,6 +48,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     {
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
         Services.AddSingleton<IStudioSettingsClient>(new FakeStudioSettingsClient());
+        Services.AddSingleton<IMessengerAdminClient>(new FakeMessengerAdminClient());
+        Services.AddSingleton<IOptions<MetaAppOptions>>(
+            Options.Create(new MetaAppOptions { AppId = "test-app-id", AppSecret = "test-app-secret" }));
         Services.AddSingleton<ITelegramAdminClient>(new FakeTelegramAdminClient());
         Services.AddSingleton<IIntegrationsAdminClient>(_integrations);
         Services.AddSingleton<IDisciplineTaxonomyReader>(new NullTaxonomyReader());
@@ -206,10 +212,66 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         Assert.Contains("Studio: Studio", sections); // FakeStudioSettingsClient.Name = "Studio"
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)
+    // #3978 — a host inside the disciplines hard gate is forced onto «disciplines» whatever `active=`
+    // asks for, so MessengerSettingsBody never mounts and the `messenger=` outcome it would have read
+    // was silently dropped: the admin came back from a refused connect to a page that said nothing.
+    // The gate is not weakened — the outcome is stated on the page the gate lands them on.
+    [Theory]
+    [InlineData("error", "Could not connect the page")]
+    [InlineData("unconfigured", "no Meta app configured")]
+    [InlineData("connected", "page connected")]
+    public void HardGated_MessengerConnectResult_IsStatedOnTheGatedPage(string result, string expected)
+    {
+        UseHardGatedTenant();
+
+        var cut = RenderPage(uri: $"/admin/settings?active=messenger&messenger={result}");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".stg-outcome")), Liveness);
+        Assert.Contains(expected, cut.Find(".stg-outcome").TextContent, StringComparison.OrdinalIgnoreCase);
+        // The gate still holds: the requested category did not open.
+        Assert.Empty(cut.FindAll(".msb-grp"));
+    }
+
+    // The outcome is one-shot. Nothing else strips the param (the category switch only mutates a field),
+    // so left in place it would re-announce the same sentence on every re-entry to the page — including
+    // after the state it describes has changed. Same consume-on-first-render rule MessengerSettingsBody
+    // applies, and for the same measured reason it happens in OnAfterRender, not where the param is read.
+    [Fact]
+    public void HardGated_MessengerConnectResult_IsConsumedFromTheUrl()
+    {
+        UseHardGatedTenant();
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        var cut = RenderPage(uri: "/admin/settings?active=messenger&messenger=connected");
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("messenger=connected", nav.Uri), Liveness);
+        Assert.Contains("active=messenger", nav.Uri);
+    }
+
+    // When the Messenger category DOES open, the body owns the outcome — the page must not state it a
+    // second time above the body that is already saying it.
+    [Fact]
+    public void NotGated_MessengerCategoryOpens_PageDoesNotDuplicateTheOutcome()
+    {
+        var cut = RenderPage(uri: "/admin/settings?active=messenger&messenger=error");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
+        Assert.Empty(cut.FindAll(".stg-outcome"));
+    }
+
+    private void UseHardGatedTenant()
+    {
+        Services.RemoveAll<IStudioSettingsClient>();
+        Services.AddSingleton<IStudioSettingsClient>(new FakeStudioSettingsClient(disciplinesWelcomed: []));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
+        string? activeQuery = null, string? uri = null)
     {
         var nav = Services.GetRequiredService<NavigationManager>();
-        if (activeQuery is not null)
+        if (uri is not null)
+            nav.NavigateTo(uri);
+        else if (activeQuery is not null)
             nav.NavigateTo($"/admin/settings?active={activeQuery}");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -237,8 +299,12 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => [];
     }
 
-    private sealed class FakeStudioSettingsClient : IStudioSettingsClient
+    private sealed class FakeStudioSettingsClient(IReadOnlyList<string>? disciplinesWelcomed = null) : IStudioSettingsClient
     {
+        // An EMPTY list is what makes AdminDisciplineGateState report the hard gate active, so this is the
+        // one knob that switches the fixture between a gated and an ungated host (#3978).
+        private readonly IReadOnlyList<string> _disciplines = disciplinesWelcomed ?? ["Yoga"];
+
         public Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<StudioSettingsDto?>(new StudioSettingsDto(
                 "Studio", null, null, null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
@@ -256,10 +322,23 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
 
 
         public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<string>>(["Yoga"]);
+            => Task.FromResult(_disciplines);
 
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
             => Task.CompletedTask;
+    }
+
+    private sealed class FakeMessengerAdminClient : IMessengerAdminClient
+    {
+        public Task<IReadOnlyList<MessengerPageStatusDto>> GetStatusAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<MessengerPageStatusDto>>(
+            [
+                new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
+                new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+            ]);
+
+        public Task<bool> DisconnectAsync(Guid tenantId, MessengerSurface surface, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     // A studio-settings client whose GATE query (GetDisciplinesWelcomedAsync) blocks until released, so a

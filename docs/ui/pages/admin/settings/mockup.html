@@ -43,6 +43,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .ring::before { content:''; position:absolute; inset:0; pointer-events:none; -webkit-mask:linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask:linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); }
 .rtab { flex:0 0 auto; font-size:12px; color:var(--sumi-3); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
 .rtab[aria-selected="true"] { color:var(--take); background:var(--take-lo); }
+.rtab.is-locked { opacity:.4; }
 
 .row { display:flex; align-items:center; gap:12px; padding:13px 4px; border-bottom:1px solid var(--line-1); }
 .row-body { flex:1; min-width:0; }
@@ -52,6 +53,11 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .row-action.destructive { color:var(--rose); }
 .stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 .empty-note { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
+/* #3978 — page-level connect outcome, above the ring: the shared .flow-inline-message set, not a
+   one-off. Same measure as the shell so it reads as part of the column, not a floating banner. */
+.outcome { max-width:560px; margin-inline:auto; padding:8px 16px 0; font-size:13px; line-height:1.5; }
+.outcome.is-error { color:var(--danger, #a4423a); }
+.outcome.is-ok { color:var(--take); }
 
 /* Privacy inline confirm — tonal plane, no shadow (component-canon §4 toast/inline-feedback law) */
 .prv-confirm { background:var(--paper-1); border-radius:var(--r-md); padding:12px 14px; margin:4px 0 8px; }
@@ -96,6 +102,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="payments" aria-pressed="false" onclick="showState('payments')">Ready — Платіжна система</button>
   <button data-state="privacy" aria-pressed="false" onclick="showState('privacy')">Ready — Приватність (#2144)</button>
   <button data-state="subscription" aria-pressed="false" onclick="showState('subscription')">Honest stub — Підписка (#2142)</button>
+  <button data-state="outcome" aria-pressed="false" onclick="showState('outcome')">Hard gate + connect outcome (#3978)</button>
 </div>
 
 <div class="state-panel is-active" data-state="studio">
@@ -224,6 +231,26 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Приватність</div>
     </div>
     <div class="stub">Платні плани ще не запущено — функціонал студії поки безкоштовний. Тарифи й оплата зʼявляться тут, коли власний білінг FlowOS буде готовий.</div>
+  </div>
+</div>
+
+<!-- #3978 — the host is inside the disciplines hard gate, so /admin/settings?active=messenger&messenger=error
+     resolves to «Дисципліни» and every other category is locked. The requested category still does not open
+     (the gate is not weakened); the outcome of the connect round-trip follows the admin here instead of being
+     dropped. Above the ring: it belongs to no category, and it answers the navigation that just happened. -->
+<div class="state-panel" data-state="outcome">
+  <div class="outcome is-error" role="alert">Facebook / Instagram: не вдалося підключити сторінку. Спробуйте ще раз.</div>
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab is-locked">Безпека</div>
+      <div class="rtab is-locked">Студія</div>
+      <div class="rtab" aria-selected="true">Дисципліни</div>
+      <div class="rtab is-locked">Telegram</div>
+      <div class="rtab is-locked">Facebook / Instagram</div>
+      <div class="rtab is-locked">Платіжна система</div>
+      <div class="rtab is-locked">Приватність</div>
+    </div>
+    <div class="row"><div class="row-body"><div class="row-title">Дисципліни студії</div><div class="row-sub">Оберіть хоча б одну, щоб відкрити решту налаштувань</div></div><button class="row-action">Обрати</button></div>
   </div>
 </div>
 

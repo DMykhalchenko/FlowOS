@@ -11,3 +11,14 @@
     margin: 0 auto;
     padding: var(--space-5) var(--space-4);
 }
+
+/* #3978 — page-level connect outcome, above the ring. `.flow-inline-message` IS the bordered box (its own
+   border + padding), so the inset here has to be MARGIN — a padding would land inside the box and leave it
+   flush against the viewport edge, hard against the top-bar. Measured live at 390px, where that is exactly
+   what the first version did. `width` rather than `margin-inline`, because the auto margins still have to
+   centre it inside the 560px measure the shell's body uses. */
+.stg-outcome {
+    max-width: 560px;
+    width: calc(100% - var(--space-4) * 2);
+    margin: var(--space-3) auto 0;
+}

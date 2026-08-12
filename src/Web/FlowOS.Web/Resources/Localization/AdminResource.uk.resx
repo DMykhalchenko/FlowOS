@@ -1891,6 +1891,12 @@
   <data name="Settings.MessengerLabel" xml:space="preserve">
     <value>Facebook / Instagram</value>
   </data>
+  <data name="Settings.MessengerOutcome.Connected" xml:space="preserve">
+    <value>Facebook / Instagram: сторінку підключено.</value>
+  </data>
+  <data name="Settings.MessengerOutcome.Failed" xml:space="preserve">
+    <value>Facebook / Instagram: не вдалося підключити сторінку. Спробуйте ще раз.</value>
+  </data>
   <data name="StudioSettings.PageTitle" xml:space="preserve">
     <value>Налаштування студії</value>
   </data>
