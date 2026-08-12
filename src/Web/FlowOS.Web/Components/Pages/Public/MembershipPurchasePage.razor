@@ -1,0 +1,519 @@
+@page "/s/{Slug}/buy/{PlanId:guid}"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Modules.Payments.Application.Commands
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IMembershipPurchaseClient Purchases
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+<PageTitle>@(_plan is not null ? Localizer["Purchase.PageTitlePrefix"] + _plan.Name : Localizer["Purchase.PageTitleDefault"])</PageTitle>
+
+@* No JSON-LD and no og: tags. This route is deliberately not advertised (page-canon §6 — its content is
+   already carried by the front door's Абонементи region) and RobotsTxtEndpoints disallows /s/*/buy/.
+   Emitting structured data for a plan here would be publishing the very thing that table declines. *@
+
+<div class="mp-shell">
+    @if (_state == PurchaseState.Loading)
+    {
+        <div class="mp-skeleton" aria-busy="true">
+            <span class="mp-sk-line mp-sk-name"></span>
+            <span class="mp-sk-line mp-sk-terms"></span>
+            <span class="mp-sk-line mp-sk-validity"></span>
+            <span class="mp-sk-line mp-sk-price"></span>
+        </div>
+    }
+    else
+    {
+        @* The back-link is the discovery-graph edge this route owes its visitor (page-canon §6), rendered in
+           EVERY state below including the refusals — a link that appeared on some states would read as a bug.
+           Labelled with the studio's NAME, never the slug. *@
+        <a class="mp-back" href="/s/@Slug">@BackLinkLabel</a>
+
+        @if (_state == PurchaseState.NotFound)
+        {
+            <p class="mp-refusal">@Localizer["Purchase.NotFound"]</p>
+        }
+        else if (_state == PurchaseState.Withdrawn)
+        {
+            <p class="mp-refusal">@Localizer["Purchase.Withdrawn"]</p>
+        }
+        else if (_state == PurchaseState.GateClosed && _plan is not null)
+        {
+            @OfferCard(_plan)
+            <p class="mp-refusal">@Localizer["Purchase.GateClosed", GateOpensDisplay]</p>
+        }
+        else if (_state == PurchaseState.PayRedirect && _checkout is not null && _plan is not null)
+        {
+            @OfferCard(_plan)
+            @* Scriptless native form POST to the provider's hosted checkout — CSP stays at
+               script-src 'self' and no third-party origin is admitted (#2950/#2951's mechanism, not a
+               second one). On a resumed attempt this posts the SAME order reference, never a fresh one. *@
+            <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+                <input type="hidden" name="data" value="@_checkout.Data" />
+                <input type="hidden" name="signature" value="@_checkout.Signature" />
+                <button type="submit" class="mp-buy">@Localizer["Purchase.PayNow", PlanPriceDisplay]</button>
+            </form>
+        }
+        else if (_state == PurchaseState.Returned && _purchase is not null)
+        {
+            @* Exactly what GetMembershipPurchaseStateQuery says, and nothing more. Nothing here is inferred
+               from the browser coming back: the redirect and the settlement are independent, and a membership
+               does not exist until MembershipGrantOnSettlementHandler runs. Status is switched on directly —
+               MembershipPurchaseState.IsResolved answers "has this attempt finished", not "did it succeed",
+               and reading it as success would show a CANCELLED purchase as a bought membership. *@
+            @if (_purchase.Status == nameof(MembershipPurchaseStatus.Completed))
+            {
+                @* The «активний» claim and the date under it come from the same read. When the membership is
+                   not active today the mark and the claim are both dropped rather than reworded: the purchase
+                   did complete, but saying «Абонемент активний» over an expired one is the one sentence on
+                   this page that would be plainly false. *@
+                @if (_acquired is not null)
+                {
+                    <div class="mp-acquired-mark" aria-hidden="true">✓</div>
+                }
+                @AcquiredCard(_purchase, _acquired)
+                @if (_acquired is not null)
+                {
+                    <p class="mp-note">@Localizer["Purchase.Completed"]</p>
+                }
+                <a class="mp-onward" href="/s/@Slug/classes">@Localizer["Purchase.ToSchedule"]</a>
+            }
+            else if (_purchase.Status == nameof(MembershipPurchaseStatus.Cancelled))
+            {
+                @SnapshotCard(_purchase)
+                <p class="mp-note">@Localizer["Purchase.Cancelled"]</p>
+                @* A fresh attempt is a NEW purchase, which the domain permits and which is the whole
+                   recovery — so the key comes back rather than stranding the client on a dead end. *@
+                <button class="mp-buy" disabled="@_isSubmitting" @onclick="BuyAsync">
+                    @(_isSubmitting ? Localizer["Purchase.Submitting"] : Localizer["Purchase.Buy"])
+                </button>
+            }
+            else
+            {
+                @SnapshotCard(_purchase)
+                @* In-flight, and deliberately NOT a spinner: settlement is an outbox event, the client may
+                   close the tab, and a spinner promises this screen will resolve. It says where they will
+                   see it instead — a promise #3961 used to break (that list was queried by a different id
+                   than memberships are written under and came back empty); that bug shipped first. *@
+                <p class="mp-note">@Localizer["Purchase.Settling"]</p>
+            }
+        }
+        else if (_plan is not null)
+        {
+            @OfferCard(_plan)
+
+            @* Information, never a block. Stacking is allowed by owner ruling (#3732), so this must not
+               become a refusal, a confirm dialog or a disabled key — it exists only because the one failure
+               worth a line is a client buying a second pass they did not mean to. *@
+            @if (_activeUntil is { } activeUntil)
+            {
+                <p class="mp-note">@Localizer["Purchase.AlreadyActive", StudioTime.ToDisplay(activeUntil).ToString("d MMMM")]</p>
+            }
+
+            @if (_errorKey is not null)
+            {
+                <div class="mp-error-box" role="alert">
+                    <p>@ErrorMessage</p>
+                </div>
+            }
+
+            <button class="mp-buy" disabled="@_isSubmitting" @onclick="BuyAsync">
+                @(_isSubmitting ? Localizer["Purchase.Submitting"] : Localizer["Purchase.Buy"])
+            </button>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public Guid PlanId { get; set; }
+
+    // Set by the ReturnUrl the checkout was created with, so a client coming back from the hosted checkout
+    // lands on a reading of their purchase instead of the buy form. It names the purchase; its STATE is
+    // looked up, never inferred from the redirect having happened.
+    [SupplyParameterFromQuery(Name = "purchase")]
+    public Guid? ReturnedPurchaseId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PurchaseState _state = PurchaseState.Loading;
+    private StorefrontPurchaseContext? _context;
+    private MembershipPlanDto? _plan;
+    private MembershipPurchaseDto? _purchase;
+    private LiqPayCheckoutResult? _checkout;
+    private DateTimeOffset? _activeUntil;
+    private MembershipDto? _acquired;
+    private bool _isSubmitting;
+    private string? _errorKey;
+
+    // The card, in its three readings. Defined once and rendered by every state that needs one, because a
+    // card that differed between states would read as a bug rather than as a decision — the same reason
+    // BookingPage factors its slot card's directions link out.
+    //
+    // The OFFER: what is for sale. Terms are DERIVED from the plan and nothing else — no description, no
+    // per-visit unit price, no «вигідніше на 15%»: MembershipPlan carries no copy field, and a computed
+    // saving is a claim the studio never wrote. There is no free branch either — MembershipPlan.Create
+    // refuses a non-positive price, so «Безкоштовно» is a state the domain forbids and must not be ported
+    // from the class card.
+    private RenderFragment OfferCard(MembershipPlanDto plan) => @<div class="mp-plan-card">
+        <strong class="mp-plan-name">@plan.Name</strong>
+        <p class="mp-plan-terms">@TermsLine(plan.VisitCount, plan.IsUnlimited)</p>
+        @* «від дня оплати» is not decoration: the validity window is anchored to the day the money lands,
+           so saying so is the difference between a term and a surprise. *@
+        <p class="mp-plan-terms">@Localizer["Purchase.Terms.Validity", plan.ValidityDays]</p>
+        <p class="mp-plan-price">@PublicPriceDisplay.Format(plan.PriceKopecks)</p>
+    </div>;
+
+    // The SNAPSHOT: what this client actually agreed to, for a purchase that is in flight or cancelled. Read
+    // from the purchase and never from the live plan — the studio may re-price between the tap and the
+    // callback, and only one of those numbers is a fact about this client.
+    private RenderFragment SnapshotCard(MembershipPurchaseDto purchase) => @<div class="mp-plan-card">
+        <strong class="mp-plan-name">@purchase.PlanName</strong>
+        <p class="mp-plan-terms">@TermsLine(purchase.VisitCount, purchase.IsUnlimited)</p>
+        <p class="mp-plan-terms">@Localizer["Purchase.Terms.Validity", purchase.ValidityDays]</p>
+        <p class="mp-plan-price">@PublicPriceDisplay.Format(purchase.PriceKopecks)</p>
+    </div>;
+
+    // The ACQUIRED reading: the terms it was BOUGHT on, plus the concrete end date once there is a membership
+    // to read it from. The amount says «Сплачено» because by this point it is a receipt line, not a price.
+    private RenderFragment AcquiredCard(MembershipPurchaseDto purchase, MembershipDto? membership) => @<div class="mp-plan-card is-acquired">
+        <strong class="mp-plan-name">@purchase.PlanName</strong>
+        <p class="mp-plan-terms">
+            @if (membership is not null)
+            {
+                @(TermsLine(purchase.VisitCount, purchase.IsUnlimited)
+                    + " · "
+                    + Localizer["Purchase.Terms.Until", StudioTime.ToDisplay(membership.ValidUntil).ToString("d MMMM")])
+            }
+            else
+            {
+                @TermsLine(purchase.VisitCount, purchase.IsUnlimited)
+            }
+        </p>
+        <p class="mp-plan-price">@Localizer["Purchase.Paid", PublicPriceDisplay.Format(purchase.PriceKopecks)]</p>
+    </div>;
+
+    // IsUnlimited and VisitCount are one line, not two: an unlimited plan holds VisitCount = 0 by
+    // construction (#3096's shape), so rendering both would print «0 занять» beside «Безліміт».
+    private string TermsLine(int visitCount, bool isUnlimited) => isUnlimited
+        ? Localizer["Purchase.Terms.Unlimited"]
+        : Localizer["Purchase.Terms.Visits", visitCount];
+
+    // #3794's lesson, inherited: this component carries its own [SupplyParameterFromQuery], so
+    // NavigationManager.NavigateTo re-notifies THIS still-mounted instance's query-parameter subscription
+    // before the router swaps it out, re-entering OnParametersSetAsync with the same route parameters — an
+    // infinite navigate loop. Once set, every re-entry is a no-op: the component is on its way out and must
+    // not repeat any of its work, the redirect included (NavigateTo is not idempotent against a component
+    // that keeps asking).
+    private bool _redirectingToSignIn;
+
+    // The studio's name once known; the slug is never shown to a reader. Before the context loads there is
+    // no name to show, and the generic label is the honest stand-in rather than the raw slug.
+    private string BackLinkLabel => _context is { StudioName.Length: > 0 } c
+        ? "‹ " + c.StudioName
+        : Localizer["Purchase.BackGeneric"];
+
+    private string PlanPriceDisplay => _plan is not null ? PublicPriceDisplay.Format(_plan.PriceKopecks) : string.Empty;
+
+    private string GateOpensDisplay => _context?.BookingOpensAtUtc is { } opensAtUtc
+        ? StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")
+        : string.Empty;
+
+    private string? ErrorMessage => _errorKey switch
+    {
+        // BOTH plan refusals, and the commoner one is the easy one to miss: plan_not_found is what a stale
+        // bookmark, a deleted plan or another studio's id produces, and mapping only plan_not_available
+        // leaves it surfacing raw on the likeliest path.
+        "membership.plan_not_found" => Localizer["Purchase.Error.PlanNotFound"],
+        "membership.plan_not_available" => Localizer["Purchase.Error.PlanWithdrawn"],
+        // Inherited from the booking route deliberately, so the two cannot drift (#3881): to a client a
+        // missing credential and an incomplete one are the same event.
+        "payment.provider_not_connected" or "payment.liqpay_public_key_missing"
+            => Localizer["Purchase.Error.PaymentUnavailable"],
+        // Its own copy: a seeded demo tenant is publicly listable like any real studio, and "try later"
+        // would invite a wait for something that will never happen.
+        DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Purchase.Error.PaymentDemoTenant"],
+        _ => Localizer["Purchase.Error.Generic"],
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_redirectingToSignIn)
+            return;
+
+        _state = PurchaseState.Loading;
+        _errorKey = null;
+        _checkout = null;
+        _purchase = null;
+        _activeUntil = null;
+        _acquired = null;
+
+        // An unresolvable slug arrives HERE — PublicSurfaceExistenceMiddleware's 404 matches only /s/{slug}
+        // and /s/{slug}/classes, and its own comment records that the conversion routes are answered by
+        // Blazor instead. So a null context is this page's NotFound, the same message a missing plan gets.
+        _context = await Purchases.GetPurchaseContextAsync(Slug, PlanId, CancellationToken.None);
+        if (_context is null || _context.Plan is null)
+        {
+            _state = PurchaseState.NotFound;
+            return;
+        }
+
+        // Withdrawn is carved out of NotFound and gets its own message: it is the refusal a real visitor
+        // actually walks into (a link shared in a DM, a bookmark that outlived a price change), and it leaks
+        // nothing, since they are being told about a plan they were already looking at. A cross-tenant or
+        // missing id stays indistinguishable above, which is the property the command layer already has.
+        if (!_context.Plan.IsActive)
+        {
+            _plan = _context.Plan;
+            _state = PurchaseState.Withdrawn;
+            return;
+        }
+
+        if (!_context.IsBookingOpen)
+        {
+            _plan = _context.Plan;
+            _state = PurchaseState.GateClosed;
+            return;
+        }
+
+        // The auth wall sits HERE, after every refusal above has had its chance — a visitor who was never
+        // going to buy anything is never sent to sign in to be told the plan is withdrawn (#3794, and the
+        // whole reason this route is [AllowAnonymous] rather than [Authorize]: the app's default policy
+        // would redirect an anonymous visitor before this component's code ran at all).
+        var auth = AuthenticationStateTask is not null ? await AuthenticationStateTask : null;
+        if (auth?.User.Identity?.IsAuthenticated != true)
+        {
+            _redirectingToSignIn = true;
+            var returnUrl = $"/s/{Slug}/buy/{PlanId}";
+            Nav.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
+            return;
+        }
+
+        _plan = _context.Plan;
+
+        var identity = ReadIdentity(auth);
+        if (identity is null)
+        {
+            // Authenticated but carrying neither a usable actor id nor an email: nothing can be placed
+            // against a client that cannot be resolved. Ready with no extras is the honest state — the buy
+            // attempt itself will refuse and say so rather than this load guessing at why.
+            _state = PurchaseState.Ready;
+            return;
+        }
+
+        var (actor, email) = identity.Value;
+        var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, email, CancellationToken.None);
+
+        // The return-URL reading, when this load carries one and it survives both ownership checks.
+        if (ReturnedPurchaseId is { } returnedId
+            && await TryReadReturnedPurchaseAsync(returnedId, clientId))
+        {
+            return;
+        }
+
+        // Resume-on-reload (#3637's lesson, on a flow where it costs more). A Requested purchase with money
+        // still owed re-enters PayRedirect with a WORKING checkout instead of being shown the buy key. Until
+        // this existed the pay form lived only in one component instance's memory, so a reload, a
+        // back-navigation, a dropped circuit or a phone call mid-checkout lost it — leaving a Requested
+        // purchase, no membership, and a client who believes they are buying something.
+        if (await TryResumeOwedCheckoutAsync(clientId))
+            return;
+
+        // The one non-essential read on this page: if it fails the page renders without the line rather than
+        // blocking the purchase. An informational line is not worth a refusal (spec → partial failure).
+        try
+        {
+            var usable = await Purchases.GetUsableMembershipAsync(_context.TenantId, clientId, CancellationToken.None);
+            _activeUntil = usable?.ValidUntil;
+        }
+        catch (InvalidOperationException)
+        {
+            _activeUntil = null;
+        }
+
+        _state = PurchaseState.Ready;
+    }
+
+    // The purchase id in the return URL is an INPUT, not a credential — it arrives in a URL the client's
+    // browser was handed by a third party. Admitted only when it is both OWNED by whoever is asking and FOR
+    // this plan. Ownership alone is not enough: pairing one's own cheap purchase with an expensive plan's
+    // route would render that plan's name and price above an "active" line — a screenshot that reads as a
+    // receipt for something nobody bought. Nothing server-side is corrupted, which is exactly why it would
+    // go unnoticed; the damage lands on whoever reads the screen at the desk. Either check failing falls
+    // through to Ready, with no claim made either way — which is also the right answer for a stale or
+    // mistyped link, and the only honest reading of a null the page cannot attribute.
+    private async Task<bool> TryReadReturnedPurchaseAsync(Guid returnedId, Guid clientId)
+    {
+        if (_context is null)
+            return false;
+
+        var purchase = await Purchases.GetPurchaseStateAsync(_context.TenantId, returnedId, CancellationToken.None);
+        if (purchase is null)
+            return false;
+
+        var owned = await Purchases.GetLatestPurchaseForPlanAsync(
+            _context.TenantId, clientId, PlanId, CancellationToken.None);
+
+        // Both checks in one comparison: the client's own newest attempt at THIS plan is the only purchase
+        // whose id this route will read. A purchase belonging to someone else, or to another plan, cannot
+        // match it.
+        if (owned is null || owned.Id != purchase.Id)
+            return false;
+
+        _purchase = purchase;
+
+        // Only a completed purchase has a membership to read, and only an ACTIVE one earns the «активний»
+        // claim. A failure here costs the date, not the reading — the purchase's own status is already known.
+        if (purchase.Status == nameof(MembershipPurchaseStatus.Completed) && purchase.MembershipId is { } membershipId)
+        {
+            try
+            {
+                _acquired = await Purchases.GetActiveMembershipAsync(
+                    _context.TenantId, membershipId, CancellationToken.None);
+            }
+            catch (InvalidOperationException)
+            {
+                _acquired = null;
+            }
+        }
+
+        _state = PurchaseState.Returned;
+        return true;
+    }
+
+    // Returns false — leaving the ordinary flow untouched — for every purchase with nothing left to pay: no
+    // attempt at all, a Cancelled one, and a Completed one (which owes nothing, so it must not be diverted
+    // into a second checkout; that would be refused as payment.order_id_exists at best). On a cold load a
+    // Completed purchase therefore falls through to Ready, where the stacking line reports the membership
+    // and the key stays live — buying a second pass of the same plan is permitted (#3732), and locking the
+    // page on an old completed purchase would forbid exactly what that ruling allows.
+    private async Task<bool> TryResumeOwedCheckoutAsync(Guid clientId)
+    {
+        if (_context is null)
+            return false;
+
+        var latest = await Purchases.GetLatestPurchaseForPlanAsync(
+            _context.TenantId, clientId, PlanId, CancellationToken.None);
+
+        if (latest is null || latest.Status != nameof(MembershipPurchaseStatus.Requested))
+            return false;
+
+        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        try
+        {
+            // The SAME attempt, re-derived from the order already correlated by MembershipPurchaseOrderId —
+            // ResumeLiqPayCheckoutQuery resolves it by subject ref and prices it off the existing row, so a
+            // plan re-priced after the request cannot silently restate what the client owes.
+            _checkout = await Purchases.ResumeCheckoutAsync(
+                _context.TenantId,
+                MembershipPurchaseOrderId.For(latest.Id),
+                callbackUrl: $"{baseUrl}/payments/callback?tenantId={_context.TenantId.Value}",
+                returnUrl: $"{baseUrl}/s/{Slug}/buy/{PlanId}?purchase={latest.Id}",
+                CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Opening a checkout depends on a THIRD PARTY's configuration, so it refuses for reasons no gate
+            // here could predict — and this runs during the page's LOAD. Uncaught it takes the circuit down
+            // before anything renders, which would leave a studio with an incomplete credential unable to
+            // show this page AT ALL to every client holding an unpaid purchase: strictly worse than the bug
+            // the resume exists for. Report it on Ready and let them read why.
+            _errorKey = ex.Message;
+            _plan = _context.Plan;
+            _state = PurchaseState.Ready;
+            return true;
+        }
+
+        // Nothing to resume after all — the debt settled between the status read and this call, or the
+        // attempt is no longer Pending. That race is an ordinary answer, not a bug: fall through rather than
+        // render a pay state with no form in it.
+        if (_checkout is null)
+            return false;
+
+        _plan = _context.Plan;
+        _state = PurchaseState.PayRedirect;
+        return true;
+    }
+
+    private async Task BuyAsync()
+    {
+        if (_context is null || _plan is null || _isSubmitting || AuthenticationStateTask is null)
+            return;
+
+        var auth = await AuthenticationStateTask;
+        var identity = ReadIdentity(auth);
+        if (identity is null)
+            return;
+
+        var (actor, email) = identity.Value;
+
+        _isSubmitting = true;
+        _errorKey = null;
+
+        try
+        {
+            // DEC-032 / #3735: the payer is the tenant's own CRM client linked to this actor, never the raw
+            // actor id — so one person is billed consistently across booking and purchase.
+            var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, email, CancellationToken.None);
+
+            // Opening the purchase freezes the plan's terms into a snapshot and raises
+            // MembershipPurchaseRequested, which OrderOnMembershipPurchaseRequestedHandler turns into the
+            // order this checkout charges — priced from the event, not from the live plan.
+            var purchase = await Purchases.RequestPurchaseAsync(
+                _context.TenantId, clientId, PlanId, CancellationToken.None);
+
+            var baseUrl = Nav.BaseUri.TrimEnd('/');
+            _checkout = await Purchases.StartCheckoutAsync(
+                _context.TenantId, actor,
+                MembershipPurchaseOrderId.For(purchase.Id),
+                // The SNAPSHOT's price, not _plan.PriceKopecks: the two can already differ by the time this
+                // line runs, and only one of them is what the client agreed to.
+                purchase.PriceKopecks,
+                purchase.PlanName,
+                callbackUrl: $"{baseUrl}/payments/callback?tenantId={_context.TenantId.Value}",
+                returnUrl: $"{baseUrl}/s/{Slug}/buy/{PlanId}?purchase={purchase.Id}",
+                CancellationToken.None);
+
+            _purchase = purchase;
+            _state = PurchaseState.PayRedirect;
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Every refusal here belongs in the error box with the key still live, and the page STAYS on
+            // Ready so a retry costs no navigation. This is the opposite of the booking route's rule, and
+            // deliberately: there, a checkout refusal arrives after the seat is already held, so reporting it
+            // as an error would tell a booked student their booking failed. Here nothing is held — a
+            // membership without payment is nothing — so there is no half-done outcome to protect.
+            _errorKey = ex.Message;
+            _state = PurchaseState.Ready;
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private static (PlatformActorId Actor, string Email)? ReadIdentity(AuthenticationState auth)
+    {
+        var actorRaw = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value
+            ?? auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var email = auth.User.FindFirst(ClaimTypes.Email)?.Value
+            ?? auth.User.FindFirst(ClaimTypes.Name)?.Value;
+
+        if (actorRaw is null || email is null || !Guid.TryParse(actorRaw, out var actorGuid))
+            return null;
+
+        return (new PlatformActorId(actorGuid), email);
+    }
+
+    private enum PurchaseState { Loading, NotFound, Withdrawn, GateClosed, Ready, PayRedirect, Returned }
+}

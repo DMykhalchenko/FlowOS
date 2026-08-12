@@ -168,6 +168,74 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
                 "the tenant-name eyebrow is this page's only route to the studio whose page it is"));
     }
 
+    // ── membership purchase → the studio it belongs to ─────────────────────────────────────────
+
+    // #3741 — the edge `StorefrontDiscoveryGraphCoverageTests.EdgesOwed` claims for this route, asserted
+    // where it can actually be measured: in rendered markup. The coverage guard only reads a dictionary, so
+    // without this the entry is a promise the suite never checks.
+    //
+    // Asserted on a REFUSAL state on purpose. The spec requires the back-link in every state, and the states
+    // most likely to lose it are the ones that render least — a page that shows the way back only when it has
+    // something to sell strands the visitor exactly when they need it.
+    [Fact]
+    public void MembershipPurchase_LinksBackToTheStudioFrontDoor_EvenWhenThePlanIsGone()
+    {
+        Services.AddScoped<FlowOS.Web.Memberships.IMembershipPurchaseClient>(
+            _ => new NoPlanPurchaseClient());
+
+        var cut = Render<FlowOS.Web.Components.Pages.Public.MembershipPurchasePage>(p => p
+            .Add(c => c.Slug, StudioSlug)
+            .Add(c => c.PlanId, Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), $"/s/{StudioSlug}",
+                "the studio-name back-link is this conversion route's only way back into the storefront"));
+    }
+
+    // Answers "no such plan for this studio" — the state that renders the least markup.
+    private sealed class NoPlanPurchaseClient : FlowOS.Web.Memberships.IMembershipPurchaseClient
+    {
+        public Task<FlowOS.Web.Memberships.StorefrontPurchaseContext?> GetPurchaseContextAsync(
+            string tenantSlug, Guid planId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Memberships.StorefrontPurchaseContext?>(
+                new FlowOS.Web.Memberships.StorefrontPurchaseContext(
+                    new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Guid.NewGuid()),
+                    "Demo Studio", null, true, null));
+
+        public Task<Guid> ResolveClientIdAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId actorId, string email,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipDto?> GetUsableMembershipAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipDto?> GetActiveMembershipAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipPurchaseDto?> GetLatestPurchaseForPlanAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipPurchaseDto?> GetPurchaseStateAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipPurchaseDto> RequestPurchaseAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult?> ResumeCheckoutAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string orderId, string callbackUrl,
+            string returnUrl, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult> StartCheckoutAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId payer, string orderId,
+            long amountKopecks, string description, string callbackUrl, string returnUrl,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     // The eyebrow is the carrier of that edge, so a page whose tenant name is missing must not silently
     // lose the way back — this records what today's behaviour actually is (the edge goes with it).
     [Fact]

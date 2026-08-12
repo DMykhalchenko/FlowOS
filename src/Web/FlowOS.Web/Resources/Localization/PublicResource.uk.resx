@@ -2905,4 +2905,76 @@ Email: {1}
   <data name="DataDeletion.SeePrivacy" xml:space="preserve">
     <value>Читати Політику приватності</value>
   </data>
+  <data name="Purchase.PageTitleDefault" xml:space="preserve">
+    <value>Абонемент — FlowOS</value>
+  </data>
+  <data name="Purchase.PageTitlePrefix" xml:space="preserve">
+    <value>Придбати — </value>
+  </data>
+  <data name="Purchase.BackGeneric" xml:space="preserve">
+    <value>‹ Назад</value>
+  </data>
+  <data name="Purchase.NotFound" xml:space="preserve">
+    <value>Такого абонемента немає.</value>
+  </data>
+  <data name="Purchase.Withdrawn" xml:space="preserve">
+    <value>Цей абонемент більше не продається.</value>
+  </data>
+  <data name="Purchase.GateClosed" xml:space="preserve">
+    <value>Простір відкривається {0}. Тоді ж відкриється продаж абонементів.</value>
+  </data>
+  <data name="Purchase.Buy" xml:space="preserve">
+    <value>Придбати</value>
+  </data>
+  <data name="Purchase.Submitting" xml:space="preserve">
+    <value>Оформлюємо…</value>
+  </data>
+  <data name="Purchase.PayNow" xml:space="preserve">
+    <value>Сплатити {0}</value>
+  </data>
+  <data name="Purchase.AlreadyActive" xml:space="preserve">
+    <value>У вас вже є активний абонемент до {0}.</value>
+  </data>
+  <data name="Purchase.Completed" xml:space="preserve">
+    <value>Абонемент активний — можна записуватись.</value>
+  </data>
+  <data name="Purchase.Settling" xml:space="preserve">
+    <value>Оплата ще обробляється. Щойно банк підтвердить, абонемент з'явиться у ваших абонементах — сторінку можна закрити.</value>
+  </data>
+  <data name="Purchase.Cancelled" xml:space="preserve">
+    <value>Оплата не пройшла. Нічого не списано і абонемент не створено.</value>
+  </data>
+  <data name="Purchase.ToSchedule" xml:space="preserve">
+    <value>До розкладу</value>
+  </data>
+  <data name="Purchase.Paid" xml:space="preserve">
+    <value>Сплачено {0}</value>
+  </data>
+  <data name="Purchase.Terms.Visits" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="Purchase.Terms.Unlimited" xml:space="preserve">
+    <value>Безліміт</value>
+  </data>
+  <data name="Purchase.Terms.Validity" xml:space="preserve">
+    <value>Діє {0} днів від дня оплати</value>
+  </data>
+  <data name="Purchase.Terms.Until" xml:space="preserve">
+    <value>діє до {0}</value>
+  </data>
+  <data name="Purchase.Error.PlanNotFound" xml:space="preserve">
+    <value>Такого абонемента немає.</value>
+  </data>
+  <data name="Purchase.Error.PlanWithdrawn" xml:space="preserve">
+    <value>Цей абонемент більше не продається.</value>
+  </data>
+  <data name="Purchase.Error.PaymentUnavailable" xml:space="preserve">
+    <value>Онлайн-оплата зараз недоступна. Спробуйте пізніше або зверніться до студії.</value>
+  </data>
+  <data name="Purchase.Error.PaymentDemoTenant" xml:space="preserve">
+    <value>Ця студія — демонстраційна: тут не можна нічого купити.</value>
+  </data>
+  <data name="Purchase.Error.Generic" xml:space="preserve">
+    <value>Не вдалося оформити покупку. Спробуйте ще раз.</value>
+  </data>
 </root>

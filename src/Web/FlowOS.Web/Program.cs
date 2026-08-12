@@ -239,6 +239,9 @@ builder.Services.AddScoped<FlowOS.Web.Booking.TrialEligibilityLookup>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
+// #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
+// CRM and Payments for one page; every operation runs in its own child scope (ADR-0014).
+builder.Services.AddScoped<IMembershipPurchaseClient, MembershipPurchaseClient>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 builder.Services.AddScoped<IStudentPaymentMethodsClient, StudentPaymentMethodsClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student.StudentClient>();

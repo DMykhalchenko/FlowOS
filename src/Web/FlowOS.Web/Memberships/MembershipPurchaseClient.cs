@@ -1,0 +1,273 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Memberships;
+
+/// <summary>
+/// #3741 — everything `/s/{Slug}/buy/{PlanId}` needs to read or do, behind one Web-layer client.
+///
+/// <para>Assembled HERE and not in a module because the page needs Platform (the studio's name and its
+/// launch gate), Memberships (the plan, the purchase, the client's existing membership), CRM (the payer's
+/// identity) and Payments (the checkout) in one view, and those must not meet at the database level —
+/// the same rule <see cref="StudioPublicHomeClient"/> and <c>PublicScheduleClient</c> obey (#1904).</para>
+/// </summary>
+/// <remarks>
+/// <para><b>The gate is read here, not on the page, and it refuses server-side.</b> A shared link, a
+/// bookmark and a cached front door all reach this route directly, so the tenant's
+/// <see cref="Tenant.IsBookingOpen"/> is asked on the way in — the same posture
+/// <c>PublicScheduleClient.GetSlotDetailAsync</c> already takes for a gated booking. Its reason on this
+/// route is not symmetry with the schedule: a membership's validity window is anchored to the day the
+/// client PAID, so a 30-day pass sold two weeks before the space opens is a 16-day pass and nobody told
+/// the buyer.</para>
+/// <para><b>What this client deliberately does NOT read: the studio's payment connection.</b> The front
+/// door shows «Придбати» whatever the provider state is, and the refusal happens when the client taps —
+/// ask the domain, let it refuse. Pre-hiding the key would put the rule in one screen instead of on every
+/// entry point, and cost the front door a payment-config read it does not otherwise need.</para>
+/// </remarks>
+public sealed record StorefrontPurchaseContext(
+    TenantId TenantId,
+    string StudioName,
+    MembershipPlanDto? Plan,
+    bool IsBookingOpen,
+    DateTimeOffset? BookingOpensAtUtc);
+
+public interface IMembershipPurchaseClient
+{
+    /// <summary>
+    /// The studio, its gate, and the plan named by the route — or <c>null</c> when the SLUG resolves to
+    /// nothing a visitor is owed a page for (no such studio, suspended, deactivated).
+    /// </summary>
+    /// <remarks>
+    /// Two different nulls, and the page renders the same message for both: a null return (no such studio)
+    /// and a null <see cref="StorefrontPurchaseContext.Plan"/> (no such plan for this studio). That is not
+    /// laziness — <c>PublicSurfaceExistenceMiddleware</c> does NOT police this route (its 404 matches only
+    /// `/s/{slug}` and `/s/{slug}/classes`; the conversion routes are answered by Blazor, exactly as its own
+    /// comment says of `/s/{slug}/book/{slotId}`), so an unresolvable slug arrives here and must be answered
+    /// here. The plan is read with <c>ActiveOnly: false</c> equivalence — the repository returns it whatever
+    /// its state — because "no such plan" and "withdrawn" are DIFFERENT states with different copy, and a
+    /// read that filtered by <c>IsActive</c> would collapse the second into the first.
+    /// </remarks>
+    Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
+        string tenantSlug, Guid planId, CancellationToken cancellationToken);
+
+    /// <summary>The tenant's own CRM client for this actor, minted if absent (DEC-032).</summary>
+    Task<Guid> ResolveClientIdAsync(
+        TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The membership this client could draw on today, if any — the source of the quiet «У вас вже є
+    /// активний абонемент до …» line. Asked of the module (<c>GetUsableMembershipQuery</c>) rather than
+    /// filtered here: an unlimited membership carries <c>RemainingVisits = 0</c> by construction, so the
+    /// obvious Web-layer predicate drops every one of them (#3096).
+    /// </summary>
+    Task<MembershipDto?> GetUsableMembershipAsync(
+        TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The membership a completed purchase produced, if it is active today — the source of the acquired
+    /// card's «діє до …» date.
+    /// </summary>
+    /// <remarks>
+    /// Read from the MEMBERSHIP rather than recomputed from the purchase snapshot, because the snapshot does
+    /// not carry the day the money landed: <c>MembershipGrantOnSettlementHandler</c> anchors the window to
+    /// the SETTLEMENT event's studio-local day, so any date this page derived itself would be a second
+    /// opinion that can disagree with the one the client actually holds. Asked through
+    /// <c>GetActiveMembershipQuery</c>, whose own validity gate matches the claim the copy makes — a null
+    /// means «Абонемент активний» would be false, and the page says less instead of saying that.
+    /// </remarks>
+    Task<MembershipDto?> GetActiveMembershipAsync(
+        TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
+
+    /// <summary>This client's newest attempt at this plan — the input resume-on-reload has no other way to get.</summary>
+    Task<MembershipPurchaseDto?> GetLatestPurchaseForPlanAsync(
+        TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// One purchase by id, for the return-URL reading. <c>null</c> when it does not resolve for this tenant.
+    /// </summary>
+    /// <remarks>
+    /// Returns the DTO rather than <c>MembershipPurchaseState</c> on purpose: that wrapper's
+    /// <c>IsResolved</c> is <c>Status != Requested</c>, so it answers "has this attempt FINISHED", not "did
+    /// it succeed" — and a caller reading it as success shows a CANCELLED purchase as a bought membership.
+    /// Handing back the status itself leaves the page no such shortcut to take.
+    /// </remarks>
+    Task<MembershipPurchaseDto?> GetPurchaseStateAsync(
+        TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Opens the purchase, freezing the plan's terms into a snapshot.
+    /// Throws <c>membership.plan_not_found</c> (no such plan for this tenant) or
+    /// <c>membership.plan_not_available</c> (it exists and is withdrawn) — the page maps both.
+    /// </summary>
+    Task<MembershipPurchaseDto> RequestPurchaseAsync(
+        TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The checkout this purchase ALREADY has, re-derived from the order correlated by
+    /// <c>MembershipPurchaseOrderId</c>; <c>null</c> when there is nothing to resume.
+    /// </summary>
+    /// <remarks>
+    /// It resumes, it never re-charges. An order's provider-facing reference is unique per tenant
+    /// (ADR-0017), so opening a FRESH checkout for an attempt that already has one is either refused
+    /// (<c>payment.order_id_exists</c>) or, with that guard relaxed, a double-charge generator wearing a
+    /// bug fix. Throws for a demo tenant's placeholder credential — a null gives the page nothing it can
+    /// say out loud.
+    /// </remarks>
+    Task<LiqPayCheckoutResult?> ResumeCheckoutAsync(
+        TenantId tenantId, string orderId, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
+
+    /// <summary>The first checkout for a freshly requested purchase.</summary>
+    Task<LiqPayCheckoutResult> StartCheckoutAsync(
+        TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
+        string callbackUrl, string returnUrl, CancellationToken cancellationToken);
+}
+
+public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
+{
+    // ADR-0014 (#2454/#3152): one child scope per operation, never constructor-injected repositories or
+    // handlers. A Blazor circuit shares one DbContext across every component on screen, and this page runs
+    // several independent reads on load — precisely the shape that throws «A second operation was started
+    // on this context instance» (#2453).
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public MembershipPurchaseClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
+        string tenantSlug, Guid planId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(tenantSlug))
+            return null;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>()
+            .FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+
+        // Anything but Active is the public 404, one message. Distinguishing "no such studio" from "a studio
+        // that is not there right now" would disclose that the tenant exists.
+        if (tenant is null || tenant.Status != TenantStatus.Active)
+            return null;
+
+        // The repository read, not GetMembershipPlansQuery: the query's ActiveOnly filter would hide a
+        // withdrawn plan, and Withdrawn is a state this page must tell the visitor about by name.
+        var plan = await sp.GetRequiredService<IMembershipPlanRepository>()
+            .FindAsync(new MembershipPlanId(planId), tenant.Id, cancellationToken).ConfigureAwait(false);
+
+        return new StorefrontPurchaseContext(
+            tenant.Id,
+            tenant.Name,
+            plan is null ? null : MembershipPlanDto.From(plan),
+            tenant.IsBookingOpen(DateTimeOffset.UtcNow),
+            tenant.BookingOpensAtUtc);
+    }
+
+    public async Task<Guid> ResolveClientIdAsync(
+        TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var clientId = await scope.ServiceProvider.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
+            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email), cancellationToken)
+            .ConfigureAwait(false);
+
+        return clientId.Value;
+    }
+
+    public async Task<MembershipDto?> GetUsableMembershipAsync(
+        TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        // StudioToday, not UtcNow.Date — validity is decided against the studio's calendar day, and UTC is
+        // the wrong day for three hours every Kyiv evening (#3066).
+        var studioToday = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
+
+        return await sp.GetRequiredService<GetUsableMembershipQueryHandler>().HandleAsync(
+            new GetUsableMembershipQuery(tenantId, new MembershipClientId(clientId), studioToday),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<MembershipDto?> GetActiveMembershipAsync(
+        TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var studioToday = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
+
+        var membership = await sp.GetRequiredService<GetActiveMembershipQueryHandler>().HandleAsync(
+            new GetActiveMembershipQuery(tenantId, new MembershipId(membershipId), studioToday),
+            cancellationToken).ConfigureAwait(false);
+
+        return membership is null ? null : MembershipDto.From(membership);
+    }
+
+    public async Task<MembershipPurchaseDto?> GetLatestPurchaseForPlanAsync(
+        TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetLatestMembershipPurchaseForPlanQueryHandler>()
+            .HandleAsync(
+                new GetLatestMembershipPurchaseForPlanQuery(
+                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId)),
+                cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<MembershipPurchaseDto?> GetPurchaseStateAsync(
+        TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var state = await scope.ServiceProvider.GetRequiredService<GetMembershipPurchaseStateQueryHandler>()
+            .HandleAsync(
+                new GetMembershipPurchaseStateQuery(tenantId, new MembershipPurchaseId(purchaseId)),
+                cancellationToken).ConfigureAwait(false);
+
+        return state?.Purchase;
+    }
+
+    public async Task<MembershipPurchaseDto> RequestPurchaseAsync(
+        TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<RequestMembershipPurchaseHandler>()
+            .HandleAsync(
+                new RequestMembershipPurchaseCommand(
+                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId)),
+                cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<LiqPayCheckoutResult?> ResumeCheckoutAsync(
+        TenantId tenantId, string orderId, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ResumeLiqPayCheckoutHandler>()
+            .HandleAsync(
+                new ResumeLiqPayCheckoutQuery(tenantId, orderId, callbackUrl, returnUrl),
+                cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<LiqPayCheckoutResult> StartCheckoutAsync(
+        TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
+        string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GenerateLiqPayCheckoutHandler>()
+            .HandleAsync(
+                new GenerateLiqPayCheckoutCommand(
+                    tenantId, new PaymentClientId(payer.Value), orderId, amountKopecks, description,
+                    CallbackUrl: callbackUrl, ReturnUrl: returnUrl),
+                cancellationToken).ConfigureAwait(false);
+    }
+}
