@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |
 | **Mockup** | [`mockup.html`](mockup.html) — see [Mockup provenance](#mockup-provenance) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
-| **Status** | built (#3629) |
+| **Status** | built (#3629) — except the **Абонементи** region, which is spec-and-mockup only until #3739 (#3730) |
 
 ---
 
@@ -69,6 +69,17 @@ the same sections the mobile variant stacks below the fold.
 - **Schedule rows** are booking-open slots, the same source `/s/{Slug}/classes` reads. The page
   shows the nearest few, not the full schedule — the full list is what `/s/{Slug}/classes` is
   for, and duplicating it here would give the visitor two schedules that can disagree.
+- **Membership plans** come from `MembershipPlan` (Memberships, shipped #3729) — a tenant-owned,
+  priced, sellable catalog entry (`Name`, `VisitCount`, `IsUnlimited`, `ValidityDays`,
+  `PriceKopecks`, `IsActive`), distinct from the issued per-client `Membership` it mints. The read is
+  the **existing** `GetMembershipPlansQuery(TenantId, ActiveOnly: true)`, whose own doc comment
+  already reserves the `ActiveOnly` half for the storefront. #3739's acceptance criteria name a
+  `GetPublicMembershipPlansQuery` — **no such query exists and none needs to be added**; what that
+  criterion is really asking for (anon-readable, tenant-scoped through this page's own slug→`TenantId`
+  lookup, never a global plan list) is satisfied by calling the existing one with the tenant this page
+  already resolved. Verified 2026-08-12: the query and its handler have zero non-test callers today
+  (`OrphanedHandlerGuardTests` allowlists them against #3731/#3642), so this region and the admin
+  catalog are their first two.
 - **The read model is `StudioPublicHomeClient`** (`src/Web/FlowOS.Web/Scheduling/`), built in #3629.
   It is assembled in the Web layer, not in a module, by the same rule the practitioner page obeys:
   the page needs Platform (name, locality, phone) and Scheduling (roster, open classes) in one view
@@ -89,7 +100,9 @@ Identical in kind to `pages/p/[Slug]/spec.md`, and it is a hard rule, not a pref
 
 ## Page regions
 
-Order is the reading order on mobile; the web variant moves the last two into a second column.
+Order is the reading order on mobile; the web variant keeps hero · CTA · gallery in the left column and
+moves **every row region** — Розклад, Абонементи, Викладачі, Сторінки — into the second one. (This line
+read "the last two" from #3629 until #3730; the mockup has stacked three there since #3720.)
 
 1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», locality with an outbound map
    link. This answers *what is this and where* before anything else.
@@ -136,10 +149,66 @@ Order is the reading order on mobile; the web variant moves the last two into a 
    > ascending from now) carries "current" instead of tone. The mockup's `schedRow` accent circle
    > (a teacher photo) stays aspirational until `#3635` lands the instructor field — the live row
    > renders title · when · seats only, no accent avatar.
-5. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
+5. **Абонементи** (#3730) — the studio's **active** `MembershipPlan`s, one row each: name · what it
+   grants · price · a «Придбати» affordance, each row leading to `/s/{Slug}/buy/{PlanId}`. Placed
+   directly after Розклад because the two are one question asked twice — the schedule says what a
+   single visit costs, this says what coming regularly costs — and a visitor who has just read
+   «888 ₴» against one class is exactly the reader for «8 занять · 5 600 ₴». Викладачі and Сторінки
+   follow, because *who* and *read more* are trust questions a visitor asks after the commercial one,
+   not before it.
+
+   > **Why this is a region and not `/s/{Slug}/memberships`.** Ratified in `page-canon.md` §6
+   > (*The membership OFFER folds into the front door; only the PURCHASE gets a route*) — the decision
+   > is the graph's, not this page's, and this spec may say how the edge is drawn, never whether it
+   > exists. The short of it: three rows do not earn a route, a payment state machine does.
+
+   > **Row contents, and the one thing they must not invent.** `MembershipPlan` carries
+   > `Name`, `VisitCount`, `IsUnlimited`, `ValidityDays`, `PriceKopecks`, `IsActive` — and nothing
+   > else. So a row reads name · «N занять» or «Безліміт» · «діє N днів» · price, and **no
+   > description, no per-visit unit price, no «вигідніше на 15%» comparison**: the aggregate holds no
+   > copy field and no notion of a recommended plan, and a computed saving is a marketing claim the
+   > studio never wrote. If a studio wants to explain a plan, it has Content Hub pages and the
+   > Сторінки region below.
+   >
+   > **Price uses `PublicPriceDisplay.Format`** — the one public-surface money format
+   > (`classes/spec.md` → *Price*), never `Money.ToDisplay()`. Unlike a class, a plan has **no free
+   > state to render**: `MembershipPlan.Create` refuses a non-positive price
+   > (`membership.plan_price_invalid`), so `PriceKopecks == 0` cannot reach this row. Do not port the
+   > class card's «Безкоштовно» branch here — it would be a state the domain forbids, and dead copy in
+   > a resource file reads to the next author as a state that exists.
+   >
+   > **Row grammar is `component-canon.md` §6d**, the same `pub-fd-*` flat line-row law the Розклад
+   > rows follow — hairline separation, no card fill, no accent avatar (a plan is not a person and
+   > not an event; there is nothing for the tuning-fork accent to tune to).
+
+   > **Bounded by authorship, not by a page size.** `GetMembershipPlansQuery(TenantId,
+   > ActiveOnly: true)` is **unpaged**, so this region takes no `Take(n)` — unlike Розклад (a
+   > nearest-few window over an unbounded schedule) and Сторінки (a bound inherited from a paged
+   > repository). A plan catalog is small because a studio authors it, and a studio with twenty live
+   > plans has a pricing problem that a truncated list would hide rather than solve. If that ever
+   > happens in the wild it is the evidence §6 names for revisiting the index route — not a reason to
+   > silently drop rows off the bottom of a front door.
+
+   > **Booking gate (#3745) closes the buy affordance too — recommended, and open for the owner.**
+   > While `Tenant.BookingOpensAtUtc` is in the future the region renders **informationally**: rows,
+   > terms and prices, no «Придбати», row not a link. The reason is not symmetry with the schedule, it
+   > is a measurable harm: a membership's validity window starts on **the day the client paid** — the
+   > grant handler anchors it to the payment instant in studio-local time
+   > (`MembershipGrantOnSettlementHandler` → `MembershipPurchase.ValidityWindowFrom`, off the frozen snapshot — NOT the live plan's identically-named method, which this page never reaches) — so a 30-day pass
+   > bought two weeks before the space opens is a 16-day pass, and nobody told the buyer. The honest
+   > line already required near the schedule («Простір відкривається <дата>…») covers the page; this
+   > region needs no second date.
+   >
+   > This forgoes real prepaid revenue, which is a commercial call for the owner, not a canon one:
+   > **if pre-opening sales are wanted, the fix is in the domain, not here** — the window would start at
+   > the later of payment day and the tenant's opening day, which is a change to
+   > `MembershipGrantOnSettlementHandler`'s anchor with its own issue. Selling now against a
+   > purchase-day window is the one option that should not be taken.
+
+6. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
-6. **Сторінки** (#3720) — the studio's **published** Content Hub pages, one row each (title only),
+7. **Сторінки** (#3720) — the studio's **published** Content Hub pages, one row each (title only),
    leading to `/pages/{Slug}/{PageSlug}`. Last, because it answers *read more about us* — the
    question a visitor asks after *what/where*, *when*, and *who*. Absent entirely when the studio
    has published no pages (see Required states).
@@ -192,7 +261,9 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
 | **tenant suspended / setup incomplete** | Same public 404, same mechanism. A suspended studio is not a broken page; it is a studio that is not there right now, and the visitor is not owed its operational state. |
 | **nothing published yet** | Hero renders; empty regions state so plainly («Розклад ще не опубліковано») instead of rendering empty section headers. A studio that has published nothing is a legitimate state, not an error. |
 | **no published content pages** (#3720) | The **Сторінки** region does not render — no heading, no empty message. This is the one region that differs from *nothing published yet* above: an absent schedule is worth stating («Розклад ще не опубліковано») because a visitor came to find out when they can come, and silence would read as a broken page. Nobody arrives at a front door looking for an "about" page they have no reason to think exists, so an empty one announces a hole instead of filling it. |
+| **no active membership plans** (#3730) | The **Абонементи** region does not render — no heading, no empty message, the same rule Сторінки follows and for a sharper version of the same reason. A studio with no plans on sale may be a studio that sells them at the desk, or one that does not sell them at all, and the page **cannot tell which**. «Абонемент оформлюється у студії» — #3642's own pre-feature copy — would be the product making a commercial claim on the studio's behalf that it has no field to check. Absence-of-a-value pressed into service as a meaning is the #3416 trap; the honest rendering of "we do not know" is to say nothing. |
 | **no bookable slots, but classes exist** | The CTA still leads to `/s/{Slug}/classes`; the Розклад region says there is nothing open right now. Never hide the CTA — a visitor who cannot book today may want the schedule anyway. |
+| **booking not yet open, plans on sale (#3730)** | The Абонементи region renders in full — names, terms, prices — with no «Придбати» affordance and no row link, for the validity-window reason in *Page regions* above. Distinct from *no active membership plans*: there is something to sell and the studio is not open to sell it into yet. |
 | **booking not yet open (#3745)** | Distinct from the state above — classes ARE open (`ScheduleSlotStatus.BookingOpen`) but the tenant-level gate is not. Schedule renders; every row is inert; the CTA reads «Переглянути розклад»; an honest «Простір відкривається <дата>. Тоді ж відкриється запис на заняття.» line appears (#3763). Server refuses the booking route regardless of what the UI shows (`PublicBookingEndpoints`, `PublicScheduleClient.GetSlotDetailAsync`). |
 
 ## Chrome, locale, SEO
@@ -216,6 +287,27 @@ merely renders whatever those acts already made public.
 
 ## Discrepancies / backlog
 
+- #3730 — this pass: the Абонементи region, the `/s/{Slug}/buy/{PlanId}` route it leads to
+  (`buy/[PlanId]/spec.md`), and the `page-canon.md` §6 ruling that settles route-vs-fold-in for both.
+  **#3739 builds them; nothing here is live yet** — this spec describes a region that does not render
+  and a route that does not exist, which is the spec-first posture the task was filed for, not drift.
+- **The «Придбати» affordance must be `--take-ink`, not `--take`, and this page's mockup draws it
+  wrong** — along with the «Записатись» it copies, and every other `.row .bk` in that file. #3493
+  measured plain `--take` as **text** on the light `--paper` at 3.70:1, under AA, and moved the live
+  page's own `--take`-as-text sites to the text-safe variant; the mockup carries its own inline token
+  block and was never retuned with them. Recorded rather than fixed here because retoning it is a
+  whole-file change touching rows this task did not author, and a half-retuned mockup would be worse
+  than a consistently stale one — the implementation of #3739 takes the token from this line, not from
+  the picture. The purchase route's own mockup (`buy/[PlanId]/mockup.html`) links the real theme
+  stylesheet and gets it right, which is also how the discrepancy was found.
+- **The whole purchase chain behind this region is already shipped and has no caller.**
+  `MembershipPlan` (#3729), `MembershipPurchase` (#3732), Order provisioning and the four settlement
+  grants (#3735/#3737/#3820) are merged and DI-registered; `RequestMembershipPurchaseCommand`,
+  `GetMembershipPurchaseStateQuery` and `GetMembershipPlansQuery` have zero non-test callers. So the
+  gap between "a studio can be paid for a membership online" and this page is **exactly two Razor
+  surfaces** — this region and the buy route — plus #3731's admin catalog to author the plans at all.
+  Worth stating because the reverse assumption is the expensive one: this is not a feature waiting on
+  a backend.
 - #3745 — booking-acceptance gate (`Tenant.BookingOpensAtUtc`): CTA/Розклад rows/honest string, above.
 - #3763 — the honest string now also names the space's own opening, not only booking's: same field,
   one combined sentence (above).

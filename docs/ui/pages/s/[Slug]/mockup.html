@@ -99,7 +99,8 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 <div class="head">
   <h1>Публічна сторінка студії — /s/{slug} (анонім, дискавері)</h1>
   <p>Hosted page студії на <b>LandingLayout</b>, анонімна: знайомство + <b>бронювання</b>. Дзеркало <code>/p/{slug}</code> тією самою мовою (аура, галерея-барабан, рядки-переходи), інша половина графу дискавері: зі студії → її викладачі. Без app-дока; шапку малює layout (марка · Практики · «Увійти» · мова), сторінка авторує лише вміст.</p>
-  <p>Праворуч у веб-варіанті — те, що на мобільному стоїть нижче за потоком: розклад і викладачі не зникають, вони переїжджають у другу колонку.</p>
+  <p>Праворуч у веб-варіанті — те, що на мобільному стоїть нижче за потоком: рядкові регіони не зникають, вони переїжджають у другу колонку.</p>
+  <p><b>#3730 — «Абонементи» тут, а не на власному маршруті.</b> Три рядки не заробляють на окремий маршрут; окремий маршрут заробляє машина станів оплати — тому вітрина абонементів є регіоном фасаду, а купівля веде на <code>/s/{slug}/buy/{PlanId}</code> (дзеркало <code>/book/{SlotId}</code>). Правило — page-canon §6; рядок читає лише те, що несе <code>MembershipPlan</code>: назва · умови · ціна. Жодних «вигідніше на 15%» — агрегат не має такого поля, а порахована вигода є маркетинговою обіцянкою, якої студія не писала.</p>
 </div>
 <div class="stage" id="stage"></div>
 <div class="cap"><b>Граф дискавері:</b> з профілю вчителя → студії, де він викладає; зі студії → її викладачі. Бронювання — публічний флоу (потім ідентифікація).</div>
@@ -112,7 +113,8 @@ const I={pin:'<svg viewBox="0 0 24 24"><path d="M12 22s7-6 7-12a7 7 0 10-14 0c0 
   cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>',
   people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0112 0"/><path d="M16 6.5a3 3 0 010 5.5M21 20a5.5 5.5 0 00-4-5.3"/></svg>',
-  doc:'<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg>'};
+  doc:'<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg>',
+  pass:'<svg viewBox="0 0 24 24"><path d="M3 9a2 2 0 012-2h14a2 2 0 012 2v1.4a1.8 1.8 0 000 3.6V15a2 2 0 01-2 2H5a2 2 0 01-2-2v-1a1.8 1.8 0 000-3.6z"/><path d="M14.5 7.5v9" stroke-dasharray="2 2.4"/></svg>'};
 function pubbar(){return `<div class="pub">${LOGO}<span class="sp"></span><span class="signin">Увійти ›</span></div><div class="pub-edge"></div>`;}
 function nebula(){return `radial-gradient(ellipse 44% 36% at 32% 36%, rgba(var(--wood),.42) 0%, transparent 60%),radial-gradient(ellipse 34% 40% at 70% 32%, rgba(var(--fire),.36) 0%, transparent 58%),radial-gradient(ellipse 46% 34% at 54% 72%, rgba(var(--water),.34) 0%, transparent 58%)`;}
 function gallery(){const t=['--wood','--water','--fire','--wood','--water'];let h='';for(let i=0;i<5;i++){const o=i-2,ad=Math.min(Math.abs(o),2);const sc=(1-ad*0.12).toFixed(3),op=(1-ad*0.32).toFixed(2),lw=(86-ad*16)+'%',lh=o===0?'1.6px':'1px';
@@ -121,6 +123,14 @@ function gallery(){const t=['--wood','--water','--fire','--wood','--water'];let 
 function bookCta(label){return `<div class="cta"><span class="book">${I.cal}${label}</span></div>`;}
 function schedRow(av,el,t,d,when){return `<div class="row"><div class="acc person">${av}<span class="au" style="background:radial-gradient(circle, rgba(var(${el}),.32), transparent 72%)"></span></div><div class="tx"><b>${t}</b><s>${d}</s></div><div class="rt">${when}<br><span class="bk">Записатись</span></div></div>`;}
 function linkRow(ic,t,d){return `<div class="row"><div class="acc type">${I[ic]}</div><div class="tx"><b>${t}</b><s>${d}</s></div><span class="ch">›</span></div>`;}
+/* #3730 — Абонементи. Same §6d flat row as Розклад; the accent is a TYPE squircle, never a person
+   nebula (a plan is neither a person nor an event). Right column = price + the buy affordance, the
+   same slot Розклад uses for when + «Записатись». */
+function planRow(name,terms,price){return `<div class="row"><div class="acc type">${I.pass}</div><div class="tx"><b>${name}</b><s>${terms}</s></div><div class="rt">${price}<br><span class="bk">Придбати</span></div></div>`;}
+function plans(){return `<div class="eb">Абонементи</div>`+
+  planRow('Абонемент 4','4 заняття · діє 45 днів','3 200 ₴')+
+  planRow('Абонемент 8','8 занять · діє 60 днів','5 600 ₴')+
+  planRow('Безліміт місяць','Безліміт · діє 30 днів','7 400 ₴');}
 
 function teacherBody(){return `<div class="hero"><div class="nebula" style="background:${nebula()}"></div><div class="avw"><div class="disc">М</div></div>`+
   `<div class="name">Марія Савченко</div><div class="who">Практик<span class="d">·</span>Hatha<span class="d">·</span>Vinyasa<span class="d">·</span>Yin</div>`+
@@ -138,6 +148,7 @@ function studioBody(){return studioHero()+
   `<div class="eb">Розклад</div>`+
   schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв, 08:00')+
   schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв, 19:30')+
+  plans()+
   `<div class="eb">Викладачі</div>`+
   linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')+
   linkRow('people','Олег Кравець','Ashtanga · Mysore')+
@@ -150,7 +161,7 @@ function studioHero(){return `<div class="hero"><div class="nebula" style="backg
   `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір</div>`+
   `<div class="meta"><span>${I.pin}Поділ, Київ</span><span class="mlink">на карті ↗</span></div></div>`+
   bookCta('Записатись на заняття')+gallery();}
-function web(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body"><div class="lcol">${studioHero()}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
+function web(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body"><div class="lcol">${studioHero()}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
   mob('light','和紙 · студія, мобільний','studio') +

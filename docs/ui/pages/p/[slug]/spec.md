@@ -150,7 +150,9 @@ there is no «про себе» tab at all, so the bio is not hidden behind a co
 disabled key is a promise about a *different* feature; overloading it would ship the link and lose
 both meanings. Заняття and Студії stay disabled and out of scope here.
 
-The region takes the same shape as the studio front door's (`s/[Slug]/spec.md` → *Page regions* §6)
+The region takes the same shape as the studio front door's (`s/[Slug]/spec.md` → *Page regions* —
+**Сторінки**; cited by number until #3730 inserted Абонементи above it and renumbered it, which is why
+regions are named here rather than numbered)
 and for the same reason — the two public pages are deliberately one design language. Same two rules
 on the read: filter `Published` explicitly, and take a bound (the list handler is paged).
 
