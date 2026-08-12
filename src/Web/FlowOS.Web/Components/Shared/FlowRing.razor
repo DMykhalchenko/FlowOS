@@ -5,6 +5,27 @@
    siblings that show the lock glyph. FlowFeedGroupBar and SettingsCategoryDrum are thin adapters
    over this component and carry no geometry of their own. *@
 
+@* Cell decoration by DATA PRESENT, not by position (#3992). Every cell that has a Count or a Filled
+   flag shows it — peeks included — which is what the ring is for: seeing that a group you are not on
+   has items, without ratcheting to it. Rendering these only inside .fr-active contradicted §6a
+   ("Label + count only" is stated per cell), the эталон (mockup.html runs dec() over every cell) and
+   this spec's own "Cell decoration by data present" line. The peek/active DIFFERENCE is tone, not
+   presence, and it lives in the CSS: a peek shows a bare muted numeral, the active the filled take
+   pill — exactly as the mockup scopes `.cell.d0 .badge`. *@
+@{
+    RenderFragment<FlowRingItem> Decoration = item =>
+        @<text>
+            @if (item.Count is > 0)
+            {
+                <span class="fr-count" aria-label="@item.Count">@item.Count</span>
+            }
+            @if (item.Filled)
+            {
+                <span class="fr-check" aria-hidden="true">@CheckGlyph</span>
+            }
+        </text>;
+}
+
 @if (Items.Count > 0)
 {
     <div class="@_rootClass" role="tablist" aria-label="@AriaLabel">
@@ -21,6 +42,7 @@
             {
                 <div class="fr-peek fr-prev fr-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
                     <span class="fr-peek-label">@PrevItem.Label</span>
+                    @Decoration(PrevItem)
                     <span class="fr-lkic">@LockGlyph</span>
                 </div>
             }
@@ -29,6 +51,7 @@
                 <button type="button" class="fr-peek fr-prev" role="tab" aria-selected="false"
                         @onclick="GoPrev" aria-label="@PrevPeekLabel">
                     <span class="fr-peek-label">@PrevItem.Label</span>
+                    @Decoration(PrevItem)
                 </button>
             }
             <span class="fr-stripe" role="none" aria-hidden="true"></span>
@@ -36,14 +59,7 @@
 
         <div class="fr-active" role="tab" aria-selected="true" @key="ActiveIndex">
             <span class="fr-active-label">@Active.Label</span>
-            @if (Active.Count is > 0)
-            {
-                <span class="fr-count" aria-label="@Active.Count">@Active.Count</span>
-            }
-            @if (Active.Filled)
-            {
-                <span class="fr-check" aria-hidden="true">@CheckGlyph</span>
-            }
+            @Decoration(Active)
         </div>
 
         @if (Items.Count > 1)
@@ -53,6 +69,7 @@
             {
                 <div class="fr-peek fr-next fr-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
                     <span class="fr-peek-label">@NextItem.Label</span>
+                    @Decoration(NextItem)
                     <span class="fr-lkic">@LockGlyph</span>
                 </div>
             }
@@ -61,6 +78,7 @@
                 <button type="button" class="fr-peek fr-next" role="tab" aria-selected="false"
                         @onclick="GoNext" aria-label="@NextPeekLabel">
                     <span class="fr-peek-label">@NextItem.Label</span>
+                    @Decoration(NextItem)
                 </button>
             }
         }
