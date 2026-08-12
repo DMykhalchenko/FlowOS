@@ -37,6 +37,19 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Contains("var(--line)", rule);
     }
 
+    // #3987 — a clickable row's hover state must stay box-free too: FlowCard.razor.css declares no
+    // border-radius, so any background painted behind the row on hover rendered as a hard-cornered
+    // rectangle, contradicting the same file's own "no fill" law (§0/§6). Hover has no dedicated rule
+    // of its own left in the sheet — regressing this fix means the selector reappears somewhere.
+    [Fact]
+    public void FlowCard_ClickableHover_PaintsNoBackground()
+    {
+        var css = ReadFlowCardCss();
+
+        Assert.DoesNotContain(".fc-card--clickable:hover {", css);
+        Assert.DoesNotContain("take-lo", css);
+    }
+
     // ── Render guard ─────────────────────────────────────────────────────────
 
     [Theory]
