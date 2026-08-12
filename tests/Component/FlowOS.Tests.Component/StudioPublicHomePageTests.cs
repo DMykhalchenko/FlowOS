@@ -1,5 +1,6 @@
 using System.Globalization;
 using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components.Pages.Public;
@@ -21,16 +22,19 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
     private IRenderedComponent<StudioPublicHomePage> RenderPage(
         bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null,
-        StudioPublicTeacher[]? teachers = null, params AvailableSlotDto[] slots)
+        StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], isBookingOpen, bookingOpensAtUtc));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
 
     private static AvailableSlotDto Slot(Guid id) =>
         new(id, "Ранкова практика", DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow.AddHours(3), 10, 4);
+
+    private static MembershipPlanDto Plan(Guid id, string name = "Абонемент 8", int visitCount = 8, bool isUnlimited = false, int validityDays = 60, long priceKopecks = 560000) =>
+        new(id, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true);
 
     [Fact]
     public void Gated_ScheduleStillRenders_ButNoRowLinksToBooking()
@@ -146,13 +150,75 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #3740 — Абонементи. Renders ONLY when there is at least one active plan (spec → Required states,
+    // the #3416 trap): a studio with none may sell at the desk, or not at all, and the page cannot tell
+    // which, so an empty catalog renders no heading and no empty message — same silent-absence rule
+    // Сторінки already follows.
+    [Fact]
+    public void NoActivePlans_RegionDoesNotRender()
+    {
+        var cut = RenderPage(plans: []);
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Memberships", cut.Markup));
+    }
+
+    // Control for the test above, in a SEPARATE render (bUnit refuses further service registration once a
+    // component has been rendered once): "absent" cannot be explained by a client that renders nothing at
+    // all, because a non-empty fixture on the identical path DOES show the heading.
+    [Fact]
+    public void NonEmptyPlans_RegionRenders()
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid())]);
+        cut.WaitForAssertion(() => Assert.Contains("Memberships", cut.Markup));
+    }
+
+    [Fact]
+    public void Plans_RowShowsNameTermsAndPrice_AndLinksToTheBuyRoute()
+    {
+        var planId = Guid.NewGuid();
+        var cut = RenderPage(plans: [Plan(planId, "8-visit pass", visitCount: 8, validityDays: 60, priceKopecks: 560000)]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.Find($"a[href='/s/{Slug}/buy/{planId}']");
+            Assert.Contains("8-visit pass", row.TextContent);
+            Assert.Contains("5600", row.TextContent);
+        });
+    }
+
+    // MembershipPlan.Create refuses a non-positive price and carries no free state (spec → Абонементи) —
+    // there is no «Безкоштовно» branch to port from the class card, so an unlimited plan reads
+    // «Unlimited», never a per-visit unit.
+    [Fact]
+    public void UnlimitedPlan_ReadsAsUnlimited_NotAVisitCount()
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid(), "Unlimited pass", isUnlimited: true)]);
+
+        cut.WaitForAssertion(() => Assert.Contains("Unlimited", cut.Markup));
+    }
+
+    // #3745 — same gate the schedule rows already obey: while the space is not yet open, a plan's
+    // validity window would start on the wrong day (anchored to payment day), so the row stays
+    // informational — no «Придбати», not a link into /buy/{PlanId}.
+    [Fact]
+    public void Gated_PlanRowStaysInformational_NoBuyLink()
+    {
+        var planId = Guid.NewGuid();
+        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), plans: [Plan(planId)]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Абонемент 8", cut.Markup);
+            Assert.Empty(cut.FindAll($"a[href='/s/{Slug}/buy/{planId}']"));
+        });
+    }
+
     private sealed class FakeStudioPublicHomeClient(
-        AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc) : IStudioPublicHomeClient
+        AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null,
-                slots, teachers, isBookingOpen, bookingOpensAtUtc));
+                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

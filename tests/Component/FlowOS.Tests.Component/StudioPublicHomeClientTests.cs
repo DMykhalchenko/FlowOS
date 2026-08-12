@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -284,6 +286,41 @@ public sealed class StudioPublicHomeClientTests
         Assert.Null(page.BookingOpensAtUtc);
     }
 
+    // #3740 — the region reads GetMembershipPlansQuery(TenantId, ActiveOnly: true), i.e. the repository's
+    // OWN active-only method, never the all-plans one the admin catalog (#3731) uses. A withdrawn plan
+    // must never reach this page, so the control below seeds one alongside an active plan in the SAME
+    // fixture — an "active only" assertion that never seeded an inactive plan would pass for a client
+    // that ignored ActiveOnly entirely.
+    [Fact]
+    public async Task Plans_OnlyActiveOnesAreReturned()
+    {
+        var tenant = ActiveTenant();
+        var active = MembershipPlan.Create(tenant.Id, "Абонемент 8", 8, false, 60, 560000);
+        var withdrawn = MembershipPlan.Create(tenant.Id, "Знятий абонемент", 4, false, 30, 320000);
+        withdrawn.Deactivate();
+
+        using var harness = Build(tenant, plans: [active, withdrawn]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        var shown = Assert.Single(page.Plans);
+        Assert.Equal(active.Id.Value, shown.Id);
+    }
+
+    // A studio that has not authored any plans yet is an ordinary state (spec → Required states — the
+    // region renders nothing), not an error: the client hands back an empty list, not null.
+    [Fact]
+    public async Task NoPlans_IsAnEmptyList_NotNull()
+    {
+        using var harness = Build(ActiveTenant());
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Empty(page.Plans);
+    }
+
     private static Tenant ActiveTenant()
     {
         var tenant = Tenant.Create(TenantId.New(), "Синтез", Slug);
@@ -303,7 +340,8 @@ public sealed class StudioPublicHomeClientTests
         IReadOnlyList<ScheduleSlot>? slots = null,
         IReadOnlyList<StudioInstructor>? roster = null,
         IReadOnlyDictionary<Guid, int>? confirmed = null,
-        IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null) => new(tenant, slots, roster, confirmed, profiles);
+        IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
+        IReadOnlyList<MembershipPlan>? plans = null) => new(tenant, slots, roster, confirmed, profiles, plans);
 
     // The client resolves everything it needs from a child scope (ADR-0014), so the doubles are wired
     // through a real ServiceProvider and it is handed the scope factory — the pattern StudentBookingClient
@@ -323,7 +361,8 @@ public sealed class StudioPublicHomeClientTests
             IReadOnlyList<ScheduleSlot>? slots,
             IReadOnlyList<StudioInstructor>? roster,
             IReadOnlyDictionary<Guid, int>? confirmed,
-            IReadOnlyDictionary<Guid, PractitionerProfile>? profiles)
+            IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
+            IReadOnlyList<MembershipPlan>? plans)
         {
             Tenants = Substitute.For<ITenantRepository>();
             Tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -367,6 +406,11 @@ public sealed class StudioPublicHomeClientTests
                         profiles is not null && profiles.TryGetValue(actorId, out var profile) ? profile : null);
                 });
 
+            var membershipPlans = Substitute.For<IMembershipPlanRepository>();
+            membershipPlans.GetActiveAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyList<MembershipPlan>>(
+                    (plans ?? []).Where(p => p.IsActive).ToList()));
+
             var services = new ServiceCollection();
             services.AddScoped(_ => Tenants);
             services.AddScoped(_ => slotRepository);
@@ -374,8 +418,10 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => halls);
             services.AddScoped(_ => bookings);
             services.AddScoped(_ => practitionerProfiles);
+            services.AddScoped(_ => membershipPlans);
             services.AddScoped<GetAvailableSlotsHandler>();
             services.AddScoped<GetStudioInstructorsHandler>();
+            services.AddScoped<GetMembershipPlansHandler>();
 
             _provider = services.BuildServiceProvider();
             Client = new StudioPublicHomeClient(_provider.GetRequiredService<IServiceScopeFactory>());

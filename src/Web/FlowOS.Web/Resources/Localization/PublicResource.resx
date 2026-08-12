@@ -2842,6 +2842,21 @@ Submitted: {4:u}</value>
   <data name="StudioHome.ScheduleAll" xml:space="preserve">
     <value>See the full schedule</value>
   </data>
+  <data name="StudioHome.PlansHeading" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
+  <data name="StudioHome.PlanVisits" xml:space="preserve">
+    <value>{0} visits</value>
+  </data>
+  <data name="StudioHome.PlanUnlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
+  <data name="StudioHome.PlanValidity" xml:space="preserve">
+    <value>valid {0} days</value>
+  </data>
+  <data name="StudioHome.PlanBuy" xml:space="preserve">
+    <value>Buy</value>
+  </data>
   <data name="StudioHome.TeachersHeading" xml:space="preserve">
     <value>Teachers</value>
   </data>

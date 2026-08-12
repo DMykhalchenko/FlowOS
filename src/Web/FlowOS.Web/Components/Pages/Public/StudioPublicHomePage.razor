@@ -3,7 +3,9 @@
 @attribute [AllowAnonymous]
 @using System.Globalization
 @using FlowOS.Web.Localization
+@using FlowOS.Modules.Memberships.Application.Queries
 @using FlowOS.Web.ContentHub
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
 @inject IStudioPublicHomeClient StudioHome
@@ -40,6 +42,12 @@
             <meta name="twitter:image" content="@absoluteImageUrl" />
         }
         <link rel="canonical" href="@CanonicalUrl" />
+        @* #3740/#3963 — structured data must describe what the page SHOWS: only when at least one plan
+           renders as a row does the markup exist, matching the region's own render gate above exactly. *@
+        @if (_home.Plans.Count > 0)
+        {
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.MembershipOffers(_home.Plans))</script>
+        }
     }
 </HeadContent>
 
@@ -138,6 +146,50 @@ else
                 <a class="sh-more" href="/s/@Slug/classes">@Localizer["StudioHome.ScheduleAll"]</a>
             }
         </section>
+
+        @* Абонементи (#3730/#3740) — the studio's active MembershipPlans. Placed directly after Розклад:
+           the two are one question asked twice (spec → Абонементи). Renders ONLY when there is at least
+           one active plan — same silent-absence rule Сторінки follows below, for a sharper reason: a
+           studio with none may sell at the desk or not at all, and the page cannot tell which, so it says
+           nothing rather than invent a claim it cannot check (spec → Required states, #3416 trap). *@
+        @if (_home.Plans.Count > 0)
+        {
+            <section class="sh-section">
+                <h2 class="sh-section-title">@Localizer["StudioHome.PlansHeading"]</h2>
+                <ul class="pub-fd-list">
+                    @foreach (var plan in _home.Plans)
+                    {
+                        @* #3745 — gated exactly like the Розклад rows above: while booking is not yet open,
+                           a plan's validity window would start on the day it opened rather than the day it
+                           was paid for (MembershipGrantOnSettlementHandler anchors to payment day), so the
+                           row stays informational — terms and price, no «Придбати», not a link. *@
+                        @if (_home.IsBookingOpen)
+                        {
+                            <li class="pub-fd-item">
+                                <a class="pub-fd-row" href="/s/@Slug/buy/@plan.Id">
+                                    <span class="pub-fd-title">@plan.Name</span>
+                                    <span class="pub-fd-when">@PlanTerms(plan)</span>
+                                    <span class="pub-fd-seats">
+                                        @PublicPriceDisplay.Format(plan.PriceKopecks)<br />
+                                        <span class="sh-plan-buy">@Localizer["StudioHome.PlanBuy"]</span>
+                                    </span>
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="pub-fd-item">
+                                <span class="pub-fd-row pub-fd-row--inert">
+                                    <span class="pub-fd-title">@plan.Name</span>
+                                    <span class="pub-fd-when">@PlanTerms(plan)</span>
+                                    <span class="pub-fd-seats">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
+                                </span>
+                            </li>
+                        }
+                    }
+                </ul>
+            </section>
+        }
 
         <section class="sh-section">
             <h2 class="sh-section-title">@Localizer["StudioHome.TeachersHeading"]</h2>
@@ -243,6 +295,17 @@ else
         if (day == today) return Localizer["StudioClasses.Today"];
         if (day == today.AddDays(1)) return Localizer["StudioClasses.Tomorrow"];
         return local.ToString("d MMMM", CultureInfo.CurrentCulture);
+    }
+
+    // «N занять» / «Безліміт» · «діє N днів» — exactly what MembershipPlan carries, nothing invented
+    // (spec → Абонементи, "the one thing they must not invent": no description, no per-visit price).
+    private string PlanTerms(MembershipPlanDto plan)
+    {
+        var visits = plan.IsUnlimited
+            ? Localizer["StudioHome.PlanUnlimited"].Value
+            : string.Format(CultureInfo.CurrentCulture, Localizer["StudioHome.PlanVisits"], plan.VisitCount);
+        var validity = string.Format(CultureInfo.CurrentCulture, Localizer["StudioHome.PlanValidity"], plan.ValidityDays);
+        return $"{visits} · {validity}";
     }
 
     // Capacity is a fact about the slot; who booked it is not, and never appears here

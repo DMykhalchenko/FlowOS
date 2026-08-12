@@ -299,7 +299,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
-                "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null, [], teachers ?? []));
+                "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null, [], teachers ?? [], []));
     }
 
     private sealed class NullFollowClientForGraph : IFollowClient

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.SEO;
 using Xunit;
 
@@ -181,9 +182,59 @@ public sealed class JsonLdSchemasTests
             JsonLdSchemas.Event("N", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), "https://example.com", "Org", "https://example.com"),
             JsonLdSchemas.BreadcrumbList([("Home", "https://example.com")]),
             JsonLdSchemas.ServiceList("N", "https://example.com", [new PublicServiceOffering("Svc", 12345)]),
+            JsonLdSchemas.MembershipOffers([MembershipPlan("N", 56000)]),
         };
 
         foreach (var s in schemas)
             Assert.NotNull(Parse(s));
+    }
+
+    // ── MembershipOffers (#3740) ──────────────────────────────────────────
+
+    private static MembershipPlanDto MembershipPlan(string name, long priceKopecks, int visitCount = 8, bool isUnlimited = false, int validityDays = 60) =>
+        new(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true);
+
+    [Fact]
+    public void MembershipOffers_emits_one_bare_Offer_per_plan_no_Service_wrapper()
+    {
+        var json = JsonLdSchemas.MembershipOffers([MembershipPlan("Абонемент 8", 560000), MembershipPlan("Безліміт", 900000)]);
+        var items = Parse(json).RootElement.GetProperty("itemListElement").EnumerateArray().ToList();
+
+        Assert.Equal(2, items.Count);
+        var offer = items[0].GetProperty("item");
+        Assert.Equal("Offer", offer.GetProperty("@type").GetString());
+        Assert.Equal("Абонемент 8", offer.GetProperty("name").GetString());
+        Assert.Equal("5600.00", offer.GetProperty("price").GetString());
+        Assert.Equal("UAH", offer.GetProperty("priceCurrency").GetString());
+        Assert.Equal(1, items[0].GetProperty("position").GetInt32());
+        Assert.Equal(2, items[1].GetProperty("position").GetInt32());
+    }
+
+    // No collapsing: unlike ServiceList's repeated class titles, each plan row IS its own distinct
+    // offering — two plans that happen to share a name (e.g. renamed mid-catalog) stay two Offers.
+    [Fact]
+    public void MembershipOffers_does_not_collapse_plans_sharing_a_name()
+    {
+        var json = JsonLdSchemas.MembershipOffers([MembershipPlan("Абонемент", 100000), MembershipPlan("Абонемент", 200000)]);
+        var items = Parse(json).RootElement.GetProperty("itemListElement").EnumerateArray().ToList();
+
+        Assert.Equal(2, items.Count);
+    }
+
+    [Fact]
+    public void MembershipOffers_writes_the_price_invariantly_under_a_comma_decimal_culture()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("uk-UA");
+        try
+        {
+            var json = JsonLdSchemas.MembershipOffers([MembershipPlan("Абонемент 8", 560000)]);
+            var price = Parse(json).RootElement.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("price").GetString();
+            Assert.Equal("5600.00", price);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 }
