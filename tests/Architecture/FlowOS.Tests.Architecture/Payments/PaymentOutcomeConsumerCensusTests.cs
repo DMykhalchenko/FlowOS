@@ -34,16 +34,20 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// PaymentAccepted          ⊙ (#3910)        ✓                    #3911
 /// MonobankPaymentCompleted ⊙ (#3910)        ✓                    #3911
 /// PosChargeCompleted       ⊙ (#3910)        ✓                    #3911
-/// PaymentRefundOwed        #3913            #3913                #3911
-/// PaymentRefunded          #3913            #3913                #3911
-/// PaymentRefundedManually  #3913            #3913                #3911
+/// PaymentRefundOwed        — (read direct)  — (read direct)      #3911
+/// PaymentRefunded          — (read direct)  — (read direct)      #3911
+/// PaymentRefundedManually  — (read direct)  — (read direct)      #3911
 /// PaymentRefundConfirmed   — (not a fund)   — (not a fund)       #3911
-/// PaymentRefundRejected    #3913            #3913                #3911
+/// PaymentRefundRejected    — (read direct)  — (read direct)      #3911
 /// </code>
 ///
-/// <para>This issue is the census only — it does not add missing consumers. #3910 (booking/order guard),
-/// #3911 (shop audit) and #3913 (refund-lifecycle audit) were opened to act on what this matrix found;
-/// this test's job is to keep the matrix honest as <c>Payment.cs</c> and <c>Program.cs</c> evolve, not to
+/// <para>This issue is the census only — it does not add missing consumers. #3910 (booking/order guard) and
+/// #3911 (shop audit) are still open; #3913 (refund-lifecycle audit) resolved as justified absence — all
+/// five refund events are host-/client-facing bookkeeping facts read directly off the queried <c>Payment</c>
+/// row/DTO (<c>PaymentDetail.razor</c>, <c>BookingPage.razor</c>, and the synchronous
+/// <c>SettleRefundCommand</c> return value), not events anything needs pushed to it. Full reasoning per event
+/// in <c>docs/domain/events.md</c> and <c>docs/patterns/payment-patterns.md</c> → <i>Refund lifecycle</i>.
+/// This test's job is to keep the matrix honest as <c>Payment.cs</c> and <c>Program.cs</c> evolve, not to
 /// resolve the open questions itself.</para>
 /// </summary>
 public sealed class PaymentOutcomeConsumerCensusTests
@@ -108,17 +112,23 @@ public sealed class PaymentOutcomeConsumerCensusTests
         [("PaymentRefundConfirmed", Shop)] = "#3911 — Shop not wired to Payments",
         [("PaymentRefundRejected", Shop)] = "#3911 — Shop not wired to Payments",
 
-        // #3913 — nothing reacts to a refund's own outcome for either subject that CAN fund one today.
-        // Audited separately because "no consumer exists" is not yet known to be a defect (it may be
-        // legitimate — a host-facing bookkeeping fact read directly off Payment rows).
-        [("PaymentRefundOwed", Booking)] = "#3913 — refund-lifecycle audit",
-        [("PaymentRefundOwed", Membership)] = "#3913 — refund-lifecycle audit",
-        [("PaymentRefunded", Booking)] = "#3913 — refund-lifecycle audit",
-        [("PaymentRefunded", Membership)] = "#3913 — refund-lifecycle audit",
-        [("PaymentRefundedManually", Booking)] = "#3913 — refund-lifecycle audit",
-        [("PaymentRefundedManually", Membership)] = "#3913 — refund-lifecycle audit",
-        [("PaymentRefundRejected", Booking)] = "#3913 — refund-lifecycle audit",
-        [("PaymentRefundRejected", Membership)] = "#3913 — refund-lifecycle audit",
+        // #3913 (resolved, justified absence) — a host-/client-facing bookkeeping fact read directly off
+        // the queried Payment row/DTO, not something pushed to a consumer: PaymentDetail.razor reads
+        // RefundedAt/RefundOwedAt straight off the feed row (and gates its own settle action on
+        // Status == RefundOwed, #3444); BookingPage.razor reads PaymentStatus.Refunded the same way. See
+        // docs/domain/events.md and docs/patterns/payment-patterns.md → Refund lifecycle for the full
+        // per-event reasoning.
+        [("PaymentRefundOwed", Booking)] = "#3913 — read directly off Payment (PaymentDetail.razor)",
+        [("PaymentRefundOwed", Membership)] = "#3913 — read directly off Payment (PaymentDetail.razor)",
+        [("PaymentRefunded", Booking)] = "#3913 — read directly off Payment (PaymentDetail.razor, BookingPage.razor)",
+        [("PaymentRefunded", Membership)] = "#3913 — read directly off Payment (PaymentDetail.razor, BookingPage.razor)",
+        [("PaymentRefundedManually", Booking)] = "#3913 — same RefundedAt read path as PaymentRefunded",
+        [("PaymentRefundedManually", Membership)] = "#3913 — same RefundedAt read path as PaymentRefunded",
+        // The rejected attempt leaves the ORIGINAL charge row RefundOwed by construction (Payment.cs
+        // MarkRefundRejected), so the same RefundOwedAt read path re-surfaces "still owed" — whether
+        // resolved synchronously (host settle) or by ReconcileStuckRefundsCommand's background sweep.
+        [("PaymentRefundRejected", Booking)] = "#3913 — charge row stays RefundOwed, same read path re-surfaces it",
+        [("PaymentRefundRejected", Membership)] = "#3913 — charge row stays RefundOwed, same read path re-surfaces it",
     };
 
     /// <summary>
