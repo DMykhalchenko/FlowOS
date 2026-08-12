@@ -96,22 +96,36 @@
     text-shadow: 0 0 8px var(--take-glow);
 }
 
-/* Count badge on the active cell (feed) */
+/* Count badge (feed). Rendered on EVERY cell that has a count, peeks included (#3992) — the ring's
+   whole purpose is seeing that a group you are not on has items. The active/peek difference is tone,
+   not presence: a peek is a BARE muted numeral (no pill, no fill, no glow), the active the filled take
+   pill below. This is the эталон's own split — `mockup.html` gives `.badge` a `background:none` +
+   --sumi-3 base and scopes the filled pill to `.cell.d0 .badge`. Same channel the peek label already
+   uses: colour carries the de-emphasis, never opacity (#3571). */
 .fr-count {
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
     border-radius: 8px;
-    background: var(--take);
-    color: var(--paper);
+    background: none;
+    color: var(--sumi-3);
     font: 700 10px/16px var(--num);
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+/* The active cell's LIT treatment — filled pill + glow, matching how .fr-active-label alone carries
+   the take text-shadow. */
+.fr-active .fr-count {
+    background: var(--take);
+    color: var(--paper);
     box-shadow: 0 0 6px var(--take-glow);
 }
 
-/* ✓ marker on the active cell (settings) */
+/* ✓ marker (settings), likewise on every filled cell. The mockup's `.chk` is take-stroked on all
+   cells — a completed section stays legible as complete while it peeks, which is the same glance the
+   count serves — so only the glow is scoped to the active cell. */
 .fr-check {
     display: inline-flex;
     color: var(--take-ink);
@@ -120,6 +134,9 @@
 .fr-check ::deep svg {
     width: 14px;
     height: 14px;
+}
+
+.fr-active .fr-check ::deep svg {
     filter: drop-shadow(0 0 4px var(--take-glow));
 }
 
