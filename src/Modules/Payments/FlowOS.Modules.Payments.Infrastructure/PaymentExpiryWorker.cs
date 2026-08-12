@@ -1,6 +1,6 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Payments.Application.Commands;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Infrastructure;
@@ -16,7 +16,7 @@ namespace FlowOS.Modules.Payments.Infrastructure;
 //
 // A sweep, not a lazy check when someone next opens the payments screen: the row that blocks a studio is
 // precisely the one nobody is looking at.
-internal sealed class PaymentExpiryWorker : BackgroundService
+internal sealed class PaymentExpiryWorker : PeriodicWorker
 {
     // How long a payment may stay Pending before it is presumed abandoned.
     //
@@ -34,7 +34,7 @@ internal sealed class PaymentExpiryWorker : BackgroundService
     // Frequent relative to nothing in particular — the TTL does the deciding, this only bounds how long a
     // row stays stale after it crosses it. Cheap: one indexed query (ix_payments_status_created_at) that
     // returns nothing almost every time it runs.
-    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(15);
+    internal static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(15);
 
     // #3832 / owner ruling on #3845 — how long a REFUSED attempt is left alone before it stops being worth
     // waiting on. Deliberately shorter than Ttl and of the same order of magnitude the ruling asked for:
@@ -48,42 +48,24 @@ internal sealed class PaymentExpiryWorker : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<PaymentExpiryWorker> _logger;
 
-    public PaymentExpiryWorker(IServiceScopeFactory scopeFactory, ILogger<PaymentExpiryWorker> logger)
+    public PaymentExpiryWorker(
+        WorkerHeartbeatContext heartbeat,
+        IServiceScopeFactory scopeFactory,
+        ILogger<PaymentExpiryWorker> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(Interval);
-
-        // Sweeps immediately, before the first tick: a deploy is exactly when a backlog left by an outage
-        // should drain, and waiting a quarter of an hour to start would leave rows stranded that are
-        // already days past their window.
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await SweepAsync(stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                // A failed sweep must not kill the worker: the next tick is a full retry, and the work is
-                // idempotent — a row that is still in flight simply has not crossed the TTL yet.
-                _logger.LogError(ex, "Payment expiry sweep failed; retrying on the next tick.");
-            }
-
-            if (!await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
-                return;
-        }
-    }
-
-    private async Task SweepAsync(CancellationToken cancellationToken)
+    // Sweeps immediately, before the first tick: a deploy is exactly when a backlog left by an outage
+    // should drain, and waiting a quarter of an hour to start would leave rows stranded that are
+    // already days past their window.
+    //
+    // A failed sweep must not kill the worker — PeriodicWorker logs it, records a failed tick, and the
+    // next tick is a full retry, because the work is idempotent: a row that is still in flight simply
+    // has not crossed the TTL yet.
+    protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ExpireStalePaymentsHandler>();

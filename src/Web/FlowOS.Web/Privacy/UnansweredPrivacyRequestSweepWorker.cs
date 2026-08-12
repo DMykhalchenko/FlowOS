@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
@@ -30,13 +31,13 @@ namespace FlowOS.Web.Privacy;
 /// it is counting down to is a legal deadline, and a reminder that gives up before the obligation does
 /// would be quiet at exactly the moment it matters most.</para>
 /// </remarks>
-internal sealed class UnansweredPrivacyRequestSweepWorker : BackgroundService
+internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
 {
     // Slow on purpose. The unit of the deadline this serves is a month, so an hour of latency on a
     // reminder costs nothing, and a frequent tick over a table with a handful of open rows is pure noise
     // in the logs. The FIRST tick is what actually matters — it is when a fresh deploy picks up every
     // request that predates #3883's consumers.
-    private static readonly TimeSpan Interval = TimeSpan.FromHours(6);
+    internal static readonly TimeSpan SweepInterval = TimeSpan.FromHours(6);
 
     // Long enough not to be nagging, short enough to leave room inside GDPR Art. 12(3)'s one month: a
     // request that arrives into an empty room is heard about within a week of somebody holding the role,
@@ -47,38 +48,18 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : BackgroundService
     private readonly ILogger<UnansweredPrivacyRequestSweepWorker> _logger;
 
     public UnansweredPrivacyRequestSweepWorker(
+        WorkerHeartbeatContext heartbeat,
         IServiceScopeFactory scopeFactory,
         ILogger<UnansweredPrivacyRequestSweepWorker> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(Interval);
+    protected override Task ExecuteTickAsync(CancellationToken cancellationToken) => RunCycleAsync(cancellationToken);
 
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await RunCycleAsync(stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Privacy request sweep failed; retrying on the next tick.");
-            }
-
-            if (!await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
-                return;
-        }
-    }
-
-    // Internal so a test can drive one cycle. The timer loop above is the only other caller, and there is
+    // Internal so a test can drive one cycle. PeriodicWorker's loop is the only other caller, and there is
     // nothing in it worth testing that a PeriodicTimer does not already promise.
     internal async Task RunCycleAsync(CancellationToken cancellationToken)
     {

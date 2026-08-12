@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -10,7 +11,6 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Notifications;
@@ -19,9 +19,9 @@ namespace FlowOS.Web.Notifications;
 // and delivers them via INotificationSender. This is the only place Notifications and Telegram are
 // composed together — a Web-layer composition, matching the pattern PractitionerScheduleClient uses
 // for Scheduling+Practitioner (#1904) — module Application projects never reference each other directly.
-internal sealed class TelegramNotificationDispatchWorker : BackgroundService
+internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
     private const int MaxRetryCount = 3;
     private const int BatchSize = 25;
 
@@ -29,35 +29,21 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
     private readonly ILogger<TelegramNotificationDispatchWorker> _logger;
 
     public TelegramNotificationDispatchWorker(
+        WorkerHeartbeatContext heartbeat,
         IServiceScopeFactory scopeFactory,
         ILogger<TelegramNotificationDispatchWorker> logger)
+        : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await RunCycleAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error during Telegram notification dispatch cycle");
-            }
+    // The gap is measured AFTER the cycle, as it was before: a batch of 25 sends that overruns thirty
+    // seconds against a slow Bot API must not be followed by another with no pause — the Bot API is rate
+    // limited, and back-to-back cycles are how a dispatcher earns a 429.
+    protected override WorkerPacing Pacing => WorkerPacing.AfterTick;
 
-            await Task.Delay(PollInterval, stoppingToken);
-        }
-    }
-
-    private async Task RunCycleAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var notifications = scope.ServiceProvider.GetRequiredService<INotificationRepository>();

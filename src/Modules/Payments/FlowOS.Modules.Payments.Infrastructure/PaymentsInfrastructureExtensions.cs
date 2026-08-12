@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Payments.Application.Audit;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -56,7 +57,8 @@ public static class PaymentsInfrastructureExtensions
         // Ruling #6 — resolves an ambiguous provider outcome that SettleRefundHandler deliberately left
         // Pending, the same "handler + its only caller registered together" shape as ExpireStalePaymentsHandler.
         services.AddScoped<ReconcileStuckRefundsHandler>();
-        services.AddHostedService<RefundReconciliationWorker>();
+        services.AddHeartbeatWorker<RefundReconciliationWorker>(
+            "payments-refund-reconciliation", RefundReconciliationWorker.SweepInterval);
         services.AddScoped<RecordOfflinePaymentHandler>();
         services.AddScoped<RecordCompHandler>();
         // #3443 — resolved by RescheduleClient, which moves the order onto the new booking instead of
@@ -68,7 +70,8 @@ public static class PaymentsInfrastructureExtensions
         // #3832 — the refusal-grace sibling of the sweep above, resolved by the same worker on the same
         // tick, so the pair cannot drift apart into "registered but nobody sweeps it".
         services.AddScoped<LapseFailedPaymentsHandler>();
-        services.AddHostedService<PaymentExpiryWorker>();
+        services.AddHeartbeatWorker<PaymentExpiryWorker>(
+            "payments-expiry", PaymentExpiryWorker.SweepInterval);
         // #2872 — the PrivatBank «Термінал» (NFC POS) charge handlers (InitiatePosCharge /
         // MarkPosChargeCompleted / MarkPosChargeFailed) are intentionally NOT registered here yet: their
         // production caller is the Web-layer NFC POS client (#2871). Registering them now would make them

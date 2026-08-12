@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
@@ -58,7 +59,8 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<GetAttendedDisciplineDistributionQueryHandler>();
 
         // DEC-059 — the background half of the Seal trigger (24h grace fallback).
-        services.AddHostedService<OccurrenceTimeoutService>();
+        services.AddHeartbeatWorker<OccurrenceTimeoutService>(
+            "attendance-occurrence-timeout", OccurrenceTimeoutService.SweepInterval);
 
         return services;
     }
