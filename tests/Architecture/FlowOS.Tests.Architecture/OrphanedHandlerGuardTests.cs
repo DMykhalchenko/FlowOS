@@ -75,6 +75,16 @@ public sealed class OrphanedHandlerGuardTests
     // allowlist ever written. Prefer an OPEN issue: two of these entries exist only because extending the
     // guard found handlers whose recorded reason pointed at a CLOSED issue, so nothing would ever have
     // brought anyone back to them (#3932, #3933 were filed for exactly that).
+    //
+    // #3933 is the one to read before filing the next such stub, because a closed issue in a reason is TWO
+    // different situations and they need opposite answers. #3933 read the reason's closed #3026, concluded
+    // "the remaining gap is unowned", and proposed building the surface or deleting the handlers. Neither
+    // was needed: #1313 had DEFERRED the connect half into #3173 — open, a Feature, on epic #453 — whose
+    // own «Design sources reviewed» already names these three handlers as what it will wire. The gap was
+    // owned the whole time, three weeks before #3933 was filed. So when a reason names a closed issue, look
+    // for its SUCCESSOR before concluding the work is abandoned: an issue closes when its scope ships, and
+    // a deferral leaves a live follow-up behind that the code comment does not know about. Deleting on the
+    // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
@@ -119,12 +129,14 @@ public sealed class OrphanedHandlerGuardTests
             "#3932 — a host cannot remove a mis-added walk-in. #3241 slice a shipped the domain+command and "
             + "slice c (the Web wiring that AttendanceInfrastructureExtensions.cs promises) never landed; "
             + "#3241 is now closed, so #3932 was filed to own the remaining gap",
+        // The external-provider trio points at #3173, not at #3933 that was filed for it (see below).
         ["ConnectExternalProviderHandler"] =
-            "#3933 — #3026 deliberately did NOT register it, correctly: registering would only make "
-            + "unreachable code look wired. #3026 is closed and the remaining gap was unowned",
-        ["DisconnectExternalProviderHandler"] = "#3933 — same decision as ConnectExternalProviderHandler",
+            "#3173 (open) — the connect/OAuth flow is its intended caller. #3026 deliberately did NOT "
+            + "register it, correctly: registering would only make unreachable code look wired",
+        ["DisconnectExternalProviderHandler"] = "#3173 — same decision as ConnectExternalProviderHandler",
         ["RefreshExternalTokenHandler"] =
-            "#3933 — unreachable since a92ce270 (#167) and never filed until the enumeration found it",
+            "#3173 — unreachable since a92ce270 (#167); the OAuth flow that refreshes a token is what "
+            + "reaches it, so it is the same Feature's work and #3173 names it in its criteria",
         ["CreateMembershipPlanHandler"] = "#3731 — the admin plan-management UI is its intended caller",
         ["UpdateMembershipPlanHandler"] = "#3731 — the admin plan-management UI is its intended caller",
         ["SetMembershipPlanActiveHandler"] = "#3731 — the admin plan-management UI is its intended caller",
