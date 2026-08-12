@@ -9,11 +9,52 @@
 | **Archetype** | Public-Marketing — see [`../../archetypes.md`](../../archetypes.md) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-LANDING-001 |
-| **Status** | dissolved from blueprint → spec; current shipped structure documented below (#3976) |
+| **Status** | dissolved from blueprint → spec; current shipped structure documented below (#3976, copy v2 #4002) |
 
 ---
 
-## Current implementation (#3976) — supersedes §3.2–§3.10 below for shipped sections
+## Copy v2 (#4002) — ty-register hero triptych, adapted manifesto-to-FAQ copy
+
+Full copy pass, owner-approved (Yoda, PO session 2026-08-12), superseding the #3976 copy below within
+the same section structure. Register switches to **ти** (informal singular) throughout — the earlier
+#3976 copy used **ви** (formal/plural), inherited from the pre-pivot studio-owner framing.
+
+1. **Hero eyebrow REMOVED entirely** (owner decision) — "Простір сталої взаємодії" duplicated the word
+   "простір" that now lives in the triptych's third line; a redundant surface above the H1.
+2. **Hero H1 becomes a triptych** naming all three stances at once instead of one generic promise:
+   "Твоя цікавість. / Твої знання. / Твій простір." (curiosity / knowledge / space — Seeker /
+   Transmitter / Space-maker). The lede names the same three stances explicitly and adds the
+   trust-environment line. Promise line ("Одна платформа. Три ролі.") unchanged.
+3. **Barrier section rewritten plainly** around the barrier-of-distrust mechanism — same structure
+   (title/3 paragraphs, 3-step threshold, 3-instrument row), all-new copy grounded in
+   narrative-foundation-the-why.md, ти-register.
+4. **Feed panel section copy rewritten** (structure and diversified discipline set unchanged) —
+   shorter eyebrow/title/body in ти-register.
+5. **Roles (`lp-b3`) essences realigned to the hero triptych**: Учень (Student) essence
+   Допитливість → **Цікавість**; Хост (Host) essence Гостинність → **Простір**, and Host's first
+   bullet de-studio-fied ("Зали, штат і розклад студії" → "Простір, команда й розклад" — a Host runs a
+   space, not necessarily a "studio"). Викладач (Teacher) essence **Знання** unchanged. All three
+   roles' bullet lists refreshed to the approved copy (issue #4002 comment 1).
+6. **Steps rewritten in ты-register, without the word "студія"** — "Створи свою практику" / "Запроси
+   своїх людей" / "Викладай — решта працює сама". **Both `lp-step-connector` decorative SVG blocks
+   removed** from steps 2 and 3 (`Home.razor` previously ~lines 190–204) and their CSS
+   (`.lp-step-connector`, `Home.razor.css`) deleted — remnants of the flow-line system declined in
+   #1120 (`_archive/ui/flow-line-system-spec_declined.md`). No other decorative curved lines remain on
+   the landing page (`--wave-ink` on the sign-in screen is a design-token use, not a flow-line —
+   unaffected).
+7. **FAQ tightened** — same seven questions, answers shortened and moved to ти-register.
+8. **Final CTA copy replaced**: "Твої знання. Твої люди. Твоя Довіра." / "Почни безкоштовно сьогодні.
+   Усе, що ти напрацюєш, лишається з тобою."
+9. **PageTitle / MetaDescription / MetaTwitterDescription updated** to trust-environment framing
+   ("FlowOS — середовище, побудоване на довірі" and variants).
+10. **Orphaned `Home.Values*`/`Home.Value1..4*` resx keys removed** (10 keys, uk + neutral) — this
+    section was retired from `Home.razor` before #3976 and the keys were never cleaned up.
+11. English (neutral) `PublicResource.resx` `Home.*` keys updated to match in meaning and directness of
+    register (English has no ти/ви distinction; "you" singular direct address already matches).
+
+---
+
+## Current implementation (#3976) — supersedes §3.2–§3.10 below for shipped sections; copy superseded by #4002 above
 
 The blueprint under *FlowOS Landing Page & Public Website Blueprint* below is a **pre-launch,
 pre-pivot** artifact (#328, predates the practitioner-first pivot #1410 the note at the bottom of

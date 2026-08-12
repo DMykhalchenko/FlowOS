@@ -355,13 +355,13 @@ Submitted: {4:u}</value>
     <value>Are you sure you want to sign out of FlowOS?</value>
   </data>
   <data name="Home.PageTitle" xml:space="preserve">
-    <value>FlowOS — A practice that's yours to keep</value>
+    <value>FlowOS — a trust-built environment</value>
   </data>
   <data name="Home.MetaDescription" xml:space="preserve">
-    <value>FlowOS is the practitioner-first studio platform. Run bookings, payments, and community while you keep your brand, your clients, and the reputation you earn.</value>
+    <value>FlowOS is for those who seek knowledge, those who pass it on, and those who build a space for it. Bookings, payments, and a living reputation — your knowledge, your relationships, and your Довіра stay yours.</value>
   </data>
   <data name="Home.MetaTwitterDescription" xml:space="preserve">
-    <value>FlowOS is the practitioner-first studio platform. Your brand. Your clients. Your reputation.</value>
+    <value>FlowOS — a trust-built environment. Your knowledge. Your people. Your Довіра.</value>
   </data>
   <data name="PublicHeader.SkipToContent" xml:space="preserve">
     <value>Skip to content</value>
@@ -381,71 +381,36 @@ Submitted: {4:u}</value>
   <data name="PublicHeader.GetStarted" xml:space="preserve">
     <value>Get started</value>
   </data>
-  <data name="Home.HeroEyebrow" xml:space="preserve">
-    <value>Space for lasting connection</value>
-  </data>
   <data name="Home.HeroTitleLine1" xml:space="preserve">
-    <value>Your practice.</value>
+    <value>Your curiosity.</value>
   </data>
   <data name="Home.HeroTitleLine2" xml:space="preserve">
-    <value>Your people.</value>
+    <value>Your knowledge.</value>
   </data>
   <data name="Home.HeroTitleLine3" xml:space="preserve">
-    <value>Your name on it.</value>
+    <value>Your space.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>FlowOS gives independent teachers and studios everything to run bookings,
-                    payments, and community — while you keep your brand, your clients, and the
-                    reputation you earn. No lock-in. No one standing between you and your students.</value>
+    <value>FlowOS is for those who seek knowledge, those who pass it on, and those who build a
+                    space for it. An environment built on trust.</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Create your practice</value>
   </data>
   <data name="Home.HeroNote" xml:space="preserve">
-    <value>Free to start. Your data is yours, exportable any time.</value>
-  </data>
-  <data name="Home.ValuesTitle" xml:space="preserve">
-    <value>Built so the practice stays yours</value>
-  </data>
-  <data name="Home.ValuesLede" xml:space="preserve">
-    <value>Most platforms rent you your own students. FlowOS is built the other way around —
-                the teacher owns the relationship, the brand, and the earned trust.</value>
-  </data>
-  <data name="Home.Value1Title" xml:space="preserve">
-    <value>Portable brand</value>
-  </data>
-  <data name="Home.Value1Body" xml:space="preserve">
-    <value>Your name, not ours. Clients see you, your studio, your craft. FlowOS stays in the background where it belongs.</value>
-  </data>
-  <data name="Home.Value2Title" xml:space="preserve">
-    <value>Clients are yours</value>
-  </data>
-  <data name="Home.Value2Body" xml:space="preserve">
-    <value>No lock-in. Your client relationships and history belong to you — exportable any time you choose.</value>
-  </data>
-  <data name="Home.Value3Title" xml:space="preserve">
-    <value>Reputation you earn</value>
-  </data>
-  <data name="Home.Value3Body" xml:space="preserve">
-    <value>A trust ledger that records real, earned standing — Довіра — built from how you show up, not vanity metrics.</value>
-  </data>
-  <data name="Home.Value4Title" xml:space="preserve">
-    <value>Less admin, more practice</value>
-  </data>
-  <data name="Home.Value4Body" xml:space="preserve">
-    <value>Bookings, schedules, payments, and reminders handled — so your hours go to teaching, not spreadsheets.</value>
+    <value>Your data is yours, exportable any time.</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
-    <value>Start in an afternoon</value>
+    <value>Start in a day</value>
   </data>
   <data name="Home.Step1Title" xml:space="preserve">
     <value>Create your practice</value>
   </data>
   <data name="Home.Step1Body" xml:space="preserve">
-    <value>Set up your studio, your services, and your schedule. It's yours from the first minute.</value>
+    <value>Set up your space, your services, and your schedule. It's yours from the first minute.</value>
   </data>
   <data name="Home.Step2Title" xml:space="preserve">
-    <value>Invite your clients</value>
+    <value>Invite your people</value>
   </data>
   <data name="Home.Step2Body" xml:space="preserve">
     <value>Bring the students you already teach. They book, pay, and stay in touch — under your name.</value>
@@ -454,13 +419,13 @@ Submitted: {4:u}</value>
     <value>Teach — the rest runs itself</value>
   </data>
   <data name="Home.Step3Body" xml:space="preserve">
-    <value>Reminders, payments, and attendance handle themselves while your reputation compounds.</value>
+    <value>Reminders, payments, and attendance handle themselves while your Довіра grows.</value>
   </data>
   <data name="Home.FinalTitle" xml:space="preserve">
-    <value>A practice that's yours to keep.</value>
+    <value>Your knowledge. Your people. Your Довіра.</value>
   </data>
   <data name="Home.FinalSub" xml:space="preserve">
-    <value>Start free today. Keep your brand, your clients, and the trust you earn.</value>
+    <value>Start free today. Everything you build stays yours.</value>
   </data>
   <data name="Home.FooterNavLabel" xml:space="preserve">
     <value>Footer</value>
@@ -475,70 +440,70 @@ Submitted: {4:u}</value>
     <value>Why this exists</value>
   </data>
   <data name="Home.BarrierTitle" xml:space="preserve">
-    <value>Everyone forgets the same thing, twice.</value>
+    <value>Knowledge only travels through trust</value>
   </data>
   <data name="Home.BarrierBody1" xml:space="preserve">
-    <value>A missing diploma closes doors reason should keep open. A market that just discovered your skill can be replaced sells you a course on how to seem valuable instead.</value>
+    <value>The world got used to measuring knowledge by diplomas and ratings. But a diploma doesn't guarantee skill, and a rating can be bought. A real teacher often stays invisible — simply for having nothing to "prove" it with.</value>
   </data>
   <data name="Home.BarrierBody2" xml:space="preserve">
-    <value>And every teacher carries the same quiet question, with no market price on it: who is this for? Meaning shows up as what you've actually accumulated — witnessed by someone who believes it.</value>
+    <value>It's really decided in a single moment: when a person chooses to trust. Before that, you're a stranger with words. After — a Teacher. Neither a document nor an algorithm makes that shift. Trust does.</value>
   </data>
   <data name="Home.BarrierBody3" xml:space="preserve">
-    <value>The exchange only really starts once trust crosses a threshold. Not the diploma. Not the algorithm. FlowOS is built around that one threshold.</value>
+    <value>FlowOS is built around that moment. It doesn't hand out badges or count stars — it makes visible what you've actually done: sessions held, people who came back, relationships that lasted.</value>
   </data>
   <data name="Home.BarrierStep1Label" xml:space="preserve">
     <value>Reaches for knowledge</value>
   </data>
   <data name="Home.BarrierStep1Sub" xml:space="preserve">
-    <value>A seeker, or a specialist who has found meaning in passing it on. Either way, a person — not a role.</value>
+    <value>You're looking for someone who genuinely knows — and who can be trusted.</value>
   </data>
   <data name="Home.BarrierStep2Label" xml:space="preserve">
     <value>Crosses the barrier of distrust</value>
   </data>
   <data name="Home.BarrierStep2Sub" xml:space="preserve">
-    <value>The moment a stranger's knowledge becomes worth acting on. Nothing before this counted.</value>
+    <value>You see what's been done, not what's been promised: sessions, students, a history.</value>
   </data>
   <data name="Home.BarrierStep3Label" xml:space="preserve">
-    <value>Becomes someone's Teacher</value>
+    <value>Finds their Teacher</value>
   </data>
   <data name="Home.BarrierStep3Sub" xml:space="preserve">
-    <value>Anyone can be one. It's the crossing that makes it true — and FlowOS makes the crossing visible.</value>
+    <value>What makes someone a Teacher isn't a diploma — it's the person who trusted them.</value>
   </data>
   <data name="Home.BarrierInstrument1Label" xml:space="preserve">
     <value>Visibility</value>
   </data>
   <data name="Home.BarrierInstrument1Title" xml:space="preserve">
-    <value>Standing you can point to</value>
+    <value>You're seen by what you've done</value>
   </data>
   <data name="Home.BarrierInstrument1Body" xml:space="preserve">
-    <value>What you've done, not a credential you paid for once.</value>
+    <value>Reputation is built from sessions held and people who came back. Not paperwork.</value>
   </data>
   <data name="Home.BarrierInstrument2Label" xml:space="preserve">
     <value>Feedback</value>
   </data>
   <data name="Home.BarrierInstrument2Title" xml:space="preserve">
-    <value>The barrier, made visible</value>
+    <value>Trust is visible</value>
   </data>
   <data name="Home.BarrierInstrument2Body" xml:space="preserve">
-    <value>Every real interaction can move it.</value>
+    <value>Every session, every student who stays — a visible step. Facts, not stars.</value>
   </data>
   <data name="Home.BarrierInstrument3Label" xml:space="preserve">
     <value>Circulation</value>
   </data>
   <data name="Home.BarrierInstrument3Title" xml:space="preserve">
-    <value>It travels with you</value>
+    <value>Trust travels with you</value>
   </data>
   <data name="Home.BarrierInstrument3Body" xml:space="preserve">
-    <value>Довіра belongs to the person, not the venue.</value>
+    <value>Change studios, cities, even your craft — your Довіра stays with you. It belongs to you, not the platform.</value>
   </data>
   <data name="Home.FeedEyebrow" xml:space="preserve">
-    <value>Not just one kind of practice</value>
+    <value>Any kind of practice</value>
   </data>
   <data name="Home.FeedTitle" xml:space="preserve">
-    <value>Yoga. Violin. Language tutoring. Pottery. Whatever you've actually mastered.</value>
+    <value>Yoga. Violin. Language. Pottery. Krav Maga. Anything passed on in person.</value>
   </data>
   <data name="Home.FeedBody" xml:space="preserve">
-    <value>The product doesn't care what you teach. It cares that you show up, and that the people who trust you can find you again. This is your feed, styled — not staged in a screenshot that drifts the day the real one changes.</value>
+    <value>FlowOS doesn't ask what you teach. If your knowledge passes through a live encounter, it belongs here. One feed: your sessions, your people, your schedule.</value>
   </data>
   <data name="Home.FeedTabDiscover" xml:space="preserve">
     <value>Discover</value>
@@ -637,49 +602,49 @@ Submitted: {4:u}</value>
     <value>Before you start</value>
   </data>
   <data name="Home.FaqTitle" xml:space="preserve">
-    <value>Questions worth answering plainly</value>
+    <value>Direct questions, direct answers</value>
   </data>
   <data name="Home.FaqQ1" xml:space="preserve">
-    <value>Do I need a certification to join?</value>
+    <value>Do I need a certification?</value>
   </data>
   <data name="Home.FaqA1" xml:space="preserve">
-    <value>No. Standing on FlowOS comes from what you've actually done — sessions held, students who came back — never from a diploma or a badge. If a discipline you teach carries its own legal licensing (therapy, for instance), that's between you and your regulator; FlowOS doesn't add a credential gate on top of it.</value>
+    <value>No. Standing here is built from what's actually done: sessions held, students who came back. If your discipline requires a legal licence, that stays your own responsibility — FlowOS doesn't add a barrier of its own.</value>
   </data>
   <data name="Home.FaqQ2" xml:space="preserve">
-    <value>Is this only for yoga and movement teachers?</value>
+    <value>Is this only for yoga and movement?</value>
   </data>
   <data name="Home.FaqA2" xml:space="preserve">
-    <value>No — any live, in-person transfer of practical knowledge fits: music, language, craft, martial arts, therapy, tutoring. Movement is where we started. It isn't where the product stops.</value>
+    <value>No. Music, languages, crafts, martial arts, therapy, tutoring — any knowledge passed on in person. We started with movement. We don't stop there.</value>
   </data>
   <data name="Home.FaqQ3" xml:space="preserve">
-    <value>What happens to my clients and history if I leave a studio?</value>
+    <value>What happens to my students if I leave a studio?</value>
   </data>
   <data name="Home.FaqA3" xml:space="preserve">
-    <value>They stay yours. Your profile, your booking history, and your Довіра travel with you to wherever you teach next — a studio hosts your practice, it doesn't own it.</value>
+    <value>They stay yours. Your profile, your session history, and your Довіра travel with you — a studio hosts your practice, it doesn't own it.</value>
   </data>
   <data name="Home.FaqQ4" xml:space="preserve">
-    <value>Does FlowOS take a cut of what I earn?</value>
+    <value>Does FlowOS take a cut?</value>
   </data>
   <data name="Home.FaqA4" xml:space="preserve">
-    <value>Zero percent, ever. That's a commitment, not an introductory offer.</value>
+    <value>No. Zero percent of your revenue — always, not just at the start.</value>
   </data>
   <data name="Home.FaqQ5" xml:space="preserve">
     <value>Is it free?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Self-hosted FlowOS is MIT-licensed and free forever. If you'd rather not run your own infrastructure, managed cloud hosting is a flat monthly fee — never a percentage of your revenue.</value>
+    <value>Yes, if you host it yourself: open source (MIT), free forever. The cloud version is a flat monthly fee. Never a percentage.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
-    <value>What is Довіра, exactly?</value>
+    <value>What is Довіра?</value>
   </data>
   <data name="Home.FaqA6" xml:space="preserve">
-    <value>A trust ledger, not a star rating. It records real acts — sessions that happened, relationships that lasted — and nobody can buy their way up it. It moves with the person it belongs to, not with the venue.</value>
+    <value>Not a star rating — a record of real acts: sessions that happened, relationships that lasted. It can't be bought, only earned. And it belongs to you.</value>
   </data>
   <data name="Home.FaqQ7" xml:space="preserve">
     <value>Can I take my data with me?</value>
   </data>
   <data name="Home.FaqA7" xml:space="preserve">
-    <value>Export your client list and history any time — that's a right, not a support ticket. FlowOS is open source (MIT), so the same code anyone can run is the code your data lives in.</value>
+    <value>Yes, any time: your student list, your history, everything. It's a right built into the product, not a support request.</value>
   </data>
   <data name="Home.Pricing" xml:space="preserve">
     <value>Pricing</value>
@@ -703,10 +668,10 @@ Submitted: {4:u}</value>
     <value>Host</value>
   </data>
   <data name="Home.B3Essence1" xml:space="preserve">
-    <value>Hospitality</value>
+    <value>Space</value>
   </data>
   <data name="Home.B3Role1Point1" xml:space="preserve">
-    <value>Rooms, team, and studio schedule</value>
+    <value>Space, team, and schedule</value>
   </data>
   <data name="Home.B3Role1Point2" xml:space="preserve">
     <value>Payments and new students</value>
@@ -727,7 +692,7 @@ Submitted: {4:u}</value>
     <value>Students and live reputation</value>
   </data>
   <data name="Home.B3Role2Point3" xml:space="preserve">
-    <value>Portable profile and pages</value>
+    <value>A profile that follows you</value>
   </data>
   <data name="Home.B3Role3" xml:space="preserve">
     <value>Student</value>
@@ -736,10 +701,10 @@ Submitted: {4:u}</value>
     <value>Curiosity</value>
   </data>
   <data name="Home.B3Role3Point1" xml:space="preserve">
-    <value>Sessions by your disciplines</value>
+    <value>Sessions matched to your interests</value>
   </data>
   <data name="Home.B3Role3Point2" xml:space="preserve">
-    <value>Book and pay your way</value>
+    <value>Book and pay in two taps</value>
   </data>
   <data name="Home.B3Role3Point3" xml:space="preserve">
     <value>Trust that travels with you</value>
