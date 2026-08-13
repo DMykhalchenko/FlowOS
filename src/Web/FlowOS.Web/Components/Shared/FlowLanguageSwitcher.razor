@@ -33,7 +33,10 @@
 </form>
 
 @code {
-    /// <summary>Show both languages with a `|` separator (auth surfaces) instead of the OS-style cycle badge.</summary>
+    /// <summary>Show both languages with a `|` separator (auth surfaces) instead of the OS-style cycle
+    /// badge. Kept deliberately (#4035), not as a workaround for the Account pages' nested-form
+    /// constraint — that is already solved structurally, by placing the switcher outside the page's
+    /// &lt;form&gt;. Full rationale and history: docs/ui/components/FlowLanguageSwitcher/spec.md.</summary>
     [Parameter] public bool Separated { get; set; }
 
     private static readonly string[] Cultures = ["en", "uk"];
