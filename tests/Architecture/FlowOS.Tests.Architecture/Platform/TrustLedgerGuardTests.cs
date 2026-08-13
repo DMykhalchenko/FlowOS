@@ -35,6 +35,43 @@ public sealed class TrustLedgerGuardTests
             "TrustLedger must never convert balance to money (inv 4 / DEC-019). Offenders: " + string.Join(", ", offenders));
     }
 
+    // Inv 9 / DEC-027 §6 forward-only weighting — blueprint row 189 states "no re-price path" as a
+    // structural guarantee, but until now only the PRESENCE of a pinned WeightVersion was tested
+    // (AppendActEntry_PinsNonEmptyWeightVersionOnEveryEntry); nothing asserted the ABSENCE of a method
+    // that could re-apply a config version to an already-appended entry. #4055.
+    [Fact]
+    public void TrustLedger_HasNoRepricePath()
+    {
+        var appendMethod = typeof(TrustLedger).GetMethod(
+            nameof(TrustLedger.AppendActEntry), BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+
+        // AppendActEntry is the one sanctioned method that takes a WeightConfigVersion — it must exist,
+        // or the exclusion below silently widens into "no method may take a WeightConfigVersion at all"
+        // and this guard would pass vacuously the day AppendActEntry itself is renamed away.
+        Assert.True(appendMethod is not null,
+            $"{nameof(TrustLedger)}.{nameof(TrustLedger.AppendActEntry)} no longer exists — update this guard "
+            + "rather than leaving it vacuous.");
+
+        var offenders = new[] { typeof(TrustLedger), typeof(TrustLedgerEntry) }
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(m => m != appendMethod)
+            // TrustLedgerEntry's positional-record properties compile to init-only setters, which are
+            // WHY the entry is immutable (TrustLedgerEntry_IsImmutableSealedRecord) — not a mutation
+            // path. A regular (non-init) settable WeightVersion property WOULD be a real re-price path
+            // and must still be caught, so only the init-only shape is excluded here.
+            .Where(m => !IsInitOnlySetter(m))
+            .Where(m => m.GetParameters().Any(p => p.ParameterType == typeof(WeightConfigVersion))
+                     || ContainsRepriceVerb(m.Name))
+            .Select(m => $"{m.DeclaringType!.Name}.{m.Name}")
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "TrustLedger must expose no re-price path — a pinned WeightVersion is worthless as a "
+            + "forward-only guarantee (DEC-027 / inv 9) if some other method can re-apply a config "
+            + "version to an existing entry. Offenders: " + string.Join(", ", offenders));
+    }
+
     // Inv 7 / §7 — the entry is platform-scoped; no person/tenant-joinable key is persisted on it.
     [Fact]
     public void TrustLedgerEntry_HasNoTenantId()
@@ -227,6 +264,17 @@ public sealed class TrustLedgerGuardTests
         string[] verbs = ["Money", "Cash", "Redeem", "Withdraw", "Convert", "Exchange", "Payout", "Monetize", "Monetise"];
         return verbs.Any(v => name.Contains(v, StringComparison.OrdinalIgnoreCase));
     }
+
+    private static bool ContainsRepriceVerb(string name)
+    {
+        string[] verbs = ["Reprice", "Repricing", "Reweigh", "Rebase", "Recalculate", "Recompute", "UpdateWeight", "SetWeight", "ChangeWeight"];
+        return verbs.Any(v => name.Contains(v, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsInitOnlySetter(MethodInfo method) =>
+        method.IsSpecialName
+        && method.Name.StartsWith("set_", StringComparison.Ordinal)
+        && method.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit));
 
     private static bool DependsOn(Type type, Type dependency)
     {

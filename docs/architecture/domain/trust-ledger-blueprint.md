@@ -132,7 +132,21 @@ Value objects (readonly record struct):
   never re-priced when multipliers later activate. Without it, "forward-only" is an
   unenforceable promise. Add before go-live (irreversible to add cleanly later).
 - **`TrustMultiplier` unconstructible except `Neutral()` in M6** — makes "neutral 1.0 until
-  community" a compile-time guarantee, not a config value an operator can fat-finger.
+  community" a compile-time guarantee, not a config value an operator can fat-finger. That
+  guarantee holds only on the **write** path: `TrustLedgerEntry.Multiplier` is a plain `decimal`
+  persisted per entry, and EF rehydrates a record's properties directly — it does not route
+  through `TrustMultiplier` or any other constructor on read. A hand-edited row (direct SQL, a
+  restored backup, a future migration) reads back with `Multiplier != 1.0` and nothing objects.
+  **Ruled deliberate, not guarded (#4055):** the append-time invariant (`AppendActEntry` rejects
+  `multiplier.Value != 1.0m`, `trust.multiplier_not_neutral`) is what DEC-027 actually promises —
+  that no code path can *write* a non-neutral value while pre-community. A read-side check would
+  guard against **out-of-band data mutation**, which is a data-integrity concern (the same class
+  as a hand-edited `EffectiveDelta` or a hand-inserted row bypassing `AppendActEntry` entirely),
+  not a domain invariant the aggregate itself can enforce — `TrustLedgerEntry` has no behaviour on
+  load to refuse with, only a materialization step EF owns. If that class of risk needs a guard,
+  it belongs where the other structural guards for this ledger already live (a reflection-based
+  architecture test or a query-time assertion), not on the entity — revisit if a real edit path to
+  the ledger table is ever added.
 - **Prune `TrustActType`** to values appendable in the neutral phase without M7 machinery;
   keep the enum minimal and additive. Never delete a value once any entry references it
   (immutability). Full act taxonomy is Epic #452 (M7).
