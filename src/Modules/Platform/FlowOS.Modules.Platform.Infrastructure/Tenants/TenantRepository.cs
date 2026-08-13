@@ -17,9 +17,16 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
     public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
         => _db.Tenants.FirstOrDefaultAsync(t => t.Slug == slug, cancellationToken);
 
-    public async Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(
+        int skip, int take, CancellationToken cancellationToken, string? addressLocality = null)
     {
         var query = _db.Tenants.Where(t => t.Status == TenantStatus.Active);
+
+        if (!string.IsNullOrWhiteSpace(addressLocality))
+        {
+            var trimmed = addressLocality.Trim();
+            query = query.Where(t => t.AddressLocality != null && EF.Functions.ILike(t.AddressLocality, trimmed));
+        }
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var items = await query

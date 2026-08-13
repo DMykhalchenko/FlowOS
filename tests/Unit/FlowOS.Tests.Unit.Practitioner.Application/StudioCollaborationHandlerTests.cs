@@ -285,4 +285,42 @@ public sealed class StudioCollaborationHandlerTests
 
         Assert.Equal("studio_collaboration.not_active", ex.Message);
     }
+
+    // #3888 — the practitioner-side half of the catalog's location filter.
+    [Fact]
+    public async Task GetActiveProfileIdsByTenants_OnlyReturnsProfilesWithAnActiveCollaboration()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        var profileId = PractitionerProfileId.From(invited.ProfileId);
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var result = await collabRepo.GetActiveProfileIdsByTenantsAsync([Tenant], CancellationToken.None);
+
+        Assert.Equal([profileId], result);
+    }
+
+    [Fact]
+    public async Task GetActiveProfileIdsByTenants_InvitedNotYetAccepted_IsExcluded()
+    {
+        var (_, collabRepo, _) = await SetupActiveProfileAndInviteAsync();
+
+        var result = await collabRepo.GetActiveProfileIdsByTenantsAsync([Tenant], CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task GetActiveProfileIdsByTenants_DifferentTenant_IsExcluded()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var result = await collabRepo.GetActiveProfileIdsByTenantsAsync([TenantId.New()], CancellationToken.None);
+
+        Assert.Empty(result);
+    }
 }

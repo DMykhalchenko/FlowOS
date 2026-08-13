@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Web.Platform;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Practitioner;
@@ -10,6 +12,7 @@ public interface IDiscoverClient
     Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(
         IReadOnlyList<string>? elements,
         IReadOnlyList<string>? disciplines,
+        string? locality,
         int pageSize,
         CancellationToken ct);
 
@@ -37,6 +40,7 @@ public sealed class DiscoverClient : IDiscoverClient
     public async Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(
         IReadOnlyList<string>? elements,
         IReadOnlyList<string>? disciplines,
+        string? locality,
         int pageSize,
         CancellationToken ct)
     {
@@ -51,10 +55,33 @@ public sealed class DiscoverClient : IDiscoverClient
             .Union(disciplines ?? [], StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        // #3888 — a practitioner has no location of its own, only a Tenant it collaborates with, so the
+        // locality filter resolves in two steps: which LISTABLE tenants sit in this locality (same rule
+        // the Studios section itself is bound by — see IPublicStudioDirectoryClient), then which profiles
+        // hold an active collaboration with any of them. Either step returning nothing is a real "no
+        // matches" and short-circuits before the discipline query runs at all.
+        IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null;
+        if (!string.IsNullOrWhiteSpace(locality))
+        {
+            await using var localityScope = _scopeFactory.CreateAsyncScope();
+            var studioDirectory = localityScope.ServiceProvider.GetRequiredService<IPublicStudioDirectoryClient>();
+            var tenantIds = await studioDirectory.GetListableTenantIdsAsync(locality, ct).ConfigureAwait(false);
+            if (tenantIds.Count == 0)
+                return [];
+
+            var collaborationRepository = localityScope.ServiceProvider.GetRequiredService<IStudioCollaborationRepository>();
+            profileIdAllowList = await collaborationRepository
+                .GetActiveProfileIdsByTenantsAsync(tenantIds, ct)
+                .ConfigureAwait(false);
+            if (profileIdAllowList.Count == 0)
+                return [];
+        }
+
         var query = new SearchPractitionersQuery(
             allDisciplines.Count > 0 ? allDisciplines : null,
             null,
-            pageSize);
+            pageSize,
+            ProfileIdAllowList: profileIdAllowList);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SearchPractitionersHandler>();

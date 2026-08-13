@@ -82,8 +82,16 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
         string? elementCluster,
         int skip,
         int take,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null)
     {
+        // #3888 — the caller is expected to short-circuit before calling when it already knows the
+        // allow-list is empty (see SearchPractitionersQuery), but an empty list here still means "match
+        // nothing" rather than "no filter" — Contains() on an empty list is correctly always false.
+        if (profileIdAllowList is { Count: 0 })
+            return [];
+
+
         // Disciplines is stored as JSONB — EF Core cannot translate .Contains() on a
         // captured IReadOnlyList inside a JSONB-owned collection query. Load active
         // profiles first, then apply discipline/element filters in memory.
@@ -93,6 +101,9 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ConfigureAwait(false);
 
         IEnumerable<PractitionerProfile> filtered = active;
+
+        if (profileIdAllowList is { Count: > 0 })
+            filtered = filtered.Where(p => profileIdAllowList.Contains(p.Id));
 
         if (disciplineNames is { Count: > 0 })
             filtered = filtered.Where(p => p.Disciplines.Any(d => disciplineNames.Contains(d.Name)));

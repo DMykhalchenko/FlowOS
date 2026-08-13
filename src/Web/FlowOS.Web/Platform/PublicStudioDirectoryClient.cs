@@ -24,7 +24,23 @@ public interface IPublicStudioDirectoryClient
     // which is the only honest continuation signal here: there is no total-listable-count read, and a
     // sparse or empty window does not by itself mean nothing further exists.
     Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
-        int take, CancellationToken cancellationToken);
+        int take, CancellationToken cancellationToken, string? addressLocality = null);
+
+    // #3888 — the set of localities a visitor may ever filter by: derived from LISTABLE tenants only
+    // (the same predicate GetListableStudiosAsync applies), never from the raw Active set. Offering a
+    // locality that maps to zero listable studios/practitioners would be a dead-end choice — this is
+    // the guarantee that rules it out by construction rather than by a defensive empty-state message.
+    // `AddressLocality` is owner-typed free text (Studio Settings), so values are grouped trimmed +
+    // ordinal-ignore-case and the first-seen casing is what gets displayed.
+    Task<IReadOnlyList<string>> GetListableLocalitiesAsync(CancellationToken cancellationToken);
+
+    // #3888 — tenant ids for the practitioner-side location join (DiscoverClient): a practitioner has
+    // no location of its own, only a Tenant it collaborates with, so the catalog's location filter
+    // resolves to "which listable tenants sit in this locality" before it can resolve to "which
+    // practitioners". Same listability rule as GetListableStudiosAsync/GetListableLocalitiesAsync — a
+    // second, looser rule here would let a practitioner surface for a locality the Studios section
+    // itself would never offer.
+    Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(string addressLocality, CancellationToken cancellationToken);
 
     // #3726 — every listable studio, unwindowed, for /sitemap.xml. It exists so that the sitemap and the
     // catalog cannot disagree about which studios are public: before this, the catalog applied the
@@ -62,13 +78,13 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
     public PublicStudioDirectoryClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
-        int take, CancellationToken cancellationToken)
+        int take, CancellationToken cancellationToken, string? addressLocality = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
         var (candidates, candidateTotal) = await sp.GetRequiredService<ITenantRepository>()
-            .ListActiveAsync(0, take, cancellationToken)
+            .ListActiveAsync(0, take, cancellationToken, addressLocality)
             .ConfigureAwait(false);
 
         var hasMore = candidateTotal > take;
@@ -78,6 +94,53 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 
         var listable = await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
         return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality)).ToList(), hasMore);
+    }
+
+    // #3888 — unpaged, same shape as GetAllListableStudiosAsync: the option list a filter offers must
+    // never itself be truncated by a candidate window, or a real locality could silently fail to appear.
+    public async Task<IReadOnlyList<string>> GetListableLocalitiesAsync(CancellationToken cancellationToken)
+    {
+        var listable = await GetAllListableTenantsAsync(null, cancellationToken).ConfigureAwait(false);
+
+        var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tenant in listable)
+        {
+            if (string.IsNullOrWhiteSpace(tenant.AddressLocality))
+                continue;
+
+            var trimmed = tenant.AddressLocality.Trim();
+            seen.TryAdd(trimmed, trimmed);
+        }
+
+        return seen.Values.OrderBy(v => v, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // #3888 — the practitioner-side join target: which listable tenants sit in this locality. Reuses the
+    // exact candidate+listability path GetListableLocalitiesAsync/GetListableStudiosAsync use, so a
+    // locality this returns nothing for can never be a value GetListableLocalitiesAsync offered.
+    public async Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(
+        string addressLocality, CancellationToken cancellationToken)
+    {
+        var listable = await GetAllListableTenantsAsync(addressLocality, cancellationToken).ConfigureAwait(false);
+        return listable.Select(t => t.Id).ToList();
+    }
+
+    private async Task<IReadOnlyList<Tenant>> GetAllListableTenantsAsync(
+        string? addressLocality, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        // Unpaged, matching GetAllListableStudiosAsync: an option list or a filter's join target must
+        // see every candidate, not a windowed slice — the #3610 under-fill caveat applies to a paged
+        // read, not to this one.
+        var (candidates, _) = await sp.GetRequiredService<ITenantRepository>()
+            .ListActiveAsync(0, int.MaxValue, cancellationToken, addressLocality)
+            .ConfigureAwait(false);
+
+        return candidates.Count == 0
+            ? []
+            : await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<ListableStudioRef>> GetAllListableStudiosAsync(

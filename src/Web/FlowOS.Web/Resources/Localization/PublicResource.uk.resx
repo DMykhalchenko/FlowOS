@@ -2720,6 +2720,9 @@ Email: {1}
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
     <value>Фільтр за дисципліною</value>
   </data>
+  <data name="Directory.FilterByLocation" xml:space="preserve">
+    <value>Фільтр за місцем</value>
+  </data>
   <data name="Directory.Clear" xml:space="preserve">
     <value>Очистити</value>
   </data>
@@ -2746,6 +2749,9 @@ Email: {1}
   </data>
   <data name="Directory.Studios.Empty" xml:space="preserve">
     <value>Жодна студія ще не відкрилась для публічного перегляду.</value>
+  </data>
+  <data name="Directory.Studios.EmptyFiltered" xml:space="preserve">
+    <value>Немає студій за цим фільтром.</value>
   </data>
   <data name="Directory.Studios.Error" xml:space="preserve">
     <value>Не вдалося завантажити студії.</value>

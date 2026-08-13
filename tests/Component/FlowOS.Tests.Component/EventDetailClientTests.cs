@@ -415,7 +415,7 @@ public sealed class EventDetailClientTests
     {
         public Task<Tenant?> FindAsync(TenantId id, CancellationToken ct) => throw new NotSupportedException();
         public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
-        public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct, string? addressLocality = null) => throw new NotSupportedException();
         public Task AddAsync(Tenant tenant, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
@@ -426,7 +426,7 @@ public sealed class EventDetailClientTests
     {
         public Task<Tenant?> FindAsync(TenantId id, CancellationToken ct) => Task.FromResult<Tenant?>(tenant);
         public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
-        public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct, string? addressLocality = null) => throw new NotSupportedException();
         public Task AddAsync(Tenant tenant, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }

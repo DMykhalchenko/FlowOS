@@ -203,6 +203,15 @@ public sealed class CollaborationClientTests
             => Task.FromResult<IReadOnlyList<StudioCollaboration>>(
                 _store.Values.Where(c => c.PractitionerActorId == actorId).ToList());
 
+        public Task<IReadOnlyList<PractitionerProfileId>> GetActiveProfileIdsByTenantsAsync(
+            IReadOnlyList<TenantId> tenantIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<PractitionerProfileId>>(
+                _store.Values
+                    .Where(c => tenantIds.Contains(c.TenantId) && c.Status == CollaborationStatus.Active)
+                    .Select(c => c.ProfileId)
+                    .Distinct()
+                    .ToList());
+
         public Task AddAsync(StudioCollaboration collaboration, CancellationToken ct)
         {
             _store[collaboration.Id] = collaboration;
@@ -226,7 +235,7 @@ public sealed class CollaborationClientTests
         }
 
         public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
-        public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct, string? addressLocality = null) => throw new NotSupportedException();
         public Task AddAsync(Tenant tenant, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
@@ -237,7 +246,7 @@ public sealed class CollaborationClientTests
         public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
         public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken ct, IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null) => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(PractitionerProfile profile, CancellationToken ct) => throw new NotSupportedException();
@@ -262,7 +271,7 @@ public sealed class CollaborationClientTests
         public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
         public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken ct, IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null) => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(PractitionerProfile profile, CancellationToken ct) => throw new NotSupportedException();

@@ -53,9 +53,15 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
         string? elementCluster,
         int skip,
         int take,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null)
     {
+        if (profileIdAllowList is { Count: 0 })
+            return Task.FromResult<IReadOnlyList<PractitionerProfile>>([]);
+
         var query = _store.Values.Where(p => p.Status == PractitionerStatus.Active);
+        if (profileIdAllowList is { Count: > 0 })
+            query = query.Where(p => profileIdAllowList.Contains(p.Id));
         if (disciplineNames is { Count: > 0 })
             query = query.Where(p => p.Disciplines.Any(d => disciplineNames.Contains(d.Name)));
         if (!string.IsNullOrWhiteSpace(elementCluster)

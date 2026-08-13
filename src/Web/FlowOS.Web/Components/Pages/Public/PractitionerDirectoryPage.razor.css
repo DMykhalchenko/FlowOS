@@ -25,6 +25,15 @@
     margin: 4px 0 0;
 }
 
+/* Location filter (#3888) — sits ABOVE .pd-filter: it narrows BOTH sections, the discipline chips
+   below narrow Practitioners only. Reuses .pd-chip verbatim, no element colour applies. */
+.pd-location {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 20px;
+}
+
 .pd-filter {
     margin: 0 0 24px;
 }

@@ -343,6 +343,105 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(48, _studios.LastTake));
     }
 
+    // #3888 — the location filter sits ABOVE .pd-filter and narrows BOTH sections at once.
+    [Fact]
+    public void LocationChips_RenderFromListableLocalities_OneChipPerLocality()
+    {
+        _studios.Localities = ["Kyiv", "Lviv"];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-location .pd-chip").Count));
+        Assert.Equal("Kyiv", cut.FindAll(".pd-location .pd-chip")[0].TextContent.Trim());
+        Assert.Equal("Lviv", cut.FindAll(".pd-location .pd-chip")[1].TextContent.Trim());
+    }
+
+    [Fact]
+    public void NoLocalities_RendersNoLocationFilterRow()
+    {
+        _studios.Localities = [];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-filter")));
+        Assert.Empty(cut.FindAll(".pd-location"));
+    }
+
+    [Fact]
+    public void LocationFilter_IsCarriedInTheUrl_AndReachesBothSections()
+    {
+        _studios.Localities = ["Kyiv", "Lviv"];
+
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-location .pd-chip").Count));
+
+        cut.FindAll(".pd-location .pd-chip")[0].Click(); // Kyiv
+
+        cut.WaitForAssertion(() => Assert.Contains("locality=Kyiv", Navigation.Uri));
+        Assert.Equal("Kyiv", _discover.LastLocality);
+        Assert.Equal("Kyiv", _studios.LastAddressLocality);
+    }
+
+    [Fact]
+    public void SelectedLocationChip_ClickedAgain_Clears()
+    {
+        _studios.Localities = ["Kyiv"];
+
+        Navigation.NavigateTo("/practitioners?locality=Kyiv");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(".pd-location .pd-chip").GetAttribute("aria-pressed")));
+
+        cut.Find(".pd-location .pd-chip").Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("locality=", Navigation.Uri));
+        Assert.Null(_discover.LastLocality);
+    }
+
+    [Fact]
+    public void DirectLoad_WithLocalityInUrl_SkipsTheUnfilteredFlash()
+    {
+        _studios.Localities = ["Kyiv"];
+        _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
+
+        Navigation.NavigateTo("/practitioners?locality=Kyiv");
+        var cut = Render<PractitionerDirectoryPage>();
+
+        // The FIRST studios read the page ever issues must already carry the locality — not an
+        // unfiltered read followed by a second, filtered one.
+        cut.WaitForAssertion(() => Assert.NotEmpty(_studios.AddressLocalityCallHistory));
+        Assert.Equal("Kyiv", _studios.AddressLocalityCallHistory[0]);
+        Assert.Single(_studios.AddressLocalityCallHistory);
+    }
+
+    [Fact]
+    public void Studios_NoResults_WithLocationFilter_OffersClearFilter_AndSaysSomethingElse()
+    {
+        _studios.Localities = ["Kyiv"];
+        _studios.Items = [];
+
+        Navigation.NavigateTo("/practitioners?locality=Kyiv");
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-key")));
+        Assert.DoesNotContain("No studios have opened", cut.Find(".pd-section .pd-note").TextContent);
+    }
+
+    [Fact]
+    public void ClearFilter_FromEmptyState_ClearsBothDisciplineAndLocation()
+    {
+        _discover.Results = [];
+        _studios.Localities = ["Kyiv"];
+
+        Navigation.NavigateTo("/practitioners?disciplines=Qigong&locality=Kyiv");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-key")));
+
+        cut.Find(".pd-key").Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("locality=", Navigation.Uri));
+        Assert.DoesNotContain("disciplines=", Navigation.Uri);
+    }
+
     private static PractitionerSearchResultReadModel Result(
         string displayName, string slug, params (string Name, string Element)[] disciplines) =>
         new(Guid.NewGuid(), displayName, slug,
@@ -374,12 +473,14 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public int LastPageSize { get; private set; }
         public IReadOnlyList<string>? LastElements { get; private set; }
         public IReadOnlyList<string>? LastDisciplines { get; private set; }
+        public string? LastLocality { get; private set; }
 
         public Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(
-            IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, int pageSize, CancellationToken ct)
+            IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, string? locality, int pageSize, CancellationToken ct)
         {
             LastElements = elements;
             LastDisciplines = disciplines;
+            LastLocality = locality;
             LastPageSize = pageSize;
 
             if (Throws is not null)
@@ -397,20 +498,31 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     private sealed class FakeStudioDirectoryClient : IPublicStudioDirectoryClient
     {
         public IReadOnlyList<StudioDirectoryListItemDto> Items { get; set; } = [];
+        public IReadOnlyList<string> Localities { get; set; } = [];
         public bool HasMore { get; set; }
         public Exception? Throws { get; set; }
         public int LastTake { get; private set; }
+        public string? LastAddressLocality { get; private set; }
+        public List<string?> AddressLocalityCallHistory { get; } = [];
 
         public Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
-            int take, CancellationToken cancellationToken)
+            int take, CancellationToken cancellationToken, string? addressLocality = null)
         {
             LastTake = take;
+            LastAddressLocality = addressLocality;
+            AddressLocalityCallHistory.Add(addressLocality);
 
             if (Throws is not null)
                 throw Throws;
 
             return Task.FromResult((Items, HasMore));
         }
+
+        public Task<IReadOnlyList<string>> GetListableLocalitiesAsync(CancellationToken cancellationToken)
+            => Task.FromResult(Localities);
+
+        public Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(string addressLocality, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
 
         public Task<IReadOnlyList<ListableStudioRef>> GetAllListableStudiosAsync(
             CancellationToken cancellationToken)
