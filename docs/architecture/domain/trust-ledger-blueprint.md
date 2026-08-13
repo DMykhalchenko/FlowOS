@@ -97,7 +97,8 @@ only its *glow* half moved.
 TrustLedger  (aggregate root, IPlatformOwned)
  ├─ TrustLedgerId   : readonly record struct (Guid)                       [exists]
  ├─ ActorId         : PlatformActorId (BuildingBlocks)                    [exists]
- ├─ Balance         : decimal — DERIVED: Math.Max(0, Σ EffectiveDelta)    [exists · keep · never persisted]
+ ├─ SignedSum       : decimal — DERIVED: Σ EffectiveDelta, MAY be negative [exists · keep · never persisted · DEC-079: the carry — the floor (Balance) stops at 0, SignedSum keeps descending underneath it]
+ ├─ Balance         : decimal — DERIVED: Math.Max(0, SignedSum)           [exists · keep · never persisted]
  ├─ EntryCount      : int (publicly-safe aggregate)                       [exists · keep]
  └─ _entries        : List<TrustLedgerEntry>  (append-only)               [exists · keep]
 
@@ -166,8 +167,9 @@ CQRS-separated; commands mutate via the aggregate, queries never touch domain lo
 
 | Query | Returns |
 |---|---|
-| `GetTrustBalanceQuery(PlatformActorId)` | Derived balance + `EntryCount` (no raw entries) |
+| `GetTrustLedgerQuery(PlatformActorId)` | Derived balance + `SignedSum` + `EntryCount` (no raw entries) |
 | `GetTrustLedgerEntriesQuery(PlatformActorId)` | Full entry list — owner-only surface |
+| `GetTrustByRoleQuery(PlatformActorId)` | Per-role projection (DEC-041, §7) |
 
 No milestone/tier query (Щаблі removed). No public balance query — public discovery signals
 are out of M6 scope.
@@ -244,10 +246,19 @@ state and not code constants.
   it has no symmetric twin — `LateCancellation`, `NoShow`, `ModuleAbandonedWithoutNotice` — because
   there the magnitude genuinely is a community call; the append then raises
   `trust.weight_not_configured_for_act` and nothing is written.
-- **Activation protocol (documented, deferred):** when a community exists, a new `weightVersion`
-  is published under governance, multipliers become constructible, and pricing applies
-  **forward only** — historical entries keep their frozen `weightVersion`; no code path re-prices.
-  Documented here, not implemented in M6.
+- **Activation protocol — explicit deferral, not a procedure.** `docs/product/trust-hardening-milestones.md`
+  tracks "Multiplier activation" in its Deferred backlog (not a numbered milestone): it unblocks on
+  the named signal **"a community exists to govern them"**, the same trigger the Governance Transfer
+  node (M9) depends on. Nothing in that backlog entry, nor here, specifies *who* publishes a version,
+  how one is ratified, or what the migration step is — those are a governance-task design (quorum,
+  civic-org entity) that has not happened yet, so a procedure cannot be written today without inventing
+  the governance body it presupposes. What is fixed, and does not wait on that design: pricing applies
+  **forward only** — a new `weightVersion` prices only entries appended after it is published; existing
+  entries keep their frozen `WeightVersion` (§3) and are never re-priced by any code path. That
+  constraint is structural (no re-price command exists) and is asserted by `TrustLedgerGuardTests`
+  (#4055); the CODEOWNERS governance link on the config itself is asserted separately by
+  `TrustWeightConfigGovernanceGuardTests` (#4055). The publish/ratify/migrate procedure itself is
+  owed once the Governance Transfer trigger (M9) is designed, not before.
 
 ---
 
