@@ -52,14 +52,17 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// This test's job is to keep the matrix honest as <c>Payment.cs</c> and <c>Program.cs</c> evolve, not to
 /// resolve the open questions itself.</para>
 ///
-/// <para><b>#4026</b> — <see cref="EveryCell_IsEitherCoveredOrClassified"/> also writes the same matrix to
-/// <c>payment-outcome-consumer-census.generated.json</c> next to this file, as a side effect of the one
-/// parse above (never a second derivation). A future CI-gate task's job is then only to regenerate and
-/// `git diff --exit-code` that file, rather than re-deriving the matrix itself. "Order" is deliberately
-/// not a fourth subject column: every Payments-module <c>Order</c> exists only via
-/// <c>BookingPaymentOrderId</c>/<c>MembershipPurchaseOrderId</c>/(unwired) Shop — there is no reachable
-/// code path that creates one for anything else — so the epic's "ордер" already IS the
-/// <c>OrderLevelConsumer</c> column above, not a missing one.</para>
+/// <para><b>#4026</b> — <see cref="EveryCell_IsEitherCoveredOrClassified"/> also derives the same matrix
+/// as a committed, machine-readable <c>payment-outcome-consumer-census.generated.json</c> next to this
+/// file, from the one parse above (never a second derivation). It ASSERTS the derived JSON matches the
+/// committed copy rather than blind-writing it — a write-every-run would silently overwrite last-known-
+/// good JSON with a wrong matrix on a failing run, the exact defect shape this census exists to prevent,
+/// just moved into JSON. Run with <c>FLOWOS_REGENERATE_CENSUS=1</c> to regenerate and commit after an
+/// intentional change. A future CI-gate task's job is then only "regenerate, `git diff --exit-code`",
+/// rather than re-deriving the matrix itself. "Order" is deliberately not a fourth subject column: every
+/// Payments-module <c>Order</c> exists only via <c>BookingPaymentOrderId</c>/<c>MembershipPurchaseOrderId</c>/
+/// (unwired) Shop — there is no reachable code path that creates one for anything else — so the epic's
+/// "ордер" already IS the <c>OrderLevelConsumer</c> column above, not a missing one.</para>
 /// </summary>
 public sealed class PaymentOutcomeConsumerCensusTests
 {
@@ -204,7 +207,7 @@ public sealed class PaymentOutcomeConsumerCensusTests
             }
         }
 
-        WriteArtifact(cells);
+        AssertArtifactUpToDate(cells);
 
         Assert.True(uncoveredWithoutClassification.Count == 0,
             "New gap(s) with no registered consumer and no entry in Classifications — file a child issue " +
@@ -243,13 +246,17 @@ public sealed class PaymentOutcomeConsumerCensusTests
     {
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter() },
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
-    // Written as a side effect of the SAME parse the assertions above use, not a second derivation —
-    // the two can never disagree with each other. A future CI-gate task's whole job is then just
-    // "regenerate this file, diff it against the committed copy" (#4026).
-    private static void WriteArtifact(List<CensusCell> cells)
+    // Compares against the committed artifact rather than blind-writing it — a blind write during a
+    // FAILING run (e.g. a real gap landed and TerminalOutcomeEvents/RegisteredTerminalOutcomeConsumers
+    // now disagrees with Classifications) would silently overwrite the last-known-good, correctly
+    // classified JSON with a wrong TrackedGap matrix while the test itself still reports the real
+    // failure below — the exact "prose list goes stale silently" shape #4026 exists to prevent, just
+    // moved from prose into JSON. Regenerate with FLOWOS_REGENERATE_CENSUS=1 and commit the result.
+    private static void AssertArtifactUpToDate(List<CensusCell> cells)
     {
         var payload = new
         {
@@ -258,7 +265,20 @@ public sealed class PaymentOutcomeConsumerCensusTests
             cells,
         };
 
-        File.WriteAllText(ArtifactFile, JsonSerializer.Serialize(payload, ArtifactOptions) + "\n");
+        var generated = JsonSerializer.Serialize(payload, ArtifactOptions) + "\n";
+
+        if (Environment.GetEnvironmentVariable("FLOWOS_REGENERATE_CENSUS") == "1")
+        {
+            File.WriteAllText(ArtifactFile, generated);
+            return;
+        }
+
+        var committed = File.Exists(ArtifactFile) ? File.ReadAllText(ArtifactFile) : null;
+
+        Assert.True(committed == generated,
+            $"{ArtifactFile} is stale relative to Payment.cs/Program.cs. Regenerate with " +
+            "FLOWOS_REGENERATE_CENSUS=1 dotnet test --filter FullyQualifiedName~PaymentOutcomeConsumerCensusTests " +
+            "and commit the result.");
     }
 
     // The guard's own control: a parse that silently matched nothing (or a consumer scan that silently
