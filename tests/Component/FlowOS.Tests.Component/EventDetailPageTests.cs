@@ -1435,7 +1435,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
-        cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Run the class").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Run the class").OnClick());
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
         await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click());
