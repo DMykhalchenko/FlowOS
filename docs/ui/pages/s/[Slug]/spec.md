@@ -303,15 +303,6 @@ merely renders whatever those acts already made public.
   (`buy/[PlanId]/spec.md`), and the `page-canon.md` §6 ruling that settles route-vs-fold-in for both.
   **#3739 builds them; nothing here is live yet** — this spec describes a region that does not render
   and a route that does not exist, which is the spec-first posture the task was filed for, not drift.
-- **The «Придбати» affordance must be `--take-ink`, not `--take`, and this page's mockup draws it
-  wrong** — along with the «Записатись» it copies, and every other `.row .bk` in that file. #3493
-  measured plain `--take` as **text** on the light `--paper` at 3.70:1, under AA, and moved the live
-  page's own `--take`-as-text sites to the text-safe variant; the mockup carries its own inline token
-  block and was never retuned with them. Recorded rather than fixed here because retoning it is a
-  whole-file change touching rows this task did not author, and a half-retuned mockup would be worse
-  than a consistently stale one — the implementation of #3739 takes the token from this line, not from
-  the picture. The purchase route's own mockup (`buy/[PlanId]/mockup.html`) links the real theme
-  stylesheet and gets it right, which is also how the discrepancy was found.
 - **The whole purchase chain behind this region is already shipped and has no caller.**
   `MembershipPlan` (#3729), `MembershipPurchase` (#3732), Order provisioning and the four settlement
   grants (#3735/#3737/#3820) are merged and DI-registered; `RequestMembershipPurchaseCommand`,
