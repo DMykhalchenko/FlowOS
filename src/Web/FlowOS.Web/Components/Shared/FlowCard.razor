@@ -35,7 +35,9 @@
                        is an anonymous flex item of .fc-loc, and `text-overflow: ellipsis` does not apply to
                        one: it was clipped mid-glyph («Голов») with no ellipsis at 390px. *@
                     <span class="fc-loc">
-                        <FlowIcon Name="location-pin" Size="12" />
+                        @* #4023 — the glyph is the PROJECTION's, not the slot's: the pin is right for a hall
+                           and a wrong statement on a row whose detail is not a place. Default is unchanged. *@
+                        <FlowIcon Name="@Item.MetaIcon" Size="12" />
                         <span class="fc-loc-name">@Item.Location</span>
                     </span>
                 }
@@ -199,8 +201,18 @@
         // with no named instructor the practice name IS the essence, so no separate row.
         _hasPractice = _hasTeacher && !string.IsNullOrEmpty(Item.Title);
 
-        var name = _hasTeacher ? Item.InstructorName! : Item.StudioName;
-        _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+        // The letter names what the row is ABOUT: the instructor when there is one, otherwise the studio that
+        // owns it. #4023 — several projections legitimately leave the context eyebrow EMPTY (a MembershipPlan
+        // on sale carries no status label, and the eyebrow is where a status would go), and FlowAvatar's
+        // FirstLetter default is a literal "?", so the row printed a question mark beside a perfectly
+        // well-named plan — the avatar claiming the row has no name while the essence line right beside it
+        // printed one. Fall through to the essence, and keep "?" for a row that genuinely names nothing.
+        // The test is for a LETTER, not for a non-empty string. A projection can compose an eyebrow that is
+        // all punctuation and no content — PractitionerDiscoveryFeedSource joins its disciplines with " · ",
+        // which is exactly what it yields when there are none — and `name[0]` then draws a space or a «·» as
+        // the avatar's initial. That is the same defect as the "?" one rung quieter: a glyph that names
+        // nothing, but reads as a rendering hiccup rather than as a wrong statement, so nobody reports it.
+        _initial = FirstInitial(_hasTeacher ? Item.InstructorName : Item.StudioName, _essence);
 
         // InstructorPhotoUrl carries a raw avatar ref (per NewStudentFeedItem); build the media URL here.
         _photoUrl = string.IsNullOrEmpty(Item.InstructorPhotoUrl) ? null : $"/media/{Item.InstructorPhotoUrl}";
@@ -245,6 +257,24 @@
     // is rendered by its own branch, never here.
     private static int FilledDots(int booked, int total) =>
         booked <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(6.0 * booked / total), 1, 5);
+
+    // Candidates in order of what best names the row: the person, then the row's own essence. "?" survives
+    // only when NEITHER carries a letter or digit — a row that genuinely names nothing.
+    private static string FirstInitial(params string?[] candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            foreach (var c in candidate ?? string.Empty)
+            {
+                if (char.IsLetterOrDigit(c))
+                {
+                    return char.ToUpperInvariant(c).ToString();
+                }
+            }
+        }
+
+        return "?";
+    }
 
     // Stable class-name → element fallback (the five mastery elements) for items with no AccentElement.
     private static readonly string[] Elements = ["wood", "fire", "water", "earth", "metal"];

@@ -26,4 +26,11 @@ public interface IEventFeedItem : IFeedItem
     // occurrence), so "no attendance data unless you have standing" holds by construction, not by hiding.
     ViewerAttendanceMark ViewerPastMark => ViewerAttendanceMark.Unknown;
     int? RunAttendedCount => null;
+
+    // #4023 / canon §6 — the glyph the DETAIL line («Подробиці», Location above) is drawn with. The slot was
+    // written for the hall, so FlowCard hardcoded a location pin: true of every event row, false of every row
+    // whose detail is not a place. An active MembershipPlan's «8 · 60д · 2400 ₴» — visits, validity, price —
+    // rendered under a pin, which names none of the three and asserts a place the row does not have.
+    // The default keeps every event projection byte-identical; a projection whose detail is not a place says so.
+    string MetaIcon => "location-pin";
 }

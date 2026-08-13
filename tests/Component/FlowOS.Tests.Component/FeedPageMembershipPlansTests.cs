@@ -83,6 +83,121 @@ public sealed class FeedPageMembershipPlansTests : FlowOSTestContext
         Assert.Contains("No plans yet", cut.Find(".fd-empty-msg").TextContent);
     }
 
+    // #4023 — an ACTIVE plan's context eyebrow is blank by design (no status to report), and the avatar's
+    // letter used to come from that eyebrow alone, so FlowAvatar fell to its literal "?" default beside a
+    // perfectly well-named plan. The letter now falls through to the essence line — the plan's own name.
+    [Fact]
+    public void MembershipPlansCell_ActivePlanAvatar_TakesItsLetterFromThePlanName_NotAQuestionMark()
+    {
+        var cut = RenderFeed(new MembershipPlansOnlyFeedStore([Item("Абонемент на 8 занять")]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
+        var avatar = cut.Find(".fc-avatar");
+
+        Assert.DoesNotContain("?", avatar.TextContent, StringComparison.Ordinal);
+        Assert.Contains("А", avatar.TextContent, StringComparison.Ordinal);
+    }
+
+    // #4023 — the detail line is visits · validity · price, so its glyph must not be the hall's pin. The
+    // assertion is on the RENDERED svg, not on the projection's MetaIcon string: the defect was that
+    // FlowCard hardcoded the pin, so a test reading the item back would have passed with the bug in place.
+    [Fact]
+    public void MembershipPlansCell_MetaLine_CarriesTheMembershipGlyph_NotTheLocationPin()
+    {
+        var cut = RenderFeed(new MembershipPlansOnlyFeedStore([Item("8 visits a month")]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-loc")));
+        var glyph = cut.Find(".fc-loc svg");
+
+        Assert.Equal("membership", glyph.GetAttribute("aria-label"));
+    }
+
+    // The control for the test above: an ordinary event row still draws the pin, so "membership" above is
+    // evidence the projection chose it — not evidence that the pin stopped rendering for everyone.
+    [Fact]
+    public void EventRow_MetaLine_StillCarriesTheLocationPin()
+    {
+        var cut = Render<FlowCard>(parameters => parameters.Add(p => p.Item, new PinnedEventRow()));
+
+        var glyph = cut.Find(".fc-loc svg");
+
+        Assert.Equal("location-pin", glyph.GetAttribute("aria-label"));
+    }
+
+    // #4023 — the same plan reads «2400 ₴» on /s/{slug} and /s/{slug}/buy/{planId}; the cell where the
+    // operator priced it must not spell that one number a second way.
+    [Fact]
+    public void MembershipPlansCell_Price_IsWrittenTheWayTheStorefrontWritesIt()
+    {
+        var cut = RenderFeed(new MembershipPlansOnlyFeedStore([Item("8 visits a month")]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-loc-name")));
+        var meta = cut.Find(".fc-loc-name").TextContent;
+
+        Assert.Contains("1200 ₴", meta, StringComparison.Ordinal);
+        Assert.DoesNotContain("UAH", meta, StringComparison.Ordinal);
+    }
+
+    // A CONTENT-FREE eyebrow is not an empty one: PractitionerDiscoveryFeedSource composes its context by
+    // joining disciplines with " · ", so a row with none yields separators and no content. An empty-or-blank
+    // test lets that through and draws «·» as the avatar's letter — the same defect as the "?", one rung
+    // quieter, because a punctuation glyph reads as a rendering hiccup rather than as a wrong statement.
+    [Theory]
+    [InlineData(" · ")]
+    [InlineData("   ")]
+    [InlineData("")]
+    public void Row_WhoseEyebrowCarriesNoLetter_TakesItsInitialFromTheEssence(string eyebrow)
+    {
+        var cut = Render<FlowCard>(parameters => parameters.Add(p => p.Item, new PinnedEventRow
+        {
+            Instructor = null,
+            Eyebrow = eyebrow,
+            Practice = "Ранкова Хатха",
+        }));
+
+        Assert.Equal("Р", cut.Find(".fc-avatar text").TextContent);
+    }
+
+    // The control: "?" is still what a row that names nothing anywhere renders — the fallback widened the
+    // ladder, it did not delete its last rung.
+    [Fact]
+    public void Row_ThatNamesNothingAtAll_StillRendersTheQuestionMark()
+    {
+        var cut = Render<FlowCard>(parameters => parameters.Add(p => p.Item, new PinnedEventRow
+        {
+            Instructor = null,
+            Eyebrow = " · ",
+            Practice = "—",
+        }));
+
+        Assert.Equal("?", cut.Find(".fc-avatar text").TextContent);
+    }
+
+    private sealed record PinnedEventRow : IEventFeedItem
+    {
+        // A stable literal, not Guid.NewGuid(): a property that answers differently on every read is a
+        // non-deterministic double the day the row gains an @key or any identity-based re-render.
+        public string? Instructor { get; init; } = "Олена";
+        public string Eyebrow { get; init; } = "Синтез";
+        public string Practice { get; init; } = "Ранкова Хатха";
+
+        public Guid Id => new("4023e0e0-0000-4000-8000-000000000001");
+        public string Title => Practice;
+        public string? AccentElement => "wood";
+        public FeedItemKind Kind => FeedItemKind.Schedule;
+        public DateTimeOffset FeedTime => DateTimeOffset.UtcNow;
+        public DateTimeOffset StartUtc => DateTimeOffset.UtcNow.AddHours(2);
+        public DateTimeOffset EndUtc => DateTimeOffset.UtcNow.AddHours(3);
+        public string? InstructorName => Instructor;
+        public string? InstructorPhotoUrl => null;
+        public string? StudioPhotoUrl => null;
+        public string StudioName => Eyebrow;
+        public string? Location => "Головний зал";
+        public int CapacityTotal => 0;
+        public int? CapacityBooked => null;
+        public Guid? BookingId => null;
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(MembershipPlansOnlyFeedStore store)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
