@@ -341,7 +341,7 @@ p { margin: 0; }
     gap: 16px;
     justify-content: space-between;
 }
-.lp-footer-links { display: flex; gap: 18px; }
+.lp-footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
 .lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
 
 /* ── Responsive ── */
