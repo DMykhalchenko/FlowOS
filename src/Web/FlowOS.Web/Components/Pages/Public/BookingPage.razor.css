@@ -23,7 +23,9 @@
         display: inline-block;
     }
 
-    .bk-back-link:hover { text-decoration: underline; }
+    @media (hover: hover) {
+        .bk-back-link:hover { text-decoration: underline; }
+    }
 
     .bk-slot-card {
         display: flex;
@@ -78,8 +80,10 @@
         color: var(--take-ink, #4b6132);
     }
 
-    .bk-slot-directions:hover {
-        text-decoration: underline;
+    @media (hover: hover) {
+        .bk-slot-directions:hover {
+            text-decoration: underline;
+        }
     }
 
     .bk-slot-directions:focus-visible {
@@ -133,9 +137,11 @@
         transition: background 150ms, box-shadow 150ms;
     }
 
-    .bk-confirm-btn:hover:not(:disabled) {
-        background: var(--take-lo, rgba(94,122,63,.10));
-        box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22));
+    @media (hover: hover) {
+        .bk-confirm-btn:hover:not(:disabled) {
+            background: var(--take-lo, rgba(94,122,63,.10));
+            box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22));
+        }
     }
     .bk-confirm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 

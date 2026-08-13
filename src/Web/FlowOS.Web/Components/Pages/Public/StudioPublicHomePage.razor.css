@@ -114,9 +114,14 @@
     min-height: 2.75rem;
 }
 
-a.pub-fd-row:hover,
 a.pub-fd-row:focus-visible {
     color: var(--take-ink, #b5502e);
+}
+
+@media (hover: hover) {
+    a.pub-fd-row:hover {
+        color: var(--take-ink, #b5502e);
+    }
 }
 
 a.pub-fd-row:focus-visible {
@@ -168,9 +173,14 @@ a.sh-teacher-name {
     text-decoration: none;
 }
 
-a.sh-teacher-name:hover,
 a.sh-teacher-name:focus-visible {
     text-decoration: underline;
+}
+
+@media (hover: hover) {
+    a.sh-teacher-name:hover {
+        text-decoration: underline;
+    }
 }
 
 /* Сторінки (#3720) — same row rhythm as the teachers list above; the two regions are a list of
@@ -205,8 +215,10 @@ a.sh-teacher-name:focus-visible {
     color: var(--sumi-3, #6a6153);
 }
 
-.sh-page:hover {
-    background: var(--paper-2, rgba(42, 38, 32, 0.05));
+@media (hover: hover) {
+    .sh-page:hover {
+        background: var(--paper-2, rgba(42, 38, 32, 0.05));
+    }
 }
 
 .sh-page:focus-visible {

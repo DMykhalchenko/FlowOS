@@ -654,8 +654,10 @@ body:has(.flow-bottom-bar) {
     transition: color 0.15s ease, transform 0.1s ease;
 }
 
-.flow-button.rz-button-primary:hover {
-    color: var(--take-ink);
+@media (hover: hover) {
+    .flow-button.rz-button-primary:hover {
+        color: var(--take-ink);
+    }
 }
 
 .flow-button.rz-button-primary:active {

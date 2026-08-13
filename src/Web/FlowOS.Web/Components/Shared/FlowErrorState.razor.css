@@ -51,6 +51,8 @@
     cursor: pointer;
 }
 
-.fer-retry:hover {
-    opacity: 0.85;
+@media (hover: hover) {
+    .fer-retry:hover {
+        opacity: 0.85;
+    }
 }

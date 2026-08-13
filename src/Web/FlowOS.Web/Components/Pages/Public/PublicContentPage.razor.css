@@ -42,8 +42,10 @@
     margin: -0.75rem 0 0.4rem;
 }
 
-.pub-content-eyebrow:hover {
-    color: var(--sumi, #2a2620);
+@media (hover: hover) {
+    .pub-content-eyebrow:hover {
+        color: var(--sumi, #2a2620);
+    }
 }
 
 .pub-content-eyebrow:focus-visible {
@@ -90,8 +92,10 @@
     text-decoration: none;
 }
 
-.pub-content-state-link:hover {
-    text-decoration: underline;
+@media (hover: hover) {
+    .pub-content-state-link:hover {
+        text-decoration: underline;
+    }
 }
 
 /* Loading skeleton — matches the final header + body layout, quiet shimmer. */

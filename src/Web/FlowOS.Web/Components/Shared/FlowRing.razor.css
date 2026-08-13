@@ -154,15 +154,21 @@
     transition: transform .22s ease, color .18s ease;
 }
 
-.fr-prev:hover,
 .fr-prev:focus-visible,
-.fr-next:hover,
 .fr-next:focus-visible { transform: scale(.92); outline: none; }
 
-.fr-prev:hover .fr-peek-label,
+@media (hover: hover) {
+    .fr-prev:hover,
+    .fr-next:hover { transform: scale(.92); outline: none; }
+}
+
 .fr-prev:focus-visible .fr-peek-label,
-.fr-next:hover .fr-peek-label,
 .fr-next:focus-visible .fr-peek-label { color: var(--sumi); }
+
+@media (hover: hover) {
+    .fr-prev:hover .fr-peek-label,
+    .fr-next:hover .fr-peek-label { color: var(--sumi); }
+}
 
 .fr-peek-label {
     font: 600 14px/1 var(--sans);

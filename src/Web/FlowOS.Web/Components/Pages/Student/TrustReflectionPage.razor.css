@@ -94,7 +94,11 @@
     box-shadow: inset 0 -2px 0 -1px var(--take);
     padding: 12px 22px; border-radius: 13px; min-height: 48px;
 }
-.tr-ya:hover, .tr-ya:focus-visible { text-shadow: 0 0 13px var(--take-glow); outline: none; }
+.tr-ya:focus-visible { text-shadow: 0 0 13px var(--take-glow); outline: none; }
+
+@media (hover: hover) {
+    .tr-ya:hover { text-shadow: 0 0 13px var(--take-glow); outline: none; }
+}
 .tr-ya:active { transform: translateY(1px); }
 
 .tr-na {
@@ -102,11 +106,18 @@
     font-size: 14px; font-weight: 600; color: var(--sumi-3);
     background: none; padding: 12px 18px; min-height: 48px; border-radius: 13px;
 }
-.tr-na:hover, .tr-na:focus-visible { color: var(--sumi); outline: none; }
+.tr-na:focus-visible { color: var(--sumi); outline: none; }
+
+@media (hover: hover) {
+    .tr-na:hover { color: var(--sumi); outline: none; }
+}
 
 /* presence gate (#3144): both keys disable while the self-attest is in flight */
 .tr-ya:disabled, .tr-na:disabled { opacity: .5; cursor: default; }
-.tr-ya:disabled:hover, .tr-na:disabled:hover { text-shadow: none; color: var(--sumi-3); }
+@media (hover: hover) {
+    .tr-ya:disabled:hover,
+    .tr-na:disabled:hover { text-shadow: none; color: var(--sumi-3); }
+}
 .tr-hint {
     font-size: 11.5px; color: var(--sumi-3); line-height: 1.5;
     max-width: 280px; margin: var(--space-3) auto 0; text-align: center;
@@ -142,7 +153,11 @@
     font-size: 13px; font-weight: 600; color: var(--sumi-3); background: none;
     box-shadow: inset 0 0 0 1px var(--line-1);
 }
-.tr-dk:hover, .tr-dk:focus-visible { color: var(--sumi); outline: none; }
+.tr-dk:focus-visible { color: var(--sumi); outline: none; }
+
+@media (hover: hover) {
+    .tr-dk:hover { color: var(--sumi); outline: none; }
+}
 .tr-dk--up.tr-dk--on { background: var(--take-lo); color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take); }
 .tr-dk--dn.tr-dk--on { background: var(--ouchre-lo); color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre); }
 
@@ -171,7 +186,9 @@
     color: var(--sumi-2);
     min-height: 52px;
 }
-.tr-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
+@media (hover: hover) {
+    .tr-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
+}
 .tr-dk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .tr-dk:disabled { opacity: .4; cursor: default; }
 

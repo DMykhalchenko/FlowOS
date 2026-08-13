@@ -190,6 +190,43 @@ curl -s http://127.0.0.1:9222/json/version   # → "Browser":"Chrome/151…"
 
 `cdpshot.js` / `shot-all.js` are **unchanged** — they still connect to `127.0.0.1:9222`; only the *launch* flags and the base URL changed. Re-seed a page target (step 2) before each shooter run, since a shot navigates and closes its target.
 
+### The second container — a browser that can hover (#4053)
+
+**The default container above reports `hover: none` AND `pointer: none`** — not touch, not desktop, but *no pointing device at all*. Since component-canon §1a puts every `:hover` rule in `src/Web` behind `@media (hover: hover)`, **every hover rule in the app is inert in it**, and a run there measures a correct guarded rule exactly like a rule that does not exist. That is not a hypothetical: a guard written for #4047 was measured as indistinguishable from the dead #3997 rule it replaced, and removed on that evidence.
+
+**`Emulation.setEmulatedMedia` does not fix this, and fails silently.** It *accepts* `{name:'hover',value:'hover'}`, returns `{}`, and changes nothing — measured 2026-08-13 on Chrome 151, with `prefers-color-scheme=dark` flipping through the identical call as the control, and a bogus feature name accepted just as quietly (so "no protocol error" is not evidence the emulation applied). Do not reach for it here.
+
+The lever that works is a **launch flag**, so there are two container configurations:
+
+```bash
+# desktop-pointer container — (hover: hover) matches, (pointer: fine) matches.
+# Publish the SOCAT port (container-internal 9222) and give Chrome the port socat forwards to (9223);
+# the entrypoint prepends its own args to yours, so this keeps the forward intact — see the
+# "no --remote-debugging-* arguments" note above for what breaks when the two disagree.
+podman run -d --rm --name flowos-cdp-hover -p 127.0.0.1:9224:9222 \
+  --add-host=host.containers.internal:host-gateway docker.io/chromedp/headless-shell \
+  --no-sandbox --use-gl=angle --use-angle=swiftshader \
+  --remote-debugging-address=0.0.0.0 --remote-debugging-port=9223 \
+  --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4
+curl -s -X PUT "http://127.0.0.1:9224/json/new?about:blank" >/dev/null
+```
+
+Measured on the two, with a page carrying one guarded and one unguarded hover rule and a real CDP mouse-move:
+
+| container | `(hover: hover)` | `(pointer: …)` | guarded rule | unguarded rule |
+|---|---|---|---|---|
+| `flowos-cdp` (default, 9222) | false | `none` | **dead** | fires |
+| `flowos-cdp-hover` (9224) | **true** | `fine` | **fires** | fires |
+
+The unguarded column is the control — it fires in both, so "the guarded rule did nothing" in the default container is a fact about the browser, not about the CSS.
+
+**Assert it, never assume it.** `cdpshot.js` takes `--hover=hover|none`: it reads `matchMedia` before logging in and **refuses to shoot** on a mismatch (the same assert-don't-mislabel contract as `--theme`), and stamps `-hover-<value>` into the filename. `claims.js` claims declare `requiresHover: true`; the runner then reports **INCONCLUSIVE with the launch line** in a non-hovering browser instead of a verdict that is really about the container. A screenshot or claim run that does not assert which container it talked to **is not evidence about a hover rule.**
+
+```bash
+node .claude/skills/verify/cdpshot.js 9224 http://host.containers.internal:5000 <email> '<password>' \
+  .tmp 1440x900 --theme=dark --hover=hover /me/feed
+```
+
 **Fallback — host binary (loud-degrade only).** If podman is unavailable, drive the system chromium directly via a `--remote-debugging-port` + raw `ws` connection. This is the pre-#2396 path and is version-fragile (it broke this session) — use it only when the container can't run, and say so in the output:
 
 ```bash

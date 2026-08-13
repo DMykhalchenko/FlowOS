@@ -113,9 +113,14 @@
     text-decoration: none;
 }
 
-.legal-state-link:hover,
 .legal-state-link:focus-visible {
     text-decoration: underline;
+}
+
+@media (hover: hover) {
+    .legal-state-link:hover {
+        text-decoration: underline;
+    }
 }
 
 /* Skeleton reserves the exact final dimensions — title, meta, then body lines — so there is no

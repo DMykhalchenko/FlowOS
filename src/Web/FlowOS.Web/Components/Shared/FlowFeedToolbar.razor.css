@@ -96,8 +96,11 @@
     white-space: nowrap;
 }
 
-.ftb-icon:hover,
 .ftb-icon:focus-visible { color: var(--sumi); outline: none; }
+
+@media (hover: hover) {
+    .ftb-icon:hover { color: var(--sumi); outline: none; }
+}
 
 .ftb-ok,
 .ftb-x {

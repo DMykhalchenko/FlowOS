@@ -178,8 +178,10 @@ body {
     cursor: pointer;
 }
 
-.ma-btn:hover {
-    filter: brightness(1.08);
+@media (hover: hover) {
+    .ma-btn:hover {
+        filter: brightness(1.08);
+    }
 }
 
 .ma-btn:focus-visible,
@@ -201,6 +203,8 @@ body {
     text-decoration: none;
 }
 
-.ma-link:hover {
-    text-decoration: underline;
+@media (hover: hover) {
+    .ma-link:hover {
+        text-decoration: underline;
+    }
 }

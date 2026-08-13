@@ -227,10 +227,54 @@ async function setDeviceMetrics(send, w, h, opts = {}) {
   });
 }
 
+// readPointerMedia(send) — what the BROWSER thinks its pointer is, read from the page itself.
+//
+// #4053 made `@media (hover: hover)` a canon law (component-canon §1a), which means every hover rule
+// in the app now sits behind a media query the runner must know the state of. Two facts make that
+// state impossible to assume:
+//
+//  1. The default `chromedp/headless-shell` container reports `hover: none` AND `pointer: none` — not
+//     touch, not desktop, but *no pointing device at all*. A rule inside `@media (hover: hover)`
+//     therefore measures EXACTLY like a rule that does not exist. A guard was written for #4047,
+//     measured as indistinguishable from the dead #3997 rule it replaced, and removed on that evidence.
+//  2. `Emulation.setEmulatedMedia` does NOT fix it. It ACCEPTS `{name:'hover',value:'hover'}` and
+//     silently ignores it — measured 2026-08-13 on Chrome 151, with `prefers-color-scheme=dark`
+//     flipping through the identical call as the control, and a bogus feature name accepted just as
+//     quietly. So a run cannot switch itself into a hovering browser; it can only be POINTED at one.
+//
+// The lever that does work is a launch flag, so the harness has two container configurations (see
+// SKILL.md → "the browser"): the default one, and a desktop-pointer one launched with
+// `--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4`.
+// This helper reads which one you are actually talking to; assertPointerMedia below turns that into a
+// refusal rather than a mislabelled result, exactly as setTheme's assertion does for the theme.
+async function readPointerMedia(send) {
+  const v = await evaluate(send, `JSON.stringify({
+    hover: matchMedia('(hover: hover)').matches ? 'hover' : (matchMedia('(hover: none)').matches ? 'none' : 'unknown'),
+    anyHover: matchMedia('(any-hover: hover)').matches ? 'hover' : 'none',
+    pointer: matchMedia('(pointer: fine)').matches ? 'fine' : (matchMedia('(pointer: coarse)').matches ? 'coarse' : 'none'),
+  })`);
+  return JSON.parse(v || '{"hover":"unknown","anyHover":"none","pointer":"none"}');
+}
+
+// assertPointerMedia(send, want) — refuse to report on a hover rule from a browser that cannot hover.
+// `want` is 'hover' or 'none'. Returns the measured media on success; throws with the launch line to
+// use on mismatch. A caller that skips this and reports "the hover rule does nothing" has measured its
+// own browser, not the rule.
+async function assertPointerMedia(send, want) {
+  const m = await readPointerMedia(send);
+  if (m.hover !== want)
+    throw new Error(
+      `pointer media mismatch: asked (hover: ${want}), browser reports hover=${m.hover} pointer=${m.pointer}. ` +
+      (want === 'hover'
+        ? 'This browser cannot hover, so every rule inside @media (hover: hover) is dead here and would measure as "not implemented". Start the desktop-pointer container: podman run -d --rm --name flowos-cdp-hover -p 127.0.0.1:9224:9222 --add-host=host.containers.internal:host-gateway docker.io/chromedp/headless-shell --no-sandbox --use-gl=angle --use-angle=swiftshader --remote-debugging-address=0.0.0.0 --remote-debugging-port=9223 --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4'
+        : 'Use the default flowos-cdp container (no --blink-settings) for the touch side.'));
+  return m;
+}
+
 module.exports = {
   httpGet, wsConnect, connect, sleep, evaluate,
   enableDomains, neverCache, clearCookies, setup, setTheme,
   nav, clickSelector, fillAndSubmitLogin,
   isDisciplinesGateActive, passDisciplinesGate,
-  setDeviceMetrics,
+  setDeviceMetrics, readPointerMedia, assertPointerMedia,
 };

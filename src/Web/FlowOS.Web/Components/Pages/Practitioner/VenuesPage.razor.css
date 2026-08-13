@@ -23,12 +23,16 @@
     font: 600 13px/1 var(--sans); cursor: pointer; white-space: nowrap;
 }
 
-.ven-add:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
+@media (hover: hover) {
+    .ven-add:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
+}
 
 .ven-hero-acts { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
 
 .ven-add--ghost { background: none; }
-.ven-add--ghost:hover { background: color-mix(in srgb, var(--take) 12%, transparent); }
+@media (hover: hover) {
+    .ven-add--ghost:hover { background: color-mix(in srgb, var(--take) 12%, transparent); }
+}
 
 /* ── List ────────────────────────────────────────────────────── */
 
@@ -90,10 +94,14 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.ven-card-btn:hover { background: color-mix(in srgb, var(--sumi) 6%, transparent); color: var(--sumi); }
+@media (hover: hover) {
+    .ven-card-btn:hover { background: color-mix(in srgb, var(--sumi) 6%, transparent); color: var(--sumi); }
+}
 /* #3595 — destructive affordances take the danger tone --ouchre-ink (canon §4a), not the --fire
    element colour: --fire is a discipline identity token and reads 3.52:1 as text on paper in light. */
-.ven-card-btn--del:hover { color: var(--ouchre-ink); }
+@media (hover: hover) {
+    .ven-card-btn--del:hover { color: var(--ouchre-ink); }
+}
 
 /* ── Empty / skeleton ────────────────────────────────────────── */
 
@@ -283,7 +291,9 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.ven-tag-rm:hover { background: var(--ouchre-lo); color: var(--ouchre-ink); }
+@media (hover: hover) {
+    .ven-tag-rm:hover { background: var(--ouchre-lo); color: var(--ouchre-ink); }
+}
 
 .ven-tag-row {
     display: flex;
@@ -304,7 +314,9 @@
     transition: background .1s ease, border-color .1s ease, color .1s ease;
 }
 
-.ven-tag-add:hover:not(:disabled) { background: var(--take-lo); border-color: var(--take); color: var(--take-ink); }
+@media (hover: hover) {
+    .ven-tag-add:hover:not(:disabled) { background: var(--take-lo); border-color: var(--take); color: var(--take-ink); }
+}
 .ven-tag-add:disabled { opacity: .35; cursor: default; }
 
 /* ── Notice ──────────────────────────────────────────────────── */
@@ -348,7 +360,9 @@
     border: 1.5px solid var(--line-1);
 }
 
-.ven-dk-btn--close:hover { background: var(--paper-1); color: var(--sumi); }
+@media (hover: hover) {
+    .ven-dk-btn--close:hover { background: var(--paper-1); color: var(--sumi); }
+}
 
 .ven-dk-btn--save {
     background: var(--take-lo);
@@ -359,8 +373,10 @@
     box-shadow: inset 0 -2px 0 -1px var(--take);
 }
 
-.ven-dk-btn--save:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--take-lo) 80%, var(--take));
+@media (hover: hover) {
+    .ven-dk-btn--save:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--take-lo) 80%, var(--take));
+    }
 }
 
 .ven-dk-btn--save:disabled { background: var(--paper-2); color: var(--sumi-3); text-shadow: none; box-shadow: none; border-color: var(--line-1); cursor: default; }
@@ -375,8 +391,10 @@
     font-weight: 700;
 }
 
-.ven-dk-btn--danger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ouchre) 20%, transparent);
+@media (hover: hover) {
+    .ven-dk-btn--danger:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--ouchre) 20%, transparent);
+    }
 }
 
 .ven-dk-btn--danger:disabled { opacity: .55; cursor: default; }

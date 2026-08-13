@@ -303,16 +303,30 @@
    dead on `/calendar`. Tracked separately: those belts have their own lit values (fcal-line) and
    their own canon, so they are a second fix, not a wider selector here.
 
-   NOT wrapped in `@media (hover: hover)`, and the reason is measured rather than assumed. Raised in
-   review: on touch `:hover` latches on the tapped element, and a row opens its detail IN PLACE, so
-   the tapped row stays lit behind the sheet. That is real — and it is a property of EVERY hover rule
-   in this app (there is no `@media (hover: hover)` anywhere in src/Web), including the chevron tint
-   this row has carried since #3987. Guarding this one rule alone would make the feed the only
-   surface with a hover contract, and it silently made the rule unverifiable: the containerized
-   headless Chrome that runs the live checks reports `hover: none` / `pointer: none`, so the wrapped
-   rule measured EXACTLY like the dead #3997 rule it replaces. Shipping a guard whose effect the
-   harness cannot see is how #3997 happened. Tracked as an app-wide canon question instead. */
-.fd-item:has(.fc-card--clickable:hover)::after {
+   GUARDED, and paired with a press (#4053, component-canon §1a — this rule is what raised that ruling
+   and it shipped unguarded pending it). On touch `:hover` LATCHES on the tapped element, and a row
+   opens its detail IN PLACE, so the tapped row stayed lit at these full focus values behind the sheet
+   and after it closed — a second row claiming to be «зараз», which §6a makes a law of the list rather
+   than a decoration. The guard alone would have left a tap with no feedback at all, so `:active`
+   carries the identical values and is released with the finger.
+   Why the whole app and not this rule: guarding one rule would have made the feed the only surface
+   with a hover contract, and the harness could not see the difference — the container that runs the
+   live checks reports `hover: none` / `pointer: none`, so a guarded rule measured EXACTLY like the
+   dead #3997 rule it replaced, which is how #3997 shipped in the first place. Both were fixed
+   together: the guard is app-wide, and the `verify` skill now has a second container in which
+   `(hover: hover)` actually matches, plus a `--hover=` assertion that refuses to report without it. */
+@media (hover: hover) {
+    .fd-item:has(.fc-card--clickable:hover)::after {
+        animation: none;
+        width: 86%;
+        height: 2px;
+        background: var(--take);
+        box-shadow: 0 0 9px var(--take-glow);
+        opacity: 1;
+    }
+}
+
+.fd-item:has(.fc-card--clickable:active)::after {
     animation: none;
     width: 86%;
     height: 2px;
@@ -355,7 +369,11 @@
    sets the drum's lit width (86%), so on this facet hovering also shortened the line from 94% to 86% —
    importing the one cue the stream exists to retire. Ink, height and glow are the hover signal; the
    line's length belongs to the facet. */
-.fd--stream .fd-item:has(.fc-card--clickable:hover)::after { width: 94%; }
+@media (hover: hover) {
+    .fd--stream .fd-item:has(.fc-card--clickable:hover)::after { width: 94%; }
+}
+
+.fd--stream .fd-item:has(.fc-card--clickable:active)::after { width: 94%; }
 
 /* Empty feed → a suggested action, never a blank state */
 .fd-empty {
@@ -388,8 +406,11 @@
     border-radius: 11px;
 }
 
-.fd-empty-action:hover,
 .fd-empty-action:focus-visible { background: var(--take-lo); outline: none; }
+
+@media (hover: hover) {
+    .fd-empty-action:hover { background: var(--take-lo); outline: none; }
+}
 
 /* #3316 — same fix as the @supports-not fallback above, and for the same reason: dropping the motion
    must not also drop the focus law. */

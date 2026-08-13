@@ -75,7 +75,9 @@
     cursor: pointer;
 }
 
-.ip-key:hover { background: var(--paper-deep); }
+@media (hover: hover) {
+    .ip-key:hover { background: var(--paper-deep); }
+}
 .ip-key:active { transform: translateY(1px); }
 .ip-key:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
@@ -86,7 +88,9 @@
     background: var(--take-dark);
     border-color: transparent;
 }
-.ip-key-primary:hover { background: var(--take-hi); }
+@media (hover: hover) {
+    .ip-key-primary:hover { background: var(--take-hi); }
+}
 
 /* Ghost = «Не зараз». Equal-prominence dismissal, no dark pattern. */
 .ip-key-ghost {
@@ -95,4 +99,6 @@
     background: transparent;
     border-color: transparent;
 }
-.ip-key-ghost:hover { background: transparent; color: var(--sumi); }
+@media (hover: hover) {
+    .ip-key-ghost:hover { background: transparent; color: var(--sumi); }
+}

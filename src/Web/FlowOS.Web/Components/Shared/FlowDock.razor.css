@@ -83,8 +83,10 @@
     transition: background .15s ease, color .15s ease;
 }
 
-.dk-key:hover {
-    color: var(--sumi-2);
+@media (hover: hover) {
+    .dk-key:hover {
+        color: var(--sumi-2);
+    }
 }
 
 .dk-key.is-on {
@@ -157,7 +159,9 @@
     transition: background .15s ease, color .15s ease;
 }
 
-.dk-act:hover { color: var(--sumi-2); }
+@media (hover: hover) {
+    .dk-act:hover { color: var(--sumi-2); }
+}
 .dk-act:active { background: var(--key-press); }
 .dk-act:active .dk-inner { transform: translateY(1.5px); }
 .dk-act.is-on { color: var(--take-ink); }

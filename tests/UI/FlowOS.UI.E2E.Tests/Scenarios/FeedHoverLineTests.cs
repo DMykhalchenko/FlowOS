@@ -131,6 +131,21 @@ public sealed class FeedHoverLineTests : IClassFixture<PlaywrightFixture>
             Skip.If(true, "The feed rendered no belt (.fd) at all — no fixture to measure hover against.");
         }
 
+        // #4053 — the rules below now sit inside `@media (hover: hover)` (component-canon §1a), so a
+        // browser that reports `hover: none` renders them not at all and every assertion here would
+        // fail for a stylesheet that is entirely correct. That is the mirror of the defect this class
+        // was written for: #3997's test could not FAIL for its defect; this one could not PASS. Neither
+        // is a measurement of the rule, so it skips with the reason rather than returning a verdict
+        // about the browser. Chromium's plain headless mode is exactly such a browser (it reports
+        // `hover: none` / `pointer: none`, measured 2026-08-13), which is why this is asserted rather
+        // than assumed from the profile name.
+        Skip.IfNot(
+            await page.EvaluateAsync<bool>("() => matchMedia('(hover: hover)').matches"),
+            "This browser reports (hover: none), so every rule inside @media (hover: hover) is inert in "
+            + "it and nothing here would be measuring the hover line. Run the E2E suite on a browser "
+            + "whose primary pointer can hover — see the verify skill's desktop-pointer container for "
+            + "the Chromium launch flags that produce one.");
+
         return (context, page);
     }
 }

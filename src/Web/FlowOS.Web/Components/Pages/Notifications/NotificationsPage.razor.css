@@ -35,7 +35,9 @@
     cursor: pointer;
 }
 
-.mn-mark-all:hover:not(:disabled) { background: var(--take-lo, rgba(94,122,63,.08)); }
+@media (hover: hover) {
+    .mn-mark-all:hover:not(:disabled) { background: var(--take-lo, rgba(94,122,63,.08)); }
+}
 .mn-mark-all:disabled { opacity: .4; cursor: not-allowed; }
 
 .mn-day-heading {
@@ -94,8 +96,10 @@
     cursor: pointer;
 }
 
-.mn-card-open:hover .mn-template {
-    color: var(--take-ink, #4b6132);
+@media (hover: hover) {
+    .mn-card-open:hover .mn-template {
+        color: var(--take-ink, #4b6132);
+    }
 }
 
 .mn-card-open:focus-visible {
@@ -139,8 +143,10 @@
     border-radius: 999px;
 }
 
-.mn-card-mark:hover {
-    background: var(--paper-2, #f0ede8);
+@media (hover: hover) {
+    .mn-card-mark:hover {
+        background: var(--paper-2, #f0ede8);
+    }
 }
 
 .mn-card-mark:focus-visible {

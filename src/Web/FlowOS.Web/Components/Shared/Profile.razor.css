@@ -270,10 +270,15 @@
     transition: opacity .12s ease;
 }
 
-.pf-av-up ::deep .pf-av-edit:hover .pf-av-overlay,
 .pf-av-up ::deep .pf-av-edit:focus-within .pf-av-overlay,
 .pf-av-busy {
     opacity: 1;
+}
+
+@media (hover: hover) {
+    .pf-av-up ::deep .pf-av-edit:hover .pf-av-overlay {
+        opacity: 1;
+    }
 }
 
 .pf-spinner {
@@ -301,7 +306,9 @@
     text-decoration: none;
 }
 
-.pf-edit:hover { text-decoration: underline; }
+@media (hover: hover) {
+    .pf-edit:hover { text-decoration: underline; }
+}
 .pf-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
 
 .pf-loc-add {
@@ -316,7 +323,9 @@
 }
 
 .pf-loc-add--set { color: var(--sumi-3); }
-.pf-loc-add:hover { color: var(--take-ink); text-decoration: underline; }
+@media (hover: hover) {
+    .pf-loc-add:hover { color: var(--take-ink); text-decoration: underline; }
+}
 .pf-loc-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
 
 .pf-loc-edit {
@@ -373,6 +382,8 @@
     align-items: center;
 }
 
-.pf-gallery-edit:hover { text-decoration: underline; }
+@media (hover: hover) {
+    .pf-gallery-edit:hover { text-decoration: underline; }
+}
 .pf-gallery-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
 

@@ -10,6 +10,8 @@
         transition: color 0.1s ease;
         flex-shrink: 0;
     }
-    .flow-theme-switch:hover {
-        color: var(--take-ink, #4b6132);
+    @media (hover: hover) {
+        .flow-theme-switch:hover {
+            color: var(--take-ink, #4b6132);
+        }
     }

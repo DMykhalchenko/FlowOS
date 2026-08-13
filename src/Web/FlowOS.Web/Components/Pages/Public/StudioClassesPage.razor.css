@@ -73,9 +73,11 @@
         text-decoration: none;
     }
 
-    .cls-studio-home:hover {
-        text-decoration: underline;
-        text-underline-offset: 3px;
+    @media (hover: hover) {
+        .cls-studio-home:hover {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
     }
 
     .cls-studio-home:focus-visible {
@@ -127,8 +129,10 @@
         border-radius: 4px;
     }
 
-    .cls-studio-link:hover {
-        text-decoration: underline;
+    @media (hover: hover) {
+        .cls-studio-link:hover {
+            text-decoration: underline;
+        }
     }
 
     /* #3518 — the embedded studio-location map. A fixed aspect-ratio box (not a fixed height) so it holds
@@ -185,7 +189,9 @@
         text-decoration: none;
     }
 
-    .cls-empty-action:hover { text-decoration: underline; }
+    @media (hover: hover) {
+        .cls-empty-action:hover { text-decoration: underline; }
+    }
 
     .cls-day-group {
         display: flex;
@@ -317,8 +323,10 @@
         white-space: nowrap;
     }
 
-    .cls-book-btn:hover {
-        background: var(--take-hi, #6e8f4a);
+    @media (hover: hover) {
+        .cls-book-btn:hover {
+            background: var(--take-hi, #6e8f4a);
+        }
     }
 
     /* #2846 — capacity states, text + colour. «Full» reads as spent (no warm accent); «Cancelled» is a
@@ -405,7 +413,9 @@
         cursor: pointer;
     }
 
-    .cls-page-btn:hover { background: var(--paper-3, #ece2cf); }
+    @media (hover: hover) {
+        .cls-page-btn:hover { background: var(--paper-3, #ece2cf); }
+    }
     .cls-page-btn:focus-visible { outline: 2px solid var(--take, #5e7a3f); outline-offset: 2px; }
 
     .cls-period-label {
@@ -570,8 +580,10 @@
 
         .cls-month-cell--muted { opacity: .4; }
 
-        .cls-month-cell:not(:disabled):hover {
-            border-color: var(--take-line, rgba(94,122,63,.4));
+        @media (hover: hover) {
+            .cls-month-cell:not(:disabled):hover {
+                border-color: var(--take-line, rgba(94,122,63,.4));
+            }
         }
 
         .cls-month-cell--selected {

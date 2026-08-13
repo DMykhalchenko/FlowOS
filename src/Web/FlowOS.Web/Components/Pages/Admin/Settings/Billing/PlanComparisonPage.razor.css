@@ -22,9 +22,14 @@
     align-self: flex-start;
 }
 
-.pc-back:hover,
 .pc-back:focus-visible {
     color: var(--take-ink);
+}
+
+@media (hover: hover) {
+    .pc-back:hover {
+        color: var(--take-ink);
+    }
 }
 
 .pc-title {

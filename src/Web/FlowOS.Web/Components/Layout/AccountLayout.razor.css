@@ -113,8 +113,10 @@
     border-radius: 999px;
 }
 
-.account-theme-toggle:hover {
-    background: var(--paper-2, #f0ede8);
+@media (hover: hover) {
+    .account-theme-toggle:hover {
+        background: var(--paper-2, #f0ede8);
+    }
 }
 
 /* Moon = "switch to dark" (shown in light), sun = "switch to light" (shown in dark). Driven by the

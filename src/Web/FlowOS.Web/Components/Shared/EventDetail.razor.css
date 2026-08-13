@@ -107,7 +107,9 @@
     transition: color .12s ease;
 }
 
-.ev-hero-act:hover { color: var(--sumi); }
+@media (hover: hover) {
+    .ev-hero-act:hover { color: var(--sumi); }
+}
 
 .ev-hero-act:focus-visible {
     outline: 2px solid var(--take);
@@ -367,7 +369,9 @@
     color: var(--sumi-2);
     text-decoration: none;
 }
-.ev-reach:hover { background: var(--paper-2); color: var(--sumi); }
+@media (hover: hover) {
+    .ev-reach:hover { background: var(--paper-2); color: var(--sumi); }
+}
 .ev-reach:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .ev-reach:active { background: var(--paper-deep); }
 
@@ -427,7 +431,9 @@
     cursor: pointer;
     transition: background 150ms, box-shadow 150ms;
 }
-.ev-pay-btn:hover { background: var(--take-lo); box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22)); }
+@media (hover: hover) {
+    .ev-pay-btn:hover { background: var(--take-lo); box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22)); }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .ev-cap-fill { transition: none; }

@@ -59,7 +59,9 @@
     color: var(--take-ink);
     text-decoration: underline;
 }
-.cc-policy:hover { color: var(--take-ink); }
+@media (hover: hover) {
+    .cc-policy:hover { color: var(--take-ink); }
+}
 .cc-policy:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
 /* In the manager the link stands alone under the title, so it carries the paragraph rhythm itself. */
@@ -86,7 +88,9 @@
     cursor: pointer;
 }
 
-.cc-key:hover { background: var(--paper-deep); }
+@media (hover: hover) {
+    .cc-key:hover { background: var(--paper-deep); }
+}
 .cc-key:active { transform: translateY(1px); }
 .cc-key:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
@@ -97,7 +101,9 @@
     background: var(--take-dark);
     border-color: transparent;
 }
-.cc-key-primary:hover { background: var(--take-hi); }
+@media (hover: hover) {
+    .cc-key-primary:hover { background: var(--take-hi); }
+}
 
 /* Ghost = «Керувати». Equal-prominence reject stays a plain key (no dark pattern). */
 .cc-key-ghost {
@@ -107,7 +113,9 @@
     border-color: transparent;
     text-decoration: underline;
 }
-.cc-key-ghost:hover { background: transparent; color: var(--sumi); }
+@media (hover: hover) {
+    .cc-key-ghost:hover { background: transparent; color: var(--sumi); }
+}
 
 .cc-save {
     margin-top: 14px;

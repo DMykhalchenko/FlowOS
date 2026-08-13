@@ -36,7 +36,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
-const { connect: connectCdp, sleep, fillAndSubmitLogin } = require('./_cdp');
+const { connect: connectCdp, sleep, fillAndSubmitLogin, readPointerMedia } = require('./_cdp');
 
 const [port, base, outDir, only] = process.argv.slice(2);
 if (!port || !base || !outDir) {
@@ -1933,6 +1933,13 @@ const CLAIMS = [
     account: 'student',
     type: 'single',
     viewports: ['desktop'],
+    // #4053 — the hover half below is now guarded by `@media (hover: hover)` (component-canon §1a), so
+    // in the default container it is inert BY DESIGN and this claim would report FAIL for a scrollbar
+    // that is entirely correct. Declaring the requirement makes that an INCONCLUSIVE with the launch
+    // line instead of a false red. The resting half is not split out into a second unguarded claim on
+    // purpose: two claims where the greener one runs everywhere is how the hover half gets ignored
+    // again, which is the exact decay #3355 existed to stop.
+    requiresHover: true,
     async run(ctx) {
       const probe = `(() => {
         const mk = cls => {
@@ -2535,6 +2542,20 @@ async function main() {
     return true;
   }
 
+  // #4053 — moving a mouse is not the same as being a device that HOVERS. component-canon §1a puts
+  // every hover rule behind `@media (hover: hover)`, and the default Chrome container reports
+  // `hover: none` / `pointer: none`, so in it a guarded rule is inert no matter how real the pointer
+  // events are. A claim about hover run there returns FAIL for a rule that is correct — the mirror of
+  // #3997, where the harness reported PASS on a rule that was dead. Neither answer is about the rule.
+  //
+  // So: a claim declares `requiresHover: true`, and the runner turns a non-hovering browser into
+  // INCONCLUSIVE with the launch line, rather than letting the claim produce a verdict about the
+  // container. `Emulation.setEmulatedMedia` cannot rescue this — it accepts the hover feature and
+  // ignores it (measured; see _cdp.js's readPointerMedia).
+  async function pointerMedia() {
+    return await readPointerMedia(send);
+  }
+
   // #2494 — PRESENT is not REACHABLE. A surface buried under another (e.g. a sheet nested inside
   // FlowMasterDetail's detail pane, whose z-index is re-based by that pane's stacking context, landing
   // under the nav-dock) still renders in the DOM, still passes a `querySelector` assertion, and still
@@ -2606,9 +2627,27 @@ async function main() {
     console.log(`filter "${only}" → ${selected.length} of ${CLAIMS.length} claims; this is NOT a full sweep`);
   }
 
+  const HOVER_CONTAINER_HINT =
+    'Start the desktop-pointer container and point the run at it: podman run -d --rm --name flowos-cdp-hover ' +
+    '-p 127.0.0.1:9224:9222 --add-host=host.containers.internal:host-gateway docker.io/chromedp/headless-shell ' +
+    '--no-sandbox --use-gl=angle --use-angle=swiftshader --remote-debugging-address=0.0.0.0 --remote-debugging-port=9223 ' +
+    '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+
   for (const claim of selected) {
     const viewports = claim.viewports || Object.keys(VIEWPORTS);
     const themes = claim.themes || THEMES;
+
+    // The pointer is a property of the CONTAINER, not of the page, so this is read once per claim and
+    // cannot change under it. A hover claim in a non-hovering browser is INCONCLUSIVE, never a verdict.
+    if (claim.requiresHover) {
+      const m = await pointerMedia();
+      if (m.hover !== 'hover') {
+        await record(claim, viewports[0], themes[0], 'INCONCLUSIVE',
+          `This browser reports hover=${m.hover} pointer=${m.pointer}, so every rule inside @media (hover: hover) is inert in it (component-canon §1a) and any verdict here would be about the container, not the rule. ${HOVER_CONTAINER_HINT}`,
+          claim.route || (claim.routes && claim.routes[0]));
+        continue;
+      }
+    }
 
     // A claim's own bug (a CDP timeout, an unexpected null) must not lose every result gathered
     // so far in the run — it becomes INCONCLUSIVE with the error as evidence, and the sweep
@@ -2628,7 +2667,7 @@ async function main() {
               await setTheme(theme);
               await nav(claim.route);
             }
-            const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner, consentSeedVersion: CONSENT_SEED_VERSION });
+            const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, pointerMedia, waitFor, reachable, withConsentBanner, consentSeedVersion: CONSENT_SEED_VERSION });
             await record(claim, vp, theme, verdict, evidence, claim.route);
           } catch (e) {
             await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, claim.route);
@@ -2645,7 +2684,7 @@ async function main() {
               await setTheme(theme);
               await setViewport(vp);
               await nav(route);
-              const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner, consentSeedVersion: CONSENT_SEED_VERSION, route });
+              const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, pointerMedia, waitFor, reachable, withConsentBanner, consentSeedVersion: CONSENT_SEED_VERSION, route });
               await record(claim, vp, theme, verdict, evidence, route);
             } catch (e) {
               await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, route);
@@ -2662,7 +2701,7 @@ async function main() {
           for (const theme of THEMES) {
             await setTheme(theme);
             await nav(claim.route);
-            measured[theme] = await claim.measure({ evaluate, exists, click, mouseMove, waitFor, reachable });
+            measured[theme] = await claim.measure({ evaluate, exists, click, mouseMove, pointerMedia, waitFor, reachable });
           }
           const { verdict, evidence } = claim.compare(measured.light, measured.dark);
           await record(claim, vp, 'light-vs-dark', verdict, evidence, claim.route);

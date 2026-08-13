@@ -31,9 +31,11 @@
     transition: background .12s ease, text-shadow .12s ease;
 }
 
-.fu-trigger:hover {
-    background: var(--take-lo, rgba(94, 122, 63, .13));
-    text-shadow: 0 0 12px var(--take-glow, rgba(94, 122, 63, .40));
+@media (hover: hover) {
+    .fu-trigger:hover {
+        background: var(--take-lo, rgba(94, 122, 63, .13));
+        text-shadow: 0 0 12px var(--take-glow, rgba(94, 122, 63, .40));
+    }
 }
 
 .fu-trigger:focus-visible {
@@ -269,8 +271,10 @@
     cursor: pointer;
 }
 
-.fu-ghost:hover {
-    color: var(--sumi, #2b2924);
+@media (hover: hover) {
+    .fu-ghost:hover {
+        color: var(--sumi, #2b2924);
+    }
 }
 
 .fu-ghost:focus-visible,

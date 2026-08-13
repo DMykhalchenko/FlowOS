@@ -35,12 +35,20 @@
 
 /* Suppress Chrome/Safari autofill blue box */
 .lf-input:-webkit-autofill,
-.lf-input:-webkit-autofill:hover,
 .lf-input:-webkit-autofill:focus {
     -webkit-box-shadow: 0 0 0 100px var(--paper) inset;
     box-shadow: 0 0 0 100px var(--paper) inset;
     -webkit-text-fill-color: var(--sumi);
     transition: background-color 5000s ease-in-out 0s;
+}
+
+@media (hover: hover) {
+    .lf-input:-webkit-autofill:hover {
+        -webkit-box-shadow: 0 0 0 100px var(--paper) inset;
+        box-shadow: 0 0 0 100px var(--paper) inset;
+        -webkit-text-fill-color: var(--sumi);
+        transition: background-color 5000s ease-in-out 0s;
+    }
 }
 
 /* Floating label */
@@ -128,7 +136,9 @@
     transition: color .15s ease;
 }
 
-.lf-eye:hover { color: var(--sumi-2); }
+@media (hover: hover) {
+    .lf-eye:hover { color: var(--sumi-2); }
+}
 
 .lf-eye svg {
     width: 18px;
@@ -156,7 +166,9 @@
     cursor: pointer;
 }
 
-.lf-forgot:hover { color: var(--sumi-2); }
+@media (hover: hover) {
+    .lf-forgot:hover { color: var(--sumi-2); }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .lf-label      { transition: none; }

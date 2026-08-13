@@ -299,7 +299,23 @@
    (.fc-card::after), lit + widened the way the drum's «зараз» focus row lights fd-line (FeedPage.razor.css)
    — take colour, glow, full width. A line getting brighter is not a fill; it stays inside canon §0/§6
    while actually being visible across the row, not just on a 20px chevron in the corner. */
-.fc-card--clickable:hover::after {
+@media (hover: hover) {
+    .fc-card--clickable:hover::after {
+        width: 100%;
+        height: 2px;
+        background: var(--take);
+        box-shadow: 0 0 9px var(--take-glow);
+    }
+}
+
+/* #4053 — the press, and the reason the guard above is not a net loss on touch. The row's press is the
+   SAME line as its hover, not the global `--key-press` plane (which app.css excludes this class from):
+   a feed row is a line, not a box (§0.3), so a plane behind it is the wrong vocabulary for the one
+   surface this ruling was raised about.
+   The difference that matters is not what it looks like but when it ENDS. `:hover` latches on touch —
+   the tapped row stays lit behind the detail sheet and after it closes, a second row claiming to be
+   «зараз» — while `:active` is released with the finger. */
+.fc-card--clickable:active::after {
     width: 100%;
     height: 2px;
     background: var(--take);
@@ -319,7 +335,9 @@
     color: var(--sumi);
 }
 
-.fc-card--clickable:hover .fc-open { color: var(--take-ink); }
+@media (hover: hover) {
+    .fc-card--clickable:hover .fc-open { color: var(--take-ink); }
+}
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 
