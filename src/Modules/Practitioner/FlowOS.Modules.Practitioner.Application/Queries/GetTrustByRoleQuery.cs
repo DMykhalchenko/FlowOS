@@ -24,16 +24,23 @@ public sealed class GetTrustByRoleHandler
         if (ledger is null)
             return [];
 
-        // Only role-tagged entries contribute; group by (role, edge-kind) and sum the effective delta,
-        // floored at zero on this group's aggregate (§5 — same rule as the ledger's overall Balance).
+        // Only role-tagged entries contribute; group by (role, edge-kind) and sum the effective delta.
         // The ledger is never split — this is a lens over the one entry stream.
+        //
+        // The sum is SIGNED, deliberately (#4030). It used to be floored per group with Math.Max(0m, …)
+        // "same rule as Balance", but §5's floor is on Довіра — the one public number — and this is
+        // neither: it is a self-only diagnostic (DEC-035/DEC-041, enforced by the claims-derived actorId
+        // above). Flooring here made the direction structurally unable to read Weakened, so a teacher
+        // with three KnowledgeWeakened and nothing else rendered "Neutral · 3 acts": the act count moved
+        // and the direction could not. Group sums do not reconcile to Balance and are not meant to —
+        // Balance floors once, over the whole ledger, after this lens is done with it.
         return ledger.Entries
             .Where(e => e.Role is not null)
             .GroupBy(e => (Role: e.Role!.Value, e.EdgeKind))
             .Select(g => new RoleTrustBreakdown(
                 g.Key.Role,
                 g.Key.EdgeKind,
-                Math.Max(0m, g.Sum(e => e.EffectiveDelta)),
+                g.Sum(e => e.EffectiveDelta),
                 g.Count()))
             .OrderBy(b => b.Role)
             .ThenBy(b => b.EdgeKind)

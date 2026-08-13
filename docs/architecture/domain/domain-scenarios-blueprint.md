@@ -319,7 +319,7 @@ Every scenario above must be validated against the constitutional invariants:
 | Shared act required (§2) | Every `RecordAct` call includes `participants` — validated that the calling actor is listed. |
 | System has no subjectivity (§3) | System records the act; trust delta flows from participant events, not from system evaluation. |
 | Non-convertibility (§4) | No scenario allows Довіра to be exchanged for money or services. |
-| Non-negative (§5) | Negative deltas are absorbed at the ledger floor. No scenario produces negative balance. |
+| Non-negative (§5) | No scenario produces a negative **balance** — `Balance` is floored at 0 on the aggregate. Below the floor the sum is **carried, not absorbed** (DEC-079): later positive acts repay it before the balance moves, and only the actor themselves can see that they are there. |
 | Immutable ledger (§6) | All `RecordAct` calls are append-only. No update or delete path in any scenario. |
 | Privacy by default (§7) | No scenario exposes one actor's act history to another. Aggregated signals only are public. |
 

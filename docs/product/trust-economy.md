@@ -43,8 +43,17 @@ admin action, or future commercial decision:
    participation of the human actors in that act, not from the system's evaluation of it.
 4. **Non-convertibility.** Довіра cannot be bought, sold, gifted, or converted into
    any currency — internal or external. Paying for a plan does not grant Довіра.
-5. **Non-negative.** Довіра ≥ 0 at all times. Negative deltas that would push the
-   balance below zero are absorbed; the balance stays at zero.
+5. **Non-negative.** Довіра ≥ 0 at all times. A negative delta that would push the balance
+   below zero leaves it resting at zero — Довіра is never negative, on any surface.
+   **Carried, not absorbed** (DEC-079, #4030): the ledger's own sum keeps descending, and later
+   positive acts repay it before the balance rises again. The floor is a floor on the *number*,
+   not a discharge of the history. Carry is what makes the balance commutative — a running floor
+   would make it depend on the order entries happened to be *saved* in, so the same acts would
+   score differently by whichever participant reflected first. The actor themselves can see they
+   are at the floor and what it will take to leave it (invariant 7 entitles them to their own
+   history); nobody else can, because to everyone else the balance is simply zero.
+   The wording here said "absorbed" until #4030 and meant only "the balance stays at zero" —
+   read as discharge it described a system that was never built.
 6. **Immutable ledger.** Every trust-affecting act is recorded as an immutable entry.
    The balance is always derived from the ledger, never stored as a mutable field.
 7. **Privacy by default.** An actor's detailed act history is visible only to

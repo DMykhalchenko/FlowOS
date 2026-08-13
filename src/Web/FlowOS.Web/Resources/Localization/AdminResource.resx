@@ -2566,6 +2566,9 @@
   <data name="TrustLedger.EarnedHint" xml:space="preserve">
     <value>Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</value>
   </data>
+  <data name="TrustLedger.BelowFloorHint" xml:space="preserve">
+    <value>Your trust rests at its floor. Recent acts weakened it further than it can show — the acts you keep from here restore that first, before the direction moves again.</value>
+  </data>
   <data name="TrustLedger.ByRole" xml:space="preserve">
     <value>Trust by role</value>
   </data>

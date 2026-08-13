@@ -595,13 +595,24 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
   positive acts before the balance moves again. Ruled deliberate (2026-08-13): carry is commutative,
   whereas a running floor would make the balance depend on the order entries were *saved* in
   (`OccurredAt` is stamped at append time), and the same multiset of reflections would score
-  differently by who opened their phone first. `trust-economy.md` inv 5 says such deltas are
-  "absorbed"; that wording predates the question and means the balance never renders negative.
-  What is actually broken is **visibility**, not the arithmetic: the owner cannot see that they are
-  below the floor, which inv 7 entitles them to — #4030.
+  differently by who opened their phone first. `trust-economy.md` inv 5 said such deltas are
+  "absorbed"; that wording predated the question and meant only that the balance never renders
+  negative — **reworded by DEC-079/#4030** to say carry outright, since read as discharge it
+  described a system nobody built.
+- The floor is on **Довіра — `Balance`, the one public number — and on nothing else** (DEC-079).
+  `SignedSum` is the unfloored total, self-only (inv 7) and **enforced as `decimal?` that is null on
+  every DTO not built for the ledger's own owner** — the reflection flow reads a *subject's* ledger
+  from the *signaller's* circuit, so self-only had to be a property of the type rather than of the
+  callers. The two self-only lenses over the entry stream (`GetTrustByRoleQuery`,
+  `PracticeQualitiesDeriver`) likewise sum **signed**, without a clamp of their own. Clamping them was the visibility half of #4030: `DirectionOf` cannot return
+  Weakened for an input already clamped to 0, so a ledger carrying debt rendered "Neutral" while
+  every kept act moved nothing and no surface could say why. Per-group sums therefore do **not**
+  reconcile to `Balance`, by design — `Balance` floors once, over the whole ledger, after the
+  lenses are done with it. A new lens over these entries floors only if it feeds a **public**
+  surface.
 - Severity: Critical
 - Error Code: n/a (structural)
-- Tests: `TrustLedgerTests.AppendActEntry_NegativeDelta_BalanceFloorIsZero`, `…_NegativeDeltaAfterPositive_BalanceNeverGoesNegative`
+- Tests: `TrustLedgerTests.AppendActEntry_NegativeDelta_BalanceFloorIsZero`, `…_NegativeDeltaAfterPositive_BalanceNeverGoesNegative`, `…_SignedSumCarriesBelowFloorAndIsRepaidBeforeBalanceMoves`, `TrustLedgerHandlerTests.GetTrustByRole_AllWeakenedGroup_ReturnsNegativeSumSoDirectionCanReadWeakened`
 
 ### INV-TRUST-007
 - Context: Trust / Довіра

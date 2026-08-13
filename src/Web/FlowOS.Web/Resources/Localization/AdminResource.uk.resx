@@ -2566,6 +2566,9 @@
   <data name="TrustLedger.EarnedHint" xml:space="preserve">
     <value>Довіра здобувається через акти практики — проведені заняття, наданий відгук і спільну відповідальність з іншими практиками та студіями.</value>
   </data>
+  <data name="TrustLedger.BelowFloorHint" xml:space="preserve">
+    <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — акти, які ви втримаєте далі, спершу відновлять цю різницю, і лише тоді напрям зрушить.</value>
+  </data>
   <data name="TrustLedger.ByRole" xml:space="preserve">
     <value>Довіра за роллю</value>
   </data>

@@ -126,8 +126,22 @@ public sealed class PracticeQualitiesDeriverTests
         Assert.Equal(first[0].GlowStep, second[0].GlowStep);
     }
 
-    // §5 — per-discipline balance floors at zero on the GROUP aggregate, not per entry (a per-entry
-    // floor would hide a negative entry's effect entirely).
+    // DEC-079 / #4030 — the group sum is signed and unclamped, and a discipline carrying debt renders
+    // exactly as an empty one: step 0, no partial bar. Pinned because the clamp removed in #4030 was
+    // arithmetically INERT here (SaturationThresholds[0] is 0m, HasPartialBalance requires > 0), so no
+    // pixel changed — a later reader would otherwise have to re-derive that from the thresholds to be
+    // sure the removal was safe. This surface renders no direction at all, only bars and dots.
+    [Fact]
+    public void Derive_GroupSumBelowZero_RendersAsEmptyNotPartial()
+    {
+        var result = PracticeQualitiesDeriver.Derive([Entry(1m, "Hatha"), Entry(-4m, "Hatha")]);
+
+        Assert.Equal(0, result[0].SaturationStep);
+        Assert.False(result[0].HasPartialBalance);
+    }
+
+    // §5 — a negative entry reduces its group's balance in full, not per entry (a per-entry floor would
+    // hide the negative entry's effect entirely).
     [Fact]
     public void Derive_NegativeEntrySmallerThanGroupBalance_ReducesGroupBalance()
     {

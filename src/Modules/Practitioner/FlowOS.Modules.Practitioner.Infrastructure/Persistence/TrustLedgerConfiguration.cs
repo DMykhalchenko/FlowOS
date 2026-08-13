@@ -92,7 +92,16 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
         });
 
         b.Ignore(x => x.DomainEvents);
+        // Both are derived over Entries and neither is ever stored — irreversibility flag 5 of the
+        // trust-ledger blueprint ("no persisted balance column — never add one") covers SignedSum too:
+        // a stored signed total is a second source of truth for the same immutable entry stream.
+        //
+        // Declared, not required: measured on #4030 by commenting the SignedSum line out and rebuilding,
+        // `has-pending-model-changes` still reported clean — EF maps neither, both being get-only with no
+        // backing field. Kept because the line states the rule to the next author, who is likelier to add
+        // a settable cached total than to read this convention out of EF's behaviour.
         b.Ignore(x => x.Balance);
+        b.Ignore(x => x.SignedSum);
         b.Ignore(x => x.Entries);
 
         b.HasIndex(nameof(TrustLedgerAggregate.ActorId))
