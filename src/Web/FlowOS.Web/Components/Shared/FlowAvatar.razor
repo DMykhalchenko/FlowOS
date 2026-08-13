@@ -146,10 +146,27 @@
     // cost paid on every render regardless of pixels drawn (#4006).
     private const int IconSizeThreshold = 36;
 
+    // FNV-1a 32-bit — process-independent, unlike string.GetHashCode() (#4015).
+    internal static int StableHash(string s)
+    {
+        unchecked
+        {
+            var hash = 2166136261u;
+            foreach (var b in Encoding.UTF8.GetBytes(s))
+            {
+                hash ^= b;
+                hash *= 16777619u;
+            }
+            return (int)hash;
+        }
+    }
+
     private void Build()
     {
-        // Deterministic per person → stable nebula (no flicker across renders).
-        var seed = FirstLetter.GetHashCode() ^ string.Concat(Disciplines.Keys.OrderBy(k => k)).GetHashCode() ^ Practice;
+        // Deterministic per person → stable nebula (no flicker across renders). string.GetHashCode() is
+        // randomized per PROCESS in .NET (not just per person), so it changed the nebula on every restart
+        // despite identical inputs (#4015) — StableHash below is a fixed FNV-1a over the UTF-8 bytes instead.
+        var seed = StableHash($"{FirstLetter}|{string.Concat(Disciplines.Keys.OrderBy(k => k))}|{Practice}");
         var rng = new Random(seed);
         var disc = Disciplines.OrderByDescending(d => d.Value).ToList();
         var total = disc.Sum(d => d.Value);
