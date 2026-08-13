@@ -283,6 +283,29 @@
    base row hairline is still suppressed here so the list's fd-line is the sole separator. */
 .fd ::deep .fc-card::after { display: none; }
 
+/* #4047 — HOVER is the second trigger for the SAME lit line, not a second line. #3997 lit
+   `.fc-card::after` on hover, but the rule above hides that pseudo-element on every production
+   FlowCard (all 19 call sites render inside this belt), so the fix was invisible in the shipped
+   product and its regression test only string-matched the stylesheet. The row's line is owned by
+   `.fd-item::after` here, so hover must speak to THAT element: `:has()` carries the child's hover
+   up to the row the belt owns, and the values are the drum's own lit state (the 50% mark of
+   fd-line, identical to the @supports-not / reduced-motion focus values below) — no new visual
+   language, no new tokens.
+   `animation: none` is load-bearing, not tidiness: fd-line runs with `both` fill on every row, and
+   CSS animations outrank normal author declarations, so a plain hover rule here would have been
+   overridden by the running animation — dead exactly the way #3997 was dead, one layer down.
+   Specificity 0,3,1 (:has() takes its argument's) clears `.fd--stream .fd-item::after` and
+   `.fd-item[data-fd-now]::after`, so hover reads the same on a flat stream and on the focus row —
+   and on the focus row it sets the values that row already holds, so nothing stacks. */
+.fd-item:has(.fc-card--clickable:hover)::after {
+    animation: none;
+    width: 86%;
+    height: 2px;
+    background: var(--take);
+    box-shadow: 0 0 9px var(--take-glow);
+    opacity: 1;
+}
+
 /* #3316 — No scroll-timeline support → a static list, NOT a flat one. #2382 removed rotateX/scale, so
    opacity + the bottom-line width became the ONLY depth cues, and both are animation-driven — resetting
    every row to the same opacity/line (the old `animation: none` alone) strips 100% of the focus
@@ -312,6 +335,12 @@
    dock. */
 .fd--stream .fd-item { animation: none; transform: none; opacity: 1; }
 .fd--stream .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
+
+/* #4047 — the stream lights on hover, but it does not CONVERGE. Measured live: the hover rule above
+   sets the drum's lit width (86%), so on this facet hovering also shortened the line from 94% to 86% —
+   importing the one cue the stream exists to retire. Ink, height and glow are the hover signal; the
+   line's length belongs to the facet. */
+.fd--stream .fd-item:has(.fc-card--clickable:hover)::after { width: 94%; }
 
 /* Empty feed → a suggested action, never a blank state */
 .fd-empty {
