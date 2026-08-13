@@ -175,6 +175,10 @@ builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
 // for an endpoint hit several times per typed address, and a hard timeout matters more — a geocoder that
 // hangs must not hold a request thread while a studio owner waits for a menu that is only an accelerator.
 builder.Services.AddSingleton<GeoSuggestionCache>();
+// #4016 — FlowAvatar's procedural nebula, cached process-wide. Singleton, not scoped: the render is a pure
+// function of the parameters in its key and the key carries no display name, so there is nothing per-circuit
+// about it and a per-circuit cache would miss on every first render of every visitor.
+builder.Services.AddSingleton<FlowOS.Web.Components.Shared.Nebula.FlowAvatarNebulaCache>();
 builder.Services.AddHttpClient<PhotonGeoSuggestionProvider>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(5);

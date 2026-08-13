@@ -120,6 +120,10 @@ public abstract class FlowOSTestContext : BunitContext
         // uses FlowIcon (directly or transitively) can render without injection errors.
         Services.AddSingleton<IIconRegistry, IconRegistry>();
 
+        // #4016 — FlowAvatar injects the nebula render cache. One instance per BunitContext, i.e. per test,
+        // so a test that asserts on Hits/Misses reads only its own renders and never a sibling test's.
+        Services.AddSingleton<FlowOS.Web.Components.Shared.Nebula.FlowAvatarNebulaCache>();
+
         // #3331 — PractitionerPublicProfilePage (and other discipline-display surfaces) inject
         // IDisciplineTaxonomyReader to resolve the localised display name; register a fake so those
         // components render without the real Practitioner.Infrastructure JSON-file singleton.

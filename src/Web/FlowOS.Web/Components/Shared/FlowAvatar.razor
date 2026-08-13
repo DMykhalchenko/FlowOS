@@ -9,6 +9,8 @@
    person (seed = name + disciplines) so the nebula is stable. *@
 @using System.Globalization
 @using System.Text
+@using FlowOS.Web.Components.Shared.Nebula
+@inject FlowAvatarNebulaCache NebulaCache
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"
      width="@_svgDim" height="@_svgDim" preserveAspectRatio="@(Ambient ? "xMidYMid slice" : "xMidYMid meet")"
      class="@(Ambient ? "fa-ambient" : null)"
@@ -102,15 +104,12 @@
     private const double DefaultCorePortion = 0.30;
     private double _coreR = 15.0;   // core radius in the 0..100 viewBox — set from CorePortion (50 * portion)
 
-    private record Filament(string D, string Colour, string W, string O);
-    private record Haze(string X, string Y, string R, string Colour, string O);
-
     private readonly string _uid = Guid.NewGuid().ToString("N")[..8];
     private bool _hasAura;
     private string _dom = Fallback;
     private string _o0 = "0.2", _o1 = "0.3";
-    private List<Filament> _filaments = [];
-    private List<Haze> _haze = [];
+    private IReadOnlyList<NebulaFilament> _filaments = [];
+    private IReadOnlyList<NebulaHaze> _haze = [];
     private string _coreRStr = "15";
     private string _coreOuterStr = "17";
     private string _imgXY = "35", _imgWH = "30";
@@ -133,11 +132,40 @@
         _hasAura = Disciplines.Count > 0 && (Ambient || Practice > 0);
         if (!_hasAura) { _filaments = []; _haze = []; return; }
 
-        var sorted = Disciplines.OrderByDescending(d => d.Value).ToList();
-        _dom = sorted[0].Key;
+        var disc = Disciplines.OrderByDescending(d => d.Value).ToList();
+        _dom = disc[0].Key;
         _o0 = (0.12 + 0.18 * Trust).ToString("F3", CultureInfo.InvariantCulture);
         _o1 = (0.16 + 0.22 * Trust).ToString("F3", CultureInfo.InvariantCulture);
-        Build();
+
+        var isIconSize = !Ambient && Size < IconSizeThreshold;
+        var nebula = NebulaCache.GetOrBuild(NebulaCacheKey(disc, isIconSize), () => BuildNebula(disc, isIconSize));
+        _filaments = nebula.Filaments;
+        _haze = nebula.Haze;
+    }
+
+    // #4016 — the cache key must carry EVERY input BuildNebula reads, which is strictly more than the RNG
+    // seed: the seed is (initial, discipline KEYS, Practice), but the geometry also varies with the
+    // discipline WEIGHTS (Pick's weighted draw), Trust (stroke and haze opacity), CorePortion (via _coreR,
+    // the filament start radius and the haze spread) and the Ambient/icon-size mode. Keyed on the seed
+    // alone, a 140px hero and a 32px feed row for the same person collide and one of them renders the
+    // other's nebula. Size itself is deliberately NOT in the key — it enters only through isIconSize, so
+    // every above-threshold size shares one entry, which is where the hits come from.
+    //
+    // The key holds FirstLetter — a single initial, never a display name. Keep it that way: it is what
+    // makes one process-wide instance safe to share across users (Tenant and role impact, #4016).
+    private string NebulaCacheKey(List<KeyValuePair<string, double>> disc, bool isIconSize)
+    {
+        var sb = new StringBuilder(FirstLetter).Append('|');
+        foreach (var (k, w) in disc)
+        {
+            sb.Append(k).Append(':').Append(w.ToString("R", CultureInfo.InvariantCulture)).Append(',');
+        }
+        return sb.Append('|').Append(Practice)
+                 .Append('|').Append(Ambient ? '1' : '0')
+                 .Append('|').Append(isIconSize ? '1' : '0')
+                 .Append('|').Append(Trust.ToString("R", CultureInfo.InvariantCulture))
+                 .Append('|').Append(_coreR.ToString("R", CultureInfo.InvariantCulture))
+                 .ToString();
     }
 
     // docs/ui/components/FlowAvatar/spec.md (Size) + component-canon.md §7: below this, the nebula
@@ -161,16 +189,16 @@
         }
     }
 
-    private void Build()
+    // #4016 — a pure function of its arguments and the parameters named in NebulaCacheKey, so its result is
+    // cacheable and shareable. It runs on a cache MISS only; a hit never enters the Random walk.
+    private NebulaRender BuildNebula(List<KeyValuePair<string, double>> disc, bool isIconSize)
     {
         // Deterministic per person → stable nebula (no flicker across renders). string.GetHashCode() is
         // randomized per PROCESS in .NET (not just per person), so it changed the nebula on every restart
         // despite identical inputs (#4015) — StableHash below is a fixed FNV-1a over the UTF-8 bytes instead.
         var seed = StableHash($"{FirstLetter}|{string.Concat(Disciplines.Keys.OrderBy(k => k))}|{Practice}");
         var rng = new Random(seed);
-        var disc = Disciplines.OrderByDescending(d => d.Value).ToList();
         var total = disc.Sum(d => d.Value);
-        var isIconSize = !Ambient && Size < IconSizeThreshold;
         string Pick()
         {
             if (isIconSize) return _dom;
@@ -183,7 +211,7 @@
         // Ambient shows a base cloud from disciplines even before events; the avatar core scales purely
         // with real practice. (§7: base colour on discipline selection, richness grows with events.)
         var effPractice = Ambient ? Math.Max(Practice, 26) : Practice;
-        _filaments = [];
+        var filaments = new List<NebulaFilament>();
         var count = isIconSize ? Math.Min(3 + effPractice / 30, 5) : Math.Min(14 + effPractice, 160);
         for (var i = 0; i < count; i++)
         {
@@ -211,13 +239,13 @@
             if (pts < 2) continue;
             var op = Math.Min(0.42, (0.09 + 0.13 * Trust) * (0.6 + rng.NextDouble() * 0.8));
             var w = 2.8 + rng.NextDouble() * 2.4;
-            _filaments.Add(new(sb.ToString().TrimEnd(),
+            filaments.Add(new(sb.ToString().TrimEnd(),
                 colour,
                 w.ToString("F1", CultureInfo.InvariantCulture),
                 op.ToString("F3", CultureInfo.InvariantCulture)));
         }
 
-        _haze = [];
+        var haze = new List<NebulaHaze>();
         var hazeN = isIconSize ? 0 : Math.Min(5 + effPractice / 12, 11);
         for (var i = 0; i < hazeN; i++)
         {
@@ -226,12 +254,14 @@
             var x = 50 + Math.Cos(a) * r;
             var y = 50 + Math.Sin(a) * r;
             var rr = 6 + rng.NextDouble() * 10;
-            _haze.Add(new(
+            haze.Add(new(
                 x.ToString("F1", CultureInfo.InvariantCulture),
                 y.ToString("F1", CultureInfo.InvariantCulture),
                 rr.ToString("F1", CultureInfo.InvariantCulture),
                 Pick(),
                 (0.05 + 0.05 * Trust).ToString("F3", CultureInfo.InvariantCulture)));
         }
+
+        return new NebulaRender(filaments, haze);
     }
 }
