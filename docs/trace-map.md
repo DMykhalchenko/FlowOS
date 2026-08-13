@@ -287,6 +287,24 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 
 ---
 
+## Removed — deleted, no successor document
+
+These Trace IDs no longer have a resolvable path — their document was deleted outright, not
+moved to `_archive/` — but a live document still cites the ID, so a row stays here to give
+that citation a landing spot instead of nothing at all. Deliberately no backticks anywhere in
+this block, live or dead: a resolution check that scans for text between backtick pairs must
+not read the plain former-path text below as a live reference just because a real path
+happens to sit elsewhere on the same line.
+
+- TRC-DOCS-NORM-S4-001 — was process/_normalization/settlement-and-entitlement-resolutions.md,
+  deleted in #1681 (T6 normalization cleanup). S4 resolutions were folded into the live docs
+  they resolved; no single successor exists. Still cited by docs/patterns/payment-patterns.md.
+- TRC-UI-VISUAL-AUDIT-001 — was ui/ui-visual-audit-2026-06.md, deleted in #975 ("archive stale
+  UI-audit"); no successor audit document exists. Still cited by docs/ui/sitemap.md and
+  docs/ui/sitemap.html.
+
+---
+
 ## Archive Index
 
 ### `_archive/general/` — non-product docs
