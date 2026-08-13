@@ -2703,7 +2703,7 @@ Email: {1}
     <value>Практики — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
-    <value>Перегляньте практиків на FlowOS і знайдіть вчителя за дисципліною та стихією.</value>
+    <value>Перегляньте практиків на FlowOS і знайдіть вчителя за дисципліною.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
     <value>Практики</value>
@@ -2711,26 +2711,11 @@ Email: {1}
   <data name="Directory.Subtitle" xml:space="preserve">
     <value>Вчителі, які ведуть свою практику на FlowOS.</value>
   </data>
-  <data name="Directory.FilterByElement" xml:space="preserve">
-    <value>Фільтр за стихією</value>
+  <data name="Directory.SearchDisciplines" xml:space="preserve">
+    <value>Пошук дисциплін</value>
   </data>
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
     <value>Фільтр за дисципліною</value>
-  </data>
-  <data name="Directory.Element.Wood" xml:space="preserve">
-    <value>Дерево</value>
-  </data>
-  <data name="Directory.Element.Fire" xml:space="preserve">
-    <value>Вогонь</value>
-  </data>
-  <data name="Directory.Element.Earth" xml:space="preserve">
-    <value>Земля</value>
-  </data>
-  <data name="Directory.Element.Metal" xml:space="preserve">
-    <value>Метал</value>
-  </data>
-  <data name="Directory.Element.Water" xml:space="preserve">
-    <value>Вода</value>
   </data>
   <data name="Directory.Clear" xml:space="preserve">
     <value>Очистити</value>

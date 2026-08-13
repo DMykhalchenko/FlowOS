@@ -29,16 +29,41 @@
     margin: 0 0 24px;
 }
 
+/* #4007 — search narrows the flat, colour-grouped discipline list below. Same shape as
+   DisciplineChips' own `.fs` search field. */
+.pd-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-1);
+    border-radius: var(--r-md);
+    padding: 0 12px;
+    min-height: 44px;
+    color: var(--sumi-2);
+    margin: 0 0 10px;
+}
+
+.pd-search svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+.pd-search input {
+    border: 0;
+    background: none;
+    outline: 0;
+    font: 14px var(--sans);
+    color: var(--sumi);
+    flex: 1;
+    min-width: 0;
+}
+
 .pd-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-}
-
-.pd-chips + .pd-chips {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
 }
 
 .pd-chip {

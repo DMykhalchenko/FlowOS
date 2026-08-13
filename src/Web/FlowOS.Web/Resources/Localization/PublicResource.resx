@@ -2703,7 +2703,7 @@ Submitted: {4:u}</value>
     <value>Practitioners — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
-    <value>Browse practitioners on FlowOS and find a teacher by discipline and element.</value>
+    <value>Browse practitioners on FlowOS and find a teacher by discipline.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
     <value>Practitioners</value>
@@ -2711,26 +2711,11 @@ Submitted: {4:u}</value>
   <data name="Directory.Subtitle" xml:space="preserve">
     <value>Teachers publishing their practice on FlowOS.</value>
   </data>
-  <data name="Directory.FilterByElement" xml:space="preserve">
-    <value>Filter by element</value>
+  <data name="Directory.SearchDisciplines" xml:space="preserve">
+    <value>Search disciplines</value>
   </data>
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
     <value>Filter by discipline</value>
-  </data>
-  <data name="Directory.Element.Wood" xml:space="preserve">
-    <value>Wood</value>
-  </data>
-  <data name="Directory.Element.Fire" xml:space="preserve">
-    <value>Fire</value>
-  </data>
-  <data name="Directory.Element.Earth" xml:space="preserve">
-    <value>Earth</value>
-  </data>
-  <data name="Directory.Element.Metal" xml:space="preserve">
-    <value>Metal</value>
-  </data>
-  <data name="Directory.Element.Water" xml:space="preserve">
-    <value>Water</value>
   </data>
   <data name="Directory.Clear" xml:space="preserve">
     <value>Clear</value>

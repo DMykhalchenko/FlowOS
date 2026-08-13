@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -109,14 +110,15 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [];
 
-        Navigation.NavigateTo("/practitioners?element=Wood");
+        Navigation.NavigateTo("/practitioners?disciplines=Vinyasa");
         var cut = Render<PractitionerDirectoryPage>();
 
+        // Stub taxonomy order: Vinyasa, Flow, Qigong.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-chip")));
-        var elementChips = cut.FindAll(".pd-chip").Take(5).ToList();
+        var chips = cut.FindAll(".pd-chip").ToList();
 
-        Assert.Equal("true", elementChips[0].GetAttribute("aria-pressed"));   // Wood
-        Assert.Equal("false", elementChips[1].GetAttribute("aria-pressed"));  // Fire
+        Assert.Equal("true", chips[0].GetAttribute("aria-pressed"));   // Vinyasa
+        Assert.Equal("false", chips[1].GetAttribute("aria-pressed"));  // Flow
     }
 
     [Fact]
@@ -140,7 +142,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         unfiltered.WaitForAssertion(() => Assert.Single(unfiltered.FindAll(".pd-note")));
         var unfilteredNote = unfiltered.Find(".pd-note").TextContent;
 
-        Navigation.NavigateTo("/practitioners?element=Fire");
+        Navigation.NavigateTo("/practitioners?disciplines=Qigong");
         var filtered = Render<PractitionerDirectoryPage>();
 
         filtered.WaitForAssertion(() => Assert.Single(filtered.FindAll(".pd-key")));
@@ -193,31 +195,82 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(49, _discover.LastPageSize));
     }
 
+    // #4007 — the filter is one flat, colour-grouped discipline list now (no element tier): picking a
+    // discipline chip directly reaches the query, with no element predicate at all.
     [Fact]
-    public void ElementFilter_IsCarriedInTheUrl_AndReachesTheQuery()
+    public void DisciplineFilter_IsCarriedInTheUrl_AndReachesTheQuery()
     {
         _discover.Results = [Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire"))];
 
         var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(".pd-chip").Count));
+        // Stub taxonomy: Vinyasa, Flow, Qigong — 3 chips, no element tier.
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-chip").Count));
 
-        cut.FindAll(".pd-chip")[1].Click();
+        cut.FindAll(".pd-chip")[2].Click(); // Qigong
 
         // A filtered directory is a shareable address, not hidden component state.
-        cut.WaitForAssertion(() => Assert.Contains("element=Fire", Navigation.Uri));
-        Assert.Equal(["Fire"], _discover.LastElements);
+        cut.WaitForAssertion(() => Assert.Contains("disciplines=Qigong", Navigation.Uri));
+        Assert.Null(_discover.LastElements);
+        Assert.Equal(["Qigong"], _discover.LastDisciplines);
     }
 
+    // #4007 — the Wu Xing element system must never surface as visible text or an ARIA label
+    // (docs/product/avatar-nebula-ring.md § Wu Xing suppression rule). The search field narrows the
+    // same flat chip list client-side; it carries no element vocabulary either.
     [Fact]
-    public void SelectingAnElement_RevealsOnlyThatElementsDisciplines()
+    public void SearchField_NarrowsTheDisciplineChipList_ByNameOnly()
     {
         _discover.Results = [];
 
-        Navigation.NavigateTo("/practitioners?element=Wood");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-chip").Count));
+
+        var search = cut.Find(".pd-search input");
+        search.Input("Qi");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-chip")));
+        Assert.Equal("Qigong", cut.Find(".pd-chip").TextContent.Trim());
+    }
+
+    // Caught in review: the chip shows the RESOLVED (localized) name, so the search must match against
+    // that, not the raw taxonomy Name — otherwise a uk-UA visitor cannot search for the exact text they
+    // see on screen (same shape as DisciplineDisplayName.Resolve powering the chip label itself).
+    [Fact]
+    public void SearchField_MatchesTheLocalizedName_NotOnlyTheRawTaxonomyName()
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            _discover.Results = [];
+
+            var cut = Render<PractitionerDirectoryPage>();
+            cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-chip").Count));
+
+            // StubTaxonomyReader's Qigong carries NameUk "Цигун" — the text the chip itself renders.
+            cut.Find(".pd-search input").Input("Цигун");
+
+            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-chip")));
+            Assert.Equal("Цигун", cut.Find(".pd-chip").TextContent.Trim());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
+    // No element name (Wood/Fire/Earth/Metal/Water) may appear anywhere in the rendered markup —
+    // colour is the only element signal (regression guard for #4007).
+    [Fact]
+    public void Markup_NeverExposesAnElementName()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
         var cut = Render<PractitionerDirectoryPage>();
 
-        // 5 element chips + the 2 Wood disciplines the stub taxonomy carries (Fire's is not shown).
-        cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll(".pd-chip").Count));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-row")));
+        foreach (var name in new[] { "Wood", "Fire", "Earth", "Metal", "Water" })
+            Assert.DoesNotContain(name, cut.Markup);
     }
 
     // #3610 — the Studios section is independent of Practitioners: an empty practitioner search must
