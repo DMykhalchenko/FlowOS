@@ -92,4 +92,49 @@ public sealed class JsonTrustWeightConfigTests
         Assert.All(breachActs, act =>
             Assert.False(config.TryResolveBaseDelta(NeutralV1, act, out _), $"{act} should be unpriced"));
     }
+
+    // DEC-078 (#2743): the four reflection act types are priced as SYMMETRIC PAIRS. Two separate claims,
+    // asserted separately on purpose:
+    //  - SYMMETRY (this test) — magnitude-free, so it still fails on a one-sided pair after a future
+    //    weightVersion reprices the pair to ±2. This is the property the ruling is actually about: the
+    //    defect it fixed was configuring only the Strengthened half, which left a student's reflection
+    //    able to move a balance in one direction only, and survived from #2723 to #2743 precisely
+    //    because nothing compared the two halves against each other.
+    //  - the ±1 MAGNITUDE (the neutral-v1 test below) — a fact about this weight version, not about the
+    //    rule, so it is pinned where a reprice is supposed to break it.
+    [Theory]
+    [InlineData(TrustActType.KnowledgeStrengthened, TrustActType.KnowledgeWeakened)]
+    [InlineData(TrustActType.SpaceStrengthened, TrustActType.SpaceWeakened)]
+    public void ShippedConfig_PricesReflectionActsAsSymmetricPairs(TrustActType strengthened, TrustActType weakened)
+    {
+        var config = ShippedConfig();
+
+        Assert.True(config.TryResolveBaseDelta(NeutralV1, strengthened, out var up), $"{strengthened} should be priced");
+        Assert.True(config.TryResolveBaseDelta(NeutralV1, weakened, out var down), $"{weakened} should be priced");
+
+        Assert.True(up.Value > 0m, $"{strengthened} should be positive, was {up.Value}");
+        Assert.Equal(0m, up.Value + down.Value);
+    }
+
+    [Fact]
+    public void ShippedConfig_PricesReflectionActsAtUnitMagnitude()
+    {
+        var config = ShippedConfig();
+
+        TrustActType[] reflectionActs =
+        [
+            TrustActType.KnowledgeStrengthened, TrustActType.KnowledgeWeakened,
+            TrustActType.SpaceStrengthened, TrustActType.SpaceWeakened,
+        ];
+
+        Assert.All(reflectionActs, act =>
+        {
+            Assert.True(config.TryResolveBaseDelta(NeutralV1, act, out var delta), $"{act} should be priced");
+            Assert.Equal(1m, Math.Abs(delta.Value));
+        });
+    }
+
+    private static JsonTrustWeightConfig ShippedConfig() =>
+        JsonTrustWeightConfig.FromJson(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config", "trust", "weights.neutral-v1.json")));
 }

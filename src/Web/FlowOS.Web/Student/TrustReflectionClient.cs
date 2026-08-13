@@ -299,13 +299,20 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     }
 
     // Interim direct-call wiring (AGENTS.md #1904): mirrors the attendance signal above into the
-    // recipient's trust ledger — the event path (TrustSignalIssued → AppendActEntry) has no
-    // dispatcher yet (#2544), so the Web layer composes the two modules directly.
+    // recipient's trust ledger. The reason is no longer "there is no dispatcher" — #2544 shipped the
+    // outbox and it delivers every module's events. What is missing is a CONSUMER: no
+    // IOutboxEventHandler is registered for TrustSignalIssued (36 consumers in Program.cs, none on this
+    // event, measured 2026-08-13), so the drainer marks it handled-with-no-subscriber and the Web layer
+    // still composes the two modules directly. Replacing this with a handler is the actual migration.
     //
-    // Strengthened signals move the ledger today. Weakened signals' magnitude/sign is a
-    // community-governance decision not yet made (DEC-027; #2723 follow-up); the handler's own
-    // governed-config guard refuses to append one, and that refusal is expected and withheld here —
-    // the attendance signal itself was still recorded either way (#2723).
+    // BOTH directions move the ledger since DEC-078 (#2743): all four reflection act types are priced
+    // symmetrically at ±1. Before that ruling only the Strengthened pair was configured, so a Weakened
+    // signal hit the handler's governed-config guard and was swallowed below — which meant a reflection
+    // could move a balance only UPWARD. "Awaiting a governance ruling" had quietly become a ruling of 0.
+    //
+    // The catch below stays: LateCancellation/NoShow/ModuleAbandonedWithoutNotice are still unconfigured
+    // by design, and this client must never crash a circuit over a withheld price — the attendance signal
+    // is recorded either way and is the source of truth for "was my reflection saved" (#2723).
     private static async Task AppendToTrustLedgerAsync(
         IServiceProvider sp, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
     {

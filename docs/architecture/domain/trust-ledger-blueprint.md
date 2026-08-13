@@ -222,6 +222,14 @@ state and not code constants.
   tenant-overridable (§7): `ITrustWeightConfig` is a platform singleton with no tenant parameter.
 - **Neutral now:** loaded read-only at startup; the handler resolves `base_delta(actType)` and forces
   `M = Neutral()` — the config's `multiplier` is ignored in M6, so 1.0 is the source of truth.
+- **Neutral does not mean positive-only (DEC-078).** The four reflection act types are configured as
+  symmetric pairs, `±1`: equal magnitude with opposite sign is the *absence* of a value judgment, which
+  is what DEC-027 means by neutral. Configuring only the positive half is not the cautious option — it
+  is a stronger claim (that a broken act weighs nothing while a kept one weighs 1), and it made the
+  ledger one-directional for as long as it stood. An act type may still be left **unconfigured** when
+  it has no symmetric twin — `LateCancellation`, `NoShow`, `ModuleAbandonedWithoutNotice` — because
+  there the magnitude genuinely is a community call; the append then raises
+  `trust.weight_not_configured_for_act` and nothing is written.
 - **Activation protocol (documented, deferred):** when a community exists, a new `weightVersion`
   is published under governance, multipliers become constructible, and pricing applies
   **forward only** — historical entries keep their frozen `weightVersion`; no code path re-prices.
@@ -257,6 +265,13 @@ state and not code constants.
    clean migration **before** go-live, and **verify no real entries exist** (G0 gates go-live).
 5. **`TrustActType` taxonomy for M6.** Which enum values are valid to append in the neutral phase
    vs inert-until-M7? Full taxonomy = Epic #452 (M7). Values can never be deleted once referenced.
+   **Resolved for the four reflection types (DEC-078, #2743):** `KnowledgeStrengthened` /
+   `KnowledgeWeakened` / `SpaceStrengthened` / `SpaceWeakened` are confirmed as the intended taxonomy
+   and are live, priced `±1`. What the ruling turned on, and what is now binding on every surface that
+   renders this signal: it reads as **"did this person hold what they undertook to hold"** — the
+   knowledge, or the space — and never as *"was the class good"*. That distinction is what keeps the
+   signal admissible under RES-007 (trust ≠ mastery); reworded as a quality rating it would be mastery,
+   and would not belong in this ledger with any sign. The remaining values stay open.
 6. **Anonymisation sentinel mechanics (DEC-022 procedure).** Is the erasure/sentinel-swap
    procedure in M6 scope or deferred to a compliance milestone? Recommend: design the typed swap
    point in M6, implement the procedure later.

@@ -576,17 +576,26 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 ### INV-TRUST-005
 - Context: Trust / Довіра
 - Aggregate: TrustLedger
-- Rule: The system is not an actor — no automated/background append (inv 3). M6 has no production
-  caller (M7 emits); the literal `trust.system_actor_prohibited` thrown-guard lands at the M7
-  application boundary, where a request principal exists to reject.
+- Rule: The system is not an actor — no automated/background append (inv 3). Every caller must be
+  reachable from a participant's own action; `TrustReflectionClient` (a student's Save on the closing
+  form, #2723) is the one sanctioned production caller and is named in an allowlist. The literal
+  `trust.system_actor_prohibited` thrown-guard lands at the M7 application boundary, where a request
+  principal exists to reject.
 - Severity: Critical
 - Error Code: `trust.system_actor_prohibited` (M7 runtime guard)
 - Tests: `TrustLedgerGuardTests.AppendActEntry_HasOnlySanctionedParticipantInitiatedCallers`
 
 ### INV-TRUST-006
 - Context: Trust / Довіра
-- Aggregate: TrustLedgerEntry
-- Rule: `EffectiveDelta` is floored at 0 — balance is non-negative (inv 5).
+- Aggregate: TrustLedger
+- Rule: The **balance** is floored at 0 — `Balance => Math.Max(0m, entries.Sum(EffectiveDelta))`
+  (inv 5). The floor is on the aggregate, not on the individual entry: a negative `EffectiveDelta`
+  is recorded in full and reduces an accumulated balance.
+- Known gap (#4030): the clamp is applied to the *rendered* value, not to the running sum, so a sum
+  driven below zero is **carried as debt** that later positive acts must repay before anything moves —
+  where `trust-economy.md` inv 5 says such deltas are *absorbed*. Unobservable until DEC-078 made
+  negative entries reachable. Fixable in the derivation alone (no persisted balance column, so no
+  migration); the absorb-vs-carry ruling is what #4030 tracks.
 - Severity: Critical
 - Error Code: n/a (structural)
 - Tests: `TrustLedgerTests.AppendActEntry_NegativeDelta_BalanceFloorIsZero`, `…_NegativeDeltaAfterPositive_BalanceNeverGoesNegative`
