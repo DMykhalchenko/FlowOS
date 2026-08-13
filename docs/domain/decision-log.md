@@ -2499,11 +2499,14 @@ code-anchor) and are removed from that file as they are formalized.
   - The non-negative floor is unaffected and does the containment: the floor is on the **sum**
     (`TrustLedger.Balance => Math.Max(0m, _entries.Sum(...))`), so a negative delta reduces an accumulated
     balance but can never drive the *displayed* balance below zero (INV-TRUST-006, `trust-economy.md` §5).
-    **Stated with its limit, because this DEC leans on it:** the clamp is on the rendered value, not on
-    the running sum, so a sum pushed below zero is carried as debt rather than absorbed as inv 5 says —
-    filed as #4030 and made reachable for the first time by this very ruling. It does not block the
-    ruling (the balance is derived, no persisted column, so the fix is a change of derivation with no
-    migration), but "the floor contains the downside" is true of the number on screen, not yet of the sum.
+    **Stated with its limit, because this DEC leans on it:** the clamp is on the rendered value, so a sum
+    pushed below zero is **carried** — later positive acts repay it before the balance moves. Ruled
+    deliberate on the same day (see #4030): carry is commutative, while a running floor would make the
+    balance depend on the order entries were *saved* in, and `OccurredAt` is stamped at append time, so
+    that order is whichever student opened their phone first inside the 48h window. What this ruling does
+    make reachable for the first time is a below-floor state the owner cannot see — a **visibility** gap
+    (inv 7), not an arithmetic one, tracked by #4030. So "the floor contains the downside" is true of the
+    number on screen; below it the history is still owed, and today it is owed invisibly.
   - Two ratified passages already presuppose the negative half this DEC supplies, which is further
     evidence that the omission was an oversight and not a position: `trust-economy.md` §"Lifting from
     Zero" opens "an actor at zero Довіра (**after negative acts have consumed all earned trust**)" — a

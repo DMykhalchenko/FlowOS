@@ -591,11 +591,14 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 - Rule: The **balance** is floored at 0 — `Balance => Math.Max(0m, entries.Sum(EffectiveDelta))`
   (inv 5). The floor is on the aggregate, not on the individual entry: a negative `EffectiveDelta`
   is recorded in full and reduces an accumulated balance.
-- Known gap (#4030): the clamp is applied to the *rendered* value, not to the running sum, so a sum
-  driven below zero is **carried as debt** that later positive acts must repay before anything moves —
-  where `trust-economy.md` inv 5 says such deltas are *absorbed*. Unobservable until DEC-078 made
-  negative entries reachable. Fixable in the derivation alone (no persisted balance column, so no
-  migration); the absorb-vs-carry ruling is what #4030 tracks.
+- Below the floor the sum is **carried, not absorbed** — a sum driven below zero is repaid by later
+  positive acts before the balance moves again. Ruled deliberate (2026-08-13): carry is commutative,
+  whereas a running floor would make the balance depend on the order entries were *saved* in
+  (`OccurredAt` is stamped at append time), and the same multiset of reflections would score
+  differently by who opened their phone first. `trust-economy.md` inv 5 says such deltas are
+  "absorbed"; that wording predates the question and means the balance never renders negative.
+  What is actually broken is **visibility**, not the arithmetic: the owner cannot see that they are
+  below the floor, which inv 7 entitles them to — #4030.
 - Severity: Critical
 - Error Code: n/a (structural)
 - Tests: `TrustLedgerTests.AppendActEntry_NegativeDelta_BalanceFloorIsZero`, `…_NegativeDeltaAfterPositive_BalanceNeverGoesNegative`
