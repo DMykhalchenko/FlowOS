@@ -184,6 +184,15 @@ else
             }
         </div>
 
+        @* #4022 — a usable membership settles the class before any pay-timing question is worth asking:
+           the price shown and the pay-method choice offered were both untrue for a member, and Confirm with
+           neither pay button pressed silently did nothing (CanConfirm required a choice from BookingPayFlow.Choice
+           that this viewer was never going to need). Stated plainly instead of just hiding the step, mirroring
+           the trial badge above. *@
+        @if (_hasMembership)
+        {
+            <p class="bk-membership-covers">@Localizer["Booking.MembershipCovers"]</p>
+        }
         @* #2950 — payment-timing step. Off / no online provider / free class → pay at the studio (a plain
            booking). Optional → the student picks. Required → online prepay only, no pay-at-studio option. *@
         @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.OnlineRequired)
@@ -290,6 +299,11 @@ else
     // gap was the page never reading it).
     private FlowOS.Web.Booking.TrialEligibility _trial;
 
+    // #4022 — resolved in OnParametersSetAsync, same read-only pattern as trial eligibility: never mints a
+    // CRM client just to check (a mere viewer must not). True only when UsableMembershipLookup — the single
+    // place the selection rule lives (#3096) — names a membership this client would actually draw on today.
+    private bool _hasMembership;
+
     private bool IsPriced => Slot?.PriceKopecks is > 0;
 
     // #3767 — a Discounted-mode trial claim is priced off the SAME TrialEligibility read used to charge it
@@ -300,7 +314,14 @@ else
         ? PublicPriceDisplay.Format(k)
         : string.Empty;
 
-    private BookingPayFlow PayFlow => BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _liqPayConnected);
+    // #4022 — a usable membership settles the class outright, which none of the resolver's three inputs
+    // (policy/priced/provider) can see: it composes Booking with Payments, never with Memberships (#1904).
+    // Folding the override in here, rather than at each call site, means CanConfirm, ConfirmLabel and
+    // ConfirmAsync's payOnline all inherit the right answer for free — StudioOnly asks for no choice and
+    // charges nothing online, exactly what a membership-drawn booking is.
+    private BookingPayFlow PayFlow => _hasMembership
+        ? BookingPayFlow.StudioOnly
+        : BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _liqPayConnected);
 
     // #2982 — what the payment record says was charged, for the receipt line. Deliberately distinct from
     // PriceDisplay (the slot's current price): the two can differ, and only one of them is a fact.
@@ -436,6 +457,10 @@ else
         if (await TryResumeOwedPaymentAsync())
             return;
 
+        // #4022 — resolved before Ready renders, so the pay-step this viewer is about to see already
+        // reflects a membership rather than showing the slot's full price and a pay-method question that
+        // ConfirmAsync's own membership lookup (UsableMembership.FindForAsync) would answer differently.
+        _hasMembership = await ResolveHasMembershipAsync();
         _trial = await ResolveTrialEligibilityAsync();
 
         _state = BookState.Ready;
@@ -508,6 +533,30 @@ else
 
         _state = BookState.PayRedirect;
         return true;
+    }
+
+    // #4022 — read-only, same shape as ResolveTrialEligibilityAsync: never mints a CRM client just to check
+    // (FindByLinkedActorAsync only), and only matters when the class is priced (an unpriced class has
+    // nothing for a membership to cover, and skipping the query there avoids a needless lookup on the
+    // majority of slots, which are unpriced). An anonymous viewer never reaches Ready at all (#3794), so
+    // this runs only for a signed-in visitor.
+    private async Task<bool> ResolveHasMembershipAsync()
+    {
+        if (Slot is null || !IsPriced || AuthenticationStateTask is null)
+            return false;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
+            return false;
+
+        var client = await Clients.FindByLinkedActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
+        if (client is null)
+            return false;
+
+        var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, client.Id.Value, CancellationToken.None);
+        return membershipId is not null;
     }
 
     // #3269 — the free-trial badge for an eligible newcomer on the public booking page, mirroring EventDetail

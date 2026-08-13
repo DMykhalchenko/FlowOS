@@ -868,6 +868,9 @@ Email: {1}
   <data name="Booking.PrepayRequired" xml:space="preserve">
     <value>Це заняття потребує онлайн-передоплати.</value>
   </data>
+  <data name="Booking.MembershipCovers" xml:space="preserve">
+    <value>Ваш активний абонемент покриває це заняття — оплата не потрібна.</value>
+  </data>
   <data name="Booking.PayAndBook" xml:space="preserve">
     <value>Забронювати й оплатити</value>
   </data>
