@@ -126,7 +126,6 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | Path | Trace ID | Topic |
 |---|---|---|
 | `ai/ai-assisted-planning.md` | TRC-GOV-005 | AI-assisted planning |
-| `ai/prompts/practitioner-first-design-context.md` | TRC-AI-PROMPT-PRACTITIONER-001 | Practitioner-first design context prompt |
 
 ## Operations
 
@@ -176,9 +175,6 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `process/definition-of-done.md` | TRC-PROC-DOD-001 | Definition of Done |
 | `process/governance-transfer-trigger-blueprint.md` | TRC-GOV-TRANSFER-001 | Governance-transfer trigger (replaces void Щаблі trigger; quorum-gated) |
 | `process/documentation-review-normalization-plan.md` | TRC-DOCS-NORM-001 | Documentation normalization plan (S1–S5 complete; T6 executed) |
-| `process/_normalization/discrepancy-register.md` | TRC-DOCS-NORM-REGISTER-001 | Documentation discrepancy register (DISC-001..019) |
-| `process/_normalization/settlement-and-entitlement-resolutions.md` | TRC-DOCS-NORM-S4-001 | Settlement contour and entitlement resolutions (S4) |
-| `process/_normalization/claude-code-cleanup-prompt.md` | TRC-DOCS-NORM-CLEANUP-001 | Claude Code cleanup prompt for T6 normalization execution |
 | `process/governance-proposal-щаблі-removal.md` | TRC-DOCS-NORM-CLEANUP-001 | Governance draft — Щаблі removal from constitutional layer (T6-5) |
 | `process/local-tooling-environment.md` | TRC-PROC-LOCAL-ENV-001 | Local tooling and environment setup |
 | `process/pre-launch-groundwork.md` | TRC-PRELAUNCH-001 | Pre-launch groundwork checklist (forms, ФОП/ГО, legal docs, G0) |
@@ -287,7 +283,6 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `_archive/ui-drafts/ui-forms-fix-brief.md` | TRC-UI-FORMS-FIX-001 | UI forms and nav fix brief |
 | `_archive/ui/ui-page-map-and-plan.md` | TRC-UI-PLAN-001 | Page map and plan (authoritative route list) |
 | `ui/archetypes.md` | TRC-UI-SYSTEM-001 | UI system spec (components, tokens, archetypes) |
-| `ui/ui-visual-audit-2026-06.md` | TRC-UI-VISUAL-AUDIT-001 | Visual audit 2026-06 |
 | `ui/ux-foundation.md` | TRC-UX-FOUNDATION-001 | UX foundation principles |
 
 ---
