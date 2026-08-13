@@ -576,17 +576,29 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 ### INV-TRUST-005
 - Context: Trust / Довіра
 - Aggregate: TrustLedger
-- Rule: The system is not an actor — no automated/background append (inv 3). M6 has no production
-  caller (M7 emits); the literal `trust.system_actor_prohibited` thrown-guard lands at the M7
-  application boundary, where a request principal exists to reject.
+- Rule: The system is not an actor — no automated/background append (inv 3). Every caller must be
+  reachable from a participant's own action; `TrustReflectionClient` (a student's Save on the closing
+  form, #2723) is the one sanctioned production caller and is named in an allowlist. The literal
+  `trust.system_actor_prohibited` thrown-guard lands at the M7 application boundary, where a request
+  principal exists to reject.
 - Severity: Critical
 - Error Code: `trust.system_actor_prohibited` (M7 runtime guard)
 - Tests: `TrustLedgerGuardTests.AppendActEntry_HasOnlySanctionedParticipantInitiatedCallers`
 
 ### INV-TRUST-006
 - Context: Trust / Довіра
-- Aggregate: TrustLedgerEntry
-- Rule: `EffectiveDelta` is floored at 0 — balance is non-negative (inv 5).
+- Aggregate: TrustLedger
+- Rule: The **balance** is floored at 0 — `Balance => Math.Max(0m, entries.Sum(EffectiveDelta))`
+  (inv 5). The floor is on the aggregate, not on the individual entry: a negative `EffectiveDelta`
+  is recorded in full and reduces an accumulated balance.
+- Below the floor the sum is **carried, not absorbed** — a sum driven below zero is repaid by later
+  positive acts before the balance moves again. Ruled deliberate (2026-08-13): carry is commutative,
+  whereas a running floor would make the balance depend on the order entries were *saved* in
+  (`OccurredAt` is stamped at append time), and the same multiset of reflections would score
+  differently by who opened their phone first. `trust-economy.md` inv 5 says such deltas are
+  "absorbed"; that wording predates the question and means the balance never renders negative.
+  What is actually broken is **visibility**, not the arithmetic: the owner cannot see that they are
+  below the floor, which inv 7 entitles them to — #4030.
 - Severity: Critical
 - Error Code: n/a (structural)
 - Tests: `TrustLedgerTests.AppendActEntry_NegativeDelta_BalanceFloorIsZero`, `…_NegativeDeltaAfterPositive_BalanceNeverGoesNegative`

@@ -2466,6 +2466,80 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-078
+- Title: Weakened reflection act-types are priced at the symmetric neutral value (−1) — the null hypothesis, not a chosen magnitude
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (owner ruling, 2026-08-13 session, recorded on #2743)
+- Decision Deadline: before further `KnowledgeStrengthened`/`SpaceStrengthened` entries accumulate — the
+  ledger is immutable and forward-only (INV-TRUST-009), so every entry appended while this is open
+  permanently prices a reflection signal one-sidedly and cannot be re-priced or removed later
+- Context: #2723 wired the reflection signal → trust ledger (`TrustReflectionClient`) and configured only
+  the *Strengthened* half of the pair, leaving `KnowledgeWeakened`/`SpaceWeakened` out of
+  `weights.neutral-v1.json` pending a DEC-027 governance ruling on magnitude and sign.
+- **The measured consequence, which is what forces this DEC:** the withhold is not neutral. With
+  `KnowledgeStrengthened: 1` / `SpaceStrengthened: 1` configured and the Weakened pair absent, the
+  handler raises `trust.weight_not_configured_for_act`, `TrustReflectionClient` swallows it, and a
+  student's reflection can therefore move a recipient's balance **only upward**. Waiting for a ruling
+  *was* a ruling — a silent `0` for the negative half — and `0` is a stronger value claim than `−1`:
+  it asserts that a broken act weighs nothing while a kept one weighs 1. DEC-027 exists precisely to stop
+  a contested weight being set by default; here inaction set the most flattering one available.
+- What DEC-027 does and does not reserve for the community:
+  - **Reserved:** the **multipliers** — `M` values that interpret the *meaning* of an act (altruism
+    ×M>1, costly altruism ×M≫1, deception ×negative). Those stay neutral at 1.0 (INV-TRUST-008),
+    untouched by this DEC.
+  - **Not reserved:** the *sign symmetry* of a base-delta pair. DEC-027's own words — "neutral weight is
+    not a contested founder decision; it is the absence of a value judgment" — decide this. For a
+    symmetric pair, the absence of a value judgment is **equal magnitude, opposite sign**. Any other
+    number (−2, −0.5) asserts that breaking weighs more or less than keeping, which *is* a value
+    judgment and remains the community's to make, forward-only, under a future `weightVersion`.
+- Decision: `KnowledgeWeakened` and `SpaceWeakened` are configured at **`baseDelta = −1`** in
+  `config/trust/weights.neutral-v1.json`, on the same grounds that `+1` was set for their Strengthened
+  twins: it is the null hypothesis, not a chosen magnitude.
+  - The non-negative floor is unaffected and does the containment: the floor is on the **sum**
+    (`TrustLedger.Balance => Math.Max(0m, _entries.Sum(...))`), so a negative delta reduces an accumulated
+    balance but can never drive the *displayed* balance below zero (INV-TRUST-006, `trust-economy.md` §5).
+    **Stated with its limit, because this DEC leans on it:** the clamp is on the rendered value, so a sum
+    pushed below zero is **carried** — later positive acts repay it before the balance moves. Ruled
+    deliberate on the same day (see #4030): carry is commutative, while a running floor would make the
+    balance depend on the order entries were *saved* in, and `OccurredAt` is stamped at append time, so
+    that order is whichever student opened their phone first inside the 48h window. What this ruling does
+    make reachable for the first time is a below-floor state the owner cannot see — a **visibility** gap
+    (inv 7), not an arithmetic one, tracked by #4030. So "the floor contains the downside" is true of the
+    number on screen; below it the history is still owed, and today it is owed invisibly.
+  - Two ratified passages already presuppose the negative half this DEC supplies, which is further
+    evidence that the omission was an oversight and not a position: `trust-economy.md` §"Lifting from
+    Zero" opens "an actor at zero Довіра (**after negative acts have consumed all earned trust**)" — a
+    recovery path written for a state no configured act type could currently produce; and constitutional
+    invariant 2 ("shared act required… no third-party signals, no hearsay") describes exactly the gate
+    `ActOccurrence.IssueTrustSignal` enforces, so the reflection signal is the mechanism that invariant
+    was written for, in both directions.
+  - Rejected alternative (B): **remove both pairs from the ledger** and keep the reflection signal in
+    Attendance alone, on the reading that a peer's Strengthened/Weakened judgement is an appraisal of
+    *quality* and therefore mastery, which RES-007 forbids the ledger to host. Rejected because the signal
+    is not shaped like a quality rating: it is direction-only, binary, textless, one per
+    `(signaller, subject, edge)`, issuable only by a **Present** participant of a **Sealed** act inside
+    the 48h reflection window, with student↔student edges forbidden (DEC-042) and a nature-match to the
+    subject's role. That is a reading of *whether the person held what they undertook to hold* — the
+    knowledge, or the space — which is constancy, not mastery. **This reading is now binding**: the
+    signal must never be re-worded on any surface as "was the class good" (see Open Q5, below).
+  - Rejected alternative (C): keep waiting for a community. Rejected — it is the status quo whose default
+    is the one-sided ledger above, and it accrues irreversible entries while it waits.
+- Constitutional alignment: DEC-027 (this is its neutrality rule applied to the negative half, not an
+  exception to it); RES-007 (trust ≠ mastery — the constancy reading above is what keeps the signal
+  admissible at all); `trust-economy.md` §5 (non-negative) and §6 (immutable), both unaffected.
+- Impacted Docs: `config/trust/weights.neutral-v1.json`,
+  `docs/architecture/domain/trust-ledger-blueprint.md` (§8 + Open Q5 — resolved for this pair),
+  `docs/domain/invariants.md` (INV-TRUST-005/006 wording corrections found while ruling this),
+  DEC-027, DEC-042
+- Risks if Delayed: every reflection entry appended meanwhile is permanently one-sided and cannot be
+  re-priced (INV-TRUST-009).
+- Next Action: implemented by #2743 (config-only + docs). `LateCancellation`, `NoShow` and
+  `ModuleAbandonedWithoutNotice` stay deliberately **unconfigured** — they are not symmetric pairs, so the
+  argument above does not reach them, and their magnitude remains an open DEC-027 governance call.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

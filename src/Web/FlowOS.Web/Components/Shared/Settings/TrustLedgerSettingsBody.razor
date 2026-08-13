@@ -163,8 +163,10 @@ else if (State == TrustLedgerBodyState.Active)
         System.Text.RegularExpressions.Regex.Replace(actType, "([A-Z])", " $1").Trim();
 
     // Довіра is shown as direction only, never a number, score, or star rating (page-canon §5a/§8a).
-    // In the M6 neutral phase every recordable act is positive (EffectiveDelta floored at 0), so this
-    // yields Strengthened/Neutral today; the Weakened branch lights up once M6 negative weights land.
+    // The Weakened branch is live since DEC-078 (#2743) priced the reflection pair symmetrically at ±1.
+    // Note what feeds it, though: the caller passes an ALREADY-FLOORED per-role aggregate
+    // (GetTrustByRoleQuery applies Math.Max(0m, …) per group), so this returns Weakened only where the
+    // caller has not floored — see #4030. The floor is on the aggregate, never per entry.
     private static TrustDirection DirectionOf(decimal value) =>
         value > 0 ? TrustDirection.Strengthened
         : value < 0 ? TrustDirection.Weakened

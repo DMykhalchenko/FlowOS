@@ -58,11 +58,12 @@ public sealed class TrustReflectionLedgerWiringTests : IDisposable
         Assert.Single(occurrence!.IssuedSignals);
     }
 
-    // Weakened's magnitude is a community-governance decision not yet made (DEC-027; #2723 follow-up)
-    // — the ledger append is sanctioned-withheld (no throw to the caller), while the attendance signal
-    // is still recorded. This is the "silence, not a crash" contract the interim wiring promises.
+    // DEC-078 (#2743) — a Weakened edge now reaches the ledger too, at −1. This test previously asserted
+    // the OPPOSITE (EntryCount == 0, the "sanctioned withhold" of #2723) because the act type was
+    // unpriced; that withhold is what made a student's reflection able to move a balance only upward,
+    // and pricing the pair symmetrically is the ruling that removed it.
     [Fact]
-    public async Task IssueAsync_WeakenedTeacherEdge_WithholdsLedgerAppend_ButRecordsAttendanceSignal()
+    public async Task IssueAsync_WeakenedTeacherEdge_AppendsNegativeEntry_AndRecordsAttendanceSignal()
     {
         using var scope = _factory.Services.CreateScope();
         var (occurrenceId, tenant, student, teacher) = await SeedSealedOccurrenceAsync(scope.ServiceProvider);
@@ -73,15 +74,69 @@ public sealed class TrustReflectionLedgerWiringTests : IDisposable
         var ledgers = scope.ServiceProvider.GetRequiredService<ITrustLedgerRepository>();
         var ledger = await ledgers.FindByActorAsync(new PlatformActorId(teacher.Opaque), CancellationToken.None);
 
-        // Find-or-open still ran (so the ledger exists for when governance sets the weight), but no
-        // entry was appended — the config guard refused the unconfigured act type and IssueAsync
-        // withheld the exception instead of propagating it to the caller.
         Assert.NotNull(ledger);
-        Assert.Equal(0, ledger!.EntryCount);
+        Assert.Equal(1, ledger!.EntryCount);
+
+        var entry = Assert.Single(ledger.Entries);
+        Assert.Equal(TrustActType.KnowledgeWeakened, entry.ActType);
+        Assert.Equal(-1m, entry.EffectiveDelta);
+
+        // The ENTRY is negative; the BALANCE is floored at zero (inv 5) because this recipient had
+        // earned nothing to spend. Asserting both is the point — a test that checked only the balance
+        // would pass identically against the old withhold, where nothing was written at all.
+        Assert.Equal(0m, ledger.Balance);
 
         var occurrences = scope.ServiceProvider.GetRequiredService<IActOccurrenceRepository>();
         var occurrence = await occurrences.FindAsync(new ActOccurrenceId(occurrenceId), tenant, CancellationToken.None);
         Assert.Single(occurrence!.IssuedSignals);
+    }
+
+    // The floor bites only against EARNED balance: a Strengthened edge from one student and a Weakened
+    // edge from another cancel to zero, which is a different zero from the one above — two entries, not
+    // none. This is the case the #2723 withhold could not express at all.
+    [Fact]
+    public async Task IssueAsync_StrengthenedThenWeakened_FromDifferentStudents_NetsToZeroOverTwoEntries()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var (occurrenceId, first, second, teacher) = await SeedSealedOccurrenceWithTwoStudentsAsync(scope.ServiceProvider);
+
+        var client = scope.ServiceProvider.GetRequiredService<ITrustReflectionClient>();
+        await client.IssueAsync(occurrenceId, first.Opaque, teacher.Opaque, ActRole.Teacher, TrustSentiment.Strengthened, CancellationToken.None);
+        await client.IssueAsync(occurrenceId, second.Opaque, teacher.Opaque, ActRole.Teacher, TrustSentiment.Weakened, CancellationToken.None);
+
+        var ledgers = scope.ServiceProvider.GetRequiredService<ITrustLedgerRepository>();
+        var ledger = await ledgers.FindByActorAsync(new PlatformActorId(teacher.Opaque), CancellationToken.None);
+
+        Assert.NotNull(ledger);
+        Assert.Equal(2, ledger!.EntryCount);
+        Assert.Equal(0m, ledger.Balance);
+    }
+
+    // Two students on one sealed act, so the teacher can receive one edge of each direction. Separate
+    // from SeedSealedOccurrenceAsync rather than parameterising it: a second student must be recorded
+    // BEFORE the seal, and the aggregate has no post-seal path to add one.
+    private static async Task<(Guid OccurrenceId, TrustSubjectRef First, TrustSubjectRef Second, TrustSubjectRef Teacher)>
+        SeedSealedOccurrenceWithTwoStudentsAsync(IServiceProvider services)
+    {
+        var tenant = TenantId.New();
+        var slot = SlotId.New();
+        var host = TrustSubjectRef.From(PlatformActorId.New());
+        var teacher = TrustSubjectRef.From(PlatformActorId.New());
+        var first = TrustSubjectRef.From(PlatformActorId.New());
+        var second = TrustSubjectRef.From(PlatformActorId.New());
+
+        var occurrence = ActOccurrence.Open(tenant, slot, host, DateTimeOffset.UtcNow);
+        occurrence.RecordTeacherPresent(teacher, host);
+        occurrence.RecordStudentPresent(first, host, CommitKind.Booked);
+        occurrence.RecordStudentPresent(second, host, CommitKind.Booked);
+
+        occurrence.Seal(services.GetRequiredService<IPresenceProof>());
+
+        var occurrences = services.GetRequiredService<IActOccurrenceRepository>();
+        await occurrences.AddAsync(occurrence, CancellationToken.None);
+        await occurrences.SaveChangesAsync(CancellationToken.None);
+
+        return (occurrence.Id.Value, first, second, teacher);
     }
 
     private static async Task<(Guid OccurrenceId, TenantId Tenant, TrustSubjectRef Student, TrustSubjectRef Teacher)> SeedSealedOccurrenceAsync(IServiceProvider services)

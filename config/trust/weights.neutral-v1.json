@@ -13,6 +13,8 @@
     "ModuleInstalled": 1,
     "ModuleDeprecatedWithNotice": 1,
     "KnowledgeStrengthened": 1,
-    "SpaceStrengthened": 1
+    "KnowledgeWeakened": -1,
+    "SpaceStrengthened": 1,
+    "SpaceWeakened": -1
   }
 }
