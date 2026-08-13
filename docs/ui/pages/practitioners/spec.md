@@ -106,24 +106,36 @@ three modules, so there is no one module's handler to call:
   count to read. A window can therefore return zero rows and still report `HasMore: true`; see
   *Discrepancies / backlog*.
 
-## Filter model — two tiers, element then discipline
+## Filter model — flat, searchable, colour-grouped (fixed #4007)
 
 The filter below applies to the **Practitioners** section only. Studios have no discipline taxonomy to
 filter by — listability is derived from published content, not tagged with a practice — so the Studios
 section (below) is an unfiltered list, same shape as the practitioner directory's own unfiltered
 landing state.
 
-37 disciplines across 5 elements. A flat 37-chip row is unusable at 390px, so the filter is two tiers
-and the second is revealed by the first:
+**Superseded design (#4007).** This section originally specified a two-tier filter — an "element ring"
+of five chips labelled Wood/Fire/Earth/Metal/Water, revealing that element's disciplines once picked.
+That design **violated the Wu Xing suppression rule**
+([`avatar-nebula-ring.md` § Wu Xing suppression rule](../../../product/avatar-nebula-ring.md)): element
+names must never appear as visible text, ARIA labels, or group headings anywhere. `DisciplineChips`
+(`docs/ui/components/DisciplineChips/spec.md`, used in onboarding/settings) already solves the same
+"too many disciplines for one flat row" problem the suppression-compliant way — a searchable flat list,
+coloured by element with no group label — so the practitioner directory now follows that established
+pattern instead of inventing a second, non-compliant one.
 
-1. **Element ring** — the five у-сін elements (Wood · Fire · Earth · Metal · Water) as chips, each
-   labelled with its own name and coloured with its **ink twin** (`--wood-ink`, `--fire-ink`,
-   `--earth-ink`, `--metal-ink`, `--water-ink`). Single-select; selecting the active one clears it.
-2. **Discipline chips** — only the selected element's disciplines (6–8), multi-select. Clearing the
-   element clears them.
+37 disciplines across 5 elements, presented as **one flat, multi-select chip list**, filterable by a
+leading-icon search field (same shape as `DisciplineChips`' own line-field search):
 
-No element and no discipline selected = **everything**, which is the landing state: a visitor who does
-not yet know the vocabulary must not face an empty page demanding a choice.
+1. **Search** narrows the visible chip set by discipline name (client-side substring match over the
+   already-loaded taxonomy — the taxonomy is static and small, unlike the practitioner search itself,
+   which has no name predicate; see below).
+2. **Discipline chips** — every discipline, in taxonomy order, each showing its **name as visible text**
+   and its **ink twin** (`--wood-ink`/`--fire-ink`/`--earth-ink`/`--metal-ink`/`--water-ink`, #3595) as a
+   secondary colour signal. Multi-select. No element grouping, no element heading, no element name
+   anywhere — colour is the only element signal, exactly as `DisciplineChips` §2 states.
+
+No discipline selected = **everything**, which is the landing state: a visitor who does not yet know
+the vocabulary must not face an empty page demanding a choice.
 
 **Selected chip = `--take` border + `--take-lo` wash** (the treatment the `state-tabs` and
 `s/{Slug}/classes`' segmented control already use), with the element ink left on the label so a
@@ -134,17 +146,19 @@ channel. The component test passed throughout, because it asserted `aria-pressed
 assistive tech can perceive is not a selection. Found by screenshot, which is the half a bUnit
 assertion structurally cannot cover.
 
-There is **no free-text search box**, deliberately. `SearchPractitionersQuery` has no name predicate,
-so a text field would either do nothing or invite a client-side filter over one loaded page — a search
-box that silently searches less than the list is worse than no search box. Named as a gap below.
+The search field filters the **loaded taxonomy client-side** (37 static entries, not a network call),
+which is a different thing from the practitioner search itself: `SearchPractitionersQuery` still has no
+free-text name predicate, so there remains no way to search practitioners *by name* — only to narrow the
+discipline chip list that then filters practitioners. Named as a gap below.
 
 ### Filter state lives in the URL
 
-`?element=Wood&disciplines=Vinyasa,Flow`. A filtered directory is a shareable and indexable thing; a
-filter held only in component state produces one URL for every view of the page, which is the
-difference between a directory and a toy. Parsed on `OnParametersSetAsync`, written with
-`NavigationManager.NavigateTo(..., replace: true)` so filtering does not stack history entries a
-visitor must press Back through.
+`?disciplines=Vinyasa,Flow`. A filtered directory is a shareable and indexable thing; a filter held only
+in component state produces one URL for every view of the page, which is the difference between a
+directory and a toy. Parsed on `OnParametersSetAsync`, written with `NavigationManager.NavigateTo(...,
+replace: true)` so filtering does not stack history entries a visitor must press Back through. The
+search field's own text is **not** persisted to the URL — it only narrows which chips are visible, and
+is not part of the selection state.
 
 ## Colour law
 
@@ -263,8 +277,10 @@ the surface.
   window reads concrete `ScheduleSlot` rows only; a studio whose only classes are a recurring series not
   yet materialised into that window will not count as listable from that alone. Matches how the
   studio's own calendar reads behave elsewhere; not a new gap introduced here.
-- **No free-text search.** Requires a name predicate on `SearchPractitionersQuery`; today the repository
-  filters in memory, so a `LIKE` would want a real index first.
+- **No free-text search over practitioners themselves.** The search field added by #4007 only narrows
+  the discipline-chip list (a static, client-side, 37-entry taxonomy); it does not search practitioner
+  names. That would require a name predicate on `SearchPractitionersQuery`; today the repository filters
+  in memory, so a `LIKE` would want a real index first.
 - **`SearchAsync` materialises every active profile** before filtering and paging — JSONB discipline
   columns are not translatable to SQL. Fine at present scale, and the first thing to fix when the
   directory is genuinely large. Not introduced by this page; recorded because this page is what makes

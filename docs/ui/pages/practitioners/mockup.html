@@ -2,7 +2,13 @@
      Layout: LandingLayout. Anonymous discovery entry point (#3599, epic #3598).
      Studios section added #3610 — independent load state from Practitioners; state tabs below
      therefore include studios-only variants (the Studios list stays "ready" in every practitioner-state
-     tab, and vice versa, to show each section's states without a combinatorial tab explosion). -->
+     tab, and vice versa, to show each section's states without a combinatorial tab explosion).
+     Filter redesigned #4007 — the original two-tier "element ring then disciplines" filter labelled
+     each tier-1 chip with its Wu Xing element name (Wood/Fire/Earth/Metal/Water), violating the
+     suppression rule in ../../../product/avatar-nebula-ring.md § Wu Xing suppression rule. Replaced with
+     a single flat, searchable, colour-grouped discipline list — the same shape ../../components/DisciplineChips
+     already uses in onboarding/settings, where "the element is never labelled — colour is the only
+     signal" is already established canon. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -24,11 +30,13 @@ body { margin:0; font-family: var(--sans); }
 .pd-title { font-family:var(--serif); font-size:var(--text-xl); margin:0; }
 .pd-sub { color:var(--sumi-2); font-size:var(--text-sm); margin:4px 0 0; }
 
-/* Filter — tier 1 (element, single-select) then tier 2 (that element's disciplines, multi-select).
-   37 disciplines do not fit one row at 390px; the second tier is revealed by the first. */
+/* Filter — one flat, searchable, colour-grouped discipline list (#4007). No element tier, no element
+   label anywhere: colour (the ink twin) is the only element signal, same shape as DisciplineChips. */
 .pd-filter { margin:0 0 24px; }
+.pd-search { display:flex; align-items:center; gap:8px; border:1px solid var(--line-1); background:var(--paper-1); border-radius:var(--r-md); padding:0 12px; min-height:44px; color:var(--sumi-2); margin:0 0 10px; }
+.pd-search svg { width:16px; height:16px; flex:none; }
+.pd-search input { border:0; background:none; outline:0; font:14px var(--sans); color:var(--sumi); flex:1; min-width:0; }
 .pd-chips { display:flex; flex-wrap:wrap; gap:8px; }
-.pd-chips + .pd-chips { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
 .pd-chip { min-height:44px; display:inline-flex; align-items:center; border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:0 14px; border-radius:999px; cursor:pointer; }
 /* Selected: take border + take-lo wash, the same selected-chip treatment the state-tabs above and
    s/[Slug]/classes' .seg-row already use. The first draft used border-color:currentColor over
@@ -36,8 +44,8 @@ body { margin:0; font-family: var(--sans); }
    chip's own outline, so "selection" and "this chip is Wood" were competing for the same channel. */
 .pd-chip[aria-pressed="true"] { border-color:var(--take); background:var(--take-lo); font-weight:500; }
 /* Element colour = the INK twin (#3595). Raw --wood/--fire/--earth/--metal/--water are fill tones:
-   --metal is 2.21:1 on --paper as text. The tag's own text is the discipline NAME, so colour is
-   never the only carrier. */
+   --metal is 2.21:1 on --paper as text. The chip's own text is always the DISCIPLINE name — never the
+   element name — so colour is a secondary signal, never the only carrier. */
 .pd-chip--wood  { color:var(--wood-ink,  #4a5c34); }
 .pd-chip--fire  { color:var(--fire-ink,  #8d3d28); }
 .pd-chip--earth { color:var(--earth-ink, #705325); }
@@ -74,7 +82,7 @@ body { margin:0; font-family: var(--sans); }
   <div class="lp-shell">
     <div class="state-tabs">
       <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready</button>
-      <button data-state="filtered" aria-pressed="false" onclick="showState('filtered')">Filtered (element + disciplines)</button>
+      <button data-state="filtered" aria-pressed="false" onclick="showState('filtered')">Filtered (disciplines)</button>
       <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Initial loading</button>
       <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty — no filter</button>
       <button data-state="emptyfiltered" aria-pressed="false" onclick="showState('emptyfiltered')">Empty — filtered</button>
@@ -92,12 +100,21 @@ body { margin:0; font-family: var(--sans); }
     <!-- READY — landing state: nothing selected, everything listed. -->
     <div class="state-panel is-active" data-state="ready">
       <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
         <div class="pd-chips">
-          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
-          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
-          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Flow</button>
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Ashtanga</button>
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Dance</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Cardio</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Yin</button>
         </div>
       </div>
       <a class="pd-row" href="/p/olena-kravets">
@@ -132,21 +149,24 @@ body { margin:0; font-family: var(--sans); }
       </div>
     </div>
 
-    <!-- FILTERED — tier 1 chosen, tier 2 revealed. URL: ?element=Wood&disciplines=Vinyasa,Flow -->
+    <!-- FILTERED — disciplines selected directly, flat, no element tier. URL: ?disciplines=Vinyasa,Flow -->
     <div class="state-panel" data-state="filtered">
       <div class="pd-filter">
-        <div class="pd-chips">
-          <button class="pd-chip pd-chip--wood"  aria-pressed="true">Wood</button>
-          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
-          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
         </div>
         <div class="pd-chips">
           <button class="pd-chip pd-chip--wood" aria-pressed="true">Vinyasa</button>
           <button class="pd-chip pd-chip--wood" aria-pressed="true">Flow</button>
           <button class="pd-chip pd-chip--wood" aria-pressed="false">Ashtanga</button>
           <button class="pd-chip pd-chip--wood" aria-pressed="false">Dance</button>
+          <button class="pd-chip pd-chip--fire" aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--fire" aria-pressed="false">Cardio</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Yin</button>
           <button class="pd-clear">Clear</button>
         </div>
       </div>
@@ -176,12 +196,16 @@ body { margin:0; font-family: var(--sans); }
     <!-- INITIAL LOADING — filter bar already live above skeletons at the final row height. -->
     <div class="state-panel" data-state="loading">
       <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
         <div class="pd-chips">
-          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
-          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
-          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
         </div>
       </div>
       <div aria-busy="true">
@@ -206,13 +230,19 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- EMPTY, NO FILTER — nothing the visitor can do about it, so nothing is offered. -->
     <div class="state-panel" data-state="empty">
-      <div class="pd-filter"><div class="pd-chips">
-        <button class="pd-chip pd-chip--wood" aria-pressed="false">Wood</button>
-        <button class="pd-chip pd-chip--fire" aria-pressed="false">Fire</button>
-        <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-        <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-        <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
-      </div></div>
+      <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood" aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--fire" aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
+        </div>
+      </div>
       <p class="pd-note">No practitioners have published a profile yet.</p>
 
       <div class="pd-section">
@@ -232,16 +262,16 @@ body { margin:0; font-family: var(--sans); }
     <!-- EMPTY, FILTERED — a different fact about the world, and one the visitor CAN act on. -->
     <div class="state-panel" data-state="emptyfiltered">
       <div class="pd-filter">
-        <div class="pd-chips">
-          <button class="pd-chip pd-chip--wood" aria-pressed="false">Wood</button>
-          <button class="pd-chip pd-chip--fire" aria-pressed="true">Fire</button>
-          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
         </div>
         <div class="pd-chips">
           <button class="pd-chip pd-chip--fire" aria-pressed="true">Qigong</button>
           <button class="pd-chip pd-chip--fire" aria-pressed="false">Cardio</button>
+          <button class="pd-chip pd-chip--wood" aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
           <button class="pd-clear">Clear</button>
         </div>
       </div>
@@ -264,13 +294,19 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- ERROR — filter bar stays usable; the key re-runs the same query. -->
     <div class="state-panel" data-state="error">
-      <div class="pd-filter"><div class="pd-chips">
-        <button class="pd-chip pd-chip--wood" aria-pressed="false">Wood</button>
-        <button class="pd-chip pd-chip--fire" aria-pressed="false">Fire</button>
-        <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-        <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-        <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
-      </div></div>
+      <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood" aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--fire" aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
+        </div>
+      </div>
       <p class="pd-note" role="alert">Could not load practitioners just now.</p>
       <button class="pd-key">Try again</button>
 
@@ -291,12 +327,16 @@ body { margin:0; font-family: var(--sans); }
     <!-- STUDIOS: INITIAL LOADING (#3610) — practitioners already loaded (ready), studios independently loading. -->
     <div class="state-panel" data-state="studiosloading">
       <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
         <div class="pd-chips">
-          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
-          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
-          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
         </div>
       </div>
       <a class="pd-row" href="/p/olena-kravets">
@@ -316,12 +356,16 @@ body { margin:0; font-family: var(--sans); }
     <!-- STUDIOS: EMPTY (#3610) — one empty state, no filter exists on this section. -->
     <div class="state-panel" data-state="studiosempty">
       <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
         <div class="pd-chips">
-          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
-          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
-          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
         </div>
       </div>
       <a class="pd-row" href="/p/olena-kravets">
@@ -338,12 +382,16 @@ body { margin:0; font-family: var(--sans); }
     <!-- STUDIOS: ERROR (#3610) — independent of the Practitioners error state above. -->
     <div class="state-panel" data-state="studioserror">
       <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
         <div class="pd-chips">
-          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
-          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
-          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
-          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
-          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
         </div>
       </div>
       <a class="pd-row" href="/p/olena-kravets">
