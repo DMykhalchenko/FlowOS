@@ -1292,7 +1292,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     // Removal reaches the handler that had no caller at all, keyed by the ACTOR id of the row tapped.
     [Fact]
-    public void ConductSheet_RemoveWalkIn_CallsTheHandlerWithThatRowsActor_AndReloadsTheRoster()
+    public async Task ConductSheet_RemoveWalkIn_CallsTheHandlerWithThatRowsActor_AndReloadsTheRoster()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -1310,7 +1310,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove"));
         var before = _attendanceClient.GetRosterCalls;
-        cut.FindAll("button").First(b => b.TextContent.Trim() == "Remove").Click();
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Trim() == "Remove").Click());
 
         cut.WaitForAssertion(() => Assert.Single(_attendanceClient.RemovedWalkIns));
         Assert.Equal(walkInActorId, _attendanceClient.RemovedWalkIns[0]);
@@ -1348,7 +1348,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // refuse a subject in another role (act.subject_already_holds_role) and silently no-op an existing
     // student — either way the host taps a name and nothing they can see happens.
     [Fact]
-    public void ConductSheet_AddWalkIn_ExcludesEveryoneAlreadyOnTheRoster_AndRecordsTheTappedActor()
+    public async Task ConductSheet_AddWalkIn_ExcludesEveryoneAlreadyOnTheRoster_AndRecordsTheTappedActor()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -1364,25 +1364,92 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click();
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
-        cut.Find("input.ev-walkin-field").Input("лис");
+        await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("лис"));
 
         cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
         Assert.Equal("лис", _attendanceClient.LastSearchTerm);
         Assert.Contains(seatedActorId, _attendanceClient.LastExcludedActorIds);
 
-        cut.FindAll("button.ev-walkin-row").First().Click();
+        // Find and Click in ONE InvokeAsync: the debounced search re-renders between them otherwise, and
+        // the handler the click carries is already gone (UnknownEventHandlerIdException). Reproduced 3 of
+        // 5 runs before this — a flake in the test, not in the surface.
+        await cut.InvokeAsync(() => cut.Find("button.ev-walkin-row").Click());
 
         cut.WaitForAssertion(() => Assert.Single(_attendanceClient.AddedWalkIns));
         Assert.Equal(newcomerActorId, _attendanceClient.AddedWalkIns[0]);
     }
 
+    // A walk-in who has since vouched for their own presence is NOT removable — corroboration is what
+    // wakes the dormant trust edge (#3254/#3089), so deleting it destroys the person's own word. The
+    // aggregate refuses it (act.corroborated_walk_in_not_removable); this asserts the key is not offered.
+    // Control: an UNcorroborated walk-in alongside, which keeps its key — so "no Remove button" cannot
+    // pass by the gate having swallowed both.
+    [Fact]
+    public void ConductSheet_SelfAttestedWalkIn_IsNotRemovable_WhileAnUncorroboratedOneStillIs()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Оксана Лисенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, SelfAttested: true),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Богдан Лисак",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, SelfAttested: false),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
+        // Both are walk-ins, so both carry the badge — the badge is not what the gate keys on.
+        Assert.Equal(2, cut.FindAll(".ev-roster-badge--walkin").Count);
+        // Exactly one Remove key: the uncorroborated one's.
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
+    }
+
+    // The host's own row is laid with a NULL ActorId, so a row-derived exclusion set cannot see them —
+    // and a host who is also a client of their own studio would find themselves in their own picker,
+    // where the aggregate refuses the tap (act.subject_already_holds_role).
+    [Fact]
+    public async Task ConductSheet_AddWalkIn_ExcludesTheViewersOwnActor_WhoseRosterRowCarriesNoActorId()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var hostActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, null, "Ви (організатор)",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
+        ], []);
+        _attendanceClient.NextCandidates.Add(new(Guid.NewGuid(), "Оксана Лисенко"));
+
+        ActivateHostFacet();
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(hostActorId, tenantId))))
+            .Add(p => p.SlotId, id));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
+        cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Run the class").OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
+        await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("лис"));
+
+        cut.WaitForAssertion(() => Assert.NotNull(_attendanceClient.LastSearchTerm));
+        Assert.Contains(hostActorId, _attendanceClient.LastExcludedActorIds);
+    }
+
     // A single letter must not search: the term is a prefix of every name in the studio, so the picker
     // would answer with an arbitrary eight of them and read as «these are your options».
     [Fact]
-    public void ConductSheet_AddWalkIn_DoesNotSearchOnASingleLetter()
+    public async Task ConductSheet_AddWalkIn_DoesNotSearchOnASingleLetter()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -1391,10 +1458,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click();
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
 
-        cut.Find("input.ev-walkin-field").Input("л");
+        await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("л"));
 
         cut.WaitForAssertion(() => Assert.Contains("Type at least two letters", cut.Markup));
         Assert.Null(_attendanceClient.LastSearchTerm);

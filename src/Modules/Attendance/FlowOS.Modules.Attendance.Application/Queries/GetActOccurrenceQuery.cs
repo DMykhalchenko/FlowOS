@@ -7,7 +7,10 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 // tenant-scoped"). Contract existed since #2277's design pass; this is its first handler.
 public sealed record GetActOccurrenceQuery(TenantId TenantId, ActOccurrenceId OccurrenceId);
 
-public sealed record ParticipantPartDto(ActRole Role, Guid? Subject, PartFulfilment Fulfilment, CommitKind CommitKind);
+// SelfAttested (#3932) mirrors the exact field RemoveWalkInPart guards on, rather than the derived
+// Evidence: a surface deciding whether to OFFER removal must ask the same question the aggregate will,
+// or the two drift and the host gets a key that throws.
+public sealed record ParticipantPartDto(ActRole Role, Guid? Subject, PartFulfilment Fulfilment, CommitKind CommitKind, bool SelfAttested = false);
 
 public sealed record ActOccurrenceDto(
     Guid OccurrenceId,
@@ -32,7 +35,7 @@ public sealed class GetActOccurrenceQueryHandler
             return null;
 
         var parts = occurrence.Parts
-            .Select(p => new ParticipantPartDto(p.Role, p.Subject?.Opaque, p.Fulfilment, p.CommitKind))
+            .Select(p => new ParticipantPartDto(p.Role, p.Subject?.Opaque, p.Fulfilment, p.CommitKind, p.SelfAttestedAt.HasValue))
             .ToList();
 
         return new ActOccurrenceDto(

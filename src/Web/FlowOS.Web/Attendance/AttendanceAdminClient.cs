@@ -65,12 +65,13 @@ public interface IAttendanceAdminClient
 // themselves scope-isolated, so holding them carries no circuit-lifetime dependency.
 public sealed class AttendanceAdminClient : IAttendanceAdminClient
 {
-    // #3932 — read a wider page than is shown, because the walk-in candidate exclusions (erased, no platform
-    // identity, already on this roster) are applied AFTER the search: a page sized to the display would
-    // return fewer than CandidateLimit names whenever the matches include people already on the roster, and
-    // a picker that silently shortens reads as «nobody else matches».
+    // #3932 — the walk-in candidate picker. The exclusions (erased, no platform identity, already on this
+    // roster) are applied AFTER the CRM search, which cannot express them, so SearchWalkInCandidatesAsync
+    // pages until it has CandidateLimit survivors rather than filtering one page. MaxCandidatePages bounds
+    // that loop: a term matching a very large client book must not walk the whole table for eight names.
     private const int CandidatePageSize = 40;
     private const int CandidateLimit = 8;
+    private const int MaxCandidatePages = 5;
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IBookingAdminClient _bookingClient;
@@ -284,7 +285,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 student.ActorId,
                 student.DisplayName,
                 part?.Fulfilment ?? PartFulfilment.Pending,
-                part?.CommitKind ?? CommitKind.Booked));
+                part?.CommitKind ?? CommitKind.Booked,
+                part?.SelfAttested ?? false));
         }
 
         // #3932 — the walk-ins. Every student part the loop above did NOT cover, which is exactly the set of
@@ -314,7 +316,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                     + "(missing or erased). Shown as an unnamed walk-in; the host can still remove it.",
                     slotId, actorId);
 
-            rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind));
+            rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind, part.SelfAttested));
         }
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
@@ -466,14 +468,32 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     public async Task<IReadOnlyList<WalkInCandidateDto>> SearchWalkInCandidatesAsync(
         Guid tenantId, string searchTerm, IReadOnlyCollection<Guid> excludeActorIds, CancellationToken cancellationToken)
     {
-        var page = await _crmClient.SearchClientsAsync(
-            new TenantId(tenantId), searchTerm, page: 1, pageSize: CandidatePageSize, cancellationToken).ConfigureAwait(false);
+        // PAGE UNTIL FILLED, don't filter one page and hope. The CRM search cannot express these three
+        // exclusions (it filters on the term alone and orders by LastName), so they are applied here —
+        // and a single page of 40 is silently a wrong answer, not merely a short one: in a studio whose
+        // matching clients run past that page, every returned row can be excluded and the picker then
+        // says «nobody found by that name» while addable people sit further down the alphabet. A larger
+        // page only moves that threshold. Found in review; the first cut's comment claimed the opposite.
+        var tenant = new TenantId(tenantId);
+        var found = new List<WalkInCandidateDto>();
 
-        return page.Items
-            .Where(c => !c.IsErased && c.LinkedActorId is { } actorId && !excludeActorIds.Contains(actorId))
-            .Take(CandidateLimit)
-            .Select(c => new WalkInCandidateDto(c.LinkedActorId!.Value, $"{c.FirstName} {c.LastName}"))
-            .ToList();
+        for (var page = 1; page <= MaxCandidatePages && found.Count < CandidateLimit; page++)
+        {
+            var result = await _crmClient.SearchClientsAsync(
+                tenant, searchTerm, page, CandidatePageSize, cancellationToken).ConfigureAwait(false);
+
+            foreach (var c in result.Items)
+            {
+                if (c.IsErased || c.LinkedActorId is not { } actorId || excludeActorIds.Contains(actorId))
+                    continue;
+                found.Add(new WalkInCandidateDto(actorId, $"{c.FirstName} {c.LastName}"));
+                if (found.Count == CandidateLimit) break;
+            }
+
+            if (!result.HasNextPage) break;
+        }
+
+        return found;
     }
 
     // Confirmed bookings whose client already has a platform identity (register-and-claim) — the only
@@ -610,7 +630,20 @@ public enum RosterStateKind { NotOpen, Open, Sealed }
 // CommitKind (#3932) is what makes a row REMOVABLE, and it has to travel: the surface cannot re-derive
 // «did this person walk in» from a name and a fulfilment. It defaults to Booked so the host/teacher rows —
 // which hold no commit kind of their own — read as the ordinary case rather than as walk-ins.
-public sealed record RosterRowDto(ActRole Role, Guid? ActorId, string DisplayName, PartFulfilment Fulfilment, CommitKind CommitKind = CommitKind.Booked);
+// SelfAttested (#3932) is the second half of "is this row removable". A walk-in who has since vouched
+// for their own presence is NOT — corroboration is what wakes the dormant trust edge (#3254/#3089), so
+// deleting it destroys the person's own word. The aggregate refuses it; this is how the surface knows
+// not to offer the key in the first place.
+public sealed record RosterRowDto(
+    ActRole Role,
+    Guid? ActorId,
+    string DisplayName,
+    PartFulfilment Fulfilment,
+    CommitKind CommitKind = CommitKind.Booked,
+    bool SelfAttested = false)
+{
+    public bool IsRemovableWalkIn => CommitKind == CommitKind.WalkIn && !SelfAttested;
+}
 
 // A person the host may add as a walk-in. Carries the ACTOR id, not the client id: the roster records a
 // TrustSubjectRef, and a CRM client row is not a person (ADR-0016) — the same substitution that recorded a
