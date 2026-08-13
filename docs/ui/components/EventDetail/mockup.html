@@ -111,6 +111,9 @@
      answer that question for them yet, so the badge is a STATE OF THE RECORD, not of attendance.
      Outlined rather than filled — it must not compete with the two fulfilment badges above. */
   .badge.unlinked{color:var(--sumi-3);background:transparent;box-shadow:inset 0 0 0 1px var(--line-1)}
+  /* #3932 — «Без запису» (a walk-in). Outlined like «Без облікованки» and for the same reason: both
+     report a state of the RECORD, not of attendance, and must not compete with the fulfilment badges. */
+  .badge.walkin{color:var(--sumi-3);background:transparent;box-shadow:inset 0 0 0 1px var(--line-1)}
   /* #3259 — free-trial offer for an eligible newcomer. Outlined (never filled) so it does not compete
      with the dock's «Записатися»; in the «take» tone, matching the «Безкоштовно» price treatment, because
      it says the class is free FOR THEM. Reports an offer, not an action — the price stays visible beside it. */
@@ -121,6 +124,19 @@
   .sbtn{appearance:none;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;padding:6px 10px;border-radius:9px}
   .sbtn.present{color:var(--take);background:var(--take-lo)}
   .sbtn.absent{color:var(--ouchre);background:rgba(184,115,51,.13)}
+  /* #3932 — «Прибрати» on a walk-in row: destructive, so ghost and separated from the present/absent
+     pair rather than a third filled key competing with them. */
+  .sbtn.remove{color:var(--sumi-3);background:transparent;box-shadow:inset 0 0 0 1px var(--line-1)}
+  /* #3932 — the add-walk-in disclosure. Below the list, inline in the body, never a nested sheet. */
+  .addwi{appearance:none;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--sumi-3);
+    background:transparent;box-shadow:inset 0 0 0 1px var(--line-1);border-radius:10px;padding:9px 12px;width:100%;margin:0 0 12px}
+  .wifield{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--sumi);background:transparent;
+    border:0;border-bottom:1px solid var(--line-1);padding:8px 2px;margin:0 0 6px}
+  .wilist{list-style:none;margin:0 0 12px;padding:0}
+  .wirow{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .wirow:last-child{border-bottom:none}
+  .winame{font-size:14px;color:var(--sumi);flex:1 1 auto}
+  .wihint{font-size:12px;color:var(--sumi-3);margin:0 0 12px}
   .sealbtn{width:100%;appearance:none;border:0;cursor:pointer;background:var(--take-lo);color:var(--take);
     font:inherit;font-size:15px;font-weight:700;padding:13px 28px;border-radius:13px}
 </style>
@@ -286,11 +302,32 @@
           <span class="rname">Учасник без картки клієнта</span><span class="badge unlinked">Без облікованки</span>
           <p class="rsub">дані клієнта не знайдено</p>
         </li>
+        <li class="rrow">
+          <span class="rname">Оксана Лисенко</span><span class="badge present">Присутній</span><span class="badge walkin">Без запису</span>
+          <div class="ractions"><button class="sbtn remove">Прибрати</button></div>
+        </li>
       </ul>
+      <button class="addwi">Додати учасника</button>
       <button class="sealbtn">Завершити заняття</button>
     </div>
     <p class="note">Present/absent actions appear only on <code>Pending</code> rows. Seal is always tappable — attempting it with a still-Pending row surfaces «Не всі учасники підтверджені» (DEC-059) rather than disabling the button client-side.</p>
     <p class="note">#3126 — the last two rows are confirmed bookings whose client has no platform account (DEC-057). They are <b>named rows, not a count</b> (owner ruling, Danylo 2026-07-20): a host cannot act on «+1 незареєстрованих», and the studio's own loss is invisible in it. They carry no present/absent buttons because they hold no participant part to mark, and the sub-line says which of two different things happened — «абонемент не списано» (they hold a membership the seal could not draw on: money the studio is owed) versus «без абонемента» (they owe nothing; they paid another way). Collapsing those two into one line would hide the only half that costs anything. The third row is a booking whose CRM record does not resolve at all — it has no name, gets a labelled placeholder plus a logged warning with the booking id, and is <b>not</b> dropped: a surface built to stop people vanishing into a number must not vanish one entirely.</p>
+    <p class="note">#3932 — «Оксана Лисенко» is a <b>walk-in</b>: she came without a booking and the host added her. The «Без запису» badge is <b>outlined, not filled</b>, for the same reason «Без облікованки» is — it reports a state of the <i>record</i>, not of attendance, and it sits <b>after</b> the fulfilment badge rather than instead of it: every row in this list answers «did they come» first, and this one adds «without a booking». «Прибрати» appears on a walk-in row and <b>nowhere else</b>: a booked or self-attested part is a real prior fact and is retracted via «Не з'явився» → <code>NotFulfilled</code>, never deleted, while a walk-in was never expected — a <code>NotFulfilled</code> row for one would assert an absence that means nothing, so it hard-deletes (<code>act.only_walk_in_removable</code>). It is ghost-styled and separated from the present/absent pair per the destructive-separated convention, and there is no confirmation dialog: this component has no dialogs, and the undo for a row created seconds ago by mistake is to add the person again.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">Add-walk-in disclosure (#3932) — open, mid-search</p>
+    <div class="sheet">
+      <div class="grip"></div>
+      <input class="wifield" value="лис" placeholder="Ім'я учасника">
+      <ul class="wilist">
+        <li class="wirow"><span class="winame">Оксана Лисенко</span></li>
+        <li class="wirow"><span class="winame">Богдан Лисак</span></li>
+      </ul>
+      <p class="wihint">Лише люди з обліковим записом на платформі</p>
+    </div>
+    <p class="note">Disclosed <b>inline in this component's body</b>, below the roster — never a nested sheet (component-canon §6b; no step in this component is a sheet, #2488/#2494). It sits <b>after</b> the list because the host reads who was expected first and adds who wasn't second; above the list, the exception would be the headline.</p>
+    <p class="note">Candidates are the tenant's CRM clients that carry a <code>LinkedActorId</code>, are not erased, and do not already hold a row on this roster — the same three exclusions <code>ResolveConfirmedStudentsAsync</code> makes, for the same reason: a person with no platform identity cannot be a <code>TrustSubjectRef</code> (DEC-057's surrogate is undelivered), so offering them would open a picker whose every tap fails. The hint line says so rather than leaving the omission to be discovered. An <b>unregistered/ad-hoc</b> walk-in is a separate epic, not an oversight of this one.</p>
+    <p class="note">A host-added walk-in's trust edge is <b>dormant until corroborated</b> (#3254/#3089) and activates by the walk-in's own post-seal corroboration (#3256) — both shipped, and both inert until this slice gave them a subject. That is what stops a host manufacturing reputation by adding names.</p>
   </div>
 </body>
 </html>

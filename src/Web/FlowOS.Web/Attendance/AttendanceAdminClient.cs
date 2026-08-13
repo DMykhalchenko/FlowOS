@@ -38,6 +38,22 @@ public interface IAttendanceAdminClient
     Task<RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken);
     Task<RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken cancellationToken);
     Task<RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken cancellationToken);
+
+    // #3932 (#3241 slice c) — a person who came WITHOUT a booking. The same RecordStudentPresentCommand as
+    // a booked student, differing only in CommitKind: the walk-in-ness is a property of how the presence was
+    // committed, not a separate operation. Kept as its own method rather than a CommitKind parameter on
+    // RecordStudentPresentAsync so the roster's «Присутній» key cannot pass WalkIn by accident.
+    Task<RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken);
+
+    // Hard-delete, walk-in-only, pre-seal (act.only_walk_in_removable). A booked or self-attested part is a
+    // real prior fact and is retracted via RecordPartNotFulfilledAsync instead — never removed.
+    Task<RosterActionResult> RemoveWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid removedByActorId, CancellationToken cancellationToken);
+
+    // Candidates for the add-walk-in picker: the tenant's CRM clients that carry a platform identity, are
+    // not erased, and do not already hold a row on this roster. Excluding the first two is not a filter for
+    // tidiness — a person with no LinkedActorId cannot be a TrustSubjectRef at all (DEC-057's surrogate is
+    // undelivered), so offering them would build a picker whose every tap fails.
+    Task<IReadOnlyList<WalkInCandidateDto>> SearchWalkInCandidatesAsync(Guid tenantId, string searchTerm, IReadOnlyCollection<Guid> excludeActorIds, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
@@ -49,6 +65,13 @@ public interface IAttendanceAdminClient
 // themselves scope-isolated, so holding them carries no circuit-lifetime dependency.
 public sealed class AttendanceAdminClient : IAttendanceAdminClient
 {
+    // #3932 — read a wider page than is shown, because the walk-in candidate exclusions (erased, no platform
+    // identity, already on this roster) are applied AFTER the search: a page sized to the display would
+    // return fewer than CandidateLimit names whenever the matches include people already on the roster, and
+    // a picker that silently shortens reads as «nobody else matches».
+    private const int CandidatePageSize = 40;
+    private const int CandidateLimit = 8;
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IBookingAdminClient _bookingClient;
     private readonly ICrmAdminClient _crmClient;
@@ -256,7 +279,42 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         foreach (var student in students)
         {
             var part = occurrence.Parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == student.ActorId);
-            rows.Add(new RosterRowDto(ActRole.Student, student.ActorId, student.DisplayName, part?.Fulfilment ?? PartFulfilment.Pending));
+            rows.Add(new RosterRowDto(
+                ActRole.Student,
+                student.ActorId,
+                student.DisplayName,
+                part?.Fulfilment ?? PartFulfilment.Pending,
+                part?.CommitKind ?? CommitKind.Booked));
+        }
+
+        // #3932 — the walk-ins. Every student part the loop above did NOT cover, which is exactly the set of
+        // people present without a confirmed booking. This projection built its student rows from bookings
+        // alone, so a walk-in part existed in the aggregate and appeared on no screen: #3241's remove
+        // operation had nothing to act on even once its handler was registered, and the person the host had
+        // just added vanished from the list they added them to.
+        // Ask the OCCURRENCE for the subject, then CRM for the name — never the reverse. A client row is not
+        // a person (ADR-0016, #2719).
+        var bookedActorIds = students.Select(s => s.ActorId).ToHashSet();
+        foreach (var part in occurrence.Parts.Where(p =>
+                     p.Role == ActRole.Student && p.Subject is { } s && !bookedActorIds.Contains(s)))
+        {
+            var actorId = part.Subject!.Value;
+            var client = await _crmClient.GetClientByActorAsync(tenant, actorId, cancellationToken).ConfigureAwait(false);
+
+            // No CRM record (or an erased one) is not a reason to drop the row: the part is in the
+            // aggregate, the body was in the room, and dropping it would take «Прибрати» with it — the host
+            // could neither see nor undo what they recorded. Same ruling as #3126's unresolvable booking.
+            var displayName = client is null || client.IsErased
+                ? string.Empty
+                : $"{client.FirstName} {client.LastName}";
+
+            if (displayName.Length == 0)
+                _logger.LogWarning(
+                    "Roster for slot {SlotId}: walk-in part for actor {ActorId} has no resolvable CRM client "
+                    + "(missing or erased). Shown as an unnamed walk-in; the host can still remove it.",
+                    slotId, actorId);
+
+            rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind));
         }
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
@@ -350,6 +408,72 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         {
             return RosterActionResult.Failed(ex.Message);
         }
+    }
+
+    public async Task<RosterActionResult> AddWalkInAsync(
+        Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var recordStudentPresent = scope.ServiceProvider.GetRequiredService<RecordStudentPresentHandler>();
+
+        try
+        {
+            await recordStudentPresent.HandleAsync(
+                new RecordStudentPresentCommand(
+                    new TenantId(tenantId),
+                    new ActOccurrenceId(occurrenceId),
+                    TrustSubjectRef.From(new PlatformActorId(studentActorId)),
+                    TrustSubjectRef.From(new PlatformActorId(recordedByActorId)),
+                    CommitKind.WalkIn),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        // #2708 — one terminal arm for every code the aggregate declares, present and future. Named here
+        // for the reader: act.subject_already_holds_role (the person is this class's host or teacher) and
+        // act.occurrence_already_sealed / act.occurrence_abandoned (EnsureOpen) are the reachable ones.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<RosterActionResult> RemoveWalkInAsync(
+        Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid removedByActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var removeWalkIn = scope.ServiceProvider.GetRequiredService<RemoveWalkInPartHandler>();
+
+        try
+        {
+            await removeWalkIn.HandleAsync(
+                new RemoveWalkInPartCommand(
+                    new TenantId(tenantId),
+                    new ActOccurrenceId(occurrenceId),
+                    TrustSubjectRef.From(new PlatformActorId(studentActorId)),
+                    TrustSubjectRef.From(new PlatformActorId(removedByActorId))),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        // act.only_walk_in_removable and act.no_expected_part_for_subject are the aggregate's two refusals
+        // here; the surface offers «Прибрати» only on a walk-in row, so both fire on a stale-list race
+        // rather than on a key that should not have been there.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<IReadOnlyList<WalkInCandidateDto>> SearchWalkInCandidatesAsync(
+        Guid tenantId, string searchTerm, IReadOnlyCollection<Guid> excludeActorIds, CancellationToken cancellationToken)
+    {
+        var page = await _crmClient.SearchClientsAsync(
+            new TenantId(tenantId), searchTerm, page: 1, pageSize: CandidatePageSize, cancellationToken).ConfigureAwait(false);
+
+        return page.Items
+            .Where(c => !c.IsErased && c.LinkedActorId is { } actorId && !excludeActorIds.Contains(actorId))
+            .Take(CandidateLimit)
+            .Select(c => new WalkInCandidateDto(c.LinkedActorId!.Value, $"{c.FirstName} {c.LastName}"))
+            .ToList();
     }
 
     // Confirmed bookings whose client already has a platform identity (register-and-claim) — the only
@@ -483,7 +607,15 @@ public sealed record RosterDto(
 
 public enum RosterStateKind { NotOpen, Open, Sealed }
 
-public sealed record RosterRowDto(ActRole Role, Guid? ActorId, string DisplayName, PartFulfilment Fulfilment);
+// CommitKind (#3932) is what makes a row REMOVABLE, and it has to travel: the surface cannot re-derive
+// «did this person walk in» from a name and a fulfilment. It defaults to Booked so the host/teacher rows —
+// which hold no commit kind of their own — read as the ordinary case rather than as walk-ins.
+public sealed record RosterRowDto(ActRole Role, Guid? ActorId, string DisplayName, PartFulfilment Fulfilment, CommitKind CommitKind = CommitKind.Booked);
+
+// A person the host may add as a walk-in. Carries the ACTOR id, not the client id: the roster records a
+// TrustSubjectRef, and a CRM client row is not a person (ADR-0016) — the same substitution that recorded a
+// teacher's trust signal against an instructor row id in #2719.
+public sealed record WalkInCandidateDto(Guid ActorId, string DisplayName);
 
 /// <summary>
 /// A confirmed booking whose client has no platform account (#3126). Named, never counted.

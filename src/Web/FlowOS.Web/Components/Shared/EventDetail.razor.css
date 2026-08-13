@@ -399,6 +399,11 @@
 .ev-roster-badge--unlinked {
     color: var(--sumi-3); background: transparent; box-shadow: inset 0 0 0 1px var(--line-1);
 }
+/* #3932 — «Без запису»: a walk-in. Outlined for exactly the reason above — it reports a state of the
+   RECORD, not of attendance — and it sits AFTER the fulfilment badge rather than instead of it. */
+.ev-roster-badge--walkin {
+    color: var(--sumi-3); background: transparent; box-shadow: inset 0 0 0 1px var(--line-1);
+}
 
 /* The reason line. Full row width so the name column never reflows against it, and the row keeps
    the same left edge as every markable row above — one list, read top to bottom. */
@@ -406,13 +411,80 @@
 
 .ev-roster-actions { display: flex; gap: 8px; flex-basis: 100%; }
 
+/* min-height was 36px until #3932 — below the 44px touch minimum on a surface a host uses standing up,
+   with a phone, while people walk into the room. Raised for the whole family rather than only for the
+   button this issue adds: three keys on one row at two different heights is a worse answer than either. */
 .ev-roster-btn {
     appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600;
-    padding: 8px 14px; border-radius: 10px; min-height: 36px;
+    padding: 8px 14px; border-radius: 10px; min-height: 44px;
 }
 .ev-roster-btn--present { color: var(--take-ink); background: var(--take-lo); }
 .ev-roster-btn--absent { color: var(--ouchre-ink); background: var(--ouchre-lo); }
+/* #3932 — destructive, so ghost and visually separated from the present/absent pair: a third FILLED key
+   would read as a third equal choice about attendance, which removal is not. */
+.ev-roster-btn--remove {
+    color: var(--sumi-3); background: transparent; box-shadow: inset 0 0 0 1px var(--line-1);
+}
+/* §1a — hover is pointer-only and always paired with the press touch actually gets. */
+@media (hover: hover) {
+    .ev-roster-btn--remove:hover { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
+}
+.ev-roster-btn--remove:active { background: var(--paper-2); }
 .ev-roster-btn:disabled { opacity: .5; cursor: default; }
+.ev-roster-btn:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+
+/* ── #3932 — the add-walk-in disclosure. Inline in the step body, below the list. ───────────────── */
+.ev-walkin-toggle {
+    appearance: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600;
+    color: var(--sumi-3); background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--line-1);
+    border-radius: 10px; padding: 12px 14px; width: 100%; min-height: 44px; margin: 0 0 12px;
+}
+@media (hover: hover) {
+    .ev-walkin-toggle:hover { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi-3); }
+}
+.ev-walkin-toggle:active { background: var(--paper-2); }
+.ev-walkin-toggle:disabled { opacity: .5; cursor: default; }
+.ev-walkin-toggle:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+
+.ev-walkin { margin: 0 0 12px; }
+
+/* A flat line-field, not a bordered box (§0 law 3 — lines, not boxes). 16px so iOS does not zoom the
+   viewport on focus, which on this surface would throw the host out of the list they are working in. */
+.ev-walkin-field {
+    appearance: none; -webkit-appearance: none;
+    width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--sumi);
+    background: transparent; border: 0; border-bottom: 1px solid var(--line-1);
+    padding: 10px 4px; margin: 0 0 6px; min-height: 44px;
+}
+/* type="search" draws its own clear affordance on WebKit on top of everything above (#937's family). */
+.ev-walkin-field::-webkit-search-cancel-button,
+.ev-walkin-field::-webkit-search-decoration { appearance: none; -webkit-appearance: none; }
+.ev-walkin-field:focus-visible { outline: none; border-bottom-color: var(--sumi); }
+
+.ev-walkin-list { list-style: none; margin: 0 0 8px; padding: 0; max-height: 40vh; overflow-y: auto; }
+.ev-walkin-row {
+    appearance: none; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 15px;
+    color: var(--sumi); text-align: left; width: 100%; padding: 12px 4px; min-height: 44px;
+    border-bottom: 1px solid var(--line);
+}
+@media (hover: hover) {
+    .ev-walkin-row:hover { background: var(--paper-2); }
+}
+.ev-walkin-row:active { background: var(--paper-deep); }
+.ev-walkin-row:disabled { opacity: .5; cursor: default; }
+.ev-walkin-row:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: -2px; }
+
+.ev-walkin-hint { font-size: 13px; color: var(--sumi-3); margin: 0 0 8px; }
+
+.ev-walkin-cancel {
+    appearance: none; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 13px;
+    font-weight: 600; color: var(--sumi-3); padding: 12px 4px; min-height: 44px;
+}
+@media (hover: hover) {
+    .ev-walkin-cancel:hover { color: var(--sumi); }
+}
+.ev-walkin-cancel:active { color: var(--sumi); background: var(--paper-2); border-radius: 8px; }
+.ev-walkin-cancel:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
 
 /* #3402 — the payment step's own submit button. Not a dock key: it POSTs a real HTML form to LiqPay's
    hosted checkout (an external host), so it needs its own affordance rather than a DockKey delegate.

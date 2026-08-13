@@ -417,13 +417,34 @@
                         @foreach (var row in _roster.Rows)
                         {
                             <li class="ev-roster-row">
-                                <span class="ev-roster-name">@row.DisplayName</span>
+                                @* #3932 — a walk-in whose CRM record does not resolve keeps its row and its
+                                   name-substitute, exactly as #3126's unresolvable booking does: the part is
+                                   in the aggregate, and dropping the row would take «Прибрати» with it. *@
+                                <span class="ev-roster-name">@(string.IsNullOrEmpty(row.DisplayName) ? Localizer["Detail.RosterUnknownParticipant"].Value : row.DisplayName)</span>
                                 <span class="ev-roster-badge ev-roster-badge--@RosterBadgeClass(row.Fulfilment)">@RosterBadgeLabel(row.Fulfilment)</span>
+                                @* #3932 — outlined, after the fulfilment badge, never instead of it: every row
+                                   in this list answers «did they come» first. This one adds «without a
+                                   booking», a fact about the RECORD (same law as #3126's «Без облікованки»). *@
+                                @if (row.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn)
+                                {
+                                    <span class="ev-roster-badge ev-roster-badge--walkin">@Localizer["Detail.RosterWalkIn"]</span>
+                                }
                                 @if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending && row.Role != FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host)
                                 {
                                     <span class="ev-roster-actions">
                                         <button type="button" class="ev-roster-btn ev-roster-btn--present" disabled="@_conductBusy" @onclick="@(() => MarkPresentAsync(row))">@Localizer["Detail.RosterPresent"]</button>
                                         <button type="button" class="ev-roster-btn ev-roster-btn--absent" disabled="@_conductBusy" @onclick="@(() => MarkAbsentAsync(row))">@Localizer["Detail.RosterAbsent"]</button>
+                                    </span>
+                                }
+                                @* «Прибрати» on a walk-in row and nowhere else, and only while the act is open.
+                                   The aggregate refuses anything else (act.only_walk_in_removable): a booked or
+                                   self-attested part is a real prior fact, retracted via «Не з'явився» →
+                                   NotFulfilled, never deleted. *@
+                                @if (row.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn
+                                     && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                                {
+                                    <span class="ev-roster-actions">
+                                        <button type="button" class="ev-roster-btn ev-roster-btn--remove" disabled="@_conductBusy" @onclick="@(() => RemoveWalkInAsync(row))">@Localizer["Detail.RosterRemoveWalkIn"]</button>
                                     </span>
                                 }
                             </li>
@@ -456,6 +477,52 @@
                     @if (!string.IsNullOrEmpty(_roster.UnlinkedTeacherName))
                     {
                         <p class="ev-step-hint">@Localizer["Detail.UnlinkedTeacher", _roster.UnlinkedTeacherName]</p>
+                    }
+                    @* #3932 (#3241 slice c) — adding a walk-in. BELOW the list: the host reads who was
+                       expected first and adds who wasn't second. Disclosed inline in this body, never a
+                       nested sheet — no step in this component is one (component-canon §6b, #2488/#2494). *@
+                    @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                    {
+                        @if (!_walkInOpen)
+                        {
+                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@Localizer["Detail.RosterAddWalkIn"]</button>
+                        }
+                        else
+                        {
+                            <div class="ev-walkin" role="group" aria-label="@Localizer["Detail.RosterAddWalkIn"]">
+                                <input class="ev-walkin-field" type="search" autocomplete="off"
+                                       placeholder="@Localizer["Detail.RosterWalkInPlaceholder"]"
+                                       aria-label="@Localizer["Detail.RosterWalkInPlaceholder"]"
+                                       value="@_walkInTerm" @oninput="OnWalkInTermChangedAsync" />
+                                @if (_walkInSearching)
+                                {
+                                    <div class="ev-skel ev-skel--row" aria-busy="true"></div>
+                                }
+                                else if (_walkInTerm.Trim().Length < WalkInMinTermLength)
+                                {
+                                    <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInTypeToSearch"]</p>
+                                }
+                                else if (_walkInCandidates.Count == 0)
+                                {
+                                    <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInNoMatches"]</p>
+                                }
+                                else
+                                {
+                                    <ul class="ev-walkin-list">
+                                        @foreach (var candidate in _walkInCandidates)
+                                        {
+                                            <li>
+                                                <button type="button" class="ev-walkin-row" disabled="@_conductBusy" @onclick="@(() => AddWalkInAsync(candidate))">@candidate.DisplayName</button>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                                @* Say the rule rather than leaving the omission to be discovered: a host who
+                                   cannot find someone must learn it is an account they lack, not a typo. *@
+                                <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInLinkedOnly"]</p>
+                                <button type="button" class="ev-walkin-cancel" @onclick="CloseWalkInPicker">@Localizer["Detail.RosterWalkInCancel"]</button>
+                            </div>
+                        }
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
@@ -1129,6 +1196,107 @@
         _conductBusy = false;
         if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
             _notice = Localizer["Detail.PendingParticipants"];
+        await LoadRosterAsync();
+    }
+
+    // ── #3932 (#3241 slice c) — walk-ins ────────────────────────────────────────────────────────────
+    //
+    // Everything below gives three shipped-but-unreachable domain operations their first production
+    // caller: RecordStudentPresent(…, CommitKind.WalkIn), RemoveWalkInPart, and — indirectly — the
+    // dormant-until-corroborated trust edge of #3254/#3089, which had no way to acquire a subject.
+
+    private const int WalkInMinTermLength = 2;
+
+    private bool _walkInOpen;
+    private string _walkInTerm = string.Empty;
+    private bool _walkInSearching;
+    private IReadOnlyList<FlowOS.Web.Attendance.WalkInCandidateDto> _walkInCandidates = [];
+    // Every keystroke starts a search; only the newest one may write the results. Without this the list
+    // shows whichever request happened to return last, which on a slow query is an EARLIER prefix — the
+    // host types three more letters and watches the names get less relevant.
+    private int _walkInSearchGeneration;
+
+    private void OpenWalkInPicker()
+    {
+        _walkInOpen = true;
+        _walkInTerm = string.Empty;
+        _walkInCandidates = [];
+        _walkInSearching = false;
+    }
+
+    private void CloseWalkInPicker()
+    {
+        _walkInOpen = false;
+        _walkInTerm = string.Empty;
+        _walkInCandidates = [];
+        _walkInSearching = false;
+        // Invalidate any search still in flight: its results belong to a picker that is now closed, and
+        // writing them would re-populate a list the host has dismissed.
+        _walkInSearchGeneration++;
+    }
+
+    private async Task OnWalkInTermChangedAsync(ChangeEventArgs args)
+    {
+        _walkInTerm = args.Value?.ToString() ?? string.Empty;
+        var term = _walkInTerm.Trim();
+        var generation = ++_walkInSearchGeneration;
+
+        if (term.Length < WalkInMinTermLength || _model is null)
+        {
+            _walkInCandidates = [];
+            _walkInSearching = false;
+            StateHasChanged();
+            return;
+        }
+
+        _walkInSearching = true;
+        StateHasChanged();
+
+        var candidates = await AttendanceClient.SearchWalkInCandidatesAsync(
+            _model.TenantId, term, RosterActorIds(), CancellationToken.None);
+
+        if (generation != _walkInSearchGeneration) return;
+
+        _walkInCandidates = candidates;
+        _walkInSearching = false;
+        StateHasChanged();
+    }
+
+    // Everyone the occurrence already holds a part for. The aggregate refuses a subject that already holds
+    // a different role (act.subject_already_holds_role) and silently no-ops a student who is already a
+    // student part — so offering either would give the host a name whose tap does nothing visible.
+    private IReadOnlyCollection<Guid> RosterActorIds()
+        => _roster is null
+            ? []
+            : _roster.Rows.Where(r => r.ActorId is not null).Select(r => r.ActorId!.Value).ToHashSet();
+
+    private async Task AddWalkInAsync(FlowOS.Web.Attendance.WalkInCandidateDto candidate)
+    {
+        if (_model is null || _actor is null || _conductBusy || _roster?.OccurrenceId is not { } occurrenceId) return;
+        _conductBusy = true;
+        StateHasChanged();
+        var result = await AttendanceClient.AddWalkInAsync(
+            _model.TenantId, occurrenceId, candidate.ActorId, _actor.Value.Value, CancellationToken.None);
+        _conductBusy = false;
+        if (!result.IsSuccess)
+            _notice = Localizer["Detail.RosterWalkInAddFailed"];
+        else
+            CloseWalkInPicker();
+        await LoadRosterAsync();
+    }
+
+    private async Task RemoveWalkInAsync(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        if (_model is null || _actor is null || _conductBusy || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
+        _conductBusy = true;
+        StateHasChanged();
+        var result = await AttendanceClient.RemoveWalkInAsync(
+            _model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
+        _conductBusy = false;
+        // The key is offered only on a walk-in row of an open act, so a refusal here means the list is
+        // stale (someone else sealed or removed it) — say so rather than leaving the row apparently intact.
+        if (!result.IsSuccess)
+            _notice = Localizer["Detail.RosterWalkInRemoveFailed"];
         await LoadRosterAsync();
     }
 

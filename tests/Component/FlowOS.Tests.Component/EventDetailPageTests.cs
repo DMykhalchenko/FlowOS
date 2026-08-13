@@ -1087,6 +1087,34 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             RecordPartNotFulfilledCalls++;
             return Task.FromResult(NextActionResult);
         }
+
+        // #3932 — walk-ins.
+        public List<FlowOS.Web.Attendance.WalkInCandidateDto> NextCandidates { get; } = [];
+        public List<Guid> AddedWalkIns { get; } = [];
+        public List<Guid> RemovedWalkIns { get; } = [];
+        // The exclusion set the surface passed on the LAST search — the only place the "do not offer
+        // someone already on this roster" rule is observable from outside the component.
+        public IReadOnlyCollection<Guid> LastExcludedActorIds { get; private set; } = [];
+        public string? LastSearchTerm { get; private set; }
+
+        public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
+        {
+            AddedWalkIns.Add(studentActorId);
+            return Task.FromResult(NextActionResult);
+        }
+
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RemoveWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid removedByActorId, CancellationToken ct)
+        {
+            RemovedWalkIns.Add(studentActorId);
+            return Task.FromResult(NextActionResult);
+        }
+
+        public Task<IReadOnlyList<FlowOS.Web.Attendance.WalkInCandidateDto>> SearchWalkInCandidatesAsync(Guid tenantId, string searchTerm, IReadOnlyCollection<Guid> excludeActorIds, CancellationToken ct)
+        {
+            LastSearchTerm = searchTerm;
+            LastExcludedActorIds = excludeActorIds;
+            return Task.FromResult<IReadOnlyList<FlowOS.Web.Attendance.WalkInCandidateDto>>(NextCandidates);
+        }
     }
 
     // #2278 — the class-conduct roster sheet, replacing #2276/#2277's two dock-key stopgap with one
@@ -1217,6 +1245,161 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #2557 — these roster action labels are localized now; English under the invariant test culture.
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
+    }
+
+    // ── #3932 (#3241 slice c) — walk-ins ────────────────────────────────────────────────────────────
+    //
+    // What these guard, and why the guard has to be at THIS layer: the domain half of walk-ins shipped
+    // green in #3242/#3254/#3256 and was reachable by nobody. `CommitKind.WalkIn` was produced nowhere in
+    // src/, this roster built its student rows from confirmed bookings only, and `RemoveWalkInPartHandler`
+    // had no DI registration and no caller. Every one of those facts is invisible to a domain unit test —
+    // all four of `RemoveWalkInPart`'s tests passed throughout — so the tests that can fail on it are the
+    // ones that drive the surface.
+
+    // The row. Control: a BOOKED student alongside, because the assertions below are about what
+    // distinguishes a walk-in FROM her — «the badge appears» would pass on a roster that stamped every row
+    // with it, which is precisely the defect shape #3126's own test was written to avoid.
+    [Fact]
+    public void ConductSheet_WalkInRow_CarriesTheNoBookingBadge_AndTheRemoveKeyIsHersAlone()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var walkInActorId = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, walkInActorId, "Оксана Лисенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
+        // English under the invariant test culture (#2557).
+        Assert.Contains("No booking", cut.Markup);
+        // The badge is on HER row and not on the booked student's — one occurrence, not two.
+        Assert.Single(cut.FindAll("span"), s => s.TextContent.Trim() == "No booking");
+        // «Прибрати» is offered on a walk-in row and NOWHERE else: the aggregate refuses any other part
+        // (act.only_walk_in_removable), and the booked row above is the control that proves the key is
+        // gated rather than simply present.
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
+        // Both rows are Present, so neither is offered a mark — the remove key is not a re-labelled one.
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
+    }
+
+    // Removal reaches the handler that had no caller at all, keyed by the ACTOR id of the row tapped.
+    [Fact]
+    public void ConductSheet_RemoveWalkIn_CallsTheHandlerWithThatRowsActor_AndReloadsTheRoster()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var walkInActorId = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, walkInActorId, "Оксана Лисенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove"));
+        var before = _attendanceClient.GetRosterCalls;
+        cut.FindAll("button").First(b => b.TextContent.Trim() == "Remove").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_attendanceClient.RemovedWalkIns));
+        Assert.Equal(walkInActorId, _attendanceClient.RemovedWalkIns[0]);
+        // The list must re-read: a hard-delete the surface does not reflect leaves the host looking at a
+        // row that no longer exists, with a «Прибрати» key that will now be refused.
+        Assert.True(_attendanceClient.GetRosterCalls > before);
+    }
+
+    // A SEALED act is not editable (EnsureOpen). The domain refuses both operations, so neither may be
+    // offered — the #2520 shape: a row offering an action the aggregate will throw on.
+    [Fact]
+    public void ConductSheet_Sealed_OffersNeitherAddNorRemove()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Sealed, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Оксана Лисенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        // The control: the walk-in row itself still renders, so "no buttons" cannot pass by the roster
+        // having failed to load at all.
+        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
+        Assert.Contains("No booking", cut.Markup);
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant"));
+    }
+
+    // The picker: it must not offer someone the occurrence already holds a part for. The aggregate would
+    // refuse a subject in another role (act.subject_already_holds_role) and silently no-op an existing
+    // student — either way the host taps a name and nothing they can see happens.
+    [Fact]
+    public void ConductSheet_AddWalkIn_ExcludesEveryoneAlreadyOnTheRoster_AndRecordsTheTappedActor()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var seatedActorId = Guid.NewGuid();
+        var newcomerActorId = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, seatedActorId, "Марта Дорошенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
+        ], []);
+        _attendanceClient.NextCandidates.Add(new(newcomerActorId, "Оксана Лисенко"));
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
+        cut.Find("input.ev-walkin-field").Input("лис");
+
+        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
+        Assert.Equal("лис", _attendanceClient.LastSearchTerm);
+        Assert.Contains(seatedActorId, _attendanceClient.LastExcludedActorIds);
+
+        cut.FindAll("button.ev-walkin-row").First().Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_attendanceClient.AddedWalkIns));
+        Assert.Equal(newcomerActorId, _attendanceClient.AddedWalkIns[0]);
+    }
+
+    // A single letter must not search: the term is a prefix of every name in the studio, so the picker
+    // would answer with an arbitrary eight of them and read as «these are your options».
+    [Fact]
+    public void ConductSheet_AddWalkIn_DoesNotSearchOnASingleLetter()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
+
+        cut.Find("input.ev-walkin-field").Input("л");
+
+        cut.WaitForAssertion(() => Assert.Contains("Type at least two letters", cut.Markup));
+        Assert.Null(_attendanceClient.LastSearchTerm);
+        // And the rule the picker enforces is STATED, not left to be discovered as a typo.
+        Assert.Contains("Only people with an account on the platform", cut.Markup);
     }
 
     // #3126 — the roster must NAME the people no visit can be drawn for, not count them.

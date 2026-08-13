@@ -2288,6 +2288,36 @@ Submitted: {4:u}</value>
   <data name="Detail.RosterClientNotFound" xml:space="preserve">
     <value>client data not found</value>
   </data>
+  <data name="Detail.RosterWalkIn" xml:space="preserve">
+    <value>No booking</value>
+  </data>
+  <data name="Detail.RosterAddWalkIn" xml:space="preserve">
+    <value>Add a participant</value>
+  </data>
+  <data name="Detail.RosterRemoveWalkIn" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Detail.RosterWalkInPlaceholder" xml:space="preserve">
+    <value>Participant's name</value>
+  </data>
+  <data name="Detail.RosterWalkInTypeToSearch" xml:space="preserve">
+    <value>Type at least two letters of the name.</value>
+  </data>
+  <data name="Detail.RosterWalkInNoMatches" xml:space="preserve">
+    <value>Nobody found by that name.</value>
+  </data>
+  <data name="Detail.RosterWalkInLinkedOnly" xml:space="preserve">
+    <value>Only people with an account on the platform</value>
+  </data>
+  <data name="Detail.RosterWalkInCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Detail.RosterWalkInAddFailed" xml:space="preserve">
+    <value>This person could not be added to the class.</value>
+  </data>
+  <data name="Detail.RosterWalkInRemoveFailed" xml:space="preserve">
+    <value>This participant could not be removed — refresh the list.</value>
+  </data>
   <data name="Detail.ClassFinished" xml:space="preserve">
     <value>The class has finished.</value>
   </data>

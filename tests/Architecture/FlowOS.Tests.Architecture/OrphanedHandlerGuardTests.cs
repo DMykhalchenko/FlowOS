@@ -125,10 +125,8 @@ public sealed class OrphanedHandlerGuardTests
         // ── Newly visible once the enumeration stopped starting from the registration (#3664) ──────────
         // These thirteen were invisible to the old guard PRECISELY BECAUSE they are unregistered. Nine of
         // them are exercised by unit tests and by nothing else.
-        ["RemoveWalkInPartHandler"] =
-            "#3932 — a host cannot remove a mis-added walk-in. #3241 slice a shipped the domain+command and "
-            + "slice c (the Web wiring that AttendanceInfrastructureExtensions.cs promises) never landed; "
-            + "#3241 is now closed, so #3932 was filed to own the remaining gap",
+        // #3932 removed RemoveWalkInPartHandler from this list: slice c landed, and AttendanceAdminClient
+        // .RemoveWalkInAsync resolves it from the roster's «Прибрати» key.
         // The external-provider trio points at #3173, not at #3933 that was filed for it (see below).
         ["ConnectExternalProviderHandler"] =
             "#3173 (open) — the connect/OAuth flow is its intended caller. #3026 deliberately did NOT "
