@@ -21,6 +21,10 @@ public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot, string StatusLab
     string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => StatusLabel;
     string? IEventFeedItem.Location => null;
+
+    // #4046 / DEC-081 — StudioName carries the slot's STATE, not a name.
+    bool IEventFeedItem.StudioNameIsEntityName => false;
+
     int IEventFeedItem.CapacityTotal => Slot.Capacity;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

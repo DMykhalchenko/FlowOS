@@ -24,6 +24,10 @@ public sealed record ClientFeedItem(ClientDto Client, string DisplayName, string
     string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => ContextLine;
     string? IEventFeedItem.Location => null;
+
+    // #4046 / DEC-081 — ContextLine carries the relationship's STATE (active / inactive), not a name;
+    // found in review as a seventh projection with the same shape as the six named in the DEC.
+    bool IEventFeedItem.StudioNameIsEntityName => false;
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

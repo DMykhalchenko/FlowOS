@@ -2697,6 +2697,62 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-081
+- Title: FlowFeedItem accent letter must always name the ENTITY — never a status word — falling through to the essence when the eyebrow is not a name
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (recorded on #4046)
+- Decision Deadline: before #4046 is implemented
+- Context: `FlowCard`'s avatar letter is drawn `instructor → StudioName (the context eyebrow) → essence →
+  "?"` (#4023). Six projections — `MembershipPlanFeedItem`, `PaymentFeedItem`, `DebtFeedItem`,
+  `SlotFeedItem`, `ScheduleSlotFeedItem`, `ContentPageFeedItem` — never carry an instructor and put a
+  **status word** in `StudioName` («Знято з продажу», a payment/debt state, a draft/cancelled/published
+  mark), so the letter rung meant for the eyebrow-as-name draws from the eyebrow-as-status instead. Every
+  WITHDRAWN membership plan renders the same letter «З» — from the word "withdrawn", not from the plan —
+  while an ACTIVE plan (blank eyebrow, #4023's own fix) correctly takes its letter from its own name. The
+  two rows of one cell derive their initial from different *kinds* of field. The strongest case for
+  keeping it: on an event row the eyebrow legitimately **is** the studio's name, and a studio initial is a
+  meaningful avatar — so the rule "letter = the eyebrow" is coherent on its own terms; it only breaks
+  where a projection puts a status where the rule expects a name.
+- Options:
+  - A: Letter may come from a status eyebrow (status quo). A studio-owned event's studio initial stays
+    meaningful; a status label is accepted as a coherent exception. Every withdrawn plan keeps rendering
+    the same letter.
+  - B: The letter must always name the ENTITY — never a status. A projection whose eyebrow carries a
+    state, not a name, is excluded from the letter derivation and falls through to the essence exactly as
+    a blank eyebrow already does (#4023's fallback, widened to cover "present but not a name" as well as
+    "absent"). (Selected.)
+- Decision (variant B): the accent letter names the row's entity, never its state. `IEventFeedItem` gains
+  a defaulted `StudioNameIsEntityName` (`true`) so every existing projection whose eyebrow already IS a
+  name — the studio on an event row, `OrderFeedItem`'s client-name-led eyebrow, `ProductFeedItem`'s
+  category — is byte-identical; the six status-eyebrow projections named above override it `false`, and
+  `FlowCard` skips `StudioName` as a letter candidate when the flag is `false`, falling through to the
+  essence (instructor absent → the row's own title/name) exactly as the blank-eyebrow case already does.
+  Rejected A: a coherent rule applied to the wrong field on six rows is not a coherent avatar — a
+  practitioner reading «Тарифи» sees one letter for every withdrawn plan and has no way to tell one row
+  from another without opening it, which is the same "avatar claims a name the row does not have"
+  complaint #4023 fixed for the blank case, now for the populated-but-wrong case.
+- Constitutional alignment: canon §6 person-focus row law — the accent identifies *who/what the row is
+  about*, and a status word is never that; §0/§6's "status is never carried by colour alone" extends to
+  the letter channel the same way #4023 extended it to the detail-line glyph.
+- Coupling: shares the fallback ladder `instructor → (entity name) → essence → "?"` with #4023; does not
+  change the essence-line law (#2097) or the detail-glyph law (#4023), only which candidates are eligible
+  to feed the letter.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry); `docs/ui/components/FlowFeedItem/spec.md`
+  accent-letter law; `docs/ui/component-canon.md` §6.
+- Risks if Delayed: every status-eyebrow projection keeps mis-attributing its letter to the status word;
+  a seventh projection added the same way inherits the bug silently.
+- Next Action: implemented by #4046 — `IEventFeedItem.StudioNameIsEntityName`, `FlowCard`'s letter
+  derivation, and a component test per the six projections plus the #4023 controls kept green.
+- **A seventh projection found in review, same change (#4046).** `ClientFeedItem` (`src/Web/FlowOS.Web/CRM/ClientFeedItem.cs`)
+  has the identical shape — no instructor, and `StudioName => ContextLine` resolves (`ClientsFeedSource.ContextLine`)
+  to a bare localized relationship status («Активний»/«Неактивний»), no client name embedded, unlike
+  `BookingFeedItem`/`MembershipFeedItem`/`WaitlistFeedItem`'s `"{who} · {status}"` composites which always
+  lead with a name and stay eligible. Given the same `StudioNameIsEntityName => false` override. This is
+  the risk line above materializing inside the very same PR that wrote it, not a hypothetical.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

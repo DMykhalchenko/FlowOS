@@ -31,6 +31,9 @@ public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel) : IE
     string IEventFeedItem.StudioName => StatusLabel;
     string? IEventFeedItem.Location => null;
 
+    // #4046 / DEC-081 — StudioName carries the class's STATE (draft / open / cancelled), not a name.
+    bool IEventFeedItem.StudioNameIsEntityName => false;
+
     int IEventFeedItem.CapacityTotal => Slot.Capacity;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

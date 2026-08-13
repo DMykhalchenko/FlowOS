@@ -34,6 +34,9 @@ public sealed record ContentPageFeedItem(ContentPageListItemDto Page, string Sta
     string IEventFeedItem.StudioName => StatusLabel;
     string? IEventFeedItem.Location => PublicUrl;
 
+    // #4046 / DEC-081 — StudioName carries the page's STATE (draft / published / archived), not a name.
+    bool IEventFeedItem.StudioNameIsEntityName => false;
+
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;
