@@ -151,6 +151,23 @@ public sealed class CalendarHoverLineTests : IClassFixture<PlaywrightFixture>, I
             + $"own line is the row's only line. display was '{cardAfter[5]}'.");
     }
 
+    /// <summary>
+    /// #4062 — the rules these scenarios measure now sit inside <c>@media (hover: hover)</c>
+    /// (component-canon §1a), so a browser reporting <c>hover: none</c> renders them not at all and
+    /// every assertion below would fail for a stylesheet that is entirely correct. Chromium's plain
+    /// headless mode is exactly such a browser (<c>hover: none</c> / <c>pointer: none</c>, measured
+    /// 2026-08-13), which is why this is asserted rather than inferred from the Desktop profile name.
+    /// A verdict about the browser is not a verdict about the rule, so it skips with the reason.
+    /// The feed's twin (<c>FeedHoverLineTests</c>) carries the identical check.
+    /// </summary>
+    private static async Task SkipUnlessBrowserCanHoverAsync(IPage page) =>
+        Skip.IfNot(
+            await page.EvaluateAsync<bool>("() => matchMedia('(hover: hover)').matches"),
+            "This browser reports (hover: none), so every rule inside @media (hover: hover) is inert in "
+            + "it and nothing here would be measuring the calendar belts' hover line. Run the E2E suite "
+            + "on a browser whose primary pointer can hover — see the verify skill's desktop-pointer "
+            + "container for the Chromium launch flags that produce one.");
+
     private async Task<(IBrowserContext Context, IPage Page)> OpenCalendarAndSelectDayWithEventsAsync()
     {
         var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.Desktop);
@@ -158,6 +175,7 @@ public sealed class CalendarHoverLineTests : IClassFixture<PlaywrightFixture>, I
 
         await page.GotoAsync($"{_pw.BaseUrl}/practitioner/calendar");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await SkipUnlessBrowserCanHoverAsync(page);
 
         var dayWithEvents = page.Locator(".fcal-cell:has(.fcal-lines)").First;
         if (await dayWithEvents.CountAsync() == 0)
@@ -186,6 +204,7 @@ public sealed class CalendarHoverLineTests : IClassFixture<PlaywrightFixture>, I
 
         await page.GotoAsync($"{_pw.BaseUrl}/practitioner/calendar");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await SkipUnlessBrowserCanHoverAsync(page);
 
         await page.Locator(".fcal-seg .seg-item").First.ClickAsync();
 
