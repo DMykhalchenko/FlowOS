@@ -77,25 +77,47 @@ public sealed class TrustLedgerGuardTests
     // own Save on the reflection page into the recipient's ledger, standing in for the event dispatcher
     // that doesn't exist yet (#2544). Any OTHER caller — in particular anything that isn't reachable
     // from a human clicking something — would violate inv 3 and must not be added here silently.
+    //
+    // This guard enumerates .NET callers, which is an APPROXIMATION of inv 3: the invariant binds the
+    // request principal (DEC-080), and a caller is only a proxy for one. That is why seed fixtures trip
+    // it on the letter while being out of its scope, and why they are kept in a separate set below.
     [Fact]
     public void AppendActEntry_HasOnlySanctionedParticipantInitiatedCallers()
     {
         var appendTypes = new[] { typeof(AppendActEntryHandler), typeof(AppendActEntryCommand) };
 
-        // The two demo seeders below are dev/demo-only bootstrap fixtures — never reachable from
-        // production or tenant traffic — that write fabricated ledger history so a demo profile has a
-        // trust story on first load. On the letter of inv 3 ("no automated process may emit a trust
-        // delta as its own act") a seeding routine is exactly the automated process the invariant
-        // forbids; this guard being newly functional (#4027) is what surfaced that for the first time.
-        // Sanctioned here as a pragmatic unblock, not a ruling — whether seed-time bootstrapping is a
-        // standing exception to inv 3, or the seeders should instead write ledger state through a path
-        // that never claims to be a participant act, is tracked at #4031.
-        var sanctioned = new HashSet<string>
+        // Callers that carry a request principal. Inv 3 is about that principal, so this is the set the
+        // invariant actually constrains — adding to it is a product decision every time.
+        var sanctionedProduction = new HashSet<string>
         {
             "FlowOS.Web.Student.TrustReflectionClient",
+        };
+
+        // Seed fixtures. DEC-080 ruled these OUT OF SCOPE for inv 3 rather than exempt from it: a seeder
+        // runs at startup with no principal to reject and serves nobody, and both the signaller and the
+        // beneficiary are fabricated platform actors, so no earned reputation moves. They stay on
+        // AppendActEntryHandler deliberately — a direct-EF seeding path would bypass inv 2 / DEC-022 /
+        // DEC-027 and make "AppendActEntry is the only write path" false while its test stayed green.
+        // The containment is SeedRunner's seed.forbidden_in_production throw, not this list.
+        var sanctionedSeedFixtures = new HashSet<string>
+        {
             "FlowOS.Web.Seeding.DemoStudentReturningScenario",
             "FlowOS.Web.Seeding.DemoTeacherRegularCycleScenario",
         };
+
+        // Two flat names in one set would let a future production caller inherit the seeders'
+        // justification silently. Being a seed fixture is checked here, not asserted in the comment
+        // above: a name that stops living under the seeding namespace stops being covered by DEC-080.
+        var misfiled = sanctionedSeedFixtures
+            .Where(name => !name.StartsWith("FlowOS.Web.Seeding.", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.True(
+            misfiled.Count == 0,
+            "The seed-fixture allowlist is scoped to FlowOS.Web.Seeding by DEC-080 — a caller outside it "
+            + "carries a request principal and belongs in sanctionedProduction. Misfiled: " + string.Join(", ", misfiled));
+
+        var sanctioned = new HashSet<string>(sanctionedProduction.Concat(sanctionedSeedFixtures));
 
         var assemblies = new[]
         {

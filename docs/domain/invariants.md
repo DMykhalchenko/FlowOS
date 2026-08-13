@@ -581,9 +581,27 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
   form, #2723) is the one sanctioned production caller and is named in an allowlist. The literal
   `trust.system_actor_prohibited` thrown-guard lands at the M7 application boundary, where a request
   principal exists to reject.
+- **Scope — the invariant binds the request PRINCIPAL, not the .NET caller (DEC-080).** It forbids the
+  platform manufacturing a delta no participant signalled, thereby moving a **real** person's earned
+  reputation. Demo/seed-time appends (`DemoStudentReturningScenario`,
+  `DemoTeacherRegularCycleScenario`) are therefore **out of scope**, not an exception granted to it:
+  a seeder runs at startup with no principal to reject and serves nobody, and both the signaller and
+  the beneficiary are fabricated platform actors. They stay on `AppendActEntryHandler` deliberately —
+  a direct-EF seeding path would bypass inv 2 / DEC-022 / DEC-027 and falsify the "AppendActEntry is
+  the only write path" guarantee while its test stayed green (DEC-080, rejected alternative A).
+- **The containment this rests on is one throw**: `SeedRunner.RunAsync` refuses to seed a Production
+  environment (`seed.forbidden_in_production`), and `Program.cs` is its only call site. It carries more
+  weight here than elsewhere because INV-TRUST-007 leaves `TrustLedgerEntry` with no `TenantId` — the
+  ledger is platform-scoped, so nothing else would contain a seeded entry. Weakening that throw voids
+  the scope ruling above.
+- **Guard placement (M7):** at the request boundary, never inside `AppendActEntryHandler`. On the
+  handler it would reject the seeders and require a runtime allowlist, which is how an invariant decays
+  into a list of names; at the boundary the seeders are out of scope by construction and must **not** be
+  allowlisted there.
 - Severity: Critical
 - Error Code: `trust.system_actor_prohibited` (M7 runtime guard)
-- Tests: `TrustLedgerGuardTests.AppendActEntry_HasOnlySanctionedParticipantInitiatedCallers`
+- Tests: `TrustLedgerGuardTests.AppendActEntry_HasOnlySanctionedParticipantInitiatedCallers`,
+  `SeedingTests.SeedRunner_Production_WithProfile_Throws` (the containment above)
 
 ### INV-TRUST-006
 - Context: Trust / Довіра
