@@ -555,7 +555,7 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 - Rule: Balance is derived (`max(0, Σ EffectiveDelta)`), never stored (inv 6 / DEC-017).
 - Severity: Critical
 - Error Code: n/a (structural)
-- Tests: `TrustLedgerInvariantTests.TrustLedger_Balance_MustNotBePublicMutableField`, `TrustLedgerTenantIsolationTests.TrustLedger_HasNoStoredBalanceColumn`
+- Tests: `TrustLedgerInvariantTests.TrustLedger_DerivedTotals_MustNotBePublicMutableFields("Balance")`, `TrustLedgerTenantIsolationTests.TrustLedger_HasNoStoredBalanceColumn`
 
 ### INV-TRUST-003
 - Context: Trust / Довіра
