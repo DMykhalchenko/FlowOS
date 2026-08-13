@@ -1,0 +1,260 @@
+{
+  "generatedFrom": [
+    "Payment.cs",
+    "Program.cs"
+  ],
+  "subjects": [
+    "Booking",
+    "MembershipPurchase",
+    "Shop"
+  ],
+  "cells": [
+    {
+      "event": "MonobankPaymentCompleted",
+      "subject": "Booking",
+      "status": "orderLevelConsumer",
+      "consumer": "MonobankPaymentCompletedOnVoidedOrderHandler"
+    },
+    {
+      "event": "MonobankPaymentCompleted",
+      "subject": "MembershipPurchase",
+      "status": "consumer",
+      "consumer": "MembershipOnMonobankPaymentCompletedHandler"
+    },
+    {
+      "event": "MonobankPaymentCompleted",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "MonobankPaymentFailed",
+      "subject": "Booking",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "MonobankPaymentFailed",
+      "subject": "MembershipPurchase",
+      "status": "consumer",
+      "consumer": "MembershipPurchaseOnMonobankPaymentFailedHandler"
+    },
+    {
+      "event": "MonobankPaymentFailed",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentAbandonmentLapsed",
+      "subject": "Booking",
+      "status": "consumer",
+      "consumer": "ReleaseSeatOnAbandonmentLapseHandler"
+    },
+    {
+      "event": "PaymentAbandonmentLapsed",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence",
+      "issue": "3830"
+    },
+    {
+      "event": "PaymentAbandonmentLapsed",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentAccepted",
+      "subject": "Booking",
+      "status": "orderLevelConsumer",
+      "consumer": "PaymentAcceptedOnVoidedOrderHandler"
+    },
+    {
+      "event": "PaymentAccepted",
+      "subject": "MembershipPurchase",
+      "status": "consumer",
+      "consumer": "MembershipOnPaymentAcceptedHandler"
+    },
+    {
+      "event": "PaymentAccepted",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentCompleted",
+      "subject": "Booking",
+      "status": "orderLevelConsumer",
+      "consumer": "PaymentCompletedOnVoidedOrderHandler"
+    },
+    {
+      "event": "PaymentCompleted",
+      "subject": "MembershipPurchase",
+      "status": "consumer",
+      "consumer": "MembershipOnPaymentCompletedHandler"
+    },
+    {
+      "event": "PaymentCompleted",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentExpired",
+      "subject": "Booking",
+      "status": "consumer",
+      "consumer": "ReleaseSeatOnPaymentExpiryHandler"
+    },
+    {
+      "event": "PaymentExpired",
+      "subject": "MembershipPurchase",
+      "status": "consumer",
+      "consumer": "MembershipPurchaseOnPaymentExpiredHandler"
+    },
+    {
+      "event": "PaymentExpired",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentFailed",
+      "subject": "Booking",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "PaymentFailed",
+      "subject": "MembershipPurchase",
+      "status": "consumer",
+      "consumer": "MembershipPurchaseOnPaymentFailedHandler"
+    },
+    {
+      "event": "PaymentFailed",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentRefundConfirmed",
+      "subject": "Booking",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "PaymentRefundConfirmed",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "PaymentRefundConfirmed",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentRefundOwed",
+      "subject": "Booking",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefundOwed",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefundOwed",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentRefundRejected",
+      "subject": "Booking",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefundRejected",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefundRejected",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentRefunded",
+      "subject": "Booking",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefunded",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefunded",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PaymentRefundedManually",
+      "subject": "Booking",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefundedManually",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefundedManually",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PosChargeCompleted",
+      "subject": "Booking",
+      "status": "orderLevelConsumer",
+      "consumer": "PosChargeCompletedOnVoidedOrderHandler"
+    },
+    {
+      "event": "PosChargeCompleted",
+      "subject": "MembershipPurchase",
+      "status": "consumer",
+      "consumer": "MembershipOnPosChargeCompletedHandler"
+    },
+    {
+      "event": "PosChargeCompleted",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
+      "event": "PosChargeFailed",
+      "subject": "Booking",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "PosChargeFailed",
+      "subject": "MembershipPurchase",
+      "status": "consumer",
+      "consumer": "MembershipPurchaseOnPosChargeFailedHandler"
+    },
+    {
+      "event": "PosChargeFailed",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    }
+  ]
+}

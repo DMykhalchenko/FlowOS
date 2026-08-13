@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Architecture.Payments;
@@ -49,6 +51,18 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// in <c>docs/domain/events.md</c> and <c>docs/patterns/payment-patterns.md</c> → <i>Refund lifecycle</i>.
 /// This test's job is to keep the matrix honest as <c>Payment.cs</c> and <c>Program.cs</c> evolve, not to
 /// resolve the open questions itself.</para>
+///
+/// <para><b>#4026</b> — <see cref="EveryCell_IsEitherCoveredOrClassified"/> also derives the same matrix
+/// as a committed, machine-readable <c>payment-outcome-consumer-census.generated.json</c> next to this
+/// file, from the one parse above (never a second derivation). It ASSERTS the derived JSON matches the
+/// committed copy rather than blind-writing it — a write-every-run would silently overwrite last-known-
+/// good JSON with a wrong matrix on a failing run, the exact defect shape this census exists to prevent,
+/// just moved into JSON. Run with <c>FLOWOS_REGENERATE_CENSUS=1</c> to regenerate and commit after an
+/// intentional change. A future CI-gate task's job is then only "regenerate, `git diff --exit-code`",
+/// rather than re-deriving the matrix itself. "Order" is deliberately not a fourth subject column: every
+/// Payments-module <c>Order</c> exists only via <c>BookingPaymentOrderId</c>/<c>MembershipPurchaseOrderId</c>/
+/// (unwired) Shop — there is no reachable code path that creates one for anything else — so the epic's
+/// "ордер" already IS the <c>OrderLevelConsumer</c> column above, not a missing one.</para>
 /// </summary>
 public sealed class PaymentOutcomeConsumerCensusTests
 {
@@ -69,6 +83,12 @@ public sealed class PaymentOutcomeConsumerCensusTests
     private static readonly string WebRoot = Path.Combine(RepoRoot, "src/Web/FlowOS.Web");
 
     private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
+
+    // #4026 — committed (not .tmp/) so a later CI-gate task can `git diff --exit-code` it across commits
+    // instead of re-deriving the matrix itself.
+    private static readonly string ArtifactFile = Path.Combine(
+        RepoRoot,
+        "tests/Architecture/FlowOS.Tests.Architecture/Payments/payment-outcome-consumer-census.generated.json");
 
     /// <summary>
     /// Every (event, subject) cell this census currently classifies as NOT covered by a registered
@@ -142,31 +162,52 @@ public sealed class PaymentOutcomeConsumerCensusTests
     {
         var events = TerminalOutcomeEvents();
         var consumers = RegisteredTerminalOutcomeConsumers(events.Keys.ToHashSet());
-        var subjectsByEvent = consumers.ToLookup(c => c.EventType, c => c.Subject);
+        var consumersByEvent = consumers.ToLookup(c => c.EventType);
 
         var uncoveredWithoutClassification = new List<string>();
         var staleClassifications = new List<string>();
+        var cells = new List<CensusCell>();
 
-        foreach (var qualifiedEvent in events.Keys)
+        foreach (var qualifiedEvent in events.Keys.OrderBy(e => e, StringComparer.Ordinal))
         {
             var shortName = qualifiedEvent[EventsNamespace.Length..];
 
             foreach (var subject in Subjects)
             {
+                var direct = consumersByEvent[qualifiedEvent].FirstOrDefault(c => c.Subject == subject);
+
                 // OrderLevel (the *OnVoidedOrderHandler family) only ever fires for a Payments-module
                 // Order — and Shop never creates one (#3911), so it can never actually cover Shop however
                 // subject-agnostic its own code looks. Without this exclusion the wildcard silently
                 // "covered" every Shop cell an OrderLevel consumer touched, hiding #3911's whole finding.
-                var covered = subjectsByEvent[qualifiedEvent].Any(s => s == subject || (s == OrderLevel && subject != Shop));
-                var classified = Classifications.ContainsKey((shortName, subject));
+                var orderLevel = subject != Shop
+                    ? consumersByEvent[qualifiedEvent].FirstOrDefault(c => c.Subject == OrderLevel)
+                    : null;
+
+                var covered = direct is not null || orderLevel is not null;
+                var classified = Classifications.TryGetValue((shortName, subject), out var reason);
 
                 if (!covered && !classified)
                     uncoveredWithoutClassification.Add($"{shortName} × {subject}");
 
                 if (covered && classified)
                     staleClassifications.Add($"{shortName} × {subject}");
+
+                var status = direct is not null ? CensusCellStatus.Consumer
+                    : orderLevel is not null ? CensusCellStatus.OrderLevelConsumer
+                    : classified ? CensusCellStatus.JustifiedAbsence
+                    : CensusCellStatus.TrackedGap;
+
+                cells.Add(new CensusCell(
+                    shortName,
+                    subject,
+                    status,
+                    (direct ?? orderLevel)?.Handler,
+                    classified ? IssueNumber(reason) : null));
             }
         }
+
+        AssertArtifactUpToDate(cells);
 
         Assert.True(uncoveredWithoutClassification.Count == 0,
             "New gap(s) with no registered consumer and no entry in Classifications — file a child issue " +
@@ -175,6 +216,75 @@ public sealed class PaymentOutcomeConsumerCensusTests
         Assert.True(staleClassifications.Count == 0,
             "Classification(s) in this test are stale — a consumer now covers a cell this test still " +
             $"marks as absent. Remove the entry (and update the matrix doc comment): {string.Join(", ", staleClassifications)}");
+    }
+
+    private enum CensusCellStatus
+    {
+        Consumer,
+        OrderLevelConsumer,
+        JustifiedAbsence,
+        TrackedGap,
+    }
+
+    private sealed record CensusCell(
+        string Event,
+        string Subject,
+        CensusCellStatus Status,
+        string? Consumer,
+        string? Issue);
+
+    // Most Classifications reasons name the governing issue as "#NNNN"; a handful (grace window, refund
+    // read-path) don't have one because they're owner rulings enforced by a named sibling test instead —
+    // Issue stays null for those rather than a fabricated number.
+    private static string? IssueNumber(string? reason)
+    {
+        var match = reason is null ? null : Regex.Match(reason, @"#(\d+)");
+        return match is { Success: true } ? match.Groups[1].Value : null;
+    }
+
+    private static readonly JsonSerializerOptions ArtifactOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    // Compares against the committed artifact rather than blind-writing it — a blind write during a
+    // FAILING run (e.g. a real gap landed and TerminalOutcomeEvents/RegisteredTerminalOutcomeConsumers
+    // now disagrees with Classifications) would silently overwrite the last-known-good, correctly
+    // classified JSON with a wrong TrackedGap matrix while the test itself still reports the real
+    // failure below — the exact "prose list goes stale silently" shape #4026 exists to prevent, just
+    // moved from prose into JSON. Regenerate with FLOWOS_REGENERATE_CENSUS=1 and commit the result.
+    private static void AssertArtifactUpToDate(List<CensusCell> cells)
+    {
+        var payload = new
+        {
+            generatedFrom = new[] { "Payment.cs", "Program.cs" },
+            subjects = Subjects,
+            cells,
+        };
+
+        var generated = JsonSerializer.Serialize(payload, ArtifactOptions) + "\n";
+
+        if (Environment.GetEnvironmentVariable("FLOWOS_REGENERATE_CENSUS") == "1")
+        {
+            File.WriteAllText(ArtifactFile, generated);
+            return;
+        }
+
+        var committed = File.Exists(ArtifactFile) ? File.ReadAllText(ArtifactFile) : null;
+
+        // Compare with line endings normalized — no .gitattributes entry pins this file to LF, so a
+        // clone with core.autocrlf=true checks it out as CRLF while this test always generates LF
+        // in-memory. Without normalizing, that clone would fail here for a line-ending reason while the
+        // message blames staleness (caught in review on PR #4034, flowos-ops).
+        Assert.True(Normalize(committed) == Normalize(generated),
+            $"{ArtifactFile} is stale relative to Payment.cs/Program.cs. Regenerate with " +
+            "FLOWOS_REGENERATE_CENSUS=1 dotnet test --filter FullyQualifiedName~PaymentOutcomeConsumerCensusTests " +
+            "and commit the result.");
+
+        static string? Normalize(string? text) => text?.Replace("\r\n", "\n");
     }
 
     // The guard's own control: a parse that silently matched nothing (or a consumer scan that silently
