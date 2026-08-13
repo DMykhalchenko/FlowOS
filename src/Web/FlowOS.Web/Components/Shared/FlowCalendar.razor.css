@@ -439,7 +439,25 @@
    this rule sets — the cascade applies `display` from whichever rule declares it regardless of this
    rule's higher specificity elsewhere, so without an explicit override the last row's hover was
    still invisible, dead the exact way the rest of this rule fixes. */
-.fcal-panel-item:has(.fc-card--clickable:hover)::after {
+@media (hover: hover) {
+    .fcal-panel-item:has(.fc-card--clickable:hover)::after {
+        display: block;
+        animation: none;
+        background: var(--take);
+        box-shadow: 0 0 6px var(--take-glow);
+        opacity: 1;
+    }
+}
+
+/* #4062 — the press, and the reason the guard above is not a net loss on touch (component-canon §1a).
+   These two rules and the ruling that governs them were authored in parallel: #4052 lit the calendar
+   belts' own line on hover, #4053 made the guard an app-wide invariant, and the two merged cleanly into
+   a main whose invariant was broken — different rules in the same file, so git had nothing to report.
+   Everything the hover rule's comment above says about `animation: none` and `display: block` being
+   load-bearing applies here identically; the ONE difference is when it ends. `:hover` latches on touch,
+   and a calendar row opens its detail in place, so the tapped row would stay lit behind the sheet and
+   after it closed. `:active` is released with the finger. */
+.fcal-panel-item:has(.fc-card--clickable:active)::after {
     display: block;
     animation: none;
     background: var(--take);
@@ -636,7 +654,17 @@
 /* #4052 — same fix as `.fcal-panel-item` above, on the week drum's own line. See that rule's comment
    for why `:has()` + `animation: none` are both load-bearing; the values are `fcal-line`'s own 50%
    mark, and width/height (90% / 1px) stay fixed — `fcal-line` never animates them. */
-.fcal-week-item:has(.fc-card--clickable:hover)::after {
+@media (hover: hover) {
+    .fcal-week-item:has(.fc-card--clickable:hover)::after {
+        animation: none;
+        background: var(--take);
+        box-shadow: 0 0 6px var(--take-glow);
+        opacity: 1;
+    }
+}
+
+/* #4062 — the week belt's press; same pairing and the same reasoning as the panel belt above (§1a). */
+.fcal-week-item:has(.fc-card--clickable:active)::after {
     animation: none;
     background: var(--take);
     box-shadow: 0 0 6px var(--take-glow);
