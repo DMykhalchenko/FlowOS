@@ -416,6 +416,29 @@
 /* The panel draws its own converging line; suppress FlowCard's static row line inside it. */
 .fcal-panel-body ::deep .fc-card::after { display: none; }
 
+/* #4052 — HOVER is the second trigger for this row's OWN lit line, mirroring #4047 on the feed drum.
+   #3997 lit `.fc-card::after`, but the suppression above hides that pseudo-element on every FlowCard
+   in this belt, so the rule rendered nothing here — the same dead-in-production shape #4047 found and
+   fixed on `.fd-item`. The row's line is owned by `.fcal-panel-item::after`, so hover must speak to
+   THAT element via `:has()`, set to the values `fcal-line`'s own 50% mark already holds (`--take` +
+   `0 0 6px --take-glow`, full opacity) — no new visual language, just the panel's own lit state on a
+   second trigger. `animation: none` is load-bearing: `fcal-line` runs with `both` fill on every row,
+   and a plain hover declaration would be silently outranked by the running animation, dead the way
+   #3997 was dead one layer down. Width/height are NOT part of `fcal-line` (unlike the feed's
+   `fd-line`) — the panel's 90% width and 1px height stay fixed on hover, only ink lights.
+   `display: block` is load-bearing too, found in review: the last row's line is `display: none`
+   above (no trailing separator below the final item), which is a DIFFERENT property than the ones
+   this rule sets — the cascade applies `display` from whichever rule declares it regardless of this
+   rule's higher specificity elsewhere, so without an explicit override the last row's hover was
+   still invisible, dead the exact way the rest of this rule fixes. */
+.fcal-panel-item:has(.fc-card--clickable:hover)::after {
+    display: block;
+    animation: none;
+    background: var(--take);
+    box-shadow: 0 0 6px var(--take-glow);
+    opacity: 1;
+}
+
 /* No scroll-timeline support → a flat readable list with the original static quiet separator. */
 @supports not (animation-timeline: view()) {
     .fcal-panel-item { animation: none; opacity: 1; }
@@ -601,6 +624,16 @@
 
 /* The wheel draws its own converging line; suppress FlowCard's static row line inside the drum. */
 .fcal-week ::deep .fc-card::after { display: none; }
+
+/* #4052 — same fix as `.fcal-panel-item` above, on the week drum's own line. See that rule's comment
+   for why `:has()` + `animation: none` are both load-bearing; the values are `fcal-line`'s own 50%
+   mark, and width/height (90% / 1px) stay fixed — `fcal-line` never animates them. */
+.fcal-week-item:has(.fc-card--clickable:hover)::after {
+    animation: none;
+    background: var(--take);
+    box-shadow: 0 0 6px var(--take-glow);
+    opacity: 1;
+}
 
 /* #3316 — No scroll-timeline support → a static list, NOT a flat one: same defect and fix as the feed's
    .fd-item (FeedPage.razor.css). Opacity + the bottom-line width are the only depth cues since #2382, and
