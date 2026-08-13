@@ -10,6 +10,20 @@
 }
 
 /* Hero ----------------------------------------------------------------- */
+/* #3949 — the identity core (avatar + name + role) stays pinned while the rest of the profile scrolls
+   beneath it, the same precedent as FeedPage.razor.css's `.me-shell ::deep .fr` ring band: sticky,
+   opaque, flush under the app header. Two lessons carried over from that precedent, both load-bearing
+   here too:
+   1. (app.css `.flow-content:has(.cal-shell)`, `.flow-content:has(.me-feed)`) sticky alone only pins an
+      element to the top of its STILL-PADDED scroll container — it travels through .flow-content's own
+      padding-top before settling. `.flow-content:has(.pf)` (app.css) zeros that padding-top for this
+      page, so the hero pins flush from the first pixel of scroll; the old `margin-top:
+      calc(-1 * var(--space-6))` cancel-hack this rule replaces is no longer needed once the padding is
+      zeroed at the source (same as FeedPage's `.me-shell`, which carries the identical comment).
+   2. (FeedPage.razor.css #3332) a sticky stack whose offset is hardcoded to a neighbour's height breaks
+      the moment that neighbour's height changes. There is only one sticky element here (top: 0), so
+      that trap does not apply YET — but if a second pinned plate is ever added below this one, its
+      `top` must not be a magic number; see that comment before adding one. */
 .pf-hero {
     display: flex;
     flex-direction: column;
@@ -24,9 +38,16 @@
        the hero's own padding keeps the CONTENT (avatar/name) inset, and align-items:center keeps it
        centred, so nothing about the layout moves — only the field behind it stops having a boundary. */
     width: 100vw;
-    margin-top: calc(-1 * var(--space-6));
     margin-inline: calc(50% - 50vw);
-    position: relative;
+    position: sticky;
+    top: 0;
+    /* Above the scrolling bio/gallery/event-list content that now passes underneath it. */
+    z-index: 2;
+    /* Opaque plate (same law as FeedPage's .fr/.ftb, #2940/#2975): once content scrolls under a sticky
+       header it must not show through. The nebula already fades to the page tone at its own edges, but
+       that fade assumed a page background behind it — now that background must be guaranteed opaque
+       even mid-scroll, not merely "whatever .flow-content happens to be painting this frame". */
+    background: var(--paper);
     overflow: hidden;
 }
 
@@ -72,6 +93,18 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+}
+
+/* #3949 — the identity SURROUND (disciplines, meta, the Edit/location affordance): not part of the
+   pinned cluster (see .pf-hero above), so it lives in normal flow right after the sticky hero and
+   scrolls away with the rest of the page. Its own top spacing replaces what used to be .pf-hero's
+   bottom padding for these rows, now that they render outside that box. */
+.pf-hero-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 8px 20px 4px;
 }
 
 /* The nebula IS the real discipline-blend SVG cloud (FlowAvatar Ambient) — same source as the avatar

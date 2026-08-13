@@ -1913,6 +1913,15 @@ a {
     padding-top: 0;
 }
 
+/* #3949 — the profile identity hero (Profile.razor.css .pf-hero) is sticky, same law as the calendar's
+   period header above: sticky positioning alone only pins it to the top of the STILL-PADDED scroll
+   container, so it would travel through .flow-content's own padding-top before settling. Zero only the
+   top padding — .pf keeps its own centred max-width column (like .cal-shell), so it is not a full-bleed
+   edge-to-edge surface the way the feed/settings rings are, and the bottom dock clearance stays. */
+.flow-content:has(.pf) {
+    padding-top: 0;
+}
+
 .flow-app-view {
     display: grid;
     grid-template-rows: auto 1fr;

@@ -54,6 +54,16 @@
 
         <p class="pf-name">@DisplayName</p>
         <p class="pf-role">@RoleLabel</p>
+        </div>
+    </div>
+
+    @* #3949 — the identity CORE (avatar + name + role, above, inside .pf-hero) stays pinned while the
+       page scrolls beneath it; disciplines/meta/edit stay in normal flow here, scrolling away with the
+       rest of the page. Owner's suggestion named avatar + role as the pinned minimum and left the
+       disciplines/city line an open question — kept out of the pinned cluster so the sticky band stays
+       compact on a 390px screen (the alternative, pinning the whole identity block incl. discs/meta/edit,
+       would eat roughly a third of the viewport permanently). *@
+    <div class="pf-hero-meta">
         @if (!string.IsNullOrWhiteSpace(Disciplines))
         {
             <p class="pf-discs">@Disciplines</p>
@@ -98,7 +108,6 @@
                 <button type="button" class="pf-loc-add pf-loc-add--set" @onclick="StartEditingLocation">@EffectiveLocationEditLabel</button>
             }
         }
-        </div>
     </div>
 
     @* «Про себе» — the practitioner's self-declared bio (#2773). Per this component's spec it is the FIRST
