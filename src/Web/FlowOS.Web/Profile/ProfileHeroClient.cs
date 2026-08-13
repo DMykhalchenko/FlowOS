@@ -70,19 +70,17 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var disciplineNames = profile.Disciplines
             .Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomyEntries))
             .ToList();
-        // Aura HUE (#2063), weighted by practice volume — now read from the persisted per-discipline
-        // mastery counter (#4008 / DEC-077) rather than approximated from occurrence history on every
-        // render. The three sources are MERGED, not switched between; see MergePracticeUnits.
-        var conductedDistribution = await sp.GetRequiredService<GetConductedDisciplineDistributionQueryHandler>()
-            .HandleAsync(new GetConductedDisciplineDistributionQuery(subject), ct)
-            .ConfigureAwait(false);
+        // Aura HUE (#2063), weighted by practice volume — read from the persisted per-discipline mastery
+        // counter (#4008 / DEC-077), now backfilled for pre-#4008 history (#4018), merged with the
+        // declared set so a discipline this surface has no reason to show never appears; see
+        // MergePracticeUnits.
         var mastery = await MasteryUnitsAsync(sp, actorId, ct).ConfigureAwait(false);
         var declaredElements = profile.Disciplines
             .Where(d => !string.IsNullOrWhiteSpace(d.Name) && !string.IsNullOrWhiteSpace(d.Element))
             .GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Element, StringComparer.OrdinalIgnoreCase);
         var auraWeights = Blend(ExpandDistribution(
-            MergePracticeUnits(mastery, conductedDistribution, profile.Disciplines.Select(d => d.Name)),
+            MergePracticeUnits(mastery, profile.Disciplines.Select(d => d.Name)),
             taxonomy,
             declaredElements));
         var primaryElement = Dominant(auraWeights, DefaultElement);
@@ -139,14 +137,11 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var attendedEvents = await BuildEventsAsync(attendedRefs, eventDetail, tenants, taxonomy, ct).ConfigureAwait(false);
 
         // Student disciplines are stored as names. Same merge as the practitioner path above (#4008 /
-        // DEC-077): a student's attended occurrences credit the same mastery counter, so the two paths
-        // differ only in which occurrences count and where the declared set is read from.
-        var attendedDistribution = await sp.GetRequiredService<GetAttendedDisciplineDistributionQueryHandler>()
-            .HandleAsync(new GetAttendedDisciplineDistributionQuery(subject), ct)
-            .ConfigureAwait(false);
+        // #4018 / DEC-077): a student's attended occurrences credit the same mastery counter, so the two
+        // paths differ only in where the declared set is read from.
         var mastery = await MasteryUnitsAsync(sp, actorId, ct).ConfigureAwait(false);
         var auraWeights = Blend(ExpandDistribution(
-            MergePracticeUnits(mastery, attendedDistribution, profile.DisciplinePreferences),
+            MergePracticeUnits(mastery, profile.DisciplinePreferences),
             taxonomy));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
@@ -241,53 +236,40 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         return byActor.TryGetValue(actorId, out var units) ? units : new Dictionary<string, int>();
     }
 
-    // #4005 / #4008 — the three practice sources are MERGED, never switched between. The old code took
-    // the occurrence distribution WHOLE or the declared set WHOLE, so one sealed occurrence in any
-    // discipline made every newly declared discipline invisible — that all-or-nothing switch IS #4005.
-    //
-    // TRANSITIONAL: `base + occurrence count` stands in for the counter wherever the counter has not been
-    // written, because the counter starts empty against a history that already exists and there is no
-    // backfill yet (#4018). Both are the same +1-per-completed-event scale, so they are commensurate and
-    // Max reads as "the counter, lazily backfilled" — it can only ever raise a weight, never drop one.
-    // Once #4018 backfills, the occurrence distribution can be dropped from this path entirely.
+    // #4005 / #4008 / #4018 — declared-base + persisted counter, merged rather than switched between. The
+    // pre-#4008 code took the occurrence distribution WHOLE or the declared set WHOLE, so one sealed
+    // occurrence in any discipline made every newly declared discipline invisible — that all-or-nothing
+    // switch IS #4005. #4008 introduced a third, TRANSITIONAL source (occurrence distribution, standing in
+    // for a not-yet-backfilled counter); #4018 backfilled the counter from history, so that stand-in is
+    // gone and this collapses to the two sources below.
     internal static IReadOnlyDictionary<string, int> MergePracticeUnits(
         IReadOnlyDictionary<string, int> mastery,
-        IReadOnlyDictionary<string, int> occurrenceDistribution,
         IEnumerable<string> declaredDisciplines)
     {
         var merged = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        void Contribute(string name, int units)
-        {
-            if (string.IsNullOrWhiteSpace(name))
-                return;
-
-            merged[name] = merged.TryGetValue(name, out var existing) ? Math.Max(existing, units) : units;
-        }
-
         // A declared discipline carries its base weight from the moment it is declared — AC1 of #4008,
         // and the half of #4005 that no occurrence data can ever supply.
         foreach (var name in declaredDisciplines)
-            Contribute(name, DisciplineMastery.BaseUnitsOnDeclaration);
-
-        foreach (var (name, count) in occurrenceDistribution)
-            Contribute(name, DisciplineMastery.BaseUnitsOnDeclaration + count);
+        {
+            if (!string.IsNullOrWhiteSpace(name))
+                merged[name] = DisciplineMastery.BaseUnitsOnDeclaration;
+        }
 
         // Mastery supplies MAGNITUDE for disciplines this surface already has a reason to show — never a
         // new discipline of its own. Two defects both come from that restriction being absent:
         //
-        //   • The counter is role-BLIND (every Present participant is credited), but it is merged into
-        //     role-SCOPED distributions — conducted (Teacher|Host) here, attended (Student) on the student
-        //     hero. Without this, a yoga teacher who attends pilates as a student would show pilates on the
-        //     hero that is supposed to say what they teach.
+        //   • The counter is role-BLIND (every Present participant is credited), but it is merged into a
+        //     role-SCOPED declared set — a practitioner's taught disciplines here, a student's attended
+        //     preferences on the student hero. Without this, a yoga teacher who attends pilates as a
+        //     student would show pilates on the hero that is supposed to say what they teach.
         //   • A discipline declared by mistake and removed keeps its granted units forever (the aggregate
         //     has no removal path, by design — mastery is height reached). Gating on the declared set means
-        //     withdrawing the claim withdraws it from the aura, while anything actually practised survives
-        //     through the occurrence distribution.
+        //     withdrawing the claim withdraws it from the aura, even for a discipline actually practised.
         foreach (var (name, units) in mastery)
         {
             if (merged.ContainsKey(name))
-                Contribute(name, units);
+                merged[name] = units;
         }
 
         return merged;

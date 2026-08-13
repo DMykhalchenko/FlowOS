@@ -643,6 +643,14 @@ if (applyMigrations)
         sp.GetRequiredService<GamificationDbContext>(),
         sp.GetRequiredService<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>(),
         sp.GetRequiredService<TimeProvider>());
+
+    // #4018 — DisciplineMastery backfill: credits every sealed occurrence that predates
+    // OccurrenceSealedMasteryHandler (#4008). Idempotent (the DB unique index on (ActorId, OccurrenceRef)
+    // refuses a re-credit), safe to leave running on every boot until the cutover is well past — same
+    // shape as ProCutoverGrandfatherBackfill above.
+    await FlowOS.Web.Practitioner.DisciplineMasteryBackfill.RunAsync(
+        sp.GetRequiredService<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>(),
+        sp.GetRequiredService<FlowOS.Modules.Practitioner.Application.Commands.RecordDisciplineMasteryIncrementHandler>());
 }
 
 // Platform administrators (#3567) — OUTSIDE the applyMigrations block, for the same reason as the

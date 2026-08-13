@@ -2460,7 +2460,9 @@ code-anchor) and are removed from that file as they are formalized.
   now written down rather than inferred).
 - Risks if Delayed: the counter is persisted, so a later change of key or semantics is a migration; and
   while it is undecided the two contradicting docs each read as canonical to whoever finds them first.
-- Next Action: implemented by #4008. #4016 (render cache) and #4015 (seed determinism) follow separately.
+- Next Action: implemented by #4008. #4018 backfilled the counter from pre-#4008 sealed history and
+  removed the transitional occurrence-distribution stand-in `ProfileHeroClient.MergePracticeUnits` carried
+  until then. #4016 (render cache) and #4015 (seed determinism) follow separately.
 
 ---
 

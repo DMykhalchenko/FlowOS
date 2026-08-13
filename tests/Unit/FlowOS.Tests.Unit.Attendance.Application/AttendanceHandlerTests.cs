@@ -139,25 +139,11 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
             && o.Parts.Any(p => p.Subject == subject
                 && p.Fulfilment == PartFulfilment.Present
                 && p.Role == ActRole.Student)));
-    // #2093
-    public Task<IReadOnlyDictionary<string, int>> GetConductedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken ct)
-        => Task.FromResult<IReadOnlyDictionary<string, int>>(_store
-            .Where(o => o.Status == OccurrenceStatus.Sealed
-                && o.Discipline is not null
-                && o.Parts.Any(p => p.Subject == subject
-                    && p.Fulfilment == PartFulfilment.Present
-                    && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)))
-            .GroupBy(o => o.Discipline!)
-            .ToDictionary(g => g.Key, g => g.Count()));
-    public Task<IReadOnlyDictionary<string, int>> GetAttendedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken ct)
-        => Task.FromResult<IReadOnlyDictionary<string, int>>(_store
-            .Where(o => o.Status == OccurrenceStatus.Sealed
-                && o.Discipline is not null
-                && o.Parts.Any(p => p.Subject == subject
-                    && p.Fulfilment == PartFulfilment.Present
-                    && p.Role == ActRole.Student))
-            .GroupBy(o => o.Discipline!)
-            .ToDictionary(g => g.Key, g => g.Count()));
+    // #4018
+    public Task<IReadOnlyList<ActOccurrence>> FindAllSealedWithDisciplineAsync(CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<ActOccurrence>>(_store
+            .Where(o => o.Status == OccurrenceStatus.Sealed && o.Discipline is not null)
+            .ToList());
     public Task<IReadOnlyList<SealedOccurrenceRef>> ListAttendedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<SealedOccurrenceRef>>(_store
             .Where(o => o.Status == OccurrenceStatus.Sealed
@@ -428,8 +414,8 @@ public sealed class GetActOccurrenceQueryHandlerTests
     }
 }
 
-// #2093 — feeds the aura's proportional-by-event-count blend (ProfileHeroClient.Blend).
-public sealed class DisciplinePracticeDistributionQueryHandlerTests
+// #4018 — the source query for the one-time DisciplineMastery backfill.
+public sealed class FindAllSealedWithDisciplineAsyncTests
 {
     private static readonly TenantId Tenant = TenantId.New();
 
@@ -453,75 +439,44 @@ public sealed class DisciplinePracticeDistributionQueryHandlerTests
     }
 
     [Fact]
-    public async Task Conducted_GroupsSealedPresentOccurrences_ByDiscipline()
+    public async Task ReturnsSealedOccurrences_WithTheirParts()
     {
         var repo = new FakeActOccurrenceRepository();
+        var host = ASubject();
         var teacher = ASubject();
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), teacher, ASubject(), "Ashtanga"), CancellationToken.None);
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), teacher, ASubject(), "Ashtanga"), CancellationToken.None);
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), teacher, ASubject(), "Yin"), CancellationToken.None);
-
-        var handler = new GetConductedDisciplineDistributionQueryHandler(repo);
-        var distribution = await handler.HandleAsync(new GetConductedDisciplineDistributionQuery(teacher), CancellationToken.None);
-
-        Assert.Equal(2, distribution["Ashtanga"]);
-        Assert.Equal(1, distribution["Yin"]);
-    }
-
-    [Fact]
-    public async Task Conducted_ExcludesOccurrencesWithNoDiscipline()
-    {
-        var repo = new FakeActOccurrenceRepository();
-        var teacher = ASubject();
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), teacher, ASubject(), null), CancellationToken.None);
-
-        var handler = new GetConductedDisciplineDistributionQueryHandler(repo);
-        var distribution = await handler.HandleAsync(new GetConductedDisciplineDistributionQuery(teacher), CancellationToken.None);
-
-        Assert.Empty(distribution);
-    }
-
-    [Fact]
-    public async Task Conducted_ExcludesStudentRole()
-    {
-        var repo = new FakeActOccurrenceRepository();
         var student = ASubject();
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), ASubject(), student, "Ashtanga"), CancellationToken.None);
+        var occ = SealedWithDiscipline(host, teacher, student, "Ashtanga");
+        await repo.AddAsync(occ, CancellationToken.None);
 
-        var handler = new GetConductedDisciplineDistributionQueryHandler(repo);
-        var distribution = await handler.HandleAsync(new GetConductedDisciplineDistributionQuery(student), CancellationToken.None);
+        var result = await repo.FindAllSealedWithDisciplineAsync(CancellationToken.None);
 
-        Assert.Empty(distribution);
+        var row = Assert.Single(result);
+        Assert.Equal(occ.Id, row.Id);
+        Assert.Equal("Ashtanga", row.Discipline);
+        Assert.Equal(3, row.Parts.Count);
     }
 
     [Fact]
-    public async Task Attended_GroupsSealedPresentOccurrences_ByDiscipline_ForStudentRoleOnly()
+    public async Task ExcludesOccurrencesWithNoDiscipline()
     {
         var repo = new FakeActOccurrenceRepository();
-        var student = ASubject();
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), ASubject(), student, "Hatha"), CancellationToken.None);
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), ASubject(), student, "Hatha"), CancellationToken.None);
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), ASubject(), student, "Yin"), CancellationToken.None);
+        await repo.AddAsync(SealedWithDiscipline(ASubject(), ASubject(), ASubject(), null), CancellationToken.None);
 
-        var handler = new GetAttendedDisciplineDistributionQueryHandler(repo);
-        var distribution = await handler.HandleAsync(new GetAttendedDisciplineDistributionQuery(student), CancellationToken.None);
+        var result = await repo.FindAllSealedWithDisciplineAsync(CancellationToken.None);
 
-        Assert.Equal(2, distribution["Hatha"]);
-        Assert.Equal(1, distribution["Yin"]);
+        Assert.Empty(result);
     }
 
     [Fact]
-    public async Task Attended_IsPartitionedBySubject_NotTenant()
+    public async Task ExcludesOccurrencesNotYetSealed()
     {
         var repo = new FakeActOccurrenceRepository();
-        var student = ASubject();
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), ASubject(), student, "Hatha"), CancellationToken.None);
-        await repo.AddAsync(SealedWithDiscipline(ASubject(), ASubject(), ASubject(), "Hatha"), CancellationToken.None);
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow, "Ashtanga");
+        await repo.AddAsync(occ, CancellationToken.None);
 
-        var handler = new GetAttendedDisciplineDistributionQueryHandler(repo);
-        var distribution = await handler.HandleAsync(new GetAttendedDisciplineDistributionQuery(student), CancellationToken.None);
+        var result = await repo.FindAllSealedWithDisciplineAsync(CancellationToken.None);
 
-        Assert.Equal(1, distribution["Hatha"]);
+        Assert.Empty(result);
     }
 }
 
