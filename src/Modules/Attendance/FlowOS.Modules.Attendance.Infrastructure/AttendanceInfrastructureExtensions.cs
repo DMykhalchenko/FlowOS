@@ -55,8 +55,6 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<GetAttendedClassCountQueryHandler>();
         services.AddScoped<GetAttendedOccurrencesBySubjectQueryHandler>();
         services.AddScoped<GetConductedOccurrencesBySubjectQueryHandler>();
-        services.AddScoped<GetConductedDisciplineDistributionQueryHandler>();
-        services.AddScoped<GetAttendedDisciplineDistributionQueryHandler>();
 
         // DEC-059 — the background half of the Seal trigger (24h grace fallback).
         services.AddHeartbeatWorker<OccurrenceTimeoutService>(

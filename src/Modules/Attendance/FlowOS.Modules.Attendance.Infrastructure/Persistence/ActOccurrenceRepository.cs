@@ -119,40 +119,18 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                     && p.Role == ActRole.Student),
                 cancellationToken);
 
-    // #2093 — mirrors CountConductedBySubjectAsync's scoping, grouped by Discipline instead of counted
-    // flat. Null-discipline occurrences are excluded (nothing to attribute the practice volume to).
-    public async Task<IReadOnlyDictionary<string, int>> GetConductedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
-    {
-        var rows = await _db.ActOccurrences
-            .Where(o => o.Status == OccurrenceStatus.Sealed
-                && o.Discipline != null
-                && o.Parts.Any(p => p.Subject == subject
-                    && p.Fulfilment == PartFulfilment.Present
-                    && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)))
-            .GroupBy(o => o.Discipline)
-            .Select(g => new { Discipline = g.Key!, Count = g.Count() })
+    // #4018 — the full sealed-with-discipline history for the one-time DisciplineMastery backfill. Full
+    // aggregates (Parts included) rather than a flat SQL projection over Subject: TrustSubjectRef is a
+    // value-converted struct, and this codebase has already hit real EF/Npgsql translation failures
+    // pushing it through IN-clauses/GroupBy in SQL (see CountConductedBySubjectsAsync above) — filtering
+    // Parts in memory, the same way OccurrenceSealedMasteryHandler already does per occurrence, is the
+    // path known to work. One-time backfill; not a hot path.
+    public async Task<IReadOnlyList<ActOccurrence>> FindAllSealedWithDisciplineAsync(CancellationToken cancellationToken)
+        => await _db.ActOccurrences
+            .Include(o => o.Parts)
+            .Where(o => o.Status == OccurrenceStatus.Sealed && o.Discipline != null)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-
-        return rows.ToDictionary(r => r.Discipline, r => r.Count);
-    }
-
-    // #2093 — mirrors CountAttendedBySubjectAsync's scoping, grouped by Discipline.
-    public async Task<IReadOnlyDictionary<string, int>> GetAttendedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
-    {
-        var rows = await _db.ActOccurrences
-            .Where(o => o.Status == OccurrenceStatus.Sealed
-                && o.Discipline != null
-                && o.Parts.Any(p => p.Subject == subject
-                    && p.Fulfilment == PartFulfilment.Present
-                    && p.Role == ActRole.Student))
-            .GroupBy(o => o.Discipline)
-            .Select(g => new { Discipline = g.Key!, Count = g.Count() })
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return rows.ToDictionary(r => r.Discipline, r => r.Count);
-    }
 
     // Newest sealed occurrences the subject attended as Student. Cross-tenant (#1753), capped to limit.
     // Projects the VO-typed columns, then unwraps to raw Guids in memory (the value-converters don't

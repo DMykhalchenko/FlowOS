@@ -43,10 +43,11 @@ public interface IActOccurrenceRepository
         IReadOnlyCollection<TrustSubjectRef> subjects, CancellationToken cancellationToken);
     Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
 
-    // Per-discipline practice volume (#2093) — same cross-tenant/subject scoping, grouped by the
-    // occurrence's denormalized Discipline slug; occurrences with no discipline are excluded.
-    Task<IReadOnlyDictionary<string, int>> GetConductedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
-    Task<IReadOnlyDictionary<string, int>> GetAttendedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
+    // #4018 — every sealed occurrence carrying a discipline, across every tenant: the full history the
+    // one-time DisciplineMastery backfill replays through RecordDisciplineMasteryIncrementHandler, the
+    // same handler OccurrenceSealedMasteryHandler calls live. System-wide, not subject-scoped — the
+    // backfill runs once for the whole platform, not per actor.
+    Task<IReadOnlyList<ActOccurrence>> FindAllSealedWithDisciplineAsync(CancellationToken cancellationToken);
 
     // DEC-059 — occurrences still Open at/before the cutoff (OpenedAt &lt;= cutoff), for
     // OccurrenceTimeoutService to seal via TimeoutSealActOccurrenceCommand. System-wide (all tenants) —
