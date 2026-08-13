@@ -40,4 +40,53 @@ public sealed class FlowAvatarTests : FlowOSTestContext
             }
         }
     }
+
+    // #4006 — Build() computed filament/haze counts purely from Practice, with zero reference to Size,
+    // so a 32px list-row avatar paid the same render cost as a 140px hero. Below IconSizeThreshold the
+    // nebula must degrade to the dominant discipline colour only, with fewer filaments and no haze.
+    [Fact]
+    public void IconSize_DegradesToDominantColourOnly_FewerFilaments_NoHaze()
+    {
+        var disciplines = new Dictionary<string, double> { ["wood"] = 1.0, ["fire"] = 0.6, ["water"] = 0.3 };
+
+        var icon = Render<FlowAvatar>(p => p
+            .Add(c => c.FirstLetter, "D")
+            .Add(c => c.Disciplines, disciplines)
+            .Add(c => c.Practice, 80)
+            .Add(c => c.Size, 32));
+
+        var large = Render<FlowAvatar>(p => p
+            .Add(c => c.FirstLetter, "D")
+            .Add(c => c.Disciplines, disciplines)
+            .Add(c => c.Practice, 80)
+            .Add(c => c.Size, 96));
+
+        var iconPaths = icon.FindAll("path");
+        var largePaths = large.FindAll("path");
+        Assert.NotEmpty(iconPaths);
+        Assert.True(iconPaths.Count < largePaths.Count,
+            $"icon-size ({iconPaths.Count} filaments) should render fewer filaments than large ({largePaths.Count}).");
+
+        var iconColours = iconPaths.Select(p => p.GetAttribute("stroke")).Distinct();
+        Assert.Single(iconColours);
+
+        var iconHaze = icon.FindAll("g[filter*='nbf'] circle");
+        Assert.Empty(iconHaze);
+    }
+
+    // Ambient (profile-hero full-bleed) is never icon-sized — the degradation must not apply there
+    // even when a caller passes a small Size, since Ambient ignores Size for layout entirely.
+    [Fact]
+    public void Ambient_IsExemptFromIconSizeDegradation()
+    {
+        var cut = Render<FlowAvatar>(p => p
+            .Add(c => c.FirstLetter, "D")
+            .Add(c => c.Disciplines, new Dictionary<string, double> { ["wood"] = 1.0, ["fire"] = 0.6 })
+            .Add(c => c.Practice, 80)
+            .Add(c => c.Ambient, true)
+            .Add(c => c.Size, 32));
+
+        var haze = cut.FindAll("g[filter*='nbf'] circle");
+        Assert.NotEmpty(haze);
+    }
 }

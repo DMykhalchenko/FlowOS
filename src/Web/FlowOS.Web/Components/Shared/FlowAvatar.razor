@@ -3,8 +3,10 @@
    colour NEBULA: colour emanates from behind the core and weaves chaotically outward as smooth blurred
    filaments — saturated near the avatar, fading with distance (no visible dots, just colour). A faint front
    haze drifts over the core for depth. Axes (docs): richness ← practice · hue ← the person's disciplines ·
-   saturation ← Довіра (trust-economy.md §Act Weight Model — never a number). Same at every size; the profile
-   just renders a larger Size. Deterministic per person (seed = name + disciplines) so the nebula is stable. *@
+   saturation ← Довіра (trust-economy.md §Act Weight Model — never a number). Same mechanism at every size;
+   the profile just renders a larger Size — except below IconSizeThreshold, where the nebula degrades to
+   the dominant discipline colour only with fewer filaments and no front haze (#4006). Deterministic per
+   person (seed = name + disciplines) so the nebula is stable. *@
 @using System.Globalization
 @using System.Text
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"
@@ -138,6 +140,12 @@
         Build();
     }
 
+    // docs/ui/components/FlowAvatar/spec.md (Size) + component-canon.md §7: below this, the nebula
+    // degrades to the dominant discipline colour only, fewer filaments, no front haze — multi-colour
+    // filaments don't resolve at icon size (feed/list rows) and full complexity there is pure render
+    // cost paid on every render regardless of pixels drawn (#4006).
+    private const int IconSizeThreshold = 36;
+
     private void Build()
     {
         // Deterministic per person → stable nebula (no flicker across renders).
@@ -145,8 +153,10 @@
         var rng = new Random(seed);
         var disc = Disciplines.OrderByDescending(d => d.Value).ToList();
         var total = disc.Sum(d => d.Value);
+        var isIconSize = !Ambient && Size < IconSizeThreshold;
         string Pick()
         {
+            if (isIconSize) return _dom;
             var p = rng.NextDouble() * total; var acc = 0.0;
             foreach (var (k, w) in disc) { acc += w; if (p <= acc) return k; }
             return disc[^1].Key;
@@ -157,7 +167,7 @@
         // with real practice. (§7: base colour on discipline selection, richness grows with events.)
         var effPractice = Ambient ? Math.Max(Practice, 26) : Practice;
         _filaments = [];
-        var count = Math.Min(14 + effPractice, 160);
+        var count = isIconSize ? Math.Min(3 + effPractice / 30, 5) : Math.Min(14 + effPractice, 160);
         for (var i = 0; i < count; i++)
         {
             var theta = rng.NextDouble() * Math.Tau;
@@ -191,7 +201,7 @@
         }
 
         _haze = [];
-        var hazeN = Math.Min(5 + effPractice / 12, 11);
+        var hazeN = isIconSize ? 0 : Math.Min(5 + effPractice / 12, 11);
         for (var i = 0; i < hazeN; i++)
         {
             var a = rng.NextDouble() * Math.Tau;

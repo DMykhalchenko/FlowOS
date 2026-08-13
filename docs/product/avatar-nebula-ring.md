@@ -52,7 +52,12 @@ The visible path IS the growth. Mastery-based, independent of the trust gate (TR
 
 ## Size degradation
 
-One path, different radius:
+> **Superseded by the nebula redesign (2026-07, smith) — the ring/arc geometry below no longer exists**
+> (see the file-level note at the top). The *intent* carried forward: below ~36px, degrade to the
+> dominant discipline colour only, less complexity. Current implementation:
+> `docs/ui/components/FlowAvatar/spec.md` (API table, `Size`) + `component-canon.md` §7 (#4006).
+
+One path, different radius (historical, ring model):
 - large (≈64px) = full arc with discipline segments + tapered head;
 - medium (≈48px) = arc, lighter taper;
 - small (≈30px, e.g. stack/type list icon) = thin arc in the **dominant discipline colour only**, no
