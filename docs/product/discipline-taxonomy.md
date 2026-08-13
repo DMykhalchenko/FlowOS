@@ -56,8 +56,15 @@ Practice quality in a discipline is fed by two distinct things, shown as two cha
   expressed as **glow / aura intensity** (stronger glow = more practiced).
 
 This keeps both honest and distinguishable: a person recognised early reads differently
-from one who has practiced long but is newly trusted. Both derive from the act ledger —
-consistent with invariant #1 (acts only) and #6 (derived, never stored).
+from one who has practiced long but is newly trusted.
+
+**The two channels have two different sources (DEC-077).** *Saturation* derives from the act
+ledger — invariant #1 (acts only), #6 (derived, never stored). *Glow* does **not**: mastery is
+a persisted per-(actor, discipline) counter in its own aggregate, outside the ledger, because
+RES-007 forbids merging mastery and trust in one mechanism and because its producer is a
+background consumer of completed occurrences, which the ledger prohibits outright
+(`trust.system_actor_prohibited`, invariant 3). An earlier revision of this section said both
+channels were ledger-derived; that was the glow half of DEC-050, superseded by DEC-077.
 
 ### The aura
 
@@ -67,9 +74,10 @@ the page background — the profile is coloured by the character of their practi
 
 **Visibility (DEC-037 — no public visualisation of the trust system):** only the
 **element** channel (discipline colour family) may be public. The **saturation**
-(= Довіра) and **glow** (= repetitions) channels are ledger-derived and are shown
-**self-only or to relationship participants** (the explicit edge counterpart), never
-publicly — aggregated colour only, never a number or raw entries.
+(= Довіра, ledger-derived) and **glow** (= repetitions, mastery-derived — DEC-077) channels
+are shown **self-only or to relationship participants** (the explicit edge counterpart), never
+publicly — aggregated colour only, never a number or raw entries. The visibility rule is
+unchanged by DEC-077: a different source does not make mastery a public number.
 
 ### Довіра remains the base unit
 

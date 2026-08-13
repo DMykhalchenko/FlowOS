@@ -50,6 +50,47 @@ The ring **lengthens with events** (the +1 mastery base per participation, from 
 - master = near-complete circle, multi-colour, the gap minimal (hidden behind the letter).
 The visible path IS the growth. Mastery-based, independent of the trust gate (TRC-TRUST-3CONTRIB-001).
 
+## Persistence — where the practice axis actually comes from (DEC-077, #4008)
+
+The Growth section above says the ring lengthens with events. This section says where that number
+lives, because it used to live nowhere: the aura's practice axis was **approximated at render time**
+from a live occurrence-history query, and a discipline with no conducted occurrence yet got no weight
+at all (#4005).
+
+**Mastery is a persisted counter, and it is NOT the Довіра ledger.** `DisciplineMastery`
+(Practitioner module, `IPlatformOwned`, one per `PlatformActorId`, sibling to `TrustLedger`):
+
+- **Per (actor, discipline) units.** Additive, ascending only.
+- **Base grant on declaration** — a newly declared discipline carries weight *immediately*, before any
+  event. This is the same floor `FlowAvatar` applies client-side in Ambient mode
+  (`Math.Max(Practice, 26)`), now persisted server-side instead of being a client fallback constant.
+- **+1 per completed event** in that discipline, driven by an `IOutboxEventHandler` on
+  `OccurrenceSealed` — the first outbox consumer any Attendance event has ever had. Every *present*
+  participant is credited whatever their role: the teacher practised the class they ran, the student
+  practised the class they attended.
+- **Idempotent on the occurrence.** Outbox delivery is at-least-once, so the aggregate records which
+  occurrences it already counted and the database enforces it with a composite key. Without that, a
+  redelivered event silently inflates a persisted number nothing can recompute.
+- **No decay, no negative, no removal.** Withdrawing a *declaration* removes the claim, never the
+  practice — mastery is "height reached" (RES-007).
+
+**Why it is not a ledger entry**, since this is the obvious-looking design and it is wrong twice over:
+
+1. RES-007 — "Mastery and trust are different in kind and must never be merged in one mechanism." This
+   is the same conflation that got Щаблі removed from the trust ledger.
+2. The trust ledger forbids exactly this producer: an append needs a human signaller, never a system or
+   background principal (`trust.system_actor_prohibited`, invariant 3). A background consumer of a
+   sealed occurrence is a background principal.
+
+Довіра's role is unchanged: it remains the **saturation** multiplier (`Trust`, 0..1), still
+forced-neutral pre-community (INV-TRUST-008 / DEC-027). The ledger's own invariants — no decay (§1),
+non-negative (§5), immutable (§6) — scope the ledger alone and are untouched by this counter.
+
+> **Two things this section does NOT yet deliver**, tracked separately so they are not assumed:
+> the **render cache** (#4016 — `Build()` still recomputes the procedural SVG on every render), and
+> **seed determinism** (#4015 — the seed is built from `string.GetHashCode()`, which .NET randomizes
+> per process, so "the same person always produces the same nebula" is false across restarts today).
+
 ## Size degradation
 
 One path, different radius:

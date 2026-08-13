@@ -2403,6 +2403,67 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-077
+- Title: Mastery is a persisted per-discipline counter outside the trust ledger — superseding the glow half of DEC-050
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner design intent, 2026-08-13 session, recorded on #4008)
+- Decision Deadline: before the mastery counter records real data (it is persisted, so a later re-key is
+  a migration) — same window as the #4008 implementation
+- Context: Three ratified sources defined the same number, the avatar aura's per-discipline "glow"
+  (= repetitions / practice), and they disagreed:
+  - **DEC-050** — glow = `f(count of TrustLedgerEntry where discipline=d)`, a read-side projection,
+    explicitly *never persisted*.
+  - **`discipline-taxonomy.md`** §"The aura" — "saturation (= Довіра) and glow (= repetitions) channels
+    are **ledger-derived**".
+  - **`avatar-nebula-ring.md`** §Growth + #4008 — a **persisted** counter, +1 per completed event,
+    separate from the ledger.
+- The conflict is not stylistic; the ledger structurally cannot host this counter:
+  1. **RES-007** (`trust-mechanism-spec.md`): "Mastery and trust are different in kind and must never be
+     merged in one mechanism." Deriving mastery from the trust ledger is that merge — the same conflation
+     that got Щаблі removed from the aggregate (`trust-ledger-blueprint.md` D1).
+  2. **Invariant 3 / `trust.system_actor_prohibited`** (`trust-ledger-blueprint.md` §6): an append needs a
+     human signaller, never a system or background principal. The mastery producer is an
+     `IOutboxEventHandler` on `OccurrenceSealed` — exactly a background principal. So the increment
+     **cannot** be a ledger entry even if we wanted it to be.
+- Measured, not assumed: DEC-050's mechanism is **data-dead in production**. `PracticeQualitiesDeriver`
+  filters `DisciplineName is not null`; the only real production caller of `AppendActEntryCommand`
+  (`TrustReflectionClient`) passes `Role` and `EdgeKind` and **omits** `DisciplineName`; the only code
+  that sets it is demo seeding. So `GetPracticeQualitiesQuery` returns nothing for any real user — which
+  is why `ProfileHeroClient` approximated from occurrence history, and is the root of #4005.
+- Options:
+  - A: Persisted `DisciplineMastery` aggregate (per actor, per discipline), fed by a background consumer
+    of completed occurrences, read directly by the aura. (Selected.)
+  - B: Keep DEC-050's ledger-derived projection and give the ledger a discipline-tagged producer. Rejected:
+    it requires a background append, which invariant 3 forbids outright, and it merges mastery into trust
+    against RES-007.
+  - C: Persist nothing and keep approximating from a live occurrence-distribution query. Rejected: it is
+    the status quo that starves a newly declared discipline of any weight (#4005) and re-queries occurrence
+    history on every render.
+- Decision (variant A): mastery lives in a new `DisciplineMastery` aggregate in the **Practitioner**
+  module — `IPlatformOwned`, one per `PlatformActorId`, sibling to `TrustLedger` exactly as
+  `PractitionerProfile` is. Per-(actor, discipline) units, additive: a base grant on declaration and +1
+  per completed occurrence, idempotent on the occurrence ref because outbox delivery is at-least-once.
+  It has **no decay, no negative, and no removal path** — withdrawing a declaration removes the claim,
+  never the practice (RES-007, "height reached").
+  **This supersedes the *glow* half of DEC-050 and the word "glow" in `discipline-taxonomy.md` §"The
+  aura".** DEC-050's *saturation* half (saturation = Довіра, ledger-derived, self-only) is **unaffected
+  and stands**, as does its core ruling that the ledger is never split per discipline.
+- Constitutional alignment: RES-007 (trust ≠ mastery) is the whole basis; trust-economy.md §1 (no decay),
+  §5 (non-negative) and §6 (immutable) continue to scope **the ledger alone** and are untouched — the new
+  counter is not a ledger and makes no claim on them. Довіра remains the aura's *saturation* multiplier,
+  unchanged and still forced-neutral (INV-TRUST-008 / DEC-027).
+- Impacted Docs: `docs/domain/decision-log.md` (DEC-050 — glow half superseded),
+  `docs/product/discipline-taxonomy.md` §"The aura" (glow is no longer ledger-derived),
+  `docs/product/avatar-nebula-ring.md` (new persistence section),
+  `docs/architecture/domain/trust-ledger-blueprint.md` (unchanged, but the reason mastery is not here is
+  now written down rather than inferred).
+- Risks if Delayed: the counter is persisted, so a later change of key or semantics is a migration; and
+  while it is undecided the two contradicting docs each read as canonical to whoever finds them first.
+- Next Action: implemented by #4008. #4016 (render cache) and #4015 (seed determinism) follow separately.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

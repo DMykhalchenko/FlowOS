@@ -398,6 +398,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOn
 // #3727 — the /bring-flowos conversion form's ConversionLeadCaptured had zero subscribers: a visitor's
 // contact was collected and read by nobody. Emails the platform admins (Platform:Admins) on every new lead.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLeadNotificationHandler>();
+// #4008 — the per-discipline mastery counter behind the avatar aura. OccurrenceSealed is the FIRST
+// Attendance event to have any subscriber at all; every occurrence event before this was drained and
+// marked handled-with-no-subscriber.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.OccurrenceSealedMasteryHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.DisciplineAddedMasteryHandler>();
 // #3883 — a GDPR request notified nobody at either end: all four privacy events reached the outbox and
 // the drainer marked each handled-with-no-subscriber. The arrival pair alerts whoever currently holds a
 // platform admin role (the queue's own audience); the terminal pair tells the person who asked.

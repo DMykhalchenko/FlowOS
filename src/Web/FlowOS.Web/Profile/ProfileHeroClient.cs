@@ -4,6 +4,8 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Mastery;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Localization;
@@ -68,16 +70,16 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var disciplineNames = profile.Disciplines
             .Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomyEntries))
             .ToList();
-        // Aura HUE (#2063), weighted by actual practice volume where it exists (#2093): proportional to
-        // Sealed+Present conducted occurrences per discipline, falling back to equal-weight across
-        // declared disciplines when there's no occurrence data yet (every practitioner today, until
-        // occurrences start carrying a denormalized Discipline — see ActOccurrence.Open).
+        // Aura HUE (#2063), weighted by practice volume — now read from the persisted per-discipline
+        // mastery counter (#4008 / DEC-077) rather than approximated from occurrence history on every
+        // render. The three sources are MERGED, not switched between; see MergePracticeUnits.
         var conductedDistribution = await sp.GetRequiredService<GetConductedDisciplineDistributionQueryHandler>()
             .HandleAsync(new GetConductedDisciplineDistributionQuery(subject), ct)
             .ConfigureAwait(false);
-        var auraWeights = conductedDistribution.Count > 0
-            ? Blend(ExpandDistribution(conductedDistribution, taxonomy))
-            : Blend(profile.Disciplines.Select(d => d.Element));
+        var mastery = await MasteryUnitsAsync(sp, actorId, ct).ConfigureAwait(false);
+        var auraWeights = Blend(ExpandDistribution(
+            MergePracticeUnits(mastery, conductedDistribution, profile.Disciplines.Select(d => d.Name)),
+            taxonomy));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
         // #2681 — the face comes from the PERSON, not the role. It used to be `profile.AvatarRef`, off the
@@ -131,16 +133,16 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             .ConfigureAwait(false);
         var attendedEvents = await BuildEventsAsync(attendedRefs, eventDetail, tenants, taxonomy, ct).ConfigureAwait(false);
 
-        // Student disciplines are stored as names — resolve each to its element via the taxonomy, then
-        // blend (#2063), weighted by actual attendance volume where it exists (#2093) — see the
-        // practitioner path above for the same proportional/fallback reasoning.
+        // Student disciplines are stored as names. Same merge as the practitioner path above (#4008 /
+        // DEC-077): a student's attended occurrences credit the same mastery counter, so the two paths
+        // differ only in which occurrences count and where the declared set is read from.
         var attendedDistribution = await sp.GetRequiredService<GetAttendedDisciplineDistributionQueryHandler>()
             .HandleAsync(new GetAttendedDisciplineDistributionQuery(subject), ct)
             .ConfigureAwait(false);
-        var auraWeights = attendedDistribution.Count > 0
-            ? Blend(ExpandDistribution(attendedDistribution, taxonomy))
-            : Blend(profile.DisciplinePreferences.Select(name =>
-                taxonomy.TryGetElement(name, out var element) ? element : null));
+        var mastery = await MasteryUnitsAsync(sp, actorId, ct).ConfigureAwait(false);
+        var auraWeights = Blend(ExpandDistribution(
+            MergePracticeUnits(mastery, attendedDistribution, profile.DisciplinePreferences),
+            taxonomy));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
         // #2666 — this was the literal `AvatarRef: null`, and it was the read half of «a student cannot have
@@ -220,6 +222,56 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         }
 
         return items;
+    }
+
+    private static async Task<IReadOnlyDictionary<string, int>> MasteryUnitsAsync(
+        IServiceProvider sp,
+        PlatformActorId actorId,
+        CancellationToken ct)
+    {
+        var byActor = await sp.GetRequiredService<GetDisciplineMasteryHandler>()
+            .HandleAsync(new GetDisciplineMasteryQuery([actorId]), ct)
+            .ConfigureAwait(false);
+
+        return byActor.TryGetValue(actorId, out var units) ? units : new Dictionary<string, int>();
+    }
+
+    // #4005 / #4008 — the three practice sources are MERGED, never switched between. The old code took
+    // the occurrence distribution WHOLE or the declared set WHOLE, so one sealed occurrence in any
+    // discipline made every newly declared discipline invisible — that all-or-nothing switch IS #4005.
+    //
+    // TRANSITIONAL: `base + occurrence count` stands in for the counter wherever the counter has not been
+    // written, because the counter starts empty against a history that already exists and there is no
+    // backfill yet (#4018). Both are the same +1-per-completed-event scale, so they are commensurate and
+    // Max reads as "the counter, lazily backfilled" — it can only ever raise a weight, never drop one.
+    // Once #4018 backfills, the occurrence distribution can be dropped from this path entirely.
+    internal static IReadOnlyDictionary<string, int> MergePracticeUnits(
+        IReadOnlyDictionary<string, int> mastery,
+        IReadOnlyDictionary<string, int> occurrenceDistribution,
+        IEnumerable<string> declaredDisciplines)
+    {
+        var merged = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        void Contribute(string name, int units)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return;
+
+            merged[name] = merged.TryGetValue(name, out var existing) ? Math.Max(existing, units) : units;
+        }
+
+        // A declared discipline carries its base weight from the moment it is declared — AC1 of #4008,
+        // and the half of #4005 that no occurrence data can ever supply.
+        foreach (var name in declaredDisciplines)
+            Contribute(name, DisciplineMastery.BaseUnitsOnDeclaration);
+
+        foreach (var (name, count) in occurrenceDistribution)
+            Contribute(name, DisciplineMastery.BaseUnitsOnDeclaration + count);
+
+        foreach (var (name, units) in mastery)
+            Contribute(name, units);
+
+        return merged;
     }
 
     // #2093 — turns a discipline→count distribution into the flat one-item-per-occurrence sequence

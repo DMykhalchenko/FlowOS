@@ -82,6 +82,15 @@ the actor key but with separate consistency boundaries — correct as-is.
 Deferred (not this aggregate, not M6): act/presence/slot, trust edges, per-role projection
 (M7); multiplier activation beyond 1.0 (needs community); crypto proof (later K3 impl).
 
+**Not this aggregate, ever: MASTERY (DEC-077).** The per-discipline practice counter behind the avatar
+aura lives in its own `DisciplineMastery` aggregate — a platform-scoped sibling here in Practitioner,
+not a projection over these entries. Two structural reasons, both worth stating because deriving it
+from the ledger is the obvious-looking design: RES-007 forbids merging mastery and trust in one
+mechanism (this is what Щаблі/D1 was), and the mastery producer is a **background** consumer of a
+sealed occurrence, which §6's `trust.system_actor_prohibited` forbids from appending here at all.
+DEC-050's *saturation* half (saturation = Довіра, derived from these entries) is unaffected and stands;
+only its *glow* half moved.
+
 ## 3. Entities and value objects
 
 ```
