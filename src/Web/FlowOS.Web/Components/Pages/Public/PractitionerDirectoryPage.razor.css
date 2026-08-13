@@ -44,7 +44,7 @@
     margin: 0 0 10px;
 }
 
-.pd-search svg {
+.pd-search ::deep svg {
     width: 16px;
     height: 16px;
     flex: none;
