@@ -110,44 +110,8 @@ public sealed class DomainEventOutboxGuardTests
             return false;
         }
 
-        var body = onModelCreating.GetMethodBody();
-        if (body is null)
-        {
-            return false;
-        }
-
-        var il = body.GetILAsByteArray() ?? [];
-        var module = contextType.Module;
-
-        for (var i = 0; i + 4 < il.Length; i++)
-        {
-            // 0x28 = call, 0x6F = callvirt — each followed by a 4-byte metadata token of the callee.
-            // The token must be resolved IN THE CALLER'S MODULE: metadata tokens are per-module, so
-            // comparing against a token read in this test's own assembly can never match, and the
-            // guard would report every context as an offender (it did).
-            if (il[i] is not (0x28 or 0x6F))
-            {
-                continue;
-            }
-
-            var token = BitConverter.ToInt32(il, i + 1);
-            MethodBase? callee;
-            try
-            {
-                callee = module.ResolveMethod(token);
-            }
-            catch (ArgumentException)
-            {
-                continue;  // not a method token — the byte happened to look like a call opcode
-            }
-
-            if (callee?.Name == nameof(OutboxModelBuilderExtensions.AddOutbox)
-                && callee.DeclaringType == typeof(OutboxModelBuilderExtensions))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return IlCallScanner.ResolveCallSites(onModelCreating).Any(callee =>
+            callee.Name == nameof(OutboxModelBuilderExtensions.AddOutbox)
+            && callee.DeclaringType == typeof(OutboxModelBuilderExtensions));
     }
 }

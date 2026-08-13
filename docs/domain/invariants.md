@@ -581,7 +581,7 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
   application boundary, where a request principal exists to reject.
 - Severity: Critical
 - Error Code: `trust.system_actor_prohibited` (M7 runtime guard)
-- Tests: `TrustLedgerGuardTests.AppendActEntry_HasNoProductionCaller`
+- Tests: `TrustLedgerGuardTests.AppendActEntry_HasOnlySanctionedParticipantInitiatedCallers`
 
 ### INV-TRUST-006
 - Context: Trust / Довіра
