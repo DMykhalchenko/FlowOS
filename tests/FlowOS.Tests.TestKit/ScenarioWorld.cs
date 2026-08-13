@@ -1,4 +1,5 @@
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
+using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
@@ -92,6 +93,13 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         // pins MigrationsHistoryTable to public); the history schema is not a free choice, see below.
         await MigrateAsync<MembershipsDbContext>(connectionString, o => new MembershipsDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<NotificationsDbContext>(connectionString, o => new NotificationsDbContext(o), "notifications").ConfigureAwait(false);
+        await MigrateAsync<ContentHubDbContext>(connectionString, o => new ContentHubDbContext(o), "public").ConfigureAwait(false);
+        // ContentHubInfrastructureExtensions pins ContentHubPlatformDbContext to its own history TABLE, not
+        // just its own schema — the two-arg schema-only overload below cannot express that, hence the
+        // dedicated table-name overload.
+        await MigrateAsync<ContentHubPlatformDbContext>(
+            connectionString, o => new ContentHubPlatformDbContext(o), "content_hub", "__ef_migrations_history_platform")
+            .ConfigureAwait(false);
 
         // After migrations, unconditionally (#2995). Platform's migration has already created the table
         // in this world, so this is a no-op here — but calling it keeps one rule for every world.
@@ -135,14 +143,22 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
     // A default of "public" would have made the next context added silently re-enter exactly that state.
     // So the caller states the schema, and the answer must match what the module's own
     // `Add<Module>Infrastructure` pins.
-    private static async Task MigrateAsync<TContext>(
+    private static Task MigrateAsync<TContext>(
         string connectionString,
         Func<DbContextOptions<TContext>, TContext> factory,
         string historySchema)
         where TContext : DbContext
+        => MigrateAsync(connectionString, factory, historySchema, "__EFMigrationsHistory");
+
+    private static async Task MigrateAsync<TContext>(
+        string connectionString,
+        Func<DbContextOptions<TContext>, TContext> factory,
+        string historySchema,
+        string historyTable)
+        where TContext : DbContext
     {
         var options = new DbContextOptionsBuilder<TContext>()
-            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", historySchema))
+            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(historyTable, historySchema))
             .Options;
         await using var context = factory(options);
         await context.Database.MigrateAsync().ConfigureAwait(false);
