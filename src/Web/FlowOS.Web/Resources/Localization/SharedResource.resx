@@ -658,6 +658,9 @@
   <data name="StoredCards.ExpiryPrefix" xml:space="preserve">
     <value>Until</value>
   </data>
+  <data name="Notifications.Personal.Title" xml:space="preserve">
+    <value>Your notifications</value>
+  </data>
   <data name="Notifications.Telegram.Title" xml:space="preserve">
     <value>Telegram</value>
   </data>
@@ -665,7 +668,7 @@
     <value>Connected — booking and waitlist updates arrive here.</value>
   </data>
   <data name="Notifications.Telegram.NotConnected" xml:space="preserve">
-    <value>Not connected. Without it we have nowhere to send your updates.</value>
+    <value>Not connected. Connect opens the studio's own Telegram bot — the same one used for bookings — and starting it turns delivery on.</value>
   </data>
   <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
     <value>This studio has not set up a Telegram bot yet.</value>

@@ -31,6 +31,15 @@
 }
 else
 {
+    @* #3867 — this body renders directly below TenantNotificationDefaultsBody on the admin settings page,
+       with no boundary between them: a host reading top-to-bottom saw two Telegram mentions stacked and read
+       them as one control, when they govern two different things (the studio's default for clients who
+       haven't chosen, versus the reader's own delivery below). This header names the scope change instead
+       of leaving it implied — the personal-scope twin of TenantDefaults.Title ("Studio defaults") above.
+       Renders for every audience (student/practitioner/host), not only when the tenant-defaults body is
+       present, since this body's own scope is worth naming regardless of what precedes it. *@
+    <div class="ns-cat">@Shared["Notifications.Personal.Title"]</div>
+
     @* #2570 — WHERE a notification goes, above WHICH notifications you get. This row is the only way to
        connect Telegram from inside the product; until it existed, the delivery path had no recipient and
        every Telegram notification died as RecipientNotResolved. It renders OUTSIDE the _types check on
