@@ -14,7 +14,10 @@ public sealed record ActOccurrenceDto(
     OccurrenceStatus Status,
     DateTimeOffset OpenedAt,
     DateTimeOffset? SealedAt,
-    IReadOnlyList<ParticipantPartDto> Parts);
+    IReadOnlyList<ParticipantPartDto> Parts,
+    // Denormalized on the occurrence at Open() (#2093). Nullable: a slot authored before that carries
+    // none, and the mastery consumer skips such an occurrence rather than guessing a discipline.
+    string? Discipline = null);
 
 public sealed class GetActOccurrenceQueryHandler
 {
@@ -32,6 +35,7 @@ public sealed class GetActOccurrenceQueryHandler
             .Select(p => new ParticipantPartDto(p.Role, p.Subject?.Opaque, p.Fulfilment, p.CommitKind))
             .ToList();
 
-        return new ActOccurrenceDto(occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts);
+        return new ActOccurrenceDto(
+            occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts, occurrence.Discipline);
     }
 }

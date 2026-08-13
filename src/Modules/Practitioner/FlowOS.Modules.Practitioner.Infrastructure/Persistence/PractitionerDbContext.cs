@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.HostFacet;
+using FlowOS.Modules.Practitioner.Domain.Mastery;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,8 @@ public sealed class PractitionerDbContext : DbContext
 
     public DbSet<PractitionerProfile> PractitionerProfiles => Set<PractitionerProfile>();
     public DbSet<TrustLedger> TrustLedgers => Set<TrustLedger>();
+    public DbSet<DisciplineMastery> DisciplineMasteries => Set<DisciplineMastery>();
+    public DbSet<MasteryOccurrenceCredit> MasteryOccurrenceCredits => Set<MasteryOccurrenceCredit>();
     public DbSet<StudioCollaboration> StudioCollaborations => Set<StudioCollaboration>();
     public DbSet<HostFacetActivation> HostFacetActivations => Set<HostFacetActivation>();
 
@@ -30,6 +33,8 @@ public sealed class PractitionerDbContext : DbContext
         builder.AddOutbox(ownsMigration: false);
         builder.ApplyConfiguration(new PractitionerProfileConfiguration());
         builder.ApplyConfiguration(new TrustLedgerConfiguration());
+        builder.ApplyConfiguration(new DisciplineMasteryConfiguration());
+        builder.ApplyConfiguration(new MasteryOccurrenceCreditConfiguration());
         builder.ApplyConfiguration(new StudioCollaborationConfiguration());
         builder.ApplyConfiguration(new HostFacetConfiguration());
     }

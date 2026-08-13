@@ -26,6 +26,7 @@ public static class PractitionerInfrastructureExtensions
 
         services.AddScoped<IPractitionerProfileRepository, EfPractitionerProfileRepository>();
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
+        services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
 
@@ -33,6 +34,9 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<ActivatePractitionerProfileHandler>();
         services.AddScoped<SuspendPractitionerProfileHandler>();
         services.AddScoped<AddDisciplineHandler>();
+        services.AddScoped<GrantDisciplineBaseMasteryHandler>();
+        services.AddScoped<RecordDisciplineMasteryIncrementHandler>();
+        services.AddScoped<GetDisciplineMasteryHandler>();
         services.AddScoped<RemoveDisciplineHandler>();
         services.AddScoped<SetPractitionerDisciplinesHandler>();
         services.AddScoped<GetOwnPractitionerProfileHandler>();
