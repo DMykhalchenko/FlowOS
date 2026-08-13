@@ -275,10 +275,16 @@ public sealed class PaymentOutcomeConsumerCensusTests
 
         var committed = File.Exists(ArtifactFile) ? File.ReadAllText(ArtifactFile) : null;
 
-        Assert.True(committed == generated,
+        // Compare with line endings normalized — no .gitattributes entry pins this file to LF, so a
+        // clone with core.autocrlf=true checks it out as CRLF while this test always generates LF
+        // in-memory. Without normalizing, that clone would fail here for a line-ending reason while the
+        // message blames staleness (caught in review on PR #4034, flowos-ops).
+        Assert.True(Normalize(committed) == Normalize(generated),
             $"{ArtifactFile} is stale relative to Payment.cs/Program.cs. Regenerate with " +
             "FLOWOS_REGENERATE_CENSUS=1 dotnet test --filter FullyQualifiedName~PaymentOutcomeConsumerCensusTests " +
             "and commit the result.");
+
+        static string? Normalize(string? text) => text?.Replace("\r\n", "\n");
     }
 
     // The guard's own control: a parse that silently matched nothing (or a consumer scan that silently
