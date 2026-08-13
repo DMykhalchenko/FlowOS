@@ -99,10 +99,44 @@ at all (#4005).
 forced-neutral pre-community (INV-TRUST-008 / DEC-027). The ledger's own invariants — no decay (§1),
 non-negative (§5), immutable (§6) — scope the ledger alone and are untouched by this counter.
 
-> **Two things this section does NOT yet deliver**, tracked separately so they are not assumed:
-> the **render cache** (#4016 — `Build()` still recomputes the procedural SVG on every render), and
-> **seed determinism** (#4015 — the seed is built from `string.GetHashCode()`, which .NET randomizes
-> per process, so "the same person always produces the same nebula" is false across restarts today).
+> ~~**Two things this section does NOT yet deliver**: the **render cache** (#4016) and **seed
+> determinism** (#4015).~~ **Both delivered** — #4015 replaced the process-randomized
+> `string.GetHashCode()` seed with a fixed FNV-1a fold, and #4016 added the render cache described
+> immediately below. The determinism fix came first on purpose: caching a render that changes on every
+> restart caches nothing durable, and a cache would have hidden the drift behind a process-lifetime hit.
+
+## Render cache (#4016)
+
+The nebula is a **pure function of its inputs** — deterministic since #4015 — and there is one avatar per
+feed row, so the same Random walk was recomputed identically on every render: up to 160 filament paths of
+~30 points each, plus 11 haze circles. The procedural output is now produced once and reused.
+
+**What is cached.** The builder's whole output — the formatted filament paths and haze circles
+(`NebulaRender`) — held in a bounded, process-owned `MemoryCache`
+(`Components/Shared/Nebula/FlowAvatarNebulaCache.cs`), registered as a singleton. A hit returns the
+previous result and **runs no RNG at all**; the Random walk is entered on a miss only. Owned by the
+feature rather than taken from an application-wide cache, following `GeoSuggestionCache` (#3537) — avatars
+are the highest-cardinality thing the app caches, and the shared cache has no size limit. Entries are
+sized by their **filament + haze count**, not counted flat, because a 160-filament hero entry costs ~30x
+a 5-filament feed-row one and a flat count would let a page of heroes hold thirty times the memory the
+bound claims.
+
+**Invalidation is content-addressed, not evented.** The key carries every input the builder reads, so a
+changed input yields a *different* key and the superseded entry can never be served. There is no window
+in which a mastery increment, a discipline change or a rename shows the old nebula, and no subscriber to
+forget to wire; the orphaned entry is then ordinary garbage, which the size bound and a 12h TTL collect.
+
+**The key is wider than the seed, and that is the whole correctness point.** The RNG seed is
+(initial, discipline *keys*, `Practice`) — but the geometry also varies with the discipline **weights**
+(the weighted colour draw), `Trust` (stroke and haze opacity), `CorePortion` (the filament start radius
+and haze spread) and the `Ambient` / icon-size mode. Keyed on the seed alone, a 140px hero and a 32px feed
+row for the same person collide and one renders the other's nebula. `Size` itself is deliberately *not* in
+the key — it enters only through the icon-size threshold, so every above-threshold size shares one entry,
+which is where the hits come from.
+
+**Privacy.** The key holds the avatar's single **initial**, never a display name. That is what makes one
+process-wide instance safe to share across users, and it is the precondition to preserve if the cache is
+ever made distributed (the tenant/role note on #4016).
 
 ## Size degradation
 

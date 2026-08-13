@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
+using Bunit;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Components.Shared.Nebula;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -100,4 +103,105 @@ public sealed class FlowAvatarTests : FlowOSTestContext
     [InlineData("D|fire|28", 2015722101)]
     public void StableHash_MatchesFixedFnv1a_NotProcessRandomized(string input, uint expected)
         => Assert.Equal(unchecked((int)expected), FlowAvatar.StableHash(input));
+
+    // ── #4016 — render cache ────────────────────────────────────────────────────────────────────────
+    //
+    // The cached and freshly-computed nebulas are IDENTICAL by design, so markup alone cannot tell them
+    // apart: a "renders the same twice" test passes just as well with the cache deleted. The Hits/Misses
+    // counters are what make "a hit skips the Random walk" observable, and every assertion below pairs a
+    // hit claim with the miss that proves the counter can answer the other way.
+
+    private static readonly Dictionary<string, double> BaseDisciplines =
+        new() { ["wood"] = 1.0, ["fire"] = 0.6 };
+
+    private FlowAvatarNebulaCache Cache => Services.GetRequiredService<FlowAvatarNebulaCache>();
+
+    private IRenderedComponent<FlowAvatar> RenderAvatar(
+        string letter = "D",
+        IReadOnlyDictionary<string, double>? disciplines = null,
+        int practice = 80,
+        int size = 96,
+        double trust = 0.75,
+        double corePortion = 0.30,
+        bool ambient = false)
+        => Render<FlowAvatar>(p => p
+            .Add(c => c.FirstLetter, letter)
+            .Add(c => c.Disciplines, disciplines ?? BaseDisciplines)
+            .Add(c => c.Practice, practice)
+            .Add(c => c.Size, size)
+            .Add(c => c.Trust, trust)
+            .Add(c => c.CorePortion, corePortion)
+            .Add(c => c.Ambient, ambient));
+
+    // Every procedurally generated attribute, in render order — the whole of what Build() produces.
+    private static List<string> Nebula(IRenderedComponent<FlowAvatar> cut)
+        => cut.FindAll("path")
+            .Select(p => string.Join('|', p.GetAttribute("d"), p.GetAttribute("stroke"),
+                p.GetAttribute("stroke-width"), p.GetAttribute("stroke-opacity")))
+            .Concat(cut.FindAll("g[filter*='nbf'] circle")
+                .Select(c => string.Join('|', c.GetAttribute("cx"), c.GetAttribute("cy"),
+                    c.GetAttribute("r"), c.GetAttribute("fill"), c.GetAttribute("fill-opacity"))))
+            .ToList();
+
+    [Fact]
+    public void RepeatedSeed_HitsTheCache_AndRendersIdenticallyToTheFreshlyComputedNebula()
+    {
+        var fresh = Nebula(RenderAvatar());
+        Assert.Equal(1L, Cache.Misses);
+        Assert.Equal(0L, Cache.Hits);
+        Assert.NotEmpty(fresh);
+
+        var cached = Nebula(RenderAvatar());
+        Assert.Equal(1L, Cache.Hits);
+        Assert.Equal(1L, Cache.Misses); // the second render entered no Random walk
+        Assert.Equal(fresh, cached);
+    }
+
+    // Size enters the key only through the icon-size threshold, so every above-threshold size shares one
+    // entry. This is where the hits come from — without it a feed at three sizes would miss three times.
+    [Fact]
+    public void SizesAboveTheIconThreshold_ShareOneCacheEntry()
+    {
+        var at96 = Nebula(RenderAvatar(size: 96));
+        var at48 = Nebula(RenderAvatar(size: 48));
+
+        Assert.Equal(1L, Cache.Misses);
+        Assert.Equal(1L, Cache.Hits);
+        Assert.Equal(at96, at48);
+    }
+
+    // The key must carry every input BuildNebula reads, which is strictly MORE than the RNG seed
+    // (initial, discipline keys, practice). Keyed on the seed alone, the four cases below would collide
+    // and serve one caller the other's nebula — a hero showing a feed row's, or a rename showing the old
+    // name's. Each case asserts a MISS, i.e. that the key told them apart.
+    [Theory]
+    [InlineData("initial")]      // display-name change
+    [InlineData("discipline-set")]
+    [InlineData("discipline-weight")] // same keys, different weights — absent from the seed
+    [InlineData("practice")]     // mastery increment
+    [InlineData("trust")]        // absent from the seed
+    [InlineData("core-portion")] // the profile-hero deviation — absent from the seed
+    [InlineData("ambient")]      // absent from the seed
+    [InlineData("icon-size")]    // crossing IconSizeThreshold
+    public void ChangingAnyInputTheBuilderReads_MissesTheCache(string variant)
+    {
+        RenderAvatar();
+        Assert.Equal(1L, Cache.Misses);
+
+        _ = variant switch
+        {
+            "initial" => RenderAvatar(letter: "Z"),
+            "discipline-set" => RenderAvatar(disciplines: new Dictionary<string, double> { ["wood"] = 1.0, ["water"] = 0.6 }),
+            "discipline-weight" => RenderAvatar(disciplines: new Dictionary<string, double> { ["wood"] = 1.0, ["fire"] = 0.9 }),
+            "practice" => RenderAvatar(practice: 81),
+            "trust" => RenderAvatar(trust: 0.20),
+            "core-portion" => RenderAvatar(corePortion: 0.85),
+            "ambient" => RenderAvatar(ambient: true),
+            "icon-size" => RenderAvatar(size: 32),
+            _ => throw new ArgumentOutOfRangeException(nameof(variant), variant, "unknown variant")
+        };
+
+        Assert.Equal(2L, Cache.Misses);
+        Assert.Equal(0L, Cache.Hits);
+    }
 }
