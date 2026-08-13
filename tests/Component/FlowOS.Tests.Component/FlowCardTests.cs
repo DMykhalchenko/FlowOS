@@ -54,6 +54,13 @@ public sealed class FlowCardTests : FlowOSTestContext
     // shift on a 20px chevron, not perceptible at a glance. The row must still respond edge-to-edge, so
     // hover lights the row's OWN bottom-border line (the same mechanism the drum's «зараз» row uses) —
     // a line getting brighter, not a card gaining a background.
+    //
+    // #4047 — READ THIS TEST'S SCOPE BEFORE TRUSTING IT. It asserts the rule's TEXT, so it passed
+    // while the rule rendered nothing: every belt this card renders in — FeedPage's .fd, and
+    // FlowCalendar's .fcal-panel-body / .fcal-week — hides .fc-card::after and draws the row's line
+    // itself. The rule below is kept for the supported non-belt case; what the SHIPPED feed does is
+    // covered by FeedHoverLineTests (RequiresE2E), because only computed style on a hovered row can
+    // tell "declared" from "rendered" apart.
     [Fact]
     public void FlowCard_ClickableHover_LightsTheRowsOwnBorderLine()
     {
