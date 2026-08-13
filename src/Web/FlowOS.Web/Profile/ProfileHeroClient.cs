@@ -77,9 +77,14 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             .HandleAsync(new GetConductedDisciplineDistributionQuery(subject), ct)
             .ConfigureAwait(false);
         var mastery = await MasteryUnitsAsync(sp, actorId, ct).ConfigureAwait(false);
+        var declaredElements = profile.Disciplines
+            .Where(d => !string.IsNullOrWhiteSpace(d.Name) && !string.IsNullOrWhiteSpace(d.Element))
+            .GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Element, StringComparer.OrdinalIgnoreCase);
         var auraWeights = Blend(ExpandDistribution(
             MergePracticeUnits(mastery, conductedDistribution, profile.Disciplines.Select(d => d.Name)),
-            taxonomy));
+            taxonomy,
+            declaredElements));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
         // #2681 — the face comes from the PERSON, not the role. It used to be `profile.AvatarRef`, off the
@@ -268,8 +273,22 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         foreach (var (name, count) in occurrenceDistribution)
             Contribute(name, DisciplineMastery.BaseUnitsOnDeclaration + count);
 
+        // Mastery supplies MAGNITUDE for disciplines this surface already has a reason to show — never a
+        // new discipline of its own. Two defects both come from that restriction being absent:
+        //
+        //   • The counter is role-BLIND (every Present participant is credited), but it is merged into
+        //     role-SCOPED distributions — conducted (Teacher|Host) here, attended (Student) on the student
+        //     hero. Without this, a yoga teacher who attends pilates as a student would show pilates on the
+        //     hero that is supposed to say what they teach.
+        //   • A discipline declared by mistake and removed keeps its granted units forever (the aggregate
+        //     has no removal path, by design — mastery is height reached). Gating on the declared set means
+        //     withdrawing the claim withdraws it from the aura, while anything actually practised survives
+        //     through the occurrence distribution.
         foreach (var (name, units) in mastery)
-            Contribute(name, units);
+        {
+            if (merged.ContainsKey(name))
+                Contribute(name, units);
+        }
 
         return merged;
     }
@@ -278,9 +297,29 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     // Blend already expects, so the proportional path reuses Blend/Dominant unchanged. Each discipline
     // slug resolves to its element via the taxonomy; an unresolvable slug (removed from the taxonomy
     // since the occurrence sealed) contributes nothing rather than skewing the blend.
-    private static IEnumerable<string?> ExpandDistribution(IReadOnlyDictionary<string, int> distribution, IDisciplineTaxonomyReader taxonomy) =>
-        distribution.SelectMany(kv => Enumerable.Repeat(
-            taxonomy.TryGetElement(kv.Key, out var element) ? element : null, kv.Value));
+    //
+    // `declaredElements` is the practitioner's OWN stored element per declared discipline, consulted when
+    // the taxonomy cannot resolve the name. Disciplines are validated against the taxonomy at write time
+    // only, so a since-retired entry would otherwise erase a discipline the profile still carries — and a
+    // single-discipline practitioner's aura would collapse to the neutral default.
+    private static IEnumerable<string?> ExpandDistribution(
+        IReadOnlyDictionary<string, int> distribution,
+        IDisciplineTaxonomyReader taxonomy,
+        IReadOnlyDictionary<string, string>? declaredElements = null) =>
+        distribution.SelectMany(kv => Enumerable.Repeat(Resolve(kv.Key, taxonomy, declaredElements), kv.Value));
+
+    private static string? Resolve(
+        string disciplineName,
+        IDisciplineTaxonomyReader taxonomy,
+        IReadOnlyDictionary<string, string>? declaredElements)
+    {
+        if (taxonomy.TryGetElement(disciplineName, out var element))
+            return element;
+
+        return declaredElements is not null && declaredElements.TryGetValue(disciplineName, out var stored)
+            ? stored
+            : null;
+    }
 
     // Element blend: group the disciplines' elements (case-insensitive, lowercased for the CSS variant),
     // weight = share of the total. Empty when no element resolves.

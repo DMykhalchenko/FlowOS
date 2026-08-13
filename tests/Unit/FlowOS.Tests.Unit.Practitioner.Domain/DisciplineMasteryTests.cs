@@ -56,20 +56,6 @@ public sealed class DisciplineMasteryTests
     }
 
     [Fact]
-    public void RecordCompletedOccurrence_IsIdempotentOnRepeat()
-    {
-        var mastery = NewMastery();
-        mastery.GrantBaseUnits("Pilates", At);
-        var occurrence = MasteryOccurrenceRef.From(Guid.NewGuid());
-
-        mastery.RecordCompletedOccurrence(occurrence, "Pilates", At);
-        mastery.RecordCompletedOccurrence(occurrence, "Pilates", At);
-
-        Assert.Equal(DisciplineMastery.BaseUnitsOnDeclaration + 1, mastery.UnitsFor("Pilates"));
-        Assert.Single(mastery.CountedOccurrences);
-    }
-
-    [Fact]
     public void RecordCompletedOccurrence_GrantsTheBaseWhenTheDisciplineWasNeverDeclared()
     {
         var mastery = NewMastery();
@@ -147,17 +133,37 @@ public sealed class DisciplineMasteryTests
         Assert.Equal(occurrence, incremented.OccurrenceRef);
     }
 
+    // Dedupe is deliberately NOT here: an in-memory check over the actor's credit history is unbounded
+    // and races two concurrent outbox deliveries. It lives on the unique index over
+    // (ActorId, OccurrenceRef) — see MasteryOccurrenceCreditIsGuardedByTheDatabase below.
     [Fact]
-    public void RecordCompletedOccurrence_RaisesNoEventWhenTheOccurrenceWasAlreadyCounted()
+    public void RecordCompletedOccurrence_CountsEachCallBecauseDedupeIsTheDatabaseJob()
     {
         var mastery = NewMastery();
+        mastery.GrantBaseUnits("Pilates", At);
         var occurrence = MasteryOccurrenceRef.From(Guid.NewGuid());
-        mastery.RecordCompletedOccurrence(occurrence, "Pilates", At);
-        mastery.ClearDomainEvents();
 
         mastery.RecordCompletedOccurrence(occurrence, "Pilates", At);
+        mastery.RecordCompletedOccurrence(occurrence, "Pilates", At);
 
-        Assert.Empty(mastery.DomainEvents);
+        Assert.Equal(DisciplineMastery.BaseUnitsOnDeclaration + 2, mastery.UnitsFor("Pilates"));
+    }
+
+    [Fact]
+    public void MasteryOccurrenceCredit_RejectsABlankDisciplineName()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => new MasteryOccurrenceCredit(
+            new PlatformActorId(Guid.NewGuid()), MasteryOccurrenceRef.From(Guid.NewGuid()), "  ", At));
+
+        Assert.Equal("mastery.discipline_name_required", ex.Message);
+    }
+
+    // The base grant is one event's weight, NOT FlowAvatar's 26 — that 26 is a floor on the global
+    // Practice scalar, and as a per-discipline additive term it outvoted real practice (#4008 review).
+    [Fact]
+    public void BaseGrant_IsWorthOneEventNotTheAmbientFloor()
+    {
+        Assert.Equal(1, DisciplineMastery.BaseUnitsOnDeclaration);
     }
 
     [Fact]

@@ -14,12 +14,11 @@ internal sealed class EfDisciplineMasteryRepository : IDisciplineMasteryReposito
     public Task<DisciplineMastery?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _db.DisciplineMasteries
             .Include("_units")
-            .Include("_countedOccurrences")
             .FirstOrDefaultAsync(m => m.ActorId == actorId, cancellationToken);
 
     // The read path (avatar aura for a feed page) needs many actors at once; loading them one by one is
-    // the N+1 this replaces. Counted occurrences are deliberately NOT included — they are the write-side
-    // idempotency proof, not aura data, and are the unbounded half of the aggregate.
+    // the N+1 this replaces. The aggregate holds only its units, so this loads a handful of rows per
+    // actor — the unbounded credit history lives in its own entity and is never touched by a read.
     public async Task<IReadOnlyList<DisciplineMastery>> FindByActorsAsync(
         IReadOnlyList<PlatformActorId> actorIds,
         CancellationToken cancellationToken)
@@ -38,6 +37,20 @@ internal sealed class EfDisciplineMasteryRepository : IDisciplineMasteryReposito
     public Task AddAsync(DisciplineMastery mastery, CancellationToken cancellationToken)
     {
         _db.DisciplineMasteries.Add(mastery);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> HasCreditedOccurrenceAsync(
+        PlatformActorId actorId,
+        MasteryOccurrenceRef occurrenceRef,
+        CancellationToken cancellationToken)
+        => _db.MasteryOccurrenceCredits
+            .AsNoTracking()
+            .AnyAsync(c => c.ActorId == actorId && c.OccurrenceRef == occurrenceRef, cancellationToken);
+
+    public Task AddOccurrenceCreditAsync(MasteryOccurrenceCredit credit, CancellationToken cancellationToken)
+    {
+        _db.MasteryOccurrenceCredits.Add(credit);
         return Task.CompletedTask;
     }
 

@@ -62,17 +62,30 @@ at all (#4005).
 
 - **Per (actor, discipline) units.** Additive, ascending only.
 - **Base grant on declaration** — a newly declared discipline carries weight *immediately*, before any
-  event. This is the same floor `FlowAvatar` applies client-side in Ambient mode
-  (`Math.Max(Practice, 26)`), now persisted server-side instead of being a client fallback constant.
+  event, worth **one event**.
+  > It is deliberately **not** the `26` of `FlowAvatar`'s Ambient floor, which #4008 originally specified.
+  > There, `26` is a floor on the single **global** `Practice` scalar that sets filament count; here the
+  > value is an **additive per-discipline** term inside a *proportional* blend, where 26 units means
+  > "26 completed events". Carried across, it made two declared-but-unpractised disciplines (52) outweigh
+  > twenty genuinely conducted occurrences (46) — so the dominant element named a discipline the person
+  > had never practised. A declaration is worth one event: enough to be visible, not enough to outvote
+  > real practice. `FlowAvatar`'s own global floor still renders the novice cloud.
 - **+1 per completed event** in that discipline, driven by an `IOutboxEventHandler` on
   `OccurrenceSealed` — the first outbox consumer any Attendance event has ever had. Every *present*
   participant is credited whatever their role: the teacher practised the class they ran, the student
   practised the class they attended.
-- **Idempotent on the occurrence.** Outbox delivery is at-least-once, so the aggregate records which
-  occurrences it already counted and the database enforces it with a composite key. Without that, a
-  redelivered event silently inflates a persisted number nothing can recompute.
+- **Idempotent on the occurrence.** Outbox delivery is at-least-once, so each credit is a
+  `MasteryOccurrenceCredit` row behind a **unique index on (actor, occurrence)**. The guarantee is the
+  index, not a read that precedes the write: two concurrent deliveries can both observe "not yet
+  credited", and only the database can refuse the second. Without it, a redelivered event silently
+  inflates a persisted number nothing can recompute.
 - **No decay, no negative, no removal.** Withdrawing a *declaration* removes the claim, never the
-  practice — mastery is "height reached" (RES-007).
+  practice — mastery is "height reached" (RES-007). The aura reflects that: a withdrawn discipline that
+  was never practised leaves the blend, while one that *was* practised keeps its weight.
+- **The counter supplies magnitude, not membership.** It is role-blind — every present participant is
+  credited, teacher and student alike — so the profile hero uses it only for disciplines that surface
+  already shows. Otherwise a teacher who attends another discipline as a student would see it appear on
+  the hero that is meant to say what they *teach*.
 
 **Why it is not a ledger entry**, since this is the obvious-looking design and it is wrong twice over:
 

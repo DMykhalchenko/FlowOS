@@ -57,15 +57,43 @@ public sealed class ProfilePracticeUnitsMergeTests
         Assert.Equal(Base + 40, merged["Pilates"]);
     }
 
+    // The counter is role-BLIND (every Present participant is credited) but it is merged into role-SCOPED
+    // distributions, so it may only supply MAGNITUDE for a discipline the surface already shows — never a
+    // discipline of its own. Otherwise a yoga teacher who attends pilates as a student would show pilates
+    // on the hero that is supposed to say what they TEACH.
     [Fact]
-    public void PractisedButUndeclaredDiscipline_StillContributes()
+    public void MasteryDoesNotIntroduceADisciplineTheSurfaceHasNoReasonToShow()
     {
         var mastery = new Dictionary<string, int> { ["Yin"] = Base + 3 };
 
         var merged = ProfileHeroClient.MergePracticeUnits(mastery, Empty, ["Pilates"]);
 
-        Assert.Equal(Base + 3, merged["Yin"]);
+        Assert.False(merged.ContainsKey("Yin"));
         Assert.Equal(Base, merged["Pilates"]);
+    }
+
+    // A discipline declared by mistake and then removed must leave the aura, even though the counter has
+    // no removal path by design (mastery is height reached).
+    [Fact]
+    public void RemovedDeclaration_DropsOutOfTheAuraWhenItWasNeverPractised()
+    {
+        var mastery = new Dictionary<string, int> { ["Boxing"] = Base };
+
+        var merged = ProfileHeroClient.MergePracticeUnits(mastery, Empty, ["Pilates"]);
+
+        Assert.False(merged.ContainsKey("Boxing"));
+    }
+
+    // ...but anything actually practised survives the withdrawal, through the occurrence distribution.
+    [Fact]
+    public void RemovedDeclaration_SurvivesWhenItWasActuallyPractised()
+    {
+        var mastery = new Dictionary<string, int> { ["Boxing"] = Base + 12 };
+        var occurrences = new Dictionary<string, int> { ["Boxing"] = 12 };
+
+        var merged = ProfileHeroClient.MergePracticeUnits(mastery, occurrences, ["Pilates"]);
+
+        Assert.Equal(Base + 12, merged["Boxing"]);
     }
 
     [Fact]

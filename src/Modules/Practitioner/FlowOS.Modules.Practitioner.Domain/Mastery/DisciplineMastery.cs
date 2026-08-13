@@ -18,13 +18,19 @@ namespace FlowOS.Modules.Practitioner.Domain.Mastery;
 //     deliberately no Remove/Reset path on this aggregate.
 public sealed class DisciplineMastery : IPlatformOwned, IHasDomainEvents
 {
-    // The base grant a discipline carries from the moment it is declared, before any event is completed.
-    // Mirrors the client-side floor FlowAvatar.razor applies in Ambient mode (Math.Max(Practice, 26)),
-    // now persisted server-side so a newly declared discipline has aura weight immediately.
-    public const int BaseUnitsOnDeclaration = 26;
+    // The grant a discipline carries from the moment it is declared, before any event is completed, so a
+    // newly declared discipline has aura weight immediately (#4005).
+    //
+    // It is ONE unit — deliberately not the 26 of FlowAvatar.razor's Ambient floor, despite #4008 citing
+    // that number. There, 26 is a floor on the single GLOBAL Practice scalar that sets filament count;
+    // here the value is an ADDITIVE PER-DISCIPLINE term inside a proportional blend, where 26 units means
+    // "26 completed events". Reusing it made two declared-but-unpractised disciplines (52) outweigh twenty
+    // genuinely conducted occurrences (46), so the dominant element named a discipline the person had
+    // never practised. A declaration is worth one event's weight: enough to be visible, not enough to
+    // outvote real practice. FlowAvatar's own global floor still renders the novice cloud.
+    public const int BaseUnitsOnDeclaration = 1;
 
     private readonly List<DisciplineMasteryUnit> _units = [];
-    private readonly List<CountedOccurrence> _countedOccurrences = [];
     private readonly List<object> _domainEvents = [];
 
     public DisciplineMasteryId Id { get; private set; }
@@ -32,8 +38,6 @@ public sealed class DisciplineMastery : IPlatformOwned, IHasDomainEvents
     public PlatformActorId ActorId { get; private set; }
 
     public IReadOnlyList<DisciplineMasteryUnit> Units => _units.AsReadOnly();
-
-    public IReadOnlyList<CountedOccurrence> CountedOccurrences => _countedOccurrences.AsReadOnly();
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -67,14 +71,15 @@ public sealed class DisciplineMastery : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new DisciplineMasteryBaseGranted(ActorId, name, BaseUnitsOnDeclaration, at));
     }
 
-    // +1 per completed event (avatar-nebula-ring.md §Growth). Idempotent on the occurrence ref because
-    // outbox delivery is at-least-once.
+    // +1 per completed event (avatar-nebula-ring.md §Growth).
+    //
+    // This does NOT dedupe: outbox delivery is at-least-once, and an in-memory check against the actor's
+    // credit history is both unbounded and a race — two concurrent deliveries can both observe "not yet
+    // credited". Dedupe is a MasteryOccurrenceCredit row behind a unique index on (ActorId, OccurrenceRef),
+    // enforced by the database, which is the only layer that can actually refuse the second writer.
     public void RecordCompletedOccurrence(MasteryOccurrenceRef occurrenceRef, string disciplineName, DateTimeOffset at)
     {
         var name = Normalize(disciplineName);
-        if (_countedOccurrences.Any(c => c.OccurrenceRef == occurrenceRef))
-            return;
-
         var unit = FindUnit(name);
         if (unit is null)
         {
@@ -87,7 +92,6 @@ public sealed class DisciplineMastery : IPlatformOwned, IHasDomainEvents
         }
 
         unit.Increment(at);
-        _countedOccurrences.Add(new CountedOccurrence(occurrenceRef, name, at));
         _domainEvents.Add(new DisciplineMasteryIncremented(ActorId, name, unit.Units, occurrenceRef, at));
     }
 

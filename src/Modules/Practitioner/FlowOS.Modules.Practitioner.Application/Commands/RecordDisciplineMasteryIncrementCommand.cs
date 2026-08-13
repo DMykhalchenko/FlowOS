@@ -17,6 +17,15 @@ public sealed class RecordDisciplineMasteryIncrementHandler
 
     public async Task HandleAsync(RecordDisciplineMasteryIncrementCommand command, CancellationToken cancellationToken)
     {
+        var occurrenceRef = MasteryOccurrenceRef.From(command.OccurrenceRef);
+
+        // Outbox delivery is at-least-once, so this WILL sometimes see the same occurrence twice. The read
+        // is the cheap path that avoids the write; it is NOT the guarantee — two concurrent deliveries can
+        // both land here and both see false. The unique index on (ActorId, OccurrenceRef) refuses the
+        // second, and the drainer retries the message rather than double-counting.
+        if (await _repository.HasCreditedOccurrenceAsync(command.ActorId, occurrenceRef, cancellationToken).ConfigureAwait(false))
+            return;
+
         var mastery = await _repository.FindByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
         if (mastery is null)
         {
@@ -24,11 +33,15 @@ public sealed class RecordDisciplineMasteryIncrementHandler
             await _repository.AddAsync(mastery, cancellationToken).ConfigureAwait(false);
         }
 
-        mastery.RecordCompletedOccurrence(
-            MasteryOccurrenceRef.From(command.OccurrenceRef),
-            command.DisciplineName,
-            DateTimeOffset.UtcNow);
+        var now = DateTimeOffset.UtcNow;
+        mastery.RecordCompletedOccurrence(occurrenceRef, command.DisciplineName, now);
 
+        await _repository.AddOccurrenceCreditAsync(
+            new MasteryOccurrenceCredit(command.ActorId, occurrenceRef, command.DisciplineName, now),
+            cancellationToken).ConfigureAwait(false);
+
+        // The credit and the unit increment share one SaveChanges, so a crash cannot leave a counted
+        // occurrence uncredited or a credit without its increment.
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

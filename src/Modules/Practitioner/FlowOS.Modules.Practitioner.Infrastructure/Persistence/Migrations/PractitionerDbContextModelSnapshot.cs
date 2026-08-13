@@ -245,6 +245,40 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                     b.ToTable("discipline_masteries", "practitioner");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Mastery.MasteryOccurrenceCredit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset>("CountedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("counted_at");
+
+                    b.Property<string>("DisciplineName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("discipline_name");
+
+                    b.Property<Guid>("OccurrenceRef")
+                        .HasColumnType("uuid")
+                        .HasColumnName("occurrence_ref");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "OccurrenceRef")
+                        .IsUnique()
+                        .HasDatabaseName("ix_mastery_occurrence_credits_actor_occurrence");
+
+                    b.ToTable("mastery_occurrence_credits", "practitioner");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedger", b =>
                 {
                     b.Property<Guid>("Id")
@@ -266,33 +300,6 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Mastery.DisciplineMastery", b =>
                 {
-                    b.OwnsMany("FlowOS.Modules.Practitioner.Domain.Mastery.CountedOccurrence", "_countedOccurrences", b1 =>
-                        {
-                            b1.Property<Guid>("discipline_mastery_id")
-                                .HasColumnType("uuid");
-
-                            b1.Property<Guid>("OccurrenceRef")
-                                .HasColumnType("uuid")
-                                .HasColumnName("occurrence_ref");
-
-                            b1.Property<DateTimeOffset>("CountedAt")
-                                .HasColumnType("timestamp with time zone")
-                                .HasColumnName("counted_at");
-
-                            b1.Property<string>("DisciplineName")
-                                .IsRequired()
-                                .HasMaxLength(100)
-                                .HasColumnType("character varying(100)")
-                                .HasColumnName("discipline_name");
-
-                            b1.HasKey("discipline_mastery_id", "OccurrenceRef");
-
-                            b1.ToTable("discipline_mastery_counted_occurrences", "practitioner");
-
-                            b1.WithOwner()
-                                .HasForeignKey("discipline_mastery_id");
-                        });
-
                     b.OwnsMany("FlowOS.Modules.Practitioner.Domain.Mastery.DisciplineMasteryUnit", "_units", b1 =>
                         {
                             b1.Property<Guid>("discipline_mastery_id")
@@ -322,8 +329,6 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("discipline_mastery_id");
                         });
-
-                    b.Navigation("_countedOccurrences");
 
                     b.Navigation("_units");
                 });

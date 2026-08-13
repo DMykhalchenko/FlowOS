@@ -25,25 +25,19 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "discipline_mastery_counted_occurrences",
+                name: "mastery_occurrence_credits",
                 schema: "practitioner",
                 columns: table => new
                 {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    actor_id = table.Column<Guid>(type: "uuid", nullable: false),
                     occurrence_ref = table.Column<Guid>(type: "uuid", nullable: false),
-                    discipline_mastery_id = table.Column<Guid>(type: "uuid", nullable: false),
                     discipline_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     counted_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_discipline_mastery_counted_occurrences", x => new { x.discipline_mastery_id, x.occurrence_ref });
-                    table.ForeignKey(
-                        name: "FK_discipline_mastery_counted_occurrences_discipline_masteries~",
-                        column: x => x.discipline_mastery_id,
-                        principalSchema: "practitioner",
-                        principalTable: "discipline_masteries",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
+                    table.PrimaryKey("PK_mastery_occurrence_credits", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
@@ -75,17 +69,24 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                 table: "discipline_masteries",
                 column: "actor_id",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_mastery_occurrence_credits_actor_occurrence",
+                schema: "practitioner",
+                table: "mastery_occurrence_credits",
+                columns: new[] { "actor_id", "occurrence_ref" },
+                unique: true);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "discipline_mastery_counted_occurrences",
+                name: "discipline_mastery_units",
                 schema: "practitioner");
 
             migrationBuilder.DropTable(
-                name: "discipline_mastery_units",
+                name: "mastery_occurrence_credits",
                 schema: "practitioner");
 
             migrationBuilder.DropTable(
