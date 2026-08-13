@@ -52,7 +52,9 @@
 
 .fs-trigger ::deep svg { color: var(--sumi-3); flex: 0 0 auto; transition: transform .12s ease, color .1s ease; }
 .fs-trigger--open ::deep svg { transform: rotate(180deg); color: var(--take-ink); }
-.fs-trigger:hover ::deep svg { color: var(--take-ink); }
+@media (hover: hover) {
+    .fs-trigger:hover ::deep svg { color: var(--take-ink); }
+}
 
 /* Listbox popup — a floating chrome surface (a dropdown, not page content: a plate is allowed here). */
 .fs-list {
@@ -94,8 +96,11 @@
 
 .fs-opt:last-child { box-shadow: none; }
 
-.fs-opt:hover,
 .fs-opt--active { background: var(--take-lo); color: var(--sumi); }
+
+@media (hover: hover) {
+    .fs-opt:hover { background: var(--take-lo); color: var(--sumi); }
+}
 
 .fs-opt--sel { color: var(--take-ink); }
 .fs-opt--sel .fs-opt-lb { font-weight: 600; }

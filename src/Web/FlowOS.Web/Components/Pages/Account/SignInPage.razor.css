@@ -68,8 +68,10 @@
     border-radius: 999px;
 }
 
-.auth-theme-toggle:hover {
-    background: var(--paper-2, #f0ede8);
+@media (hover: hover) {
+    .auth-theme-toggle:hover {
+        background: var(--paper-2, #f0ede8);
+    }
 }
 
 /* Blazor CSS isolation is per-component — AccountLayout.razor.css's .att-to-dark/.att-to-light
@@ -124,8 +126,10 @@
     text-underline-offset: 2px;
 }
 
-.auth-foot ::deep a:hover {
-    text-decoration-thickness: 2px;
+@media (hover: hover) {
+    .auth-foot ::deep a:hover {
+        text-decoration-thickness: 2px;
+    }
 }
 
 .auth-foot ::deep a:focus-visible {
@@ -226,7 +230,9 @@
     transition: color .12s ease;
 }
 
-.auth-prov:hover { color: var(--sumi-2); }
+@media (hover: hover) {
+    .auth-prov:hover { color: var(--sumi-2); }
+}
 
 .auth-prov + .auth-prov::before {
     content: '';

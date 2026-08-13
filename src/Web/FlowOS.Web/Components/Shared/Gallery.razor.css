@@ -99,9 +99,14 @@
     transition: opacity .15s;
 }
 
-.gallery-cell:hover .gallery-thumb-overlay,
 .gallery-cell:focus-within .gallery-thumb-overlay {
     opacity: 1;
+}
+
+@media (hover: hover) {
+    .gallery-cell:hover .gallery-thumb-overlay {
+        opacity: 1;
+    }
 }
 
 @media (hover: none) {
@@ -124,7 +129,9 @@
     width: 100%;
 }
 
-.gallery-remove-btn:hover:not(:disabled) { background: rgba(168, 71, 47, 1); }
+@media (hover: hover) {
+    .gallery-remove-btn:hover:not(:disabled) { background: rgba(168, 71, 47, 1); }
+}
 .gallery-remove-btn:disabled { opacity: .6; cursor: not-allowed; }
 
 /* #3310 — the designate control. A compact chip, NOT a full-width bar: component-canon §4 forbids a
@@ -161,10 +168,13 @@
     transition: opacity .15s;
 }
 
-.gallery-cell:hover .gallery-default-chip,
 .gallery-cell:focus-within .gallery-default-chip,
 .gallery-default-chip--on,
 .gallery-default-chip:focus-visible { opacity: 1; }
+
+@media (hover: hover) {
+    .gallery-cell:hover .gallery-default-chip { opacity: 1; }
+}
 
 @media (hover: none) {
     .gallery-default-chip { opacity: 1; }
@@ -179,7 +189,9 @@
 }
 
 .gallery-default-chip--on { box-shadow: 0 0 0 1px var(--take, #5e7a3f); }
-.gallery-default-chip:hover:not(:disabled) { background: var(--paper-2, #f3ecdd); }
+@media (hover: hover) {
+    .gallery-default-chip:hover:not(:disabled) { background: var(--paper-2, #f3ecdd); }
+}
 .gallery-default-chip:disabled { opacity: .6; cursor: not-allowed; }
 
 .gallery-default-chip:focus-visible,

@@ -103,7 +103,9 @@
     border-radius: var(--r-sm);
 }
 
-.sub-assist:hover .sub-assist-t { color: var(--take-ink); }
+@media (hover: hover) {
+    .sub-assist:hover .sub-assist-t { color: var(--take-ink); }
+}
 .sub-assist:focus-visible {
     outline: 2px solid var(--take);
     outline-offset: 3px;

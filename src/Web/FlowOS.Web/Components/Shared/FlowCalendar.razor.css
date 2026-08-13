@@ -71,7 +71,9 @@
     transition: color .1s ease;
 }
 
-.fcal-nav-btn:hover { color: var(--take-ink); }   /* take colour only, no fill (accent C / §3) */
+@media (hover: hover) {
+    .fcal-nav-btn:hover { color: var(--take-ink); }
+}   /* take colour only, no fill (accent C / §3) */
 .fcal-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 /* The Тиждень/Місяць toggle — active = take colour only, NO underline (§5, TRC-CALENDAR-001). The
@@ -201,7 +203,9 @@
 
 /* Clickable day cells */
 .fcal-cell[role="button"] { cursor: pointer; }
-.fcal-cell[role="button"]:hover .fcal-cell-num { color: var(--take-ink); }
+@media (hover: hover) {
+    .fcal-cell[role="button"]:hover .fcal-cell-num { color: var(--take-ink); }
+}
 .fcal-cell[role="button"]:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 12px; }
 
 /* Skeleton */
@@ -255,7 +259,9 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.fcal-retry:hover { background: var(--take-lo); color: var(--take-ink); }
+@media (hover: hover) {
+    .fcal-retry:hover { background: var(--take-lo); color: var(--take-ink); }
+}
 .fcal-retry:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
 
 /* ── Day mini-menu (drill-in) ───────────────────────────────────────────── */
@@ -374,7 +380,9 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.fcal-panel-close:hover { background: var(--take-lo); color: var(--take-ink); }
+@media (hover: hover) {
+    .fcal-panel-close:hover { background: var(--take-lo); color: var(--take-ink); }
+}
 .fcal-panel-close:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .fcal-panel-body {

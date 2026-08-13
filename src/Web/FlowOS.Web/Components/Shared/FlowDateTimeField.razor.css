@@ -89,8 +89,11 @@
 .dtf-value--empty { color: var(--sumi-3); }
 
 .dtf-trigger ::deep svg { color: var(--sumi-3); flex: 0 0 auto; }
-.dtf-trigger--open ::deep svg,
-.dtf-trigger:hover ::deep svg { color: var(--take-ink); }
+.dtf-trigger--open ::deep svg { color: var(--take-ink); }
+
+@media (hover: hover) {
+    .dtf-trigger:hover ::deep svg { color: var(--take-ink); }
+}
 
 /* ── Popup — a floating chrome surface (a dropdown, not page content: a plate is allowed here). ── */
 /* #2826 — transparent outside-click catcher; sits just UNDER the popup so inside clicks (days, month
@@ -150,7 +153,9 @@
     transition: color .1s ease, background .1s ease;
 }
 
-.dtf-nav:hover { color: var(--take-ink); background: var(--take-lo); }
+@media (hover: hover) {
+    .dtf-nav:hover { color: var(--take-ink); background: var(--take-lo); }
+}
 .dtf-nav:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .dtf-grid {
@@ -182,7 +187,9 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.dtf-day:hover { color: var(--take-ink); background: var(--take-lo); }
+@media (hover: hover) {
+    .dtf-day:hover { color: var(--take-ink); background: var(--take-lo); }
+}
 .dtf-day:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .dtf-day--other { color: var(--sumi-3); }
 .dtf-day--today { color: var(--take-ink); font-weight: 700; }           /* today = take number (§5) */
@@ -268,5 +275,7 @@
     transition: background .1s ease;
 }
 
-.dtf-done:hover { background: var(--take-lo); }
+@media (hover: hover) {
+    .dtf-done:hover { background: var(--take-lo); }
+}
 .dtf-done:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }

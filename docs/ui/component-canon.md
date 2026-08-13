@@ -28,6 +28,57 @@ The single authoritative reference for **how a FlowOS control/component looks an
 - **Press = sunken key** everywhere: tone shifts inward (`--key-press`) and the content sinks `1–1.5px`. No shadow, no frame; **separators do not move**.
 - Every interactive element implements: default · hover · focus-visible · active · disabled (+ loading where async). `prefers-reduced-motion` → alive lines/animations become static. Touch target ≥ 44px hit-area (48px primary). Body/input ≥ 16px on mobile (no iOS auto-zoom).
 
+## 1a. Hover is pointer-only; touch gets the press (#4053, owner ruling 2026-08-13)
+
+**Every `:hover` rule in `src/Web` is wrapped in `@media (hover: hover)`. No exceptions, no per-rule
+judgement.** The row above has listed hover among the five states since the canon existed and said
+nothing about what hover *means* on a device that cannot hover — which is the majority of this app's
+traffic. It means this:
+
+- **Hover is a refinement for a pointer that can rest somewhere without committing.** A touch device
+  has no such gesture, so hover is not a state it has. `:active` — §1's sunken key — is the state a
+  finger produces, and it is what a touch surface gets.
+- **A hover rule may never be an element's only feedback**, because the guard removes it entirely on
+  touch. Guarding a control that has no `:active` does not fix a lie; it makes the control inert. The
+  two halves are one rule: **guard the hover, write the press.**
+- **`@media (hover: none)` is not the inverse and does not substitute.** Use the positive guard; it
+  composes with the rest of the file and it is the form the enforcement check greps for.
+
+**Why mechanical rather than per-rule.** On touch, `:hover` *latches* on the tapped element until the
+next tap elsewhere. The narrow version of this ruling — *guard only the rules that paint a value the
+surface uses to mean something* — was rejected: it decides nothing a reviewer can check, and this
+canon has already watched that shape decay once (§4's scrollbar row was honoured by four hand-copied
+blocks and nowhere else, with the hover half in none of them, until #3355). A rule stated as "wrap
+every `:hover`" is greppable; a rule stated as "wrap the meaningful ones" is a preference.
+
+**What the latch actually costs, measured.** The feed's «зараз» focus is a *law of the row list*
+(§0.1, §6a), not a decoration — the lit bottom-border says *this row is now*. A feed row opens its
+detail **in place** (§6b, no navigation), so an unguarded hover leaves the tapped row lit at the full
+focus values behind the sheet and after it closes: a second row claiming to be «зараз». That is a
+false statement about state, not a cosmetic residue, and it is why this is a canon question rather
+than one stylesheet's patch.
+
+**The state of the app when this was ruled** (2026-08-13, `src/Web`, excluding `obj/`): **170 `:hover`
+occurrences across 62 files; zero `@media (hover: hover)` anywhere**; `:hover` was unguarded in every
+one of them, including `FlowCard`'s `.fc-open` chevron tint (#3987) and the feed's focus line (#4047).
+Against that, **19 `:active` occurrences total, and 52 of the 62 hover-carrying files had no `:active`
+at all** — so the latching hover was, in practice, the only tap feedback most controls had. The
+`:active` half is therefore **phased**: this ruling lands the guard app-wide together with the press
+for every control the guard would otherwise leave dark, and the remaining §1 press coverage is tracked
+separately. A guard shipped without that pairing would trade a lie for silence.
+
+**Verification — the guard is measurable, and the obvious instrument is a no-op.** A rule that nobody
+can measure is how #3997 shipped dead for months, so the ruling carries its own probe. CDP
+`Emulation.setEmulatedMedia` **accepts** `{name:'hover',value:'hover'}` and **silently ignores it** —
+measured 2026-08-13, with `prefers-color-scheme=dark` flipping through the identical call as the
+control, and a bogus feature name accepted just as quietly (so "no protocol error" proves nothing on
+its own). The lever that works is a **launch flag** on the Chrome container:
+`--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4`,
+under which `(hover: hover)` matches and a guarded rule fires on a real CDP mouse-move, while the
+default container leaves it dead. Both configurations and the `--hover=` assertion flag are documented
+in the `verify` skill; **a screenshot run that does not assert which of the two it is talking to is
+not evidence about a hover rule.**
+
 ---
 
 ## 2. Fields & selection
@@ -231,6 +282,7 @@ Rules that are machine-checked live in `tests/Architecture/FlowOS.Tests.Architec
 | Interactive elements ≥ 44px touch target | `SystemPageTouchTargetGuardTests` (CSS `min-height: 44px`) |
 | No inline `style="…"` (CSP `style-src 'self'`) — use scoped CSS | `InlineStyleCspGuardTests` |
 | Auth inputs ≥ 44px / ≥ 16px; OAuth brand colours; provider deferral | `AuthMethodChooserGuardTests` |
+| Every `:hover` rule sits inside `@media (hover: hover)` (§1a) | `HoverGuardTests` |
 
 To add when the canon stabilises (flag, don't silently skip): **no solid `--take` fill on buttons** (assert no `background:var(--take)` on `.key-*`/`.adk`), **status has no pill background**, **input font-size ≥ 16px on `.lf input` / `.lf-input`** (the #1533 follow-up). A rule without a guard is a convention; note it as such.
 

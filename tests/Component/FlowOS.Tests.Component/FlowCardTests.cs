@@ -72,6 +72,31 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Contains("var(--take-glow)", rule);
     }
 
+    // #4053 (component-canon §1a) — the hover rule above is POINTER-ONLY, and a touch device gets the
+    // same line from `:active` instead. Both halves are asserted here because either one alone is a
+    // defect: an unguarded hover LATCHES on touch (the tapped row stays lit behind the detail sheet
+    // and after it closes, a second row claiming to be «зараз»), and a guard with no press leaves a
+    // tap with no feedback at all — which is the state 52 of this app's 62 hover-carrying stylesheets
+    // were in when the ruling was made. The app-wide half of the rule is HoverGuardTests; this is the
+    // one surface whose press is its own LINE rather than app.css's global `--key-press` plane.
+    [Fact]
+    public void FlowCard_ClickableHover_IsPointerGuarded_AndPairedWithAnIdenticalPress()
+    {
+        var css = ReadFlowCardCss();
+
+        Assert.Matches(
+            @"@media \(hover: hover\)\s*\{[^{}]*\.fc-card--clickable:hover::after",
+            css);
+
+        var press = ExtractRuleBlock(css, ".fc-card--clickable:active::after");
+        var hover = ExtractRuleBlock(css, ".fc-card--clickable:hover::after");
+
+        Assert.Equal(Normalise(hover), Normalise(press));
+
+        static string Normalise(string block) =>
+            string.Join(' ', block.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
     // ── Render guard ─────────────────────────────────────────────────────────
 
     [Theory]

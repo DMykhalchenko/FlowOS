@@ -47,7 +47,9 @@
     cursor: pointer;
 }
 
-.fes-action:hover {
-    color: var(--take-ink);
-    opacity: 0.85;
+@media (hover: hover) {
+    .fes-action:hover {
+        color: var(--take-ink);
+        opacity: 0.85;
+    }
 }

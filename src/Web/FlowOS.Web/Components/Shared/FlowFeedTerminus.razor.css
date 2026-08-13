@@ -29,9 +29,14 @@
     color: var(--sumi-3);
 }
 
-.ft-cap:hover .ft-label,
 .ft-cap:focus-visible .ft-label {
     text-shadow: 0 0 10px var(--take-glow);
+}
+
+@media (hover: hover) {
+    .ft-cap:hover .ft-label {
+        text-shadow: 0 0 10px var(--take-glow);
+    }
 }
 
 .ft-cap:focus-visible {

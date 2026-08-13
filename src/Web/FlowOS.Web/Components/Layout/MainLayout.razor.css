@@ -68,8 +68,10 @@
     white-space: nowrap;
 }
 
-.flow-hact:hover {
-    color: var(--sumi);
+@media (hover: hover) {
+    .flow-hact:hover {
+        color: var(--sumi);
+    }
 }
 
 .flow-hact:active {

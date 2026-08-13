@@ -7,6 +7,14 @@
 // screenshot taken with cdpshot.js was actually two shots of whatever theme the reused browser profile
 // happened to be holding. Omit the flag to shoot in the profile's current theme (the old behaviour);
 // pass it and the run ASSERTS the theme took effect and aborts rather than mislabelling a shot.
+// --hover (#4053) — ASSERT which pointer the browser has before shooting, and name it in the filename.
+// component-canon §1a puts every hover rule behind `@media (hover: hover)`, and the default Chrome
+// container reports `hover: none` / `pointer: none`, so a guarded rule is dead in it and a shot taken
+// there says nothing about hover. `--hover=hover` refuses to shoot unless the browser can actually
+// hover (point it at the desktop-pointer container — SKILL.md → "the browser"); `--hover=none` asserts
+// the touch side. Omit it and the shot is silent about hover, which is the old behaviour and correct
+// for anything that is not about a hover rule. Emulation.setEmulatedMedia cannot substitute: it accepts
+// the hover feature and ignores it (measured, see _cdp.js's readPointerMedia).
 // --public (#3599) — shoot as an ANONYMOUS visitor: no login, no gate-pass. The shooter used to log in
 // unconditionally, so a public route could only ever be photographed with a session attached — which is
 // not what a visitor sees (LandingLayout renders differently for an authenticated user, and `/` may
@@ -14,18 +22,25 @@
 // which is exactly what the public-surface epic (#3598) needs. Pass an empty email/password ('' '')
 // alongside it, or any placeholder — both are ignored.
 const fs = require('fs');
-const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme } = require('./_cdp');
+const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme, assertPointerMedia } = require('./_cdp');
 
 const args = process.argv.slice(2);
 const themeArg = args.find(a => a.startsWith('--theme='));
 const theme = themeArg ? themeArg.slice('--theme='.length) : null;
+const hoverArg = args.find(a => a.startsWith('--hover='));
+const hover = hoverArg ? hoverArg.slice('--hover='.length) : null;
 const isPublic = args.includes('--public');
 const [port, base, email, pass, outDir, vp, ...routes] =
-  args.filter(a => a !== themeArg && a !== '--public');
+  args.filter(a => a !== themeArg && a !== hoverArg && a !== '--public');
 const [W, H] = vp.split('x').map(Number);
 
 if (theme !== null && theme !== 'light' && theme !== 'dark') {
   console.error(`ERR --theme must be light or dark, got "${theme}"`);
+  process.exit(1);
+}
+
+if (hover !== null && hover !== 'hover' && hover !== 'none') {
+  console.error(`ERR --hover must be hover or none, got "${hover}"`);
   process.exit(1);
 }
 
@@ -36,6 +51,19 @@ async function main() {
 
   const { ws, send } = await connect(port);
   await setup(send);
+
+  // Assert the pointer FIRST — before the login, the gate-pass and the navigation. It is a property of
+  // the container, not of the page, so it cannot change later, and failing here costs two seconds
+  // instead of a whole run whose output would then be labelled with a hover claim it never tested.
+  if (hover !== null) {
+    try {
+      const m = await assertPointerMedia(send, hover);
+      console.log(`pointer ok: hover=${m.hover} any-hover=${m.anyHover} pointer=${m.pointer}`);
+    } catch (e) {
+      console.error(`ERR ${e.message}`);
+      process.exit(1);
+    }
+  }
 
   let readTheme = null;
   if (theme !== null)
@@ -91,7 +119,7 @@ async function main() {
 
     const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     const name = route.replace(/\//g, '-').replace(/^-/, '') || 'root';
-    const out = `${outDir}/live-${name}${theme ? `-${theme}` : ''}.png`;
+    const out = `${outDir}/live-${name}${theme ? `-${theme}` : ''}${hover ? `-hover-${hover}` : ''}.png`;
     fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
     console.log('captured', out);
   }

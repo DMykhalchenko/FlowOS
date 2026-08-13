@@ -64,8 +64,10 @@
     text-align: left;
 }
 
-.ss-li:hover {
-    background: var(--key-press);
+@media (hover: hover) {
+    .ss-li:hover {
+        background: var(--key-press);
+    }
 }
 
 .ss-li:focus-visible {

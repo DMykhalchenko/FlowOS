@@ -140,7 +140,9 @@
     transition: background .1s ease;
 }
 
-.pub-ak:hover:not(:disabled) { background: var(--take-lo); }
+@media (hover: hover) {
+    .pub-ak:hover:not(:disabled) { background: var(--take-lo); }
+}
 .pub-ak:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .pub-ak:disabled { opacity: .4; cursor: default; }
 
@@ -201,8 +203,10 @@
     text-decoration: none;
 }
 
-.pub-page-row:hover {
-    background: var(--key-press, rgba(42, 38, 32, .07));
+@media (hover: hover) {
+    .pub-page-row:hover {
+        background: var(--key-press, rgba(42, 38, 32, .07));
+    }
 }
 
 .pub-page-row:focus-visible {

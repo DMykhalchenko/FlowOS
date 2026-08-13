@@ -178,8 +178,10 @@
     cursor: pointer;
 }
 
-.pq-act:hover {
-    background: var(--paper-3);
+@media (hover: hover) {
+    .pq-act:hover {
+        background: var(--paper-3);
+    }
 }
 
 .pq-act:focus-visible {
@@ -251,8 +253,10 @@
     cursor: pointer;
 }
 
-.pq-key:hover {
-    background: var(--paper-3);
+@media (hover: hover) {
+    .pq-key:hover {
+        background: var(--paper-3);
+    }
 }
 
 .pq-key:focus-visible {

@@ -198,7 +198,9 @@
     padding-bottom: 2px;
 }
 
-.cf-done-back:hover {
-    color: var(--take-ink);
-    border-bottom-color: var(--take);
+@media (hover: hover) {
+    .cf-done-back:hover {
+        color: var(--take-ink);
+        border-bottom-color: var(--take);
+    }
 }

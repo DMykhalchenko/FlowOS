@@ -44,9 +44,11 @@
     transition: border-color .15s ease, background .15s ease;
 }
 
-.sec-edit:hover {
-    border-color: var(--take);
-    background: var(--take-lo);
+@media (hover: hover) {
+    .sec-edit:hover {
+        border-color: var(--take);
+        background: var(--take-lo);
+    }
 }
 
 .sec-edit:focus-visible {
@@ -58,7 +60,9 @@
     color: var(--rose-ink);
 }
 
-.sec-edit--danger:hover {
-    border-color: var(--rose);
-    background: var(--rose-lo);
+@media (hover: hover) {
+    .sec-edit--danger:hover {
+        border-color: var(--rose);
+        background: var(--rose-lo);
+    }
 }

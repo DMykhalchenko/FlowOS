@@ -109,8 +109,10 @@
         transition: color .12s, background .12s;
     }
 
-    .ob-disc-row:hover {
-        color: var(--sumi, #2a2620);
+    @media (hover: hover) {
+        .ob-disc-row:hover {
+            color: var(--sumi, #2a2620);
+        }
     }
 
     .ob-disc-row:focus-visible {

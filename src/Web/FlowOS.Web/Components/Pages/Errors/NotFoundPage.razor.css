@@ -49,7 +49,9 @@
         transition: background 0.12s ease, box-shadow 0.12s ease;
     }
 
-    .error-btn:hover {
-        background: var(--take-lo, rgba(94,122,63,.10));
-        box-shadow: none;
+    @media (hover: hover) {
+        .error-btn:hover {
+            background: var(--take-lo, rgba(94,122,63,.10));
+            box-shadow: none;
+        }
     }

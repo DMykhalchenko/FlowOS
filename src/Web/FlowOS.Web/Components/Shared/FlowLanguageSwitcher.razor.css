@@ -22,8 +22,10 @@
     flex-shrink: 0;
 }
 
-.flow-lang-cycle:hover {
-    color: var(--take-ink, #4b6132);
+@media (hover: hover) {
+    .flow-lang-cycle:hover {
+        color: var(--take-ink, #4b6132);
+    }
 }
 
 .flow-lang-cycle:focus-visible {
@@ -51,7 +53,9 @@
     transition: color .1s ease;
 }
 
-.flow-lang-opt:hover:not(:disabled) { color: var(--take-ink); }
+@media (hover: hover) {
+    .flow-lang-opt:hover:not(:disabled) { color: var(--take-ink); }
+}
 
 .flow-lang-opt.is-on {
     color: var(--sumi);

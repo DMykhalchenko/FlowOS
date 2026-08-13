@@ -82,7 +82,9 @@
     cursor: pointer;
 }
 
-.fp-mk:hover { color: var(--sumi); }
+@media (hover: hover) {
+    .fp-mk:hover { color: var(--sumi); }
+}
 
 .fp-mk-dot {
     width: 5px;
@@ -126,7 +128,9 @@
 
 .fp-settle-opt + .fp-settle-opt { border-top: 1px solid var(--line); }
 
-.fp-settle-opt:hover { background: var(--take-lo); }
+@media (hover: hover) {
+    .fp-settle-opt:hover { background: var(--take-lo); }
+}
 
 .fp-settle-tick {
     flex: 0 0 16px;
@@ -211,7 +215,9 @@
     cursor: pointer;
 }
 
-.fp-remove:hover { color: var(--sumi-2); }
+@media (hover: hover) {
+    .fp-remove:hover { color: var(--sumi-2); }
+}
 
 .fp-add {
     display: flex;

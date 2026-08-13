@@ -75,8 +75,10 @@
     display: none;
 }
 
-.lg-row:hover {
-    background: var(--paper-2);
+@media (hover: hover) {
+    .lg-row:hover {
+        background: var(--paper-2);
+    }
 }
 
 .lg-row:focus-visible {

@@ -25,7 +25,9 @@
         text-decoration: none;
     }
 
-    .mp-back:hover { text-decoration: underline; }
+    @media (hover: hover) {
+        .mp-back:hover { text-decoration: underline; }
+    }
 
     .mp-back:focus-visible {
         outline: 2px solid var(--take, #6e8c4a);
@@ -103,7 +105,9 @@
         box-shadow: 0 0 7px var(--take-glow, rgba(94,122,63,.22));
     }
 
-    .mp-buy:hover:not(:disabled) { text-shadow: 0 0 14px var(--take-glow, rgba(94,122,63,.32)); }
+    @media (hover: hover) {
+        .mp-buy:hover:not(:disabled) { text-shadow: 0 0 14px var(--take-glow, rgba(94,122,63,.32)); }
+    }
 
     .mp-buy:focus-visible {
         outline: 2px solid var(--take, #6e8c4a);

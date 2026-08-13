@@ -37,7 +37,9 @@
 
 /* --sumi, not --sumi-2 (#3493) — the default ink moved to --sumi-2 for AA, so hover needs one more
    step to stay a visible state change instead of collapsing onto the resting colour. */
-.seg-item:hover { color: var(--sumi); }
+@media (hover: hover) {
+    .seg-item:hover { color: var(--sumi); }
+}
 
 .seg-item.seg-on { color: var(--sumi); font-weight: 600; }
 
@@ -131,7 +133,9 @@
     color: var(--sumi-3);
 }
 
-.seg-item.seg-locked:hover { color: var(--sumi-3); }
+@media (hover: hover) {
+    .seg-item.seg-locked:hover { color: var(--sumi-3); }
+}
 
 .seg-soon {
     margin-left: 6px;

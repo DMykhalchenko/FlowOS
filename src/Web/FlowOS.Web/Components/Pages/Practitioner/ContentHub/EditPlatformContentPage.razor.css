@@ -44,7 +44,9 @@
     flex-shrink: 0;
 }
 
-.ch-back:hover { background: var(--paper-2); }
+@media (hover: hover) {
+    .ch-back:hover { background: var(--paper-2); }
+}
 .ch-back:focus-visible { outline: 2px solid var(--take); }
 
 .ch-eyebrow {
@@ -192,7 +194,9 @@
     transition: background .12s;
 }
 
-.ch-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
+@media (hover: hover) {
+    .ch-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
+}
 .ch-dk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .ch-dk:disabled { opacity: .4; cursor: default; }
 

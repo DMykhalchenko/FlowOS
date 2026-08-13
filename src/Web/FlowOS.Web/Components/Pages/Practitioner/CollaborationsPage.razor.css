@@ -15,7 +15,9 @@
         border: 1.5px solid var(--take); border-radius: 100px;
         font: 600 13px/1 var(--sans); text-decoration: none; white-space: nowrap;
     }
-    .cl-invite:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
+    @media (hover: hover) {
+        .cl-invite:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
+    }
 
     .cl-title {
         margin: 0;
@@ -133,7 +135,9 @@
     }
 
     .cl-btn:disabled { opacity: .4; cursor: not-allowed; }
-    .cl-btn:hover:not(:disabled) { background: var(--key-press, rgba(42,38,32,.05)); }
+    @media (hover: hover) {
+        .cl-btn:hover:not(:disabled) { background: var(--key-press, rgba(42,38,32,.05)); }
+    }
     .cl-btn:active:not(:disabled), .cl-btn:focus-visible { background: var(--key-press, rgba(42,38,32,.07)); outline: none; }
 
     .cl-btn--primary { color: var(--take-ink, #4b6132); }
