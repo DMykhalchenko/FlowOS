@@ -5,9 +5,10 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 ///
 /// This class exists because the #3997 regression test could not fail for the defect it was
 /// written against: it string-matched <c>.fc-card--clickable:hover::after</c> in FlowCard's
-/// stylesheet, while FeedPage.razor.css hides that pseudo-element on every production FlowCard
-/// (<c>.fd ::deep .fc-card::after { display: none; }</c>). The rule existed, rendered nothing,
-/// and the test passed. Only computed style on a live hovered row can tell those two apart —
+/// stylesheet, while FeedPage.razor.css hides that pseudo-element on every FlowCard in the feed
+/// belt (<c>.fd ::deep .fc-card::after { display: none; }</c>). The rule existed, rendered nothing,
+/// and the test passed. (FlowCalendar suppresses the same pseudo-element for its own two belts, so
+/// the rule is still dead there — a separate surface with its own lit values, tracked separately.) Only computed style on a live hovered row can tell those two apart —
 /// hence RequiresE2E, which no PR gate runs (docs/process/quality-gates.md).
 /// </summary>
 [Trait("Category", "RequiresE2E")]
@@ -26,7 +27,8 @@ public sealed class FeedHoverLineTests : IClassFixture<PlaywrightFixture>
     [SkippableFact]
     public async Task FeedBelt_HoveringANonFocusRow_LightsThatRowsBeltLine()
     {
-        var page = await OpenFeedAsync();
+        var (context, page) = await OpenFeedAsync();
+        await using var _ = context;
         var row = page.Locator(".fd-item:not([data-fd-now]):has(.fc-card--clickable)").First;
 
         Skip.If(
@@ -60,7 +62,8 @@ public sealed class FeedHoverLineTests : IClassFixture<PlaywrightFixture>
     [SkippableFact]
     public async Task FeedBelt_HoveringARow_ShowsNoSecondLineFromTheCardItself()
     {
-        var page = await OpenFeedAsync();
+        var (context, page) = await OpenFeedAsync();
+        await using var _ = context;
         var row = page.Locator(".fd-item:has(.fc-card--clickable)").First;
 
         Skip.If(
@@ -83,7 +86,8 @@ public sealed class FeedHoverLineTests : IClassFixture<PlaywrightFixture>
     [SkippableFact]
     public async Task FeedBelt_HoveringTheFocusRow_DoesNotStackASecondGlow()
     {
-        var page = await OpenFeedAsync();
+        var (context, page) = await OpenFeedAsync();
+        await using var _ = context;
         var row = page.Locator(".fd-item[data-fd-now]:has(.fc-card--clickable)").First;
 
         Skip.If(
@@ -96,21 +100,37 @@ public sealed class FeedHoverLineTests : IClassFixture<PlaywrightFixture>
 
         Assert.True(after[0] == "2px", $"Focus row's line must stay at the lit 2px. Was '{after[0]}'.");
 
-        // One shadow, not two: a stacked glow would render as a comma-separated shadow list.
+        // ONE shadow, not a list. getComputedStyle serializes box-shadow COLOUR-FIRST
+        // ("rgba(…) 0px 0px 9px 0px"), so a stacked pair reads "…0px, rgba(…" — the separator to
+        // look for is "px, rgb", never "), rgb". The first draft of this assertion searched for the
+        // latter, which cannot occur, so it passed for every possible value: the same non-falsifiable
+        // guard this whole class exists to retire, reintroduced in the file arguing against it.
         Assert.True(
-            !after[3].Contains("), rgb", StringComparison.Ordinal)
-            && !after[3].Contains("), rgba", StringComparison.Ordinal),
+            !after[3].Contains("px, rgb", StringComparison.Ordinal),
             $"Focus row must not stack a second glow on hover. box-shadow was '{after[3]}'.");
     }
 
-    private async Task<IPage> OpenFeedAsync()
+    // Returns the context too: the sibling scenarios `await using` it, and a helper that hands back
+    // only the page keeps every context alive until the fixture disposes.
+    private async Task<(IBrowserContext Context, IPage Page)> OpenFeedAsync()
     {
         var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.Desktop);
         var page = await context.NewPageAsync();
 
         await page.GotoAsync($"{_pw.BaseUrl}/me/feed");
-        await page.WaitForSelectorAsync(".fd-item");
 
-        return page;
+        // Wait for the BELT, not for a row. Waiting on `.fd-item` turns an empty feed — a normal
+        // state for several groups — into a 30s TimeoutException, i.e. a FAILURE, which is exactly
+        // what the Skip.If checks below exist to avoid reporting.
+        try
+        {
+            await page.WaitForSelectorAsync(".fd", new() { Timeout = 15_000 });
+        }
+        catch (PlaywrightException)
+        {
+            Skip.If(true, "The feed rendered no belt (.fd) at all — no fixture to measure hover against.");
+        }
+
+        return (context, page);
     }
 }

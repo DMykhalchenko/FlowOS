@@ -284,19 +284,34 @@
 .fd ::deep .fc-card::after { display: none; }
 
 /* #4047 — HOVER is the second trigger for the SAME lit line, not a second line. #3997 lit
-   `.fc-card::after` on hover, but the rule above hides that pseudo-element on every production
-   FlowCard (all 19 call sites render inside this belt), so the fix was invisible in the shipped
-   product and its regression test only string-matched the stylesheet. The row's line is owned by
-   `.fd-item::after` here, so hover must speak to THAT element: `:has()` carries the child's hover
-   up to the row the belt owns, and the values are the drum's own lit state (the 50% mark of
-   fd-line, identical to the @supports-not / reduced-motion focus values below) — no new visual
-   language, no new tokens.
+   `.fc-card::after` on hover, but the rule above hides that pseudo-element on every FlowCard in
+   THIS belt (all 19 call sites in FeedPage.razor), so the fix was invisible on the feed and its
+   regression test only string-matched the stylesheet. The row's line is owned by `.fd-item::after`
+   here, so hover must speak to THAT element: `:has()` carries the child's hover up to the row the
+   belt owns, and the values are the drum's own lit state (the 50% mark of fd-line, identical to
+   the @supports-not / reduced-motion focus values below) — no new visual language, no new tokens.
    `animation: none` is load-bearing, not tidiness: fd-line runs with `both` fill on every row, and
    CSS animations outrank normal author declarations, so a plain hover rule here would have been
    overridden by the running animation — dead exactly the way #3997 was dead, one layer down.
-   Specificity 0,3,1 (:has() takes its argument's) clears `.fd--stream .fd-item::after` and
-   `.fd-item[data-fd-now]::after`, so hover reads the same on a flat stream and on the focus row —
-   and on the focus row it sets the values that row already holds, so nothing stacks. */
+   Specificity 0,3,1 (:has() takes its argument's) clears `.fd-item[data-fd-now]::after`, so hover
+   sets the focus row the values it already holds and nothing stacks. It clears
+   `.fd--stream .fd-item::after` too, which is why that facet needs its own width override below.
+
+   THIS BELT IS NOT THE ONLY ONE (found in review). FlowCalendar suppresses the same pseudo-element
+   for its own two belts (`.fcal-panel-body`/`.fcal-week ::deep .fc-card::after`), whose rows carry
+   `.fcal-panel-item::after`/`.fcal-week-item::after` and no hover rule at all — so #3997 is still
+   dead on `/calendar`. Tracked separately: those belts have their own lit values (fcal-line) and
+   their own canon, so they are a second fix, not a wider selector here.
+
+   NOT wrapped in `@media (hover: hover)`, and the reason is measured rather than assumed. Raised in
+   review: on touch `:hover` latches on the tapped element, and a row opens its detail IN PLACE, so
+   the tapped row stays lit behind the sheet. That is real — and it is a property of EVERY hover rule
+   in this app (there is no `@media (hover: hover)` anywhere in src/Web), including the chevron tint
+   this row has carried since #3987. Guarding this one rule alone would make the feed the only
+   surface with a hover contract, and it silently made the rule unverifiable: the containerized
+   headless Chrome that runs the live checks reports `hover: none` / `pointer: none`, so the wrapped
+   rule measured EXACTLY like the dead #3997 rule it replaces. Shipping a guard whose effect the
+   harness cannot see is how #3997 happened. Tracked as an app-wide canon question instead. */
 .fd-item:has(.fc-card--clickable:hover)::after {
     animation: none;
     width: 86%;
