@@ -3,6 +3,7 @@ using FlowOS.Web.Components.Layout;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -56,6 +57,36 @@ public sealed class AccountLayoutTests : FlowOSTestContext
     public void RendersThemeToggle_OnOtherAccountRoutes()
     {
         var cut = RenderLayout(authenticated: false, path: "/account/forgot-password");
+
+        Assert.NotEmpty(cut.FindAll(".account-theme-toggle"));
+    }
+
+    // #4042 — the suppress flag was resolved once from HttpContext at first render and never
+    // revisited: a client-side (enhanced) navigation from an unsuppressed Account page into
+    // /account/sign-in left it stale, rendering AccountLayout's own toggle alongside the sign-in
+    // page's dedicated one. It must re-evaluate on every NavigationManager.LocationChanged, the same
+    // way it already reacts to the initial path.
+    [Fact]
+    public void SuppressesOwnThemeToggle_AfterClientSideNavigationToSignIn()
+    {
+        var cut = RenderLayout(authenticated: false, path: "/account/forgot-password");
+        Assert.NotEmpty(cut.FindAll(".account-theme-toggle"));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/account/sign-in");
+
+        Assert.Empty(cut.FindAll(".account-theme-toggle"));
+    }
+
+    // The reverse must also hold: leaving a suppressed route un-suppresses the toggle again, so an
+    // Account page that needs it (everything except sign-in/onboarding/error) still gets one after
+    // a client-side navigation away from sign-in.
+    [Fact]
+    public void RestoresOwnThemeToggle_AfterClientSideNavigationAwayFromSignIn()
+    {
+        var cut = RenderLayout(authenticated: false, path: "/account/sign-in");
+        Assert.Empty(cut.FindAll(".account-theme-toggle"));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/account/forgot-password");
 
         Assert.NotEmpty(cut.FindAll(".account-theme-toggle"));
     }
