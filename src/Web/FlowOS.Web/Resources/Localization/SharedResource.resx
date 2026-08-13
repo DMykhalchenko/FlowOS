@@ -760,6 +760,9 @@
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>A payment for your class arrived</value>
   </data>
+  <data name="Notifications.Type.PaymentHostOverSettled" xml:space="preserve">
+    <value>An order was paid twice</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
   </data>
@@ -914,6 +917,15 @@
   </data>
   <data name="Email.payment.host_received.Body.Templated" xml:space="preserve">
     <value>A payment of {Price} from {Name} has arrived. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.payment.host_over_settled.Subject" xml:space="preserve">
+    <value>An order was paid twice</value>
+  </data>
+  <data name="Email.payment.host_over_settled.Body" xml:space="preserve">
+    <value>An order in your studio has been settled twice, leaving a credit that hasn't been resolved. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
+    <value>An order from {Name} has been settled twice, leaving a credit of {Price} that hasn't been resolved. See the details in FlowOS.</value>
   </data>
   <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
     <value>A held place in your class was released</value>

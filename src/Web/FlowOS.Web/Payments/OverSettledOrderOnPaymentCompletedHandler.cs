@@ -1,0 +1,24 @@
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Web.Attendance;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Web.Payments;
+
+/// <summary>#3782 — a card payment settled. See the base class for the fan-out decision.</summary>
+public sealed class OverSettledOrderOnPaymentCompletedHandler : OverSettledOrderHostAlertHandler
+{
+    public OverSettledOrderOnPaymentCompletedHandler(
+        IPaymentRepository payments,
+        IOrderRepository orders,
+        ITenantHostResolver hostResolver,
+        RequestNotificationHandler requestNotification,
+        IClientRepository clients,
+        ILogger<OverSettledOrderOnPaymentCompletedHandler> logger)
+        : base(payments, orders, hostResolver, requestNotification, clients, logger)
+    {
+    }
+
+    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.PaymentCompleted";
+}

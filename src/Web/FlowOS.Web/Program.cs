@@ -387,6 +387,13 @@ builder.Services.AddScoped<IOutboxEventHandler, PaymentAcceptedHostNotificationH
 builder.Services.AddScoped<IOutboxEventHandler, MonobankPaymentCompletedHostNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, PosChargeCompletedHostNotificationHandler>();
 
+// #3782 — same four events, registered after them for the same reason: a best-effort over-settled alert
+// must never sit ahead of the money/receipt handlers above.
+builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentAcceptedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnMonobankPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPosChargeCompletedHandler>();
+
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnBookingConfirmedHandler>();

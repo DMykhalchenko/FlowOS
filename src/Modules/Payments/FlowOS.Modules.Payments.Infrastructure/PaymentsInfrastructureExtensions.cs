@@ -58,6 +58,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetTenantPaymentsInWindowQueryHandler>();
         // #3478 — what the studio is OWED in the same window, derived from each order's settlements.
         services.AddScoped<GetOutstandingOrdersInWindowQueryHandler>();
+        services.AddScoped<GetOverSettledOrdersQueryHandler>();
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();

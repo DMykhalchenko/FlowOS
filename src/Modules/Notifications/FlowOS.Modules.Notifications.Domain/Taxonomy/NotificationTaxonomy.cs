@@ -40,6 +40,11 @@ public static class NotificationTaxonomy
         // studio that mutes being told a seat was taken should not keep being told it was paid for.
         ["payment.host_received"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #3782 — an order was just over-settled (a double-collected credit). Operational/Normal, same as
+        // its payment.host_received sibling: useful for the studio to know, not a legal deadline, so a
+        // studio that mutes payment pings should not keep hearing about this one either.
+        ["payment.host_over_settled"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
