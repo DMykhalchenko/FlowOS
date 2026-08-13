@@ -2720,6 +2720,9 @@ Submitted: {4:u}</value>
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
     <value>Filter by discipline</value>
   </data>
+  <data name="Directory.FilterByLocation" xml:space="preserve">
+    <value>Filter by location</value>
+  </data>
   <data name="Directory.Clear" xml:space="preserve">
     <value>Clear</value>
   </data>
@@ -2746,6 +2749,9 @@ Submitted: {4:u}</value>
   </data>
   <data name="Directory.Studios.Empty" xml:space="preserve">
     <value>No studios have opened to the public yet.</value>
+  </data>
+  <data name="Directory.Studios.EmptyFiltered" xml:space="preserve">
+    <value>No studios match this filter.</value>
   </data>
   <data name="Directory.Studios.Error" xml:space="preserve">
     <value>Could not load studios just now.</value>

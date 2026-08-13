@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Tests.Unit.Practitioner.Application;
 
@@ -27,6 +28,17 @@ internal sealed class FakeStudioCollaborationRepository : IStudioCollaborationRe
     {
         IReadOnlyList<StudioCollaboration> results = _store.Values
             .Where(c => c.PractitionerActorId == actorId).ToList();
+        return Task.FromResult(results);
+    }
+
+    public Task<IReadOnlyList<PractitionerProfileId>> GetActiveProfileIdsByTenantsAsync(
+        IReadOnlyList<TenantId> tenantIds, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<PractitionerProfileId> results = _store.Values
+            .Where(c => tenantIds.Contains(c.TenantId) && c.Status == CollaborationStatus.Active)
+            .Select(c => c.ProfileId)
+            .Distinct()
+            .ToList();
         return Task.FromResult(results);
     }
 

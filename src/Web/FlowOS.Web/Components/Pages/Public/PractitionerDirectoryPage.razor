@@ -37,6 +37,24 @@
         <p class="pd-sub">@Localizer["Directory.Subtitle"]</p>
     </header>
 
+    @if (_localities.Count > 0)
+    {
+        @* #3888 — narrows BOTH sections, so it sits above the discipline filter (which narrows
+           Practitioners only). Single-select chips sourced from listable-tenant localities: a
+           locality that maps to zero results can never appear here (spec.md → Location filter). *@
+        <div class="pd-location" role="group" aria-label="@Localizer["Directory.FilterByLocation"]">
+            @foreach (var locality in _localities)
+            {
+                <button type="button"
+                        class="pd-chip"
+                        aria-pressed="@Pressed(IsLocalitySelected(locality))"
+                        @onclick="() => ToggleLocality(locality)">
+                    @locality
+                </button>
+            }
+        </div>
+    }
+
     <div class="pd-filter">
         @* #4007 — flat, searchable, colour-grouped discipline list. The prior two-tier "element ring"
            labelled each tier-1 chip with its Wu Xing element name, which violates the suppression rule
@@ -154,7 +172,19 @@
         }
         else if (_studios.Count == 0)
         {
-            <p class="pd-note">@Localizer["Directory.Studios.Empty"]</p>
+            @* #3888 — a locality-filtered zero-result set is structurally not supposed to happen
+               (GetListableLocalitiesAsync only ever offers a locality that has listable studios), but
+               the copy still owes an honest, actionable message rather than silently reusing the
+               unfiltered "no studios at all" one. *@
+            @if (_locality is not null)
+            {
+                <p class="pd-note">@Localizer["Directory.Studios.EmptyFiltered"]</p>
+                <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
+            }
+            else
+            {
+                <p class="pd-note">@Localizer["Directory.Studios.Empty"]</p>
+            }
         }
         else
         {
@@ -188,9 +218,15 @@
     [SupplyParameterFromQuery(Name = "disciplines")]
     public string? DisciplinesQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = "locality")]
+    public string? LocalityQuery { get; set; }
+
     private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
     private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
     private string[] _disciplines = [];
+    // #3888 — a locality selection. null = unselected (matches _disciplines' empty-array "no filter",
+    // but a single-select scalar has no meaningful "empty array" equivalent).
+    private string? _locality;
     private string _search = string.Empty;
     private int _pageSize = PageStep;
     private bool _hasMore;
@@ -203,15 +239,23 @@
     // WaitForAssertion timeout).
     private string? _loadedKey;
 
-    // #3610 — Studios section state, independent of the Practitioners state above: no filter, no query
-    // params, loaded once and grown by "Show more" like the practitioner list's own PageStep window.
+    // #3610 — Studios section state, independent of the Practitioners state above (own load/error/empty
+    // state and its own PageStep window). #3888 gave it one query param it now reacts to (`locality`,
+    // via `_studiosLoadedKey` below) — it still has no *discipline* filter, so it does not share
+    // Practitioners' `_loadedKey`.
     private IReadOnlyList<StudioDirectoryListItemDto> _studios = [];
     private int _studiosPageSize = PageStep;
     private bool _studiosHasMore;
     private bool _studiosLoading = true;
     private bool _studiosError;
+    private string? _studiosLoadedKey;
+    private bool _studiosInitialLoadDone;
 
-    private bool HasFilter => _disciplines.Length > 0;
+    // #3888 — populated once (independent of the URL filter state, like the taxonomy), from listable
+    // tenants only, so a locality this list never offers can never map to zero results.
+    private IReadOnlyList<string> _localities = [];
+
+    private bool HasFilter => _disciplines.Length > 0 || _locality is not null;
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/practitioners";
 
@@ -228,22 +272,38 @@
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
         "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
 
-    // #3610 — Studios has no query-param filter, so it loads once on init rather than on every
-    // OnParametersSetAsync (which would re-run for every Practitioners filter change too).
-    protected override async Task OnInitializedAsync() => await LoadStudiosAsync(showSkeleton: true);
+    // #3888 — the locality OPTIONS list is independent of the URL filter state (like the taxonomy) and
+    // has no query param of its own, so it still belongs in OnInitializedAsync. The Studios READ itself
+    // moved to OnParametersSetAsync below (it now has one query param, `locality`, to react to) — it no
+    // longer has a special "load once on init" path.
+    protected override async Task OnInitializedAsync() =>
+        _localities = await Studios.GetListableLocalitiesAsync(CancellationToken.None);
 
     protected override async Task OnParametersSetAsync()
     {
         _taxonomy = Taxonomy.GetAll();
         _disciplines = ParseDisciplines(DisciplinesQuery);
+        _locality = string.IsNullOrWhiteSpace(LocalityQuery) ? null : LocalityQuery.Trim();
 
         // The window is a property of the filter, not of the address: a new filter starts at one page.
-        var key = string.Join(',', _disciplines);
+        var key = string.Join(',', _disciplines) + '|' + _locality;
         if (key != _loadedKey)
         {
             _pageSize = PageStep;
             _loadedKey = key;
             await LoadAsync(showSkeleton: _results.Count == 0);
+        }
+
+        // Studios reacts to `locality` alone — it has no discipline filter, so a discipline-only change
+        // must never re-run it. `_studiosInitialLoadDone` (not a key-equality check) forces the very
+        // first call to load regardless of `_locality`'s value: a direct load of a `?locality=Kyiv` link
+        // must show the FILTERED studio list immediately, never an unfiltered flash first.
+        if (!_studiosInitialLoadDone || _locality != _studiosLoadedKey)
+        {
+            _studiosInitialLoadDone = true;
+            _studiosPageSize = PageStep;
+            _studiosLoadedKey = _locality;
+            await LoadStudiosAsync(showSkeleton: _studios.Count == 0);
         }
     }
 
@@ -259,6 +319,7 @@
             var page = await Discover.SearchPractitionersAsync(
                 null,
                 _disciplines.Length > 0 ? _disciplines : null,
+                _locality,
                 _pageSize + 1,
                 CancellationToken.None);
 
@@ -290,7 +351,7 @@
 
         try
         {
-            var (items, hasMore) = await Studios.GetListableStudiosAsync(_studiosPageSize, CancellationToken.None);
+            var (items, hasMore) = await Studios.GetListableStudiosAsync(_studiosPageSize, CancellationToken.None, _locality);
             _studios = items;
             _studiosHasMore = hasMore;
         }
@@ -323,16 +384,27 @@
             ? _disciplines.Where(d => !string.Equals(d, discipline, StringComparison.OrdinalIgnoreCase)).ToArray()
             : [.. _disciplines, discipline];
 
-        Navigate(next);
+        Navigate(next, _locality);
     }
 
-    private void ClearFilter() => Navigate([]);
+    // #3888 — single-select: picking the already-selected chip clears it, so the row needs no separate
+    // "All locations" affordance the way the multi-select discipline chips need a "Clear" button.
+    private bool IsLocalitySelected(string locality) =>
+        _locality is not null && string.Equals(_locality, locality, StringComparison.OrdinalIgnoreCase);
 
-    private void Navigate(string[] disciplines)
+    private void ToggleLocality(string locality) =>
+        Navigate(_disciplines, IsLocalitySelected(locality) ? null : locality);
+
+    // Clears BOTH filter dimensions — the visitor thinks of "my filter" as one thing, and this is the
+    // one action offered from either section's filtered-empty state (spec.md → Location filter).
+    private void ClearFilter() => Navigate([], null);
+
+    private void Navigate(string[] disciplines, string? locality)
     {
         var query = new Dictionary<string, object?>
         {
             ["disciplines"] = disciplines.Length > 0 ? string.Join(',', disciplines) : null,
+            ["locality"] = locality,
         };
 
         // replace: true — filtering is not a place a visitor should have to press Back through.

@@ -107,7 +107,7 @@ public class RenamedTenantSlugRedirectTests
             => throw new NotSupportedException();
 
         public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(
-            int skip, int take, CancellationToken cancellationToken)
+            int skip, int take, CancellationToken cancellationToken, string? addressLocality = null)
             => throw new NotSupportedException();
 
         public Task AddAsync(Tenant tenant, CancellationToken cancellationToken)

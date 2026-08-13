@@ -10,7 +10,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
-| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610 |
+| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888 |
 
 ## Purpose
 
@@ -153,12 +153,72 @@ discipline chip list that then filters practitioners. Named as a gap below.
 
 ### Filter state lives in the URL
 
-`?disciplines=Vinyasa,Flow`. A filtered directory is a shareable and indexable thing; a filter held only
-in component state produces one URL for every view of the page, which is the difference between a
-directory and a toy. Parsed on `OnParametersSetAsync`, written with `NavigationManager.NavigateTo(...,
-replace: true)` so filtering does not stack history entries a visitor must press Back through. The
-search field's own text is **not** persisted to the URL — it only narrows which chips are visible, and
-is not part of the selection state.
+`?disciplines=Vinyasa,Flow&locality=Kyiv`. A filtered directory is a shareable and indexable thing; a
+filter held only in component state produces one URL for every view of the page, which is the
+difference between a directory and a toy. Parsed on `OnParametersSetAsync`, written with
+`NavigationManager.NavigateTo(..., replace: true)` so filtering does not stack history entries a
+visitor must press Back through. The search field's own text is **not** persisted to the URL — it only
+narrows which chips are visible, and is not part of the selection state.
+
+## Location filter (#3888)
+
+Sits **above** `.pd-filter`, not inside it — the discipline filter narrows Practitioners only (see
+above); location narrows **both** sections, because a practitioner has no location of its own and is
+found through the studio it collaborates with (see *Domain grounding — location filter* below).
+
+**Shape: a single-select chip row, no search field.** Reuses `.pd-chip` verbatim (no element colour
+applies to a locality — it carries no Wu Xing signal). Rejected alternatives, and why:
+
+- **Free-text / autocomplete** (the Photon/GeoSuggestion infra `src/Web/FlowOS.Web/Geo/*` already built
+  for Studio Settings' address field, #3519/#3529) — that infra answers "what address did you mean",
+  which is the wrong question for a visitor picking among a small, already-known set of cities where
+  studios exist; reusing it would add an external API round trip and reopen the exact "typed a city with
+  zero studios" dead end this filter exists to close.
+- **Geolocation / nearest-N** — a real feature (permission UX, distance query) disproportionate to this
+  task; the DoD asks only that a visitor can narrow by location, not that results are distance-ranked.
+
+**The option list is the "no empty-result city" guarantee, not a defensive empty-state message.** The
+chips are populated from `IPublicStudioDirectoryClient.GetListableLocalitiesAsync()` — distinct
+`Tenant.AddressLocality` values among tenants that are already **listable** (the same de-facto-opt-in
+rule the Studios section itself obeys, not merely `Status == Active`). A locality this method does not
+offer can therefore never be a value a visitor selects, which is what makes "no listed studios for this
+city" structurally impossible rather than something the empty state has to explain gracefully.
+`AddressLocality` is owner-typed free text (Studio Settings), so values are grouped trimmed +
+ordinal-ignore-case and the first-seen casing is what's shown.
+
+No locality selected = **everything**, same landing-state rule as the discipline chips. Selecting an
+already-selected chip clears it (toggle, not a separate "All" chip) — single-select needs no dedicated
+clear affordance beyond that.
+
+**Selected chip = the same treatment as a selected discipline chip** (`--take` border + `--take-lo`
+wash) — one selection language for the whole filter bar, not a second one invented for location.
+
+## Domain grounding — location filter (#3888)
+
+A practitioner carries no location field of its own — the only tie to a place is
+`StudioCollaboration.TenantId` (a practitioner can collaborate with studios in more than one city). The
+filter therefore resolves in two steps, both reusing the Studios section's own listability rule so
+neither side of the catalog can offer or honour a locality the other would refuse:
+
+1. `IPublicStudioDirectoryClient.GetListableTenantIdsAsync(locality, ct)` — which listable tenants sit
+   in the chosen locality. Empty → short-circuit to zero practitioners without querying further.
+2. `IStudioCollaborationRepository.GetActiveProfileIdsByTenantsAsync(tenantIds, ct)` — which profiles
+   hold an **Active** collaboration with any of those tenants. Empty → same short-circuit.
+3. The resulting profile-id allow-list is passed as `SearchPractitionersQuery.ProfileIdAllowList`,
+   intersected in-memory alongside the existing discipline/element filters (same JSONB-translation
+   limitation `SearchAsync` already works around for disciplines — see *Discrepancies / backlog*).
+
+The Studios section applies the locality as a direct predicate instead:
+`IPublicStudioDirectoryClient.GetListableStudiosAsync(take, ct, addressLocality)` narrows the
+**candidate** window (`ITenantRepository.ListActiveAsync`'s own exact, case-insensitive match on
+`AddressLocality`) before the existing listability filter runs — the #3610 candidate-window under-fill
+caveat below therefore applies to a location-filtered Studios read too, just over a smaller candidate
+set.
+
+No aggregate, invariant, or domain-event changes — this is a read-model/query-shape change composed in
+the Web layer, the same shape `GetListableStudiosAsync` (#3610) and Discover's teacher-fallback join
+(#3966) already use. No new `ProjectReference` between the Practitioner and Platform modules: the Web
+layer resolves tenant ids from one module and hands them to the other as a plain id list.
 
 ## Colour law
 
@@ -199,7 +259,8 @@ studio read must not block or flash the practitioner rows that already landed, a
 |---|---|
 | **initial loading** | Row skeletons at final row height, own heading already visible above them. |
 | **ready** | Studio rows: name + `AddressLocality` (when present), each linking to **`/s/{Slug}`** — the studio's front door, not its schedule (see *Where a studio row lands* below). Repository order (by name) — no relevance ranking exists to prefer. |
-| **empty** | "No studios have opened to the public yet." No filter exists on this section, so there is only one empty state, unlike Practitioners' filtered/unfiltered split. |
+| **empty (no filter)** | "No studios have opened to the public yet." No action offered. |
+| **empty (location filtered)** | "No studios match this filter." + the same **Clear filter** key Practitioners uses (#3888 — before the location filter, this section had exactly one empty state; it now has the same filtered/unfiltered split Practitioners already had). |
 | **error** | Inline message + **Try again**, independent of the Practitioners section's own error state. |
 | **unauthorized / forbidden / tenant** | N/A — anonymous, and the read spans candidate tenants rather than being scoped to one. |
 
@@ -243,7 +304,9 @@ link, not just the name). Body ≥ 16px. No hover-only affordance — the row's 
 All copy via `IStringLocalizer<PublicResource>` (`Directory.*` keys for Practitioners, `Directory.Studios.*`
 for the Studios section, #3610), en + uk. Discipline **names** come from the taxonomy's `NameUk` when
 the culture is uk (`DisciplineDisplayName`), not from resx — the taxonomy owns them. The Studios section
-has no discipline names to resolve, so it carries no taxonomy dependency of its own.
+has no discipline names to resolve, so it carries no taxonomy dependency of its own. Locality **values**
+(the chip labels) are owner-typed data (`Tenant.AddressLocality`), not resx — only the `Directory.FilterByLocation`
+group label and the reused `Directory.ClearFilter`/`Directory.Studios.EmptyFiltered` keys are localised (#3888).
 
 **The locale switcher is not added here.** #3600 (in flight, PR #3608) moves `FlowLanguageSwitcher`
 into `LandingLayout` for every public page; adding a second one on this page would collide with it and

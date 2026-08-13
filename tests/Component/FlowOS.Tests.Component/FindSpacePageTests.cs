@@ -246,7 +246,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         public Exception? Throws { get; set; }
 
         public Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(
-            IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, int pageSize, CancellationToken ct)
+            IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, string? locality, int pageSize, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(

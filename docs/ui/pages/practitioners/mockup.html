@@ -8,7 +8,12 @@
      suppression rule in ../../../product/avatar-nebula-ring.md § Wu Xing suppression rule. Replaced with
      a single flat, searchable, colour-grouped discipline list — the same shape ../../components/DisciplineChips
      already uses in onboarding/settings, where "the element is never labelled — colour is the only
-     signal" is already established canon. -->
+     signal" is already established canon.
+     Location filter added #3888 — a single-select chip row, offered ONLY from localities that already
+     have a listable studio (never a free-text field or a geolocation prompt): the option list itself
+     is the "no empty-result city" guarantee. Applies to BOTH sections — it sits above the
+     discipline-only filter, not inside it, because the discipline chips narrow Practitioners alone
+     while location narrows the whole catalog (spec.md → Location filter). -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -53,6 +58,11 @@ body { margin:0; font-family: var(--sans); }
 .pd-chip--water { color:var(--water-ink, #425669); }
 .pd-clear { min-height:44px; background:none; border:0; color:var(--sumi-2); font:13px var(--sans); cursor:pointer; padding:0 4px; }
 
+/* Location filter (#3888) — single-select, no search (a small, real-values-only option list needs
+   none). Sits ABOVE .pd-filter: it narrows both sections, the discipline chips narrow Practitioners
+   only. Reuses .pd-chip verbatim — no element colour applies to a locality. */
+.pd-location { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+
 /* Result row — the WHOLE row is the link (no hover-only affordance, 44px+ target). */
 .pd-row { display:block; text-decoration:none; color:inherit; padding:14px 0; border-bottom:1px solid var(--line); }
 .pd-row-name { font-size:var(--text-base); display:block; }
@@ -83,12 +93,14 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-tabs">
       <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready</button>
       <button data-state="filtered" aria-pressed="false" onclick="showState('filtered')">Filtered (disciplines)</button>
+      <button data-state="locationfiltered" aria-pressed="false" onclick="showState('locationfiltered')">Filtered (location)</button>
       <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Initial loading</button>
       <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty — no filter</button>
       <button data-state="emptyfiltered" aria-pressed="false" onclick="showState('emptyfiltered')">Empty — filtered</button>
       <button data-state="error" aria-pressed="false" onclick="showState('error')">Error</button>
       <button data-state="studiosloading" aria-pressed="false" onclick="showState('studiosloading')">Studios: loading</button>
       <button data-state="studiosempty" aria-pressed="false" onclick="showState('studiosempty')">Studios: empty</button>
+      <button data-state="studiosemptyfiltered" aria-pressed="false" onclick="showState('studiosemptyfiltered')">Studios: empty (location filtered)</button>
       <button data-state="studioserror" aria-pressed="false" onclick="showState('studioserror')">Studios: error</button>
     </div>
 
@@ -99,6 +111,11 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- READY — landing state: nothing selected, everything listed. -->
     <div class="state-panel is-active" data-state="ready">
+      <div class="pd-location" role="group" aria-label="Filter by location">
+        <button class="pd-chip" aria-pressed="false">Kyiv</button>
+        <button class="pd-chip" aria-pressed="false">Lviv</button>
+        <button class="pd-chip" aria-pressed="false">Odesa</button>
+      </div>
       <div class="pd-filter">
         <div class="pd-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -188,6 +205,43 @@ body { margin:0; font-family: var(--sans); }
         <a class="pd-row" href="/s/riverside-pilates/classes">
           <span class="pd-row-name">Riverside Pilates</span>
           <span class="pd-row-loc">Lviv</span>
+        </a>
+        <button class="pd-more">Show more</button>
+      </div>
+    </div>
+
+    <!-- LOCATION FILTERED — a single locality selected, narrowing BOTH sections at once. URL:
+         ?locality=Kyiv. No discipline filter combined here on purpose: the two dimensions compose
+         (URL carries both when both are set), this panel isolates the location half. -->
+    <div class="state-panel" data-state="locationfiltered">
+      <div class="pd-location" role="group" aria-label="Filter by location">
+        <button class="pd-chip" aria-pressed="true">Kyiv</button>
+        <button class="pd-chip" aria-pressed="false">Lviv</button>
+        <button class="pd-chip" aria-pressed="false">Odesa</button>
+      </div>
+      <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Qigong</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Pilates</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Breathwork</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Meditation</button>
+        </div>
+      </div>
+      <a class="pd-row" href="/p/olena-kravets">
+        <span class="pd-row-name">Olena Kravets</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      </a>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <a class="pd-row" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-name">Sunrise Yoga Studio</span>
+          <span class="pd-row-loc">Kyiv</span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -376,6 +430,38 @@ body { margin:0; font-family: var(--sans); }
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
         <p class="pd-note">No studios have opened to the public yet.</p>
+      </div>
+    </div>
+
+    <!-- STUDIOS: EMPTY, LOCATION FILTERED (#3888) — cannot actually happen for a locality
+         GetListableLocalitiesAsync offered (same listability rule as the option list), but the state
+         still needs its own honest copy + Clear key, matching Practitioners' filtered/unfiltered
+         split, rather than silently reusing the unfiltered "no studios at all" message. -->
+    <div class="state-panel" data-state="studiosemptyfiltered">
+      <div class="pd-location" role="group" aria-label="Filter by location">
+        <button class="pd-chip" aria-pressed="true">Odesa</button>
+        <button class="pd-chip" aria-pressed="false">Kyiv</button>
+        <button class="pd-chip" aria-pressed="false">Lviv</button>
+      </div>
+      <div class="pd-filter">
+        <div class="pd-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search disciplines" aria-label="Search disciplines">
+        </div>
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Vinyasa</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Qigong</button>
+        </div>
+      </div>
+      <a class="pd-row" href="/p/olena-kravets">
+        <span class="pd-row-name">Olena Kravets</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span></span>
+      </a>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <p class="pd-note">No studios match this filter.</p>
+        <button class="pd-key">Clear filter</button>
       </div>
     </div>
 

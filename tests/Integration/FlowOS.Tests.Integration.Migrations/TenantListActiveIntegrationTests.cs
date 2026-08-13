@@ -90,4 +90,37 @@ public sealed class TenantListActiveIntegrationTests(SharedPostgresContainer pos
             Assert.Equal(["Charlie Studio"], page2.Select(t => t.Name));
         }
     }
+
+    // #3888 — the catalog's location filter narrows this candidate window by an exact,
+    // trimmed/ordinal-ignore-case match on AddressLocality before the listability filter ever runs.
+    [Fact]
+    public async Task ListActiveAsync_WithAddressLocality_MatchesTrimmedCaseInsensitive_AndExcludesOtherLocalities()
+    {
+        await using (var ctx = new PlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var kyiv = Tenant.Create(new TenantId(Guid.NewGuid()), "Kyiv Studio", "kyiv-studio");
+        kyiv.UpdateStudioSettings("owner", "1 Khreshchatyk St", "Kyiv", null, null, "UTC", null, DateTimeOffset.UtcNow);
+        var lviv = Tenant.Create(new TenantId(Guid.NewGuid()), "Lviv Studio", "lviv-studio");
+        lviv.UpdateStudioSettings("owner", "1 Rynok Sq", "Lviv", null, null, "UTC", null, DateTimeOffset.UtcNow);
+        var noLocality = Tenant.Create(new TenantId(Guid.NewGuid()), "No Locality Studio", "no-locality-studio");
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            ctx.Tenants.AddRange(kyiv, lviv, noLocality);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            var repo = new TenantRepository(ctx);
+            // Trimmed and ordinal-ignore-case on purpose: AddressLocality is owner-typed free text
+            // (Studio Settings), and the filter must match what a visitor picks from the dropdown, not
+            // require the exact original casing/whitespace.
+            var (items, total) = await repo.ListActiveAsync(0, 10, CancellationToken.None, addressLocality: "  kyiv  ");
+
+            Assert.Equal(1, total);
+            Assert.Equal(kyiv.Id, Assert.Single(items).Id);
+        }
+    }
 }

@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
@@ -29,6 +30,20 @@ internal sealed class EfStudioCollaborationRepository : IStudioCollaborationRepo
         => await _db.StudioCollaborations
             .Where(c => c.PractitionerActorId == actorId)
             .ToListAsync(cancellationToken);
+
+    // TenantId, Status and ProfileId are plain scalar columns (no JSONB/owned-type translation
+    // limitation, unlike PractitionerProfile.Disciplines) — this translates to SQL directly.
+    public async Task<IReadOnlyList<PractitionerProfileId>> GetActiveProfileIdsByTenantsAsync(
+        IReadOnlyList<TenantId> tenantIds, CancellationToken cancellationToken)
+    {
+        if (tenantIds.Count == 0) return [];
+
+        return await _db.StudioCollaborations
+            .Where(c => tenantIds.Contains(c.TenantId) && c.Status == CollaborationStatus.Active)
+            .Select(c => c.ProfileId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
 
     public Task AddAsync(StudioCollaboration collaboration, CancellationToken cancellationToken)
     {
