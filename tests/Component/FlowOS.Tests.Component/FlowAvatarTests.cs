@@ -89,4 +89,15 @@ public sealed class FlowAvatarTests : FlowOSTestContext
         var haze = cut.FindAll("g[filter*='nbf'] circle");
         Assert.NotEmpty(haze);
     }
+
+    // #4015 — the nebula seed was built from string.GetHashCode(), which .NET randomizes per PROCESS,
+    // so an identical person rendered a different nebula after every restart despite the "deterministic
+    // per person" contract (avatar-nebula-ring.md, TRC-AVATAR-001). StableHash replaces it with a fixed
+    // FNV-1a fold; asserting it against the known FNV-1a value for a literal string is what a
+    // GetHashCode()-based seed could never do, since that value changes every run.
+    [Theory]
+    [InlineData("", 2166136261)]
+    [InlineData("D|fire|28", 2015722101)]
+    public void StableHash_MatchesFixedFnv1a_NotProcessRandomized(string input, uint expected)
+        => Assert.Equal(unchecked((int)expected), FlowAvatar.StableHash(input));
 }
