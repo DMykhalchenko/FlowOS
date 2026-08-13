@@ -1,6 +1,6 @@
-using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Memberships;
 
@@ -37,8 +37,19 @@ public sealed record MembershipPlanFeedItem(MembershipPlanDto Plan, string Statu
     // Context = the sale status (blank when on sale — an active plan needs no label); detail = what the
     // plan actually offers, mirroring how ProductFeedItem reads "price · availability".
     string IEventFeedItem.StudioName => Plan.IsActive ? string.Empty : StatusLabel;
+
+    // #4023 — the price is written the way the STOREFRONT writes it («2400 ₴»), not Money.ToDisplay's
+    // «2400.00 UAH». A membership plan is the one catalogue object that renders on both sides of the wall:
+    // the operator prices it here and the visitor reads it on /s/{slug} and /s/{slug}/buy/{planId}, so two
+    // spellings of one number are two prices to anyone comparing the screens — which is exactly what the
+    // operator does after authoring a plan. The four sibling money projections (payments, debts, orders,
+    // products) have no public twin to disagree with and are deliberately left on ToDisplay.
     string? IEventFeedItem.Location =>
-        $"{(Plan.IsUnlimited ? "∞" : Plan.VisitCount.ToString())} · {Plan.ValidityDays}д · {Money.FromKopecks(Plan.PriceKopecks).ToDisplay()}";
+        $"{(Plan.IsUnlimited ? "∞" : Plan.VisitCount.ToString())} · {Plan.ValidityDays}д · {PublicPriceDisplay.Format(Plan.PriceKopecks)}";
+
+    // #4023 — a membership card, not a location pin: the detail line above is visits · validity · price,
+    // and the plan has no place at all.
+    string IEventFeedItem.MetaIcon => "membership";
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
