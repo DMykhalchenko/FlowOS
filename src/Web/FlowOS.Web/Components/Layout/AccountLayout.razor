@@ -44,6 +44,7 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
     [Inject] private PersistentComponentState ComponentState { get; set; } = default!;
+    [Inject] private NavigationManager Nav { get; set; } = default!;
 
     private bool _authenticated;
     private bool _suppressToggle;
@@ -63,10 +64,7 @@
         // re-resolving from a source that goes away (#2398 established this exact pattern first).
         _suppressToggle = ComponentState.TryTakeFromJson<bool>(SuppressTogglePersistenceKey, out var persistedSuppress)
             ? persistedSuppress
-            : HttpContext is not null && (
-                HttpContext.Request.Path.StartsWithSegments("/account/sign-in")
-                || HttpContext.Request.Path.StartsWithSegments("/onboarding")
-                || HttpContext.Request.Path.StartsWithSegments("/error"));
+            : ShouldSuppressToggle(HttpContext?.Request.Path.Value);
 
         if (AuthenticationStateTask is not null)
         {
@@ -88,7 +86,40 @@
             ComponentState.PersistAsJson(SuppressTogglePersistenceKey, _suppressToggle);
             return Task.CompletedTask;
         });
+
+        // #4042 — the layout instance persists across client-side (enhanced) navigation between
+        // pages it wraps, so a suppress flag resolved only once at first render/prerender goes stale
+        // the moment the visitor navigates from an unsuppressed Account page (e.g. forgot-password)
+        // to /account/sign-in without a full page reload: the flag never re-evaluates against the
+        // new path, and the layout's own toggle renders alongside the sign-in page's toggle. Same
+        // failure shape #2674 fixed for the prerender→interactive transition, reintroduced via a
+        // second code path that transition didn't cover.
+        Nav.LocationChanged += OnLocationChanged;
     }
 
-    public void Dispose() => _persistSubscription.Dispose();
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var shouldSuppress = ShouldSuppressToggle(new Uri(e.Location).AbsolutePath);
+        if (shouldSuppress == _suppressToggle)
+        {
+            return;
+        }
+
+        _suppressToggle = shouldSuppress;
+        InvokeAsync(StateHasChanged);
+    }
+
+    // Segment-boundary matching, not a raw prefix check — a plain StartsWith would also match a
+    // future /account/sign-in-legacy or /errors route, silently suppressing the toggle there too.
+    private static bool ShouldSuppressToggle(string? path) =>
+        path is not null && (
+            new PathString(path).StartsWithSegments("/account/sign-in")
+            || new PathString(path).StartsWithSegments("/onboarding")
+            || new PathString(path).StartsWithSegments("/error"));
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        _persistSubscription.Dispose();
+    }
 }
