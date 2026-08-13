@@ -2622,6 +2622,79 @@ code-anchor) and are removed from that file as they are formalized.
   the ledger is forward-only — the entries cannot be re-priced or removed once the surface is fixed.
 - Next Action: implemented by #4030.
 
+## DEC-080
+- Title: Invariant 3 binds the request principal, not the .NET caller — seed-time ledger appends are out of scope, and must keep going through the aggregate
+- Status: Decided
+- Priority: P3
+- Owner: Platform Domain Lead (recorded on #4031; #4027 sanctioned the two seeders in the arch-test
+  allowlist as an explicit non-ruling and pointed here)
+- Decision Deadline: before the M7 `trust.system_actor_prohibited` runtime guard is placed — the
+  decision below is what fixes *where* it goes, and the guard does not exist yet in any form
+- Context: #4027 repaired `TrustLedgerGuardTests`' inv-3 caller scan, which had been detecting **zero**
+  callers because `DependsOn` matched only a constructor parameter or a field while every real caller
+  resolves the handler from DI per-operation (ADR-0014 forbids ctor injection). Newly functional, it
+  correctly flagged `DemoStudentReturningScenario` and `DemoTeacherRegularCycleScenario`
+  (`src/Web/FlowOS.Web/Seeding/`) as callers of `AppendActEntry` from a background seeding routine —
+  which is, on its letter, exactly the "automated process emitting a trust delta as its own act" that
+  invariant 3 forbids. The question this DEC answers is whether the letter is the invariant.
+- **Decision: seed-time appends are OUT of scope for invariant 3, and the seeders stay on
+  `AppendActEntryHandler`.** Both halves matter, and the second is the load-bearing one.
+  1. **Out of scope, because invariant 3's subject is a *principal*, not a call stack.** Blueprint §6
+     enforces it as "append needs a human signaller, never a system/background principal", and
+     INV-TRUST-005 places the thrown guard "at the M7 application boundary, **where a request principal
+     exists to reject**". A seeder has no principal to reject: it runs at startup, before any request
+     exists, and it is not serving anyone. What DEC-023 and constitutional invariant 3 forbid is the
+     platform manufacturing a trust delta that no participant signalled, thereby changing a **real**
+     person's earned reputation. In a seeded world the signaller and the beneficiary are both fabricated
+     platform actors that exist only in a database where seeding ran. Nobody's reputation moves and
+     nothing is judged — the seeder is *playing* the student, not acting as the system.
+  2. **The seeders keep writing through the aggregate.** The alternative #4031 offered — a lower-level
+     path (direct EF insert) that "never claims to be a participant act" — is strictly worse, for three
+     reasons given under Rejected alternative (A). In short: it is the aggregate, not the arch test,
+     that is currently stopping a seeder from fabricating a ledger state the domain forbids.
+- **What the exemption actually rests on, since it is not "dev-only" as a matter of comment.**
+  `SeedRunner.RunAsync` hard-throws `seed.forbidden_in_production` when the environment is Production
+  (guarded by `SeedingTests.SeedRunner_Production_WithProfile_Throws`), and `Program.cs` is its only
+  call site. That single throw is the **entire** containment, and it carries more weight here than for
+  any other seeded aggregate: by invariant 7 `TrustLedgerEntry` carries **no `TenantId`** — the ledger is
+  platform-scoped — so there is no tenant boundary that would contain a seeded entry if one ever reached
+  a production database. Weakening that throw voids this decision; it is not an incidental dev guard.
+- **Where the M7 runtime guard must go, which this decision fixes.** At the **request boundary**, where
+  a principal exists — never inside `AppendActEntryHandler`. Placed on the handler it would reject the
+  seeders (and every future in-process composition) and would then need a runtime allowlist, which is
+  how an invariant becomes a list of names. Placed at the boundary it enforces what invariant 3 means,
+  and the seeders are out of scope by construction rather than by exception: they must **not** appear in
+  any runtime allowlist, because they never pass through that boundary at all.
+- Rejected alternative (A): **refactor the seeders onto a direct-EF write.** Rejected on three counts.
+  (i) It **bypasses the aggregate's own invariants** — signaller ∈ subjects and ≥2 distinct subjects
+  (inv 2 / DEC-023), M = 1.0 and forward-only `WeightVersion` (DEC-027), opaque subject refs (DEC-022),
+  the governed base-delta lookup. Today the seeder is *constrained* by the aggregate and can only write
+  states the domain permits; raw EF would make it the one writer able to fabricate a forbidden one, with
+  no guard at all. (ii) It would **falsify a structural guarantee while leaving its test green**:
+  blueprint §6's append-only row and `TrustLedger_AppendActEntry_IsTheOnlyStateMutator` both rest on
+  AppendActEntry being the only write path, and that test inspects the aggregate's *surface*, not its
+  writers — so the claim would become untrue in the codebase with nothing objecting. (iii) It would make
+  the ledger the **only** aggregate seeded differently: profile, discipline, slot, booking and attendance
+  are all fabricated through their own handlers. The demo world is a simulation of participant acts
+  throughout; the ledger is not special in being fabricated, only in having an invariant whose wording
+  contains the word "automated".
+- Rejected alternative (B): **rule seed-time in scope and drop the two scenarios' ledger bootstrap
+  entirely.** Rejected because the demo profiles exist to show a trust story on first load — a demo
+  practitioner with an empty ledger demonstrates the absence of the feature the profile is there to
+  demonstrate. The verification harness reads those surfaces (#2768), so an unseeded ledger would also
+  return the trust surfaces to "a guard over an empty set".
+- Constitutional alignment: `trust-economy.md` invariant 3 (unchanged — this is its scope, not an
+  exception to it: no *participant's* trust is generated by the system); DEC-023 (direct-participation);
+  invariant 7 / DEC-022 (platform scope, which is why the environment guard is the containment);
+  ADR-0014 (the DI-per-operation shape that made the guard hard to write in the first place).
+- Impacted Docs: `docs/domain/invariants.md` (INV-TRUST-005 — exemption + containment + guard placement),
+  `docs/architecture/domain/trust-ledger-blueprint.md` §6 (inv 3 row names the boundary),
+  `tests/Architecture/…/TrustLedgerGuardTests.cs` (allowlist split into production vs seed fixtures).
+- Risks if Delayed: the arch-test allowlist keeps a production caller and two dev fixtures in one flat
+  set with no checked distinction, so the next entry added to it inherits the seeders' justification
+  without anyone deciding that it should.
+- Next Action: implemented by #4031.
+
 ---
 
 ## Operating Rules

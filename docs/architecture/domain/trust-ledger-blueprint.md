@@ -181,7 +181,7 @@ trust-economy invariant it enforces.
 | Balance derived, never stored | *(structural — computed property; no balance column; `b.Ignore`)* | **6** / DEC-017 | aggregate + EF |
 | Signaller must be a participant | `trust.signaller_must_be_participant` | **2** / DEC-023 | `AppendActEntry` |
 | Shared act ≥ 2 distinct subjects | `trust.shared_act_requires_two_participants` | **2** / DEC-023 | `AppendActEntry` |
-| System is not an actor (no automated append) | `trust.system_actor_prohibited` | **3** / DEC-023 | app guard: append needs a human signaller, never a system/background principal |
+| System is not an actor (no automated append) | `trust.system_actor_prohibited` | **3** / DEC-023 / DEC-080 | app guard **at the request boundary**, never on the handler: append needs a human signaller, never a system/background principal. Binds the *principal*, so principal-less seed fixtures are out of scope, not allowlisted (DEC-080) |
 | Non-negative balance (floor 0) | *(structural — `Balance = Math.Max(0m, SignedSum)`)* | **5** / DEC-079 | **aggregate, never the entry** |
 | No decay / no background mutation | *(structural — single mutator; arch test forbids background callers)* | **1** + RES-007 (trust≠mastery ⇒ no decay) | aggregate + arch test |
 | Opaque subject IDs only | `trust.subject_must_be_opaque` | DEC-022 (supports 6/7) | `TrustSubjectRef` |
