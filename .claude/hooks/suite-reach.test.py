@@ -60,10 +60,14 @@ def test_a_razor_edit_names_the_component_suite_and_the_testcontext_trap():
     assert "FlowOSTestContext" in msg
 
 
-def test_a_migration_says_ci_will_not_run_it():
+def test_a_migration_names_ci_as_node_dependent_not_absolute():
+    # flowos-ops#1096: CI runs the RequiresContainer suites on any build node with a reachable
+    # container runtime — the old wording claimed CI never runs them, which was false on
+    # flowos-dev-host and every other node with a podman/docker socket.
     msg = run("src/Modules/Booking/Infrastructure/Migrations/20260101_AddThing.cs", "s3")
     assert msg is not None and "Integration" in msg
-    assert "NO container tests" in msg, "the honest part: CI never runs this suite"
+    assert "NO container tests" not in msg, "the false absolute this issue fixed must not come back"
+    assert "node" in msg.lower() and "1096" in msg
 
 
 def test_a_file_it_knows_nothing_about_says_nothing():

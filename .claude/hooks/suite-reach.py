@@ -31,8 +31,9 @@ RULES = [
     ("/Domain/", "Unit", "domain invariants are unit-tested per module"),
     ("/Application/", "Unit", "application handlers are unit-tested"),
     ("Migrations/", "Integration",
-     "the migration suite — and note CI runs NO container tests, so it only runs when a human "
-     "types ./dev.ps1 integration"),
+     "the migration suite — CI runs it too when the build node has a reachable container runtime "
+     "(flowos-ops#1096: the `test` step's own filter is node-dependent, and it says which case it "
+     "took — read the step output, don't assume either way)"),
     ("DbContext", "Integration", "mapping changes surface in the migration and integration suites"),
     ("/Infrastructure/", "Integration", "infrastructure is covered by integration tests"),
     (".razor", "Component",
