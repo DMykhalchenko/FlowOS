@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -11,15 +12,9 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
+using FlowOS.Tests.TestKit;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -50,41 +45,39 @@ namespace FlowOS.Tests.Integration.Web;
 [Trait("Category", "RequiresContainer")]
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
     Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
-public sealed class SitemapEndpointTests : IAsyncLifetime
+// #3753 — own IClassFixture<ScenarioWorld>, deliberately NOT the shared ScenarioCollection this assembly's
+// other scenarios join: this suite seeds specific tenant/practitioner/content-page slugs it asserts
+// against by exact URL, so it needs a database no other test's data can land in, not the load-saving
+// shared container. ScenarioWorld.StartAsync already returns a fresh, unshared world per class fixture —
+// this only stops opting further INTO the shared one.
+public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<ScenarioWorld>, IAsyncLifetime
 {
     private const string BaseUrl = "https://sitemap.test";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_sitemap_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    // xUnit constructs a FRESH SitemapEndpointTests (and runs its IAsyncLifetime) once per [Fact], while
+    // `world` — the class fixture — is the SAME instance across every fact in this class. Seeding and
+    // hitting /sitemap.xml naively in InitializeAsync therefore re-seeds the shared database on every
+    // fact, and the second fact's insert collides on `ix_tenants_slug` with the first fact's row. Cache
+    // the seed+fetch as a Lazy<Task> keyed by the shared world instance so it runs exactly once per class
+    // run, however many facts share it; ConditionalWeakTable lets each world's entry go with it.
+    private static readonly ConditionalWeakTable<ScenarioWorld, Lazy<Task<IReadOnlyList<string>>>> SitemapByWorld = new();
 
-    private SitemapWebFactory _factory = default!;
     private IReadOnlyList<string> _locations = [];
 
     public async Task InitializeAsync()
+        => _locations = await SitemapByWorld.GetValue(
+            world,
+            w => new Lazy<Task<IReadOnlyList<string>>>(
+                () => SeedAndFetchAsync(w), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private static async Task<IReadOnlyList<string>> SeedAndFetchAsync(ScenarioWorld world)
     {
-        await _postgres.StartAsync();
-        var connectionString = _postgres.GetConnectionString();
+        await SeedAsync(world);
 
-        // Each context's history table must match what its own Add<Module>Infrastructure pins, or EF
-        // silently skips a migration whose id another context already recorded (#3692).
-        await MigrateAsync(new PlatformDbContext(Options<PlatformDbContext>(connectionString, "public")));
-        await MigrateAsync(new PractitionerDbContext(Options<PractitionerDbContext>(connectionString, "public")));
-        await MigrateAsync(new SchedulingDbContext(Options<SchedulingDbContext>(connectionString, "public")));
-        await MigrateAsync(new ContentHubDbContext(Options<ContentHubDbContext>(connectionString, "public")));
-        await MigrateAsync(new ContentHubPlatformDbContext(
-            new DbContextOptionsBuilder<ContentHubPlatformDbContext>()
-                .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(
-                    "__ef_migrations_history_platform", "content_hub"))
-                .Options));
-
-        await SeedAsync(connectionString);
-
-        _factory = new SitemapWebFactory(connectionString);
-        using var client = _factory.CreateClient();
+        using var factory = new SitemapWebFactory(world.ConnectionString);
+        using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/sitemap.xml");
 
@@ -94,17 +87,11 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
 
         var xml = await response.Content.ReadAsStringAsync();
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
-        _locations = XDocument.Parse(xml)
+        return XDocument.Parse(xml)
             .Root!
             .Elements(ns + "url")
             .Select(url => url.Element(ns + "loc")!.Value)
             .ToList();
-    }
-
-    public async Task DisposeAsync()
-    {
-        _factory?.Dispose();
-        await _postgres.DisposeAsync();
     }
 
     /// <summary>
@@ -180,14 +167,14 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
     public void Does_not_advertise_an_actor_page_whose_author_is_not_active()
         => Assert.DoesNotContain($"{BaseUrl}/p/borys-draft/pages/chernetka-avtora", _locations);
 
-    private async Task SeedAsync(string connectionString)
+    private static async Task SeedAsync(ScenarioWorld world)
     {
         var now = DateTimeOffset.UtcNow;
 
         var syntez = TenantId.New();
         var quiet = TenantId.New();
 
-        await using (var platform = new PlatformDbContext(Options<PlatformDbContext>(connectionString, "public")))
+        await using (var platform = new PlatformDbContext(world.OptionsFor<PlatformDbContext>()))
         {
             platform.Tenants.Add(Tenant.Create(syntez, "Синтез Йога", "syntez"));
             platform.Tenants.Add(Tenant.Create(quiet, "Quiet Studio", "quiet-studio"));
@@ -197,7 +184,7 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
         var annaActor = PlatformActorId.New();
         var borysActor = PlatformActorId.New();
 
-        await using (var practitioner = new PractitionerDbContext(Options<PractitionerDbContext>(connectionString, "public")))
+        await using (var practitioner = new PractitionerDbContext(world.OptionsFor<PractitionerDbContext>()))
         {
             practitioner.PractitionerProfiles.Add(ActiveProfile(annaActor, "Anna Yoga", "anna-yoga"));
             practitioner.PractitionerProfiles.Add(DraftProfile(borysActor, "Borys Draft", "borys-draft"));
@@ -205,7 +192,7 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
             await practitioner.SaveChangesAsync();
         }
 
-        await using (var contentHub = new ContentHubDbContext(Options<ContentHubDbContext>(connectionString, "public")))
+        await using (var contentHub = new ContentHubDbContext(world.OptionsFor<ContentHubDbContext>()))
         {
             // Published — and the reason `syntez` is listable at all, since it has no bookable class.
             var published = ContentPage.Create(syntez, Slug.Create("pro-prostir"), "Про простір", [Block()], now);
@@ -218,8 +205,7 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
             await contentHub.SaveChangesAsync();
         }
 
-        await using (var platformPages = new ContentHubPlatformDbContext(
-            new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(connectionString).Options))
+        await using (var platformPages = new ContentHubPlatformDbContext(world.OptionsFor<ContentHubPlatformDbContext>()))
         {
             var published = PlatformContentPage.Create(annaActor, Slug.Create("pro-zasnovnytsyu"), "Про засновницю", now);
             published.UpdateContent("Про засновницю", [Block()], null, now);
@@ -262,86 +248,22 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
         return profile;
     }
 
-    private static DbContextOptions<TContext> Options<TContext>(string connectionString, string historySchema)
-        where TContext : DbContext
-        => new DbContextOptionsBuilder<TContext>()
-            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", historySchema))
-            .Options;
-
-    private static async Task MigrateAsync(DbContext context)
-    {
-        await using (context)
-            await context.Database.MigrateAsync();
-    }
 }
 
-internal sealed class SitemapWebFactory : WebApplicationFactory<Program>
+internal sealed class SitemapWebFactory(string connectionString) : FlowOSWebFactory(connectionString)
 {
-    private readonly string _connectionString;
-
-    private readonly string _keyRoot =
-        Path.Combine(Path.GetTempPath(), "flowos-sitemap-tests", Guid.NewGuid().ToString("N"));
-
-    internal SitemapWebFactory(string connectionString) => _connectionString = connectionString;
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        builder.UseEnvironment("Test");
-        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(ConnectionStrings()));
-
-        builder.ConfigureTestServices(services =>
-        {
-            services.AddDataProtection()
-                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
-                .SetApplicationName("FlowOS");
-
-            // Config alone does NOT repoint the contexts, and the way it fails is silent: appsettings.json
-            // declares `ConnectionStrings:Platform` as the empty string, and that empty value outranks the
-            // in-memory source above — so the app registers Npgsql with no connection string and the first
-            // query throws "The ConnectionString property has not been initialized" from deep inside a
-            // repository, naming neither configuration nor the test. Re-registering the options here is
-            // last-writer-wins and settles it. Every container-backed Web test in this project does the
-            // same, for the same reason.
-            Repoint<PlatformDbContext>(services);
-            Repoint<PractitionerDbContext>(services);
-            Repoint<SchedulingDbContext>(services);
-            Repoint<ContentHubDbContext>(services);
-            Repoint<ContentHubPlatformDbContext>(services);
-        });
-    }
-
-    private void Repoint<TContext>(IServiceCollection services) where TContext : DbContext
-    {
-        services.RemoveAll<DbContextOptions<TContext>>();
-        services.AddDbContext<TContext>(options => options.UseNpgsql(_connectionString));
-    }
-
     // Every module points at the one container. Only the contexts the sitemap reads have tables there;
     // the rest are never touched by this request, and a DbContext that is never resolved never connects.
-    // `Seo:BaseUrl` is set so the assertions do not depend on the TestServer's host name.
-    private Dictionary<string, string?> ConnectionStrings() => new()
+    protected override void ConfigureContexts(IServiceCollection services)
     {
-        ["Seo:BaseUrl"] = "https://sitemap.test",
-        ["ConnectionStrings:Platform"] = _connectionString,
-        ["ConnectionStrings:Attendance"] = _connectionString,
-        ["ConnectionStrings:Booking"] = _connectionString,
-        ["ConnectionStrings:CRM"] = _connectionString,
-        ["ConnectionStrings:ContentHub"] = _connectionString,
-        ["ConnectionStrings:Gamification"] = _connectionString,
-        ["ConnectionStrings:Integrations"] = _connectionString,
-        ["ConnectionStrings:LearningPaths"] = _connectionString,
-        ["ConnectionStrings:Memberships"] = _connectionString,
-        ["ConnectionStrings:Notifications"] = _connectionString,
-        ["ConnectionStrings:Payments"] = _connectionString,
-        ["ConnectionStrings:Scheduling"] = _connectionString,
-        ["ConnectionStrings:Shop"] = _connectionString,
-        ["ConnectionStrings:Telegram"] = _connectionString,
-    };
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-        if (disposing && Directory.Exists(_keyRoot))
-            Directory.Delete(_keyRoot, recursive: true);
+        Repoint<PlatformDbContext>(services);
+        Repoint<PractitionerDbContext>(services);
+        Repoint<SchedulingDbContext>(services);
+        Repoint<ContentHubDbContext>(services);
+        Repoint<ContentHubPlatformDbContext>(services);
     }
+
+    // So the assertions do not depend on the TestServer's host name.
+    protected override IDictionary<string, string?> AdditionalConfiguration()
+        => new Dictionary<string, string?> { ["Seo:BaseUrl"] = "https://sitemap.test" };
 }
