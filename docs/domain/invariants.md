@@ -654,7 +654,7 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 - Rule: Weighting is forward-only — each entry freezes the `WeightConfigVersion` that priced it; no re-price path (DEC-027 / inv 6).
 - Severity: High
 - Error Code: n/a (structural)
-- Tests: `TrustLedgerTests.AppendActEntry_PinsNonEmptyWeightVersionOnEveryEntry`, `TrustLedgerPersistenceTests.TrustLedgerEntry_RoundTripsOpaqueSubjects`
+- Tests: `TrustLedgerTests.AppendActEntry_PinsNonEmptyWeightVersionOnEveryEntry`, `TrustLedgerPersistenceTests.TrustLedgerEntry_RoundTripsOpaqueSubjects`, `TrustLedgerGuardTests.TrustLedger_HasNoRepricePath`
 
 ### INV-TRUST-010
 - Context: Trust / Довіра
