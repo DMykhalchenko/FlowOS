@@ -6,7 +6,10 @@ using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -168,7 +171,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     private IRenderedComponent<BookingPage> RenderReady(
-        TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null)
+        TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
+        bool hasMembership = false)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
@@ -189,6 +193,14 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots));
 
         var clients = Substitute.For<IClientRepository>();
+        // #4022 — a member is a returning client this actor is already linked to; FindByLinkedActorAsync is
+        // the read-only lookup ResolveHasMembershipAsync uses (never ResolveOrCreateLinkedClientHandler,
+        // which would mint one just to check).
+        var linkedClient = hasMembership
+            ? Client.CreateLinked(Tenant, new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(ActorId), "student@example.com")
+            : null;
+        clients.FindByLinkedActorAsync(Tenant, Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(linkedClient);
         Services.AddScoped(_ => clients);
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
 
@@ -205,8 +217,19 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
             Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
         Services.AddScoped(_ => new GetBookingByIdQueryHandler(Substitute.For<IBookingRepository>()));
+
+        var memberships = Substitute.For<IMembershipRepository>();
+        if (hasMembership && linkedClient is not null)
+        {
+            var membership = Membership.Create(
+                Tenant, new MembershipClientId(linkedClient.Id.Value), "Monthly", visits: 8,
+                DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(1));
+            memberships.GetByClientAsync(
+                    Tenant, new MembershipClientId(linkedClient.Id.Value), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+                .Returns([membership]);
+        }
         Services.AddScoped(_ => new UsableMembershipLookup(
-            new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Substitute.For<IMembershipRepository>())),
+            new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(memberships)),
             Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -279,6 +302,56 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         Assert.Contains("350 ₴", cut.Markup);
         Assert.Empty(cut.FindAll(".bk-trial-badge"));
+    }
+
+    // #4022 — the reported defect: a member saw the full slot price and a required pay-method choice for a
+    // class their membership already covers, and Confirm with neither option picked did nothing. A usable
+    // membership must replace both with a plain statement of coverage.
+    [Fact]
+    public void UsableMembership_ShowsCoverageMessage_NotPriceOrPayChoice()
+    {
+        var cut = RenderReady(trialPolicy: null, hasMembership: true);
+
+        Assert.Contains("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".bk-pay-price"));
+        Assert.Empty(cut.FindAll(".bk-pay-options"));
+        Assert.Empty(cut.FindAll(".bk-pay-required"));
+    }
+
+    // Control: without a usable membership, the price/pay-choice step still renders as before — this fix
+    // must not hide it for every visitor, only a member.
+    [Fact]
+    public void NoMembership_ShowsPriceAndPayChoice_NotCoverageMessage()
+    {
+        var cut = RenderReady(trialPolicy: null, hasMembership: false);
+
+        Assert.DoesNotContain("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
+        Assert.NotEmpty(cut.FindAll(".bk-pay-price"));
+        Assert.NotEmpty(cut.FindAll(".bk-pay-options"));
+    }
+
+    // The other half of the reported defect: Confirm must not require a pay-method choice a member was
+    // never going to make — CanConfirm must be true immediately, with no .bk-pay-opt clicked.
+    [Fact]
+    public void UsableMembership_ConfirmIsEnabledWithoutPickingAPayMethod()
+    {
+        var cut = RenderReady(trialPolicy: null, hasMembership: true);
+
+        Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+    }
+
+    // Confirming books successfully without ever opening an online checkout — PayFlow collapses to
+    // StudioOnly for a member, so ConfirmAsync's payOnline is false and the LiqPay branch is never reached.
+    [Fact]
+    public void UsableMembership_Confirm_BooksDirectly_NeverOpensCheckout()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+
+        var cut = RenderReady(trialPolicy: null, hasMembership: true);
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Empty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
     }
 
     private sealed class FakePublicScheduleClient : IPublicScheduleClient

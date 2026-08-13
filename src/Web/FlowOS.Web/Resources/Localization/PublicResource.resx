@@ -868,6 +868,9 @@ Submitted: {4:u}</value>
   <data name="Booking.PrepayRequired" xml:space="preserve">
     <value>This class requires online prepayment.</value>
   </data>
+  <data name="Booking.MembershipCovers" xml:space="preserve">
+    <value>Your active membership covers this class — no payment needed.</value>
+  </data>
   <data name="Booking.PayAndBook" xml:space="preserve">
     <value>Book &amp; pay</value>
   </data>
