@@ -24,11 +24,28 @@ same intent is **category-grouped rows, each carrying its own delivery channel**
 per-row channel label until a type becomes deliverable on more than one channel, at which point the row
 grows real per-channel cells without changing this structure.
 
+**Scope header — "your own" framing (#3867).** On the admin settings page, this body renders directly
+below `TenantNotificationDefaultsBody` (a **tenant-wide** default a studio sets for its clients — e.g.
+"Telegram on by default"), with no visual boundary between them. A host reading top-to-bottom saw two
+Telegram mentions stacked with no framing and read them as one confusing control, when they govern two
+different things: the studio's default for people who haven't chosen, versus the reader's own delivery.
+The body now opens with an eyebrow header, `Notifications.Personal.Title` ("Your notifications" /
+«Ваші сповіщення»), rendered before the delivery rows — the personal-scope twin of `TenantDefaults.Title`
+("Studio defaults") above it, so the scope change is named, not merely implied. This header renders for
+every audience (student, practitioner, host), not only when `TenantNotificationDefaultsBody` is present,
+since the body's own scope is worth naming regardless of what precedes it.
+
 Order, top to bottom:
 
+0. **Scope header** — `Notifications.Personal.Title`, an `.ns-cat` eyebrow (see above).
 1. **Delivery rows** (render first — *where*, above *which*, #2570):
    - **Telegram** `AssistRow` — Connected → Disconnect (with a confirm step); connectable → a Connect
-     deep-link; no working bot → an honest "unavailable" detail, no action.
+     deep-link; no working bot → an honest "unavailable" detail, no action. **The connectable detail text
+     (#3867) names what Connect actually does**: it opens a chat with the studio's own Telegram bot — the
+     same bot the studio's clients use to book — and starting that chat is what turns delivery on. There is
+     no separate FlowOS-branded bot; architecturally there cannot be one under the current one-bot-per-tenant
+     design (`TelegramConnectClient.cs`, `NotificationsSettingsBody.razor` #2671 comment). Stating this
+     inline is what makes the deep link legible instead of surprising the reader once the chat opens.
    - **Facebook/Instagram** `AssistRow` — **#3858 correction, restores the three honest states #3854
      temporarily collapsed to two.** #3708 shipped a "connectable" state that navigated to a plain Meta
      OAuth login (`/connect/messenger/{surface}/start`) and stored the login's `GET /me` id as the

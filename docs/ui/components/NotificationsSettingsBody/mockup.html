@@ -47,14 +47,15 @@
 <body>
 <div class="wrap">
   <h1>Сповіщення — preference center (#2860)</h1>
-  <p class="sub">Category-grouped rows, one delivery channel each — except booking.confirmed (#3671), which composes Email · Telegram once both are reachable. Left: Telegram connected. Right: Telegram not connected (gated).</p>
+  <p class="sub">Category-grouped rows, one delivery channel each — except booking.confirmed (#3671), which composes Email · Telegram once both are reachable. Left: Telegram connected. Right: Telegram not connected (gated). Both panels open with the "Ваші сповіщення" scope header (#3867) — the personal-scope twin of TenantNotificationDefaultsBody's "Studio defaults" header, so a host reading the two components stacked sees the scope change named instead of implied.</p>
 
   <div class="two">
     <!-- ===== Telegram CONNECTED ===== -->
     <div>
       <p class="panel-label">Telegram connected</p>
+      <div class="cat" style="padding-top:0">Ваші сповіщення</div>
       <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Під’єднано</div></div><div class="trail"><button class="action">Від’єднати</button></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Під’єднано — сповіщення про бронювання та чергу приходять сюди.</div></div><div class="trail"><button class="action">Від’єднати</button></div></div>
         <div class="row"><div class="ico">✉︎</div><div class="body"><div class="title">Email</div><div class="detail">s2.student@demo.flowos.ua</div></div></div>
       </div>
 
@@ -73,8 +74,9 @@
     <!-- ===== Telegram NOT connected ===== -->
     <div>
       <p class="panel-label">Telegram not connected</p>
+      <div class="cat" style="padding-top:0">Ваші сповіщення</div>
       <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Не під’єднано</div></div><div class="trail"><a class="action link" href="#">Під’єднати</a></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Не під’єднано. «Підключити» відкриває власного Telegram-бота студії — того самого, яким користуються при бронюванні, — і його потрібно запустити, щоб сповіщення почали надходити.</div></div><div class="trail"><a class="action link" href="#">Під’єднати</a></div></div>
         <div class="row"><div class="ico">✉︎</div><div class="body"><div class="title">Email</div><div class="detail">s2.student@demo.flowos.ua</div></div></div>
       </div>
 
