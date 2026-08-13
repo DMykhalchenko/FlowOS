@@ -14,7 +14,10 @@ public sealed class TrustLedgerHandlerTests
     private static readonly TrustSubjectRef Other = TrustSubjectRef.From(PlatformActorId.New());
 
     private static readonly ITrustWeightConfig Weights = JsonTrustWeightConfig.FromJson(
-        """{ "weightVersion": "neutral-v1", "multiplier": 1.0, "baseDelta": { "SessionCompleted": 1, "AttendanceConfirmed": 1 } }""");
+        // KnowledgeWeakened is priced −1 here because DEC-078 prices it −1 in the real
+        // config/trust/weights.neutral-v1.json. NoShow stays absent on purpose — it is the act the
+        // weight_not_configured_for_act test below relies on, and DEC-078 leaves it deliberately unpriced.
+        """{ "weightVersion": "neutral-v1", "multiplier": 1.0, "baseDelta": { "SessionCompleted": 1, "AttendanceConfirmed": 1, "KnowledgeWeakened": -1 } }""");
     private static readonly WeightConfigVersion Version = new("neutral-v1");
 
     private static AppendActEntryCommand Append(TrustActType actType) =>
@@ -136,6 +139,50 @@ public sealed class TrustLedgerHandlerTests
         Assert.Equal(1, summary.EntryCount);
     }
 
+    // DEC-079 / #4030 — the mapping itself, which nothing asserted: every other test for this fix works
+    // on the aggregate directly or hand-builds the DTO, so swapping `ledger.SignedSum` for
+    // `ledger.Balance` in TrustLedgerSummaryDto reverted the entire user-visible half (summary reads
+    // Neutral, hint never renders) with the whole suite green. Below the floor the two values DIFFER,
+    // which is the only condition under which this test can tell them apart.
+    [Fact]
+    public async Task GetTrustLedger_OwnerView_BelowFloor_CarriesSignedSumDistinctFromBalance()
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        for (var i = 0; i < 3; i++)
+            await new AppendActEntryHandler(repo, Weights)
+                .HandleAsync(Append(TrustActType.KnowledgeWeakened), CancellationToken.None);
+
+        var summary = await new GetTrustLedgerHandler(repo)
+            .HandleAsync(new GetTrustLedgerQuery(Actor, IncludeOwnerView: true), CancellationToken.None);
+
+        Assert.NotNull(summary);
+        Assert.Equal(0m, summary.Balance);
+        Assert.Equal(-3m, summary.SignedSum);
+    }
+
+    // Invariant 7 — the same ledger read WITHOUT the owner view carries no signed total at all. This is
+    // the reflection flow's path: it resolves the SUBJECT's ledger from the signalling student's
+    // circuit, so a populated SignedSum here would put a teacher's debt inside a student's request.
+    [Fact]
+    public async Task GetTrustLedger_WithoutOwnerView_WithholdsSignedSum()
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        await new AppendActEntryHandler(repo, Weights)
+            .HandleAsync(Append(TrustActType.KnowledgeWeakened), CancellationToken.None);
+
+        var summary = await new GetTrustLedgerHandler(repo)
+            .HandleAsync(new GetTrustLedgerQuery(Actor), CancellationToken.None);
+
+        Assert.NotNull(summary);
+        Assert.Null(summary.SignedSum);
+    }
+
     [Fact]
     public async Task AppendActEntry_SignallerNotInSubjects_Throws()
     {
@@ -211,8 +258,33 @@ public sealed class TrustLedgerHandlerTests
         Assert.Empty(result);
     }
 
-    // §5 — the per-role projection floors at zero on its OWN group aggregate, same rule as the
-    // ledger's overall Balance (not a per-entry floor, which would hide a negative entry's effect).
+    // DEC-079 / #4030 — the per-role projection sums SIGNED; it does not floor. This is the test whose
+    // absence let the clamp stand: the case below it only ever drove a group from 10 to 7, never past
+    // zero, so the clamp was an empty guard that read as protection. Flooring here made Weakened
+    // structurally unreachable on the surface — DirectionOf cannot return it for an input clamped to 0
+    // first, so this group rendered «Neutral · 3 acts»: the act count moved, the direction could not.
+    // §5's floor is on Довіра (the one public number), and this projection is self-only (DEC-035/041).
+    [Fact]
+    public async Task GetTrustByRole_AllWeakenedGroup_ReturnsNegativeSumSoDirectionCanReadWeakened()
+    {
+        var ledger = TrustLedger.Open(Actor);
+        for (var i = 0; i < 3; i++)
+            ledger.AppendActEntry(TrustActType.KnowledgeWeakened, new TrustDelta(-1m), TrustMultiplier.Neutral(),
+                Signaller, [Signaller, Other], Version, role: ActRole.Teacher, edgeKind: TrustEdgeKind.Knowledge);
+
+        var repo = new FakeTrustLedgerRepository();
+        await repo.AddAsync(ledger, CancellationToken.None);
+
+        var result = await new GetTrustByRoleHandler(repo)
+            .HandleAsync(new GetTrustByRoleQuery(Actor), CancellationToken.None);
+
+        var teacher = Assert.Single(result, b => b.Role == ActRole.Teacher);
+        Assert.Equal(-3m, teacher.Trust);
+        Assert.Equal(3, teacher.ActCount);
+    }
+
+    // §5 — a negative entry reduces its group's trust in full (not a per-entry floor, which would hide
+    // the negative entry's effect entirely). Positive-ending case; the below-zero case is above.
     [Fact]
     public async Task GetTrustByRole_NegativeEntrySmallerThanGroupBalance_ReducesGroupTrust()
     {

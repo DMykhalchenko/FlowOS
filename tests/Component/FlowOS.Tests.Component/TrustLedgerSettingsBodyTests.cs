@@ -27,7 +27,7 @@ public sealed class TrustLedgerSettingsBodyTests : FlowOSTestContext
     public void Active_Ledger_Renders_Direction_Only_Never_A_Number()
     {
         var actorId = Guid.NewGuid();
-        _client.Ledger = new TrustLedgerSummaryDto(Guid.NewGuid(), actorId, 137m, 3);
+        _client.Ledger = new TrustLedgerSummaryDto(Guid.NewGuid(), actorId, 137m, 3, 137m);
         _client.Entries =
         [
             new TrustLedgerEntryDto(Guid.NewGuid(), "SessionCompleted", 88m,
@@ -62,6 +62,44 @@ public sealed class TrustLedgerSettingsBodyTests : FlowOSTestContext
             Assert.DoesNotContain("tl-entry-delta", cut.Markup);     // the +N signed delta per act
             Assert.DoesNotContain("tl-breakdown-trust", cut.Markup); // the per-role numeric score
             Assert.Contains("tl-direction--lg", cut.Markup);         // aggregate direction in the summary
+        });
+    }
+
+    // DEC-079 / #4030 — a ledger carrying debt. Before the fix this rendered «No change» with an
+    // explanatory line nowhere on the page: the summary read the FLOORED Balance, so DirectionOf could
+    // not return Weakened from it, and the per-role row was clamped to 0 for the same reason — three
+    // weakening acts showed as «No change · 3 acts», the count moving while the direction could not.
+    // The §5a/§8a rule is unchanged and re-asserted here: the state is named in words, never as a size.
+    [Fact]
+    public void Below_Floor_Ledger_Reads_Weakened_And_Explains_Itself_Without_A_Number()
+    {
+        var actorId = Guid.NewGuid();
+        // The debt magnitude (7) is deliberately DIFFERENT from the act count (3): with both at 3 the
+        // "no number" assertion below could not fail, since "3" is on the page legitimately as the count.
+        _client.Ledger = new TrustLedgerSummaryDto(Guid.NewGuid(), actorId, 0m, 3, -7m);
+        _client.Breakdown =
+        [
+            new RoleTrustBreakdown(ActRole.Teacher, TrustEdgeKind.Knowledge, -7m, 3),
+        ];
+
+        var cut = RenderBody(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+
+            // Both the summary and the per-role row now reach Weakened — neither could before. Counted
+            // on the CSS modifier, not the copy: the hint text contains the word "weakened" too, so a
+            // copy edit would otherwise break this for a reason unrelated to the invariant.
+            Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(cut.Markup, "tl-direction--weakened").Count);
+            Assert.DoesNotContain("No change", visible);
+
+            // The carry is explained, so five kept acts moving nothing is no longer unaccountable.
+            Assert.Contains("rests at its floor", visible);
+
+            // …and still no magnitude: the debt (7, signed or not) never reaches the page — only the
+            // act count does. Covers a plain "-7", a raw "7", and a U+2212 minus.
+            Assert.DoesNotContain("7", visible);
         });
     }
 

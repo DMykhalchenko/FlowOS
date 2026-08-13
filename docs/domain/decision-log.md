@@ -2506,7 +2506,9 @@ code-anchor) and are removed from that file as they are formalized.
     that order is whichever student opened their phone first inside the 48h window. What this ruling does
     make reachable for the first time is a below-floor state the owner cannot see — a **visibility** gap
     (inv 7), not an arithmetic one, tracked by #4030. So "the floor contains the downside" is true of the
-    number on screen; below it the history is still owed, and today it is owed invisibly.
+    number on screen; below it the history is still owed. **Closed by DEC-079/#4030**, which promotes the
+    carry ruling above out of this caveat into its own decision and makes the owed history visible to the
+    actor who owes it — the sentence "today it is owed invisibly" stood here and is no longer true.
   - Two ratified passages already presuppose the negative half this DEC supplies, which is further
     evidence that the omission was an oversight and not a position: `trust-economy.md` §"Lifting from
     Zero" opens "an actor at zero Довіра (**after negative acts have consumed all earned trust**)" — a
@@ -2537,6 +2539,88 @@ code-anchor) and are removed from that file as they are formalized.
 - Next Action: implemented by #2743 (config-only + docs). `LateCancellation`, `NoShow` and
   `ModuleAbandonedWithoutNotice` stay deliberately **unconfigured** — they are not symmetric pairs, so the
   argument above does not reach them, and their magnitude remains an open DEC-027 governance call.
+
+---
+
+## DEC-079
+- Title: The zero floor applies to Довіра and to nothing else — a below-floor sum is carried, and the actor who carries it can see that they do
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, recorded on #4030; the carry half was ruled on 2026-08-13 while deciding DEC-078 and is restated here as its own decision rather than left inside another DEC's caveat)
+- Decision Deadline: before `KnowledgeWeakened`/`SpaceWeakened` entries accumulate in production — DEC-078
+  made a negative entry reachable for the first time, and the ledger is forward-only (INV-TRUST-009)
+- Context: `TrustLedger.Balance` was `Math.Max(0m, _entries.Sum(…))` — the clamp on the rendered value,
+  not on the running sum. #4030 asked which of the two readings the platform actually holds:
+  **absorb** (a running floor: `Aggregate(0m, (b, e) => Math.Max(0m, b + e.EffectiveDelta))`, so a
+  negative delta that would breach zero is discharged and never repaid) or **carry** (the sum keeps
+  descending under a floored display, so later positive acts repay it first). `trust-economy.md`
+  invariant 5 said "absorbed", which reads as the first and describes the second.
+- **The measured consequence, which is what forces this DEC:** the two readings are indistinguishable on
+  screen, so nobody would have noticed which one shipped. A practitioner at balance 0 who receives five
+  `SpaceWeakened` reflections and then earns five kept acts sees **no movement at all across ten acts**,
+  and no surface explains why. Under absorb the five kept acts should each have moved the balance; under
+  carry they correctly repay first — but "correctly" is only defensible if the actor can *see* it, and
+  they could not.
+- Decision, in two parts:
+  1. **Carry, not absorb.** The arithmetic is unchanged: `Balance` stays `max(0, Σ EffectiveDelta)`.
+     Carry is **commutative**; a running floor is not. `OccurredAt` is stamped at append time, not at the
+     act, so entry order inside the 48h reflection window is whichever participant opened their phone
+     first — under a running floor the same multiset of reflections would score differently for that
+     reason alone, which is a value judgment nobody made. Invariant 5's "absorbed" is **reworded** to say
+     carry outright; read as discharge it described a system that was never built.
+  2. **The floor is on Довіра — `Balance`, the one public number — and on nothing else.** The unfloored
+     `SignedSum` is exposed **self-only** (invariant 7 already entitles the actor to their own history),
+     and the two self-only lenses over the entry stream (`GetTrustByRoleQuery`,
+     `PracticeQualitiesDeriver`) drop their own per-group clamps. Those clamps were the real defect:
+     `DirectionOf` **cannot** return Weakened for a value already clamped to 0, so the per-role row was
+     structurally incapable of reading Weakened — a teacher with three `KnowledgeWeakened` and nothing
+     else rendered «Neutral · 3 acts», the act count moving while the direction could not. Per-group sums
+     consequently do not reconcile to `Balance`; that is intended, since `Balance` floors once over the
+     whole ledger, after the lenses.
+- **How self-only is enforced, since a comment is not a boundary.** `SignedSum` is `decimal?` on
+  `TrustLedgerSummaryDto` and **null unless the DTO was built for the ledger's own owner**
+  (`ForOwner`, reached only from `TrustLedgerClient.GetOwnLedgerAsync` with an actorId taken from the
+  caller's claims). This is not belt-and-braces: the DTO is genuinely reachable across actors — the
+  reflection flow resolves the **subject's** ledger from the signalling *student's* circuit through
+  three handlers (`GetTrustLedgerQuery`, `OpenTrustLedgerCommand`, `AppendActEntryCommand`), each for
+  someone else's actor id. They discard the result today, so nothing leaked; but that made "self-only"
+  a property of one `await` that ignores what it returns. Whoever next renders "your reflection moved
+  their trust" would have put a teacher's debt in a student's response with nothing objecting. Null on
+  those paths means the worst a misuse yields is an absent value, and the UI falls back to the floored
+  `Balance` — the old, never-Weakened reading — rather than inventing a direction.
+- What this does **not** license: no number. Page-canon §5a/§8a is unchanged — the below-floor state is
+  named in **words** on the actor's own settings surface (direction reads Weakened, plus one muted line
+  saying kept acts restore the balance before it moves), never as the size of what is owed. Nothing
+  public reads `SignedSum`; to everyone else the balance is simply zero, which is what invariant 5 has
+  always promised.
+- Rejected alternative (A): **absorb — implement the running floor.** Rejected on the commutativity
+  argument above. It is the reading invariant 5's old wording suggested, and the reason this is a DEC
+  rather than a patch: the wording was a description that had drifted, not a ratified position.
+- Rejected alternative (B): **carry, and leave it invisible** (the status quo, i.e. close #4030 as
+  working-as-designed once DEC-078 settled the arithmetic). Rejected because it makes
+  `trust-economy.md` §"Lifting from Zero" — "continue performing positive acts… Recovery is earned" —
+  unusable in practice: a recovery path the recovering actor cannot see themselves on is a path they
+  cannot walk deliberately. Earned recovery has to be *legible* to the person earning it, or the
+  invariant is a promise made only to the database.
+- **Third instance named in #4030 and NOT actioned, stated precisely:** the issue cited
+  `PracticeQualitiesDeriver`'s clamp as a second surface where "the direction structurally cannot move".
+  It is not — that surface renders no direction at all, only saturation steps and glow dots, and the
+  clamp there was arithmetically **inert** (`SaturationThresholds[0]` is `0m`, so a negative sum already
+  yields step 0 exactly as a zero sum does, and `HasPartialBalance` already requires `> 0`). The clamp is
+  removed for consistency with part 2 and because its comment claimed a §5 rationale that this DEC
+  retires, but **no rendered pixel changes there** — recorded so a later reader does not infer a fixed
+  defect that never existed.
+- Constitutional alignment: `trust-economy.md` §5 (this is its rewording, not an exception — Довіра is
+  still ≥ 0 everywhere it is read by anyone but its owner), §6 (still derived, never stored — `SignedSum`
+  is a second derivation over the same entries, not a column), §7 (the whole exposure is self-only, on
+  routes whose actorId comes from the caller's own claims); DEC-035/DEC-037 (self-only read scope);
+  DEC-078 (whose caveat this promotes to a decision); INV-TRUST-006.
+- Impacted Docs: `docs/product/trust-economy.md` (invariant 5 reworded),
+  `docs/domain/invariants.md` (INV-TRUST-006), `docs/architecture/domain/trust-ledger-blueprint.md`,
+  `docs/ui/pages/practitioner/trust/spec.md` (below-floor state), DEC-078
+- Risks if Delayed: every negative entry appended meanwhile is invisible to the actor carrying it, and
+  the ledger is forward-only — the entries cannot be re-priced or removed once the surface is fixed.
+- Next Action: implemented by #4030.
 
 ---
 

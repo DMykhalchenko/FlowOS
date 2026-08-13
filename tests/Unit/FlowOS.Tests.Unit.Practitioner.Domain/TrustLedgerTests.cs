@@ -105,7 +105,55 @@ public sealed class TrustLedgerTests
         Assert.Equal("trust.subject_must_be_opaque", ex.Message);
     }
 
-    // §5 — negative delta is absorbed to a zero floor
+    // DEC-079 / #4030 — the issue's exact repro, and the test whose absence let the ambiguity stand:
+    // every floor test here asserted only that Balance is >= 0, which BOTH readings satisfy. Carry and
+    // absorb are indistinguishable through Balance alone — you have to ask the ledger what it is
+    // carrying. Under absorb (a running floor) each of the five kept acts below would lift the balance;
+    // under carry, ruled, they repay the debt first and the balance moves on the sixth.
+    [Fact]
+    public void AppendActEntry_SignedSumCarriesBelowFloorAndIsRepaidBeforeBalanceMoves()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        for (var i = 0; i < 5; i++) Append(ledger, -1m);
+
+        Assert.Equal(-5m, ledger.SignedSum);
+        Assert.Equal(0m, ledger.Balance);
+
+        for (var i = 0; i < 5; i++) Append(ledger, 1m);
+
+        Assert.Equal(0m, ledger.SignedSum);
+        Assert.Equal(0m, ledger.Balance);
+
+        Append(ledger, 1m);
+
+        Assert.Equal(1m, ledger.SignedSum);
+        Assert.Equal(1m, ledger.Balance);
+    }
+
+    // DEC-079 — carry is commutative, which is the whole reason it was ruled over a running floor:
+    // OccurredAt is stamped at append time, so entry order is whichever participant reflected first.
+    // Both ledgers below hold the same multiset and must score the same; under a running floor
+    // (Aggregate(0m, (b, e) => Math.Max(0m, b + e))) they would not:
+    //   interleaved  {-1,1,-1,1,2} → 0,1,0,1,3  — clamps once,  ends at 3
+    //   front-loaded {-1,-1,1,1,2} → 0,0,1,2,4  — clamps twice, ends at 4
+    // Carry gives 2 for both, which is what this asserts.
+    [Fact]
+    public void Balance_IsIndependentOfTheOrderEntriesWereAppendedIn()
+    {
+        var interleaved = TrustLedger.Open(Owner);
+        foreach (var d in new[] { -1m, 1m, -1m, 1m, 2m }) Append(interleaved, d);
+
+        var frontLoaded = TrustLedger.Open(Owner);
+        foreach (var d in new[] { -1m, -1m, 1m, 1m, 2m }) Append(frontLoaded, d);
+
+        Assert.Equal(frontLoaded.SignedSum, interleaved.SignedSum);
+        Assert.Equal(frontLoaded.Balance, interleaved.Balance);
+        Assert.Equal(2m, interleaved.Balance);
+    }
+
+    // §5 — a negative delta cannot drive Довіра below zero (the floor is on Balance; the sum below it
+    // is carried, not discharged — see the SignedSum test above and DEC-079)
     [Fact]
     public void AppendActEntry_NegativeDelta_BalanceFloorIsZero()
     {

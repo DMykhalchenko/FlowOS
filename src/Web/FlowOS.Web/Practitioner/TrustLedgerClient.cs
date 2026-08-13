@@ -30,8 +30,11 @@ public sealed class TrustLedgerClient : ITrustLedgerClient
     public async Task<TrustLedgerSummaryDto?> GetOwnLedgerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+        // IncludeOwnerView — this is the OWN-ledger path: every caller reaches it with an actorId taken
+        // from its own claims (TrustLedgerEndpoints, TrustLedgerSettingsBody). It is the one place
+        // entitled to the unfloored SignedSum (#4030 / DEC-079 / invariant 7).
         return await scope.ServiceProvider.GetRequiredService<GetTrustLedgerHandler>()
-            .HandleAsync(new GetTrustLedgerQuery(actorId), cancellationToken)
+            .HandleAsync(new GetTrustLedgerQuery(actorId, IncludeOwnerView: true), cancellationToken)
             .ConfigureAwait(false);
     }
 

@@ -31,7 +31,12 @@ else if (State == TrustLedgerBodyState.NoLedger)
 }
 else if (State == TrustLedgerBodyState.Active)
 {
-    var overall = DirectionOf(_ledger!.Balance);
+    @* #4030 — SignedSum, not Balance. Balance is floored at zero, so DirectionOf could never return
+       Weakened from it: a ledger carrying debt read «Neutral» while every kept act moved nothing.
+       Self-only surface (DEC-035/DEC-037), and still a word — the debt's size is never rendered.
+       It is null on any DTO not built for this ledger's owner; falling back to the floored Balance
+       then degrades to the old, never-Weakened reading rather than inventing a direction. *@
+    var overall = DirectionOf(_ledger!.SignedSum ?? _ledger.Balance);
     <div class="tl-summary-card">
         <div class="tl-summary-col">
             <span class="tl-direction tl-direction--lg tl-direction--@Modifier(overall)">
@@ -46,6 +51,16 @@ else if (State == TrustLedgerBodyState.Active)
             <div class="tl-summary-label">@Localizer["TrustLedger.ActsRecorded"]</div>
         </div>
     </div>
+
+    @if (overall == TrustDirection.Weakened)
+    {
+        @* #4030 — carry semantics are otherwise invisible: below the floor the next kept acts repay
+           the sum before the public balance moves, and nothing on screen said so. Named in words; the
+           size of what is owed is never shown (page-canon §5a — Довіра is never numeric). *@
+        <div class="tl-info">
+            <p class="tl-muted">@Localizer["TrustLedger.BelowFloorHint"]</p>
+        </div>
+    }
 
     @if (_breakdown.Count > 0)
     {
@@ -163,10 +178,10 @@ else if (State == TrustLedgerBodyState.Active)
         System.Text.RegularExpressions.Regex.Replace(actType, "([A-Z])", " $1").Trim();
 
     // Довіра is shown as direction only, never a number, score, or star rating (page-canon §5a/§8a).
-    // The Weakened branch is live since DEC-078 (#2743) priced the reflection pair symmetrically at ±1.
-    // Note what feeds it, though: the caller passes an ALREADY-FLOORED per-role aggregate
-    // (GetTrustByRoleQuery applies Math.Max(0m, …) per group), so this returns Weakened only where the
-    // caller has not floored — see #4030. The floor is on the aggregate, never per entry.
+    // The Weakened branch is live since DEC-078 (#2743) priced the reflection pair symmetrically at ±1,
+    // and REACHABLE since #4030 stopped flooring the values that feed this: every caller here now passes
+    // a signed sum (summary → SignedSum, breakdown → the signed per-group sum). The floor still applies
+    // to Довіра itself — TrustLedger.Balance, the one public number — just not to this self-only lens.
     private static TrustDirection DirectionOf(decimal value) =>
         value > 0 ? TrustDirection.Strengthened
         : value < 0 ? TrustDirection.Weakened

@@ -25,7 +25,18 @@ public sealed class TrustLedger : IPlatformOwned, IHasDomainEvents
 
     // §5 §7 — balance derived on demand, floored at zero on the aggregate (never per entry, so a
     // negative entry always has full effect up to that floor).
-    public decimal Balance => Math.Max(0m, _entries.Sum(e => e.EffectiveDelta));
+    public decimal Balance => Math.Max(0m, SignedSum);
+
+    // The UNFLOORED total. Below the floor the sum is carried, not absorbed (DEC-078/DEC-079): later
+    // positive acts repay it before Balance moves again. Carry is commutative, whereas a running floor
+    // — Aggregate(0m, (b, e) => Math.Max(0m, b + e.EffectiveDelta)) — would make the balance depend on
+    // the order entries were SAVED in, and OccurredAt is stamped at append time, so the same multiset of
+    // reflections would score differently by whichever student opened their phone first.
+    //
+    // §7 — self-only, and only because carry is otherwise INVISIBLE: at a signed sum of −5 the owner's
+    // next five kept acts move nothing on screen and no surface could say why (#4030). Balance stays the
+    // public number and never goes negative; nothing outside the owner's own view may read this.
+    public decimal SignedSum => _entries.Sum(e => e.EffectiveDelta);
 
     // Aggregated count — safe to expose publicly (§7: count ≠ raw history).
     public int EntryCount => _entries.Count;

@@ -182,7 +182,7 @@ trust-economy invariant it enforces.
 | Signaller must be a participant | `trust.signaller_must_be_participant` | **2** / DEC-023 | `AppendActEntry` |
 | Shared act ≥ 2 distinct subjects | `trust.shared_act_requires_two_participants` | **2** / DEC-023 | `AppendActEntry` |
 | System is not an actor (no automated append) | `trust.system_actor_prohibited` | **3** / DEC-023 | app guard: append needs a human signaller, never a system/background principal |
-| Non-negative balance (floor 0) | *(structural — `EffectiveDelta = Math.Max(0, …)`)* | **5** | entry |
+| Non-negative balance (floor 0) | *(structural — `Balance = Math.Max(0m, SignedSum)`)* | **5** / DEC-079 | **aggregate, never the entry** |
 | No decay / no background mutation | *(structural — single mutator; arch test forbids background callers)* | **1** + RES-007 (trust≠mastery ⇒ no decay) | aggregate + arch test |
 | Opaque subject IDs only | `trust.subject_must_be_opaque` | DEC-022 (supports 6/7) | `TrustSubjectRef` |
 | Neutral M = 1.0 pre-community | `trust.multiplier_not_neutral` | DEC-027 (supports 2/3) | `TrustMultiplier.Neutral()` only; append rejects M≠1.0 |
@@ -289,8 +289,8 @@ flowchart TD
     end
 
     subgraph AGG ["TrustLedger aggregate — IPlatformOwned, 1 per PlatformActorId"]
-        TL["TrustLedger<br/>Balance = max(0, Σ EffectiveDelta) — DERIVED, never stored"]
-        EN["TrustLedgerEntry (sealed record · append-only)<br/>BaseDelta · Multiplier=1.0 · EffectiveDelta=max(0,Δ×M)<br/>Subjects: TrustSubjectRef[] (opaque) · WeightVersion"]
+        TL["TrustLedger<br/>SignedSum = Σ EffectiveDelta (self-only) · Balance = max(0, SignedSum)<br/>both DERIVED, never stored"]
+        EN["TrustLedgerEntry (sealed record · append-only)<br/>BaseDelta · Multiplier=1.0 · EffectiveDelta=Δ×M (MAY be negative)<br/>Subjects: TrustSubjectRef[] (opaque) · WeightVersion"]
         TL -->|owns, append-only| EN
     end
 
@@ -301,7 +301,7 @@ flowchart TD
         I2["inv 2 — signaller ∈ subjects; ≥2 distinct"]
         I3["inv 3 — no system actor; human signaller only"]
         I6["inv 6 — immutable, append-only, balance derived"]
-        I5["inv 5 — EffectiveDelta floored at 0"]
+        I5["inv 5 — Balance floored at 0 (aggregate);<br/>below it the sum is CARRIED, not absorbed (DEC-079)"]
         D22["DEC-022 — opaque TrustSubjectRef"]
         D27["DEC-027 — M=1.0; WeightVersion forward-only"]
     end

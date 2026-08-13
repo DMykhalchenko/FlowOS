@@ -3,7 +3,11 @@ using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;
 
-public sealed record GetTrustLedgerQuery(PlatformActorId ActorId);
+// IncludeOwnerView (#4030) — set ONLY when ActorId came from the caller's own claims. It gates the
+// unfloored SignedSum onto the response (DEC-079, invariant 7). It is not a convenience default because
+// this handler is genuinely called across actors: TrustReflectionClient resolves the SUBJECT's ledger
+// from the signalling student's circuit, and that path must not be able to read the subject's debt.
+public sealed record GetTrustLedgerQuery(PlatformActorId ActorId, bool IncludeOwnerView = false);
 
 public sealed class GetTrustLedgerHandler
 {
@@ -22,6 +26,8 @@ public sealed class GetTrustLedgerHandler
         if (ledger is null)
             return null;
 
-        return TrustLedgerSummaryDto.From(ledger, ledger.EntryCount);
+        return query.IncludeOwnerView
+            ? TrustLedgerSummaryDto.ForOwner(ledger, ledger.EntryCount)
+            : TrustLedgerSummaryDto.From(ledger, ledger.EntryCount);
     }
 }

@@ -36,8 +36,13 @@ public static class PracticeQualitiesDeriver
             .GroupBy(e => e.DisciplineName!)
             .Select(g =>
             {
-                // §5 — floor at zero on this group's aggregate, same rule as the ledger's overall Balance.
-                var balance = Math.Max(0m, g.Sum(e => e.EffectiveDelta));
+                // Signed, and no clamp (#4030). The clamp that stood here claimed §5's floor, which is
+                // on Довіра — the one public number — not on a self-only lens (DEC-037). It was also
+                // arithmetically inert: SaturationThresholds[0] is 0m, so a negative sum already yields
+                // step 0, exactly as a zero sum does, and HasPartialBalance already requires > 0. So a
+                // discipline carrying debt reads as an empty bar either way; removing the clamp changes
+                // no pixel, and removes a rationale that stopped being true when carry was ruled.
+                var balance = g.Sum(e => e.EffectiveDelta);
                 var satStep = SaturationStep(balance);
                 return new DisciplineQuality(
                     g.Key,
