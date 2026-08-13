@@ -142,6 +142,14 @@ public sealed class OrphanedHandlerGuardTests
         ["InitiatePosChargeHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
         ["MarkPosChargeCompletedHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
         ["MarkPosChargeFailedHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
+
+        // #3782 — the bulk read model over every over-settled order for a tenant, deliberately built as a
+        // reusable query rather than inlined into OverSettledOrderHostAlertHandler (which computes ONE
+        // order's balance per settlement event and must not scan a tenant's whole order history on every
+        // settlement). The state it surfaces IS reachable today, through that handler's targeted check —
+        // this query is the admin/support-tooling and future-report surface the DoD asks for, waiting on
+        // that caller.
+        ["GetOverSettledOrdersQueryHandler"] = "#3782 — admin/support report surface, its intended caller not yet built",
     };
 
     [Fact]

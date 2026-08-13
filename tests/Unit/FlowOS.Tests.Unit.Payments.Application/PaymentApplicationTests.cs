@@ -30,6 +30,9 @@ file sealed class FakeOrderRepository : IOrderRepository
     public Task<IReadOnlyList<Order>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     => Task.FromResult<IReadOnlyList<Order>>([]);
 
+    public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId).ToList());
+
     public Task<IReadOnlyList<Order>> GetUnattemptedAsync(
         DateTimeOffset createdBefore, IReadOnlyList<string> subjectPrefixes, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Order>>([]);

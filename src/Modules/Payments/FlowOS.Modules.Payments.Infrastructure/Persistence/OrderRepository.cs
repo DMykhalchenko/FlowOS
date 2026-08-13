@@ -30,6 +30,13 @@ public sealed class OrderRepository : IOrderRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => await _db.Orders
+            .Where(o => o.TenantId == tenantId)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     // The "no attempt ever" half is an anti-join against Payments, not a status filter, and that is the
     // whole difference from the sweeps on the Payment side: those read `.Where(p => p.Status == ...)`, so
     // an order with ZERO payment rows matches none of them — there is no row for a predicate to be true

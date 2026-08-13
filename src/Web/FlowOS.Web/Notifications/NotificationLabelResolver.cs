@@ -38,6 +38,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["booking.host_notified"] = "Notifications.Type.BookingHostNotified",
             ["booking.host_cancelled"] = "Notifications.Type.BookingHostCancelled",
             ["payment.host_received"] = "Notifications.Type.PaymentHostReceived",
+            ["payment.host_over_settled"] = "Notifications.Type.PaymentHostOverSettled",
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
 
             // #3883 — the privacy request types. Registered with the handlers that dispatch them rather

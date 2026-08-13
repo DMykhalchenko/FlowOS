@@ -420,6 +420,13 @@ public sealed class PaymentOutcomeConsumerCensusTests
         if (handler.Contains("HostNotification", StringComparison.Ordinal))
             return "Notification";
 
+        // #3782 — OverSettledOrderOn*Handler: same shape as the HostNotification family above (tells a
+        // human, does not move the order/booking/membership toward a consistent state) AND keys off the
+        // Order's own balance rather than which subject-reference convention produced the settlement, same
+        // as the *OnVoidedOrderHandler family. Either reason alone would exclude it from subject coverage.
+        if (handler.StartsWith("OverSettledOrder", StringComparison.Ordinal))
+            return "Notification";
+
         throw new InvalidOperationException(
             $"{handler} reacts to a Payment terminal event but {nameof(InferSubject)} cannot classify its " +
             "subject from folder/name — add an explicit case here rather than let it silently miscount.");

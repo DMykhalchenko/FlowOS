@@ -22,6 +22,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["booking.host_cancelled"] = ["Name", "ClassName"],
         ["booking.host_seat_released"] = ["Name", "ClassName"],
         ["payment.host_received"] = ["Name", "Price"],
+        ["payment.host_over_settled"] = ["Name", "Price"],
     };
 
     private readonly IStringLocalizer<SharedResource> _localizer;
