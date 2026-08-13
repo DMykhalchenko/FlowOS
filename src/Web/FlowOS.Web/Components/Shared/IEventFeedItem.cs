@@ -33,4 +33,12 @@ public interface IEventFeedItem : IFeedItem
     // rendered under a pin, which names none of the three and asserts a place the row does not have.
     // The default keeps every event projection byte-identical; a projection whose detail is not a place says so.
     string MetaIcon => "location-pin";
+
+    // #4046 / DEC-081 — whether StudioName (the context eyebrow) NAMES the row's entity, or merely marks
+    // its STATE. FlowCard's accent letter may draw from an entity name; it must never draw from a status
+    // word, so a projection whose eyebrow carries a state — not a name — says so here and the letter falls
+    // through to the essence instead, the same rung #4023 already uses for a blank eyebrow. Defaults true:
+    // most projections that populate StudioName populate it with an actual name (a studio, a client), so
+    // the default keeps every existing projection byte-identical; the status-eyebrow ones override it.
+    bool StudioNameIsEntityName => true;
 }

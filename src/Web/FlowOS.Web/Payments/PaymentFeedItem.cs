@@ -23,6 +23,10 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => PaymentStatusFormatter.Localize(Payment.Status);
     string? IEventFeedItem.Location => Money.FromKopecks(Payment.AmountKopecks).ToDisplay();
+
+    // #4046 / DEC-081 — StudioName carries the payment's STATE, not a name; the accent letter must fall
+    // through to the essence instead of spelling the status.
+    bool IEventFeedItem.StudioNameIsEntityName => false;
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

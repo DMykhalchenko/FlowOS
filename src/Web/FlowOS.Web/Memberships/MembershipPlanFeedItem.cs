@@ -38,6 +38,10 @@ public sealed record MembershipPlanFeedItem(MembershipPlanDto Plan, string Statu
     // plan actually offers, mirroring how ProductFeedItem reads "price · availability".
     string IEventFeedItem.StudioName => Plan.IsActive ? string.Empty : StatusLabel;
 
+    // #4046 / DEC-081 — StatusLabel is a STATE («Знято з продажу»), not the plan's name; the accent
+    // letter must not spell it. Every withdrawn plan otherwise renders the same letter.
+    bool IEventFeedItem.StudioNameIsEntityName => false;
+
     // #4023 — the price is written the way the STOREFRONT writes it («2400 ₴»), not Money.ToDisplay's
     // «2400.00 UAH». A membership plan is the one catalogue object that renders on both sides of the wall:
     // the operator prices it here and the visitor reads it on /s/{slug} and /s/{slug}/buy/{planId}, so two

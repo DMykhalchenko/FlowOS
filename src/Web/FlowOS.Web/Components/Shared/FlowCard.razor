@@ -212,7 +212,12 @@
         // which is exactly what it yields when there are none — and `name[0]` then draws a space or a «·» as
         // the avatar's initial. That is the same defect as the "?" one rung quieter: a glyph that names
         // nothing, but reads as a rendering hiccup rather than as a wrong statement, so nobody reports it.
-        _initial = FirstInitial(_hasTeacher ? Item.InstructorName : Item.StudioName, _essence);
+        // #4046 / DEC-081 — a PRESENT eyebrow can still fail the same law: six projections put a STATUS
+        // word in StudioName (a withdrawn plan's «Знято з продажу», a payment/debt/slot/page state), and
+        // the letter must never spell the row's state — it names the entity or it falls through, exactly
+        // as the blank case above already does. `StudioNameIsEntityName` marks which is which.
+        var eyebrowCandidate = Item.StudioNameIsEntityName ? Item.StudioName : null;
+        _initial = FirstInitial(_hasTeacher ? Item.InstructorName : eyebrowCandidate, _essence);
 
         // InstructorPhotoUrl carries a raw avatar ref (per NewStudentFeedItem); build the media URL here.
         _photoUrl = string.IsNullOrEmpty(Item.InstructorPhotoUrl) ? null : $"/media/{Item.InstructorPhotoUrl}";

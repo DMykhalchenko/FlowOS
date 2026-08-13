@@ -33,6 +33,9 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
     string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => DebtStateFormatter.Localize(IsPartiallySettled);
 
+    // #4046 / DEC-081 — StudioName carries the debt's STATE (unsettled / partially settled), not a name.
+    bool IEventFeedItem.StudioNameIsEntityName => false;
+
     string? IEventFeedItem.Location => IsPartiallySettled
         ? $"{Money.FromKopecks(Debt.OutstandingKopecks).ToDisplay()} з {Money.FromKopecks(Debt.AmountDueKopecks).ToDisplay()}"
         : Money.FromKopecks(Debt.OutstandingKopecks).ToDisplay();
