@@ -1925,9 +1925,6 @@
   <data name="Discover.Empty" xml:space="preserve">
     <value>Практиків не знайдено. Спробуйте змінити фільтри.</value>
   </data>
-  <data name="Discover.FilterByElement" xml:space="preserve">
-    <value>Фільтр за елементом</value>
-  </data>
   <data name="Discover.FilterByDiscipline" xml:space="preserve">
     <value>Фільтр за дисципліною</value>
   </data>

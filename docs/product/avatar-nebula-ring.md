@@ -215,7 +215,24 @@ Its names must never appear in user-facing text, labels, ARIA attributes, or any
 - Discipline chips, aura colours, and ring segments are coloured by element silently — no label is shown.
 - When grouping disciplines for display (picker, profile), use only the discipline name itself.
   Do not show element group headings ("Wood", "Fire", "Земля", "Вогонь", etc.).
-- Localization keys `Onboarding.Element.*` are deprecated and must not be added back.
+- Localization keys `Onboarding.Element.*` are deprecated and must not be added back. Neither is any
+  other element-named key: `Directory.Element.*` shipped as visible filter labels and was removed as a
+  bug (#4007), and `Discover.FilterByElement` outlived the UI that read it (#3880).
+
+Two guards enforce this, and each catches what the other cannot:
+
+- `PractitionerDirectoryPageTests.Markup_NeverExposesAnElementName()` — no element name in the rendered
+  markup of the discipline filter. Sees only the surface it renders.
+- `ElementVocabularyResxGuardTests.NoResourceKeyNamesAWuXingElement()` — no element-named key in any
+  `.resx` under `src/` or `tests/`. Catches a string that is *not yet* rendered, which is exactly how
+  `Discover.FilterByElement` survived unnoticed for months after its page was rewritten. It reads keys,
+  not values, and does not see element words hardcoded in a `.razor`/`.cs` literal — the markup guard
+  above is what covers those, and only for the surface it renders.
+
+Renaming the elements to non-Wu-Xing terms does **not** lift this rule: a heading that maps 1:1 onto the
+element clusters is an element group heading whatever it is called. This was asked in #3880 (owner
+decision 2026-08-11, proposing Гнучкість / Сила / Стабільність / Точність / Плинність) and declined in
+favour of the flat discipline list already shipped by #4007 two days later.
 
 ## Transient cooperative glow boost (concept — DEFERRED, owner 2026-06-24)
 

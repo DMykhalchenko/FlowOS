@@ -1925,9 +1925,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Discover.Empty" xml:space="preserve">
     <value>No practitioners found. Try adjusting your filters.</value>
   </data>
-  <data name="Discover.FilterByElement" xml:space="preserve">
-    <value>Filter by element</value>
-  </data>
   <data name="Discover.FilterByDiscipline" xml:space="preserve">
     <value>Filter by discipline</value>
   </data>

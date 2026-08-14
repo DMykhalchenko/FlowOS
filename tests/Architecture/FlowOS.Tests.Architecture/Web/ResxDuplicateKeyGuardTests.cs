@@ -18,22 +18,13 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class ResxDuplicateKeyGuardTests
 {
-    private static readonly string RepoRoot = FindRepoRoot();
-
     [Fact]
     public void NoResxDeclaresTheSameKeyTwice()
     {
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(
-                     Path.Combine(RepoRoot, "src"), "*.resx", SearchOption.AllDirectories))
+        foreach (var file in ResxSurface.EnumerateAuthored())
         {
-            // Build output can hold copies of a .resx. A stale copy of an already-fixed file would fail
-            // this guard against a path nobody can fix, because the source it was copied from is correct.
-            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-             || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-                continue;
-
             var duplicates = XDocument.Load(file)
                 .Root!
                 .Elements("data")
@@ -45,7 +36,7 @@ public sealed class ResxDuplicateKeyGuardTests
                 .ToArray();
 
             if (duplicates.Length > 0)
-                offenders.Add($"{Path.GetRelativePath(RepoRoot, file)}: {string.Join(", ", duplicates)}");
+                offenders.Add($"{ResxSurface.Relative(file)}: {string.Join(", ", duplicates)}");
         }
 
         Assert.True(offenders.Count == 0,
@@ -59,22 +50,7 @@ public sealed class ResxDuplicateKeyGuardTests
     // to update. Keeping both is how a suite accumulates guards nobody can explain — the duplicate
     // check below stays because it catches something fidelity cannot: two declarations with the SAME
     // value, which survive compilation intact and are still a latent trap the moment one is edited.
-
-    private static string FindRepoRoot()
-    {
-        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
-        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
-            return envRoot;
-
-        var current = AppContext.BaseDirectory;
-        while (!string.IsNullOrWhiteSpace(current))
-        {
-            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
-                return current;
-
-            current = Directory.GetParent(current)?.FullName ?? string.Empty;
-        }
-
-        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
-    }
+    //
+    // The file enumeration and repo-root resolution moved to ResxSurface when the element-vocabulary
+    // guard needed the same set (#3880).
 }
