@@ -139,8 +139,18 @@
 
     // `indeterminate` is a DOM-only property (no HTML attribute), and CSP `script-src 'self'` (#602)
     // blocks eval — so this calls the named window function in app.js rather than an inline eval string.
-    private async Task JsSetIndeterminate(bool value) =>
-        await Js.InvokeVoidAsync("flowosSetIndeterminate", _selectAllCheckbox, value);
+    // The call is purely cosmetic (tri-state visual on the select-all checkbox) — a mismatched/stale
+    // app.js (e.g. a live circuit that reconnected across a deploy) must not crash the whole page over it.
+    private async Task JsSetIndeterminate(bool value)
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("flowosSetIndeterminate", _selectAllCheckbox, value);
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+        }
+    }
 
     private static readonly MarkupString ChevronGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">" +
