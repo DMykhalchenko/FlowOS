@@ -668,5 +668,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult(nap);
+
+        public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+            Guid instructorActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PublicPractitionerSessionDto>>([]);
     }
 }

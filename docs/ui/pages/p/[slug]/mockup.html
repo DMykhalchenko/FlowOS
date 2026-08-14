@@ -77,17 +77,19 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .pub-gallery-item .gt{width:100%;height:100%;background:linear-gradient(135deg,var(--paper-deep),var(--paper-2))}
 
 .web .body{padding:0}
-.pub-pages{margin-top:18px}
-.pub-pages-eb{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-3);padding:0 16px 6px}
-.pub-page-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-top:1px solid var(--line);font-size:14px;color:var(--sumi)}
-.pub-page-row svg{width:16px;height:16px;fill:none;stroke:var(--sumi-3);stroke-width:1.6}
-.pub-page-row .ch{margin-left:auto;color:var(--sumi-3)}
+.pub-pages,.pub-sessions,.pub-studios{margin-top:18px}
+.pub-pages-eb,.pub-sessions-eb,.pub-studios-eb{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-3);padding:0 16px 6px}
+.pub-page-row,.pub-session-row,.pub-studio-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-top:1px solid var(--line);font-size:14px;color:var(--sumi)}
+.pub-page-row svg,.pub-session-row svg,.pub-studio-row svg{width:16px;height:16px;fill:none;stroke:var(--sumi-3);stroke-width:1.6}
+.pub-page-row .ch,.pub-session-row .ch,.pub-studio-row .ch{margin-left:auto;color:var(--sumi-3)}
+.pub-session-info{display:flex;flex-direction:column;gap:2px}
+.pub-session-meta{font-size:12px;color:var(--sumi-3)}
 </style>
 </head>
 <body>
 <div class="head">
   <h1>Публічна сторінка практика — /p/{slug}</h1>
-  <p>На <b>LandingLayout</b>, анонімна (<code>[AllowAnonymous]</code>), відкрита для пошукових систем. Показує шапку (аватар/небула-аура за стихіями дисциплін, ім'я, роль-бейдж, дисципліни, «Про себе»), панель дій <b>FlowPlate</b> («Заняття» / «Студії» — зарезервовано, вимкнено; «Слідкувати» — лише для авторизованого не-власника; «Поділитись» — основна дія) та галерею фото. <b>Немає</b> розкладу занять і списку студій — той шар спека (§ Sessions / Where I teach) ще не реалізовано на цій сторінці; мокап відображає те, що фактично відвантажено в <code>PractitionerPublicProfilePage.razor</code>.</p>
+  <p>На <b>LandingLayout</b>, анонімна (<code>[AllowAnonymous]</code>), відкрита для пошукових систем. Показує шапку (аватар/небула-аура за стихіями дисциплін, ім'я, роль-бейдж, дисципліни, «Про себе»), панель дій <b>FlowPlate</b> («Слідкувати» — лише для авторизованого не-власника; «Поділитись» — основна дія), список <b>«Заняття»</b> (найближчі бронювальні класи в усіх студіях, лінк на `/s/{tenantSlug}/book/{slotId}`), список <b>«Студії»</b> (активні колаборації, лінк на `/s/{tenantSlug}`) та галерею фото. Обидва списки відсутні цілком, коли порожні (#4087) — раніше «Заняття»/«Студії» були зарезервованими вимкненими кнопками панелі дій без жодної прив'язки до даних (#531/#532); тепер це реальний контент замість плейсхолдерів.</p>
 </div>
 <div class="stage" id="stage"></div>
 <div class="cap"><b>Без Довіри/tier:</b> сторінка ніколи не показує баланс чи щабель (trust-economy.md §7). <b>Follow</b> — це підписка на видимість, не сигнал довіри, і не показує лічильник підписників.</div>
@@ -107,7 +109,6 @@ function nebula(){return `radial-gradient(ellipse 50% 40% at 30% 34%, rgba(94,12
 function gallery(n){let h='';for(let i=0;i<n;i++)h+=`<div class="pub-gallery-item"><div class="gt"></div></div>`;return `<div class="pub-gallery">${h}</div>`;}
 function ak(icon,label,opts){opts=opts||{};return `<button class="pub-ak ${opts.off?'off':''} ${opts.prim?'pub-ak-prim':''}">${I[icon]}<span>${label}</span></button>`;}
 function plate(showFollow,following){return `<div class="pub-plate-wrap"><div class="pub-plate">`+
-  ak('schedule','Заняття',{off:true})+ak('studios','Студії',{off:true})+
   (showFollow?ak(following?'check':'plus',following?'Стежу':'Стежити'):'')+
   ak('share','Поділитись',{prim:true})+
   `</div></div>`;}
@@ -123,9 +124,19 @@ function pageRow(t){return `<div class="pub-page-row">${I.doc}<span>${t}</span><
 function pages(list){if(!list||!list.length)return '';
   return `<div class="pub-pages"><div class="pub-pages-eb">Сторінки</div>${list.map(pageRow).join('')}</div>`;}
 
+function sessionRow(s){return `<div class="pub-session-row">${I.schedule}<div class="pub-session-info"><span>${s.title}</span><span class="pub-session-meta">${s.when} · ${s.studio}</span></div><span class="ch">›</span></div>`;}
+function sessions(list){if(!list||!list.length)return '';
+  return `<div class="pub-sessions"><div class="pub-sessions-eb">Заняття</div>${list.map(sessionRow).join('')}</div>`;}
+
+function studioRow(t){return `<div class="pub-studio-row">${I.studios}<span>${t}</span><span class="ch">›</span></div>`;}
+function studios(list){if(!list||!list.length)return '';
+  return `<div class="pub-studios"><div class="pub-studios-eb">Студії</div>${list.map(studioRow).join('')}</div>`;}
+
 function page(opts){return `<div class="pub-shell">`+
   hero(opts.initial,opts.name,opts.disc,opts.bio)+
   plate(opts.showFollow,opts.following)+
+  sessions(opts.sessions)+
+  studios(opts.studios)+
   (opts.gallery?gallery(opts.gallery):'')+
   pages(opts.pages)+
   `</div>`;}
@@ -134,10 +145,10 @@ function mob(theme,label,opts){return `<div class="col"><div class="cl">${label}
 function web(theme,label,opts){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${page(opts)}</div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
-  mob('light','和紙 · анонім (без Follow), з галереєю',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років. Вірю, що тіло пам’ятає дорогу до спокою швидше за розум.',gallery:6,pages:['Про засновницю','Мій підхід до практики']}) +
-  mob('light','和紙 · авторизований, ще не стежить, без «Про себе» і без сторінок',{initial:'О',name:'Олег Кравець',disc:'Ashtanga · Mysore',bio:null,showFollow:true,following:false,gallery:0}) +
-  web('light','和紙 · веб, стежить',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років.',showFollow:true,following:true,gallery:8,pages:['Про засновницю','Мій підхід до практики']}) +
-  mob('dark','墨 · темна тема',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',gallery:6,pages:['Про засновницю']});
+  mob('light','和紙 · анонім (без Follow), із заняттями/студіями й галереєю',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років. Вірю, що тіло пам’ятає дорогу до спокою швидше за розум.',sessions:[{title:'Hatha ранкова',when:'Пн, 09:00',studio:'Синтез'},{title:'Vinyasa flow',when:'Ср, 19:00',studio:'Синтез'}],studios:['Синтез','Простір Йоги'],gallery:6,pages:['Про засновницю','Мій підхід до практики']}) +
+  mob('light','和紙 · авторизований, ще не стежить, без занять/студій/«Про себе»/сторінок (#4087 — відсутні цілком, не вимкнені кнопки)',{initial:'О',name:'Олег Кравець',disc:'Ashtanga · Mysore',bio:null,showFollow:true,following:false,gallery:0}) +
+  web('light','和紙 · веб, стежить',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років.',showFollow:true,following:true,sessions:[{title:'Hatha ранкова',when:'Пн, 09:00',studio:'Синтез'}],studios:['Синтез'],gallery:8,pages:['Про засновницю','Мій підхід до практики']}) +
+  mob('dark','墨 · темна тема',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',sessions:[{title:'Yin вечірня',when:'Чт, 20:00',studio:'Синтез'}],studios:['Синтез'],gallery:6,pages:['Про засновницю']});
 </script>
 </body>
 </html>

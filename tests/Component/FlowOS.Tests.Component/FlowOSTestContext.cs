@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
@@ -149,6 +150,11 @@ public abstract class FlowOSTestContext : BunitContext
         // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
         Services.AddScoped<IPractitionerScheduleClient, NullPractitionerScheduleClient>();
+        // #4087 — PractitionerPublicProfilePage injects both for its Sessions/Where-I-teach lists.
+        // Empty defaults, matching the rest of this file's convention: a test that means to show
+        // sessions/studios registers its own fake deliberately.
+        Services.AddScoped<IPublicScheduleClient, NullPublicScheduleClient>();
+        Services.AddScoped<ICollaborationClient, NullCollaborationClient>();
         // #3111 — EventDetail injects this, and EventDetail renders in many suites. A default that
         // REFUSES (null = no standing) is the safe one: a test that means to show the step registers its
         // own fake deliberately, rather than the step appearing everywhere by default.
@@ -408,6 +414,67 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<ScheduleSlotDto> ClaimSlotAsync(
             TenantId tenantId, Guid slotId, PlatformActorId practitionerActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    // #4087
+    private sealed class NullPublicScheduleClient : IPublicScheduleClient
+    {
+        public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
+            string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<(string?, IReadOnlyList<AvailableSlotDto>)>((null, []));
+
+        public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+            Guid instructorActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PublicPractitionerSessionDto>>([]);
+
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+            string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>)>((null, []));
+
+        public Task<PublicSlotLookup> GetSlotDetailAsync(
+            string tenantSlug, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(new PublicSlotLookup(null, AlreadyStarted: false));
+
+        public Task<StudioNapProfile?> GetStudioNapProfileAsync(
+            string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<StudioNapProfile?>(null);
+    }
+
+    // #4087
+    private sealed class NullCollaborationClient : ICollaborationClient
+    {
+        public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+
+        public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+
+        public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(true);
+
+        public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<CollaborationDto> AcceptAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<CollaborationDto> DeclineAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<CollaborationDto> WithdrawAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<CollaborationDto> PauseAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<CollaborationDto> ResumeAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<CollaborationDto> EndAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<CollaborationDto> GrantPorukaAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 

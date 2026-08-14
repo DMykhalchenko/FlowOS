@@ -109,6 +109,9 @@ public sealed class SpacesFeedSourceTests
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(collaborations);
 
+        public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([.. collaborations.Where(c => c.Status == "Active")]);
+
         public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken)
             => throw new NotSupportedException();

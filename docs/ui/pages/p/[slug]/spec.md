@@ -42,16 +42,23 @@ brand. The page belongs to the practitioner, not to any tenant.
 
 ## Mockup vs. this spec
 
-The mockup shows what `PractitionerPublicProfilePage.razor` actually ships today:
+The mockup shows what `PractitionerPublicProfilePage.razor` shipped before #4087:
 hero (avatar, name, role badge, disciplines, optional bio), a **FlowPlate**
 quick-actions toolbar (Заняття/Студії reserved-disabled, Follow for an
 authenticated non-owner viewer, Share as the primary action), and a photo
-gallery grid. It does **not** show a Sessions list, a "Where I teach" studio
-list, or the sticky "Book a session" CTA described in [Page regions](#page-regions)
-below — those were never built; "Заняття" and "Студії" are disabled
-placeholders in the shipped toolbar. Until that gap is closed or the spec is
-rewritten to match, treat the regions/booking-entry sections below as the
-**target**, not the current state — see [Follow-up tasks](#follow-up-tasks).
+gallery grid.
+
+**#4087 closed the Sessions / "Where I teach" gap** — inline, not as a toolbar
+key: the FlowPlate's reserved-disabled Заняття/Студії buttons are **removed**
+(a key that only re-navigates to content already on this same page adds
+nothing), and two new list regions render in their place — see
+[Page regions](#page-regions). Each session row routes into
+`/s/{tenantSlug}/book/{slotId}`; each studio row routes into `/s/{tenantSlug}`.
+Both regions are absent entirely (no heading, no empty state) when the
+practitioner genuinely has none, the same posture the Сторінки region below
+already uses. The sticky "Book a session" CTA, the discipline-tag chip
+component, and the two-column desktop enhancement remain unbuilt — see
+[Follow-up tasks](#follow-up-tasks). The mockup shows both regions.
 
 ---
 
@@ -132,8 +139,8 @@ studios right. CTA returns to bounded width.
 
 **Avatar sizing (#3947).** The hero avatar is `FlowAvatar Size="140" CorePortion="0.85"` — the same profile-hero pair `components/Profile/spec.md` §*Identity hero* defines, so this page's identity hero reads at the same visual weight as `/me/profile`'s own-profile hero. The photo is composited by `FlowAvatar` itself via `ImageSrc` (an SVG `<image>` clipped into the core), not a separately-sized `<img>` overlay — the previous hand-rolled overlay (`Size="96"`, a fixed-inset `<img>`) is what let the two heroes drift to different pixel sizes with no shared token.
 | About | The practitioner's «Про себе» bio (`.pub-bio`, under the identity cluster, centred, preserves line breaks). Built #2773 — `PublicPractitionerProfileDto.Bio` ← `PractitionerProfile.Bio`. Absent (no empty box) when unset. | profile projection |
-| Sessions | Upcoming bookable sessions across all studios — class name, time (num font), studio label, availability indicator, capacity | Scheduling read model via projection |
-| Where I teach | Studios the practitioner actively collaborates with (label only) | `StudioCollaboration` (Active) via projection |
+| Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label; each row links to `/s/{tenantSlug}/book/{slotId}`. Absent entirely when there are none (same posture as Сторінки below). Not yet built: availability indicator, capacity. | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
+| Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
 | Primary CTA | "Book a session" — scrolls to / opens the soonest bookable session, routing into `/book/{sessionId}` | — |
 
@@ -148,7 +155,14 @@ The obvious-looking fix is to light up one of the toolbar's reserved-disabled ke
 slot: the keys are **Заняття** and **Студії**, and neither means "pages" — Yoda's measurement noted
 there is no «про себе» tab at all, so the bio is not hidden behind a control, it has no control. A
 disabled key is a promise about a *different* feature; overloading it would ship the link and lose
-both meanings. Заняття and Студії stay disabled and out of scope here.
+both meanings. Заняття and Студії were out of scope for the Сторінки region.
+
+**#4087 — Заняття/Студії are no longer disabled placeholders.** They were reserved-disabled with no
+data binding at all since page creation (#531/#532; #1753 believed it had fixed this but its closing
+PR #1756 only ever touched the practitioner's own settings view, never this public page). The keys
+are now **removed from the toolbar entirely** and replaced by the Sessions / Where I teach regions
+above — real content in place of a button that would only have re-navigated to content already on
+this same page.
 
 The region takes the same shape as the studio front door's (`s/[Slug]/spec.md` → *Page regions* —
 **Сторінки**; cited by number until #3730 inserted Абонементи above it and renumbered it, which is why
@@ -248,7 +262,7 @@ discoverable, and the page must not confirm it exists.
   `practitioner-infrastructure-spec.md`).
 - Build the page as Tenant-Mobile archetype (§4.1) with Tenant-Desktop enhancement.
 - Add the **discipline-tag chip** component to `component-catalog.md`.
-- Wire session `ClassCard` actions and the CTA into `/book/{sessionId}`.
+- ~~Wire session actions into `/book/{sessionId}`.~~ **Done (#4087)** — Sessions region rows link to `/s/{tenantSlug}/book/{slotId}`; the sticky primary CTA and `ClassCard` reuse are still open.
 - ~~Reserve a follow/notify affordance for the no-sessions state (no implementation).~~ **Done (#2189)** — Follow/Unfollow toggle in the `pub-plate` toolbar (see *Follow action* above).
 - Add `/p/{slug}` share + Open Graph metadata.
 
