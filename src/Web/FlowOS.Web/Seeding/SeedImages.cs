@@ -13,6 +13,11 @@ internal static class SeedImages
     internal static readonly string[] TeacherAvatars = ["instructor-1.jpg", "instructor-2.jpeg", "instructor-3.png"];
     internal static readonly string[] HallPhotos = ["zal-1.jpg", "zal-2.jpg", "zal-3.jpg", "zal-4.jpg", "zal-5.jpeg", "zal-6.png"];
 
+    // #4094 — mark only (no wordmark slot yet), pre-squared and alpha-trimmed to a transparent
+    // ground per docs/ui/pages/s/[Slug]/spec.md's "mask is a MASK, not a crop" rule: FlowUpload's own
+    // CropShape.Square always stores square bytes, so a seed bypassing that upload path must match it.
+    internal const string SyntezLogo = "syntez-logo.png";
+
     internal static MediaContent? Read(string fileName)
     {
         var path = Path.Combine(Dir, fileName);

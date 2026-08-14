@@ -114,6 +114,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         await TopUpHallAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await TopUpPlaceDisciplinesAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await TopUpHostAvatarAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
+        await TopUpLogoAsync(services, tenantRepository, tenantId, cancellationToken).ConfigureAwait(false);
         await SeedStudioAboutPageAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await SeedFounderBioPageAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
     }
@@ -301,6 +302,29 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
             .UploadAsync(avatar, MediaScope.ForPlatform(hostActorId), cancellationToken).ConfigureAwait(false);
         host.SetAvatar(avatarRef.Key);
         await userManager.UpdateAsync(host).ConfigureAwait(false);
+    }
+
+    // #4094 — the studio mark, specced by #4086, used to have no seed source at all: the two
+    // founder-delivered assets lived only on her machine. Fill-if-missing, mirroring TopUpHostAvatarAsync
+    // — a host who uploads their own mark via /admin/settings keeps it, this never overwrites.
+    private static async Task TopUpLogoAsync(
+        IServiceProvider services, ITenantRepository tenantRepository, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var tenant = await tenantRepository.FindAsync(tenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(
+                $"reference-syntez seed: tenant '{Slug}' is missing immediately after provisioning");
+
+        if (!string.IsNullOrWhiteSpace(tenant.LogoRef))
+            return;
+
+        if (SeedImages.Read(SeedImages.SyntezLogo) is not { } logo)
+            return;
+
+        var logoRef = await services.GetRequiredService<MediaUploadService>()
+            .UploadAsync(logo, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false);
+
+        await services.GetRequiredService<SetTenantLogoHandler>()
+            .HandleAsync(new SetTenantLogoCommand(tenantId, logoRef.Key), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
