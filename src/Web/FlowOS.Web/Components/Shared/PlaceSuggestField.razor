@@ -21,7 +21,8 @@
     <FlowLineField Label="@Label"
                    Name="@Name"
                    Value="@Value"
-                   OnValueChange="OnInputChanged" />
+                   OnValueChange="OnInputChanged"
+                   @attributes="InputAttributes" />
     @* Gated on the provider, not only on having rows — see StudioSettingsBody's identical note: a
        disabled provider must be unable to render a menu at all, even if suggestions reached the
        component some other way. *@
@@ -57,6 +58,28 @@
     // (#2648) from this callback, ProfileBioEditBody batches into its contextual dock (§4a) instead —
     // neither timing belongs here, so both call sites drive their own save from the same callback.
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    // #4081 — splatted onto the INPUT (FlowLineField already forwards its own AdditionalAttributes there),
+    // so a caller can attach `oninput`/`onkeydown` to the real element instead of to a wrapper.
+    //
+    // Both halves of that matter, and both were live defects before this existed:
+    //
+    // 1. FlowLineField binds on `change` (commit/blur), deliberately — per-keystroke round-trips on Blazor
+    //    Server reset the box to a lagging parent value mid-typing and drop characters. But a bare text
+    //    input outside a <form> fires no `change` on Enter *while the key is being handled*: measured in
+    //    Chrome 151 on the live student profile, the order is keydown:Enter → keyup:Enter → change, with
+    //    `change` arriving LAST — after both key handlers have already run. So a caller implementing
+    //    Enter-to-save from `ValueChanged` alone saves whatever was last committed — an empty string, or
+    //    the PREVIOUS city — and reports success. (Note this rules out `keyup` as a workaround too: it is
+    //    still ahead of the commit. Only per-keystroke tracking is early enough.) A caller that needs the
+    //    live text attaches `oninput` here and keeps it in a field it does NOT feed back into `Value`,
+    //    which is what makes this safe: `Value` never changes while typing, so nothing re-renders the box
+    //    out from under it.
+    // 2. A key handler on a WRAPPER also receives keydowns bubbling from the suggestion menu's own option
+    //    buttons and the backdrop, so Enter on a focused suggestion fires the caller's save instead of
+    //    picking the suggestion. Bound here, it fires only for the input.
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? InputAttributes { get; set; }
 
     private ElementReference _fieldRef;
     private IJSObjectReference? _placesModule;

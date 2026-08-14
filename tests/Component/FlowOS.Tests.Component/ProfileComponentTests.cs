@@ -1,6 +1,10 @@
+using Bunit;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
@@ -147,6 +151,155 @@ public sealed class ProfileComponentTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll(".pf-loc-add"));
         Assert.Empty(cut.FindAll("a.pf-edit"));
+    }
+
+    // #4081 — the drum-less editor is a PlaceSuggestField (i.e. a FlowLineField), not the raw boxed input
+    // it shipped as. Asserting the ABSENCE of `.pf-loc-input` alone would pass for the wrong reason — a
+    // renamed class, a field that failed to render at all — so the positive half is asserted first.
+    [Fact]
+    public void OwnMode_InlineLocationEditor_IsALineField_NotARawBoxedInput()
+    {
+        var cut = RenderStudentOwnProfile(_ => { });
+
+        cut.Find(".pf-loc-add").Click();
+
+        Assert.NotEmpty(cut.FindAll(".pf-loc-edit .psf"));
+        Assert.Contains("lf-input", cut.Find("input[name=student-city]").ClassName ?? string.Empty);
+        Assert.Empty(cut.FindAll(".pf-loc-input"));
+    }
+
+    // The task's actual Definition of Done: the student's field offers the SAME suggestion-driven entry as
+    // the other two locality fields. A rendered menu proves the wiring reaches the component; only saving
+    // the picked locality through OnLocationSaved proves it reaches the page — the two are different
+    // claims, and the second is the one the student experiences.
+    [Fact]
+    public async Task OwnMode_InlineLocationEditor_SavesTheLocalityResolvedFromASuggestion()
+    {
+        string? saved = null;
+        var cut = RenderStudentOwnProfile(city => saved = city,
+            new PlaceSuggestField.ResolvedPlace(Street: null, Locality: "Львів", Latitude: null, Longitude: null));
+
+        cut.Find(".pf-loc-add").Click();
+
+        var field = cut.FindComponent<PlaceSuggestField>();
+        await cut.InvokeAsync(() => field.Instance.OnSuggestions([
+            new PlaceSuggestField.PlaceSuggestion("place-1", "Львів", "Україна")
+        ]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".psf-opt")));
+        cut.Find(".psf-opt").Click();
+        cut.Find(".pf-loc-save").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Львів", saved));
+    }
+
+    // #4081 — Enter-to-save, asserted in the browser's OWN event order and no other.
+    //
+    // The first version of this test dispatched `Change("Одеса")` and then `KeyDown(Enter)`, and passed
+    // against code that loses the edit every time. In a real browser a bare text input outside a <form>
+    // fires NO `change` on Enter at all — measured on the live page: keydown:Enter → keyup:Enter, nothing
+    // between — so the draft the key handler reads is whatever was last committed: empty on a first-time
+    // entry, or the PREVIOUS city when changing one. The city silently did not save.
+    //
+    // So this test may not touch `Change` before the key. `Input` is the only event the browser has
+    // actually delivered by then, and reproducing that ordering is the entire point: bUnit dispatches
+    // whatever the test asks for, which makes event ORDER a property of the test rather than of the code
+    // unless the test is written to the measured sequence.
+    [Fact]
+    public void OwnMode_InlineLocationEditor_EnterSavesTheTypedCity_WithNoChangeEventFirst()
+    {
+        string? saved = null;
+        var cut = RenderStudentOwnProfile(city => saved = city);
+
+        cut.Find(".pf-loc-add").Click();
+        cut.Find("input[name=student-city]").Input("Одеса");
+        cut.Find("input[name=student-city]").KeyDown(Key.Enter);
+
+        cut.WaitForAssertion(() => Assert.Equal("Одеса", saved));
+    }
+
+    // The harder half of the same bug: REPLACING an existing city. Here the stale draft is not empty but
+    // the old value, so the save succeeds, the editor closes, and the person is shown their old city with
+    // no error — a silent revert, which is worse than a visibly dead key.
+    [Fact]
+    public void OwnMode_InlineLocationEditor_EnterSavesTheNEWCity_NotTheOneItOpenedWith()
+    {
+        string? saved = null;
+        var cut = RenderStudentOwnProfile(city => saved = city, location: "Київ");
+
+        cut.Find(".pf-loc-add").Click();
+        cut.Find("input[name=student-city]").Input("Одеса");
+        cut.Find("input[name=student-city]").KeyDown(Key.Enter);
+
+        cut.WaitForAssertion(() => Assert.Equal("Одеса", saved));
+    }
+
+    [Fact]
+    public void OwnMode_InlineLocationEditor_EscapeCancels()
+    {
+        var cut = RenderStudentOwnProfile(_ => { });
+
+        cut.Find(".pf-loc-add").Click();
+        cut.Find("input[name=student-city]").KeyDown(Key.Escape);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pf-loc-edit")));
+    }
+
+    // The key handler is bound to the INPUT, not to the editor wrapper, and that placement is the
+    // behaviour: on the wrapper it also catches keydowns bubbling out of the suggestion menu's option
+    // buttons, so Enter on a focused suggestion runs the save (on the typed text) and tears the editor
+    // down before the option's own activation can apply the locality — i.e. a suggestion becomes
+    // unpickable by keyboard.
+    [Fact]
+    public async Task OwnMode_InlineLocationEditor_EnterOnASuggestionRow_DoesNotTriggerTheSave()
+    {
+        string? saved = null;
+        var cut = RenderStudentOwnProfile(city => saved = city,
+            new PlaceSuggestField.ResolvedPlace(Street: null, Locality: "Львів", Latitude: null, Longitude: null));
+
+        cut.Find(".pf-loc-add").Click();
+        cut.Find("input[name=student-city]").Input("Льв");
+
+        var field = cut.FindComponent<PlaceSuggestField>();
+        await cut.InvokeAsync(() => field.Instance.OnSuggestions([
+            new PlaceSuggestField.PlaceSuggestion("place-1", "Львів", "Україна")
+        ]));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".psf-opt")));
+
+        // bUnit dispatches a bubbling event by walking the ANCESTOR chain for a handler, so this exception
+        // is the assertion, not an accident of the harness: from a `.psf-opt` there is no `onkeydown`
+        // anywhere above it. Bind the handler to `.pf-loc-edit` instead and this call succeeds — which is
+        // exactly the defect, since succeeding here means the save ran.
+        //
+        // The claim is deliberately made against a suggestion row that is really on screen: the two
+        // WaitForAssertion-backed lines above establish that the menu rendered, so a pass cannot come from
+        // there being no `.psf-opt` to press.
+        Assert.Throws<MissingEventHandlerException>(() => cut.Find(".psf-opt").KeyDown(Key.Enter));
+
+        Assert.Null(saved);
+        Assert.NotEmpty(cut.FindAll(".pf-loc-edit"));
+    }
+
+    // Photon is the default provider and needs no key, so the suggestion path is on by default — the same
+    // posture PlaceSuggestFieldTests renders under. Loose JSInterop covers the module's fire-and-forget
+    // calls; `resolve` is planned explicitly because its RESULT is what the assertions turn on.
+    private IRenderedComponent<Profile> RenderStudentOwnProfile(
+        Action<string> onLocationSaved, PlaceSuggestField.ResolvedPlace? resolved = null, string? location = null)
+    {
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Geo:SuggestionProvider"] = "photon" })
+            .Build());
+
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./js/geo-suggest.js")
+            .Setup<PlaceSuggestField.ResolvedPlace?>("resolve", _ => true)
+            .SetResult(resolved);
+
+        return Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Ivan Les")
+            .Add(c => c.OwnEditable, true)
+            .Add(c => c.Location, location)
+            .Add(c => c.OnLocationSaved, EventCallback.Factory.Create<string>(this, onLocationSaved)));
     }
 
     [Fact]

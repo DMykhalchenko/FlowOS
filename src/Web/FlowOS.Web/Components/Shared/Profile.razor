@@ -90,12 +90,32 @@
         }
         else if (OwnEditable && OnLocationSaved.HasDelegate)
         {
+            @* #4081 — the same locality-only Places/Photon entry the other two city fields offer
+               (StudioSettingsBody's city row, ProfileBioEditBody's location row), via the shared
+               PlaceSuggestField. It replaces a raw boxed <input>, which broke component-canon §2's
+               line-field law three ways at once (a bordered box instead of a bottom line, no floating
+               label, a Save key under the 44px touch floor) — the whole reason #3886's grep of
+               FlowLineField labels could not see this field at all.
+
+               `oninput` and `onkeydown` go on the INPUT (via PlaceSuggestField's InputAttributes), not on
+               this wrapper, and neither placement is incidental — see that parameter's own comment for the
+               two measured defects. In short: no `change` event fires on Enter outside a <form>, so a draft
+               fed only by `ValueChanged` is stale exactly when Enter reads it; and a wrapper handler also
+               catches keydowns bubbling out of the suggestion menu's option buttons.
+
+               `Value` is bound to `_locationOpenedWith`, NOT to the live draft, and that is what keeps the
+               `oninput` tracking safe: the parameter never changes while typing, so no re-render can reset
+               the box to a lagging value — the exact hazard FlowLineField binds on `change` to avoid. *@
             @if (_editingLocation)
             {
                 <div class="pf-loc-edit">
-                    <input class="pf-loc-input" maxlength="120" placeholder="@EffectiveLocationPlaceholder"
-                           value="@_locationDraft" @oninput="e => _locationDraft = e.Value?.ToString() ?? string.Empty"
-                           @onkeydown="OnLocationKey" />
+                    <PlaceSuggestField Label="@EffectiveLocationLabel"
+                                       Name="student-city"
+                                       Value="@_locationOpenedWith"
+                                       ValueChanged="@(v => _locationDraft = v)"
+                                       maxlength="120"
+                                       oninput="@((ChangeEventArgs e) => _locationDraft = e.Value?.ToString() ?? string.Empty)"
+                                       onkeydown="@OnLocationKey" />
                     <button type="button" class="pf-loc-save" disabled="@_locationBusy" @onclick="SaveLocationAsync">@EffectiveLocationSaveLabel</button>
                 </div>
             }
@@ -213,7 +233,10 @@
     [Parameter] public string? AvatarEditLabel { get; set; }
     [Parameter] public string? LocationAddLabel { get; set; }
     [Parameter] public string? LocationEditLabel { get; set; }
-    [Parameter] public string? LocationPlaceholder { get; set; }
+    /// #4081 — the line-field's floating LABEL, not a placeholder: `LocationPlaceholder` went out with the
+    /// raw `&lt;input&gt;` it fed. `FlowLineField` sets `placeholder=" "` itself (a single space) to drive its
+    /// `:not(:placeholder-shown)` label float, so a caller-supplied placeholder had nowhere left to land.
+    [Parameter] public string? LocationLabel { get; set; }
     [Parameter] public string? LocationSaveLabel { get; set; }
 
     private string EffectiveEditLabel => EditLabel ?? Localizer["ProfileSocial.EditProfile"];
@@ -221,12 +244,20 @@
     private string EffectiveAvatarEditLabel => AvatarEditLabel ?? Localizer["ProfileSocial.EditAvatar"];
     private string EffectiveLocationAddLabel => LocationAddLabel ?? Localizer["ProfileSocial.AddLocation"];
     private string EffectiveLocationEditLabel => LocationEditLabel ?? Localizer["ProfileSocial.EditLocation"];
-    private string EffectiveLocationPlaceholder => LocationPlaceholder ?? Localizer["ProfileSocial.LocationPlaceholder"];
+    private string EffectiveLocationLabel => LocationLabel ?? Localizer["ProfileSocial.LocationLabel"];
     private string EffectiveLocationSaveLabel => LocationSaveLabel ?? Localizer["ProfileSocial.LocationSave"];
 
     private bool _editingLocation;
     private bool _locationBusy;
+
+    // The live text, updated on every keystroke (see the markup's InputAttributes note) — the value Save
+    // and Enter read.
     private string _locationDraft = string.Empty;
+
+    // What the field was SEEDED with when the editor opened. Deliberately a separate field bound to
+    // PlaceSuggestField's `Value`: binding `Value` to the live draft would re-render the input on every
+    // keystroke, which is precisely the character-dropping FlowLineField's change-binding exists to avoid.
+    private string _locationOpenedWith = string.Empty;
 
     private string Initial => DisplayName.Length > 0
         ? char.ToUpperInvariant(DisplayName[0]).ToString()
@@ -249,6 +280,7 @@
     private void StartEditingLocation()
     {
         _locationDraft = Location ?? string.Empty;
+        _locationOpenedWith = _locationDraft;
         _editingLocation = true;
     }
 

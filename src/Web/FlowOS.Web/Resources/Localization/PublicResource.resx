@@ -1078,9 +1078,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileSocial.EditLocation" xml:space="preserve">
     <value>Change city</value>
   </data>
-  <data name="ProfileSocial.LocationPlaceholder" xml:space="preserve">
-    <value>City</value>
-  </data>
   <data name="ProfileSocial.LocationSave" xml:space="preserve">
     <value>Save</value>
   </data>

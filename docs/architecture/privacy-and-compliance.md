@@ -90,6 +90,18 @@ follow-up.
 > geocoder, **2** to `/geo/suggest`, **5** menu rows of real data and **0** CSP violations. The last two
 > are the control — a silently broken autocomplete would also produce zero geocoder requests.
 >
+> **WHO may query it widened in #4081, and what is disclosed did not.** The proxy was authenticated *and*
+> tenant-scoped, described here and in the endpoint as "a studio owner editing their own settings". Two
+> tasks later that was false in both directions: #3886 gave a practitioner the same field, and #4081 gave
+> it to a **student**, who holds no tenant claim and was refused — the browser followed the `Forbid`
+> redirect and parsed a sign-in page as a suggestion list, so the menu was permanently empty in a way
+> indistinguishable from "no matches". The gate is now authentication + the per-user rate limit, which is
+> what the abuse control always actually was (`SecurityExtensions.cs` partitions `geo-suggest` per user,
+> **deliberately not per tenant**, #3537). Nothing about the disclosure changes: the same address text,
+> from the same one server address, to the same recipient, behind the same cache. What changes is which
+> of our own signed-in people may cause one — and a person editing their own city is the case this
+> proxy was built to serve.
+>
 > The description below is kept as the record of what was disclosed and why the decision was accepted at
 > the time. It is **history now, not current behaviour** — read it for the reasoning, not for what the
 > product does.
