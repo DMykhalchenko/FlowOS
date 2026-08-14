@@ -102,6 +102,18 @@
                                request against work they just did elsewhere; taking the list away to
                                confirm one row is the wrong trade. *@
                             <div class="pq-form">
+                                @if (CannotNotifySubject(row))
+                                {
+                                    @* #3921 — the account is already gone (the row already reads «акаунт
+                                       видалено»), so completing now cannot tell the subject. Warn, don't
+                                       refuse: the account being gone can't be undone, and blocking
+                                       Complete() here would leave the request permanently unresolvable —
+                                       worse than the failure it prevents. See
+                                       docs/architecture/data-retention.md → the #3921 ruling. *@
+                                    <p class="flow-inline-message flow-inline-message-error" role="alert">
+                                        @Localizer["PrivacyQueue.NoAddressWarning"]
+                                    </p>
+                                }
                                 <label class="pq-fld">
                                     <span class="pq-fld-label">@Localizer["PrivacyQueue.NoteLabel"]</span>
                                     <input class="pq-fld-in" @bind="_note" @bind:event="oninput"
@@ -285,6 +297,14 @@
     };
 
     private static bool IsCompleted(PrivacyRequestQueueItem row) => row.Status == nameof(PrivacyRequestStatus.Completed);
+
+    // #3921 — the account-deletion confirmation is captured when PrivacyRequestCompleted is HANDLED
+    // (data-retention.md → #3915), strictly after the operator resolves. If the account is already gone
+    // by then, that capture finds no address, same as before #3915 shipped. SubjectEmail null on an
+    // AccountDeletion row IS that condition, already resolved by the same query that renders «акаунт
+    // видалено» — so this warns before the click instead of after it.
+    private static bool CannotNotifySubject(PrivacyRequestQueueItem row) =>
+        row.RequestType == nameof(PrivacyRequestType.AccountDeletion) && row.SubjectEmail is null;
 
     private static int AgeInDays(PrivacyRequestQueueItem row) =>
         (int)(DateTimeOffset.UtcNow - row.RequestedAtUtc).TotalDays;

@@ -3217,6 +3217,9 @@
   <data name="PrivacyQueue.Resolve" xml:space="preserve">
     <value>Resolve</value>
   </data>
+  <data name="PrivacyQueue.NoAddressWarning" xml:space="preserve">
+    <value>This account is already deleted — completing now cannot tell the subject.</value>
+  </data>
   <data name="PrivacyQueue.NoteLabel" xml:space="preserve">
     <value>Comment — required only for a refusal</value>
   </data>

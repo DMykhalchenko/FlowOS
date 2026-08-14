@@ -107,6 +107,17 @@ client; taking the list away from them to confirm one row is the wrong trade.
 - **Terminal is terminal.** A resolved row offers no action at all; the aggregate refuses a second
   resolution (`privacy.request_already_resolved`), so offering one would be an action that always fails
   — the #2520 defect (a row offered «Скасувати» against an aggregate that refused it).
+- **A warning, not a refusal, when the account is already gone (#3921).** Completing an **Account
+  deletion** row whose subject account no longer exists — the same signal the row already renders as
+  «акаунт видалено» — shows an inline warning in the form: *«Цей акаунт уже видалено — підтвердження
+  зараз не дійде до людини»*. This is the delete-then-resolve order the data-retention ruling names as
+  still open: `PrivacyRequestCompleted`'s address capture runs when the event is *handled*, strictly
+  after the operator resolves, so an account already gone by then leaves the confirmation with nowhere
+  to go. The domain accepts the completion regardless — refusing it would leave the request
+  **permanently unresolvable**, which is worse than an email that cannot be sent — so the warning
+  changes only what the operator sees before they choose «Виконано», not what `Complete()` accepts. See
+  [`../../../../architecture/data-retention.md`](../../../../architecture/data-retention.md) → the
+  #3921 ruling.
 
 ## Required states
 
@@ -191,6 +202,12 @@ who gets in touch. Both directions travel by outbox consumer, and they are not s
   deleted nothing; a rejection deleted nothing), only the email leg, and the row drops it as soon as
   delivery ends. The in-app copy survives and can never be read, because nobody can sign in to a deleted
   account — email is the channel that carries this message.
+- **Delete-then-resolve is not closed either, but it is no longer silent (#3921).** The owner ruling was
+  not to capture the address at request time — that trades a whole-life retention footprint for a window
+  that already has a cheap answer at the surface where it happens. Instead, the resolve form warns the
+  operator, before they click «Виконано», that an `AccountDeletion` row whose account is already gone
+  cannot reach its subject — see *The resolve action* above and the #3921 ruling in
+  [`../../../../architecture/data-retention.md`](../../../../architecture/data-retention.md).
 - **A request alerted into an empty room is alerted again.** A six-hourly sweep selects requests still
   «Відкрито» that nobody has been told about in the last week and alerts whoever holds the role *now*.
   The request records when administrators were **actually told** — never that an attempt was made — so an

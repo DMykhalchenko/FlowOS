@@ -115,6 +115,65 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
     }
 
     /// <summary>
+    /// #3921 — completing an AccountDeletion row whose account is already gone (delete-then-resolve)
+    /// cannot reach the subject: the address is captured when PrivacyRequestCompleted is HANDLED,
+    /// strictly after the operator resolves. The resolve form warns before the click rather than letting
+    /// the confirmation fail silently.
+    /// </summary>
+    [Fact]
+    public void ResolveForm_WarnsBeforeCompleting_WhenTheAccountIsAlreadyGone()
+    {
+        var row = new PrivacyRequestQueueItem(
+            Guid.NewGuid(), Guid.NewGuid(), null, "AccountDeletion", "Requested",
+            DateTimeOffset.UtcNow.AddDays(-5), null, null, null);
+        _client.Queue = [row];
+
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.Contains("pq-row", cut.Markup));
+        cut.Find("button.pq-act").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("pq-form", cut.Markup));
+        Assert.Contains("cannot tell the subject", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The warning is narrow to the one case it names: a surviving account must not show it — an
+    /// over-broad warning trains operators to ignore it.
+    /// </summary>
+    [Fact]
+    public void ResolveForm_DoesNotWarn_WhenTheAccountSurvives()
+    {
+        _client.Queue = [Pending("AccountDeletion", 5, "olena@example.com")];
+
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.Contains("pq-row", cut.Markup));
+        cut.Find("button.pq-act").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("pq-form", cut.Markup));
+        Assert.DoesNotContain("cannot tell the subject", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// A DataExport request deletes nothing, so an account already gone by other means is not this
+    /// ruling's case — the warning must not fire for it.
+    /// </summary>
+    [Fact]
+    public void ResolveForm_DoesNotWarn_ForADataExportRequest_EvenWithNoSurvivingAccount()
+    {
+        var row = new PrivacyRequestQueueItem(
+            Guid.NewGuid(), Guid.NewGuid(), null, "DataExport", "Requested",
+            DateTimeOffset.UtcNow.AddDays(-5), null, null, null);
+        _client.Queue = [row];
+
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.Contains("pq-row", cut.Markup));
+        cut.Find("button.pq-act").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("pq-form", cut.Markup));
+        Assert.DoesNotContain("cannot tell the subject", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// The security boundary: a studio Host is refused, and — the half that matters — is shown no
     /// subject identity at all. An empty page would satisfy a naive "no rows" check.
     /// </summary>

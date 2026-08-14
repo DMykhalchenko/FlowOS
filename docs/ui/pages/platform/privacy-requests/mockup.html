@@ -66,6 +66,11 @@
 
   .state { font-size:14px; line-height:1.55; color:var(--sumi-2); }
   .state b { display:block; font:600 16px var(--serif); color:var(--sumi); margin-bottom:6px; }
+
+  /* #3921 — mirrors app.css .flow-inline-message-error. Shown in the resolve form for an
+     AccountDeletion row whose account is already gone: completing now cannot tell the subject. */
+  .pq-warn { border:1px solid var(--rose); background:var(--rose-lo); border-radius:8px;
+             padding:10px 12px; font-size:13px; line-height:1.5; color:var(--sumi); margin:0 0 12px; }
 </style>
 </head>
 <body>
@@ -169,6 +174,40 @@
           <span class="pq-who gone">акаунт видалено</span>
         </span>
         <button class="pq-act">Опрацювати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- #3921 — resolving an AccountDeletion row whose account is already gone (delete-then-resolve).
+       Warn, don't refuse: the account being gone can't be undone by blocking Complete(), and doing so
+       would leave the request permanently unresolvable. See docs/architecture/data-retention.md → the
+       #3921 ruling. -->
+  <div>
+    <p class="frame-note">Видалення акаунта · акаунт уже видалено · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="pq-title">Запити на приватність</h1>
+      <p class="pq-sub">відкритих: 1 · закритих за 30 днів: 0</p>
+
+      <div class="pq-row">
+        <span class="pq-main">
+          <span class="pq-kind">Видалення акаунта</span>
+          <span class="pill"><i class="dot"></i>Відкрито</span>
+          <span class="pq-sep">·</span><span class="pq-age">6 днів</span>
+          <span class="pq-who gone">акаунт видалено</span>
+        </span>
+      </div>
+
+      <div class="pq-form">
+        <p class="pq-warn">Цей акаунт уже видалено — підтвердження зараз не дійде до людини.</p>
+        <label class="fld">
+          <span class="fld-label">Коментар — обовʼязковий лише для відмови</span>
+          <input class="fld-in" placeholder="">
+        </label>
+        <div class="dock">
+          <button class="key reject">Відхилити</button>
+          <button class="key">Скасувати</button>
+          <button class="key primary">Виконано</button>
+        </div>
       </div>
     </div>
   </div>
