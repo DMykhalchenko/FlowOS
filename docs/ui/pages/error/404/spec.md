@@ -17,7 +17,7 @@ The dedicated 404 surface. Also reused as the "not found" render target for othe
 
 ## Component inventory
 
-`FlowIcon`-free — just a large error-code numeral, `<h1>`, body copy, and a single action link. No `AuthDock` (single action, doesn't need it). **No theme toggle** (#2683, owner ruling live on staging 2026-07-13) — `AccountLayout`'s shared top-right toggle is suppressed on every `/error/*` page; a dead-end failure surface isn't the place for it.
+`FlowIcon`-free — just a large error-code numeral, `<h1>`, body copy, and a single action link. No `AuthDock` (single action, doesn't need it). **No theme toggle** (#2683, owner ruling live on staging 2026-07-13) — a dead-end failure surface isn't the place for it. Since **#3850** this is no longer a *suppression*: `AccountLayout` renders no toggle for anyone, the auth funnel's pages compose [`AuthLangTheme`](../../../components/AuthLangTheme/spec.md) themselves, and `/error/*` simply does not.
 
 ## Behaviour
 

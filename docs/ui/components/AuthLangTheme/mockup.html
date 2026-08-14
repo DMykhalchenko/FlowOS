@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AuthLangTheme — locale + theme stack</title>
+<!-- The auth funnel's utility cluster: EN|UA with the theme toggle stacked ~6px under it, centred on
+     the switcher's own middle (near the separator, #2734). One unit, one position, every auth page (#3850). -->
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans),system-ui,sans-serif;padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.auth-theme-toggle:hover{background:rgba(128,128,128,.09)}
+
+/* the row the component sits in — centred when it is the only child (app.css) */
+.auth-util{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
+
+/* the component itself */
+.auth-lang-theme{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lang-sep{display:inline-flex;align-items:baseline;gap:6px;font-size:13px}
+.lang-sep button{border:none;background:transparent;padding:0;font:inherit;font-weight:600;color:var(--sumi-4);cursor:pointer}
+.lang-sep button[aria-current=true]{color:var(--sumi)}
+.lang-sep .sep{color:var(--sumi-4);opacity:.55}
+.auth-theme-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;background:none;color:var(--sumi);cursor:pointer;border-radius:999px}
+/* 44x44 hit area around a 32x32 painted control (#3850) */
+.auth-theme-toggle::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+.auth-theme-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+html:not([data-theme=dark]) .att-to-light{display:none}
+html[data-theme=dark] .att-to-dark{display:none}
+.cap{font-size:11px;color:var(--sumi-3);margin-top:22px;max-width:46ch;line-height:1.5}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>AuthLangTheme</h1><p class="sub">Locale + theme as one stacked unit. Click the glyph.</p>
+
+<div class="auth-util">
+  <div class="auth-lang-theme">
+    <span class="lang-sep">
+      <button aria-current="true">EN</button><span class="sep">|</span><button>UA</button>
+    </span>
+    <button type="button" class="auth-theme-toggle" aria-label="Toggle theme" title="Toggle theme"
+            onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">
+      <span class="att-to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></span>
+      <span class="att-to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></span>
+    </button>
+  </div>
+</div>
+
+<div class="cap">Toggle sits ~6px under the switcher and is centred on the switcher's middle (near the EN|UA separator, #2734) — not pinned under &ldquo;EN&rdquo;. Static-SSR: a plain <code>data-theme-toggle</code> button driven by app.js's delegated listener, no Blazor circuit — which is why the auth funnel does not reuse <code>FlowThemeSwitch</code>.</div>
+</body></html>

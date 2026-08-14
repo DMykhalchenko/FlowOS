@@ -30,65 +30,42 @@ public sealed class AccountLayoutTests : FlowOSTestContext
         Assert.Null(cut.Find(".account-shell").GetAttribute("data-theme"));
     }
 
+    // #2234 — the auth surface is marked data-public-surface, which is what tells theme.js to honor
+    // an explicit stored choice here instead of forcing the anonymous default.
     [Fact]
-    public void RendersThemeToggle_OnAPublicSurface()
+    public void MarksThePublicSurface()
     {
-        // #2234 — the auth surface is marked data-public-surface (theme.js honors an explicit stored
-        // choice there) and carries the vanilla-JS theme toggle.
         var cut = RenderLayout(authenticated: false);
 
         Assert.True(cut.Find(".account-shell").HasAttribute("data-public-surface"));
-        var toggle = cut.Find(".account-theme-toggle");
-        Assert.True(toggle.HasAttribute("data-theme-toggle"));
     }
 
-    // #2656 — the theme toggle moves to sit under the language switcher specifically on
-    // /account/sign-in (SignInPage.razor renders its own copy there); AccountLayout's shared
-    // card-top copy must not double up on that one page.
-    [Fact]
-    public void SuppressesOwnThemeToggle_OnSignInRoute()
+    // #3850 — the layout owned a top-right theme toggle and suppressed it per-route: on
+    // /account/sign-in (which stacked its own under the language switcher, #2656) and outright on
+    // /onboarding and /error (#2683). The owner ruling made the stacked treatment the norm, so the
+    // toggle moved into each page's own .auth-util row (AuthLangTheme) and the layout renders none.
+    // The suppress-list is what produced #2674 and #4042; a layout with no toggle cannot have a
+    // stale flag about one. These two assert the removal on both sides of the retired split.
+    [Theory]
+    [InlineData("/account/sign-in")]
+    [InlineData("/account/forgot-password")]
+    [InlineData("/onboarding/host")]
+    [InlineData("/error/404")]
+    public void RendersNoThemeToggle_OnAnyRoute(string path)
     {
-        var cut = RenderLayout(authenticated: false, path: "/account/sign-in");
+        var cut = RenderLayout(authenticated: false, path: path);
 
-        Assert.Empty(cut.FindAll(".account-theme-toggle"));
+        Assert.Empty(cut.FindAll("[data-theme-toggle]"));
     }
 
     [Fact]
-    public void RendersThemeToggle_OnOtherAccountRoutes()
-    {
-        var cut = RenderLayout(authenticated: false, path: "/account/forgot-password");
-
-        Assert.NotEmpty(cut.FindAll(".account-theme-toggle"));
-    }
-
-    // #4042 — the suppress flag was resolved once from HttpContext at first render and never
-    // revisited: a client-side (enhanced) navigation from an unsuppressed Account page into
-    // /account/sign-in left it stale, rendering AccountLayout's own toggle alongside the sign-in
-    // page's dedicated one. It must re-evaluate on every NavigationManager.LocationChanged, the same
-    // way it already reacts to the initial path.
-    [Fact]
-    public void SuppressesOwnThemeToggle_AfterClientSideNavigationToSignIn()
+    public void RendersNoThemeToggle_AfterClientSideNavigation()
     {
         var cut = RenderLayout(authenticated: false, path: "/account/forgot-password");
-        Assert.NotEmpty(cut.FindAll(".account-theme-toggle"));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("/account/sign-in");
 
-        Assert.Empty(cut.FindAll(".account-theme-toggle"));
-    }
-
-    // The reverse must also hold: leaving a suppressed route un-suppresses the toggle again, so an
-    // Account page that needs it (everything except sign-in/onboarding/error) still gets one after
-    // a client-side navigation away from sign-in.
-    [Fact]
-    public void RestoresOwnThemeToggle_AfterClientSideNavigationAwayFromSignIn()
-    {
-        var cut = RenderLayout(authenticated: false, path: "/account/sign-in");
-        Assert.Empty(cut.FindAll(".account-theme-toggle"));
-
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/account/forgot-password");
-
-        Assert.NotEmpty(cut.FindAll(".account-theme-toggle"));
+        Assert.Empty(cut.FindAll("[data-theme-toggle]"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(

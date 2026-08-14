@@ -82,18 +82,11 @@
     @* Utility block — language switcher + theme toggle only, centered, sitting BELOW the fields
        (#2816, owner ruling 2026-07-15). The Forgot link is NOT here — it lives at the password
        level (.pw-forgot above), on mobile as well as desktop.
-       #2656 — the theme toggle (owned by AccountLayout everywhere else, suppressed there for this
-       page) sits directly under the language switcher, ~6px gap. Same data-theme-toggle-driven
-       app.js listener as the layout's copy — moving it here doesn't need new wiring. *@
+       #2656 — the theme toggle sits directly under the language switcher, ~6px gap. #3850 made that
+       stack the norm for the whole auth funnel rather than this page's exception, so the markup is
+       now the shared <AuthLangTheme /> and AccountLayout no longer renders a toggle to suppress. *@
     <div class="auth-util">
-        <div class="auth-lang-theme">
-            <FlowLanguageSwitcher Separated="true" />
-            <button type="button" class="auth-theme-toggle" data-theme-toggle
-                    aria-label="Toggle theme" title="Toggle theme">
-                <span class="att-to-dark"><FlowIcon Name="moon" Size="20" Decorative="true" /></span>
-                <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="20" Decorative="true" /></span>
-            </button>
-        </div>
+        <AuthLangTheme />
     </div>
 
     <AuthDock>

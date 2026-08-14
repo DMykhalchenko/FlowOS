@@ -13,27 +13,16 @@
             <a class="account-brand" href="/">
                 <FlowWordmark Size="FlowWordmarkSize.Header" />
             </a>
-            @* Static-SSR page: the toggle is wired via a delegated listener in app.js (flowosTheme),
-               not a Blazor circuit. It stores an explicit theme choice which the public surface then
-               honors, overriding the anon default-light (#2234).
-               #2656 — on /account/sign-in the toggle moves to sit under the language switcher
-               (SignInPage.razor's .auth-util), so the shared card-top copy is suppressed there to
-               avoid two toggles on one page (both wired via the same data-theme-toggle delegated
-               listener, so a duplicate would be functional but visually redundant).
-               #2683 — the onboarding wizard (an authenticated, focused, mid-flow surface) and the
-               /error/* pages (dead-end failure surfaces) suppress it outright: neither wants any
-               toggle at all, here or elsewhere on the page (owner ruling, live on staging
-               2026-07-13). *@
-            @if (!_suppressToggle)
-            {
-                <button type="button" class="account-theme-toggle" data-theme-toggle
-                        aria-label="Toggle theme" title="Toggle theme">
-                    <span class="att-to-dark"><FlowIcon Name="moon" Size="20" /></span>
-                    <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="20" /></span>
-                </button>
-            }
         </div>
 
+        @* #3850 — the layout owns NO theme toggle. It used to render one top-right and suppress it
+           per-route (/account/sign-in, which stacked its own under the language switcher since
+           #2656; /onboarding and /error, which want none at all, #2683). That split made the toggle
+           jump corner-to-corner between two auth pages, and the suppress flag itself produced two
+           staleness bugs — #2674 across the prerender→interactive transition, #4042 across enhanced
+           navigation. Owner ruling: the stacked treatment is the norm, so each page that wants
+           locale/theme control composes <AuthLangTheme /> in its own .auth-util row, and a page that
+           wants neither simply doesn't. Nothing left to keep in sync. *@
         <div class="account-card-body">
             @Body
         </div>
@@ -44,28 +33,13 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
     [Inject] private PersistentComponentState ComponentState { get; set; } = default!;
-    [Inject] private NavigationManager Nav { get; set; } = default!;
 
     private bool _authenticated;
-    private bool _suppressToggle;
     private string _publicTheme = FlowOS.Web.ThemeCookie.Light;
     private PersistingComponentStateSubscription _persistSubscription;
 
-    private const string SuppressTogglePersistenceKey = "AccountLayout.SuppressToggle";
-
     protected override async Task OnInitializedAsync()
     {
-        // #2674 — HttpContext is only available while prerendering; once the interactive Server
-        // circuit connects it cascades as null, which silently flipped this back to false and
-        // un-suppressed the toggle (two toggles rendering on real deployed staging, live-caught
-        // post-circuit-connect — a screenshot taken immediately on navigation, still mid-prerender,
-        // did not show it). Same fix shape as _publicTheme just below: resolve once from HttpContext
-        // while it is actually available, then persist across the render-mode transition instead of
-        // re-resolving from a source that goes away (#2398 established this exact pattern first).
-        _suppressToggle = ComponentState.TryTakeFromJson<bool>(SuppressTogglePersistenceKey, out var persistedSuppress)
-            ? persistedSuppress
-            : ShouldSuppressToggle(HttpContext?.Request.Path.Value);
-
         if (AuthenticationStateTask is not null)
         {
             var state = await AuthenticationStateTask;
@@ -83,43 +57,9 @@
         _persistSubscription = ComponentState.RegisterOnPersisting(() =>
         {
             ComponentState.PersistAsJson(FlowOS.Web.ThemeCookie.PersistenceKey, _publicTheme);
-            ComponentState.PersistAsJson(SuppressTogglePersistenceKey, _suppressToggle);
             return Task.CompletedTask;
         });
-
-        // #4042 — the layout instance persists across client-side (enhanced) navigation between
-        // pages it wraps, so a suppress flag resolved only once at first render/prerender goes stale
-        // the moment the visitor navigates from an unsuppressed Account page (e.g. forgot-password)
-        // to /account/sign-in without a full page reload: the flag never re-evaluates against the
-        // new path, and the layout's own toggle renders alongside the sign-in page's toggle. Same
-        // failure shape #2674 fixed for the prerender→interactive transition, reintroduced via a
-        // second code path that transition didn't cover.
-        Nav.LocationChanged += OnLocationChanged;
     }
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        var shouldSuppress = ShouldSuppressToggle(new Uri(e.Location).AbsolutePath);
-        if (shouldSuppress == _suppressToggle)
-        {
-            return;
-        }
-
-        _suppressToggle = shouldSuppress;
-        InvokeAsync(StateHasChanged);
-    }
-
-    // Segment-boundary matching, not a raw prefix check — a plain StartsWith would also match a
-    // future /account/sign-in-legacy or /errors route, silently suppressing the toggle there too.
-    private static bool ShouldSuppressToggle(string? path) =>
-        path is not null && (
-            new PathString(path).StartsWithSegments("/account/sign-in")
-            || new PathString(path).StartsWithSegments("/onboarding")
-            || new PathString(path).StartsWithSegments("/error"));
-
-    public void Dispose()
-    {
-        Nav.LocationChanged -= OnLocationChanged;
-        _persistSubscription.Dispose();
-    }
+    public void Dispose() => _persistSubscription.Dispose();
 }

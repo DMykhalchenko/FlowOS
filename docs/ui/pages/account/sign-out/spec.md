@@ -17,7 +17,7 @@ A confirmation interstitial before logging the user out — a destructive-ish ac
 
 ## Component inventory
 
-**`AuthDock`** (Cancel · Sign out, the danger key styled `adk-danger` rather than `adk-confirm`).
+**`AuthDock`** (Cancel · Sign out, the danger key styled `adk-danger` rather than `adk-confirm`) · **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`, locale + theme stacked as one unit), in the canon order **copy → `.auth-util` → `AuthDock`**. The theme half arrived with #3850, which moved the toggle out of `AccountLayout`'s card-top into this row on every auth page.
 
 ## Behaviour
 

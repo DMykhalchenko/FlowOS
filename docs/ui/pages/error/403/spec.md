@@ -17,7 +17,7 @@ The shared 403 surface for both an authenticated user hitting a policy they don'
 
 ## Component inventory
 
-Same shell as `/error/404` — code numeral, `<h1>`, body, single action — but the action is **role-aware** via `<AuthorizeView>` (see Behaviour), unlike the sibling error pages. **No theme toggle** (#2683, owner ruling live on staging 2026-07-13) — `AccountLayout`'s shared top-right toggle is suppressed on every `/error/*` page; a dead-end failure surface isn't the place for it.
+Same shell as `/error/404` — code numeral, `<h1>`, body, single action — but the action is **role-aware** via `<AuthorizeView>` (see Behaviour), unlike the sibling error pages. **No theme toggle** (#2683, owner ruling live on staging 2026-07-13) — a dead-end failure surface isn't the place for it. Since **#3850** this is no longer a *suppression*: `AccountLayout` renders no toggle for anyone, the auth funnel's pages compose [`AuthLangTheme`](../../../components/AuthLangTheme/spec.md) themselves, and `/error/*` simply does not.
 
 ## Behaviour
 

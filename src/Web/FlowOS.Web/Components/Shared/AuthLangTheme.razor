@@ -1,0 +1,21 @@
+@* The auth funnel's utility cluster: language switcher with the theme toggle stacked directly under
+   it, ~6px gap, centred on the switcher's own middle (#2734 — not pinned under "EN" alone).
+
+   #3850 — this was sign-in-only markup (#2656) while every other auth page took a top-right toggle
+   from AccountLayout, which then had to suppress its own copy for that one route. Each page read
+   fine alone; moving between them made the toggle jump corner-to-corner. Owner ruling: the stack is
+   the norm for the whole funnel, so it becomes one shared component and AccountLayout renders no
+   toggle at all — which also retires the suppress-list and the two staleness bugs it produced
+   (#2674 across the prerender→interactive transition, #4042 across enhanced navigation).
+
+   Static-SSR by design: a plain data-theme-toggle button driven by app.js's delegated listener, no
+   Blazor circuit. That is why the funnel does not reuse FlowThemeSwitch, which resolves the theme
+   through IJSRuntime on first render and therefore needs an interactive component. *@
+<div class="auth-lang-theme">
+    <FlowLanguageSwitcher Separated="true" />
+    <button type="button" class="auth-theme-toggle" data-theme-toggle
+            aria-label="Toggle theme" title="Toggle theme">
+        <span class="att-to-dark"><FlowIcon Name="moon" Size="20" Decorative="true" /></span>
+        <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="20" Decorative="true" /></span>
+    </button>
+</div>

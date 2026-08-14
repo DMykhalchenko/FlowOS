@@ -17,7 +17,7 @@ Landing page for the emailed "verify your email" link. Pure display — no form,
 
 ## Component inventory
 
-None beyond plain text/links — no canon form controls on this page (there is nothing to input).
+No form controls — there is nothing to input. Beyond plain text/links the page carries the funnel's two shared chrome pieces: **`AuthDock`** and **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`, locale + theme stacked as one unit), in the canon order **copy → `.auth-util` → `AuthDock`**. The theme half arrived with #3850, which moved the toggle out of `AccountLayout`'s card-top into this row on every auth page.
 
 ## Behaviour
 

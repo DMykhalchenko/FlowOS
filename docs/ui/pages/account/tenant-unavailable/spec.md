@@ -17,7 +17,7 @@ The page-canon §8 **"tenant missing / suspended"** required state, given its ow
 
 ## Component inventory
 
-`FlowIcon` (warning-triangle for setup-incomplete, forbidden for suspended) inside a state-tinted wrapper (`tu-icon-wrap--<state>`) + **`AuthDock`** carrying the two actions (sign-out `.adk` · the state's primary `.adk-confirm`).
+`FlowIcon` (warning-triangle for setup-incomplete, forbidden for suspended) inside a state-tinted wrapper (`tu-icon-wrap--<state>`) + **`AuthDock`** carrying the two actions (sign-out `.adk` · the state's primary `.adk-confirm`) · **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`, locale + theme stacked as one unit), in the canon order **copy → `.auth-util` → `AuthDock`**. The theme half arrived with #3850, which moved the toggle out of `AccountLayout`'s card-top into this row on every auth page.
 
 ## Behaviour
 
