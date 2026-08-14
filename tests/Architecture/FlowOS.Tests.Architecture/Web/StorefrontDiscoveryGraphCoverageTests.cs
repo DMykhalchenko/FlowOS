@@ -35,7 +35,7 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["StudioPublicHomePage.razor"] = "→ /s/{slug}/classes, /pages/{slug}/{page}, /p/{slug}",
         ["StudioClassesPage.razor"] = "→ /s/{slug} (back), /s/{slug}/book/{id}",
         ["PublicContentPage.razor"] = "→ /s/{tenant} (back, via the tenant-name eyebrow)",
-        ["PractitionerPublicProfilePage.razor"] = "→ /p/{slug}/pages/{page}",
+        ["PractitionerPublicProfilePage.razor"] = "→ /p/{slug}/pages/{page}, /s/{slug}/book/{id} (Sessions list, #4087), /s/{slug} (Where I teach list, #4087)",
         ["PlatformContentPublicPage.razor"] = "→ /p/{slug} (back-to-author)",
 
         // #3794 — [Authorize] → [AllowAnonymous], so an anonymous visitor can be told WHY a slot refuses

@@ -9,7 +9,10 @@ public sealed record CollaborationDto(
     Guid ProfileId,
     string Status,
     bool PorukaGranted,
-    string? TenantName = null)
+    string? TenantName = null,
+    // #4087 — the studio's public address (`/s/{slug}`), joined the same way TenantName is: this DTO
+    // has no route target without it, and the public "Where I teach" list needs one per row.
+    string? TenantSlug = null)
 {
     public static CollaborationDto From(StudioCollaboration collaboration) =>
         new(collaboration.Id.Value,

@@ -176,6 +176,14 @@ public sealed class SchedulePageTests : FlowOSTestContext
             return Task.FromResult(result);
         }
 
+        public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        {
+            IReadOnlyList<CollaborationDto> result = hasActiveCollaboration
+                ? [new CollaborationDto(CollaborationId, TenantIdValue, actorId.Value, ProfileId, "Active", PorukaGranted: false, TenantName: tenantName)]
+                : [];
+            return Task.FromResult(result);
+        }
+
         public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(!hasActiveCollaboration);
 

@@ -15,6 +15,10 @@ namespace FlowOS.Web.Practitioner;
 public interface ICollaborationClient
 {
     Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+    // #4087 — the ACTIVE subset only, for a public "Where I teach" list: an Invited/Paused/Ended
+    // collaboration is not a studio this practitioner currently teaches at. Not scoped to "own" viewer —
+    // any practitioner's active studios are exactly what this page is public about.
+    Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     // #2184 — gates the Платіжна система/Підписка settings categories to independent practitioners.
     Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken);
@@ -53,16 +57,26 @@ public sealed class CollaborationClient : ICollaborationClient
         if (collaborations.Count == 0) return collaborations;
 
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
-        var tenantNames = new Dictionary<Guid, string>();
+        var tenantInfo = new Dictionary<Guid, (string Name, string Slug)>();
         foreach (var tenantId in collaborations.Select(c => c.TenantId).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-            tenantNames[tenantId] = tenant?.Name ?? string.Empty;
+            tenantInfo[tenantId] = (tenant?.Name ?? string.Empty, tenant?.Slug ?? string.Empty);
         }
 
         return collaborations
-            .Select(c => c with { TenantName = tenantNames.GetValueOrDefault(c.TenantId, string.Empty) })
+            .Select(c =>
+            {
+                var (name, slug) = tenantInfo.GetValueOrDefault(c.TenantId);
+                return c with { TenantName = name, TenantSlug = slug };
+            })
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var all = await GetOwnCollaborationsAsync(actorId, cancellationToken).ConfigureAwait(false);
+        return all.Where(c => c.Status == nameof(CollaborationStatus.Active)).ToList();
     }
 
     public async Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)

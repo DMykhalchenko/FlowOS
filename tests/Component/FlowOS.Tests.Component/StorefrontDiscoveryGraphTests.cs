@@ -283,11 +283,11 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
                 "measured live on staging: a founder's published bio was reachable only by typing its URL"));
     }
 
-    // The two reserved-disabled toolbar keys are «Заняття» and «Студії» — neither means "pages". This
-    // pins that the pages edge did NOT get shipped by lighting one of them up, which would have spent a
-    // slot that is holding a different feature's meaning.
+    // The pages edge did NOT get shipped by overloading «Заняття»/«Студії» — neither means "pages". This
+    // pins that the pages edge coexists with the (now real, #4087) Sessions/Studios edges rather than
+    // one having consumed the other's slot.
     [Fact]
-    public void PractitionerProfile_PagesEdge_DoesNotConsumeTheReservedToolbarKeys()
+    public void PractitionerProfile_PagesEdge_DoesNotConsumeTheSessionsOrStudiosEdges()
     {
         Services.AddSingleton<IPractitionerClient>(PractitionerReturning(Profile()));
         Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
@@ -300,13 +300,97 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
 
         cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), $"/p/{ActorSlug}/pages/pro-zasnovnytsyu", "the pages edge"));
+    }
+
+    // #4087 — the FlowPlate's Заняття/Студії keys were reserved-disabled placeholders with no data
+    // binding since page creation (#531/#532); this is the regression test #1753 should have had on
+    // the PUBLIC page (its own closing PR #1756 only ever touched the practitioner's own settings view).
+    [Fact]
+    public void PractitionerProfile_WithUpcomingClassAndActiveStudio_LinksToBoth()
+    {
+        var profile = Profile();
+        Services.AddSingleton<IPractitionerClient>(PractitionerReturning(profile));
+        Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
+        Services.AddSingleton<IFollowClient>(new NullFollowClientForGraph());
+        Services.AddSingleton<IPublicPlatformContentClient>(new FakePublicPlatformContentClient { Links = [] });
+
+        var slotId = Guid.NewGuid();
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient
         {
-            // The edge is live...
-            AssertLinks(LinkList(cut), $"/p/{ActorSlug}/pages/pro-zasnovnytsyu", "the pages edge");
-            // ...and the reserved keys are still reserved.
-            var disabled = cut.FindAll(".pub-ak[disabled]");
-            Assert.Equal(2, disabled.Count);
+            Sessions = [new PublicPractitionerSessionDto(slotId, StudioSlug, "Синтез", "Hatha", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1))],
         });
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Active = [new CollaborationDto(Guid.NewGuid(), Guid.NewGuid(), profile.ActorId, profile.Id, "Active", false, "Синтез", StudioSlug)],
+        });
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            AssertLinks(LinkList(cut), $"/s/{StudioSlug}/book/{slotId}", "the Sessions edge (#4087)");
+            AssertLinks(LinkList(cut), $"/s/{StudioSlug}", "the Where-I-teach edge (#4087)");
+        });
+    }
+
+    // No classes, no active collaboration — genuinely nothing to show, matching Сторінки's own
+    // absent-not-disabled posture (page-canon precedent this feature follows).
+    [Fact]
+    public void PractitionerProfile_WithNoClassesOrStudios_RendersNeitherSectionAndNoDisabledKeys()
+    {
+        Services.AddSingleton<IPractitionerClient>(PractitionerReturning(Profile()));
+        Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
+        Services.AddSingleton<IFollowClient>(new NullFollowClientForGraph());
+        Services.AddSingleton<IPublicPlatformContentClient>(new FakePublicPlatformContentClient { Links = [] });
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient { Sessions = [] });
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient { Active = [] });
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".pub-sessions-section"));
+            Assert.Empty(cut.FindAll(".pub-studios-section"));
+            Assert.Empty(cut.FindAll(".pub-ak[disabled]"));
+        });
+    }
+
+    private sealed class FakePublicScheduleClient : IPublicScheduleClient
+    {
+        public IReadOnlyList<PublicPractitionerSessionDto> Sessions { get; set; } = [];
+
+        public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
+            string tenantSlug, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+            Guid instructorActorId, CancellationToken cancellationToken) => Task.FromResult(Sessions);
+
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+            string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<PublicSlotLookup> GetSlotDetailAsync(
+            string tenantSlug, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<StudioNapProfile?> GetStudioNapProfileAsync(
+            string tenantSlug, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeCollaborationClient : ICollaborationClient
+    {
+        public IReadOnlyList<CollaborationDto> Active { get; set; } = [];
+
+        public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(Active);
+        public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> InviteAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> AcceptAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> DeclineAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> WithdrawAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> PauseAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> ResumeAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> EndAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, string reasonCode, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> GrantPorukaAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static PublicContentPageDto ContentPage(string slug, string title)

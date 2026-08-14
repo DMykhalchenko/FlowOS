@@ -263,6 +263,9 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
 
+        public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+
         public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(isIndependent);
 

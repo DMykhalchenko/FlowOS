@@ -19,6 +19,9 @@
 @inject IPersonAvatarClient PersonAvatar
 @inject IFollowClient FollowClient
 @inject IPublicPlatformContentClient PublicContent
+@inject FlowOS.Web.Scheduling.IPublicScheduleClient Schedule
+@inject FlowOS.Web.Practitioner.ICollaborationClient Collaborations
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
@@ -96,17 +99,14 @@ else
             }
         </div>
 
-        @* FlowPlate — quick actions: Заняття · Студії · Поділитись *@
+        @* FlowPlate — quick actions: Слідкувати · Поділитись. Заняття/Студії were reserved-disabled
+           placeholders here (#531/#532) with no data binding at all — #4087 replaces them with the
+           real "Sessions" / "Where I teach" list regions below (this page's own spec, §Page regions,
+           already named these as the target; only the inline-vs-toolbar-key shape was undecided while
+           unbuilt). A key that would just re-navigate to content already on this page is not a second
+           affordance worth keeping. *@
         <div class="pub-plate-wrap">
             <FlowPlate Class="pub-plate" Role="toolbar" AriaLabel="@Localizer["PractitionerPublic.ActionsAria"]">
-                <button class="pub-ak" disabled>
-                    <FlowIcon Name="schedule" Size="19" />
-                    <span>@Localizer["PractitionerPublic.ActionClasses"]</span>
-                </button>
-                <button class="pub-ak" disabled>
-                    <FlowIcon Name="studio-collaboration" Size="19" />
-                    <span>@Localizer["PractitionerPublic.ActionStudios"]</span>
-                </button>
                 @if (_canFollow)
                 {
                     <button class="pub-ak" disabled="@_followBusy" @onclick="ToggleFollowAsync"
@@ -125,6 +125,51 @@ else
                 <p class="flow-inline-message flow-inline-message-error" role="alert">@_followError</p>
             }
         </div>
+
+        @* Sessions (#4087) — upcoming bookable classes across every studio this practitioner teaches
+           at. Absent entirely when there are none, same posture as Сторінки below: an empty heading
+           announces a hole rather than filling one. *@
+        @if (_sessions.Count > 0)
+        {
+            <section class="pub-sessions-section" aria-label="@Localizer["PractitionerPublic.ActionClasses"]">
+                <h2 class="pub-sessions-heading">@Localizer["PractitionerPublic.ActionClasses"]</h2>
+                <ul class="pub-sessions">
+                    @foreach (var session in _sessions)
+                    {
+                        <li>
+                            <a class="pub-session-row" href="@($"/s/{session.TenantSlug}/book/{session.SlotId}")">
+                                <span class="pub-session-info">
+                                    <span class="pub-session-title">@session.Title</span>
+                                    <span class="pub-session-meta">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm") · @session.StudioName</span>
+                                </span>
+                                <span class="pub-session-chevron" aria-hidden="true">›</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @* Where I teach (#4087) — the studios this practitioner actively collaborates with. Label +
+           real navigation target (`/s/{slug}`), not tenant chrome on this page — a studio name carries
+           no reliability signal about the practitioner. *@
+        @if (_studios.Count > 0)
+        {
+            <section class="pub-studios-section" aria-label="@Localizer["PractitionerPublic.ActionStudios"]">
+                <h2 class="pub-studios-heading">@Localizer["PractitionerPublic.ActionStudios"]</h2>
+                <ul class="pub-studios">
+                    @foreach (var studio in _studios)
+                    {
+                        <li>
+                            <a class="pub-studio-row" href="@($"/s/{studio.TenantSlug}")">
+                                <span class="pub-studio-title">@studio.TenantName</span>
+                                <span class="pub-studio-chevron" aria-hidden="true">›</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
 
         @* Gallery *@
         @if (Profile.GalleryRefs.Count > 0)
@@ -193,6 +238,11 @@ else
     // to nothing of hers at all.
     private IReadOnlyList<PublicContentPageLink> _pages = [];
 
+    // Sessions / Where I teach (#4087) — the FlowPlate's Заняття/Студії keys were reserved-disabled
+    // placeholders with no data binding since page creation; these replace them with real content.
+    private IReadOnlyList<FlowOS.Web.Scheduling.PublicPractitionerSessionDto> _sessions = [];
+    private IReadOnlyList<CollaborationDto> _studios = [];
+
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
     private PlatformActorId? _viewerId;
     private bool _canFollow;
@@ -220,6 +270,14 @@ else
         _pages = Profile is null
             ? []
             : await PublicContent.ListPublishedPagesAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
+
+        _sessions = Profile is null
+            ? []
+            : await Schedule.GetUpcomingClassesByInstructorAsync(Profile.ActorId, CancellationToken.None);
+
+        _studios = Profile is null
+            ? []
+            : await Collaborations.GetActiveCollaborationsAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
 
         var css = NebulaCss;
         _nebulaAttrs = css.Length > 0

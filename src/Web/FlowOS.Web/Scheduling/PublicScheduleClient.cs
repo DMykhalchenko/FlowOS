@@ -52,10 +52,27 @@ public sealed record StudioNapProfile(
     // Trailing and defaulted for the same reason as the gate above.
     string? LogoRef = null);
 
+// #4087 — a practitioner's own upcoming bookable classes across every studio they teach at, for the
+// public profile's "Sessions" list. TenantSlug/StudioName are joined here (not left to the caller) —
+// GetPublicOpenSlotsHandler projects only a TenantId, and every other row on this page already needs
+// the studio's slug to route into `/s/{slug}/book/{slotId}`.
+public sealed record PublicPractitionerSessionDto(
+    Guid SlotId,
+    string TenantSlug,
+    string StudioName,
+    string Title,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc);
+
 public interface IPublicScheduleClient
 {
     Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
         string tenantSlug, CancellationToken cancellationToken);
+
+    // #4087 — cross-tenant by construction (GetPublicOpenSlotsHandler is platform-wide discovery, the
+    // same read /discover uses): a practitioner's classes are not scoped to one studio.
+    Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+        Guid instructorActorId, CancellationToken cancellationToken);
 
     // #2846 — the windowed, all-status public calendar read (agenda/week/month discovery). Unlike
     // GetPublicClassesAsync (available>0 only), returns BookingOpen + Cancelled slots with capacity +
@@ -162,6 +179,45 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks, slot.Discipline, imageUrl);
         return new PublicSlotLookup(detail, AlreadyStarted: false);
+    }
+
+    // #4087 — BookingOpen slots only (matches the "Sessions" region's own wording: upcoming BOOKABLE
+    // sessions), 90-day discovery window (same horizon /discover uses), capped so a very active teacher's
+    // profile doesn't render an unbounded list.
+    public async Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+        Guid instructorActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var now = DateTimeOffset.UtcNow;
+        var slots = await sp.GetRequiredService<GetPublicOpenSlotsHandler>()
+            .HandleAsync(new GetPublicOpenSlotsQuery(now, now.AddDays(90)), cancellationToken)
+            .ConfigureAwait(false);
+
+        var mine = slots
+            .Where(s => s.InstructorActorId == instructorActorId)
+            .OrderBy(s => s.StartUtc)
+            .Take(20)
+            .ToList();
+        if (mine.Count == 0) return [];
+
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var tenantInfo = new Dictionary<Guid, (string Name, string Slug)>();
+        foreach (var tenantId in mine.Select(s => s.TenantId).Distinct())
+        {
+            var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            if (tenant is not null) tenantInfo[tenantId] = (tenant.Name, tenant.Slug);
+        }
+
+        return mine
+            .Where(s => tenantInfo.ContainsKey(s.TenantId))
+            .Select(s =>
+            {
+                var (name, slug) = tenantInfo[s.TenantId];
+                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc);
+            })
+            .ToList();
     }
 
     public async Task<StudioNapProfile?> GetStudioNapProfileAsync(

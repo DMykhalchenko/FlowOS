@@ -115,6 +115,10 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);
+
+        public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+            Guid instructorActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PublicPractitionerSessionDto>>([]);
     }
 
     // #3794 — the reporter's core finding on #3747: hitting a real-but-passed slot must NOT read like
@@ -371,6 +375,10 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);
+
+        public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+            Guid instructorActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PublicPractitionerSessionDto>>([]);
     }
 
     // The page always checks for a resumable owed payment / a returned booking before rendering Ready; a

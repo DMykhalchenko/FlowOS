@@ -198,6 +198,10 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(
             PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(Own);
 
+        public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(
+            PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([.. Own.Where(c => c.Status == "Active")]);
+
         public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(!Own.Any(c => c.Status == "Active"));
 
