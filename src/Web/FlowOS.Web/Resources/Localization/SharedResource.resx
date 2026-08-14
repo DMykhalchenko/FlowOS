@@ -760,6 +760,9 @@
   <data name="Notifications.Type.PrivacyDeletionPendingReminder" xml:space="preserve">
     <value>An account deletion request is still waiting</value>
   </data>
+  <data name="Notifications.Type.ConversionLeadCaptured" xml:space="preserve">
+    <value>A practitioner asked for FlowOS in their city</value>
+  </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>A payment for your class arrived</value>
   </data>
@@ -986,6 +989,27 @@
   </data>
   <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
     <value>{Name}'s reservation in {ClassName} was not paid for in time, so the place is available again. See the details in FlowOS.</value>
+  </data>
+  <!-- #3922 — the Subject carries NO placeholder, and that is a contract rather than a style choice:
+       EmailTemplateResolver substitutes the subject only on the fully-parameterised branch, so a resolve
+       without complete parameters (DigestDispatchWorker calls Resolve with none) would put a literal
+       {Token} in an administrator's subject line. The city belongs in the templated body below. -->
+  <data name="Email.platform.conversion_lead_captured.Subject" xml:space="preserve">
+    <value>A practitioner asked for FlowOS in their city</value>
+  </data>
+  <!-- The parameter-free fallback. FlowOS holds no leads queue to send an administrator to, so it says
+       only what it can honestly say: the lead itself is a row in ConversionLeads either way. -->
+  <data name="Email.platform.conversion_lead_captured.Body" xml:space="preserve">
+    <value>A visitor left their contact on /bring-flowos. Their details could not be included in this message.</value>
+  </data>
+  <data name="Email.platform.conversion_lead_captured.Body.Templated" xml:space="preserve">
+    <value>A visitor left their contact on /bring-flowos:
+
+Name: {Name}
+Email: {Email}
+City: {City}
+Discipline: {Discipline}
+Submitted: {SubmittedAt}</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
     <value>Your class has closed — confirm you were there</value>

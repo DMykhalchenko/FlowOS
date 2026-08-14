@@ -760,6 +760,9 @@
   <data name="Notifications.Type.PrivacyDeletionPendingReminder" xml:space="preserve">
     <value>Запит на видалення акаунта досі очікує</value>
   </data>
+  <data name="Notifications.Type.ConversionLeadCaptured" xml:space="preserve">
+    <value>Практик просить FlowOS у своєму місті</value>
+  </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>Надійшла оплата за ваше заняття</value>
   </data>
@@ -984,6 +987,21 @@
   </data>
   <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
     <value>Бронювання {Name} на {ClassName} не оплатили вчасно, тому місце знову доступне. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.platform.conversion_lead_captured.Subject" xml:space="preserve">
+    <value>Практик просить FlowOS у своєму місті</value>
+  </data>
+  <data name="Email.platform.conversion_lead_captured.Body" xml:space="preserve">
+    <value>Відвідувач залишив контакт на /bring-flowos. Його деталі не вдалося додати до цього листа.</value>
+  </data>
+  <data name="Email.platform.conversion_lead_captured.Body.Templated" xml:space="preserve">
+    <value>Відвідувач залишив контакт на /bring-flowos:
+
+Ім'я: {Name}
+Email: {Email}
+Місто: {City}
+Напрям: {Discipline}
+Надіслано: {SubmittedAt}</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
     <value>Заняття завершено — підтвердіть, що ви були</value>

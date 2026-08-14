@@ -12,8 +12,9 @@ namespace FlowOS.Web.Platform;
 // SEEDER's input and PlatformAdminSeeder grants only — it never revokes — so the config list is a record
 // of who was once granted the role, which is a different set from who holds it now. Reading it as a
 // roster is how a revoked administrator keeps being told about legal deadlines they can no longer act on,
-// and a directly-granted one is never told at all. (ConversionLeadNotificationHandler still reads the
-// config key; that is the same defect one audience over, tracked separately rather than widened here.)
+// and a directly-granted one is never told at all. (#3922 moved the conversion lead alert — the last
+// caller still reading that key — onto this resolver, so no roster is read from configuration anywhere;
+// `Platform:Admins` is the seeder's input and nothing else.)
 //
 // Both roles the `PlatformAdmin` authorization policy accepts are included, so the set told about a
 // privacy request is exactly the set that can open the queue to act on it — one place to change, not two
