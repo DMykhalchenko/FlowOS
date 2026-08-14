@@ -508,9 +508,9 @@ public abstract class FlowOSTestContext : BunitContext
             string tenantSlug, string slug, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Modules.ContentHub.Application.Queries.PublicContentPageDto?>(null);
 
-        public Task<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>> ListPublishedPagesAsync(
+        public Task<IReadOnlyList<FlowOS.Web.ContentHub.StudioContentPageLink>> ListPublishedPagesAsync(
             string tenantSlug, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>>([]);
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.ContentHub.StudioContentPageLink>>([]);
     }
 
     private sealed class NoPublishedPagesPlatformContentClient : FlowOS.Web.ContentHub.IPublicPlatformContentClient

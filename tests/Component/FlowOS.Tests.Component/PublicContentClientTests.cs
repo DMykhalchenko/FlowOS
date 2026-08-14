@@ -1,0 +1,190 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Web.ContentHub;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #4085 — measured live on staging.mykhalchenko.org/s/syntez: a founder's own published Content Hub
+// page (actor-owned, portable per ADR-0013) was reachable only via Викладачі → the teacher's own
+// /p/{slug} → its own separate Сторінки region, never from the studio's own Сторінки list. This suite
+// pins the join `ListPublishedPagesAsync` now performs — the studio's own pages plus its Active-linked
+// instructors' published pages — the same posture `StudioPublicHomeClientTests` uses for Викладачі.
+public sealed class PublicContentClientTests
+{
+    private const string TenantSlug = "syntez";
+
+    [Fact]
+    public async Task FounderPage_AppearsUnderTheStudio_WhenTheStudioHasPublishedNoPagesOfItsOwn()
+    {
+        var tenant = ActiveTenant();
+        var instructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        var actor = new PlatformActorId(Guid.NewGuid());
+        instructor.LinkActor(actor);
+
+        var profile = PractitionerProfile.Create(actor, "Маргарита Михальченко");
+        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
+        profile.Activate();
+
+        var founderPage = new ContentPageListItemDto(
+            Guid.NewGuid(), "pro-zasnovnytsyu", "Про засновницю", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+
+        using var harness = Build(tenant, roster: [instructor], profiles: Map(actor, profile), platformPages: [founderPage]);
+
+        var links = await harness.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None);
+
+        var link = Assert.Single(links);
+        Assert.Equal("Про засновницю", link.Title);
+        Assert.Equal($"/p/{profile.Slug.Value}/pages/pro-zasnovnytsyu", link.Href);
+    }
+
+    [Fact]
+    public async Task TenantPages_ComeBeforeInstructorPages()
+    {
+        var tenant = ActiveTenant();
+        var instructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        var actor = new PlatformActorId(Guid.NewGuid());
+        instructor.LinkActor(actor);
+
+        var profile = PractitionerProfile.Create(actor, "Маргарита Михальченко");
+        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
+        profile.Activate();
+
+        var tenantPage = ContentPage.Create(
+            tenant.Id, Slug.Create("about"), "Про студію",
+            [ContentBlock.CreateRichText(0, new RichTextPayload("Текст"))], DateTimeOffset.UtcNow);
+        tenantPage.Publish(DateTimeOffset.UtcNow);
+
+        var founderPage = new ContentPageListItemDto(
+            Guid.NewGuid(), "pro-zasnovnytsyu", "Про засновницю", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+
+        using var harness = Build(
+            tenant, tenantPages: [tenantPage], roster: [instructor], profiles: Map(actor, profile), platformPages: [founderPage]);
+
+        var links = await harness.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None);
+
+        Assert.Equal(2, links.Count);
+        Assert.Equal($"/pages/{TenantSlug}/about", links[0].Href);
+        Assert.Equal($"/p/{profile.Slug.Value}/pages/pro-zasnovnytsyu", links[1].Href);
+    }
+
+    // Same activeness gate Викладачі already applies (StudioPublicHomeClientTests.Teachers_CarryTheProfileSlug_
+    // OnlyWhenTheLinkedProfileIsActive): a Draft profile or an unlinked instructor must not leak a page onto a
+    // public surface the profile itself has not gone public on yet.
+    [Fact]
+    public async Task DraftProfileOrUnlinkedInstructor_ContributesNoPages()
+    {
+        var tenant = ActiveTenant();
+
+        var draftInstructor = StudioInstructor.Create(tenant.Id, "Ірина");
+        var draftActor = new PlatformActorId(Guid.NewGuid());
+        draftInstructor.LinkActor(draftActor);
+        var draftProfile = PractitionerProfile.Create(draftActor, "Ірина Коваль");
+
+        var unlinkedInstructor = StudioInstructor.Create(tenant.Id, "Олена");
+
+        var founderPage = new ContentPageListItemDto(
+            Guid.NewGuid(), "pro-zasnovnytsyu", "Про засновницю", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+
+        using var harness = Build(
+            tenant, roster: [draftInstructor, unlinkedInstructor], profiles: Map(draftActor, draftProfile),
+            platformPages: [founderPage]);
+
+        var links = await harness.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None);
+
+        Assert.Empty(links);
+    }
+
+    private static Tenant ActiveTenant()
+    {
+        var tenant = Tenant.Create(TenantId.New(), "Синтез", TenantSlug);
+        tenant.UpdateStudioSettings(
+            "test", "вул. Прикладна, 1", "Київ", "+380501234567", null,
+            Tenant.DefaultTimeZoneId, null, DateTimeOffset.UtcNow);
+        return tenant;
+    }
+
+    private static IReadOnlyDictionary<Guid, PractitionerProfile> Map(PlatformActorId actor, PractitionerProfile profile)
+        => new Dictionary<Guid, PractitionerProfile> { [actor.Value] = profile };
+
+    private static Harness Build(
+        Tenant tenant,
+        IReadOnlyList<ContentPage>? tenantPages = null,
+        IReadOnlyList<StudioInstructor>? roster = null,
+        IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
+        IReadOnlyList<ContentPageListItemDto>? platformPages = null)
+        => new(tenant, tenantPages, roster, profiles, platformPages);
+
+    // Same pattern StudioPublicHomeClientTests uses: real ServiceProvider, substituted repositories,
+    // the client resolved from a child scope (ADR-0014) exactly as it resolves in production.
+    private sealed class Harness : IDisposable
+    {
+        private readonly ServiceProvider _provider;
+
+        public PublicContentClient Client { get; }
+
+        public Harness(
+            Tenant tenant,
+            IReadOnlyList<ContentPage>? tenantPages,
+            IReadOnlyList<StudioInstructor>? roster,
+            IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
+            IReadOnlyList<ContentPageListItemDto>? platformPages)
+        {
+            var tenants = Substitute.For<ITenantRepository>();
+            tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult((string)call[0] == tenant.Slug ? tenant : null));
+
+            var contentPages = Substitute.For<IContentPageRepository>();
+            contentPages.GetPagedAsync(
+                    Arg.Any<TenantId>(), Arg.Any<ContentPageStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult(((IReadOnlyList<ContentPage>)(tenantPages ?? []), (tenantPages ?? []).Count)));
+
+            var instructors = Substitute.For<IStudioInstructorRepository>();
+            instructors.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyList<StudioInstructor>>(roster ?? []));
+
+            var practitionerProfiles = Substitute.For<IPractitionerProfileRepository>();
+            practitionerProfiles.FindByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    var actorId = ((PlatformActorId)call[0]).Value;
+                    return Task.FromResult(
+                        profiles is not null && profiles.TryGetValue(actorId, out var profile) ? profile : null);
+                });
+
+            var platformContentPages = Substitute.For<IPlatformContentPageRepository>();
+            platformContentPages.GetPagedAsync(
+                    Arg.Any<PlatformActorId>(), Arg.Any<ContentPageStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult(PagedResult<ContentPageListItemDto>.From(
+                    platformPages ?? [], (platformPages ?? []).Count, (PageRequest)call[2])));
+
+            var services = new ServiceCollection();
+            services.AddScoped(_ => tenants);
+            services.AddScoped(_ => contentPages);
+            services.AddScoped(_ => instructors);
+            services.AddScoped(_ => practitionerProfiles);
+            services.AddScoped(_ => platformContentPages);
+            services.AddScoped<GetTenantContentPagesQueryHandler>();
+            services.AddScoped<GetStudioInstructorsHandler>();
+            services.AddScoped<GetPlatformContentPagesQueryHandler>();
+
+            _provider = services.BuildServiceProvider();
+            Client = new PublicContentClient(_provider.GetRequiredService<IServiceScopeFactory>());
+        }
+
+        public void Dispose() => _provider.Dispose();
+    }
+}

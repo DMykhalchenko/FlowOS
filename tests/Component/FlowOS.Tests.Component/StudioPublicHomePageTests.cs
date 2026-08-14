@@ -226,7 +226,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         public Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
             string tenantSlug, string slug, CancellationToken cancellationToken) => Task.FromResult<PublicContentPageDto?>(null);
 
-        public Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(
-            string tenantSlug, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PublicContentPageLink>>([]);
+        public Task<IReadOnlyList<StudioContentPageLink>> ListPublishedPagesAsync(
+            string tenantSlug, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StudioContentPageLink>>([]);
     }
 }

@@ -220,10 +220,43 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
 6. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
-7. **Сторінки** (#3720) — the studio's **published** Content Hub pages, one row each (title only),
-   leading to `/pages/{Slug}/{PageSlug}`. Last, because it answers *read more about us* — the
-   question a visitor asks after *what/where*, *when*, and *who*. Absent entirely when the studio
-   has published no pages (see Required states).
+7. **Сторінки** (#3720, extended #4085) — the studio's **published** Content Hub pages, one row each
+   (title only), leading to `/pages/{Slug}/{PageSlug}` — **and, filling whatever slots remain up to
+   the region's bound, the studio's instructors' own published pages**, leading to
+   `/p/{ActorSlug}/pages/{PageSlug}`. Last, because it answers *read more about us* — the question a
+   visitor asks after *what/where*, *when*, and *who*. Absent entirely when the region resolves no
+   rows at all (see Required states).
+
+   > **#4085 — why an instructor's own pages belong here.** A `PlatformContentPage` (an actor's
+   > founder-bio, teaching philosophy, etc.) is deliberately portable and never tenant-scoped
+   > (ADR-0013 dual-scope model) — by design, `GetTenantContentPagesQuery` cannot see it. That is
+   > correct for ownership, but it left a real launch page unreachable from the studio's own front
+   > door: measured live on `staging.mykhalchenko.org/s/syntez`, the founder's «Про засновницю» page
+   > was published, correctly localized, and linked from nowhere on the studio's Сторінки list —
+   > reachable only via Викладачі → the teacher's own `/p/{slug}` → *its* separate Сторінки region,
+   > two extra clicks and a different navigation path than the studio's other three launch pages.
+   > During the 15.08–28.08 pre-booking window (below), a studio's published pages are the *only*
+   > content behind its front door — an instructor's own page is exactly the kind of content that
+   > window exists to surface.
+   >
+   > **The join, and why it costs no new query.** `GetStudioInstructorsHandler` already resolves this
+   > studio's instructor roster with each `LinkedActorId` (the same source Викладачі reads); for each
+   > **Active** linked practitioner profile — the same activeness gate Викладачі's own row-linking
+   > already applies — `GetPlatformContentPagesQueryHandler` (existing, DI-registered, the same
+   > handler `/p/{slug}`'s own Сторінки region calls) returns their `Published` pages. No domain or
+   > infrastructure query is added; this is a second Web-layer read alongside the first, same posture
+   > as the original region.
+   >
+   > **Ordering: appended, not merged by date.** The studio's own pages render first (still
+   > `UpdatedAt` descending, per below); instructor pages fill the remaining slots in roster order
+   > (`GetStudioInstructorsHandler`'s own order — display name). A single "freshest first" order
+   > across both would require joining two disjoint tables (`ContentPage`, `PlatformContentPage`) at
+   > read time — the exact cost this region has twice declined to pay (see *Cost was measured* below).
+   > Written down so the next reader does not mistake the split order for an oversight.
+   >
+   > **The row itself does not say whose page it is.** Same reasoning as the region's original design:
+   > a row is title + chevron, nothing more; a visitor choosing what to read does not need to know
+   > which aggregate owns it, only what it is called.
 
    > **Why a region and not one link into a hub.** The front door shipped (#3629) with no route to
    > the studio's content pages at all, while the directory lists a studio *precisely because* it
@@ -272,7 +305,7 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
 | **slug renamed by the platform (#3898)** | The one case that is *not* a 404: a slug the platform itself corrected (`sintez` → `syntez`) answers **301** to the same path under the current slug, query string and any deeper segment carried through. The old address is what the studio printed in its Instagram/Facebook bio, so it is a link we published and must move rather than break. Decided in the same layer as the row above, and only between two live facts: **nobody currently holds** the old slug, and somebody **does** hold the new one. While a tenant still answers on the old name, its own states (suspended, unpublished page, unknown page) stay its own 404 rather than being cached forever as "moved to another studio"; and where the target holds nothing — the reference studio is in one seed profile only, so that is every `demo`/`dev-rich` database — the 404 stands, because a permanently cached 301 into a 404 is worse than the 404 it replaced. Wider than the routes that layer's existence check governs, deliberately — `/s/{Slug}/book/{SlotId}` is persisted as the payment provider's return URL, so a checkout begun before the rename comes back to the old address after it. An entry is removed once nothing outside the app points at it. |
 | **tenant suspended / setup incomplete** | Same public 404, same mechanism. A suspended studio is not a broken page; it is a studio that is not there right now, and the visitor is not owed its operational state. |
 | **nothing published yet** | Hero renders; empty regions state so plainly («Розклад ще не опубліковано») instead of rendering empty section headers. A studio that has published nothing is a legitimate state, not an error. |
-| **no published content pages** (#3720) | The **Сторінки** region does not render — no heading, no empty message. This is the one region that differs from *nothing published yet* above: an absent schedule is worth stating («Розклад ще не опубліковано») because a visitor came to find out when they can come, and silence would read as a broken page. Nobody arrives at a front door looking for an "about" page they have no reason to think exists, so an empty one announces a hole instead of filling it. |
+| **no published content pages** (#3720, extended #4085) | The **Сторінки** region does not render — no heading, no empty message — only when **both** sources resolve nothing: the studio has published no tenant page, **and** none of its Active-linked instructors has a published page of their own. This is the one region that differs from *nothing published yet* above: an absent schedule is worth stating («Розклад ще не опубліковано») because a visitor came to find out when they can come, and silence would read as a broken page. Nobody arrives at a front door looking for an "about" page they have no reason to think exists, so an empty one announces a hole instead of filling it. |
 | **no active membership plans** (#3730) | The **Абонементи** region does not render — no heading, no empty message, the same rule Сторінки follows and for a sharper version of the same reason. A studio with no plans on sale may be a studio that sells them at the desk, or one that does not sell them at all, and the page **cannot tell which**. «Абонемент оформлюється у студії» — #3642's own pre-feature copy — would be the product making a commercial claim on the studio's behalf that it has no field to check. Absence-of-a-value pressed into service as a meaning is the #3416 trap; the honest rendering of "we do not know" is to say nothing. |
 | **no bookable slots, but classes exist** | The CTA still leads to `/s/{Slug}/classes`; the Розклад region says there is nothing open right now. Never hide the CTA — a visitor who cannot book today may want the schedule anyway. |
 | **booking not yet open, plans on sale (#3730)** | The Абонементи region renders in full — names, terms, prices — with no «Придбати» affordance and no row link, for the validity-window reason in *Page regions* above. Distinct from *no active membership plans*: there is something to sell and the studio is not open to sell it into yet. |

@@ -60,7 +60,11 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     {
         var content = new FakePublicContentClient
         {
-            Links = [new PublicContentPageLink("about", "Про студію"), new PublicContentPageLink("rules", "Правила")],
+            Links =
+            [
+                new StudioContentPageLink("Про студію", $"/pages/{StudioSlug}/about"),
+                new StudioContentPageLink("Правила", $"/pages/{StudioSlug}/rules"),
+            ],
         };
         Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient());
         Services.AddSingleton<IPublicContentClient>(content);
@@ -342,12 +346,12 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     private sealed class FakePublicContentClient : IPublicContentClient
     {
         public PublicContentPageDto? Page { get; set; }
-        public IReadOnlyList<PublicContentPageLink> Links { get; set; } = [];
+        public IReadOnlyList<StudioContentPageLink> Links { get; set; } = [];
 
         public Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
             string tenantSlug, string slug, CancellationToken cancellationToken) => Task.FromResult(Page);
 
-        public Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(
+        public Task<IReadOnlyList<StudioContentPageLink>> ListPublishedPagesAsync(
             string tenantSlug, CancellationToken cancellationToken) => Task.FromResult(Links);
     }
 

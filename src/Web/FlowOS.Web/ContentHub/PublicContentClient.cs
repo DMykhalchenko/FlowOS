@@ -1,8 +1,12 @@
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.ContentHub;
@@ -12,12 +16,18 @@ namespace FlowOS.Web.ContentHub;
 // future caller from rendering an internal id into anonymous HTML.
 public sealed record PublicContentPageLink(string Slug, string Title);
 
+// #4085 — the studio's Сторінки region also surfaces its founder/instructors' own Content Hub
+// pages, and those are actor-owned and portable (ADR-0013 dual-scope model), never tenant-scoped —
+// so a row's target is not always `/pages/{tenantSlug}/{slug}`. This carries the resolved href
+// instead of letting the page assume one shape for every row.
+public sealed record StudioContentPageLink(string Title, string Href);
+
 public interface IPublicContentClient
 {
     Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
         string tenantSlug, string slug, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(
+    Task<IReadOnlyList<StudioContentPageLink>> ListPublishedPagesAsync(
         string tenantSlug, CancellationToken cancellationToken);
 }
 
@@ -63,20 +73,67 @@ public sealed class PublicContentClient : IPublicContentClient
     // · The page size is a BOUND, not paging. This region is a doorway into the studio's content, not
     //   its archive; there is no "show more" on a storefront front door. The repository orders by
     //   `UpdatedAt` descending, so what survives the bound is what the studio last worked on.
-    public async Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(
+    //
+    // #4085 — the studio's own pages fill the region first; an instructor's own (actor-owned, portable)
+    // pages fill whatever slots remain, in roster order (`GetStudioInstructorsHandler`, the same source
+    // already used for Викладачі — see `StudioPublicHomeClient`). Appended, never merged by date: the
+    // two live in disjoint tables (`ContentPage` vs `PlatformContentPage`), so a shared "freshest first"
+    // order would cost a new query this region has twice already declined to add (see spec).
+    public async Task<IReadOnlyList<StudioContentPageLink>> ListPublishedPagesAsync(
         string tenantSlug, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
-        var handler = scope.ServiceProvider.GetRequiredService<GetTenantContentPagesQueryHandler>();
+        var sp = scope.ServiceProvider;
+        var tenants = sp.GetRequiredService<ITenantRepository>();
 
         var tenant = await tenants.FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null) return [];
 
-        var result = await handler.HandleAsync(
+        var tenantPages = await sp.GetRequiredService<GetTenantContentPagesQueryHandler>().HandleAsync(
             new GetTenantContentPagesQuery(tenant.Id, ContentPageStatus.Published, PageRequest.Of(1, MaxLinks)),
             cancellationToken).ConfigureAwait(false);
 
-        return result.Items.Select(p => new PublicContentPageLink(p.Slug, p.Title)).ToList();
+        var links = tenantPages.Items
+            .Select(p => new StudioContentPageLink(p.Title, $"/pages/{tenantSlug}/{p.Slug}"))
+            .ToList();
+
+        if (links.Count < MaxLinks)
+        {
+            links.AddRange(await ListInstructorPagesAsync(
+                sp, tenant.Id, MaxLinks - links.Count, cancellationToken).ConfigureAwait(false));
+        }
+
+        return links;
+    }
+
+    private static async Task<IReadOnlyList<StudioContentPageLink>> ListInstructorPagesAsync(
+        IServiceProvider sp, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, int remaining, CancellationToken ct)
+    {
+        var instructors = await sp.GetRequiredService<GetStudioInstructorsHandler>()
+            .HandleAsync(new GetStudioInstructorsQuery(tenantId), ct).ConfigureAwait(false);
+
+        var practitioners = sp.GetRequiredService<IPractitionerProfileRepository>();
+        var platformPages = sp.GetRequiredService<GetPlatformContentPagesQueryHandler>();
+
+        var links = new List<StudioContentPageLink>();
+        foreach (var instructor in instructors)
+        {
+            if (links.Count >= remaining) break;
+            if (instructor.LinkedActorId is not { } linkedActorId) continue;
+
+            var profile = await practitioners
+                .FindByActorAsync(new PlatformActorId(linkedActorId), ct).ConfigureAwait(false);
+            if (profile is not { Status: PractitionerStatus.Active }) continue;
+
+            var pages = await platformPages.HandleAsync(
+                new GetPlatformContentPagesQuery(
+                    new PlatformActorId(linkedActorId), ContentPageStatus.Published, PageRequest.Of(1, remaining - links.Count)),
+                ct).ConfigureAwait(false);
+
+            var actorSlug = profile.Slug.Value;
+            links.AddRange(pages.Items.Select(p => new StudioContentPageLink(p.Title, $"/p/{actorSlug}/pages/{p.Slug}")));
+        }
+
+        return links;
     }
 }
