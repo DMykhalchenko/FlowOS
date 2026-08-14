@@ -12,7 +12,7 @@
 | **Status** | scaffolded — spec pending |
 
 ## Component inventory
-- Header · Settings (tab) · Editor/Form (discipline picker, category-drum) · Plate (Nav-dock)
+- Header · Settings (tab) · `DisciplineGate` (category-drum + `DisciplineMultiSelect` in Inline mode, FlowOS#4104 — see [`../../../../components/DisciplineGate/spec.md`](../../../../components/DisciplineGate/spec.md)) · Plate (Nav-dock)
 
 ## Required states
 `ready` · `none-selected` (gate: other tabs locked) · `selected` · `saving`

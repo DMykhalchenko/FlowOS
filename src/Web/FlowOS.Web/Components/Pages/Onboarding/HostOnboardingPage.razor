@@ -89,29 +89,17 @@ else if (_step == 3)
         <h1 class="ob-title">What disciplines does your space welcome?</h1>
         <p class="ob-subtitle">You can update this at any time from studio settings.</p>
 
-        @* #2815 — a flat feed line-row list (component-canon §6a), not a wrapping pill/checkbox grid.
-           Ordered by taxonomy Element; a selected row tones in its element colour (§2, colour is the
-           signal — the element itself is never labelled) and shows a check. *@
-        <div class="ob-disc-list" role="group" aria-label="Disciplines">
-            @foreach (var group in _groups)
-            {
-                @foreach (var entry in group)
-                {
-                    var name = entry.Name;
-                    var element = entry.Element.ToLowerInvariant();
-                    var isChecked = _selectedDisciplines.Contains(name);
-                    <button type="button"
-                            class="ob-disc-row el-@element @(isChecked ? "on" : null)"
-                            aria-pressed="@isChecked.ToString().ToLowerInvariant()"
-                            @onclick="@(() => ToggleDiscipline(name))">
-                        <span class="ob-disc-name">@DisciplineDisplayName.Resolve(entry)</span>
-                        <span class="ob-disc-check" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg>
-                        </span>
-                    </button>
-                }
-            }
-        </div>
+        @* FlowOS#4104 — DisciplineMultiSelect in Inline mode (component-canon §2 — Discipline
+           multiselect). No trigger/collapse — this step's only content. Closes the path-B unification:
+           settings/gate use the same component in Dropdown/Inline mode. Ordered by taxonomy Element;
+           a selected row tones in its element colour (colour is the signal, never spelled out) + check. *@
+        <DisciplineMultiSelect Entries="_allDisciplines"
+                                Selected="_selectedDisciplines"
+                                OnToggle="ToggleDiscipline"
+                                OnToggleAll="ToggleAllDisciplines"
+                                Mode="DisciplineMultiSelectMode.Inline"
+                                EnableSearch="false"
+                                Label="Disciplines" />
 
         <AuthDock AriaLabel="Studio setup">
             <button type="button" class="adk" @onclick="@(() => _step = 2)">
@@ -195,7 +183,7 @@ else
     private string? _streetAddress;
     private string? _addressLocality;
     private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
-    private IEnumerable<IGrouping<string, DisciplineTaxonomyEntry>> _groups = [];
+    private IReadOnlyList<DisciplineTaxonomyEntry> _allDisciplines = [];
     private string? _error;
     private string? _spaceName;
     private string _spaceCapacity = FlowOS.Web.Studios.StudioProvisioning.DefaultSpaceCapacity.ToString();
@@ -228,9 +216,10 @@ else
         // No role precondition (#2562). Hosting is responsibility for a PLACE; teaching is a different
         // responsibility, and the old Teacher gate bounced a student silently back to the very page whose
         // card had just invited them here.
-        _groups = TaxonomyReader.GetAll()
-            .GroupBy(e => e.Element)
-            .OrderBy(g => g.Key);
+        _allDisciplines = TaxonomyReader.GetAll()
+            .OrderBy(e => e.Element)
+            .ThenBy(e => e.Name)
+            .ToList();
     }
 
     private async Task UseEmailNameAsync()
@@ -246,5 +235,14 @@ else
     {
         if (!_selectedDisciplines.Add(name))
             _selectedDisciplines.Remove(name);
+    }
+
+    private void ToggleAllDisciplines(bool selectAll)
+    {
+        if (selectAll)
+            foreach (var entry in _allDisciplines)
+                _selectedDisciplines.Add(entry.Name);
+        else
+            _selectedDisciplines.Clear();
     }
 }

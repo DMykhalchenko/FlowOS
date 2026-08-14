@@ -8,7 +8,7 @@
 | **Trace ID** | TRC-UI-DISCIPLINE-SELECTION-001 |
 | **Vocabulary** | *(field control)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done |
+| **Status** | **superseded** — replaced by [`DisciplineMultiSelect`](../DisciplineMultiSelect/spec.md) (FlowOS#4104). Spec kept as a historical record; do not build new consumers against this component. |
 
 Discipline category body: **line-field search + canon chips + error**. Extracted from `DisciplineGate` so the multi-category settings surface can host it inline (the host owns the drum + contextual dock).
 

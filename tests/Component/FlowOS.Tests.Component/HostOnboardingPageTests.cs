@@ -68,10 +68,11 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
 
         // #2564 — disciplines is no longer the terminal step; the submitting form lives on step 4.
         Assert.DoesNotContain("action=\"/account/complete-host-onboarding\"", cut.Markup);
-        // #2815 — disciplines render as flat feed line-rows (§6a), not checkbox chips. One row per
-        // discipline in the taxonomy, each toneable by its element on selection.
-        Assert.Empty(cut.FindAll("input[type=checkbox]"));
-        Assert.Equal(3, cut.FindAll("button.ob-disc-row").Count);
+        // FlowOS#4104 — disciplines render via DisciplineMultiSelect (Inline mode, component-canon §2):
+        // flat feed line-rows, not checkbox chips. The ONE native checkbox on the surface is select-all
+        // (§2's Checkbox rule); discipline rows themselves stay check-glyph rows, never checkbox inputs.
+        Assert.Single(cut.FindAll("input[type=checkbox]"));
+        Assert.Equal(3, cut.FindAll("button.dms-row").Count);
         Assert.Contains("Next", cut.Markup);
     }
 
@@ -88,18 +89,23 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         cut.Find("button.adk-confirm").Click();
         await cut.WaitForStateAsync(() => cut.Markup.Contains("What disciplines"));
 
-        var row = cut.FindAll("button.ob-disc-row").First();
+        var row = cut.FindAll("button.dms-row").First();
         Assert.Equal("false", row.GetAttribute("aria-pressed"));
-        // Element class is present so the selected state can tone in the element colour (§2).
-        Assert.Contains("el-", row.GetAttribute("class"));
 
         row.Click();
 
         cut.WaitForAssertion(() =>
         {
-            var toggled = cut.FindAll("button.ob-disc-row").First();
+            var toggled = cut.FindAll("button.dms-row").First();
             Assert.Equal("true", toggled.GetAttribute("aria-pressed"));
-            Assert.Contains("on", toggled.GetAttribute("class")!.Split(' '));
+            // Selecting adds BOTH "dms-on" and the element class together (component-canon §2 — the
+            // plane is the element tone; DisciplineMultiSelect only carries the class once selected,
+            // same as DisciplineChips, unlike the retired onboarding-only .ob-disc-row which always
+            // carried it). "dms-on" rather than a bare "on" — the scoped-CSS render guard (#3002) caught
+            // a bare ".on" colliding with StudioSettingsBody's own Switch ".on" class in the same render.
+            var classes = toggled.GetAttribute("class")!.Split(' ');
+            Assert.Contains("dms-on", classes);
+            Assert.Contains("earth", classes);
         });
     }
 

@@ -116,11 +116,19 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // DisciplineChips (flat chip wrap), not the raw <fieldset> + <input type=checkbox> grid.
-            Assert.Contains("chip", cut.Markup);
+            // DisciplineMultiSelect (Dropdown mode, FlowOS#4104) — a Select-shaped trigger, not the raw
+            // <fieldset> + <input type=checkbox> grid. Closed by default, so no checkbox renders yet
+            // (select-all is inside the panel).
+            Assert.Contains("dms-trigger", cut.Markup);
             Assert.DoesNotContain("type=\"checkbox\"", cut.Markup);
             Assert.DoesNotContain("flow-fieldset-group", cut.Markup);
-            // Taxonomy entries surface as chip labels.
+        });
+
+        // Opening the trigger reveals the panel, with taxonomy entries as row labels.
+        cut.Find(".dms-trigger").Click();
+
+        cut.WaitForAssertion(() =>
+        {
             Assert.Contains("Hatha Yoga", cut.Markup);
         });
     }

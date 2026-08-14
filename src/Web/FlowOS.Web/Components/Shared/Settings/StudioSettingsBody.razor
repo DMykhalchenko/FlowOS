@@ -263,9 +263,12 @@
                 <span class="rule" aria-hidden="true"></span>
             </div>
             <p class="ssb-grp-sub">@Localizer["StudioSettings.DisciplinesIntro"]</p>
-            <DisciplineChips Entries="_disciplines"
-                             Selected="_selectedDisciplines"
-                             OnToggle="ToggleDiscipline" />
+            <DisciplineMultiSelect Entries="_disciplines"
+                                    Selected="_selectedDisciplines"
+                                    OnToggle="ToggleDiscipline"
+                                    OnToggleAll="ToggleAllDisciplines"
+                                    Mode="DisciplineMultiSelectMode.Dropdown"
+                                    Label="@Localizer["StudioSettings.DisciplinesHeading"]" />
         </section>
 
         @if (_googleConfigured || _facebookConfigured)
@@ -659,6 +662,17 @@
         }
 
         _selfRef?.Dispose();
+    }
+
+    private async Task ToggleAllDisciplines(bool selectAll)
+    {
+        if (selectAll)
+            foreach (var entry in _disciplines)
+                _selectedDisciplines.Add(entry.Name);
+        else
+            _selectedDisciplines.Clear();
+
+        await SaveDisciplinesAsync();
     }
 
     private async Task ToggleDiscipline(string name)

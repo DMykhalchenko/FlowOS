@@ -36,7 +36,9 @@ else
             <p>@Localizer["Disciplines.GuideText"]</p>
         </div>
     }
-    <DisciplineChips Entries="_all" Selected="_selected" OnToggle="Toggle" Error="@_error" />
+    <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
+                            Mode="DisciplineMultiSelectMode.Inline"
+                            Label="@Localizer["Disciplines.SectionDisciplines"]" Error="@_error" />
 }
 
 @code {
@@ -95,6 +97,16 @@ else
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
+        Dock.SetCanSave(_selected.Count > 0);
+    }
+
+    private void ToggleAll(bool selectAll)
+    {
+        if (selectAll)
+            foreach (var entry in _all)
+                _selected.Add(entry.Name);
+        else
+            _selected.Clear();
         Dock.SetCanSave(_selected.Count > 0);
     }
 

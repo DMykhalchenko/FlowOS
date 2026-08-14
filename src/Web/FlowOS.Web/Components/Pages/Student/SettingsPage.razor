@@ -33,7 +33,9 @@
                         <p>@Localizer["Disciplines.GuideText"]</p>
                     </div>
                 }
-                <DisciplineChips Entries="_all" Selected="_selected" OnToggle="Toggle" Error="@_error" />
+                <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
+                                        Mode="DisciplineMultiSelectMode.Inline"
+                                        Label="@Localizer["Disciplines.SectionDisciplines"]" Error="@_error" />
                 @* The disciplines gate saves ITSELF inline (#2132 — no Save/Guide/Close dock). This is the
                    onboarding hard-gate's activation action; every other section stays a locked sibling until it saves. *@
                 <div class="settings-save-row">
@@ -156,6 +158,16 @@
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
+        RefreshCategories();
+    }
+
+    private void ToggleAll(bool selectAll)
+    {
+        if (selectAll)
+            foreach (var entry in _all)
+                _selected.Add(entry.Name);
+        else
+            _selected.Clear();
         RefreshCategories();
     }
 

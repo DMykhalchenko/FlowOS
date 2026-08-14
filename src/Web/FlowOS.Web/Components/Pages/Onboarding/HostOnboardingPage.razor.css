@@ -83,77 +83,8 @@
         color: var(--sumi-3, #897e6c);
     }
 
-    /* #2815 — step-3 disciplines as a flat feed line-row list (component-canon §6a), not a wrapping
-       pill/checkbox grid (which was a box-not-line violation). */
-    .ob-disc-list {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .ob-disc-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        width: 100%;
-        padding: 12px 2px;
-        min-height: 44px;
-        text-align: left;
-        cursor: pointer;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 15px;
-        color: var(--sumi-2, #574f43);
-        background: transparent;
-        border: none;
-        border-bottom: 1px solid var(--line-1, #e7ddc9);
-        transition: color .12s, background .12s;
-    }
-
-    @media (hover: hover) {
-        .ob-disc-row:hover {
-            color: var(--sumi, #2a2620);
-        }
-    }
-
-    .ob-disc-row:focus-visible {
-        outline: none;
-        color: var(--sumi, #2a2620);
-        background: var(--paper-2, #f3ecdd);
-    }
-
-    .ob-disc-check {
-        display: inline-flex;
-        opacity: 0;
-        transition: opacity .12s;
-    }
-
-    .ob-disc-check svg {
-        width: 18px;
-        height: 18px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 2.2;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    .ob-disc-row.on {
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-    }
-
-    .ob-disc-row.on .ob-disc-check {
-        opacity: 1;
-    }
-
-    /* Selected rows tone in their element colour (theme-aware washi tokens, #2458 — mirrors
-       DisciplineChips). An unrecognized element falls back to the plain .on tone above.
-       #3595 — plane in the element tone, label in its -ink twin, same as the chips. */
-    .ob-disc-row.on.el-wood  { color: var(--wood-ink);  background: color-mix(in srgb, var(--wood) 8%, transparent); }
-    .ob-disc-row.on.el-fire  { color: var(--fire-ink);  background: color-mix(in srgb, var(--fire) 8%, transparent); }
-    .ob-disc-row.on.el-earth { color: var(--earth-ink); background: color-mix(in srgb, var(--earth) 8%, transparent); }
-    .ob-disc-row.on.el-metal { color: var(--metal-ink); background: color-mix(in srgb, var(--metal) 8%, transparent); }
-    .ob-disc-row.on.el-water { color: var(--water-ink); background: color-mix(in srgb, var(--water) 8%, transparent); }
+    /* FlowOS#4104 — step-3 disciplines moved to DisciplineMultiSelect (Inline mode, component-canon
+       §2). Its own .razor.css carries the row/check/element-colour rules; nothing to scope here. */
 
     .ob-error {
         margin: 0;
