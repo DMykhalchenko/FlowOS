@@ -126,16 +126,10 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
             NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc,
             deferUntilUtc, isDigest, resolvedParameters);
 
-        // #3915 — the ANNOUNCEMENT carries no delivery address, and the row's own scrub is why this
-        // matters rather than being tidiness. This event is serialised whole into the outbox inside the
-        // same SaveChanges, and nothing purges outbox payloads — so an address left in here would survive
-        // in the event log indefinitely, long after ForgetRecipientAddress() removed it from the row, and
-        // the bound the capture is justified by ("it lives for the delivery window and no longer") would
-        // be true of the place nobody keeps data and false of the place everybody does. A subscriber
-        // reacting to "a notification was requested" has no business knowing where it is being sent.
+        // #4077 — the ANNOUNCEMENT carries no parameters at all, not just no address (see NotificationRequested
+        // itself for the rule and why).
         notification.AddDomainEvent(new NotificationRequested(
-            tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey,
-            WithoutRecipientAddress(resolvedParameters)));
+            tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey));
 
         // #3679 — an in-app notification is delivered by EXISTING. There is no transport, no dispatcher and
         // no failure mode: the row is the notification, and the moment it is committed the person can open

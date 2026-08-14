@@ -40,12 +40,11 @@ internal sealed class ConversionLeadNotificationHandler(
         // The lead's own details, because there is no leads screen to send an administrator to — the email
         // is the only place they can read who wrote, how to answer, and how long ago it arrived.
         //
-        // PRIVACY, said out loud because it is a real cost and not a tidy one: parameters are persisted on
-        // the notification row AND mirrored into the NotificationRequested outbox event, which nothing
-        // purges (NotificationRequest.Create). Only NotificationParameterKeys.RecipientAddress is ever
-        // scrubbed, so a visitor who is not a FlowOS user now has their contact in an append-only log as
-        // well as in ConversionLeads. Neither has an erasure path today — a lead erasure feature must
-        // scrub BOTH places, tracked separately rather than widened here.
+        // PRIVACY, said out loud because it is a real cost and not a tidy one: these parameters are
+        // persisted on the notification row. They no longer reach the outbox event log too (#4077 —
+        // NotificationRequested carries no Parameters at all), so the row is the only copy. It has no
+        // erasure path today beyond NotificationParameterKeys.RecipientAddress, which does not apply here
+        // (a lead has no delivery address captured) — a lead erasure feature is tracked separately.
         var parameters = new Dictionary<string, string>
         {
             ["Name"] = payload.Name,

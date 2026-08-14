@@ -43,10 +43,9 @@ public sealed class NotificationRequestTests
         Assert.Empty(notification.Parameters);
     }
 
-    // Captured at REQUEST time, not resolved later: the entity carries exactly what Create was given, and
-    // the domain event mirrors the same dictionary so a consumer of NotificationRequested sees it too.
+    // Captured at REQUEST time: the entity carries exactly what Create was given.
     [Fact]
-    public void Create_WithParameters_CapturesThemOnTheEntityAndTheEvent()
+    public void Create_WithParameters_CapturesThemOnTheEntity()
     {
         var parameters = new Dictionary<string, string> { ["Name"] = "Олена", ["ClassName"] = "Йога" };
 
@@ -61,8 +60,18 @@ public sealed class NotificationRequestTests
             parameters: parameters);
 
         Assert.Equal(parameters, notification.Parameters);
-        var raised = Assert.Single(notification.DomainEvents.OfType<NotificationRequested>());
-        Assert.Equal(parameters, raised.Parameters);
+    }
+
+    // #4077 — the outbox event log is never purged, so anything mirrored into NotificationRequested
+    // outlives whatever retention bound the row itself observes. Asserted structurally (no property named
+    // Parameters exists on the event at all) rather than against a value, so a future template cannot
+    // reintroduce the leak by passing a parameter through — there is no parameter to pass.
+    [Fact]
+    public void TheRequestedEvent_HasNoParametersProperty()
+    {
+        var propertyNames = typeof(NotificationRequested).GetProperties().Select(p => p.Name);
+
+        Assert.DoesNotContain("Parameters", propertyNames);
     }
 
     // #4009 — four of the seven admin-catalogued templates are explicitly not keyed to a business
@@ -324,17 +333,9 @@ public sealed class NotificationRequestTests
         Assert.DoesNotContain(NotificationParameterKeys.RecipientAddress, notification.Parameters.Keys);
     }
 
-    [Fact]
-    public void TheRequestedEvent_CarriesNoRecipientAddress()
-    {
-        // The scrub bounds the copy on the ROW. This event goes to the outbox in the same transaction and
-        // nothing purges outbox payloads, so an address left in it would outlive the scrub indefinitely —
-        // the retention bound would hold everywhere except the one table that keeps everything.
-        var notification = ANotificationCarrying("olena@example.com");
-
-        var requested = Assert.Single(notification.DomainEvents.OfType<NotificationRequested>());
-        Assert.DoesNotContain(NotificationParameterKeys.RecipientAddress, requested.Parameters.Keys);
-    }
+    // Superseded by TheRequestedEvent_HasNoParametersProperty / Create_WithDifferentParameterSets_… above
+    // (#4077) — the event carries no Parameters at all now, not just no RecipientAddress, so there is
+    // nothing narrower left to assert here.
 
     // #3942 — reproduces the exact shape of the production defect, not a constructed approximation of it.
     // EF Core does not invoke a value converter for a NULL provider column by default, so a row whose
