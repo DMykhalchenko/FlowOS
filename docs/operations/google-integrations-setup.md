@@ -1,8 +1,9 @@
 # Google Integrations — Setup & Credential Guide
 
 Trace ID: TRC-GOOGLE-SETUP-001
-Related: deployment.md, cd-spec.md (secret handling per stage), liqpay-setup-guide.md,
-telegram-setup-guide.md, Platform/Identity + Scheduling + Notifications modules
+Related: deployment.md, cd-spec.md (secret handling per stage), deploy-env-reference.md
+(canonical env var names), liqpay-setup-guide.md, telegram-setup-guide.md,
+Platform/Identity + Scheduling + Notifications modules
 Status: Actionable. Grounded in Google Cloud / Identity docs as of 2026-06.
 Verify wording against the live Cloud Console when you register — the console
 reorganized the OAuth screens under "Google Auth platform" (Branding / Audience /
@@ -137,35 +138,37 @@ Whichever approach, the **client secret is per-client** and handled per cd-spec
 (no secrets in repo/YAML). Redirect URIs must match the app's actual callback path
 exactly.
 
+**Register `/signin-google`, not an app route.** The ASP.NET Core Google handler owns this path
+(its `CallbackPath`); the app's own `/account/google-callback` and
+`/account/link-google-callback` routes never see Google's redirect — they only handle what the
+handler forwards internally after it completes. Google itself only ever needs to know
+`/signin-google`, and that **one** URI per stage covers both sign-in and account linking — the
+handler is shared, so there is nothing extra to register for linking.
+
 ---
 
 ## Step 4 — Required configuration keys (names for the app)
 
-Supply per stage from the secret store, never the repo:
+Bound by `PlatformInfrastructureExtensions.AddSocialProviders`, which reads the
+`Auth:Social:Google` section — **not** a `Google` section:
 
 ```
-Google__ClientId          = <oauth client id>             # not secret, but keep in config
-Google__ClientSecret      = <oauth client secret>          # SECRET
-Google__RedirectUri       = https://.../signin-google      # must match console exactly
-Google__Scopes            = openid email profile           # + calendar.events if used
-# Calendar (only if used):
-Google__Calendar__Enabled = true|false
+Auth__Social__Google__ClientId      = <oauth client id>
+Auth__Social__Google__ClientSecret  = <oauth client secret>       # SECRET
 ```
 
-Per-stage secret storage (aligns with cd-spec.md):
-- **Local:** gitignored `.env` / user-secrets; the downloaded `client_secret.json`
-  stays out of the repo. Document names in `.env.example` (names only).
-- **Staging/Production (cloud, Phase 2):** GitHub Environments secrets per env or
-  the server secret store — injected at deploy, never in workflow YAML.
+The canonical name, kind and per-stage storage for every deploy variable — this one included —
+lives in [`deploy-env-reference.md`](deploy-env-reference.md); set it there rather than
+restating the name elsewhere. Local dev: gitignored `.env` / `dotnet user-secrets set
+"Auth:Social:Google:ClientId" "<id>"` (and `ClientSecret`); the downloaded `client_secret.json`
+itself stays out of the repo either way.
 
-`.env.example` additions:
-```
-Google__ClientId=
-Google__ClientSecret=
-Google__RedirectUri=http://localhost:8080/signin-google
-Google__Scopes=openid email profile
-Google__Calendar__Enabled=false
-```
+There is no `Auth:Social:Google:RedirectUri`, `:Scopes` or `:Calendar:Enabled` key: the redirect
+URI is fixed by the handler's `CallbackPath` (`/signin-google`, above) and the sign-in scopes
+(`openid`, `email`, `profile`) are hardcoded in `AddSocialProviders`, not configurable. Calendar
+sync (Step 2) has no implementation yet, so there is nothing for a `Calendar` key to enable —
+when it ships, its own config section and variable will need documenting here, not implied by
+this table.
 
 ---
 
@@ -340,10 +343,10 @@ After setting it, restart the app and check both consumers:
 4. Credentials → Create credentials → **OAuth client ID** → **Web application** →
    add redirect URI `http://localhost:8080/signin-google` → create → copy
    **Client ID** + **Client Secret**.
-5. Put them in local `.env` (`Google__ClientId`, `Google__ClientSecret`,
-   `Google__RedirectUri`, `Google__Scopes=openid email profile`).
-6. Wire `Microsoft.AspNetCore.Authentication.Google`; sign in with your test-user
-   account. (No verification needed for these scopes.)
+5. Put them in local `.env` or user-secrets as `Auth__Social__Google__ClientId` /
+   `Auth__Social__Google__ClientSecret` (see `deploy-env-reference.md`).
+6. `AddSocialProviders` registers the Google scheme automatically once those two keys are
+   present; sign in with your test-user account. (No verification needed for these scopes.)
 7. Add Calendar later, incrementally, only when a feature needs it — and budget
    for verification before going public with it.
 
