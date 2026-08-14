@@ -1,0 +1,208 @@
+@page "/platform/conversion-leads"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.Modules.Platform.Application.Conversion
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IConversionLeadAdminClient LeadAdmin
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<ConversionLeadsPage> Logger
+
+@* The operator's end of a conversion lead (spec: docs/ui/pages/platform/conversion-leads/spec.md).
+   A work queue — a public visitor left their contact and nobody has said whether it was ever followed
+   up. Not a feed cell: PlatformAdmin is authorization, not a facet, so there is no ring to put a cell
+   in (spec → «Why this is not a feed cell»).
+
+   No re-alert sweep exists here — a deliberate #4076 ruling, not a gap: a lead carries no legal
+   deadline the way a privacy request does. *@
+
+<PageTitle>@Localizer["ConversionLeadQueue.Heading"] — FlowOS</PageTitle>
+
+<section class="cl" aria-labelledby="cl-region-title">
+    <header class="cl-head">
+        <h1 id="cl-region-title" class="cl-title">@Localizer["ConversionLeadQueue.Heading"]</h1>
+        @if (_state == ListState.Ready)
+        {
+            <p class="cl-sub">@CountLine()</p>
+        }
+    </header>
+
+    @if (_state == ListState.Denied)
+    {
+        <div class="cl-state" role="status">
+            <b>@Localizer["ConversionLeadQueue.DeniedHeading"]</b>
+            <p>@Localizer["ConversionLeadQueue.DeniedBody"]</p>
+            <a class="cl-back" href="/me/feed">@Localizer["ConversionLeadQueue.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == ListState.Loading)
+    {
+        <div class="cl-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="cl-sk"><i class="cl-sk-a"></i><i class="cl-sk-b"></i></div>
+            }
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+        }
+
+        @if (_leads.Count == 0)
+        {
+            @* The GOOD state. No call to action — there is nothing to do. *@
+            <div class="cl-state" role="status">
+                <b>@Localizer["ConversionLeadQueue.EmptyHeading"]</b>
+                <p>@Localizer["ConversionLeadQueue.EmptyBody"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="cl-rows" role="list">
+                @foreach (var item in _leads)
+                {
+                    var row = item;
+                    <li class="cl-row-item">
+                        <div class="cl-row">
+                            <span class="cl-main">
+                                <span class="cl-kind">@KindLine(row)</span>
+                                <span class="cl-age">@AgeText(row)</span>
+                                <span class="cl-who">@row.Email</span>
+                            </span>
+                            <span class="cl-acts">
+                                <button type="button" class="cl-act cl-act-primary" disabled="@IsMutating(row.Id)"
+                                        @onclick="@(() => ResolveAsync(row.Id, answered: true))">
+                                    @Localizer["ConversionLeadQueue.Answered"]
+                                </button>
+                                <button type="button" class="cl-act" disabled="@IsMutating(row.Id)"
+                                        @onclick="@(() => ResolveAsync(row.Id, answered: false))">
+                                    @Localizer["ConversionLeadQueue.Dismiss"]
+                                </button>
+                            </span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly List<ConversionLeadQueueItem> _leads = [];
+    private ListState _state = ListState.Loading;
+    private string? _message;
+    private Guid? _mutatingId;
+    private string _operator = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Same reasoning as PrivacyRequestsPage: the gate is evaluated in-page through
+        // IPlatformAdminGate, not as a route attribute, so a signed-in Host lands on the denied state
+        // here rather than being redirected to /error/403 before this page ever renders.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = ListState.Denied;
+            return;
+        }
+
+        _operator = await ResolveOperatorNameAsync();
+        await LoadAsync();
+    }
+
+    private async Task<string> ResolveOperatorNameAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return string.Empty;
+
+        var state = await AuthenticationStateTask;
+        return state.User.Identity?.Name ?? string.Empty;
+    }
+
+    private async Task LoadAsync()
+    {
+        _message = null;
+        _leads.Clear();
+
+        try
+        {
+            var queue = await LeadAdmin.GetUnansweredAsync(CancellationToken.None);
+            _leads.AddRange(queue);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the conversion lead queue failed");
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _state = ListState.Ready;
+        }
+    }
+
+    private async Task ResolveAsync(Guid id, bool answered)
+    {
+        if (_mutatingId is not null) return;
+        _mutatingId = id;
+        _message = null;
+
+        try
+        {
+            var result = await LeadAdmin.ResolveAsync(id, answered, _operator, CancellationToken.None);
+            if (result.Success)
+            {
+                // The row leaving the list IS the feedback, and it is where the operator is already
+                // looking — so no toast (same rule as the privacy queue).
+                await LoadAsync();
+            }
+            else
+            {
+                _message = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Resolving conversion lead {LeadId} failed", id);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _mutatingId = null;
+        }
+    }
+
+    private bool IsMutating(Guid id) => _mutatingId == id;
+
+    private string MapError(string? errorCode) => errorCode switch
+    {
+        "conversion.lead_already_resolved" => Localizer["ConversionLeadQueue.ErrAlreadyResolved"],
+        "conversion.lead_not_found" => Localizer["ConversionLeadQueue.ErrNotFound"],
+        _ => Shared["Common.UnexpectedError"],
+    };
+
+    private static string KindLine(ConversionLeadQueueItem row) => string.IsNullOrWhiteSpace(row.Discipline)
+        ? $"{row.Name} · {row.City}"
+        : $"{row.Name} · {row.City} · {row.Discipline}";
+
+    private static int AgeInDays(ConversionLeadQueueItem row) =>
+        (int)(DateTimeOffset.UtcNow - row.SubmittedAtUtc).TotalDays;
+
+    // An abbreviated unit rather than a plural form: Ukrainian needs three of them, matching
+    // PrivacyRequestsPage.AgeText.
+    private string AgeText(ConversionLeadQueueItem row) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.Days"], AgeInDays(row));
+
+    private string CountLine() => string.Format(
+        CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.CountUnanswered"], _leads.Count);
+
+    private enum ListState { Loading, Ready, Denied }
+}

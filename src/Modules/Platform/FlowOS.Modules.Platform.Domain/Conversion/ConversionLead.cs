@@ -33,6 +33,14 @@ public sealed class ConversionLead : IHasDomainEvents
     public AttributionInfo? Attribution { get; private set; }
     public DateTimeOffset SubmittedAtUtc { get; private set; }
 
+    // #4076 — the terminal state #3922's ruling said this aggregate needed before a re-alert sweep could
+    // ever exist: without it, nothing can tell a lead answered from one still waiting, so a periodic sweep
+    // would page administrators about the same lead forever. Mirrors PrivacyRequest's ResolvedBy/AtUtc
+    // shape (a string, not an actor id — the operator, not the visitor, who has no account).
+    public ConversionLeadStatus Status { get; private set; }
+    public string? ResolvedBy { get; private set; }
+    public DateTimeOffset? ResolvedAtUtc { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private ConversionLead() { }
@@ -53,6 +61,7 @@ public sealed class ConversionLead : IHasDomainEvents
         Discipline = discipline;
         Attribution = attribution;
         SubmittedAtUtc = now;
+        Status = ConversionLeadStatus.Unanswered;
     }
 
     // Dedupe by (Email, City) is a cross-row rule the aggregate cannot see on its own — enforced by the
@@ -94,6 +103,32 @@ public sealed class ConversionLead : IHasDomainEvents
         lead._domainEvents.Add(new ConversionLeadCaptured(
             lead.Id, trimmedName, parsedEmail, trimmedCity, normalizedDiscipline, now));
         return lead;
+    }
+
+    /// <summary>
+    /// An operator got in touch with this lead — recorded so the lead stops reading as waiting.
+    /// </summary>
+    public void Answer(string resolvedBy, DateTimeOffset now) => Resolve(ConversionLeadStatus.Answered, resolvedBy, now);
+
+    /// <summary>
+    /// An operator decided this lead needs no reply — recorded, not deleted, so the row stays the audit
+    /// trail of what happened to it.
+    /// </summary>
+    public void Dismiss(string resolvedBy, DateTimeOffset now) => Resolve(ConversionLeadStatus.Dismissed, resolvedBy, now);
+
+    private void Resolve(ConversionLeadStatus terminal, string resolvedBy, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(resolvedBy))
+            throw new InvalidOperationException("conversion.resolver_required");
+
+        // Terminal means terminal, same rule as PrivacyRequest.Resolve: re-resolving would rewrite
+        // ResolvedBy/ResolvedAtUtc, destroying the record of who acted on the lead and when.
+        if (Status is not ConversionLeadStatus.Unanswered)
+            throw new InvalidOperationException("conversion.lead_already_resolved");
+
+        Status = terminal;
+        ResolvedBy = resolvedBy;
+        ResolvedAtUtc = now;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

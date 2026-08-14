@@ -114,6 +114,9 @@ public static class PlatformInfrastructureExtensions
 
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();
+        // #4076 — the operator queue and the terminal state it records.
+        services.AddScoped<GetUnansweredConversionLeadsQueryHandler>();
+        services.AddScoped<ResolveConversionLeadHandler>();
 
         // #3178 — Pro subscription/entitlement persistence.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionRepository,

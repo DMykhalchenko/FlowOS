@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversion lead queue — mockup</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+  /* Shared tokens, not a local :root — docs/ui/pages/README.md. Each frame carries its own
+     [data-theme], which the sheet scopes on, so light and dark render side by side. */
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--sans); background:var(--paper); color:var(--sumi);
+         -webkit-font-smoothing:antialiased; }
+  .stage { display:flex; flex-wrap:wrap; gap:28px; padding:28px; align-items:flex-start; }
+  .frame { position:relative; width:390px; min-height:420px; border-radius:var(--r-lg);
+           background:var(--paper); color:var(--sumi); border:1px solid var(--line-1);
+           overflow:hidden; padding:20px 16px; }
+  .frame.wide { width:720px; }
+  .frame-note { font:600 12px var(--sans); color:var(--sumi-3); margin:0 0 8px; letter-spacing:.02em; }
+
+  /* ── Queue ── */
+  .cl-title { font:600 20px var(--serif); margin:0 0 2px; }
+  .cl-sub { font-size:13px; color:var(--sumi-2); margin:0 0 22px; font-family:var(--num); }
+  .cl-row { display:flex; align-items:flex-start; gap:12px; padding:13px 0; border-top:1px solid var(--line); }
+  .cl-row:first-of-type { border-top:none; }
+  .cl-main { flex:1; min-width:0; }
+  .cl-kind { display:block; font:600 14px var(--sans); color:var(--sumi); margin-bottom:3px; }
+  .cl-who { display:block; font-size:12px; color:var(--sumi-2); font-family:var(--num);
+            margin-top:3px; overflow-wrap:anywhere; }
+  .cl-age { font-size:13px; color:var(--sumi-2); font-family:var(--num); }
+  .cl-sep { color:var(--sumi-4); padding:0 2px; }
+  .cl-acts { display:flex; flex:none; gap:8px; }
+
+  .act { flex:none; font:600 13px var(--sans); color:var(--sumi); background:var(--paper-2);
+         border:1px solid var(--line-1); border-radius:var(--r-sm); padding:0 14px;
+         min-height:44px; cursor:pointer; }
+  /* --take-dark, not --take: --ink-on-take on plain --take is 3.7:1 (#3393). */
+  .act.primary { background:var(--take-dark); color:var(--ink-on-take); border-color:transparent; }
+
+  .state { font-size:14px; line-height:1.55; color:var(--sumi-2); }
+  .state b { display:block; font:600 16px var(--serif); color:var(--sumi); margin-bottom:6px; }
+  .dock { display:flex; justify-content:flex-start; align-items:center; gap:10px; margin-top:16px; }
+  .key { font:600 14px var(--sans); border-radius:var(--r-sm); padding:11px 18px; min-height:44px;
+         border:1px solid var(--line-1); background:var(--paper-2); color:var(--sumi); cursor:pointer;
+         text-decoration:none; display:inline-flex; align-items:center; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- Queue — light, mobile -->
+  <div>
+    <p class="frame-note">Черга лідів · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="cl-title">Ліди</h1>
+      <p class="cl-sub">2 неопрацьованих</p>
+
+      <div class="cl-row">
+        <span class="cl-main">
+          <span class="cl-kind">Оксана Ковальчук · Львів · йога</span>
+          <span class="cl-age">3 дні</span>
+          <span class="cl-who">oksana@example.com</span>
+        </span>
+        <span class="cl-acts">
+          <button class="act primary">Відповіли</button>
+          <button class="act">Пропустити</button>
+        </span>
+      </div>
+
+      <div class="cl-row">
+        <span class="cl-main">
+          <span class="cl-kind">Ігор Бондар · Одеса</span>
+          <span class="cl-age">9 днів</span>
+          <span class="cl-who">igor@example.com</span>
+        </span>
+        <span class="cl-acts">
+          <button class="act primary">Відповіли</button>
+          <button class="act">Пропустити</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Queue — dark, wide -->
+  <div>
+    <p class="frame-note">Черга лідів · dark · 720px</p>
+    <div class="frame wide" data-theme="dark">
+      <h1 class="cl-title">Ліди</h1>
+      <p class="cl-sub">2 неопрацьованих</p>
+
+      <div class="cl-row">
+        <span class="cl-main">
+          <span class="cl-kind">Оксана Ковальчук · Львів · йога</span>
+          <span class="cl-age">3 дні</span>
+          <span class="cl-who">oksana@example.com</span>
+        </span>
+        <span class="cl-acts">
+          <button class="act primary">Відповіли</button>
+          <button class="act">Пропустити</button>
+        </span>
+      </div>
+
+      <div class="cl-row">
+        <span class="cl-main">
+          <span class="cl-kind">Ігор Бондар · Одеса</span>
+          <span class="cl-age">9 днів</span>
+          <span class="cl-who">igor@example.com</span>
+        </span>
+        <span class="cl-acts">
+          <button class="act primary">Відповіли</button>
+          <button class="act">Пропустити</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty — the GOOD state. No call to action: there is nothing to do. -->
+  <div>
+    <p class="frame-note">Порожньо · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="cl-title">Ліди</h1>
+      <p class="cl-sub">немає неопрацьованих</p>
+      <p class="state" style="margin-top:26px;"><b>Немає неопрацьованих лідів</b>
+        Коли хтось залишить контакт через форму, лід зʼявиться тут.</p>
+    </div>
+  </div>
+
+  <!-- Permission denied — a signed-in Host. Not an error the user can fix. -->
+  <div>
+    <p class="frame-note">Немає доступу · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <h1 class="cl-title">Ліди</h1>
+      <p class="state" style="margin-top:26px;"><b>Доступ лише для платформи</b>
+        Лідами керує платформа, а не студія.</p>
+      <div class="dock">
+        <a class="key" href="#">До стрічки</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

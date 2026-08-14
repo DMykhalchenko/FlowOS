@@ -3250,6 +3250,42 @@
   <data name="PrivacyQueue.ErrNotFound" xml:space="preserve">
     <value>That request no longer exists.</value>
   </data>
+  <data name="ConversionLeadQueue.Heading" xml:space="preserve">
+    <value>Leads</value>
+  </data>
+  <data name="ConversionLeadQueue.CountUnanswered" xml:space="preserve">
+    <value>{0} unanswered</value>
+  </data>
+  <data name="ConversionLeadQueue.Days" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
+  <data name="ConversionLeadQueue.Answered" xml:space="preserve">
+    <value>Answered</value>
+  </data>
+  <data name="ConversionLeadQueue.Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="ConversionLeadQueue.EmptyHeading" xml:space="preserve">
+    <value>No unanswered leads</value>
+  </data>
+  <data name="ConversionLeadQueue.EmptyBody" xml:space="preserve">
+    <value>When someone leaves their contact through the form, the lead appears here.</value>
+  </data>
+  <data name="ConversionLeadQueue.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="ConversionLeadQueue.DeniedBody" xml:space="preserve">
+    <value>Leads are handled by the platform, not by a studio.</value>
+  </data>
+  <data name="ConversionLeadQueue.DeniedBack" xml:space="preserve">
+    <value>Back to the feed</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrAlreadyResolved" xml:space="preserve">
+    <value>This lead was already resolved. Reload the page to see its current state.</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrNotFound" xml:space="preserve">
+    <value>That lead no longer exists.</value>
+  </data>
   <data name="StudioSettings.LogoHeading" xml:space="preserve">
     <value>Logo</value>
   </data>

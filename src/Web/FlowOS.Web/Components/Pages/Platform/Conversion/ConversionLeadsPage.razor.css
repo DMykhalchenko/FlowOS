@@ -1,0 +1,218 @@
+/* Conversion lead queue (spec: docs/ui/pages/platform/conversion-leads).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
+   Sibling: ../Privacy/PrivacyRequestsPage.razor.css — same vocabulary, one section instead of two
+   (a lead has no legal deadline, so a closed tail is not an audit trail here — spec → *Purpose*). */
+
+.cl {
+    display: block;
+    /* The shell's .flow-content carries the dock reserve (#3315); this is the list's own gutter. */
+    padding-bottom: 24px;
+}
+
+.cl-head {
+    padding: 2px 20px 12px;
+}
+
+.cl-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+.cl-sub {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+/* ── flat divided rows ──────────────────────────────────────────────────── */
+.cl-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cl-row-item {
+    margin: 0;
+}
+
+.cl-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 20px;
+    min-height: 44px;
+    position: relative;
+}
+
+.cl-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.cl-row-item:last-child .cl-row::after {
+    display: none;
+}
+
+.cl-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.cl-kind {
+    display: block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--sumi);
+    margin-bottom: 3px;
+}
+
+/* The email is the one field that says who to write back to — --sumi-2 (AA), never the decorative
+   --sumi-3. It wraps rather than truncating: a half-shown address identifies nobody. */
+.cl-who {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+
+.cl-age {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+}
+
+/* ── row actions — two plain keys, no inline form (spec → row anatomy) ──── */
+.cl-acts {
+    flex: none;
+    display: flex;
+    gap: 8px;
+}
+
+.cl-act {
+    flex: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    padding: 0 14px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .cl-act:hover {
+        background: var(--paper-3);
+    }
+}
+
+.cl-act:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.cl-act:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */
+.cl-act-primary {
+    background: var(--take-dark);
+    color: var(--ink-on-take);
+    border-color: transparent;
+}
+
+/* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */
+.cl-state {
+    padding: 32px 20px 8px;
+    color: var(--sumi-2);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.cl-state b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.cl-state p {
+    margin: 0;
+}
+
+.cl-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cl-back:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ── loading skeleton rows — same dimensions as a real row (zero shift) ─── */
+.cl-sk {
+    padding: 14px 20px;
+    position: relative;
+}
+
+.cl-sk::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.cl-sk-a,
+.cl-sk-b {
+    display: block;
+    height: 11px;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    opacity: .7;
+}
+
+.cl-sk-a {
+    width: 52%;
+}
+
+.cl-sk-b {
+    width: 34%;
+    margin-top: 8px;
+    height: 9px;
+    opacity: .5;
+}
+
+/* wide: a comfortable master column, not full-bleed */
+@media (min-width: 880px) {
+    .cl {
+        max-width: 720px;
+    }
+}

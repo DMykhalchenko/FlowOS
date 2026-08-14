@@ -16,6 +16,15 @@ internal sealed class FakeConversionLeadRepository : IConversionLeadRepository
         => Task.FromResult(_stored.FirstOrDefault(
             l => l.Email == email && string.Equals(l.City, city, StringComparison.OrdinalIgnoreCase)));
 
+    public Task<ConversionLead?> FindByIdAsync(ConversionLeadId id, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.FirstOrDefault(l => l.Id == id));
+
+    public Task<IReadOnlyList<ConversionLead>> GetUnansweredAsync(int limit, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ConversionLead>>([.. _stored
+            .Where(l => l.Status == ConversionLeadStatus.Unanswered)
+            .OrderBy(l => l.SubmittedAtUtc)
+            .Take(limit)]);
+
     public Task AddAsync(ConversionLead lead, CancellationToken cancellationToken)
     {
         _stored.Add(lead);
