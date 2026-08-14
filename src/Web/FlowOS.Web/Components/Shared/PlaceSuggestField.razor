@@ -1,0 +1,189 @@
+@* PlaceSuggestField (#3886) — a FlowLineField extended with the SAME Places-suggestion mechanism the
+   studio street address row shipped in #3519/#3529/#3537: same JS modules (geo-suggest.js /
+   places-autocomplete.js), same provider switch (Geo:SuggestionProvider), same server-side proxy, same
+   "accelerator, never a gate" rule — the field stays a plain line-field that saves whatever text it is
+   given, suggestions or not.
+
+   The one difference from the street row it was extracted from: this field is LOCALITY-ONLY. A city/
+   location field has no house-number component to capture, so selecting a suggestion resolves and applies
+   ONLY the locality text — never a street, never coordinates. Two call sites (StudioSettingsBody's city
+   row, ProfileBioEditBody's location row) needed this same behaviour; rather than a third copy of the
+   JS-interop lifecycle (import re-entrancy #3583, untyped catch #2708/#3529), it is built once here. The
+   street row itself is untouched — it is hardened production code with its own two-field/coordinate
+   semantics that this component does not need. *@
+
+@inject IJSRuntime JS
+@inject IConfiguration Configuration
+@inject IStringLocalizer<SharedResource> Shared
+@implements IAsyncDisposable
+
+<div class="psf" @ref="_fieldRef">
+    <FlowLineField Label="@Label"
+                   Name="@Name"
+                   Value="@Value"
+                   OnValueChange="OnInputChanged" />
+    @* Gated on the provider, not only on having rows — see StudioSettingsBody's identical note: a
+       disabled provider must be unable to render a menu at all, even if suggestions reached the
+       component some other way. *@
+    @if (AutocompleteEnabled && _suggestions.Count > 0)
+    {
+        <button type="button" class="psf-backdrop" aria-hidden="true" @onclick="ClearSuggestions"></button>
+        <div class="psf-menu" role="listbox" aria-label="@Shared["PlaceSuggest.Suggestions"]">
+            @foreach (var suggestion in _suggestions)
+            {
+                <button type="button"
+                        role="option"
+                        aria-selected="false"
+                        class="psf-opt"
+                        @onclick="@(() => SelectSuggestionAsync(suggestion.PlaceId))">
+                    <span class="psf-opt-main">@suggestion.Main</span>
+                    @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
+                    {
+                        <span class="psf-opt-sub">@suggestion.Secondary</span>
+                    }
+                </button>
+            }
+            <p class="psf-menu-attr">@AttributionText</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string Value { get; set; } = string.Empty;
+    // Fired on every commit — typed (on change/blur, same as FlowLineField) AND on a suggestion pick.
+    // The component owns typing + suggestions only, never a save: StudioSettingsBody auto-saves per row
+    // (#2648) from this callback, ProfileBioEditBody batches into its contextual dock (§4a) instead —
+    // neither timing belongs here, so both call sites drive their own save from the same callback.
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private ElementReference _fieldRef;
+    private IJSObjectReference? _placesModule;
+    private IJSObjectReference? _placesHandle;
+    private bool _placesStarting;
+    private DotNetObjectReference<PlaceSuggestField>? _selfRef;
+    private List<PlaceSuggestion> _suggestions = [];
+
+    private string? MapsApiKey => Configuration["GoogleMaps:BrowserApiKey"];
+
+    private const string PhotonProvider = "photon";
+    private const string GoogleProvider = "google";
+
+    private string SuggestionProvider =>
+        Configuration["Geo:SuggestionProvider"] is { Length: > 0 } configured ? configured : PhotonProvider;
+
+    private string PhotonBaseUrl =>
+        Configuration["Geo:Photon:BaseUrl"] is { Length: > 0 } configured ? configured : "https://photon.komoot.io";
+
+    private bool AutocompleteEnabled => SuggestionProvider switch
+    {
+        PhotonProvider => !string.IsNullOrWhiteSpace(PhotonBaseUrl),
+        GoogleProvider => !string.IsNullOrWhiteSpace(MapsApiKey),
+        _ => false
+    };
+
+    private string SuggestionModulePath => SuggestionProvider == GoogleProvider
+        ? "./js/places-autocomplete.js"
+        : "./js/geo-suggest.js";
+
+    private string AttributionText => SuggestionProvider == GoogleProvider
+        ? Shared["PlaceSuggest.PoweredByGoogle"].Value
+        : Shared["PlaceSuggest.OpenStreetMapCredit"].Value;
+
+    public sealed record PlaceSuggestion(string PlaceId, string Main, string Secondary);
+    public sealed record ResolvedPlace(string? Street, string? Locality, double? Latitude, double? Longitude);
+
+    private async Task OnInputChanged(ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString() ?? string.Empty;
+        Value = text;
+        await ValueChanged.InvokeAsync(text);
+    }
+
+    [JSInvokable]
+    public async Task OnSuggestions(PlaceSuggestion[] suggestions)
+    {
+        _suggestions = [.. suggestions];
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ClearSuggestions() => _suggestions = [];
+
+    private async Task SelectSuggestionAsync(string placeId)
+    {
+        var picked = _suggestions.FirstOrDefault(s => s.PlaceId == placeId);
+        _suggestions = [];
+
+        // #3886 — resolve() lives on the per-instance HANDLE `start()` returned, not on the shared module
+        // namespace object: this module URL may be imported by more than one field on the same page (e.g.
+        // StudioSettingsBody's own street row), and a module-level resolve() would read whichever field
+        // queried most recently — see geo-suggest.js's `lastSuggestions` comment. `_placesHandle` is only
+        // ever assigned after a successful `_placesModule` import (OnAfterRenderAsync below), so a
+        // non-null handle guarantees a non-null module too.
+        if (_placesHandle is null || _placesModule is null)
+            return;
+
+        var resolved = await _placesHandle.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
+
+        // Unresolvable choice: keep what was typed, apply nothing. Same free-text fallback the street
+        // row uses — the field never blocks on a provider it cannot trust.
+        var locality = resolved?.Locality;
+        if (string.IsNullOrWhiteSpace(locality))
+            locality = resolved?.Street;
+        if (string.IsNullOrWhiteSpace(locality))
+            locality = picked?.Main;
+        if (string.IsNullOrWhiteSpace(locality))
+            return;
+
+        Value = locality;
+        await _placesModule.InvokeVoidAsync("setInputValue", _fieldRef, locality);
+        await ValueChanged.InvokeAsync(locality);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Re-entrancy latch set BEFORE the first await — see StudioSettingsBody #3583 for why: without
+        // it, a re-render arriving while the import is in flight imports the module a second time and
+        // attaches a second input listener, doubling every keystroke's request.
+        if (_placesStarting || _placesModule is not null || !AutocompleteEnabled)
+            return;
+
+        _placesStarting = true;
+        _selfRef = DotNetObjectReference.Create(this);
+
+        try
+        {
+            _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", SuggestionModulePath);
+            _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>(
+                "start", _selfRef, _fieldRef, MapsApiKey, PhotonBaseUrl);
+        }
+        // Deliberately untyped — see StudioSettingsBody #2708/#3529: a failed import must cost the menu,
+        // never the surface, and naming exception types is exactly what took that surface down once.
+        catch (Exception)
+        {
+            _placesModule = null;
+            _placesStarting = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_placesHandle is not null)
+            {
+                await _placesHandle.InvokeVoidAsync("dispose");
+                await _placesHandle.DisposeAsync();
+            }
+
+            if (_placesModule is not null)
+                await _placesModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        _selfRef?.Dispose();
+    }
+}

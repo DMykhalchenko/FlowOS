@@ -5,9 +5,10 @@
 // IP, AND our Origin (a `fetch` in cors mode always sends it, and no client-side option removes it —
 // measured over CDP, #3533/#3538). Now the browser talks only to us. The geocoder sees our server.
 //
-// Exports the SAME three functions with the same shapes as both provider modules before it, because the
-// .NET side is provider-neutral: it holds PlaceSuggestion and ResolvedPlace and knows nothing about who
-// answered. What changed is the ORIGIN of the answer, not its shape.
+// Same shapes as both provider modules before it, because the .NET side is provider-neutral: it holds
+// PlaceSuggestion and ResolvedPlace and knows nothing about who answered. What changed is the ORIGIN of
+// the answer, not its shape. `start`/`setInputValue` stay module exports; `resolve` moved onto the
+// object `start()` returns (#3886) — see the comment on `lastSuggestions` inside `start` for why.
 //
 // The response parsing that used to live here — Photon's neighbourhood-vs-city trap and its reversed
 // [longitude, latitude] pair — now lives in PhotonResponseMapper.cs, server-side and unit-tested, which
@@ -15,10 +16,6 @@
 
 const DEBOUNCE_MS = 300;
 const MIN_QUERY_LENGTH = 3;
-
-// The endpoint answers the whole query at once, coordinates included, so `resolve` performs no network
-// request: it picks from what the last response already delivered.
-let lastSuggestions = [];
 
 export async function start(dotNetRef, container) {
     const input = container ? container.querySelector('input') : null;
@@ -29,6 +26,14 @@ export async function start(dotNetRef, container) {
     // Responses can arrive out of order — a slower earlier request must never overwrite a newer list, or
     // the menu shows suggestions for text the owner has already typed past.
     let sequence = 0;
+    // #3886 — PER-INSTANCE, not module-level. This module is now imported by more than one field on the
+    // same page (StudioSettingsBody's street row AND its city row's PlaceSuggestField) — dynamic imports
+    // of the same URL resolve to the SAME cached module instance, so a module-level list here would be
+    // shared and clobbered by whichever field queried last: typing in one field after querying the other
+    // makes the OTHER field's suggestion click resolve against the wrong list and silently no-op. `resolve`
+    // is returned from `start()` below instead of exported at module scope, so each field's picks read
+    // only the list its OWN queries produced.
+    let lastSuggestions = [];
 
     const query = async (text) => {
         if (disposed) return;
@@ -87,28 +92,30 @@ export async function start(dotNetRef, container) {
     // 'change' on purpose, because per-keystroke round-trips on Blazor Server drop characters.
     input.addEventListener('input', onInput);
 
+    // Resolves the chosen suggestion from THIS instance's last response. Returns null when the choice can
+    // no longer be matched, which the caller treats as "keep what was typed, capture no coordinates" —
+    // the free-text path, never an error the owner has to act on. Returned from `start()` (an instance
+    // method) rather than exported at module scope — see the `lastSuggestions` comment above for why.
+    const resolve = async (placeId) => {
+        const found = lastSuggestions.find(s => s.placeId === placeId);
+        if (!found) return null;
+
+        return {
+            street: found.street,
+            locality: found.locality,
+            latitude: typeof found.latitude === 'number' ? found.latitude : null,
+            longitude: typeof found.longitude === 'number' ? found.longitude : null
+        };
+    };
+
     return {
+        resolve,
         dispose: () => {
             disposed = true;
             clearTimeout(timer);
             lastSuggestions = [];
             input.removeEventListener('input', onInput);
         }
-    };
-}
-
-// Resolves the chosen suggestion from the response it came in. Returns null when the choice can no longer
-// be matched, which the caller treats as "keep what was typed, capture no coordinates" — the free-text
-// path, never an error the owner has to act on.
-export async function resolve(placeId) {
-    const found = lastSuggestions.find(s => s.placeId === placeId);
-    if (!found) return null;
-
-    return {
-        street: found.street,
-        locality: found.locality,
-        latitude: typeof found.latitude === 'number' ? found.latitude : null,
-        longitude: typeof found.longitude === 'number' ? found.longitude : null
     };
 }
 

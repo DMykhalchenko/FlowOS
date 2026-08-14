@@ -1104,4 +1104,13 @@ Submitted: {SubmittedAt}</value>
   <data name="PrivacySettings.ManageCookies" xml:space="preserve">
     <value>Manage</value>
   </data>
+  <data name="PlaceSuggest.Suggestions" xml:space="preserve">
+    <value>Suggestions</value>
+  </data>
+  <data name="PlaceSuggest.PoweredByGoogle" xml:space="preserve">
+    <value>Powered by Google</value>
+  </data>
+  <data name="PlaceSuggest.OpenStreetMapCredit" xml:space="preserve">
+    <value>© OpenStreetMap contributors</value>
+  </data>
 </root>

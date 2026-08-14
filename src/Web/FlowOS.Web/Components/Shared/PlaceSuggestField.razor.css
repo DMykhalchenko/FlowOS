@@ -1,0 +1,74 @@
+/* PlaceSuggestField (#3886) — the suggestion menu carries StudioSettingsBody's .ssb-menu/.ssb-opt
+   vocabulary (#3519/#3529) under this component's own class names, so a locality-only field renders
+   identically to the street row it was extracted from. Tokens: washi theme (radzen-theme.css :root). */
+
+.psf {
+    position: relative;
+}
+
+.psf-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    border: none;
+    background: transparent;
+    cursor: default;
+}
+
+.psf-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    z-index: 5;
+    max-height: 280px;
+    overflow-y: auto;
+    background: var(--paper-1);
+    border-radius: 10px;
+    box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .28);
+    padding: 5px;
+}
+
+.psf-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    font-family: var(--sans);
+    text-align: left;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .psf-opt:hover { background: var(--paper-2); }
+}
+.psf-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; background: var(--paper-2); }
+
+.psf-opt-main {
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.psf-opt-sub {
+    font-size: 11px;
+    color: var(--sumi-3);
+}
+
+/* Required by Google's Places policy whenever predictions are shown outside a Google map. */
+.psf-menu-attr {
+    margin: 4px 0 0;
+    padding: 6px 12px 4px;
+    border-top: 1px solid var(--line);
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: .02em;
+    color: var(--sumi-3);
+}

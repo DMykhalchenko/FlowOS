@@ -1096,4 +1096,13 @@ Email: {Email}
   <data name="PrivacySettings.ManageCookies" xml:space="preserve">
     <value>Керувати</value>
   </data>
+  <data name="PlaceSuggest.Suggestions" xml:space="preserve">
+    <value>Підказки</value>
+  </data>
+  <data name="PlaceSuggest.PoweredByGoogle" xml:space="preserve">
+    <value>Powered by Google</value>
+  </data>
+  <data name="PlaceSuggest.OpenStreetMapCredit" xml:space="preserve">
+    <value>© Учасники OpenStreetMap</value>
+  </data>
 </root>
