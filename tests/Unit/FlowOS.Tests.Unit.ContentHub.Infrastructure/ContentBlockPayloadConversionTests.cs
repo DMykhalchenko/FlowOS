@@ -1,0 +1,147 @@
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.ContentHub.Infrastructure;
+
+// Regression for #4089: the Image and Gallery payloads are `readonly record struct`s with get-only
+// properties, which System.Text.Json serializes correctly but rehydrates as all-default — the saved
+// gallery came back with the right item count and every field empty. The converters are read off the
+// real DbContext models so these assertions cover what EF actually runs, not a parallel copy.
+public sealed class ContentBlockPayloadConversionTests
+{
+    public static TheoryData<string> Contexts => new() { "tenant", "platform" };
+
+    private static ValueConverter Converter(string context, string property)
+    {
+        DbContext ctx = context == "tenant"
+            ? new ContentHubDbContext(new DbContextOptionsBuilder<ContentHubDbContext>()
+                .UseNpgsql("Host=localhost;Database=model-only").Options)
+            : new ContentHubPlatformDbContext(new DbContextOptionsBuilder<ContentHubPlatformDbContext>()
+                .UseNpgsql("Host=localhost;Database=model-only").Options);
+
+        using (ctx)
+        {
+            return ctx.Model.FindEntityType(typeof(ContentBlock))!.FindProperty(property)!.GetValueConverter()!;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Gallery_RoundTrip_PreservesEveryItemField(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Gallery));
+        GalleryPayload? payload = new GalleryPayload(
+        [
+            new GalleryItem("media-1", "alt-1", "caption-1"),
+            new GalleryItem("media-2", "alt-2", null),
+            new GalleryItem("media-3", "alt-3", "caption-3"),
+        ]);
+
+        var restored = (GalleryPayload?)converter.ConvertFromProvider(converter.ConvertToProvider(payload));
+
+        Assert.NotNull(restored);
+        Assert.Equal(3, restored.Value.Items.Count);
+        Assert.Equal(["media-1", "media-2", "media-3"], restored.Value.Items.Select(i => i.MediaRef));
+        Assert.Equal(["alt-1", "alt-2", "alt-3"], restored.Value.Items.Select(i => i.AltText));
+        Assert.Equal(["caption-1", null, "caption-3"], restored.Value.Items.Select(i => i.Caption));
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Gallery_RoundTrip_PreservesEmptyList(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Gallery));
+        GalleryPayload? payload = new GalleryPayload([]);
+
+        var restored = (GalleryPayload?)converter.ConvertFromProvider(converter.ConvertToProvider(payload));
+
+        Assert.NotNull(restored);
+        Assert.Empty(restored.Value.Items);
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Gallery_NullPayload_StaysNull(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Gallery));
+
+        Assert.Null(converter.ConvertToProvider(null));
+        Assert.Null(converter.ConvertFromProvider(null));
+    }
+
+    // The stored column format is unchanged, so no data migration is needed — a row written by the
+    // previous converter must still read back with its values.
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Gallery_ReadsRowWrittenInTheStoredFormat(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Gallery));
+        const string stored = """[{"MediaRef":"media-1","AltText":"alt-1","Caption":"caption-1"}]""";
+
+        var restored = (GalleryPayload?)converter.ConvertFromProvider(stored);
+
+        Assert.NotNull(restored);
+        var item = Assert.Single(restored.Value.Items);
+        Assert.Equal("media-1", item.MediaRef);
+        Assert.Equal("alt-1", item.AltText);
+        Assert.Equal("caption-1", item.Caption);
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Image_RoundTrip_PreservesEveryField(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Image));
+        ImagePayload? payload = new ImagePayload("media-1", "alt-1", "caption-1");
+
+        var restored = (ImagePayload?)converter.ConvertFromProvider(converter.ConvertToProvider(payload));
+
+        Assert.NotNull(restored);
+        Assert.Equal("media-1", restored.Value.MediaRef);
+        Assert.Equal("alt-1", restored.Value.AltText);
+        Assert.Equal("caption-1", restored.Value.Caption);
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Image_RoundTrip_PreservesNullCaption(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Image));
+        ImagePayload? payload = new ImagePayload("media-1", "alt-1", null);
+
+        var restored = (ImagePayload?)converter.ConvertFromProvider(converter.ConvertToProvider(payload));
+
+        Assert.NotNull(restored);
+        Assert.Equal("media-1", restored.Value.MediaRef);
+        Assert.Null(restored.Value.Caption);
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Image_NullPayload_StaysNull(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Image));
+
+        Assert.Null(converter.ConvertToProvider(null));
+        Assert.Null(converter.ConvertFromProvider(null));
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Image_ReadsRowWrittenInTheStoredFormat(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Image));
+        const string stored = """{"MediaRef":"media-1","AltText":"alt-1","Caption":null}""";
+
+        var restored = (ImagePayload?)converter.ConvertFromProvider(stored);
+
+        Assert.NotNull(restored);
+        Assert.Equal("media-1", restored.Value.MediaRef);
+        Assert.Equal("alt-1", restored.Value.AltText);
+        Assert.Null(restored.Value.Caption);
+    }
+}
