@@ -85,10 +85,9 @@ public sealed class UnansweredPrivacyRequestSweepTests
         var services = new ServiceCollection()
             .AddScoped(_ => new GetUnalertedPrivacyRequestsQueryHandler(repository))
             .AddScoped(_ => new PrivacyRequestAdminAlerter(
-                requestNotification,
-                new MarkPrivacyRequestAlertedHandler(repository),
-                adminResolver,
-                NullLogger<PrivacyRequestAdminAlerter>.Instance))
+                new PlatformAdminAlerter(
+                    requestNotification, adminResolver, NullLogger<PlatformAdminAlerter>.Instance),
+                new MarkPrivacyRequestAlertedHandler(repository)))
             .BuildServiceProvider();
 
         return new Fixture(

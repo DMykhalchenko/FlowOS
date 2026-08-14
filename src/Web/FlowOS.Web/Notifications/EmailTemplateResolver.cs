@@ -1,3 +1,4 @@
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using FlowOS.Web.Localization;
@@ -23,6 +24,11 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["booking.host_seat_released"] = ["Name", "ClassName"],
         ["payment.host_received"] = ["Name", "Price"],
         ["payment.host_over_settled"] = ["Name", "Price"],
+
+        // #3922 — the conversion lead's own details. Unlike the host legs above, this one has no screen to
+        // fall back to: FlowOS holds no leads queue, so an administrator who receives the static Body has
+        // been told a lead exists and given no way to reach the person.
+        [ConversionNotificationTemplateKeys.LeadCaptured] = ["Name", "Email", "City", "Discipline", "SubmittedAt"],
     };
 
     private readonly IStringLocalizer<SharedResource> _localizer;

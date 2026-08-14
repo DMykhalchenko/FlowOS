@@ -84,6 +84,14 @@ public static class NotificationTaxonomy
         [PrivacyNotificationTemplateKeys.ExportPendingReminder] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
+        // #3922 — a locale-density conversion lead arrived, addressed to the platform administrators.
+        // Operational/Normal, deliberately NOT Transactional like its privacy neighbour: the privacy pair
+        // is classified Transactional because it is the mechanism enforcing a legal deadline that the
+        // individual holding the role must not be able to silence. A sales lead carries no such obligation
+        // — losing one is a real loss and not a breach — so an administrator who mutes platform pings is
+        // entitled to mute this one.
+        [ConversionNotificationTemplateKeys.LeadCaptured] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
         // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),
         // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.

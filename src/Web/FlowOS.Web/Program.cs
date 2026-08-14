@@ -422,6 +422,8 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAdminResolver, FlowOS.We
 // exists, and the sweep that finds a request nobody was told about: one alerted into an empty room, one
 // alerted and forgotten, or one created before the consumers above existed.
 builder.Services.AddScoped<FlowOS.Web.Platform.IActorAddressResolver, FlowOS.Web.Platform.IdentityActorAddressResolver>();
+// #3922 — the fan-out itself is shared by every platform-scoped alert (privacy request, conversion lead).
+builder.Services.AddScoped<FlowOS.Web.Platform.PlatformAdminAlerter>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.PrivacyRequestAdminAlerter>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker>(
     "privacy-unanswered-request-sweep", FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker.SweepInterval);

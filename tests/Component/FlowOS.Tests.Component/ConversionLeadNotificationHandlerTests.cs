@@ -1,99 +1,184 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
-using FlowOS.Modules.Notifications.Application;
-using FlowOS.Web.Account;
-using FlowOS.Web.Localization;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Platform;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using System.Globalization;
 using System.Text.Json;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
 // #3727 — ConversionLeadCaptured had zero registered IOutboxEventHandler subscribers, so a visitor's
-// contact on /bring-flowos was collected and read by nobody. These cover the property that was missing:
-// the platform admins actually get emailed, and a missing/empty config or transport failure degrades to
-// a logged warning rather than losing the lead's own row or breaking the rest of the outbox batch.
+// contact on /bring-flowos was collected and read by nobody.
+//
+// #3922 — the property under test moved with the roster. It is no longer "somebody was notified" but WHO:
+// the set that holds a platform admin role now, not the set the `Platform:Admins` seeder key records as
+// having once been granted one. A test asserting only that a notification went out passes identically
+// before and after that fix, which is why the first test names both people.
 public sealed class ConversionLeadNotificationHandlerTests
 {
     private static readonly Guid LeadId = Guid.NewGuid();
+    private static readonly DateTimeOffset Submitted = new(2026, 8, 14, 6, 30, 0, TimeSpan.Zero);
+
+    private sealed record Attempt(string RecipientRef, string TemplateKey, string CorrelationKey, NotificationChannel Channel, IReadOnlyDictionary<string, string> Parameters);
+
+    private sealed record Fixture(List<Attempt> Attempted, ConversionLeadNotificationHandler Handler);
 
     [Fact]
-    public async Task HandleAsync_EmailsEveryConfiguredAdmin()
+    public async Task HandleAsync_AddressesExactlyTheRoleHolders_AndNobodyElse()
     {
-        var sender = new RecordingSender(configured: true);
-        var handler = NewHandler(sender, admins: ["admin1@flowos.ua", "admin2@flowos.ua"]);
+        // A person granted the role DIRECTLY — never named in `Platform:Admins`, and so never told before
+        // #3922 — is told here, and every recipient is one the resolver returned. The revoked half is now
+        // structurally impossible rather than merely untested: this handler holds no IConfiguration at all,
+        // so there is no seeder key left for it to read a departed administrator out of.
+        var granted = Guid.NewGuid();
+        var fixture = Build(admins: [granted]);
 
-        await handler.HandleAsync(Message(), CancellationToken.None);
+        await fixture.Handler.HandleAsync(Message(), CancellationToken.None);
 
-        Assert.Equal(2, sender.Sent.Count);
-        Assert.Contains(sender.Sent, m => m.To == "admin1@flowos.ua");
-        Assert.Contains(sender.Sent, m => m.To == "admin2@flowos.ua");
-        Assert.All(sender.Sent, m =>
+        Assert.NotEmpty(fixture.Attempted);
+        Assert.All(fixture.Attempted, a => Assert.Equal($"actor:{granted}", a.RecipientRef));
+    }
+
+    [Fact]
+    public async Task HandleAsync_AlertsEveryAdministrator_OnBothChannels()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var fixture = Build(admins: [first, second]);
+
+        await fixture.Handler.HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Equal(4, fixture.Attempted.Count);
+        foreach (var admin in new[] { first, second })
         {
-            Assert.Contains("Margaret", m.Body);
-            Assert.Contains("practitioner@example.com", m.Body);
-            Assert.Contains("Lviv", m.Body);
-            Assert.Contains("Yoga", m.Body);
+            var mine = fixture.Attempted.Where(a => a.RecipientRef == $"actor:{admin}").ToList();
+            Assert.Contains(mine, a => a.Channel == NotificationChannel.Email);
+            Assert.Contains(mine, a => a.Channel == NotificationChannel.InApp);
+        }
+
+        Assert.All(fixture.Attempted, a =>
+            Assert.Equal(ConversionNotificationTemplateKeys.LeadCaptured, a.TemplateKey));
+        Assert.All(fixture.Attempted, a => Assert.Equal(LeadId.ToString(), a.CorrelationKey));
+    }
+
+    [Fact]
+    public async Task HandleAsync_CarriesTheLeadsOwnDetails()
+    {
+        // There is no leads queue to send an administrator to, so a notification without these parameters
+        // tells them a lead exists and gives them no way to reach the person (EmailTemplateResolver falls
+        // back to the static Body when any one is missing).
+        var fixture = Build(admins: [Guid.NewGuid()]);
+
+        await fixture.Handler.HandleAsync(Message(), CancellationToken.None);
+
+        Assert.All(fixture.Attempted, a =>
+        {
+            Assert.Equal("Margaret", a.Parameters["Name"]);
+            Assert.Equal("practitioner@example.com", a.Parameters["Email"]);
+            Assert.Equal("Lviv", a.Parameters["City"]);
+            Assert.Equal("Yoga", a.Parameters["Discipline"]);
+            // Present and culture-invariant: the template is localized at DELIVERY time, so a value
+            // carrying the requesting culture's month names would be wrong for whoever reads it.
+            Assert.Equal(
+                Submitted.ToUniversalTime().ToString("u", CultureInfo.InvariantCulture),
+                a.Parameters["SubmittedAt"]);
         });
     }
 
     [Fact]
-    public async Task HandleAsync_NoDiscipline_StillSends_WithoutThrowing()
+    public async Task HandleAsync_NoDiscipline_StillCarriesEveryParameter()
     {
-        var sender = new RecordingSender(configured: true);
-        var handler = NewHandler(sender, admins: ["admin1@flowos.ua"]);
+        // A missing optional field must not silently degrade the whole body to the parameter-free fallback.
+        var fixture = Build(admins: [Guid.NewGuid()]);
 
-        await handler.HandleAsync(Message(discipline: null), CancellationToken.None);
+        await fixture.Handler.HandleAsync(Message(discipline: null), CancellationToken.None);
 
-        Assert.Single(sender.Sent);
+        Assert.All(fixture.Attempted, a => Assert.Equal("—", a.Parameters["Discipline"]));
     }
 
     [Fact]
-    public async Task HandleAsync_NoSmtpConfigured_SendsNothing_WithoutThrowing()
+    public async Task HandleAsync_NobodyHoldsTheRole_TellsNobody_WithoutThrowing()
     {
-        var sender = new RecordingSender(configured: false);
-        var handler = NewHandler(sender, admins: ["admin1@flowos.ua"]);
+        // An empty roster must not fail the outbox drain: no redelivery grants somebody the role, and the
+        // lead itself is a row in ConversionLeads either way.
+        var fixture = Build(admins: []);
 
-        await handler.HandleAsync(Message(), CancellationToken.None);
+        await fixture.Handler.HandleAsync(Message(), CancellationToken.None);
 
-        Assert.Empty(sender.Sent);
+        Assert.Empty(fixture.Attempted);
     }
 
     [Fact]
-    public async Task HandleAsync_NoAdminsConfigured_SendsNothing_WithoutThrowing()
+    public async Task HandleAsync_Redelivered_RequestsNoSecondNotification()
     {
-        var sender = new RecordingSender(configured: true);
-        var handler = NewHandler(sender, admins: []);
+        // Outbox delivery is at-least-once. The duplicate is refused by the notification module's own
+        // index, and the refusal must not escape this handler and jam the row's retries.
+        //
+        // The fake dedupes regardless of status, which is the IN-APP guard
+        // (ux_notification_requests_inapp_correlation, #3679). The email index only counts a still-Requested
+        // row, so production can send a second EMAIL when a replay lands after the first was already sent —
+        // the accepted cost of at-least-once delivery, and not something this test claims otherwise.
+        var fixture = Build(admins: [Guid.NewGuid()]);
 
-        await handler.HandleAsync(Message(), CancellationToken.None);
+        await fixture.Handler.HandleAsync(Message(), CancellationToken.None);
+        var afterFirst = fixture.Attempted.Count;
+        await fixture.Handler.HandleAsync(Message(), CancellationToken.None);
 
-        Assert.Empty(sender.Sent);
+        Assert.Equal(2, afterFirst);
+        Assert.Equal(afterFirst, fixture.Attempted.Count);
     }
 
-    // One admin's address being permanently refused must not stop the others from being told.
-    [Fact]
-    public async Task HandleAsync_OneAdminRefusedPermanently_StillEmailsTheRest()
+    private static Fixture Build(Guid[] admins)
     {
-        var sender = new RecordingSender(configured: true) { RefuseRecipient = "bad@flowos.ua" };
-        var handler = NewHandler(sender, admins: ["bad@flowos.ua", "good@flowos.ua"]);
+        var attempted = new List<Attempt>();
+        var existing = new HashSet<string>(StringComparer.Ordinal);
 
-        await handler.HandleAsync(Message(), CancellationToken.None);
+        // Mirrors the real guard: the database refuses a (tenant, recipient, correlation, channel,
+        // template) already requested. Without it, "does a redelivery send a second copy?" would be asked
+        // of a component that cannot say no.
+        var notifications = Substitute.For<INotificationRepository>();
+        notifications.ExistsForCorrelationAsync(
+            Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                var n = ci.ArgAt<NotificationRequest>(0);
+                var accepted = existing.Add($"{n.TenantId}|{n.RecipientRef}|{n.CorrelationKey}|{n.Channel}|{n.TemplateKey}");
+                // Recorded only when the insert is ACCEPTED. Recording every attempt would count a row the
+                // unique index refused as a notification somebody received, and the redelivery test would
+                // then be unable to tell a swallowed duplicate from a second copy in an inbox.
+                if (accepted)
+                    attempted.Add(new Attempt(n.RecipientRef, n.TemplateKey, n.CorrelationKey, n.Channel, n.Parameters));
 
-        Assert.Single(sender.Sent);
-        Assert.Equal("good@flowos.ua", sender.Sent[0].To);
-    }
+                return Task.FromResult(accepted);
+            });
 
-    private static ConversionLeadNotificationHandler NewHandler(IEmailSender sender, string[] admins)
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(admins.Select((email, i) =>
-                new KeyValuePair<string, string?>($"{PlatformAdminSeeder.ConfigurationKey}:{i}", email)))
-            .Build();
+        var adminResolver = Substitute.For<IPlatformAdminResolver>();
+        adminResolver.ResolveAdminActorsAsync(Arg.Any<CancellationToken>())
+            .Returns(admins.Select(id => new PlatformActorId(id)).ToList());
 
-        return new ConversionLeadNotificationHandler(
-            sender, configuration, new FakeLocalizer(), NullLogger<ConversionLeadNotificationHandler>.Instance);
+        var requestNotification = new RequestNotificationHandler(
+            notifications,
+            Substitute.For<INotificationPreferenceRepository>(),
+            Substitute.For<IPlatformNotificationPreferenceRepository>(),
+            Substitute.For<IQuietHoursRepository>(),
+            Substitute.For<IDigestPreferenceRepository>(),
+            Substitute.For<ITenantNotificationDefaultsRepository>());
+
+        return new Fixture(
+            attempted,
+            new ConversionLeadNotificationHandler(
+                new PlatformAdminAlerter(requestNotification, adminResolver, NullLogger<PlatformAdminAlerter>.Instance),
+                NullLogger<ConversionLeadNotificationHandler>.Instance));
     }
 
     private static OutboxMessage Message(string? discipline = "Yoga") =>
@@ -107,33 +192,7 @@ public sealed class ConversionLeadNotificationHandlerTests
                 Email = new { Value = "practitioner@example.com" },
                 City = "Lviv",
                 Discipline = discipline,
-                SubmittedAtUtc = DateTimeOffset.UtcNow,
+                SubmittedAtUtc = Submitted,
             }),
             DateTimeOffset.UtcNow);
-
-    private sealed class RecordingSender(bool configured) : IEmailSender
-    {
-        public List<EmailMessage> Sent { get; } = [];
-        public string? RefuseRecipient { get; init; }
-
-        public bool IsConfigured => configured;
-
-        public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken)
-        {
-            if (message.To == RefuseRecipient)
-                throw new InvalidOperationException("notification.email_address_invalid");
-
-            Sent.Add(message);
-            return Task.FromResult(true);
-        }
-    }
-
-    // Echoes the format arguments back into the value, so a body assertion sees the real content rather
-    // than a resource key — same convention as PasswordResetMailerTests/EmailConfirmationMailerTests.
-    private sealed class FakeLocalizer : IStringLocalizer<PublicResource>
-    {
-        public LocalizedString this[string name] => new(name, name);
-        public LocalizedString this[string name, params object[] arguments] => new(name, string.Join(" ", arguments));
-        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
-    }
 }
