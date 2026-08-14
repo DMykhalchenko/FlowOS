@@ -124,4 +124,68 @@ public class ConversionLeadTests
         Assert.Equal(name, lead.Name);
         Assert.Equal(city, lead.City);
     }
+
+    [Fact]
+    public void Capture_StartsUnanswered()
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+
+        Assert.Equal(ConversionLeadStatus.Unanswered, lead.Status);
+        Assert.Null(lead.ResolvedBy);
+        Assert.Null(lead.ResolvedAtUtc);
+    }
+
+    [Fact]
+    public void Answer_RecordsResolver()
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+        var resolvedAt = Now.AddDays(2);
+
+        lead.Answer("danylo@example.com", resolvedAt);
+
+        Assert.Equal(ConversionLeadStatus.Answered, lead.Status);
+        Assert.Equal("danylo@example.com", lead.ResolvedBy);
+        Assert.Equal(resolvedAt, lead.ResolvedAtUtc);
+    }
+
+    [Fact]
+    public void Dismiss_RecordsResolver()
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+        var resolvedAt = Now.AddDays(2);
+
+        lead.Dismiss("danylo@example.com", resolvedAt);
+
+        Assert.Equal(ConversionLeadStatus.Dismissed, lead.Status);
+        Assert.Equal("danylo@example.com", lead.ResolvedBy);
+        Assert.Equal(resolvedAt, lead.ResolvedAtUtc);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Answer_RefusesWithoutAResolver(string? resolver)
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => lead.Answer(resolver!, DateTimeOffset.UtcNow));
+
+        Assert.Equal("conversion.resolver_required", ex.Message);
+    }
+
+    [Fact]
+    public void Answer_RefusesASecondResolution()
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+        lead.Answer("danylo@example.com", Now.AddDays(1));
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => lead.Dismiss("someone.else@example.com", Now.AddDays(2)));
+
+        Assert.Equal("conversion.lead_already_resolved", ex.Message);
+        Assert.Equal(ConversionLeadStatus.Answered, lead.Status);
+        Assert.Equal("danylo@example.com", lead.ResolvedBy);
+    }
 }

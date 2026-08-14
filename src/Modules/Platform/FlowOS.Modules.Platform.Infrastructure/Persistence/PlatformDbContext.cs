@@ -202,6 +202,12 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
             b.Property(l => l.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            // #4076 — the terminal state. Default 'Unanswered' matches every pre-existing row: nobody had
+            // answered a lead before this column existed, which is exactly what an untouched old row means.
+            b.Property(l => l.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32)
+             .HasDefaultValue(ConversionLeadStatus.Unanswered);
+            b.Property(l => l.ResolvedBy).HasColumnName("resolved_by").HasMaxLength(256);
+            b.Property(l => l.ResolvedAtUtc).HasColumnName("resolved_at_utc");
             b.Ignore(l => l.DomainEvents);
 
             // (Email, City) dedupe backstop is a FUNCTIONAL unique index on (email, lower(city)) — created

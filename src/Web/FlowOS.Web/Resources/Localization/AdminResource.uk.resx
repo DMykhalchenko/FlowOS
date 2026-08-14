@@ -3250,6 +3250,42 @@
   <data name="PrivacyQueue.ErrNotFound" xml:space="preserve">
     <value>Такого запиту більше не існує.</value>
   </data>
+  <data name="ConversionLeadQueue.Heading" xml:space="preserve">
+    <value>Ліди</value>
+  </data>
+  <data name="ConversionLeadQueue.CountUnanswered" xml:space="preserve">
+    <value>{0} неопрацьованих</value>
+  </data>
+  <data name="ConversionLeadQueue.Days" xml:space="preserve">
+    <value>{0} дн</value>
+  </data>
+  <data name="ConversionLeadQueue.Answered" xml:space="preserve">
+    <value>Відповіли</value>
+  </data>
+  <data name="ConversionLeadQueue.Dismiss" xml:space="preserve">
+    <value>Пропустити</value>
+  </data>
+  <data name="ConversionLeadQueue.EmptyHeading" xml:space="preserve">
+    <value>Немає неопрацьованих лідів</value>
+  </data>
+  <data name="ConversionLeadQueue.EmptyBody" xml:space="preserve">
+    <value>Коли хтось залишить контакт через форму, лід зʼявиться тут.</value>
+  </data>
+  <data name="ConversionLeadQueue.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="ConversionLeadQueue.DeniedBody" xml:space="preserve">
+    <value>Лідами керує платформа, а не студія.</value>
+  </data>
+  <data name="ConversionLeadQueue.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrAlreadyResolved" xml:space="preserve">
+    <value>Цей лід уже опрацьовано. Оновіть сторінку, щоб побачити його стан.</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrNotFound" xml:space="preserve">
+    <value>Такого ліда більше не існує.</value>
+  </data>
   <data name="StudioSettings.LogoHeading" xml:space="preserve">
     <value>Логотип</value>
   </data>

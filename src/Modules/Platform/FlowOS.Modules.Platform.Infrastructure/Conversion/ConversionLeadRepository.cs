@@ -21,6 +21,18 @@ public sealed class ConversionLeadRepository : IConversionLeadRepository
             l => l.Email == email && l.City.ToLower() == cityLower, cancellationToken);
     }
 
+    public Task<ConversionLead?> FindByIdAsync(ConversionLeadId id, CancellationToken cancellationToken)
+        => _db.ConversionLeads.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+
+    // Oldest first — a public visitor waiting for a reply is who this queue is worked for.
+    public async Task<IReadOnlyList<ConversionLead>> GetUnansweredAsync(int limit, CancellationToken cancellationToken)
+        => await _db.ConversionLeads
+            .Where(l => l.Status == ConversionLeadStatus.Unanswered)
+            .OrderBy(l => l.SubmittedAtUtc)
+            .Take(limit)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(ConversionLead lead, CancellationToken cancellationToken)
     {
         _db.ConversionLeads.Add(lead);
