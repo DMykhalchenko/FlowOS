@@ -1,0 +1,76 @@
+/* #2656 — language switcher + theme toggle stacked, toggle 6px under the switcher (owner ruling,
+   live on staging 2026-07-13). #2734 — align-items CENTER, not flex-start: the toggle must sit under
+   the switcher's own centre (near its EN|UA separator), not pinned to its left edge under "EN"
+   alone. #3850 — moved out of SignInPage.razor.css so every auth page shares one copy. */
+.auth-lang-theme {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.auth-theme-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--sumi, #2a2620);
+    cursor: pointer;
+    border-radius: 999px;
+}
+
+/* The glyph paints 32px; the touch target is the canon 44px floor (#3850). The pre-#3850 sign-in
+   copy was a bare 32x32 button — hit area equal to the glyph. Growing the button itself would open
+   the 6px gap to the switcher, so the extra reach is an invisible overlay instead. */
+.auth-theme-toggle::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+}
+
+@media (hover: hover) {
+    .auth-theme-toggle:hover {
+        background: var(--paper-2, #f0ede8);
+    }
+}
+
+.auth-theme-toggle:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+/* Moon = "switch to dark" (shown in light), sun = "switch to light" (shown in dark).
+   The effective theme has TWO carriers: AccountLayout writes [data-theme] onto .account-shell for an
+   ANONYMOUS visitor (the public surface's forced-light default, #2233), and leaves it unset for an
+   AUTHENTICATED one so the <html> theme that theme.js set applies instead. Keying only off the shell
+   — as the pre-#3850 copies in AccountLayout.razor.css and SignInPage.razor.css both did — showed the
+   moon to a signed-in visitor already in dark, which #3850 inherits as new consumers: /account/sign-out
+   and /account/tenant-unavailable are reached while authenticated. Both carriers are covered here.
+   Blazor's scope attribute lands only on the rightmost selector, so the ancestor conditions match
+   across the component boundary. */
+.att-to-light {
+    display: none;
+}
+
+.att-to-dark {
+    display: inline-flex;
+}
+
+.account-shell[data-theme="dark"] .att-to-dark,
+html[data-theme="dark"] .account-shell:not([data-theme]) .att-to-dark {
+    display: none;
+}
+
+.account-shell[data-theme="dark"] .att-to-light,
+html[data-theme="dark"] .account-shell:not([data-theme]) .att-to-light {
+    display: inline-flex;
+}

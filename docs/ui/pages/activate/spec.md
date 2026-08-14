@@ -19,6 +19,8 @@ Entry point for the **soft-gate role activation** flow (page-canon §5 "Role act
 
 Two `facet-card` panels (Teacher, Studio/Host) — plain bordered cards, not yet the canon feed-barrel/line-row vocabulary (see Discrepancies). No `AuthDock`; actions are inline per-card buttons/links.
 
+**No language switcher and no theme toggle** (#3850). This page carried neither before — except `AccountLayout`'s shared top-right toggle, which #3850 removed from the layout (the wordmark is all the layout renders above the page now). It is not an omission: `/activate` is an **authenticated, focused, mid-flow** surface, the same shape as [`/onboarding/host`](../onboarding/host/spec.md), which has been deliberately toggle-free since owner ruling #2683 — and an authenticated visitor already carries their own stored theme and reaches the app shell's own controls the moment they leave here. The auth funnel's anonymous entry points compose [`AuthLangTheme`](../../components/AuthLangTheme/spec.md); this page does not.
+
 ## Behaviour
 
 - Reads roles off the cascading `AuthenticationState` (`FlowOSRoles.Teacher` / `FlowOSRoles.Host`).

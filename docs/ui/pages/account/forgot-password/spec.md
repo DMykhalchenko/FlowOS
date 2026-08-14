@@ -7,7 +7,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
-| **Mockup** | *(none yet)* |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
@@ -17,7 +17,11 @@ Entry point of the password-reset flow: collect an email, request a reset link, 
 
 ## Component inventory
 
-**`FlowLineField`** (email) · **`AuthDock`** (back-to-sign-in · confirm/send) · **`FlowLanguageSwitcher`** (`.auth-util`, `Separated="true"`).
+**`FlowLineField`** (email) · **`AuthDock`** (back-to-sign-in · confirm/send) · **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`) — the `FlowLanguageSwitcher` (`Separated="true"`) with the **theme toggle stacked under it**.
+
+The theme toggle moved here in **#3850**. It used to sit top-right of the card, rendered by `AccountLayout` — so navigating `/account/sign-in` → here made it jump from the bottom of the card to the corner, since sign-in had stacked it since #2656. The stack is now the norm for the whole funnel and `AccountLayout` renders no toggle at all.
+
+**Alignment is centred at every width (#3850).** It was `flex-start` below 768px and centred above, while `/account/sign-in` centred it at both — the same page-by-page drift #3850 was filed for, one axis over.
 
 The switcher is rendered **unconditionally**, outside the state branches — it is present in both states below, not only the one with the form. It was inside the form branch until #3924, which left the `Sent` state with no way to change locale. [`../reset-password/spec.md`](../reset-password/spec.md) records the same fix on that page (#3849).
 

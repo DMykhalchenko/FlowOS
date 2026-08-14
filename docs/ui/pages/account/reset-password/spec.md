@@ -7,7 +7,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
-| **Mockup** | *(none yet)* |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
@@ -17,7 +17,11 @@ Landing page for the emailed password-reset link (`?Email=&Token=`); sets a new 
 
 ## Component inventory
 
-**`FlowLineField`** (New password · Confirm password — both `Type="password"`, so both carry the component's built-in `.lf-eye` show/hide toggle) · hidden `Email`/`Token` inputs · **`AuthDock`** (back-to-sign-in · set-new-password) · **`FlowLanguageSwitcher`** (`.auth-util`, `Separated="true"`).
+**`FlowLineField`** (New password · Confirm password — both `Type="password"`, so both carry the component's built-in `.lf-eye` show/hide toggle) · hidden `Email`/`Token` inputs · **`AuthDock`** (back-to-sign-in · set-new-password) · **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`) — the `FlowLanguageSwitcher` (`Separated="true"`) with the **theme toggle stacked under it**.
+
+The theme toggle moved here in **#3850** (the live flow #3850 was reported from was a reset-password one). It used to sit top-right of the card, rendered by `AccountLayout`, while `/account/sign-in` had stacked it since #2656 — so moving between the two made it jump corner-to-corner. The stack is now the norm for the whole funnel and `AccountLayout` renders no toggle at all.
+
+**Alignment is centred at every width (#3850).** It was `flex-start` below 768px and centred above, while `/account/sign-in` centred it at both — the same page-by-page drift #3850 was filed for, one axis over.
 
 The switcher is rendered **unconditionally**, outside the state branches (same placement as `/account/verify-email`) — it is present in all four states below, not only where the form is. It was inside the form branch until #3849, which left the invalid/expired-link state with no way to change locale.
 

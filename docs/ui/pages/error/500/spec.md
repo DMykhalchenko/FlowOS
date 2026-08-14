@@ -17,7 +17,7 @@ The shared 500 surface — the app shell's `ErrorBoundary` fallback destination 
 
 ## Component inventory
 
-Identical shell to `/error/404` — code numeral, `<h1>`, body, single action link. No `AuthDock`. **No theme toggle** (#2683, owner ruling live on staging 2026-07-13) — `AccountLayout`'s shared top-right toggle is suppressed on every `/error/*` page; a dead-end failure surface isn't the place for it.
+Identical shell to `/error/404` — code numeral, `<h1>`, body, single action link. No `AuthDock`. **No theme toggle** (#2683, owner ruling live on staging 2026-07-13) — a dead-end failure surface isn't the place for it. Since **#3850** this is no longer a *suppression*: `AccountLayout` renders no toggle for anyone, the auth funnel's pages compose [`AuthLangTheme`](../../../components/AuthLangTheme/spec.md) themselves, and `/error/*` simply does not.
 
 ## Behaviour
 
