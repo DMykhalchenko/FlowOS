@@ -224,6 +224,16 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         if (part.CommitKind != CommitKind.WalkIn)
             throw new InvalidOperationException("act.only_walk_in_removable");
 
+        // #3932 — the "or self-attested" half of the comment above, which the guard did not enforce.
+        // ConfirmOwnPresence stamps SelfAttestedAt and leaves CommitKind at WalkIn, so a walk-in who has
+        // since vouched for their own presence was still removable on the CommitKind test alone — and that
+        // is the one part a host must not be able to delete: corroboration is exactly what wakes the
+        // dormant trust edge (#3254/#3089), so removing it destroys the person's own word about a class
+        // they demonstrably attended. A mis-added walk-in has said nothing; this one has.
+        // Unreachable until #3932 gave walk-ins a way to exist at all, which is why it shipped green.
+        if (part.SelfAttestedAt.HasValue)
+            throw new InvalidOperationException("act.corroborated_walk_in_not_removable");
+
         _parts.Remove(part);
         _domainEvents.Add(new WalkInPartRemoved(Id, subject, removedBy, DateTimeOffset.UtcNow));
     }

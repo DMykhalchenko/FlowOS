@@ -2288,6 +2288,36 @@ Email: {1}
   <data name="Detail.RosterClientNotFound" xml:space="preserve">
     <value>дані клієнта не знайдено</value>
   </data>
+  <data name="Detail.RosterWalkIn" xml:space="preserve">
+    <value>Без запису</value>
+  </data>
+  <data name="Detail.RosterAddWalkIn" xml:space="preserve">
+    <value>Додати учасника</value>
+  </data>
+  <data name="Detail.RosterRemoveWalkIn" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="Detail.RosterWalkInPlaceholder" xml:space="preserve">
+    <value>Ім'я учасника</value>
+  </data>
+  <data name="Detail.RosterWalkInTypeToSearch" xml:space="preserve">
+    <value>Введіть щонайменше дві літери імені.</value>
+  </data>
+  <data name="Detail.RosterWalkInNoMatches" xml:space="preserve">
+    <value>За цим іменем нікого не знайдено.</value>
+  </data>
+  <data name="Detail.RosterWalkInLinkedOnly" xml:space="preserve">
+    <value>Лише люди з обліковим записом на платформі</value>
+  </data>
+  <data name="Detail.RosterWalkInCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Detail.RosterWalkInAddFailed" xml:space="preserve">
+    <value>Не вдалося додати цю людину до заняття.</value>
+  </data>
+  <data name="Detail.RosterWalkInRemoveFailed" xml:space="preserve">
+    <value>Не вдалося прибрати учасника — оновіть список.</value>
+  </data>
   <data name="Detail.ClassFinished" xml:space="preserve">
     <value>Заняття завершено.</value>
   </data>

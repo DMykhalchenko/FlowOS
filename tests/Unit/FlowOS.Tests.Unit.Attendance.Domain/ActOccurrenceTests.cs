@@ -195,6 +195,30 @@ public sealed class ActOccurrenceTests
         Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == booked);
     }
 
+    // #3932 — the "or self-attested" half of RemoveWalkInPart's own comment, which its guard did not
+    // enforce until now. ConfirmOwnPresence stamps SelfAttestedAt and leaves CommitKind at WalkIn, so the
+    // CommitKind test alone let a host hard-delete the one part they must not: corroboration is what wakes
+    // the dormant trust edge (#3254/#3089), so removing it destroys the person's own word about a class
+    // they demonstrably attended. Unreachable — and therefore green — until #3932 gave walk-ins a way to
+    // exist at all.
+    //
+    // Control: RemoveWalkInPart_RemovesTheWalkInPart_AndRaisesEvent above removes the SAME shape of part
+    // without the attestation, so this cannot pass by removal being broken generally.
+    [Fact]
+    public void RemoveWalkInPart_OnAWalkInWhoHasSelfAttested_IsRefused()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var walkIn = ASubject();
+        var host = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+        occ.ConfirmOwnPresence(walkIn, DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RemoveWalkInPart(walkIn, host));
+        Assert.Equal("act.corroborated_walk_in_not_removable", ex.Message);
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == walkIn);
+        Assert.Empty(occ.DomainEvents.OfType<WalkInPartRemoved>());
+    }
+
     [Fact]
     public void RemoveWalkInPart_ForASubjectWithNoPart_Throws()
     {
