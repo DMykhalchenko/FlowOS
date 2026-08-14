@@ -159,5 +159,5 @@ public sealed class SendNotificationSheetTests : FlowOSTestContext
     // Enter() replaces the context rather than stacking, so two live sheets would leave this resolving
     // whichever entered last, with nothing failing to say so (#4012 review).
     private DockKey SendKey()
-        => Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!.Where(k => k.IconName == "send"));
+        => Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "send");
 }
