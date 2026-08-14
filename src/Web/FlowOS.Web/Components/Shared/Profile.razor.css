@@ -105,6 +105,12 @@
     align-items: center;
     text-align: center;
     padding: 8px 20px 4px;
+    /* #4081 — contains every z-index inside this block so none of them can outrank `.pf-hero`'s sticky
+       plate above (z-index 2). `.pf-loc-edit` needs a number high enough to beat its own siblings (the
+       bio/gallery blocks sit at z-index 1) and must NOT be high enough to paint over the pinned identity
+       band; without a local stacking context those two requirements are the same axis and cannot both
+       hold. `isolation` creates one without positioning this element or giving it a z-index of its own. */
+    isolation: isolate;
 }
 
 /* The nebula IS the real discipline-blend SVG cloud (FlowAvatar Ambient) — same source as the avatar
@@ -328,26 +334,39 @@
 }
 .pf-loc-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
 
+/* #4081 — the drum-less inline city editor (student only; the practitioner path renders .pf-edit
+   instead). The former `.pf-loc-input` — a bordered, 8px-radius, 160px box — is gone: the field is a
+   PlaceSuggestField, i.e. a FlowLineField, so component-canon §2's line law (bottom line only, no box,
+   floating label, ≥16px text) is owned by that component and must not be re-stated here.
+
+   z-index 3, not 1. `.psf-menu` carries `z-index: 5`, but that ranks it only INSIDE this wrapper's
+   stacking context — which `z-index: 1` creates. At 1 the whole wrapper tied with `.pf-bio` and the
+   below-hero blocks, and a tie is broken by DOM order, so the content BELOW would paint over an open
+   suggestion menu.
+
+   The `isolation: isolate` on `.pf-hero-meta` is what makes 3 safe, and it is load-bearing: without it
+   this wrapper competes in the ROOT stacking context, where 3 beats `.pf-hero`'s sticky plate (z-index 2)
+   and the open editor paints straight over the pinned avatar+name band as the page scrolls under it —
+   breaking the opaque-sticky-plate law `.pf-hero`'s own comment cites. `.pf-hero-meta` neither positions
+   nor z-indexes itself, so it created no context of its own and nothing local could contain this number
+   (caught in review; the first version of this comment asserted the containment that was missing). */
 .pf-loc-edit {
     position: relative;
-    z-index: 1;
+    z-index: 3;
     margin-top: 8px;
     display: flex;
-    gap: 6px;
-    align-items: center;
+    gap: 8px;
+    /* flex-end, not center: FlowLineField reserves 18px above its input for the floating label, so
+       centring would hang the Save key off the label's whitespace instead of the input's baseline. */
+    align-items: flex-end;
+    /* The hero column is centred; the field is a left-aligned line-field, so the ROW is what gets
+       centred and capped — never a full-width input (frontend-ux Proportion). */
+    width: min(260px, 100%);
+    margin-inline: auto;
+    text-align: left;
 }
 
-.pf-loc-input {
-    font: var(--text-sm)/1.4 var(--sans);
-    color: var(--sumi);
-    background: color-mix(in srgb, var(--paper-2) 60%, transparent);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 5px 9px;
-    width: 160px;
-}
-
-.pf-loc-input:focus-visible { outline: 2px solid var(--take); outline-offset: -1px; }
+.pf-loc-edit ::deep .psf { flex: 1 1 auto; }
 
 .pf-loc-save {
     font: 600 var(--text-sm)/1 var(--sans);
@@ -355,7 +374,17 @@
     background: none;
     border: none;
     cursor: pointer;
-    padding: 5px 4px;
+    /* 44px hit area (#2135) — the old `padding: 5px 4px` gave roughly 26px, below the touch floor on
+       the one surface a student edits their profile from. */
+    min-height: 44px;
+    padding: 0 8px;
+    white-space: nowrap;
+}
+
+.pf-loc-save:disabled { opacity: .6; cursor: not-allowed; }
+
+@media (hover: hover) {
+    .pf-loc-save:not(:disabled):hover { text-decoration: underline; }
 }
 
 .pf-loc-save:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }

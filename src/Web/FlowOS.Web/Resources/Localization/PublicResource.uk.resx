@@ -1078,9 +1078,6 @@
   <data name="ProfileSocial.EditLocation" xml:space="preserve">
     <value>Змінити місто</value>
   </data>
-  <data name="ProfileSocial.LocationPlaceholder" xml:space="preserve">
-    <value>Місто</value>
-  </data>
   <data name="ProfileSocial.LocationSave" xml:space="preserve">
     <value>Зберегти</value>
   </data>

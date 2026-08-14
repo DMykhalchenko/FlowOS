@@ -48,6 +48,18 @@ html[data-theme=dark] .av{background:rgba(40,36,29,.5)}
 .edock{display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);padding:12px 8px 4px;margin-top:8px}
 .edock button{appearance:none;border:0;background:none;font-family:var(--sans);font-size:12px;font-weight:600;color:var(--sumi-3);cursor:pointer}
 .edock button.save{color:var(--take)}   /* primary = take colour only (C) */
+/* drum-less inline location edit (#4081) — the STUDENT path only. Same line-field law as the drum's
+   fields above (bottom line, floating label, no box); the boxed .pf-loc-input this replaces was a
+   §2 violation. PlaceSuggestField's menu opens under it, locality-only, with provider attribution. */
+.locrow{position:relative;z-index:3;display:flex;gap:8px;align-items:flex-end;width:min(260px,100%);margin:10px auto 0;text-align:left}
+.locrow .lf{flex:1 1 auto}
+.locsave{appearance:none;border:0;background:none;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--take);cursor:pointer;padding:11px 8px}
+.psfmenu{position:absolute;left:0;right:44px;top:100%;margin-top:4px;z-index:5;background:var(--paper-1);border-radius:10px;box-shadow:0 8px 22px -10px rgba(0,0,0,.28);padding:5px;text-align:left}
+.psfopt{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:7px;min-height:44px;justify-content:center}
+.psfopt.on{background:var(--paper-2)}
+.psfopt b{font-size:15px;font-weight:400;color:var(--sumi)}
+.psfopt span{font-size:11px;color:var(--sumi-3)}
+.psfattr{margin:4px 0 0;padding:6px 12px 4px;border-top:1px solid var(--line);font-size:10px;letter-spacing:.02em;color:var(--sumi-3)}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>Profile — role-projection surface</h1>
@@ -100,6 +112,31 @@ html[data-theme=dark] .av{background:rgba(40,36,29,.5)}
       <div class="edock"><button>✕ Закрити</button><button>◐ Guide</button><button class="save">Зберегти</button></div>
     </div>
     <div class="flab">Власник · форма редагування (§4a: drum-категорії + контекстний док)</div>
+  </div>
+
+  <div>
+    <div class="phone">
+      <div class="hero">
+        <div class="nebula" style="background:radial-gradient(40% 50% at 40% 35%,var(--water),transparent 72%),radial-gradient(38% 42% at 66% 55%,var(--wood),transparent 72%)"></div>
+        <div class="av"><span class="ini">Д</span></div>
+        <p class="name">Дмитро Кіт</p>
+        <p class="role">Учень</p>
+      </div>
+      <div style="padding:8px 18px 20px;text-align:center">
+        <p class="discs">Hatha · Yin</p>
+        <p class="meta">Київ · відвідано 24 заняття</p>
+        <div class="locrow">
+          <div class="lf"><span class="lbl">Місто</span><input value="Ки"></div>
+          <button class="locsave">Зберегти</button>
+          <div class="psfmenu">
+            <div class="psfopt on"><b>Київ</b><span>Україна</span></div>
+            <div class="psfopt"><b>Київська область</b><span>Україна</span></div>
+            <p class="psfattr">© Учасники OpenStreetMap</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="flab">Учень · редагування міста на місці (#4081) — PlaceSuggestField, бо drum-а немає</div>
   </div>
 
 </div></body></html>

@@ -16,6 +16,9 @@ A `FlowLineField` extended with the Places/Photon suggestion mechanism `StudioSe
 
 - `StudioSettingsBody`'s city row (next to the street row, same form — #3886)
 - `ProfileBioEditBody`'s location row (`/practitioner/profile/edit` → Основне — #3886)
+- `Profile`'s drum-less inline hero location editor (`/me/profile`, the student — #4081)
+
+**The third call site was invisible to #3886's own audit and is worth naming as a lesson.** That task closed on a grep of `FlowLineField` label text for city/location words. The student editor matched nothing, because it was not a `FlowLineField` at all — a raw `<input class="pf-loc-input">`. **A search keyed on the canonical control cannot find the field that never adopted it, which is precisely the field an audit for consistency is looking for.** A location-field sweep must grep for the *concept* (`location`/`city`/`місто`/`локац` across `.razor` markup and label keys) and then check each hit's control, not start from the control.
 
 ## API
 
@@ -26,7 +29,17 @@ A `FlowLineField` extended with the Places/Photon suggestion mechanism `StudioSe
 | `Value` | `string` | The field's current text. |
 | `ValueChanged` | `EventCallback<string>` | Fires on **every** commit — typed (on change/blur, matching `FlowLineField`) **and** on a suggestion pick. The component cannot tell the two apart and does not need to: it owns typing + suggestions only, **never a save**. `StudioSettingsBody` auto-saves per row (#2648) from this callback; `ProfileBioEditBody` batches into its contextual dock (§4a) instead. Neither save timing belongs in this component — both call sites drive their own from the same callback. |
 
+| `InputAttributes` | captured unmatched | #4081 — any other attribute is splatted onto the **input element itself** (via `FlowLineField`'s own `AdditionalAttributes`), so a caller can attach `maxlength`, `oninput`, `onkeydown`, `autocomplete`… to the real control rather than to a wrapper. |
+
 No `OnLocalitySelected` or similar split callback — a locality-only field has nothing further for a caller to distinguish once the resolved text is in hand.
+
+### Why `InputAttributes` exists, and why a wrapper is not a substitute (#4081)
+
+Both halves were live defects on the student profile before this parameter existed, and both are invisible in a component test that does not reproduce the browser's event order.
+
+- **`ValueChanged` alone cannot implement Enter-to-save.** `FlowLineField` binds on `change` — deliberately, since per-keystroke round-trips on Blazor Server reset the box to a lagging parent value and drop characters. But a bare text input **outside a `<form>` fires no `change` on Enter at all**. Measured in Chrome 151 on the live page: `keydown:Enter → keyup:Enter → change`, with `change` arriving **last**, after the key handler has already run — so neither `keydown` nor `keyup` can read a draft fed only by `ValueChanged`. It holds whatever was last committed: the empty string on a first entry, or the **previous** city when changing one — which saves and closes, showing the person their old value with no error. A caller needing the live text attaches `oninput` here.
+- **The safety rule that comes with it:** keep that live text in a field you do **not** feed back into `Value`. `Value` must stay the value the field was *opened with*, so the parameter never changes mid-typing and no re-render can reset the box — that is what makes `oninput` tracking safe rather than a re-introduction of the hazard `FlowLineField` avoids.
+- **A key handler on a wrapper also catches the menu.** `.psf-opt` and `.psf-backdrop` are inside this component, so a caller's `onkeydown` on an ancestor `div` fires for keydowns bubbling out of the **suggestion rows** — Enter on a focused suggestion runs the caller's save and tears the surface down before the option's own activation can apply the locality, making suggestions unpickable by keyboard. Bound through `InputAttributes` it fires only for the input.
 
 ## Behaviour
 
@@ -37,4 +50,8 @@ No `OnLocalitySelected` or similar split callback — a locality-only field has 
 
 ## Placement
 
-No independent placement of its own — it renders wherever a caller drops it, in place of a plain `FlowLineField`, inside whatever layout (settings row, form line) that surface already uses. See `StudioSettingsBody/spec.md` and `../../pages/practitioner/profile/edit/spec.md` for the two call sites' own layout context.
+No independent placement of its own — it renders wherever a caller drops it, in place of a plain `FlowLineField`, inside whatever layout (settings row, form line) that surface already uses. See `StudioSettingsBody/spec.md`, `../../pages/practitioner/profile/edit/spec.md` and `../Profile/spec.md` for the three call sites' own layout context.
+
+**Escape does not close the menu** — the only dismiss path is a `.psf-backdrop` click, at all three call sites. On `Profile` that means Escape (the conventional close-the-menu key) reaches the caller and cancels the whole editor, discarding the typed text along with the menu. Noted rather than fixed in #4081: the fix belongs here, once, for every call site — not in one caller.
+
+**One thing a caller outside a form must supply: a stacking floor.** `.psf-menu` is `position: absolute; z-index: 5` — but `z-index` only ranks against siblings *inside the nearest stacking context*, so the number is worth nothing if the caller's own wrapper is itself z-indexed low. The `Profile` hero is exactly that case (`.pf-loc-edit` sat at `z-index: 1`, the same as the `.pf-bio` block below it, which paints later in DOM order and would therefore cover the open menu); `Profile.razor.css` raises the wrapper and carries the reason at the CSS site. A caller dropping this into a plain form row needs none of this.

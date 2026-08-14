@@ -1,14 +1,26 @@
-using System.Security.Claims;
-using FlowOS.Web.Admin;
-
 namespace FlowOS.Web.Geo;
 
 // #3537 — the browser's address-suggestion endpoint. It exists so the browser stops talking to a
 // third-party geocoder directly (privacy-and-compliance.md → Third-Party Data Recipients, DEC-074).
 //
-// Authenticated AND tenant-scoped, both deliberately: an open geocoding proxy is an abuse surface we
-// would be paying for in someone else's fair-use quota, and the only surface that uses this is a studio
-// owner editing their own settings. A caller with no tenant is refused rather than served anonymously.
+// Authenticated, deliberately: an open geocoding proxy is an abuse surface we would be paying for in
+// someone else's fair-use quota.
+//
+// It was also TENANT-scoped until #4081, on the reasoning that "the only surface that uses this is a
+// studio owner editing their own settings". That premise expired in #3886 — which added a
+// practitioner's own profile — and again here, where a STUDENT edits the city on their own profile.
+// A student holds no tenant claim, so the gate answered `Forbid`, the browser followed the redirect,
+// and geo-suggest.js parsed a sign-in PAGE as a suggestion list: an always-empty menu, indistinguishable
+// from "your query matched nothing". Measured live per persona: student → redirect, practitioner and
+// studio owner → 200.
+//
+// Dropping the tenant check costs no abuse control, because the tenant claim was never what provided it.
+// The `geo-suggest` rate-limit policy partitions **per user** (SecurityExtensions.cs, #3537 — explicitly
+// not per tenant), so every authenticated identity already carries its own 120/min bucket whether or not
+// it belongs to a studio; and a tenant-holder could always abuse this endpoint exactly as effectively as
+// anyone else. What tenancy actually gated was WHICH PEOPLE may use a feature, wearing the clothes of a
+// security control — and the answer it gave ("studio staff only") stopped being the intended one two
+// tasks ago. The endpoint returns no tenant-owned data: it is a passthrough to a public geocoder.
 internal static class GeoSuggestionEndpoints
 {
     internal static IEndpointRouteBuilder MapGeoSuggestionEndpoints(this IEndpointRouteBuilder app)
@@ -19,15 +31,11 @@ internal static class GeoSuggestionEndpoints
 
         group.MapGet("/suggest", async (
             string? q,
-            ClaimsPrincipal user,
             IConfiguration configuration,
             PhotonGeoSuggestionProvider provider,
             ILoggerFactory loggerFactory,
             CancellationToken ct) =>
         {
-            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out _))
-                return Results.Forbid();
-
             // The same switch the settings component reads. An unrecognised value serves nothing rather
             // than silently falling back to a provider the operator did not name — a typo must not send
             // every keystroke to a service nobody chose (#3529's rule, kept here now that we are the one
