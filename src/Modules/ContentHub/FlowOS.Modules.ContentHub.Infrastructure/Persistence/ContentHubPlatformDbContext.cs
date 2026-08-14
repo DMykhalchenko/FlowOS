@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
@@ -188,16 +187,15 @@ public sealed class ContentHubPlatformDbContext : DbContext
              .HasColumnName("image")
              .HasColumnType("text")
              .HasConversion(
-                 v => v == null ? null : JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                 s => s == null ? (ImagePayload?)null : JsonSerializer.Deserialize<ImagePayload>(s, (JsonSerializerOptions?)null));
+                 v => ContentBlockPayloadJson.SerializeImage(v),
+                 s => ContentBlockPayloadJson.DeserializeImage(s));
 
             b.Property(x => x.Gallery)
              .HasColumnName("gallery_items")
              .HasColumnType("text")
              .HasConversion(
-                 v => v == null ? null : JsonSerializer.Serialize(v.Value.Items, (JsonSerializerOptions?)null),
-                 s => s == null ? (GalleryPayload?)null : new GalleryPayload(
-                     JsonSerializer.Deserialize<List<GalleryItem>>(s, (JsonSerializerOptions?)null) ?? new List<GalleryItem>()));
+                 v => ContentBlockPayloadJson.SerializeGallery(v),
+                 s => ContentBlockPayloadJson.DeserializeGallery(s));
 
             b.HasIndex("PlatformContentPageId").HasDatabaseName("ix_platform_content_blocks_page_id");
         });
