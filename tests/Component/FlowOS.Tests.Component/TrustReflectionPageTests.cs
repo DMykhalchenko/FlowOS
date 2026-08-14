@@ -194,6 +194,44 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void WalkIn_Corroboration_Gate_Is_Shown_For_An_Uncorroborated_Host_Marked_WalkIn()
+    {
+        // #4068 — a Present, host-marked walk-in is not Settled: its trust edges are dormant (#3241/#3089)
+        // until corroborated, so it must still show the presence gate rather than skip straight to an
+        // empty trust question.
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.WalkInCorroborable);
+
+        var cut = RenderPage(occurrenceId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Were you at this class?", cut.Markup);
+            Assert.Contains("Yes, I was", cut.Markup);
+        });
+        Assert.DoesNotContain("Did this event change your trust?", cut.Markup);
+    }
+
+    [Fact]
+    public void Corroborating_A_WalkIn_Wakes_Its_Edges_And_Advances_To_The_Trust_Gate()
+    {
+        // #4068 — corroborating a dormant walk-in is what wakes its edges; the reload then returns them,
+        // exactly as a timeout self-attest's reload does.
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.WalkInCorroborable);
+        _client.ModelAfterConfirm = SettledWithTwoEdges(occurrenceId);
+
+        var cut = RenderPage(occurrenceId);
+        ClickText(cut, "Yes, I was");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, _client.ConfirmCalls);
+            Assert.Contains("Did this event change your trust?", cut.Markup);
+        });
+    }
+
+    [Fact]
     public void Settled_Presence_Skips_The_Gate_Straight_To_The_Trust_Question()
     {
         var occurrenceId = Guid.NewGuid();

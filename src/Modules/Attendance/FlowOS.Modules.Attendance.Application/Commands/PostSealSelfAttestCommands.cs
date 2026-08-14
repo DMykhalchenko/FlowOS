@@ -55,3 +55,28 @@ public sealed class JoinBySelfAttestHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
+
+// #4068 (follow-up to #3256) — the closing form's third presence-unsettled case: «I was there», waking a
+// dormant host-marked-walk-in trust edge after seal. Subject is the acting participant's own actor, exactly
+// as the two commands above. No presence proof — CorroborateWalkInAfterSeal raises no new eligibility (the
+// part was already Present at seal; see its own doc comment).
+public sealed record CorroborateWalkInAfterSealCommand(TenantId TenantId, ActOccurrenceId OccurrenceId, TrustSubjectRef Subject);
+
+public sealed class CorroborateWalkInAfterSealHandler
+{
+    private readonly IActOccurrenceRepository _repository;
+
+    public CorroborateWalkInAfterSealHandler(IActOccurrenceRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public async Task HandleAsync(CorroborateWalkInAfterSealCommand command, CancellationToken cancellationToken)
+    {
+        var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("act.occurrence_not_found");
+
+        occurrence.CorroborateWalkInAfterSeal(command.Subject, DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

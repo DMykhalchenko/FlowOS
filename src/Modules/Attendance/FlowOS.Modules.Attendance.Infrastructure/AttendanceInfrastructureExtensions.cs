@@ -43,6 +43,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<DeclineOwnPresenceHandler>();
         services.AddScoped<SelfAttestAfterSealHandler>();
         services.AddScoped<JoinBySelfAttestHandler>();
+        services.AddScoped<CorroborateWalkInAfterSealHandler>();
         services.AddScoped<HostResolvePresenceHandler>();
         services.AddScoped<RecordPartNotFulfilledHandler>();
         services.AddScoped<SealActOccurrenceHandler>();

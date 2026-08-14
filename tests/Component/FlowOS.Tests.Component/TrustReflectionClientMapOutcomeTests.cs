@@ -10,6 +10,7 @@ public sealed class TrustReflectionClientMapOutcomeTests
     [Theory]
     [InlineData("act.already_present", ConfirmPresenceOutcome.Confirmed)]
     [InlineData("act.part_already_exists", ConfirmPresenceOutcome.Confirmed)]
+    [InlineData("act.not_uncorroborated_host_marked_walkin", ConfirmPresenceOutcome.Confirmed)]
     [InlineData("act.non_fulfilment_not_self_correctable", ConfirmPresenceOutcome.NotSelfCorrectable)]
     [InlineData("act.reflection_window_closed", ConfirmPresenceOutcome.Unavailable)]
     [InlineData("act.occurrence_not_sealed", ConfirmPresenceOutcome.Unavailable)]
