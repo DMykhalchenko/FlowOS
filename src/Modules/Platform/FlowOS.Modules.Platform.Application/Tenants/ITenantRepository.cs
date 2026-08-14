@@ -17,6 +17,13 @@ public interface ITenantRepository
     Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(
         int skip, int take, CancellationToken cancellationToken, string? addressLocality = null);
 
+    // #3521 — the near-me query's candidate set: every Active tenant with a coordinate pair. Filtered at
+    // this level (not just Active, but coordinate-non-null too) so the "a coordinate-less tenant is never
+    // returned by near-me" invariant is enforced by construction here, not re-derived by every caller.
+    // Radius narrowing and distance ordering happen in GetNearbyTenantsHandler — no PostGIS in this stack,
+    // and the candidate count at this product's scale does not need a bounding-box predicate in SQL too.
+    Task<IReadOnlyList<Tenant>> ListActiveWithCoordinatesAsync(CancellationToken cancellationToken);
+
     Task AddAsync(Tenant tenant, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

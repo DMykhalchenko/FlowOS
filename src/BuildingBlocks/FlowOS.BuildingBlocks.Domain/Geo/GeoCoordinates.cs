@@ -26,4 +26,27 @@ public readonly record struct GeoCoordinates(double Latitude, double Longitude)
 
         return latitude.HasValue ? Create(latitude.Value, longitude!.Value) : null;
     }
+
+    // Mean Earth radius (km) — the same constant every Haversine implementation uses; no need for the
+    // WGS-84 ellipsoid at this precision (studio search, not navigation).
+    private const double EarthRadiusKm = 6371.0088;
+
+    // #3521 — lives here, not on a caller, because a second point-to-point distance concept is exactly
+    // the kind of drift this shared kernel exists to prevent (see the type comment): Platform's near-me
+    // query needs it today, Practitioner's outdoor facet (RES-003) plausibly needs the same computation
+    // later, and a caller-local copy is how the two would silently diverge.
+    public double DistanceKm(GeoCoordinates other)
+    {
+        var dLat = ToRadians(other.Latitude - Latitude);
+        var dLon = ToRadians(other.Longitude - Longitude);
+        var lat1 = ToRadians(Latitude);
+        var lat2 = ToRadians(other.Latitude);
+
+        var h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(lat1) * Math.Cos(lat2) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+
+        return EarthRadiusKm * 2 * Math.Atan2(Math.Sqrt(h), Math.Sqrt(1 - h));
+    }
+
+    private static double ToRadians(double degrees) => degrees * Math.PI / 180.0;
 }

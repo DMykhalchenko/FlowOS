@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -121,6 +122,47 @@ public sealed class TenantListActiveIntegrationTests(SharedPostgresContainer pos
 
             Assert.Equal(1, total);
             Assert.Equal(kyiv.Id, Assert.Single(items).Id);
+        }
+    }
+
+    // #3521 — near-me's candidate set. The invariant under test: excludes Suspended (even with
+    // coordinates) and excludes coordinate-less (even Active) — both must hold against the real
+    // nullable-complex-property mapping, not just against an in-memory fake.
+    [Fact]
+    public async Task ListActiveWithCoordinatesAsync_ReturnsOnlyActiveTenantsWithCoordinates()
+    {
+        await using (var ctx = new PlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var withCoordinates = Tenant.Create(new TenantId(Guid.NewGuid()), "Located Studio", "located-studio");
+        withCoordinates.UpdateStudioSettings(
+            "owner", "1 Khreshchatyk St", "Kyiv", null, null, "UTC",
+            GeoCoordinates.Create(50.4501, 30.5234), DateTimeOffset.UtcNow);
+
+        var noCoordinates = Tenant.Create(new TenantId(Guid.NewGuid()), "Unlocated Studio", "unlocated-studio");
+        noCoordinates.UpdateStudioSettings("owner", "1 Rynok Sq", "Lviv", null, null, "UTC", null, DateTimeOffset.UtcNow);
+
+        var suspendedWithCoordinates = Tenant.Create(new TenantId(Guid.NewGuid()), "Suspended Studio", "suspended-studio-2");
+        suspendedWithCoordinates.UpdateStudioSettings(
+            "owner", "1 Test St", "Kyiv", null, null, "UTC",
+            GeoCoordinates.Create(50.46, 30.53), DateTimeOffset.UtcNow);
+        suspendedWithCoordinates.Suspend("owner", "test", DateTimeOffset.UtcNow);
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            ctx.Tenants.AddRange(withCoordinates, noCoordinates, suspendedWithCoordinates);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            var repo = new TenantRepository(ctx);
+            var items = await repo.ListActiveWithCoordinatesAsync(CancellationToken.None);
+
+            var result = Assert.Single(items);
+            Assert.Equal(withCoordinates.Id, result.Id);
+            Assert.Equal(50.4501, result.Coordinates!.Value.Latitude, precision: 10);
+            Assert.Equal(30.5234, result.Coordinates!.Value.Longitude, precision: 10);
         }
     }
 }
