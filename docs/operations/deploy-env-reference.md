@@ -103,5 +103,7 @@ The setup guides predate the current wiring and suggest some key names the code 
 Use the names in the table above; treat the guides' names as aspirational until reconciled:
 - LiqPay guide lists `LiqPay__PublicKey/Sandbox/CallbackUrl/ResultUrl/ApiVersion` — code reads only `LiqPay__PrivateKey` today (the checkout `public_key` is still a template placeholder).
 - Telegram guide lists `Telegram__BotToken/Mode/WebhookUrl/WebhookSecret/BotUsername` — code reads `Telegram__WebhookBaseUrl`; bot tokens are per-studio (DB).
-- Google/Meta guides use `Google__*` / `Meta__*` — code reads `Auth__Social__Google__*` / `Auth__Social__Facebook__*`.
 - The guides' "GitHub Environments secrets" note is superseded by host `.env` / SOPS (#1229).
+
+Google/Meta login are reconciled (#3853): both guides now name only `Auth__Social__Google__*` /
+`Auth__Social__Facebook__*` and point here as the source of truth instead of restating the names.

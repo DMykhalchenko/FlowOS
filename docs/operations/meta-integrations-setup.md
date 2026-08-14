@@ -1,8 +1,9 @@
 # Meta (Facebook & Instagram) Integrations — Setup & Credential Guide
 
 Trace ID: TRC-META-SETUP-001
-Related: deployment.md, cd-spec.md (secret handling per stage), liqpay-setup-guide.md,
-telegram-setup-guide.md, google-integrations-setup-guide.md, Platform/Identity module
+Related: deployment.md, cd-spec.md (secret handling per stage), deploy-env-reference.md
+(canonical env var names), liqpay-setup-guide.md, telegram-setup-guide.md,
+google-integrations-setup-guide.md, Platform/Identity module
 Status: Actionable. Grounded in Meta for Developers docs as of 2026-06.
 Verify against the live Meta dashboard when you register — the Meta console UI
 changes a few times a year and Graph API ships a new version (~v22 now) quarterly
@@ -134,25 +135,51 @@ URIs per stage**, or separate apps per stage for stricter isolation.
 App Secret is per-app and handled per cd-spec (no secrets in repo/YAML). Redirect
 URIs must match the app's actual callback path exactly.
 
+**Register `/signin-facebook`, not an app route.** The ASP.NET Core Facebook handler owns this
+path (its `CallbackPath`); the app's own `/account/facebook-callback` and
+`/account/link-facebook-callback` routes never see Facebook's redirect — they only handle what
+the handler forwards internally after it completes. Facebook itself only ever needs to know
+`/signin-facebook`, and that **one** URI per stage covers both sign-in and account linking — the
+handler is shared, so there is nothing extra to register for linking.
+
 ---
 
 ## Step 4 — Required configuration keys (names for the app)
 
-Supply per stage from the secret store, never the repo:
+Two DIFFERENT features read two DIFFERENT config sections — setting one does not populate the
+other. Staging once had neither set, which is #3853 for the login half below and #3970 for the
+Messenger half.
+
+**Facebook login (this guide, Tier 1)** — bound by
+`PlatformInfrastructureExtensions.AddSocialProviders`, which reads the `Auth:Social:Facebook`
+section:
 
 ```
-Meta__AppId            = <facebook app id>          # public-ish, keep in config
-Meta__AppSecret        = <facebook app secret>       # SECRET
-Meta__RedirectUri      = https://.../signin-facebook  # must match dashboard exactly
-Meta__Scopes           = email,public_profile         # comma-separated (Meta style)
-# Tier 2 only (Instagram), if ever:
-Meta__Instagram__Enabled = false
+Auth__Social__Facebook__AppId      = <facebook app id>
+Auth__Social__Facebook__AppSecret  = <facebook app secret>       # SECRET
 ```
 
-**`Meta:AppId` and `Auth:Social:Facebook:AppId` are two different keys, and both have to be set.**
-`MetaAppOptions` (Messenger page-connect + Graph sends) binds the `Meta` section; `AddSocialProviders`
-(Facebook *login*) binds `Auth:Social:Facebook`. Setting one does not populate the other — staging had
-neither, which is #3853 for the login half and #3970 for the Messenger half.
+The canonical name, kind and per-stage storage for every deploy variable — this one included —
+lives in [`deploy-env-reference.md`](deploy-env-reference.md); set it there rather than
+restating the name elsewhere. Local dev: `dotnet user-secrets set "Auth:Social:Facebook:AppId"
+"<id>"` (and `AppSecret`).
+
+There is no `Auth:Social:Facebook:RedirectUri` or `:Scopes` key: the callback path is fixed by
+the ASP.NET Core Facebook handler (**`/signin-facebook`** — see *Redirect URI* below, not an app
+route) and the scopes (`email`, `public_profile`) are hardcoded in `AddSocialProviders`, not
+configurable.
+
+**Messenger Page connect / Graph API sends** (a separate feature, #3970 — not Tier 1 login)
+reads the `Meta` section instead, bound by `MetaAppOptions`:
+
+```
+Meta__AppId      = <facebook app id>          # same Meta app as login, different config key
+Meta__AppSecret  = <facebook app secret>       # SECRET
+```
+
+`MetaAppOptions` has no `RedirectUri`/`Scopes`/`Instagram__Enabled` fields — Graph API calls are
+not an OAuth redirect flow, so there is no redirect URI to configure for this half, and Tier 2
+(Instagram) has no implementation to configure yet (see *Tier 2* above).
 
 **What a missing `Meta:AppId` *or* `Meta:AppSecret` does now (#3970):** `/connect/messenger-page/{surface}/start` refuses in-app
 and returns the admin to `/admin/settings?active=messenger&messenger=unconfigured`, and the Messenger
@@ -160,21 +187,6 @@ settings category states the reason instead of offering a Connect link. It no lo
 with an empty `client_id`, which produced «Недійсний ідентифікатор додатка» on Facebook's own domain. So
 the absence is now visible in the product — but it is still an absence: no studio can connect a Page until
 this key carries the real, Meta-App-Review-approved App ID.
-
-Per-stage secret storage (aligns with cd-spec.md):
-- **Local:** gitignored `.env` / user-secrets (`dotnet user-secrets set
-  "Authentication:Facebook:AppId" ...`); names documented in `.env.example`.
-- **Staging/Production (cloud, Phase 2):** GitHub Environments secrets per env or
-  the server secret store — injected at deploy, never in workflow YAML.
-
-`.env.example` additions:
-```
-Meta__AppId=
-Meta__AppSecret=
-Meta__RedirectUri=http://localhost:8080/signin-facebook
-Meta__Scopes=email,public_profile
-Meta__Instagram__Enabled=false
-```
 
 ---
 
@@ -186,8 +198,8 @@ Meta__Instagram__Enabled=false
   ```csharp
   builder.Services.AddAuthentication()
       .AddFacebook(o => {
-          o.AppId     = cfg["Meta:AppId"];
-          o.AppSecret = cfg["Meta:AppSecret"];
+          o.AppId     = cfg["Auth:Social:Facebook:AppId"];
+          o.AppSecret = cfg["Auth:Social:Facebook:AppSecret"];
           // o.Scope email, public_profile; o.Fields name,email as needed
       });
   ```
@@ -257,10 +269,11 @@ Marketing domain owner — and only if Tier 2 is actually pursued.
 3. Facebook Login → Settings → Valid OAuth Redirect URIs:
    `http://localhost:8080/signin-facebook`.
 4. App settings → Basic → copy **App ID** + **App Secret**.
-5. Local secrets: `dotnet user-secrets set "Meta:AppId" "<id>"` and
-   `"Meta:AppSecret" "<secret>"`; set `Meta__Scopes=email,public_profile`.
-6. Wire `Microsoft.AspNetCore.Authentication.Facebook`; sign in with your
-   test-user account.
+5. Local secrets: `dotnet user-secrets set "Auth:Social:Facebook:AppId" "<id>"` and
+   `"Auth:Social:Facebook:AppSecret" "<secret>"` (see `deploy-env-reference.md` for the
+   full name and per-stage storage).
+6. `AddSocialProviders` registers the Facebook scheme automatically once those two keys are
+   present; sign in with your test-user account.
 7. Do NOT add Instagram/Pages scopes unless/until Tier 2 is committed — they pull
    in App Review + Business Verification.
 
