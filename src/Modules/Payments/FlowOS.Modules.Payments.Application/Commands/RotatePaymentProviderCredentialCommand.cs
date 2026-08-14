@@ -28,8 +28,9 @@ public sealed class RotatePaymentProviderCredentialHandler
             ?? throw new InvalidOperationException("payment.provider_not_connected");
 
         // INV-PAY-012: rotating mid-flight would break signature verification for a callback still in
-        // transit (it resolves the credential fresh at verification time).
-        var pendingCount = await _payments.CountByTenantAsync(command.TenantId, PaymentStatus.Pending, cancellationToken).ConfigureAwait(false);
+        // transit (it resolves the credential fresh at verification time). Scoped to THIS provider
+        // (#4073): a pending payment under a different provider has no dependency on this one's credential.
+        var pendingCount = await _payments.CountByTenantAndProviderAsync(command.TenantId, command.Provider, PaymentStatus.Pending, cancellationToken).ConfigureAwait(false);
         if (pendingCount > 0)
             throw new InvalidOperationException("payment.provider_disconnect_blocked_pending_payments");
 

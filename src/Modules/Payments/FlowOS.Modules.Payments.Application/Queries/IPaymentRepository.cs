@@ -24,6 +24,11 @@ public interface IPaymentRepository
     Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken);
 
+    // INV-PAY-012 guards (Disconnect/Rotate) key on this, not CountByTenantAsync: a Pending payment only
+    // depends on the credential of the provider IT used — a pending charge under provider A has no bearing
+    // on rotating or disconnecting provider B's credential.
+    Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken cancellationToken);
+
     // #3417 — every tenant's stale Pending rows, for the expiry sweep. Cross-tenant BY DESIGN and the only
     // write path here that is: the sweep is a platform job with no tenant in context, the same shape as
     // FindByMonobankInvoiceIdAsync (a callback arrives naming an invoice, not a tenant). Every row it

@@ -66,6 +66,8 @@ file sealed class FakePaymentRepository : IPaymentRepository
             && (status == null || p.Status == status)).Skip(skip).Take(take).ToList());
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(_store.Count(p => p.TenantId == tenantId && (status == null || p.Status == status)));
+    public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.TenantId == tenantId && p.Provider == provider && (status == null || p.Status == status)));
     // #3417 — cross-tenant on purpose (the sweep has no tenant in context), so this fake does NOT filter
     // by tenant either: a fake that quietly narrowed it would hide the very property under test.
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
