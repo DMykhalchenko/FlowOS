@@ -114,8 +114,8 @@
                                        Value="@_locationOpenedWith"
                                        ValueChanged="@(v => _locationDraft = v)"
                                        maxlength="120"
-                                       oninput="@((ChangeEventArgs e) => _locationDraft = e.Value?.ToString() ?? string.Empty)"
-                                       onkeydown="@OnLocationKey" />
+                                       oninput="@LocationInputCallback"
+                                       onkeydown="@LocationKeyCallback" />
                     <button type="button" class="pf-loc-save" disabled="@_locationBusy" @onclick="SaveLocationAsync">@EffectiveLocationSaveLabel</button>
                 </div>
             }
@@ -276,6 +276,24 @@
     private RenderFragment AvatarVisual => @<FlowAvatar FirstLetter="@Initial"
         ImageSrc="@(string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}")"
         Disciplines="@AuraWeights" Practice="@Practice" Size="140" CorePortion="0.85" />;
+
+    // These go into PlaceSuggestField's `InputAttributes`, whose value type is `object`. A bare
+    // `@OnLocationKey` there is a METHOD GROUP conversion to object — CS8974 — because Razor only builds
+    // an event binding for an attribute IT owns; a splatted one is an ordinary dictionary entry, so the
+    // method group falls back to its natural delegate type and is boxed.
+    //
+    // That does happen to work at runtime (the renderer treats a delegate-valued splatted attribute as a
+    // handler, and it was measured working in a Debug build) — but it is a warning, and the solution is
+    // built with -warnaserror in RELEASE, so it fails the CI `build` step while a local `dev.ps1 fast`
+    // (Debug) reports success. Which is exactly how it got here: green locally, red on CI.
+    //
+    // An explicit EventCallback states the binding instead of relying on that boxing, and carries the
+    // receiver, so re-render dispatch is correct rather than incidental.
+    private EventCallback<ChangeEventArgs> LocationInputCallback => EventCallback.Factory.Create<ChangeEventArgs>(
+        this, e => _locationDraft = e.Value?.ToString() ?? string.Empty);
+
+    private EventCallback<KeyboardEventArgs> LocationKeyCallback =>
+        EventCallback.Factory.Create<KeyboardEventArgs>(this, OnLocationKey);
 
     private void StartEditingLocation()
     {
