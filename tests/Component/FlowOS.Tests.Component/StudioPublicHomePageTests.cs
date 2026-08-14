@@ -75,6 +75,22 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-booking-opens-at")));
     }
 
+    // FlowOS#4107 — the widget rendered the generic ScheduleEmpty copy and never reached the opens-at
+    // line while there happened to be zero upcoming slots yet (a pre-launch tenant's real state, e.g.
+    // /s/syntez the day before its 28.08 opening) — exactly the case every other test above skips by
+    // always passing at least one slot.
+    [Fact]
+    public void Gated_WithNoUpcomingSlots_StillShowsTheOpensAtLine()
+    {
+        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".sh-booking-opens-at"));
+            Assert.Contains("No classes are open for booking right now.", cut.Markup);
+        });
+    }
+
     // #3763 — the gate line must say the space itself is not open yet, not only that booking isn't.
     // Both halves read the same Tenant.BookingOpensAtUtc value; a visitor must never see the two
     // dates disagree.
