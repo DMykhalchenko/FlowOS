@@ -241,7 +241,7 @@ else
                             @* The chevron is the affordance, not decoration: without it the row reads as
                                plain text beside the unlinked teacher rows above it, which is exactly what
                                a first render showed. The mockup draws it. *@
-                            <a class="sh-page" href="@($"/pages/{Slug}/{link.Slug}")">
+                            <a class="sh-page" href="@link.Href">
                                 <span class="sh-page-title">@link.Title</span>
                                 <span class="sh-page-chevron" aria-hidden="true">›</span>
                             </a>
@@ -258,7 +258,7 @@ else
     [Parameter] public string Slug { get; set; } = string.Empty;
 
     private StudioPublicHome? _home;
-    private IReadOnlyList<PublicContentPageLink> _pages = [];
+    private IReadOnlyList<StudioContentPageLink> _pages = [];
     private bool _loading = true;
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/s/" + Slug;

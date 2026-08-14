@@ -238,7 +238,7 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         public PublicContentPageDto? Page { get; set; }
         public bool Throw { get; set; }
         public TaskCompletionSource? Gate { get; set; }
-        public IReadOnlyList<PublicContentPageLink> Links { get; set; } = [];
+        public IReadOnlyList<StudioContentPageLink> Links { get; set; } = [];
 
         public async Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
             string tenantSlug, string slug, CancellationToken cancellationToken)
@@ -248,7 +248,7 @@ public sealed class PublicContentPageTests : FlowOSTestContext
             return Page;
         }
 
-        public Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(
+        public Task<IReadOnlyList<StudioContentPageLink>> ListPublishedPagesAsync(
             string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult(Links);
     }
