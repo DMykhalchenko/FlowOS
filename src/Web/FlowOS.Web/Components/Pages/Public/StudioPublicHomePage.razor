@@ -113,6 +113,15 @@ else
 
         <section class="sh-section">
             <h2 class="sh-section-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
+            @* #3745/#3763, same gate as StudioClassesPage — the opening-date line must show whether or
+               not there happen to be any upcoming slots yet: an empty schedule pre-launch is exactly
+               when a visitor most needs the date, not a reason to fall back to the generic empty copy
+               (FlowOS#4107 — the home widget rendered ScheduleEmpty unconditionally and never reached
+               this line while UpcomingSlots was empty). *@
+            @if (!_home.IsBookingOpen && _home.BookingOpensAtUtc is { } opensAtUtc)
+            {
+                <p class="sh-booking-opens-at">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
+            }
             @if (_home.UpcomingSlots.Count == 0)
             {
                 <p class="sh-empty">@Localizer["StudioHome.ScheduleEmpty"]</p>
@@ -149,15 +158,6 @@ else
                         }
                     }
                 </ul>
-                @* #3763 — one sentence, one date: Tenant.BookingOpensAtUtc is currently the only date
-                   the founder has committed to (28.08), so it stands for both "the space opens" and
-                   "booking opens". She has only said the space itself opens "кінець серпня — початок
-                   вересня" — if that firms up to a day other than the booking date, this needs a
-                   second field, not a second hardcoded string. *@
-                @if (!_home.IsBookingOpen && _home.BookingOpensAtUtc is { } opensAtUtc)
-                {
-                    <p class="sh-booking-opens-at">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
-                }
                 <a class="sh-more" href="/s/@Slug/classes">@Localizer["StudioHome.ScheduleAll"]</a>
             }
         </section>
