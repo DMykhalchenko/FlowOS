@@ -326,8 +326,132 @@
     line-height: 1.5;
 }
 
+/* ── #4086 — the logo row ─────────────────────────────────────────────────────────────────────────
+   The mark at the size it renders at on both public surfaces, so what the owner sees here is what a
+   visitor sees. Trigger IS the mark (Profile.razor's avatar pattern), remove sits beside it. */
+.ssb-logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 4px;
+}
+
+/* `::deep` IS REQUIRED and must not be removed (#2821). `.ssb-logo-trigger` is FlowUpload's own
+   <label>, handed this class through `TriggerClass`, so it carries FLOWUPLOAD's b-* scope, not this
+   component's: a plain `.ssb-logo-trigger {…}` compiles to `.ssb-logo-trigger[b-studiosettings]` and
+   matches nothing — the control would render unstyled. `.ssb-logo` is our own element, so scoping the
+   ancestor works. The rules below it need no ::deep: that markup is authored in THIS file (inside
+   <TriggerContent>), and Blazor stamps the scope by authoring component, not by render site. */
+.ssb-logo ::deep .fu {
+    align-items: center;
+}
+
+.ssb-logo ::deep .ssb-logo-trigger {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    border-radius: 26%;
+}
+
+/* While busy the label is inert — FlowUpload applies `fu-trigger--disabled` (pointer-events: none)
+   from `Disabled`; this only restates the cursor. */
+.ssb-logo ::deep .fu-trigger--disabled {
+    cursor: progress;
+}
+
+/* 56px, and the squircle the public front door uses — not the classes header's circle. The owner is
+   choosing an asset for both masks, and the more constraining of the two is the honest preview. */
+.ssb-logo-mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 26%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: var(--paper-2);
+    color: var(--sumi);
+}
+
+.ssb-logo-img {
+    width: 100%;
+    height: 100%;
+    /* `contain`, never `cover` — a logo carries its own margins and cropping to fill cuts the mark. */
+    object-fit: contain;
+    padding: 14%;
+}
+
+.ssb-logo-initial {
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 20px;
+    font-weight: 600;
+    user-select: none;
+}
+
+.ssb-logo-busy {
+    position: absolute;
+    /* Symmetric inset: the box must stay square, or a rounded box that is wider than it is tall
+       renders lopsided (#2057). */
+    inset: 0;
+    border-radius: 26%;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--paper) 55%, transparent);
+}
+
+.ssb-spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid color-mix(in srgb, var(--sumi) 30%, transparent);
+    border-top-color: var(--sumi);
+    border-radius: 50%;
+    animation: ssb-spin .7s linear infinite;
+}
+
+@keyframes ssb-spin { to { transform: rotate(360deg); } }
+
+/* A quiet text affordance, not a destructive key: removing returns the studio to its initial disc,
+   which is a complete public rendering. 44px hit area without looking like a button. */
+.ssb-logo-remove {
+    background: none;
+    border: 0;
+    padding: 12px 4px;
+    min-height: 44px;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--sumi-3);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* §1a (#4053) — a bare :hover LATCHES on touch and never clears, so the row would keep claiming a
+   hover state until the next tap. Hover is pointer-only; focus-visible and the press below are what
+   a touch device actually gets. */
+@media (hover: hover) {
+    .ssb-logo-remove:hover {
+        color: var(--sumi);
+    }
+}
+
+.ssb-logo-remove:focus-visible {
+    color: var(--sumi);
+}
+
+.ssb-logo-remove:active {
+    color: var(--sumi);
+}
+
+.ssb-logo-remove:disabled {
+    opacity: .5;
+    cursor: progress;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .ssb-sel-bar,
     .ssb-sw::before,
     .ssb-sw .knob { transition: none; }
+    /* The spinner is transient loading feedback, which §Step 3 sanctions — but it still stops spinning
+       under reduced motion; the dimmed overlay alone carries "busy". */
+    .ssb-spinner { animation: none; }
 }

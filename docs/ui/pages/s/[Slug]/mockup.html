@@ -53,6 +53,11 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .avw{position:relative;width:96px;height:96px;display:grid;place-items:center;margin-bottom:14px;z-index:1}
 .disc{width:96px;height:96px;border-radius:50%;background:rgba(var(--paper2-rgb),.42);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);display:grid;place-items:center;font-family:'Zen Old Mincho',serif;font-size:34px;color:var(--sumi)}
 .disc.studio{border-radius:26%}
+/* #4086 — the studio's own uploaded mark fills the same slot as the initial disc. `contain`, never
+   `cover`: a logo is authored artwork with its own margins, and cropping to fill would cut it. The
+   sample mark below is a DRAWN STAND-IN for whatever the studio uploads, not a FlowOS asset. */
+.disc.studio.mark{padding:14px;background:rgba(var(--paper2-rgb),.42)}
+.disc.studio.mark svg{width:100%;height:100%;object-fit:contain;color:var(--sumi)}
 .name{font-family:'Zen Old Mincho',serif;font-size:23px;color:var(--sumi);line-height:1.1;position:relative;z-index:1}
 .who{font-size:12.5px;color:var(--sumi-2);margin-top:5px;position:relative;z-index:1}.who .d{color:var(--sumi-4);margin:0 5px}
 .meta{display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;margin-top:11px;font-size:11.5px;color:var(--sumi-3);position:relative;z-index:1}
@@ -144,7 +149,7 @@ function teacherBody(){return `<div class="hero"><div class="nebula" style="back
   linkRow('home','«Простір»','Центр · 1 зал')+
   `<div class="eb">Сторінки</div>`+
   linkRow('doc','Про засновницю','');}
-function studioBody(){return studioHero()+
+function studioBody(logo){return studioHero(logo)+
   `<div class="eb">Розклад</div>`+
   schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв, 08:00')+
   schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв, 19:30')+
@@ -156,19 +161,27 @@ function studioBody(){return studioHero()+
   linkRow('doc','Про студію','')+
   linkRow('doc','Правила та ціни','');}
 
-function mob(theme,label,kind){return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${pubbar()}<div class="body">${kind==='studio'?studioBody():teacherBody()}</div></div></div>`;}
-function studioHero(){return `<div class="hero"><div class="nebula" style="background:${nebula()}"></div><div class="avw"><div class="disc studio">M</div></div>`+
+function mob(theme,label,kind,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${pubbar()}<div class="body">${kind==='studio'?studioBody(logo):teacherBody()}</div></div></div>`;}
+/* #4086 — a stand-in for a studio's uploaded mark. Deliberately a generic drawn glyph, not any real
+   studio's logo and not the FlowOS wordmark: what belongs in this slot is the TENANT's asset. */
+const STUDIO_MARK='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6c-6 6-9 11-9 16a9 9 0 0018 0c0-5-3-10-9-16z"/><path d="M15 30c-4 2-7 5-7 8M33 30c4 2 7 5 7 8"/></svg>';
+/* The mark slot has TWO complete states — the studio's logo, and the generated initial for a studio
+   that has none. The fallback is permanent, not a placeholder waiting on an upload. */
+function studioMark(logo){return logo
+  ? `<div class="avw"><div class="disc studio mark">${STUDIO_MARK}</div></div>`
+  : `<div class="avw"><div class="disc studio">M</div></div>`;}
+function studioHero(logo){return `<div class="hero"><div class="nebula" style="background:${nebula()}"></div>${studioMark(logo)}`+
   `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір</div>`+
   `<div class="meta"><span>${I.pin}Поділ, Київ</span><span class="mlink">на карті ↗</span></div></div>`+
   bookCta('Записатись на заняття')+gallery();}
-function web(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body"><div class="lcol">${studioHero()}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
+function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body"><div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
-  mob('light','和紙 · студія, мобільний','studio') +
-  web('light','和紙 · студія, веб') +
-  mob('dark','墨 · студія, мобільний','studio') +
+  mob('light','和紙 · студія з логотипом, мобільний','studio',true) +
+  mob('light','和紙 · студія без логотипа — ініціал','studio',false) +
+  web('light','和紙 · студія, веб',true) +
+  mob('dark','墨 · студія з логотипом, мобільний','studio',true) +
   mob('light','和紙 · учитель — для порівняння','teacher');
 </script>
 </body>
 </html>
-</content>

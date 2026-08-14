@@ -106,6 +106,40 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
 
 1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», locality with an outbound map
    link. This answers *what is this and where* before anything else.
+
+   > **The studio mark (#4086).** The mark leads the hero, above the name: a visitor arriving from an
+   > Instagram bio asks *am I in the right place* before *what is this place*, and a mark answers that
+   > in one glance where a name has to be read.
+   >
+   > **Geometry is the mockup's, and it is deliberately NOT the classes page's.** Here the slot is
+   > **96px** with the mockup's `.disc.studio` squircle (`border-radius: 26%`) over the frosted
+   > `.avw` well; on `/s/{Slug}/classes` it is a **56px circle** (`.cls-studio-avatar`). The two differ
+   > because their contexts do: this is a centred hero whose job is identity, that is a compact header
+   > row above a schedule. A first draft of this section asserted one shared 56px circle for both and
+   > was corrected against this page's own mockup — the squircle predates #4086 and was never up for
+   > revision by it.
+   >
+   > **Two states, both complete.** With `Tenant.LogoRef` set, the slot is the studio's own uploaded
+   > mark, served `/media/{ref}` and masked to the slot's shape. With it null — every tenant until it
+   > uploads one — the slot is the **generated initial disc** the mockup has always drawn. The fallback
+   > is not a placeholder awaiting an upload; it is the permanent rendering for a studio that has no
+   > logo, and most will not have one.
+   >
+   > **The mask is a MASK, not a crop** (`FlowUpload` → `CropShape.Square`): the stored bytes stay
+   > square, so one asset serves both this squircle and the classes page's circle, and still renders
+   > correctly anywhere it is later shown unmasked. `object-fit: contain` on a transparent ground,
+   > **never `cover`** — a logo is authored artwork with its own margins, and cropping to fill would cut
+   > the mark. This is the one place a studio image differs from a photo: a hall photo may be cropped,
+   > a mark may not.
+   >
+   > **Decorative, not an action.** The mark carries `aria-hidden` and no link — the studio's name sits
+   > directly below it and is the accessible identity. A mark that navigates somewhere would be a second
+   > affordance competing with the CTA for the one thing a visitor came to do.
+   >
+   > **It is not the platform's mark.** `LandingLayout`'s `FlowWordmark` and the site favicon stay
+   > FlowOS's own for every tenant (`brand-mark.md`); this slot is the tenant's, and the two never
+   > substitute for each other. Per-tenant favicons are explicitly out of scope — serving one needs a
+   > per-request document-head change this page does not own.
 2. **CTA — «Записатись на заняття»** — the primary action, in the thumb zone. It leads to
    `/s/{Slug}/classes`, never directly into a booking: choosing a class is the visitor's step,
    not ours.
@@ -344,6 +378,17 @@ merely renders whatever those acts already made public.
   surfaces** — this region and the buy route — plus #3731's admin catalog to author the plans at all.
   Worth stating because the reverse assumption is the expensive one: this is not a feature waiting on
   a backend.
+- **#4086 — the studio mark, specced since #3629 and never built.** Region 1 has required a mark from
+  the day this spec was written; the live hero is text-only (`sh-kind` · `sh-name` · `sh-where` ·
+  `sh-tel`) with no `<img>` and no initial disc anywhere in `StudioPublicHomePage.razor` or its scoped
+  CSS. The **nebula aura** the same line requires is also still unbuilt, and stays so — #4086 ships the
+  mark alone rather than quietly widening into the rest of the region.
+
+  Worth recording because #4086's own issue body located the gap on the **wrong route**: it reported
+  «/s/syntez renders a generated single-letter avatar ('C') in the logo's place», but that avatar is
+  `/s/{Slug}/**classes**`' `.cls-studio-avatar` — this page renders no avatar at all. Both routes get
+  the logo, for the same reason and at the same size, but the two surfaces were in different states
+  before it: one had a fallback to fall back to, the other had nothing in the slot at all.
 - #3745 — booking-acceptance gate (`Tenant.BookingOpensAtUtc`): CTA/Розклад rows/honest string, above.
 - #3763 — the honest string now also names the space's own opening, not only booking's: same field,
   one combined sentence (above).

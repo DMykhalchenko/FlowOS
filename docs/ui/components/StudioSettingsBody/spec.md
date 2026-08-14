@@ -39,6 +39,7 @@ The body carries controls and the subtitle that explains each section (#2648 —
 | Section (tonal hairline + label) | Fields | Control (canon §2) |
 |---|---|---|
 | **Completeness** | NAP missing-fields signal (Name / Street / City / Phone) | Status line — dot + text (§4), not a panel |
+| **Логотип** (#4086) | The studio's brand mark — upload / replace / remove | **`FlowUpload`** (`CropShape.Square`, `TriggerContent` = the mark itself) + a text «Прибрати» affordance |
 | **Business info** | Street address *(+ Places suggestions, #3519)* · City *(2-col row, + Places suggestions, locality-only, #3886)* · Phone (`tel`) · Timezone (`select`) | `FlowLineField` line-rows (city = `PlaceSuggestField`, #3886); Timezone = line **Select** (line + chevron, no box) |
 | **Google Business Profile** | GBP URL (`url`) | `FlowLineField` line-row |
 | **Disciplines welcomed** | Multi-select of taxonomy disciplines the *space* welcomes, grouped by element | `DisciplineChips` (flat chip wrap, element-colour signal, **no box, no checkbox grid**) |
@@ -70,6 +71,28 @@ No `RenderFragment` slots. The **drum** (category selector) is owned by the **sh
   - **A provider that cannot start costs the menu, never the surface (#3529).** A failed module import — a CSP that was never told about the provider, a 404, a dropped circuit — is swallowed and the row stays a working plain line-field. Before this it escaped `OnAfterRenderAsync` and took the whole «Студія» tab down, including the text field that never needed JavaScript. The catch is deliberately untyped: naming a list of exception types is precisely what killed this surface once already (#2708).
   - **The public Photon instance is fair-use, not an SLA.** `Geo:Photon:BaseUrl` is configurable so moving to a self-hosted or paid instance is a config change, not a code change. Since #3537 it is read server-side only and never reaches the browser — and because repeats are served from cache, the fair-use budget is now one quota we spend rather than one each visitor's browser spends independently.
   - The embedded **map** on the public studio page keeps its own separate gate — it is still `GoogleMaps:BrowserApiKey` and still `frame-src` only (#3518). A key set for the map does **not** authorise a Google script for the suggestions.
+- **Логотип = a `FlowUpload` whose trigger IS the mark (#4086).** The row shows the studio's logo at
+  56px — the size it renders at on both public surfaces, so what the owner sees here is what a visitor
+  sees — or the generated initial disc when none is set, and pressing it opens the picker. This is
+  `Profile.razor`'s avatar pattern (`TriggerContent` + `CropShape.Square` + `OnCropped`), reused rather
+  than re-derived: it is the one place in the product where an image control's trigger is the image, and
+  #2933 already paid for the two traps a hand-rolled copy re-derives (`InputFile`'s non-working
+  `disabled`, and the crop the round mask makes mandatory).
+  - **Square crop, round mask, `contain` fit.** The bytes stay square so the asset survives being shown
+    unmasked later; the mark is fitted, never cropped to fill — a logo carries its own margins and
+    `cover` would cut it. This is the one image on the surface that is authored artwork rather than a
+    photograph, and it is the reason the hall photo's `CropShape.Wide` is not what this row uses.
+  - **Removal is a quiet text affordance beside the mark, not a destructive button** — it returns the
+    studio to the initial disc, which is a complete public rendering and not a hole. Rendered only when
+    a logo is set. No confirmation step: §4a reserves the consequential-action sheet for what cannot be
+    undone by repeating the action, and re-uploading is one press away.
+  - **Instant-apply, like every other row here (§5a).** The upload commits on the crop's confirm; there
+    is no dock and nothing to press afterwards. Success reuses the same **«Збережено»** confirmation the
+    text rows show (#2943) — a row that changes an image with no acknowledgement reads as "nothing
+    happened" for exactly the reason a text row did.
+  - **Rejections land under the row**, through the same `DomainAction` net as every other write here
+    (#2715): `tenant.logo_ref_required` for an empty ref, plus `FlowUpload`'s own `OnTooLarge` /
+    `OnUnsupported` which are **not** domain codes and carry this surface's own localized copy.
 - **Completeness = a status line** (§4): `--take` dot + «Все заповнено» when complete; `--ouchre` dot + text + a quiet list of the remaining fields when not. No подложка, no `.flow-panel`, no `flow-warning-list` box.
 - **Disciplines welcomed = `DisciplineChips`** (§2): a flat, logically-ordered chip wrap; each selected discipline tones in **its element colour** (`--wood/--fire/--earth/--metal/--water`) — colour is the only signal, the element is never labelled. Replaces the raw `<fieldset>` + `<input type="checkbox">` grid.
 - **Providers = `AssistRow` rows** (§6a): each provider is an inline-action row on the shared row-law — icon avatar (`link`) · provider title · Enabled/Disabled detail line · a canon **Switch** as the **trailing** affordance (track tone `--paper-deep` off / `--take-lo` on; knob `--sumi-4 → --take`), replacing the chevron. Instant-apply. No enabled/disabled **pill badge** (status is colour + text, never a filled pill), no destructive full-width button.

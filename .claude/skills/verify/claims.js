@@ -254,6 +254,65 @@ async function capacityLeft(ctx) {
 }
 
 const CLAIMS = [
+  // #4086 — THE SLOT THAT WAS SPECCED FOR A YEAR AND NEVER EXISTED.
+  //
+  // `pages/s/[Slug]/spec.md` has required a studio mark in region 1 since #3629, and its mockup has
+  // always drawn one. The live hero was text-only — no <img>, no initial disc, nothing — and neither the
+  // spec, the mockup, nor any test said so. #4086's own issue body even located the gap on the wrong
+  // route, reporting the mark as present-but-generic on `/s/{slug}` when the thing it had seen was
+  // `/s/{slug}/classes`' own avatar. That is precisely the shape a live claim catches and a document
+  // review does not: everybody was reading about a slot nobody had looked at.
+  //
+  // The claim is deliberately about the FALLBACK, not about an uploaded logo. Every demo tenant has
+  // `logo_ref = null`, so the initial disc is the state this suite can always assert; a claim needing an
+  // uploaded asset would be permanently INCONCLUSIVE and would decay into noise. What is guarded is that
+  // the slot EXISTS and is FILLED on both public surfaces — the regression that actually happened.
+  {
+    id: 'studio-mark-slot-is-filled',
+    kind: 'page',
+    description: 'Both public studio surfaces render a filled mark slot — the studio logo, or its initial (#4086)',
+    routes: ['/s/demo-flow-kyiv', '/s/demo-flow-kyiv/classes'],
+    account: 'public',
+    type: 'multi-route',
+    viewports: ['mobile', 'desktop'],
+    async run(ctx) {
+      const r = JSON.parse(await ctx.evaluate(`(() => {
+        // Each surface owns its own slot, at its own size and shape on purpose: a 96px squircle in the
+        // front door's centred hero, a 56px circle in the schedule's compact header row.
+        const slot = document.querySelector('.sh-mark') || document.querySelector('.cls-studio-avatar');
+        if (!slot) return JSON.stringify({ ok: false, why: 'no studio mark slot on this page at all — the #4086 regression' });
+
+        // Presence is not enough, and this is the empty-guard lesson applied: a 0x0 slot satisfies
+        // querySelector while showing the visitor nothing.
+        const b = slot.getBoundingClientRect();
+        if (!b.width || !b.height) return JSON.stringify({ ok: false, why: 'the mark slot has a zero-sized box' });
+
+        // Filled by exactly one of the two states. Both empty is the bug; both at once would mean the
+        // fallback is rendering underneath a logo.
+        const img = slot.querySelector('img.sh-mark-img, img.cls-studio-logo');
+        const initial = (slot.querySelector('.sh-mark-initial')?.textContent || slot.textContent || '').trim();
+        if (img && initial) return JSON.stringify({ ok: false, why: 'the slot renders a logo AND an initial at the same time' });
+        if (!img && !initial) return JSON.stringify({ ok: false, why: 'the mark slot is present but empty — neither a logo nor an initial' });
+
+        if (img) {
+          const src = img.getAttribute('src') || '';
+          // LogoRef is an opaque media key; a src that is not /media/ means someone stored a URL on the
+          // aggregate, which CSP img-src self would then refuse in a way nothing logs.
+          if (!src.startsWith('/media/')) return JSON.stringify({ ok: false, why: 'the mark img src is ' + src + ', not a /media/ ref' });
+          if (!img.complete || !img.naturalWidth) return JSON.stringify({ ok: false, why: 'the mark img is present but decoded no pixels (a broken ref)' });
+        }
+
+        // Decorative: the studio name beside or below it is the accessible identity.
+        if (slot.getAttribute('aria-hidden') !== 'true') return JSON.stringify({ ok: false, why: 'the mark is not aria-hidden, so it is announced twice with the name' });
+        if (slot.querySelector('a')) return JSON.stringify({ ok: false, why: 'the mark is a link, competing with the page CTA' });
+
+        return JSON.stringify({ ok: true, state: img ? 'logo' : 'initial:' + initial });
+      })()`));
+      return r.ok
+        ? { verdict: 'PASS', evidence: 'Mark slot filled (' + r.state + '), decorative, correctly sized.' }
+        : { verdict: 'FAIL', evidence: r.why };
+    },
+  },
   // #2721/#2726 — the pending-reflection row is the ONLY navigation site to /me/reflection/{id} in the
   // whole application. It has been lost twice, for different reasons: a DbContext race that SafeLoadAsync
   // swallowed (the cell went quietly empty), and a seed whose sealed act expired after 24h and was never

@@ -3250,4 +3250,25 @@
   <data name="PrivacyQueue.ErrNotFound" xml:space="preserve">
     <value>Такого запиту більше не існує.</value>
   </data>
+  <data name="StudioSettings.LogoHeading" xml:space="preserve">
+    <value>Логотип</value>
+  </data>
+  <data name="StudioSettings.LogoHelp" xml:space="preserve">
+    <value>Знак вашої студії — показується на публічній сторінці та в розкладі. Найкраще підходить квадратний: він вписується, а не обрізається. Студії без логотипа показують ініціал.</value>
+  </data>
+  <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
+    <value>Завантажити логотип</value>
+  </data>
+  <data name="StudioSettings.LogoRemove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="StudioSettings.LogoTooLarge" xml:space="preserve">
+    <value>Це зображення завелике. Ліміт — 5 МБ.</value>
+  </data>
+  <data name="StudioSettings.LogoUnsupported" xml:space="preserve">
+    <value>Не вдалося прочитати цей файл як зображення. Використайте JPEG, PNG або WebP.</value>
+  </data>
+  <data name="StudioSettings.LogoUploadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити логотип. Спробуйте ще раз.</value>
+  </data>
 </root>

@@ -47,7 +47,10 @@ public sealed record StudioNapProfile(
     // Trailing and defaulted to "open": every construction site that predates the gate (mostly component
     // tests fixturing an address, not the gate) keeps compiling as an ungated tenant, the correct default.
     bool IsBookingOpen = true,
-    DateTimeOffset? BookingOpensAtUtc = null);
+    DateTimeOffset? BookingOpensAtUtc = null,
+    // #4086 — the studio's brand mark, as the opaque media ref; the header composes `/media/{ref}`.
+    // Trailing and defaulted for the same reason as the gate above.
+    string? LogoRef = null);
 
 public interface IPublicScheduleClient
 {
@@ -177,6 +180,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             tenant.Telephone,
             tenant.GoogleBusinessProfileUrl,
             tenant.IsBookingOpen(now),
-            tenant.BookingOpensAtUtc);
+            tenant.BookingOpensAtUtc,
+            tenant.LogoRef);
     }
 }

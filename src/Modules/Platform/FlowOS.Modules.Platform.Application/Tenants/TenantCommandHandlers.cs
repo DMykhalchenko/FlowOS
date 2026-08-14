@@ -84,6 +84,25 @@ public sealed class SetTenantBookingGateHandler
     }
 }
 
+public sealed class SetTenantLogoHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetTenantLogoHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetTenantLogoCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+
+        if (command.LogoRef is null)
+            tenant.ClearLogo();
+        else
+            tenant.SetLogo(command.LogoRef);
+
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class UpdateStudioSettingsHandler
 {
     private readonly ITenantRepository _repository;

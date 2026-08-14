@@ -315,4 +315,92 @@ public sealed class TenantTests
         Assert.Equal("tenant.slug_required", ex.Message);
         Assert.Equal("syntez", tenant.Slug);
     }
+
+    // ── #4086 — the studio's brand mark ──
+
+    [Fact]
+    public void LogoRef_IsNullOnACreatedTenant()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        Assert.Null(tenant.LogoRef);
+    }
+
+    [Fact]
+    public void SetLogo_StoresTheRef()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        tenant.SetLogo("t.9f2c.a71b");
+
+        Assert.Equal("t.9f2c.a71b", tenant.LogoRef);
+    }
+
+    [Fact]
+    public void SetLogo_Replaces_AnExistingRef()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetLogo("t.9f2c.a71b");
+
+        tenant.SetLogo("t.9f2c.c33d");
+
+        Assert.Equal("t.9f2c.c33d", tenant.LogoRef);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetLogo_Blank_Throws_AndLeavesTheExistingMarkAlone(string blank)
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetLogo("t.9f2c.a71b");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.SetLogo(blank));
+
+        Assert.Equal("tenant.logo_ref_required", ex.Message);
+        Assert.Equal("t.9f2c.a71b", tenant.LogoRef);
+    }
+
+    [Fact]
+    public void ClearLogo_ReturnsTheStudioToItsInitialDisc()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetLogo("t.9f2c.a71b");
+
+        tenant.ClearLogo();
+
+        Assert.Null(tenant.LogoRef);
+    }
+
+    [Fact]
+    public void ClearLogo_IsIdempotentOnATenantThatNeverHadOne()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        tenant.ClearLogo();
+
+        Assert.Null(tenant.LogoRef);
+    }
+
+    // The mark is settled by its own verb, so a studio-settings save must not disturb it — the two rows
+    // commit independently (page-canon §5a) and a text edit that silently dropped the logo would be
+    // invisible until someone looked at the public page.
+    [Fact]
+    public void UpdateStudioSettings_LeavesTheLogoUntouched()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetLogo("t.9f2c.a71b");
+
+        tenant.UpdateStudioSettings(
+            "owner@studio.com",
+            "вул. Хрещатик, 1",
+            "Київ",
+            null,
+            null,
+            "UTC",
+            null,
+            Now);
+
+        Assert.Equal("t.9f2c.a71b", tenant.LogoRef);
+    }
 }

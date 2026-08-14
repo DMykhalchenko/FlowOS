@@ -42,7 +42,11 @@ public sealed record StudioPublicHome(
     IReadOnlyList<StudioPublicTeacher> Teachers,
     IReadOnlyList<MembershipPlanDto> Plans,
     bool IsBookingOpen = true,
-    DateTimeOffset? BookingOpensAtUtc = null);
+    DateTimeOffset? BookingOpensAtUtc = null,
+    // #4086 — the studio's brand mark, as the opaque media ref. Null is the ordinary case and renders the
+    // generated initial disc; the page composes `/media/{ref}` at the render boundary. Appended with a
+    // default at the tail, per this file's own convention, so existing construction sites keep compiling.
+    string? LogoRef = null);
 
 public interface IStudioPublicHomeClient
 {
@@ -130,6 +134,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             publicTeachers,
             plans,
             tenant.IsBookingOpen(now),
-            tenant.BookingOpensAtUtc);
+            tenant.BookingOpensAtUtc,
+            tenant.LogoRef);
     }
 }

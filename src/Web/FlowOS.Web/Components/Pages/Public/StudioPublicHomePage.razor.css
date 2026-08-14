@@ -24,6 +24,41 @@
     text-align: center;
 }
 
+/* #4086 — the studio mark. 96px squircle, the geometry this page's own mockup has always drawn
+   (`.disc.studio`, border-radius 26%) — deliberately NOT the 56px circle /s/{Slug}/classes uses in its
+   compact header row. `.sh-hero` centres its text but does not centre its children, so the slot centres
+   itself rather than stretching to the hero's width. */
+.sh-mark {
+    align-self: center;
+    width: 96px;
+    height: 96px;
+    border-radius: 26%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    /* The page's own paper/ink pair, so the contrast is the body text's and needs no separate AA
+       measurement — unlike a mid-tone fill, which is what #3493 had to correct on the classes page. */
+    background: var(--paper-2);
+    color: var(--sumi);
+    margin-bottom: 0.5rem;
+}
+
+.sh-mark-img {
+    width: 100%;
+    height: 100%;
+    /* `contain`, never `cover`: a logo is authored artwork carrying its own margins, and cropping it to
+       fill the slot cuts the mark. This is where a studio's mark parts company with a photograph. */
+    object-fit: contain;
+    padding: 14%;
+}
+
+.sh-mark-initial {
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 2.125rem;
+    font-weight: 600;
+    user-select: none;
+}
+
 .sh-kind {
     margin: 0;
     font-size: 0.8125rem;

@@ -42,6 +42,18 @@
         align-items: center;
         justify-content: center;
         user-select: none;
+        overflow: hidden;
+    }
+
+    /* #4086 — the studio's own mark, filling the same 56px circle the initial disc occupies.
+       `contain`, never `cover`: a logo is authored artwork with its own margins, and cropping it to
+       fill cuts the mark. The disc's --take-dark ground stays behind it, so a transparent PNG sits on
+       the studio colour rather than on whatever happens to be underneath. */
+    .cls-studio-logo {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        padding: 14%;
     }
 
     .cls-studio-info {

@@ -326,6 +326,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
 
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
             => Task.CompletedTask;
+
+        public Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeMessengerAdminClient : IMessengerAdminClient
@@ -381,6 +384,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
 
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
             => Task.CompletedTask;
+
+        public Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeIntegrationsAdminClient : IIntegrationsAdminClient

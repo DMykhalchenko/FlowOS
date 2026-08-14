@@ -69,6 +69,21 @@ else
     <div class="sh-shell">
 
         <header class="sh-hero">
+            @* #4086 — the studio mark. Required by this page's spec since #3629 and never built until now.
+               Two complete states: the studio's own uploaded mark, or the generated initial for a studio
+               that has none — the fallback is the permanent rendering for most tenants, not a placeholder.
+               `aria-hidden` and unlinked on purpose: the name directly below is the accessible identity,
+               and a second navigating affordance here would compete with the CTA. *@
+            <div class="sh-mark" aria-hidden="true">
+                @if (LogoUrl is { } logoUrl)
+                {
+                    <img class="sh-mark-img" src="@logoUrl" alt="" loading="lazy" decoding="async" />
+                }
+                else
+                {
+                    <span class="sh-mark-initial">@StudioInitials</span>
+                }
+            </div>
             <p class="sh-kind">@Localizer["StudioHome.StudioLabel"]</p>
             <h1 class="sh-name">@_home.Name</h1>
             @if (!string.IsNullOrWhiteSpace(_home.AddressLocality) || !string.IsNullOrWhiteSpace(_home.StreetAddress))
@@ -266,6 +281,19 @@ else
     // #3884 — UpcomingSlots is already StartUtc-ordered (StudioPublicHomeClient), so First() is the
     // soonest class carrying an image, cover or hall photo.
     private string? ImageUrl => _home?.UpcomingSlots.FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
+
+    // #4086 — the mark's two states. LogoRef is an opaque media key, never a URL (Tenant.LogoRef), so the
+    // `/media/` prefix is composed here at the render boundary, as every avatar on the public surfaces
+    // already does.
+    private string? LogoUrl => _home?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
+
+    // Same rule as StudioClassesPage.StudioInitials — one studio, one fallback mark, on both of its
+    // public surfaces.
+    private string StudioInitials => string.Concat(
+        (_home?.Name ?? "?")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(w => char.ToUpperInvariant(w[0])));
 
     private string AddressLine =>
         string.Join(", ", new[] { _home?.StreetAddress, _home?.AddressLocality }
