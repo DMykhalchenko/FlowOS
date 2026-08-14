@@ -40,6 +40,12 @@ public enum ClosingPresence
     // The participant holds a confirmed booking but no part was ever laid (the roster was not
     // pre-populated from the booking). «Так» → JoinBySelfAttest stands up their Present part.
     Joinable,
+
+    // A Present, host-marked walk-in whose trust edges are still DORMANT (#3241/#3089 anti-gaming — a
+    // walk-in's host-mark is the sole source AND the beneficiary). «Так» → CorroborateWalkInAfterSeal
+    // (#4068) wakes the edges. Routing this case to Settled instead would show an empty trust step
+    // (PendingReflectionEdgesFor yields nothing while dormant) and never wake anything.
+    WalkInCorroborable,
 }
 
 // The outcome of a presence confirmation, so the page knows whether to advance to the trust gate.
@@ -144,7 +150,14 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         ClosingPresence presence;
         if (myPart is not null)
         {
-            if (myPart.Fulfilment == PartFulfilment.Present)
+            // Checked BEFORE the plain Present case: a host-marked walk-in is already Present, but its
+            // edges stay dormant until corroborated (#4068) — routing it to Settled would show an empty
+            // trust step and never offer the door that wakes them. IsWalkInCorroborableBy mirrors the
+            // aggregate's own CorroborateWalkInAfterSeal guard one-for-one, so this never offers a door
+            // the aggregate would then refuse.
+            if (occurrence.IsWalkInCorroborableBy(self, now))
+                presence = ClosingPresence.WalkInCorroborable;
+            else if (myPart.Fulfilment == PartFulfilment.Present)
                 presence = ClosingPresence.Settled;
             else if (myPart.Fulfilment == PartFulfilment.NotFulfilled
                      && myPart.NonFulfilmentSource == NonFulfilmentSource.Timeout)
@@ -209,10 +222,19 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         var self = TrustSubjectRef.From(new PlatformActorId(selfActor));
         var occurrenceIdValue = new ActOccurrenceId(occurrenceId);
         var hasPart = occurrence.Parts.Any(p => p.Subject == self);
+        var now = DateTimeOffset.UtcNow;
 
         try
         {
-            if (hasPart)
+            if (occurrence.IsWalkInCorroborableBy(self, now))
+            {
+                // #4068 — checked first: a walk-in already holds a part (hasPart is true), but its
+                // corroboration is a distinct domain action from SelfAttestAfterSeal (which only raises a
+                // Timeout-recorded NotFulfilled — a Present part throws act.already_present there).
+                await sp.GetRequiredService<CorroborateWalkInAfterSealHandler>().HandleAsync(
+                    new CorroborateWalkInAfterSealCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
+            }
+            else if (hasPart)
             {
                 await sp.GetRequiredService<SelfAttestAfterSealHandler>().HandleAsync(
                     new SelfAttestAfterSealCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
@@ -244,8 +266,11 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     // code the aggregate does not raise today (#3165).
     internal static ConfirmPresenceOutcome MapConfirmOutcome(string code) => code switch
     {
-        // Idempotent: the presence we wanted recorded already is.
-        "act.already_present" or "act.part_already_exists" => ConfirmPresenceOutcome.Confirmed,
+        // Idempotent: the presence — or, for a walk-in, the corroboration (#4068) — we wanted recorded
+        // already is. A second corroborate attempt raises this once Evidence has already flipped to
+        // Corroborated (IsUncorroboratedHostMarkedWalkIn is then false), which is a race, not a refusal.
+        "act.already_present" or "act.part_already_exists" or "act.not_uncorroborated_host_marked_walkin"
+            => ConfirmPresenceOutcome.Confirmed,
         // The host's word — not the participant's to overturn here.
         "act.non_fulfilment_not_self_correctable" => ConfirmPresenceOutcome.NotSelfCorrectable,
         // Nothing to process: not sealed, window closed, or the act/part is gone.

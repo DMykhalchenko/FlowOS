@@ -1065,3 +1065,41 @@ public sealed class PostSealSelfAttestHandlerTests
         public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
     }
 }
+
+// #4068 — the walk-in corroboration command wiring (the aggregate rule is covered in the domain suite,
+// #3256). This was the missing Web caller: CorroborateWalkInAfterSeal had zero callers in src/ before this.
+public sealed class CorroborateWalkInAfterSealHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly IPresenceProof Assembled = new AssembledStub();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    [Fact]
+    public async Task CorroborateWalkInAfterSeal_ActivatesTheDormantEdge()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var host = ASubject();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+        occ.Seal(Assembled);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        // Dormant before the handler runs — the whole reason #4068 exists.
+        Assert.Empty(occ.PendingReflectionEdgesFor(walkIn, occ.SealedAt!.Value));
+
+        await new CorroborateWalkInAfterSealHandler(repo)
+            .HandleAsync(new CorroborateWalkInAfterSealCommand(Tenant, occ.Id, walkIn), CancellationToken.None);
+
+        var part = occ.Parts.Single(p => p.Subject == walkIn);
+        Assert.Equal(PresenceEvidence.Corroborated, part.Evidence);
+        Assert.NotEmpty(occ.PendingReflectionEdgesFor(walkIn, occ.SealedAt!.Value));
+    }
+
+    private sealed class AssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+}
