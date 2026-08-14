@@ -705,10 +705,20 @@
     }
 
     // The dock's Save validates the form (there is no inline submit button now) then creates.
+    //
+    // #4090 — this is invoked from FlowDock (ShellDockState.Current.OnSave), a component OUTSIDE this
+    // page's render tree, exactly like RequestCancelEvent below. CreateSlotAsync's Дисципліна/Простір/
+    // Викладач checks set `_message` on THIS instance, but nothing subscribes to it the way
+    // ValidationMessage subscribes to EditContext — so the field changed and nothing ever painted it: a
+    // click that reached the validation, produced a message, and rendered none of it. That is why Назва
+    // (EditContext-backed, DataAnnotationsValidator) already reported correctly while Дисципліна/
+    // Простір/Викладач (plain `_message`) did not. Explicit StateHasChanged(), same fix as #3650's dock
+    // wiring below.
     private async Task SaveFromDock()
     {
         if (_editContext.Validate())
             await CreateAsync();
+        StateHasChanged();
     }
 
     // #3659 (owner ruling, variant 3) — the explicit escape hatch from the new unconditional default:

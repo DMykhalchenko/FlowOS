@@ -15,6 +15,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Scheduling;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
@@ -227,7 +228,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         Assert.False(_scheduleClient.CreateCalled);
-        Assert.Contains("Choose a discipline", cut.Markup);
+        // #4090 — "Choose a discipline" alone is a false-positive substring: it's a PREFIX of
+        // CreateSlot.DisciplinePlaceholder ("Choose a discipline"), which FlowSelect always renders on its
+        // trigger while nothing is selected — present from the very first render, whether or not the
+        // validation message ever painted. Assert on text unique to CreateSlot.DisciplineRequired instead.
+        Assert.Contains("reaches no one", cut.Markup);
     }
 
     // #3650 — CanSave used to disable the dock's Save key outright until Дисципліна/Простір/Викладач
@@ -253,7 +258,40 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => save.OnClick());
 
         Assert.False(_scheduleClient.CreateCalled);
-        Assert.Contains("Choose a discipline", cut.Markup);
+        // #4090 — "Choose a discipline" alone is a false-positive substring: it's a PREFIX of
+        // CreateSlot.DisciplinePlaceholder ("Choose a discipline"), which FlowSelect always renders on its
+        // trigger while nothing is selected — present from the very first render, whether or not the
+        // validation message ever painted. Assert on text unique to CreateSlot.DisciplineRequired instead.
+        Assert.Contains("reaches no one", cut.Markup);
+    }
+
+    // #4090 — the test above calls `save.OnClick()` as a bare delegate, which bUnit happens to re-render
+    // `cut` for regardless; it does NOT reproduce the actual click path, which lands inside FlowDock's OWN
+    // @onclick (FlowDock.razor's HandleKey), a component outside this page's render tree. Blazor's
+    // automatic post-event StateHasChanged fires on the RECEIVER of the event — FlowDock — not on
+    // CreateSlotPage, so setting `_message` from a dock-invoked save never painted: reproduced live
+    // (clean repro, clicks delivered, zero DOM feedback) while Назва's error — EditContext/ValidationMessage-
+    // driven, which self-renders independently — worked. This test renders FlowDock for real and clicks its
+    // actual button, so it fails without CreateSlotPage.SaveFromDock's explicit StateHasChanged().
+    [Fact]
+    public void DockSaveKey_ClickedThroughRealFlowDock_ReportsWhatIsMissing()
+    {
+        var cut = RenderPage();
+        var dockCut = Render<FlowDock>();
+        dockCut.WaitForAssertion(() => Assert.NotEmpty(dockCut.FindAll("button.dk-act--save")));
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        // Discipline/Space/Instructor left unset on purpose.
+
+        dockCut.Find("button.dk-act--save").Click();
+
+        Assert.False(_scheduleClient.CreateCalled);
+        // #4090 — "Choose a discipline" alone is a false-positive substring: it's a PREFIX of
+        // CreateSlot.DisciplinePlaceholder ("Choose a discipline"), which FlowSelect always renders on its
+        // trigger while nothing is selected — present from the very first render, whether or not the
+        // validation message ever painted. Assert on text unique to CreateSlot.DisciplineRequired instead.
+        Assert.Contains("reaches no one", cut.Markup);
     }
 
     // #2825 — the discipline select scopes to the host's OWN profile disciplines, not the whole platform
