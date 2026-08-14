@@ -202,38 +202,7 @@
     /* Scrollbar styling comes from the ONE global rule in app.css (component-canon §4) — #3355. */
 }
 
-/* ── Discipline chips (component-canon §2): no per-chip подложка ── */
-.chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 4px;
-    padding: 2px 20px 4px;
-}
-
-.chip {
-    font-size: 13.5px;
-    color: var(--sumi-2);
-    padding: 6px 12px;
-    border: none;
-    border-radius: 100px;
-    background: transparent;
-    cursor: pointer;
-    font-family: inherit;
-    min-height: 44px;
-}
-
-.chip--on {
-    font-weight: 600;
-}
-
-.chip--on.chip--wood  { color: #5e7a3f; background: color-mix(in srgb, #5e7a3f 14%, transparent); }
-.chip--on.chip--fire  { color: #b06a3a; background: color-mix(in srgb, #b06a3a 14%, transparent); }
-.chip--on.chip--earth { color: #b6852f; background: color-mix(in srgb, #b6852f 14%, transparent); }
-.chip--on.chip--metal { color: #8a857a; background: color-mix(in srgb, #8a857a 14%, transparent); }
-.chip--on.chip--water { color: #4a6075; background: color-mix(in srgb, #4a6075 14%, transparent); }
-
-.disc-gate-error {
-    color: var(--rose-ink);
-    font-size: 0.8125rem;
-    padding: 4px 22px 0;
-}
+/* Discipline picking itself is now DisciplineMultiSelect (component-canon §2 — Discipline multiselect,
+   FlowOS#4104, Inline mode) — its own .razor.css carries the row/chip/error rules. This file no longer
+   needs them (the previous .chip--on.chip--* rules here hardcoded hex literals rather than the theme
+   tokens DisciplineMultiSelect.razor.css uses, so removing them also drops that latent dark-theme drift). */

@@ -420,3 +420,10 @@ window.flowosRequestPushPermission = function () {
     // Cover a drum already in the DOM when this runs (enhanced-nav / prerender).
     scan(document.documentElement);
 })();
+
+// DisciplineMultiSelect's select-all row (component-canon §2, FlowOS#4104): `indeterminate` is a
+// DOM-only property, no HTML attribute exists for it, so Blazor can't set it from markup. A named
+// window function rather than an inline eval string, per CSP `script-src 'self'` (#602).
+window.flowosSetIndeterminate = function (el, value) {
+    if (el) el.indeterminate = value;
+};

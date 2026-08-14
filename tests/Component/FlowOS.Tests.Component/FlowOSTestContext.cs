@@ -81,6 +81,12 @@ public abstract class FlowOSTestContext : BunitContext
         // Assert.Throws<WaitForFailedException>, no catch around a WaitForAssertion, zero occurrences.
         DefaultWaitTimeout = TimeSpan.FromSeconds(10);
 
+        // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML
+        // attribute, §2's tri-state rule). bUnit's JSInterop defaults to Strict, so any of the many
+        // settings/onboarding pages that now render it would fail on DI-adjacent grounds unrelated to
+        // what they assert, the same class of failure StudioTime below exists to prevent.
+        JSInterop.SetupVoid("flowosSetIndeterminate", _ => true);
+
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
 

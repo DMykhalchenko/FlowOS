@@ -1,0 +1,156 @@
+@* DisciplineMultiSelect — the single discipline-selection component (component-canon §2 — Discipline
+   multiselect; FlowOS#4104). Closes the deferred path-B unification (owner ruling 2026-08-14): one
+   component, two Modes, replacing DisciplineChips (settings/gate) and onboarding's .ob-disc-row.
+
+   Trigger (Dropdown mode) = canon Select shape (line + chevron, label above, no box) — the mdbootstrap
+   reference's bordered-box chrome is NOT adopted, only its interaction shape. Panel uses the same
+   no-JS-interop idiom as FlowAccountMenu/CreateMenu (§6b): a bool flips, Escape/catch-click/re-click closes.
+
+   Discipline rows are NOT checkbox rows — they keep the element-colour + -ink-twin law verbatim (#3595):
+   unselected = plain row, selected = element-toned plane + check glyph. Select-all is the one native
+   checkbox on the surface (tri-state, accent-color: --take), because it signals a control state, not a
+   discipline. *@
+
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="dms">
+    @if (Mode == DisciplineMultiSelectMode.Dropdown)
+    {
+        <span class="dms-label">@Label</span>
+        <button type="button"
+                class="dms-trigger @(_open ? "dms-open" : "") @(Selected.Count > 0 ? "has-val" : "")"
+                aria-haspopup="true"
+                aria-expanded="@(_open ? "true" : "false")"
+                @onclick="Toggle">
+            <span class="val">@TriggerText</span>
+            @ChevronGlyph
+        </button>
+    }
+
+    @if (_open || Mode == DisciplineMultiSelectMode.Inline)
+    {
+        @if (Mode == DisciplineMultiSelectMode.Dropdown)
+        {
+            <div class="dms-catch" @onclick="Close" aria-hidden="true"></div>
+        }
+        <div class="dms-panel @(Mode == DisciplineMultiSelectMode.Inline ? "dms-panel--inline" : "")"
+             role="@(Mode == DisciplineMultiSelectMode.Dropdown ? "dialog" : null)"
+             aria-label="@Label"
+             @onkeydown="OnKeyDown">
+            @if (EnableSearch)
+            {
+                <div class="dms-search">
+                    @SearchGlyph
+                    <input type="text"
+                           placeholder="@Shared["Common.Search"]"
+                           aria-label="@Shared["Common.Search"]"
+                           @bind="_search"
+                           @bind:event="oninput" />
+                </div>
+            }
+
+            <label class="dms-all">
+                <input type="checkbox"
+                       checked="@AllSelected"
+                       @ref="_selectAllCheckbox"
+                       @onchange="() => OnToggleAll.InvokeAsync(!AllSelected)" />
+                <span>@Shared["Common.SelectAll"]</span>
+            </label>
+
+            <div class="dms-rows">
+                @foreach (var entry in Filtered)
+                {
+                    var name = entry.Name;
+                    var element = entry.Element.ToLowerInvariant();
+                    var isOn = Selected.Contains(name);
+                    <button type="button"
+                            class="dms-row @(isOn ? $"dms-on {element}" : "")"
+                            aria-pressed="@isOn.ToString().ToLowerInvariant()"
+                            @onclick="() => OnToggle.InvokeAsync(name)">
+                        <span>@DisciplineDisplayName.Resolve(entry)</span>
+                        <span class="dms-check" aria-hidden="true">@CheckGlyph</span>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="dms-error" role="alert">@Error</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DisciplineTaxonomyEntry> Entries { get; set; } = [];
+    [Parameter, EditorRequired] public ISet<string> Selected { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<string> OnToggle { get; set; }
+    [Parameter] public EventCallback<bool> OnToggleAll { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public DisciplineMultiSelectMode Mode { get; set; } = DisciplineMultiSelectMode.Dropdown;
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool EnableSearch { get; set; } = true;
+
+    private bool _open;
+    private string _search = string.Empty;
+    private ElementReference _selectAllCheckbox;
+    private bool? _renderedIndeterminate;
+
+    private IEnumerable<DisciplineTaxonomyEntry> Filtered =>
+        string.IsNullOrWhiteSpace(_search)
+            ? Entries
+            : Entries.Where(e => e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private bool AllSelected => Entries.Count > 0 && Entries.All(e => Selected.Contains(e.Name));
+
+    private bool AnySelected => Entries.Any(e => Selected.Contains(e.Name));
+
+    private string TriggerText => Selected.Count switch
+    {
+        0 => Label,
+        1 => DisciplineDisplayName.Resolve(Selected.First(), Entries),
+        _ => string.Format(Shared["Common.NSelected"], Selected.Count)
+    };
+
+    private void Toggle() => _open = !_open;
+    private void Close() => _open = false;
+
+    private void OnKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && Mode == DisciplineMultiSelectMode.Dropdown)
+            Close();
+    }
+
+    // HTML has no `indeterminate` attribute — it is a DOM-only property, so the tri-state select-all
+    // checkbox must be set imperatively after each render that could change it (§2's tri-state rule).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var indeterminate = AnySelected && !AllSelected;
+        if ((_open || Mode == DisciplineMultiSelectMode.Inline) && _renderedIndeterminate != indeterminate)
+        {
+            await JsSetIndeterminate(indeterminate);
+            _renderedIndeterminate = indeterminate;
+        }
+    }
+
+    [Inject] private Microsoft.JSInterop.IJSRuntime Js { get; set; } = default!;
+
+    // `indeterminate` is a DOM-only property (no HTML attribute), and CSP `script-src 'self'` (#602)
+    // blocks eval — so this calls the named window function in app.js rather than an inline eval string.
+    private async Task JsSetIndeterminate(bool value) =>
+        await Js.InvokeVoidAsync("flowosSetIndeterminate", _selectAllCheckbox, value);
+
+    private static readonly MarkupString ChevronGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">" +
+        "<path d=\"M6 9l6 6 6-6\"/></svg>");
+
+    private static readonly MarkupString SearchGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
+        "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
+
+    private static readonly MarkupString CheckGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" " +
+        "stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12l5 5L20 6\"/></svg>");
+}

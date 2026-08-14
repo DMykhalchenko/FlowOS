@@ -94,6 +94,12 @@
   <data name="Common.Search" xml:space="preserve">
     <value>Пошук</value>
   </data>
+  <data name="Common.SelectAll" xml:space="preserve">
+    <value>Обрати всі</value>
+  </data>
+  <data name="Common.NSelected" xml:space="preserve">
+    <value>Обрано: {0}</value>
+  </data>
   <data name="Common.Searching" xml:space="preserve">
     <value>Пошук...</value>
   </data>

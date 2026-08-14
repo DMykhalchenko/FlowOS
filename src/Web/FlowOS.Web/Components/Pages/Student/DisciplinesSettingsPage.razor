@@ -27,6 +27,7 @@ else
     <DisciplineGate Entries="_all"
                     Selected="_selected"
                     OnToggle="Toggle"
+                    OnToggleAll="ToggleAll"
                     OnSave="SubmitAsync"
                     SaveLabel="@Localizer["Disciplines.Save"]"
                     CloseTarget="/me/feed"
@@ -75,6 +76,15 @@ else
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
+    }
+
+    private void ToggleAll(bool selectAll)
+    {
+        if (selectAll)
+            foreach (var entry in _all)
+                _selected.Add(entry.Name);
+        else
+            _selected.Clear();
     }
 
     private async Task SubmitAsync()

@@ -53,27 +53,19 @@
         </div>
     }
 
-    @* Detail — chips fade under the dock. *@
+    @* Detail — DisciplineMultiSelect fades under the dock. Inline mode: this surface is a dedicated
+       full-page picker (component-canon §2 — Discipline multiselect, FlowOS#4104), same shape as
+       onboarding step 3, so the panel content renders directly with no trigger/collapse. Search is
+       already handled above by the drum's own toolbar, so it's disabled here to avoid a duplicate. *@
     <div class="detail">
-        <div class="chips">
-            @foreach (var entry in Filtered)
-            {
-                var name = entry.Name;
-                var element = entry.Element.ToLowerInvariant();
-                var isOn = Selected.Contains(name);
-                <button type="button"
-                        class="chip @(isOn ? $"chip--on chip--{element}" : "")"
-                        @onclick="() => OnToggle.InvokeAsync(name)"
-                        aria-pressed="@isOn.ToString().ToLowerInvariant()">
-                    @DisciplineDisplayName.Resolve(entry)
-                </button>
-            }
-        </div>
-
-        @if (!string.IsNullOrWhiteSpace(Error))
-        {
-            <p class="disc-gate-error" role="alert">@Error</p>
-        }
+        <DisciplineMultiSelect Entries="Filtered.ToList()"
+                                Selected="Selected"
+                                OnToggle="OnToggle"
+                                OnToggleAll="OnToggleAll"
+                                Mode="DisciplineMultiSelectMode.Inline"
+                                EnableSearch="false"
+                                Label="@Localizer["Disciplines.SectionDisciplines"]"
+                                Error="@Error" />
     </div>
 </div>
 
@@ -81,6 +73,7 @@
     [Parameter, EditorRequired] public IReadOnlyList<DisciplineTaxonomyEntry> Entries { get; set; } = [];
     [Parameter, EditorRequired] public ISet<string> Selected { get; set; } = new HashSet<string>();
     [Parameter] public EventCallback<string> OnToggle { get; set; }
+    [Parameter] public EventCallback<bool> OnToggleAll { get; set; }
     [Parameter, EditorRequired] public Func<Task> OnSave { get; set; } = () => Task.CompletedTask;
     [Parameter] public string? SaveLabel { get; set; }
     [Parameter] public string CloseTarget { get; set; } = "/me/feed";

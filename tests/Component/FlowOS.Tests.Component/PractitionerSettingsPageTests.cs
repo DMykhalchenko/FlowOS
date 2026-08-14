@@ -75,7 +75,7 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
     public void DeepLink_ActiveDisciplines_OpensDisciplinesCategory()
     {
         var cut = RenderPage(activeQuery: "disciplines");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".chips")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-panel")));
     }
 
     // #2184 — Платіжна система/Підписка are gated to independent practitioners.
