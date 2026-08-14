@@ -49,16 +49,6 @@ async function places(apiKey) {
     return placesLibrary;
 }
 
-// One session token spans a whole typing session and is retired by the selection it led to — that is
-// what Google bills as a single autocomplete session instead of per keystroke. A token that outlived
-// its selection would silently turn every later keystroke into its own billable session.
-let sessionToken = null;
-
-function newSessionToken(lib) {
-    sessionToken = new lib.AutocompleteSessionToken();
-    return sessionToken;
-}
-
 // Takes the row's container rather than the input itself: FlowLineField owns its own <input> and the
 // id on it (the floating label's `for` target), so reaching in by element ref beats a global selector
 // and leaves the field's markup contract alone.
@@ -68,6 +58,18 @@ export async function start(dotNetRef, container, apiKey) {
 
     let timer = null;
     let disposed = false;
+    // #3886 — PER-INSTANCE, not module-level. This module is now imported by more than one field on the
+    // same page (StudioSettingsBody's street row AND its city row's PlaceSuggestField); a module-level
+    // token would be shared, so a selection on one field could silently retire an in-flight session the
+    // OTHER field's typing started, splitting what Google bills as one session into two. One session
+    // token spans a whole typing session and is retired by the selection it led to — that is what Google
+    // bills as a single autocomplete session instead of per keystroke.
+    let sessionToken = null;
+
+    function newSessionToken(lib) {
+        sessionToken = new lib.AutocompleteSessionToken();
+        return sessionToken;
+    }
 
     const onInput = () => {
         if (disposed) return;
@@ -119,52 +121,54 @@ export async function start(dotNetRef, container, apiKey) {
 
     input.addEventListener('input', onInput);
 
+    // Resolves the chosen prediction to the fields the Tenant aggregate stores. Returns null when Google
+    // cannot resolve it, which the caller treats as "keep what was typed, capture no coordinates" — never
+    // as an error the owner has to act on. Returned from `start()` (an instance method) so it closes over
+    // THIS field's own `sessionToken` — see the comment above for why that must not be module-level.
+    const resolve = async (placeId, apiKey) => {
+        try {
+            const lib = await places(apiKey);
+            const place = new lib.Place({ id: placeId });
+            await place.fetchFields({ fields: ['location', 'addressComponents', 'formattedAddress'] });
+
+            const components = place.addressComponents || [];
+            const part = (type) => {
+                const found = components.find(c => (c.types || []).includes(type));
+                return found ? found.longText : '';
+            };
+
+            const route = part('route');
+            const streetNumber = part('street_number');
+            const street = route ? (streetNumber ? route + ', ' + streetNumber : route) : (place.formattedAddress || '');
+            const locality = part('locality') || part('postal_town') || part('administrative_area_level_1');
+
+            // The session ends with the selection it produced; the next keystroke opens a new one.
+            sessionToken = null;
+
+            return {
+                street: street,
+                locality: locality,
+                latitude: place.location ? place.location.lat() : null,
+                longitude: place.location ? place.location.lng() : null
+            };
+        } catch (e) {
+            // #3534 — a failed RESOLVE returns null, which the caller reads as "keep what was typed, capture
+            // no coordinates". That is a legitimate outcome for an unmatched choice, so it cannot be an error
+            // to the owner; but it is also what a rejected key looks like, and only this line separates them.
+            console.warn('[FlowOS] address details unavailable (Google Places), keeping the typed value without coordinates:', e && e.message ? e.message : e);
+            sessionToken = null;
+            return null;
+        }
+    };
+
     return {
+        resolve,
         dispose: () => {
             disposed = true;
             clearTimeout(timer);
             input.removeEventListener('input', onInput);
         }
     };
-}
-
-// Resolves the chosen prediction to the fields the Tenant aggregate stores. Returns null when Google
-// cannot resolve it, which the caller treats as "keep what was typed, capture no coordinates" —
-// never as an error the owner has to act on.
-export async function resolve(placeId, apiKey) {
-    try {
-        const lib = await places(apiKey);
-        const place = new lib.Place({ id: placeId });
-        await place.fetchFields({ fields: ['location', 'addressComponents', 'formattedAddress'] });
-
-        const components = place.addressComponents || [];
-        const part = (type) => {
-            const found = components.find(c => (c.types || []).includes(type));
-            return found ? found.longText : '';
-        };
-
-        const route = part('route');
-        const streetNumber = part('street_number');
-        const street = route ? (streetNumber ? route + ', ' + streetNumber : route) : (place.formattedAddress || '');
-        const locality = part('locality') || part('postal_town') || part('administrative_area_level_1');
-
-        // The session ends with the selection it produced; the next keystroke opens a new one.
-        sessionToken = null;
-
-        return {
-            street: street,
-            locality: locality,
-            latitude: place.location ? place.location.lat() : null,
-            longitude: place.location ? place.location.lng() : null
-        };
-    } catch (e) {
-        // #3534 — a failed RESOLVE returns null, which the caller reads as "keep what was typed, capture
-        // no coordinates". That is a legitimate outcome for an unmatched choice, so it cannot be an error
-        // to the owner; but it is also what a rejected key looks like, and only this line separates them.
-        console.warn('[FlowOS] address details unavailable (Google Places), keeping the typed value without coordinates:', e && e.message ? e.message : e);
-        sessionToken = null;
-        return null;
-    }
 }
 
 // Blazor's diff is computed against the value IT last rendered, not the text the browser currently

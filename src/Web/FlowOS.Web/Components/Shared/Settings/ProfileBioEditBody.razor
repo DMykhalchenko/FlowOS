@@ -26,10 +26,14 @@ else
         <p class="@MessageClass" role="@(_isError ? "alert" : "status")">@_message</p>
     }
 
-    @* #2823 — city/location, moved here from the profile hero's retired inline «+ Add city» editor. *@
-    <FlowLineField Label="@Localizer["ProfileSocial.LocationLabel"]"
-                   Name="practitioner-city"
-                   @bind-Value="_location" />
+    @* #2823 — city/location, moved here from the profile hero's retired inline «+ Add city» editor.
+       #3886 — same suggestion-driven entry as StudioSettingsBody's city row, via the shared
+       PlaceSuggestField; this body still batches into the contextual dock's Save, so a selected
+       suggestion only updates `_location` — it is not persisted until Save is pressed. *@
+    <PlaceSuggestField Label="@Localizer["ProfileSocial.LocationLabel"]"
+                       Name="practitioner-city"
+                       Value="@(_location ?? string.Empty)"
+                       ValueChanged="@(v => _location = v)" />
 
     @* #2818 — the year the practitioner began practising, the owner-declared source for «N років практики»
        on the Discover card. Empty clears it. Type="number" so touch devices get a numeric keypad. *@

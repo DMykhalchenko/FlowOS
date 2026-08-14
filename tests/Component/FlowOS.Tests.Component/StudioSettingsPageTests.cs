@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
@@ -371,6 +372,57 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // #3886 — the city row's suggestion menu is the shared PlaceSuggestField, locality-only: a chosen
+    // suggestion must apply the city text and NOTHING else. Street and coordinates stay exactly what the
+    // street row's own selection last set — a city pick must never overwrite either.
+    [Fact]
+    public async Task SelectingACitySuggestion_UpdatesOnlyTheCity()
+    {
+        // The mock "resolve" answers BOTH the street row's own interop and the city PlaceSuggestField's
+        // (same module, same setup) — its Locality is what the city pick must apply.
+        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Одеса", 50.45, 30.52));
+        var cityField = body.FindComponent<PlaceSuggestField>();
+
+        await cityField.InvokeAsync(() => cityField.Instance.OnSuggestions([
+            new PlaceSuggestField.PlaceSuggestion("place-1", "вул. Тестова, 1", "Одеса, Україна")
+        ]));
+
+        cityField.WaitForAssertion(() => Assert.NotEmpty(cityField.FindAll(".psf-opt")));
+        cityField.Find(".psf-opt").Click();
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Equal("Одеса", _settingsClient.LastAddressLocality);
+            // Street address untouched by a city pick — it stays whatever the street row last saved.
+            Assert.Null(_settingsClient.LastStreetAddress);
+            // Coordinates describe the street pin; a city-only pick must not fabricate them.
+            Assert.Null(_settingsClient.LastLatitude);
+            Assert.Null(_settingsClient.LastLongitude);
+        });
+    }
+
+    // Same "typing over a chosen address clears its coordinates" rule the street row documents (#3519) —
+    // it applies to the city row too, since #3886 kept OnCityChanged's existing null-out behaviour.
+    [Fact]
+    public void EditingTheCityByHand_StillClearsStaleCoordinates()
+    {
+        var body = RenderWithMapsKey(
+            new StudioSettingsBody.ResolvedPlace("вул. Юрківська, 28", "Київ", 50.4738, 30.4901),
+            new StudioSettingsDto(
+                "Studio", "вул. Юрківська, 28", "Київ", null, null, "UTC",
+                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+                Latitude: 50.4738, Longitude: 30.4901));
+
+        body.Find("input[name=address-locality]").Change("Одеса");
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Equal("Одеса", _settingsClient.LastAddressLocality);
+            Assert.Null(_settingsClient.LastLatitude);
+            Assert.Null(_settingsClient.LastLongitude);
+        });
+    }
+
     // AC: a tenant that has an address but no coordinates (every row that predates #3519) must still
     // load and save. Pre-existing rows are not backfilled here — that is #3520's concern.
     [Fact]
@@ -422,9 +474,19 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         // #3537 — the default path's module is now geo-suggest.js, which calls OUR /geo/suggest endpoint
         // instead of a third-party geocoder. Same three exports and same shapes, so everything below is
         // unchanged: this component was always provider-neutral.
-        JSInterop.SetupModule(provider == "google" ? "./js/places-autocomplete.js" : "./js/geo-suggest.js")
-            .Setup<StudioSettingsBody.ResolvedPlace?>("resolve", _ => true)
-            .SetResult(resolved);
+        var module = JSInterop.SetupModule(provider == "google" ? "./js/places-autocomplete.js" : "./js/geo-suggest.js");
+        // #3886 — resolve() moved off the module namespace onto the per-instance HANDLE `start()` returns
+        // (fixing the cross-field state-sharing bug this component's addition exposed — see geo-suggest.js).
+        // No explicit "start" setup needed: bUnit's Loose mode auto-answers an unconfigured
+        // InvokeAsync<IJSObjectReference> with a working loose-mode reference (not null), and that
+        // reference's own invocations route through this SAME module's registered Setups below.
+        module.Setup<StudioSettingsBody.ResolvedPlace?>("resolve", _ => true).SetResult(resolved);
+        // #3886 — the SAME module now also serves the city row's PlaceSuggestField, whose "resolve" call
+        // deserializes into ITS OWN ResolvedPlace type (structurally identical, but a distinct CLR type
+        // bUnit's invocation matching keys on) — a setup for one type is invisible to a call requesting
+        // the other, so both must be planned or the city row's resolve silently returns null.
+        module.Setup<PlaceSuggestField.ResolvedPlace?>("resolve", _ => true)
+            .SetResult(new PlaceSuggestField.ResolvedPlace(resolved.Street, resolved.Locality, resolved.Latitude, resolved.Longitude));
 
         var cut = RenderStudioSettingsPage(Guid.NewGuid());
         var body = cut.FindComponent<StudioSettingsBody>();

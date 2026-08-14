@@ -120,10 +120,14 @@
                     }
                 </div>
                 <div class="ssb-col">
-                    <FlowLineField Label="@Localizer["StudioSettings.City"]"
-                                   Name="address-locality"
-                                   Value="@_addressLocality"
-                                   OnValueChange="@(e => OnAddressField(v => _addressLocality = v, e))" />
+                    @* #3886 — the city row gets the same suggestion-driven entry as the street row above,
+                       via the shared PlaceSuggestField (extracted from THIS component's own #3519/#3529/
+                       #3537 mechanism). Locality-only: a chosen suggestion sets city text alone, never a
+                       street or coordinates — those stay owned by the street field's own selection. *@
+                    <PlaceSuggestField Label="@Localizer["StudioSettings.City"]"
+                                       Name="address-locality"
+                                       Value="@_addressLocality"
+                                       ValueChanged="OnCityChanged" />
                 </div>
             </div>
             <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
@@ -467,6 +471,18 @@
         await SaveInfoAsync();
     }
 
+    // #3886 — PlaceSuggestField's contract is a plain string (typed OR selected, it cannot tell them
+    // apart and does not need to — see the component doc). Same rule as the street field: the city no
+    // longer describing the place the pin was captured for makes the coordinates stale, so any city
+    // change clears them, exactly as OnAddressField already does for the street row.
+    private async Task OnCityChanged(string value)
+    {
+        _addressLocality = value;
+        _latitude = null;
+        _longitude = null;
+        await SaveInfoAsync();
+    }
+
     // Invoked from the JS module after its own debounce — the typed value never round-trips per keystroke
     // (FlowLineField commits on change on purpose), only the prediction list does.
     [JSInvokable]
@@ -482,10 +498,15 @@
     {
         _suggestions = [];
 
-        if (_placesModule is null)
+        // #3886 — resolve() lives on the per-instance HANDLE `start()` returned, not on the shared module
+        // namespace object: this module is now also imported by the city row's PlaceSuggestField, and a
+        // module-level resolve() would read whichever field queried most recently — see geo-suggest.js.
+        // `_placesHandle` is only ever assigned after a successful `_placesModule` import (OnAfterRenderAsync
+        // below), so a non-null handle guarantees a non-null module too.
+        if (_placesHandle is null || _placesModule is null)
             return;
 
-        var resolved = await _placesModule.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
+        var resolved = await _placesHandle.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
 
         // The provider could not resolve the choice: keep what was typed and capture no coordinates. That is
         // the free-text path, not an error the owner has to act on.
