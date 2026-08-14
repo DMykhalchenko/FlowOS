@@ -118,10 +118,11 @@ of five chips labelled Wood/Fire/Earth/Metal/Water, revealing that element's dis
 That design **violated the Wu Xing suppression rule**
 ([`avatar-nebula-ring.md` § Wu Xing suppression rule](../../../product/avatar-nebula-ring.md)): element
 names must never appear as visible text, ARIA labels, or group headings anywhere. `DisciplineChips`
-(`docs/ui/components/DisciplineChips/spec.md`, used in onboarding/settings) already solves the same
-"too many disciplines for one flat row" problem the suppression-compliant way — a searchable flat list,
-coloured by element with no group label — so the practitioner directory now follows that established
-pattern instead of inventing a second, non-compliant one.
+(`docs/ui/components/DisciplineChips/spec.md`, now superseded by `DisciplineMultiSelect`, FlowOS#4104 —
+this page's own component choice is recorded below, FlowOS#4110) already solved the same "too many
+disciplines for one flat row" problem the suppression-compliant way — a searchable flat list, coloured
+by element with no group label — so the practitioner directory now follows that established pattern
+instead of inventing a second, non-compliant one.
 
 37 disciplines across 5 elements, presented as **one flat, multi-select chip list**, filterable by a
 leading-icon search field (same shape as `DisciplineChips`' own line-field search):
@@ -150,6 +151,27 @@ The search field filters the **loaded taxonomy client-side** (37 static entries,
 which is a different thing from the practitioner search itself: `SearchPractitionersQuery` still has no
 free-text name predicate, so there remains no way to search practitioners *by name* — only to narrow the
 discipline chip list that then filters practitioners. Named as a gap below.
+
+### Component choice — `DisciplineMultiSelect` deferred (FlowOS#4110)
+
+FlowOS#4104 introduced `DisciplineMultiSelect` and superseded `DisciplineChips` — the component
+`.pd-chips` above was modelled on, per #4007's own comment — and named this page as an audit item
+against #4104's own acceptance criteria. **Decision: DEFER, not migrate** (owner ruling, 2026-08-15).
+
+`DisciplineMultiSelect` is built for a *save-your-selection editor* (settings, onboarding): `Dropdown`
+mode collapses the full list behind a trigger showing an `N обрано` summary, and even `Inline` mode
+renders a bounded, `overflow-y: auto` scrollable panel with a tri-state select-all row, sized to be the
+one thing (or the collapsed thing) on its own surface. This page's discipline filter is a *live
+faceted-search* control: several selections must stay visibly toggled, full-width, while the visitor
+scrolls the results list below it — collapsing behind a Select trigger (`Dropdown`) or a bounded scroll
+panel (`Inline`) works against the exact scannability #4007 was written to preserve. A select-all
+affordance also has no clear meaning here: no selection already means "show everything" (this filter's
+own landing state), so a checkbox that produces the same state a second way is confusing, not useful.
+There is, further, no `DisciplineMultiSelect` mode today that renders an always-open, non-scrolling,
+full-width wrap of toggle chips — the shape this filter bar needs.
+
+`.pd-chips` keeps its bespoke horizontal wrap-chip markup. Revisit only if `DisciplineMultiSelect`
+grows a filter-bar-shaped mode; there is no such mode today.
 
 ### Filter state lives in the URL
 
