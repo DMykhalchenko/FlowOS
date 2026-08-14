@@ -146,6 +146,34 @@ the one confirmation a data subject is owed depend on the order two unrelated ma
 be read — nobody can sign in to an account that is gone. That is not worth special-casing: the row is
 harmless, and email is the channel that carries this message.
 
+### Ruling — delete-then-resolve is enforced at the point of resolution, not closed by capturing earlier (#3921)
+
+**Decision: no, `PrivacyRequest` does not capture the subject's address at the moment the request is
+made.** The alternative — reading it on `Request()` instead of on `Complete()` — closes the other
+ordering completely, but the cost is not symmetric with the win: it puts an email address on every open
+`AccountDeletion` request for its **whole life**, weeks by the deadline this queue serves, to close a
+window that already has a cheap, non-destructive answer at the surface where the mistake actually
+happens — the resolve action itself.
+
+**What closes it instead.** `GetPrivacyRequestQueueQueryHandler` already resolves whether the subject's
+account survives, for every row, so the operator can be shown the truth **before** they click «Виконано»
+— not told after the fact that the confirmation silently failed. `PrivacyRequestsPage`'s resolve form now
+reads that same signal: completing an `AccountDeletion` request whose account is already gone (the row
+already shows «акаунт видалено») shows an inline warning that the subject cannot be told, right where the
+operator is about to press the button that would otherwise complete quietly.
+
+**Warn, not refuse.** A hard refusal was considered and rejected: by the time an operator reaches this
+screen, the account is already gone — refusing `Complete()` cannot undo that, it can only leave the
+request permanently unresolvable, which is worse than the failure it prevents (a GDPR deadline that can
+never be met because the aggregate itself blocks the only terminal state left available). The warning
+does not change what `PrivacyRequest.Complete()` accepts; it changes what the operator sees before they
+choose to click it.
+
+**What this does not fix.** The email still never reaches the subject in this order — nothing can make
+it, once the account and its address are gone. What changes is that the operator now knows, at the
+moment of resolving, that a subject-facing confirmation will not be sent — instead of it disappearing
+into a `recipient_has_no_email` log line nobody reads.
+
 ### The open ruling — erase vs anonymise, per module
 
 **This is the blocking prerequisite for any automated erasure, and it does not exist yet.** Deleting a

@@ -3217,6 +3217,9 @@
   <data name="PrivacyQueue.Resolve" xml:space="preserve">
     <value>Опрацювати</value>
   </data>
+  <data name="PrivacyQueue.NoAddressWarning" xml:space="preserve">
+    <value>Цей акаунт уже видалено — підтвердження зараз не дійде до людини.</value>
+  </data>
   <data name="PrivacyQueue.NoteLabel" xml:space="preserve">
     <value>Коментар — обовʼязковий лише для відмови</value>
   </data>
