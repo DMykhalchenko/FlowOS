@@ -73,6 +73,9 @@ public class ReferenceSyntezLegacySlugTests
             int skip, int take, CancellationToken cancellationToken, string? addressLocality = null)
             => throw new NotSupportedException();
 
+        public Task<IReadOnlyList<Tenant>> ListActiveWithCoordinatesAsync(CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task AddAsync(Tenant tenant, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }

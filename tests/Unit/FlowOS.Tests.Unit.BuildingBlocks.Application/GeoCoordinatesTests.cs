@@ -76,4 +76,33 @@ public class GeoCoordinatesTests
 
         Assert.Equal("geo.latitude_out_of_range", ex.Message);
     }
+
+    [Fact]
+    public void DistanceKm_SamePoint_IsZero()
+    {
+        var point = GeoCoordinates.Create(50.4501, 30.5234);
+
+        Assert.Equal(0, point.DistanceKm(point), precision: 6);
+    }
+
+    [Fact]
+    public void DistanceKm_IsSymmetric()
+    {
+        var a = GeoCoordinates.Create(50.4501, 30.5234); // Kyiv
+        var b = GeoCoordinates.Create(49.8397, 24.0297); // Lviv
+
+        Assert.Equal(a.DistanceKm(b), b.DistanceKm(a), precision: 9);
+    }
+
+    [Fact]
+    public void DistanceKm_KyivToLviv_MatchesKnownGreatCircleDistance()
+    {
+        // Known great-circle distance Kyiv <-> Lviv is ~470km.
+        var kyiv = GeoCoordinates.Create(50.4501, 30.5234);
+        var lviv = GeoCoordinates.Create(49.8397, 24.0297);
+
+        var distance = kyiv.DistanceKm(lviv);
+
+        Assert.InRange(distance, 465, 475);
+    }
 }

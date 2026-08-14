@@ -38,6 +38,8 @@ Define the Google integration capability: which Google services FlowOS integrate
 
 The platform key is held in server-side configuration/secrets (same secret-management posture as other platform credentials, per `docs/architecture/security.md`), never committed or logged. Only the browser-restricted key variant (Maps JS/Embed + Places Autocomplete) is ever shipped to the client; the server-restricted variant used for Geocoding and Directions is never exposed to the client.
 
+**Superseded for Geocoding specifically (DEC-074, 2026-08-02, same day as the ruling above):** a Google Maps key was judged not worth its cost. #3529/#3537 shipped **Photon** (komoot's public instance, keyless) as the default geocoder, server-side, behind `Geo:SuggestionProvider` (`docs/domain/decision-log.md` ~line 2269; `privacy-and-compliance.md` names komoot as a third-party data recipient). `TRC-GOOGLE-MAPS-004` (#3521, near-me/local search) implements against Photon, not the Google Geocoding API this section otherwise describes — the row above still names the row's *original* scope, not what shipped. Google Geocoding remains a config-only opt-in (`Geo:SuggestionProvider=google`) if ever needed; the IP-restriction/server-side posture above would still apply to it.
+
 **Entitlement gating (owner ruling, 2026-08-02):** Maps features are **not** entitlement-gated in M5 — they ship as included baseline capability on every plan, consistent with `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`. Revisit gating if Maps Platform billing cost becomes a material driver in a later milestone.
 
 **Trace IDs for the four Maps Features (children of Epic #3516):**

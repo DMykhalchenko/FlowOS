@@ -43,6 +43,12 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
         return (items, total);
     }
 
+    public async Task<IReadOnlyList<Tenant>> ListActiveWithCoordinatesAsync(CancellationToken cancellationToken)
+        => await _db.Tenants
+            .Where(t => t.Status == TenantStatus.Active && t.Coordinates != null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<TenantStatus?> GetStatusAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.Tenants
               .Where(t => t.Id == tenantId)

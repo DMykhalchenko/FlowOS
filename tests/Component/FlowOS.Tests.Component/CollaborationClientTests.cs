@@ -236,6 +236,7 @@ public sealed class CollaborationClientTests
 
         public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
         public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct, string? addressLocality = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Tenant>> ListActiveWithCoordinatesAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(Tenant tenant, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
