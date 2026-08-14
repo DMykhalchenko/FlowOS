@@ -25,10 +25,12 @@ public sealed class DisconnectPaymentProviderHandler
 
         // INV-PAY-012: disconnecting mid-flight would break signature verification for a callback still
         // in transit (it resolves the credential fresh at verification time) — only matters while
-        // Connected; an already-Disconnected row's idempotent no-op needs no guard.
+        // Connected; an already-Disconnected row's idempotent no-op needs no guard. Scoped to THIS
+        // provider (#4073): a pending payment under a different provider has no dependency on this one's
+        // credential and must not block it.
         if (connection.Status == PaymentProviderConnectionStatus.Connected)
         {
-            var pendingCount = await _payments.CountByTenantAsync(command.TenantId, PaymentStatus.Pending, cancellationToken).ConfigureAwait(false);
+            var pendingCount = await _payments.CountByTenantAndProviderAsync(command.TenantId, command.Provider, PaymentStatus.Pending, cancellationToken).ConfigureAwait(false);
             if (pendingCount > 0)
                 throw new InvalidOperationException("payment.provider_disconnect_blocked_pending_payments");
         }

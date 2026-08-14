@@ -160,9 +160,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
     // #3417 — the in-flight window ran out with no callback. Pending is transient, not absorbing
     // (INV-PAY-016): until this existed, an abandoned checkout, a provider outage or a swallowed webhook
-    // left a row Pending forever, and RotatePaymentProviderCredentialHandler's tenant-wide Pending count
-    // (INV-PAY-012, correct and unchanged) turned that row into a permanent block on the credential
-    // change that was often the only thing that would have let the payment complete (#3408).
+    // left a row Pending forever, and RotatePaymentProviderCredentialHandler's Pending count (INV-PAY-012,
+    // provider-scoped since #4073) turned that row into a permanent block on the credential change that
+    // was often the only thing that would have let the payment complete (#3408).
     //
     // Idempotent: at-least-once sweeping must be able to see the same stale row twice.
     public void Expire(DateTimeOffset now)

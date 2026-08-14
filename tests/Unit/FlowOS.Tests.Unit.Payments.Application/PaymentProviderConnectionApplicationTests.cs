@@ -27,7 +27,10 @@ file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
 
 file sealed class FakePaymentRepository : IPaymentRepository
 {
+    // Uniform default applied to every provider unless overridden per-provider below — keeps existing
+    // single-provider tests unchanged while letting cross-provider isolation tests diverge the two.
     public int PendingCount { get; set; }
+    public Dictionary<PaymentProvider, int> PendingCountByProvider { get; } = [];
     public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct) => Task.FromResult<Payment?>(null);
     public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct) => Task.FromResult<Payment?>(null);
     public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<Payment>>([]);
@@ -40,6 +43,10 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(status == PaymentStatus.Pending ? PendingCount : 0);
+    public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct)
+        => Task.FromResult(status == PaymentStatus.Pending
+            ? (PendingCountByProvider.TryGetValue(provider, out var count) ? count : PendingCount)
+            : 0);
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
@@ -246,6 +253,47 @@ public sealed class PaymentProviderConnectionApplicationTests
 
         var connection = await repo.FindAsync(Tenant, PaymentProvider.LiqPay, CancellationToken.None);
         Assert.Equal(1, connection!.CredentialVersion);
+    }
+
+    // #4073 — a Pending payment under a DIFFERENT provider has no dependency on the credential being
+    // rotated/disconnected and must not block it: it was tenant-wide before, blocking any provider's
+    // rotate/disconnect on any other provider's in-flight payment.
+
+    [Fact]
+    public async Task Disconnect_PendingPaymentOnDifferentProvider_Succeeds()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token", null, UserId),
+            CancellationToken.None);
+
+        var payments = new FakePaymentRepository { PendingCountByProvider = { [PaymentProvider.LiqPay] = 1 } };
+
+        await new DisconnectPaymentProviderHandler(repo, payments).HandleAsync(
+            new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
+
+        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        Assert.Equal(PaymentProviderConnectionStatus.Disconnected, connection!.Status);
+    }
+
+    [Fact]
+    public async Task RotateCredential_PendingPaymentOnDifferentProvider_Succeeds()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.LiqPay, "old-token", null, UserId),
+            CancellationToken.None);
+
+        var payments = new FakePaymentRepository { PendingCountByProvider = { [PaymentProvider.PrivatBankTerminal] = 1 } };
+
+        await new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
+            new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-token"),
+            CancellationToken.None);
+
+        var connection = await repo.FindAsync(Tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        Assert.Equal(2, connection!.CredentialVersion);
     }
 
     // ── Queries ────────────────────────────────────────────────────────────
