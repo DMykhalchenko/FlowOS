@@ -669,4 +669,58 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult(nap);
     }
+
+    // ── #4086 — the studio mark in the schedule header ──
+    //
+    // `.cls-studio-avatar` was the ONLY studio mark that existed before #4086 (the front door's hero had
+    // none at all, despite its spec asking for one since #3629). It keeps its size, shape and position;
+    // what changes is that its contents are now the studio's own logo when it has one.
+
+    [Fact]
+    public void NoLogo_HeaderKeepsTheInitialDisc()
+    {
+        var cut = RenderPageWithNap(new StudioNapProfile("Demo Studio", null, null, null, null), mapsApiKey: null);
+
+        cut.WaitForAssertion(() =>
+        {
+            // Control: the slot renders, so "no img" is about its contents and not a missing header.
+            var avatar = cut.Find(".cls-studio-avatar");
+            // Two words, two initials — the page's existing StudioInitials rule, unchanged by #4086.
+            Assert.Equal("DS", avatar.TextContent.Trim());
+            Assert.Empty(cut.FindAll(".cls-studio-logo"));
+        });
+    }
+
+    [Fact]
+    public void Logo_HeaderShowsTheStudioMark_AtTheMediaRoute()
+    {
+        var nap = new StudioNapProfile("Demo Studio", null, null, null, null, LogoRef: "t.9f2c.a71b");
+
+        var cut = RenderPageWithNap(nap, mapsApiKey: null);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/media/t.9f2c.a71b", cut.Find(".cls-studio-logo").GetAttribute("src"));
+            // The initials must be GONE, not merely covered — control for the assertion above.
+            Assert.Equal(string.Empty, cut.Find(".cls-studio-avatar").TextContent.Trim());
+        });
+    }
+
+    // #3720's back-edge must survive the mark change: the NAME beside the mark stays the link to the
+    // front door, and the mark itself stays decorative.
+    [Fact]
+    public void Logo_DoesNotDisturbTheBackEdgeToTheFrontDoor()
+    {
+        var nap = new StudioNapProfile("Demo Studio", null, null, null, null, LogoRef: "t.9f2c.a71b");
+
+        var cut = RenderPageWithNap(nap, mapsApiKey: null);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/s/demo-studio", cut.Find("a.cls-studio-home").GetAttribute("href"));
+            var avatar = cut.Find(".cls-studio-avatar");
+            Assert.Equal("true", avatar.GetAttribute("aria-hidden"));
+            Assert.Empty(avatar.QuerySelectorAll("a"));
+        });
+    }
 }

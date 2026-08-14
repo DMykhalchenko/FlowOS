@@ -24,6 +24,20 @@ public sealed class Tenant : IHasDomainEvents
     public bool IsGoogleSignInEnabled { get; private set; } = true;
     public bool IsFacebookSignInEnabled { get; private set; } = true;
 
+    // #4086 — the studio's own brand mark: an opaque media REF, not a URL, matching this module's own
+    // sibling (`FlowOSUser.AvatarRef`) and ADR-0011's addressing model, where a key is explicitly "not a
+    // filesystem path, not a URL". The Web layer composes `/media/{ref}` at the render boundary, as it
+    // already does for every avatar. Storing the URL instead — the shape `Hall.PhotoUrl` uses — would let
+    // an off-site origin into the field, and CSP is `img-src 'self' data:`: the browser would refuse it
+    // and the studio would watch its logo silently vanish. A bare key cannot name another origin at all,
+    // so the bad state is unrepresentable rather than merely rejected.
+    //
+    // Null for every tenant that has not set one, permanently — a studio without a logo renders the
+    // generated initial disc, which is a complete state and not a migration left half-finished. This is
+    // NOT the platform favicon or the FlowOS wordmark; those stay FlowOS's own, served from wwwroot for
+    // every tenant alike.
+    public string? LogoRef { get; private set; }
+
     // #3745 — the booking-acceptance gate. Null (default, every existing tenant) = booking has always been
     // open; a value in the future = the public storefront shows the schedule but refuses every booking path
     // (server-side, not merely a hidden button) until this moment passes. A date rather than a bool: the
@@ -153,6 +167,23 @@ public sealed class Tenant : IHasDomainEvents
     {
         IsFacebookSignInEnabled = enabled;
     }
+
+    // A verb of its own rather than a parameter on UpdateStudioSettings, because the settings surface
+    // saves per row (page-canon §5a): a logo commits on the upload that produced it, not on the change
+    // that leaves a text field. Same empty-ref rule and same separate clearing verb as
+    // `FlowOSUser.SetAvatar`/`ClearAvatar` — an empty ref is not a mark, and storing one renders a broken
+    // <img> at every place the studio is shown.
+    public void SetLogo(string logoRef)
+    {
+        if (string.IsNullOrWhiteSpace(logoRef))
+            throw new InvalidOperationException("tenant.logo_ref_required");
+
+        LogoRef = logoRef;
+    }
+
+    // Removing a logo returns the studio to the generated initial disc — a state the public pages
+    // already render for every tenant that never had one. It is not an error and needs no confirmation.
+    public void ClearLogo() => LogoRef = null;
 
     public void SetBookingOpensAt(DateTimeOffset? bookingOpensAtUtc)
     {

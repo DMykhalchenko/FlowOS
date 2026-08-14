@@ -707,6 +707,103 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             .AddChildContent<StudioSettingsBody>());
     }
 
+    // ── #4086 — the logo row ──
+    //
+    // The row is a FlowUpload whose trigger IS the mark. These tests drive the CLIENT contract and the
+    // rendered states rather than the crop canvas, which is JS and belongs to FlowUpload's own suite.
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLogoRow(Guid tenantId, string? logoRef)
+    {
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Demo Studio", "1 St", "Kyiv", "123", null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false, LogoRef: logoRef);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        return RenderStudioSettingsPage(tenantId);
+    }
+
+    [Fact]
+    public void NoLogo_ShowsTheInitial_AndOffersNoRemove()
+    {
+        var cut = RenderLogoRow(Guid.NewGuid(), logoRef: null);
+
+        cut.WaitForAssertion(() =>
+        {
+            // Control: the row rendered, so the two negatives below are about its state.
+            Assert.Single(cut.FindAll(".ssb-logo-mark"));
+            // Two words, two initials — the same StudioInitials rule the public surfaces use.
+            Assert.Equal("DS", cut.Find(".ssb-logo-initial").TextContent);
+            Assert.Empty(cut.FindAll(".ssb-logo-img"));
+            // Nothing to remove — the affordance must not be offered for an action with no effect.
+            Assert.Empty(cut.FindAll(".ssb-logo-remove"));
+        });
+    }
+
+    [Fact]
+    public void Logo_ShowsTheMark_AndOffersRemove()
+    {
+        var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/media/t.9f2c.a71b", cut.Find(".ssb-logo-img").GetAttribute("src"));
+            Assert.Empty(cut.FindAll(".ssb-logo-initial"));
+            Assert.Single(cut.FindAll(".ssb-logo-remove"));
+        });
+    }
+
+    [Fact]
+    public void Remove_ClearsTheLogo_ByPassingNull()
+    {
+        var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ssb-logo-remove")));
+
+        cut.Find(".ssb-logo-remove").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_settingsClient.SetLogoCalled);
+            // Null is what CLEARS it — a blank string would be refused by the aggregate.
+            Assert.Null(_settingsClient.LastSetLogoRef);
+            // And the row has fallen back to the initial, with nothing left to remove.
+            Assert.Single(cut.FindAll(".ssb-logo-initial"));
+            Assert.Empty(cut.FindAll(".ssb-logo-remove"));
+        });
+    }
+
+    // Removing a logo is a save like any other on this surface, so it owes the same quiet «Збережено»
+    // the text rows show (#2943) — an image row that changes with no acknowledgement reads as
+    // «nothing happened» for exactly the reason a text row did.
+    [Fact]
+    public void Remove_ShowsTheSameSavedConfirmationAsATextRow()
+    {
+        var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ssb-logo-remove")));
+
+        cut.Find(".ssb-logo-remove").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-success", cut.Markup));
+    }
+
+    // A domain rejection on the logo lands under the LOGO row, not in the group message above the
+    // business fields — and above all does not take the circuit down (the #2648 class).
+    [Fact]
+    public void RejectedLogoWrite_ShowsAnErrorUnderTheRow_AndDoesNotKillTheCircuit()
+    {
+        var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ssb-logo-remove")));
+        _settingsClient.SetLogoThrows = "tenant.logo_ref_required";
+
+        cut.Find(".ssb-logo-remove").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ssb-msg"));
+            // The surface is still alive and still rendering its own controls.
+            Assert.Single(cut.FindAll(".ssb-logo-mark"));
+            Assert.DoesNotContain("flow-inline-message-success", cut.Markup);
+        });
+    }
+
     private sealed class FakeStudioSettingsClient : IStudioSettingsClient
     {
         public StudioSettingsDto? Settings { get; set; }
@@ -763,6 +860,32 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
         {
             DisciplinesSetCalled = true;
+            return Task.CompletedTask;
+        }
+
+        // #4086 — the logo row. `UploadLogoThrows` reproduces a media store that is down, which is the
+        // one failure that must NOT reach the domain or change tenant state.
+        public bool UploadLogoThrows { get; set; }
+        public string? SetLogoThrows { get; set; }
+        public string? LastSetLogoRef { get; private set; }
+        public bool SetLogoCalled { get; private set; }
+        public string UploadedLogoRef { get; set; } = "t.abc.def";
+
+        public Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken cancellationToken)
+        {
+            if (UploadLogoThrows)
+                throw new InvalidOperationException("media store unavailable");
+            return Task.FromResult(UploadedLogoRef);
+        }
+
+        public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken cancellationToken)
+        {
+            SetLogoCalled = true;
+            LastSetLogoRef = logoRef;
+            if (SetLogoThrows is not null)
+                throw new InvalidOperationException(SetLogoThrows);
+            if (Settings is not null)
+                Settings = Settings with { LogoRef = logoRef };
             return Task.CompletedTask;
         }
     }

@@ -160,6 +160,17 @@ not have to navigate back to find where they are going.
   - The **message is period-scoped**, not the agenda's: an empty week means "not *this* week", not "no classes at all", and `StudioClasses.Empty` («Найближчих занять не заплановано») would be a false statement about a studio whose next class is eight days out. Own keys: `StudioClasses.WeekEmpty` / `StudioClasses.MonthEmpty`.
   - **Paging stays**, and it is the primary way onward here — the class the visitor wants may be one press of *next* away. The studio link is offered second, as in the agenda.
   - The grid is **replaced, not annotated**: a message beside a full grid of empty cells reads as "the classes are in there somewhere". Nothing is lost by removing it — every month cell is already `disabled` when its count is zero, and the period label above names the week/month the grid would have named.
+- **The header mark carries the studio's own logo when it has one (#4086).** `.cls-studio-avatar` — the
+  56px `--take-dark` disc showing the studio's initial — becomes the **fallback**, not the only
+  rendering: with `Tenant.LogoRef` set, the same slot holds the studio's uploaded mark, served
+  `/media/{ref}`, masked to the circle, `object-fit: contain` on a transparent ground (a logo is
+  authored artwork with its own margins — `cover` would crop the mark; see `pages/s/[Slug]/spec.md`
+  → *The studio mark* for the full rule, which this page follows rather than restates). **The size and
+  shape stay this page's own** — 56px, circular — against the front door's 96px squircle: one asset,
+  two masks, because a compact header row and a centred hero are not the same slot. Nothing else
+  about the header changes: same size, same position, and the **name beside it keeps the `/s/{Slug}`
+  link** from #3720 — the mark itself stays `aria-hidden` and unlinked, as the initial disc already is.
+  A studio with no logo renders exactly what it renders today.
 - **Back to the front door (#3720)** — the studio header's name is a **link to `/s/{Slug}`**, the same back-edge the hosted-content routes carry in their own header slot. This page is a *child* of the front door in every sense except the one that matters to a visitor: it can be arrived at directly (an old Instagram link, a search result, a shared schedule), and until #3720 its only links were `/` and `/practitioners` — from a studio's schedule there was no way to the studio. `Slug` is already a route parameter; the link needs no new read, and the header's layout does not change.
 
 **Reuse decision — RESOLVED (S3, #2846, 2026-07-22): bespoke public week/month grids, NOT `FlowCalendar` reuse.** The spec's rule was "prefer reuse *if the adapter is clean*" — verified at implementation, it is not:

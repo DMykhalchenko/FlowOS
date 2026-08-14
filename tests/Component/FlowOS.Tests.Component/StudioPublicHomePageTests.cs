@@ -22,10 +22,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
     private IRenderedComponent<StudioPublicHomePage> RenderPage(
         bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null,
-        StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, params AvailableSlotDto[] slots)
+        StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
+        params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
@@ -213,12 +214,13 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     }
 
     private sealed class FakeStudioPublicHomeClient(
-        AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc) : IStudioPublicHomeClient
+        AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
+        string? logoRef = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null,
-                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc));
+                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient
@@ -228,5 +230,59 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         public Task<IReadOnlyList<StudioContentPageLink>> ListPublishedPagesAsync(
             string tenantSlug, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StudioContentPageLink>>([]);
+    }
+
+    // ── #4086 — the studio mark ──
+    //
+    // This page's spec has required a mark in region 1 since #3629 and never had one: before this the
+    // hero was text-only, with no <img> and no initial disc anywhere in the component. So each assertion
+    // below carries its control — an "absent" claim must be able to fail, or a page that simply renders
+    // nothing passes every negative in the file.
+
+    [Fact]
+    public void NoLogo_RendersTheGeneratedInitial_NotAnImage()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            // Control: the slot exists at all, so "no img" below is a statement about the slot's
+            // CONTENTS and not about a hero that failed to render.
+            Assert.Single(cut.FindAll(".sh-mark"));
+            // Two words, two initials — StudioInitials' existing rule, unchanged by #4086.
+            Assert.Equal("DS", cut.Find(".sh-mark-initial").TextContent);
+            Assert.Empty(cut.FindAll(".sh-mark-img"));
+        });
+    }
+
+    [Fact]
+    public void Logo_RendersTheStudioMark_AtTheMediaRoute()
+    {
+        var cut = RenderPage(logoRef: "t.9f2c.a71b");
+
+        cut.WaitForAssertion(() =>
+        {
+            var img = cut.Find(".sh-mark-img");
+            // The ref is an opaque key; the page owns composing the /media/ prefix.
+            Assert.Equal("/media/t.9f2c.a71b", img.GetAttribute("src"));
+            // The fallback must be GONE, not merely covered — control for the assertion above.
+            Assert.Empty(cut.FindAll(".sh-mark-initial"));
+        });
+    }
+
+    // Decorative by design: the studio's name directly below is the accessible identity, and a second
+    // navigating affordance in the hero would compete with the CTA.
+    [Fact]
+    public void Mark_IsDecorative_AndNotALink()
+    {
+        var cut = RenderPage(logoRef: "t.9f2c.a71b");
+
+        cut.WaitForAssertion(() =>
+        {
+            var mark = cut.Find(".sh-mark");
+            Assert.Equal("true", mark.GetAttribute("aria-hidden"));
+            Assert.Empty(mark.QuerySelectorAll("a"));
+            Assert.Equal(string.Empty, cut.Find(".sh-mark-img").GetAttribute("alt"));
+        });
     }
 }

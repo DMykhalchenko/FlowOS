@@ -78,7 +78,18 @@ else
        agenda only (the switcher is hidden), so the mobile collapse is pure CSS, not a server-side device check. *@
     <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()">
         <header class="cls-header">
-            <div class="cls-studio-avatar" aria-hidden="true">@StudioInitials</div>
+            @* #4086 — the studio's own mark when it has one; the initial disc, unchanged, when it does
+               not. Same slot, same 56px circle, same aria-hidden: the name beside it is the identity. *@
+            <div class="cls-studio-avatar" aria-hidden="true">
+                @if (StudioLogoUrl is { } logoUrl)
+                {
+                    <img class="cls-studio-logo" src="@logoUrl" alt="" loading="lazy" decoding="async" />
+                }
+                else
+                {
+                    @StudioInitials
+                }
+            </div>
             <div class="cls-studio-info">
                 @* The name is the back-edge to the studio's front door (#3720). This page is a child of
                    /s/{Slug}, but a visitor can land here directly — an old Instagram link, a search
@@ -333,6 +344,10 @@ else
     // own "has it started" guard — was never asked here; the host feed asks the equivalent question
     // (SlotsFeedSource.StatusKey) and shows «Запис закрито» instead of a live book button once a slot starts.
     private static bool Started(PublicClassSlot slot) => slot.StartUtc <= DateTimeOffset.UtcNow;
+
+    // #4086 — LogoRef is an opaque media key, never a URL (Tenant.LogoRef); the `/media/` prefix is
+    // composed here at the render boundary, as this page's sibling surfaces already do for avatars.
+    private string? StudioLogoUrl => _nap?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
 
     private string StudioInitials => string.Concat(
         (StudioName ?? "?")

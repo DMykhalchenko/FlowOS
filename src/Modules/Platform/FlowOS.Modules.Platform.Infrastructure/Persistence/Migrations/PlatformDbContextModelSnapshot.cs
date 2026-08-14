@@ -462,6 +462,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsGoogleSignInEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("LogoRef")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("logo_ref");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)

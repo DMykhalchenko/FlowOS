@@ -105,6 +105,10 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(t => t.Telephone).HasColumnName("telephone").HasMaxLength(50);
             b.Property(t => t.GoogleBusinessProfileUrl).HasColumnName("google_business_profile_url").HasMaxLength(2048);
             b.Property(t => t.BookingOpensAtUtc).HasColumnName("booking_opens_at_utc");
+            // #4086 — the studio's brand mark. A media KEY, not a URL, for the same reason as
+            // FlowOSUser.AvatarRef above: the store owns how it is served (`/media/{ref}`), so the row
+            // survives the storage moving. Same 512 length for the same opaque-key shape.
+            b.Property(t => t.LogoRef).HasColumnName("logo_ref").HasMaxLength(512);
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });

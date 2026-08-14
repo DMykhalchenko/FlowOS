@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Media;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -19,7 +20,10 @@ public sealed record StudioSettingsDto(
     // Read-side projection only — a caller that omits these is saying "coordinates are not what this
     // is about", which is the normal case for a tenant whose address was typed as free text (#3519).
     double? Latitude = null,
-    double? Longitude = null);
+    double? Longitude = null,
+    // #4086 — the studio's brand mark, as the opaque media ref the aggregate stores. The surface composes
+    // `/media/{ref}` itself; keeping the raw ref here means this DTO says exactly what the domain says.
+    string? LogoRef = null);
 
 public interface IStudioSettingsClient
 {
@@ -33,6 +37,13 @@ public interface IStudioSettingsClient
     Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
+
+    // #4086 — the studio's brand mark. Two calls, not one, because they are two different kinds of work:
+    // the upload is IO against the media store and returns a ref, the set is a domain mutation. Splitting
+    // them keeps the domain call testable without a media store, and lets the surface show its own error
+    // for an upload that failed before any tenant state changed. A null ref CLEARS the logo.
+    Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken cancellationToken);
+    Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -65,7 +76,28 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.IsGoogleSignInEnabled,
             tenant.IsFacebookSignInEnabled,
             tenant.Coordinates?.Latitude,
-            tenant.Coordinates?.Longitude);
+            tenant.Coordinates?.Longitude,
+            tenant.LogoRef);
+    }
+
+    public async Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
+        var mediaRef = await uploads.UploadAsync(
+            new MediaContent(bytes, contentType),
+            // Tenant-scoped, so the mark is served under the studio that owns it and a scope mismatch
+            // 404s at `/media/{ref}` rather than leaking across tenants (ADR-0011).
+            MediaScope.ForTenant(tenantId),
+            cancellationToken).ConfigureAwait(false);
+        return mediaRef.Key;
+    }
+
+    public async Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetTenantLogoHandler>();
+        await handler.HandleAsync(new SetTenantLogoCommand(tenantId, logoRef), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task UpdateAsync(

@@ -3250,4 +3250,25 @@
   <data name="PrivacyQueue.ErrNotFound" xml:space="preserve">
     <value>That request no longer exists.</value>
   </data>
+  <data name="StudioSettings.LogoHeading" xml:space="preserve">
+    <value>Logo</value>
+  </data>
+  <data name="StudioSettings.LogoHelp" xml:space="preserve">
+    <value>Your studio's mark, shown on your public page and schedule. Square works best — it is fitted, never cropped. Studios without a logo show their initial instead.</value>
+  </data>
+  <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
+    <value>Upload logo</value>
+  </data>
+  <data name="StudioSettings.LogoRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="StudioSettings.LogoTooLarge" xml:space="preserve">
+    <value>That image is too large. The limit is 5 MB.</value>
+  </data>
+  <data name="StudioSettings.LogoUnsupported" xml:space="preserve">
+    <value>That file could not be read as an image. Use JPEG, PNG or WebP.</value>
+  </data>
+  <data name="StudioSettings.LogoUploadFailed" xml:space="preserve">
+    <value>The logo could not be uploaded. Please try again.</value>
+  </data>
 </root>

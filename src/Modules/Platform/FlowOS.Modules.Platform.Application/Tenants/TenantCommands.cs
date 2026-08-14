@@ -9,6 +9,11 @@ public sealed record DeactivateTenantCommand(TenantId TenantId, string Actor, st
 public sealed record SetGoogleSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);
 public sealed record SetFacebookSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);
 public sealed record SetTenantBookingGateCommand(TenantId TenantId, DateTimeOffset? BookingOpensAtUtc);
+
+// #4086 — a null LogoRef CLEARS the studio's mark. One command for both directions because they are one
+// decision made in one control ("this is our logo" / "it is not any more"), and splitting them would put
+// the choice of verb on every caller for no invariant's sake.
+public sealed record SetTenantLogoCommand(TenantId TenantId, string? LogoRef);
 public sealed record UpdateStudioSettingsCommand(
     TenantId TenantId,
     string Actor,

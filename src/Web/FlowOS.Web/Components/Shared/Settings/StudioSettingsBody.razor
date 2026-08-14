@@ -74,6 +74,60 @@
             <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
         }
 
+        @* #4086 — the studio's brand mark. The trigger IS the mark, which is Profile.razor's avatar
+           pattern reused rather than re-derived: this is the one control shape where the image is the
+           affordance, and #2933 already paid for its two traps (InputFile's non-working `disabled`, and
+           the crop a masked slot makes mandatory). Square crop so one asset serves both public masks —
+           the front door's squircle and the schedule header's circle. *@
+        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.LogoHeading"]">
+            <div class="ssb-grp-head">
+                <span class="lbl">@Localizer["StudioSettings.LogoHeading"]</span>
+                <span class="rule" aria-hidden="true"></span>
+            </div>
+            <p class="ssb-grp-sub">@Localizer["StudioSettings.LogoHelp"]</p>
+            <div class="ssb-logo">
+                <FlowUpload Label="@Localizer["StudioSettings.LogoUploadLabel"]"
+                            TriggerClass="ssb-logo-trigger"
+                            Disabled="_logoBusy"
+                            CropShape="CropShape.Square"
+                            OnCropped="OnLogoCroppedAsync"
+                            OnTooLarge="OnLogoTooLarge"
+                            OnUnsupported="OnLogoUnsupported">
+                    <TriggerContent>
+                        <span class="ssb-logo-mark" aria-hidden="true">
+                            @if (LogoUrl is { } logoUrl)
+                            {
+                                <img class="ssb-logo-img" src="@logoUrl" alt="" />
+                            }
+                            else
+                            {
+                                <span class="ssb-logo-initial">@StudioInitials</span>
+                            }
+                        </span>
+                        @if (_logoBusy)
+                        {
+                            <span class="ssb-logo-busy" aria-live="polite"><span class="ssb-spinner" aria-hidden="true"></span></span>
+                        }
+                    </TriggerContent>
+                </FlowUpload>
+
+                @* Rendered only when there is a logo to remove. Returning to the initial disc is a
+                   complete public rendering, not a hole — so this is a quiet text affordance, not a
+                   destructive key, and §4a's confirmation sheet is for what repeating the action cannot
+                   undo. Re-uploading is one press away. *@
+                @if (_settings.LogoRef is not null)
+                {
+                    <button type="button" class="ssb-logo-remove" disabled="@_logoBusy" @onclick="RemoveLogoAsync">
+                        @Localizer["StudioSettings.LogoRemove"]
+                    </button>
+                }
+            </div>
+            @if (_logoError is not null)
+            {
+                <p class="ssb-msg" role="alert">@_logoError</p>
+            }
+        </section>
+
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.BusinessInfo"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.BusinessInfo"]</span>
@@ -264,6 +318,12 @@
     private string? _saveError;
     private string? _savedMessage;
     private bool _tzMenuOpen;
+
+    // #4086 — the logo row's own busy flag and error slot. Separate from _saveError because this row's
+    // two most likely failures (too large, undecodable) are not domain codes at all and belong under the
+    // control that produced them, not in the group message above the business fields.
+    private bool _logoBusy;
+    private string? _logoError;
 
     // #3519 — captured from a Places selection, never typed. The owner sees an address; the coordinate
     // pair is a side effect of choosing one, and is shown nowhere.
@@ -630,6 +690,85 @@
     // land next to the input that caused it. Everything else the domain can refuse — today's rules and next
     // month's — is caught by the net, not by a list somebody has to remember to extend. That list is what
     // killed this page: `tenant.invalid_telephone` was the third code, nobody named it, and the circuit died.
+    // #4086 — the mark's two states, and the studio's initial as the fallback. The ref is an opaque
+    // media key (Tenant.LogoRef), so `/media/` is composed here, the same as on the public surfaces.
+    private string? LogoUrl => _settings?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
+
+    private string StudioInitials => string.Concat(
+        (_settings?.Name ?? "?")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(w => char.ToUpperInvariant(w[0])));
+
+    // Upload then set — two steps on purpose. If the upload throws, no tenant state has changed and the
+    // studio still has whatever logo it had; only the second step can be refused by the domain, and it
+    // goes through the same DomainAction net every other write on this surface uses (#2715).
+    private async Task OnLogoCroppedAsync(CroppedImage image)
+    {
+        if (_tenantId is null) return;
+
+        _logoError = null;
+        _logoBusy = true;
+        try
+        {
+            var logoRef = await SettingsClient.UploadLogoAsync(
+                _tenantId.Value, image.ContentType, image.Bytes, CancellationToken.None);
+            await CommitLogoAsync(logoRef);
+        }
+        catch (Exception)
+        {
+            // The upload failed before the domain was reached — a store that is down, a rejected content
+            // type. Untyped for the same reason the Places import is (#2708/#3529): naming a list of
+            // exception types is what took this surface down once already.
+            _logoError = Localizer["StudioSettings.LogoUploadFailed"].Value;
+        }
+        finally
+        {
+            _logoBusy = false;
+        }
+    }
+
+    private async Task RemoveLogoAsync()
+    {
+        if (_tenantId is null) return;
+
+        _logoError = null;
+        _logoBusy = true;
+        try
+        {
+            await CommitLogoAsync(null);
+        }
+        finally
+        {
+            _logoBusy = false;
+        }
+    }
+
+    private async Task CommitLogoAsync(string? logoRef)
+    {
+        var rejection = await DomainAction.TryAsync(async () =>
+        {
+            await SettingsClient.SetLogoAsync(_tenantId!.Value, logoRef, CancellationToken.None);
+            await LoadAsync();
+        });
+
+        if (rejection is null)
+        {
+            // The same quiet confirmation the text rows show (#2943). A row that changes an image with
+            // no acknowledgement reads as «nothing happened», for exactly the reason a text row did.
+            _savedMessage = Localizer["StudioSettings.Saved"].Value;
+            return;
+        }
+
+        _logoError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+    }
+
+    private void OnLogoTooLarge(long bytes) =>
+        _logoError = Localizer["StudioSettings.LogoTooLarge"].Value;
+
+    private void OnLogoUnsupported() =>
+        _logoError = Localizer["StudioSettings.LogoUnsupported"].Value;
+
     private async Task SaveInfoAsync()
     {
         if (_tenantId is null || _settings is null) return;
