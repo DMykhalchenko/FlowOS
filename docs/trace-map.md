@@ -262,6 +262,7 @@ Index's own Reason column remains the place for documents that ARE superseded/vo
 | `ui/pages/admin/content/spec.md` | TRC-UI-CONTENT-HUB-001 | Content hub UX blueprint |
 | `ui/blueprints/cross-channel-experience.md` | TRC-CROSS-CHANNEL-UX-001 | Cross-channel experience |
 | `ui/contracts/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
+| `ui/components/DisciplineChips/spec.md` | TRC-UI-DISCIPLINE-SELECTION-001 | Discipline-selection UI (chips/rows/dropdown-multiselect unification) |
 | `ui/design-policy.md` | TRC-DESIGN-SYSTEM-001 | Design system tokens, typography, components |
 | `ui/blueprints/feedback-reviews-experience.md` | TRC-FEEDBACK-001 | Feedback and reviews UX |
 

@@ -5,6 +5,7 @@
 | **Type** | `DisciplineChips` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/DisciplineChips.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Chips |
+| **Trace ID** | TRC-UI-DISCIPLINE-SELECTION-001 |
 | **Vocabulary** | *(field control)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
