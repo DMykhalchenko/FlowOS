@@ -407,7 +407,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOn
 // and LapseFailedPaymentsHandler raises PaymentAbandonmentLapsed when that window runs out.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnAbandonmentLapseHandler>();
 // #3727 — the /bring-flowos conversion form's ConversionLeadCaptured had zero subscribers: a visitor's
-// contact was collected and read by nobody. Emails the platform admins (Platform:Admins) on every new lead.
+// contact was collected and read by nobody. #3922/#3912 — alerts whoever HOLDS a platform admin role now
+// (PlatformAdminAlerter → IPlatformAdminResolver) through the notification pipeline, not the addresses in
+// `Platform:Admins`: that key is the seeder's grant-only input, so it records who was once granted the role.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLeadNotificationHandler>();
 // #4008 — the per-discipline mastery counter behind the avatar aura. OccurrenceSealed is the FIRST
 // Attendance event to have any subscriber at all; every occurrence event before this was drained and
