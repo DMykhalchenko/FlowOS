@@ -124,6 +124,24 @@ public sealed class DisciplineMultiSelectTests : FlowOSTestContext
     }
 
     [Fact]
+    public void IndeterminateJsInteropFailure_DoesNotCrashTheComponent()
+    {
+        // A stale/mismatched app.js (e.g. a live circuit reconnecting across a deploy) must degrade
+        // the tri-state visual, not take the whole page down — the interop call is purely cosmetic.
+        JSInterop.SetupVoid("flowosSetIndeterminate", _ => true)
+            .SetException(new Microsoft.JSInterop.JSException("boom"));
+
+        var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Hatha" };
+        var cut = Render<DisciplineMultiSelect>(p => p
+            .Add(c => c.Entries, Entries)
+            .Add(c => c.Selected, selected)
+            .Add(c => c.Label, "Дисципліни")
+            .Add(c => c.Mode, DisciplineMultiSelectMode.Inline));
+
+        Assert.Single(cut.FindAll(".dms-panel"));
+    }
+
+    [Fact]
     public void Error_RendersInlineMessage()
     {
         var cut = Render<DisciplineMultiSelect>(p => p
