@@ -17,7 +17,7 @@
 The public **entry point** to the discovery graph. Before #3599 the homepage linked only to
 sign-in / register / legal / bring-flowos, so an anonymous visitor could reach a practitioner's
 `/p/{Slug}` **only by already holding the link** — the platform had a discovery API and no way in.
-This page is that way in: browse the active practitioners, narrow by element and discipline, open a
+This page is that way in: browse the active practitioners, narrow by discipline and locality, open a
 profile — and, since #3610, browse studios too.
 
 **It is not `/discover`.** `/discover` is an *authenticated* route that redirects into the Стрічка

@@ -125,22 +125,36 @@ No invariant is altered. If implementation finds a conflict, stop and raise it.
 
 ---
 
-## View filtering (settled — from human-first model)
+## View filtering (revised 2026-08-13 — the user filters by DISCIPLINE, never by element)
 
-The у-сін element taxonomy defined here drives view and feed filtering across all facets:
+The user-facing filter is a **flat, searchable discipline list**. The element taxonomy defined
+here still groups and colours it, but it is never the thing a user selects or reads.
 
-- A user selects one or more elements in the onboarding wizard and can change them later.
+- A user selects one or more **disciplines** — in the onboarding gate, and later in settings.
 - These selections filter the Student discovery feed, the Practitioner (Teacher-facet)
   studio-browsing feed, and the Studio (Host-facet) practitioner-browsing feed.
-- Within a selected element, the user can further filter by specific discipline.
 - This applies uniformly across all three facets (Student / Teacher / Host).
+- Element remains the internal clustering key (see "Disciplines carry an element" above): it
+  drives chip **colour** and sort order, and is never rendered as text or as an ARIA label.
 
-Implementation note: the element/discipline taxonomy defined in this document (discipline →
-element cluster mapping) is the data source for the element picker in the onboarding wizard
-and the shell-level filter. The discipline mapping (OPEN item 1 above) must be authored
-before the wizard and filter can be implemented.
+Implementation note: at runtime the picker and the shell-level filter read the discipline → element
+mapping through `IDisciplineTaxonomyReader`
+(`src/BuildingBlocks/FlowOS.BuildingBlocks.Domain/Taxonomy/`, backed by `JsonDisciplineTaxonomyReader`),
+not from this document. Element supplies the colour family and the grouping order only. The
+authoritative mapping table itself is still OPEN item 1 above — this document describes the concept; it
+does not yet carry the table.
 
-See human-first-model-spec.md §HF-7 and onboarding-spec.md §Step 1.
+**This section previously described an element picker** ("a user selects one or more elements
+in the onboarding wizard", "within a selected element, filter by discipline") and was marked
+*settled*. That design was never shipped in that form, and the labelled variant that did ship
+on `/practitioners` was removed as a bug — see #4007 and commit `aebcbf8c`, which deleted the
+`Directory.Element.*` labels and replaced the two-tier element ring with the flat list above.
+The governing rule is `avatar-nebula-ring.md` § *Wu Xing suppression rule*: element names must
+never appear in user-facing text, labels, or ARIA attributes, and no element group headings are
+shown. `PractitionerDirectoryPageTests.Markup_NeverExposesAnElementName()` enforces it.
+
+See human-first-model-spec.md §HF-7, onboarding-spec.md §Step 1, and
+`avatar-nebula-ring.md` § *Wu Xing suppression rule*.
 
 ---
 
@@ -148,7 +162,7 @@ See human-first-model-spec.md §HF-7 and onboarding-spec.md §Step 1.
 
 When the OPEN items close, these must update together:
 - `place-characteristics-schema.md` — discipline taxonomy reference (already updated to this file).
-- `onboarding-spec.md` §Step 1 — element picker source.
+- `onboarding-spec.md` §Step 1 — discipline picker source (element supplies colour and order only).
 - `human-first-model-spec.md` §HF-7 — qualities map reference.
 - `docs/domain/decision-log.md` — DEC-026 annotation.
 
