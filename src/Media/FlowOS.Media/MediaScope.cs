@@ -7,12 +7,13 @@ public enum MediaOwnerKind
 {
     Tenant = 0,
     Platform = 1,
+    PublicTenant = 2,
 }
 
 /// <summary>
 /// The owner scope of a media asset, projected into its opaque key so the serving endpoint can
 /// derive scope without a <c>MediaAsset</c> index (ADR-0011 §3 — there is no key→owner table for
-/// MVP). The key is <c>{t|p}.{ownerId:N}.{random:N}</c>: the owner id tags the scope and the
+/// MVP). The key is <c>{t|p|u}.{ownerId:N}.{random:N}</c>: the owner id tags the scope and the
 /// random component keeps the full key non-enumerable (unguessable). The store stays
 /// scope-agnostic; only mint/parse and the access policy understand the encoding.
 /// </summary>
@@ -21,6 +22,7 @@ public readonly record struct MediaScope
     private const char Separator = '.';
     private const string TenantPrefix = "t";
     private const string PlatformPrefix = "p";
+    private const string PublicTenantPrefix = "u";
 
     public MediaOwnerKind Kind { get; }
 
@@ -36,12 +38,27 @@ public readonly record struct MediaScope
 
     public static MediaScope ForPlatform(PlatformActorId actorId) => new(MediaOwnerKind.Platform, actorId.Value);
 
+    /// <summary>
+    /// A tenant-owned asset the tenant has intentionally published for anonymous viewing (e.g. the
+    /// studio's public logo). Ownership (billing, cascade-delete-on-offboarding) stays tenant-scoped
+    /// exactly like <see cref="ForTenant"/> — only <em>readability</em> differs: unlike
+    /// <see cref="MediaOwnerKind.Tenant"/>, it is never denied for lacking a matching tenant claim
+    /// (ADR-0011 §3 addendum). Use only for asset kinds confirmed to be rendered on an
+    /// <c>[AllowAnonymous]</c> surface — everything else stays <see cref="ForTenant"/>.
+    /// </summary>
+    public static MediaScope ForPublicTenant(TenantId tenantId) => new(MediaOwnerKind.PublicTenant, tenantId.Value);
+
     public TenantId AsTenantId() => new(OwnerId);
 
     /// <summary>Mint an opaque key for this scope; <paramref name="random"/> makes it unguessable.</summary>
     public string ToKey(Guid random)
     {
-        var prefix = Kind == MediaOwnerKind.Tenant ? TenantPrefix : PlatformPrefix;
+        var prefix = Kind switch
+        {
+            MediaOwnerKind.Tenant => TenantPrefix,
+            MediaOwnerKind.PublicTenant => PublicTenantPrefix,
+            _ => PlatformPrefix,
+        };
         return string.Join(Separator, prefix, OwnerId.ToString("N"), random.ToString("N"));
     }
 
@@ -62,6 +79,9 @@ public readonly record struct MediaScope
         {
             case TenantPrefix:
                 scope = ForTenant(new TenantId(ownerId));
+                return true;
+            case PublicTenantPrefix:
+                scope = ForPublicTenant(new TenantId(ownerId));
                 return true;
             case PlatformPrefix:
                 scope = ForPlatform(new PlatformActorId(ownerId));

@@ -37,4 +37,20 @@ public sealed class MediaAccessPolicyTests
 
         Assert.True(MediaAccessPolicy.IsReadable(scope, current));
     }
+
+    [Fact]
+    public void PublicTenantMedia_ReadableByAnonymousVisitor()
+    {
+        var scope = MediaScope.ForPublicTenant(TenantId.New());
+
+        Assert.True(MediaAccessPolicy.IsReadable(scope, currentTenant: null));
+    }
+
+    [Fact]
+    public void PublicTenantMedia_ReadableFromAnotherTenantsContext()
+    {
+        var scope = MediaScope.ForPublicTenant(TenantId.New());
+
+        Assert.True(MediaAccessPolicy.IsReadable(scope, TenantId.New()));
+    }
 }

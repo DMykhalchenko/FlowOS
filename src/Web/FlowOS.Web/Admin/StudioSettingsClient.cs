@@ -86,9 +86,10 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
         var mediaRef = await uploads.UploadAsync(
             new MediaContent(bytes, contentType),
-            // Tenant-scoped, so the mark is served under the studio that owns it and a scope mismatch
-            // 404s at `/media/{ref}` rather than leaking across tenants (ADR-0011).
-            MediaScope.ForTenant(tenantId),
+            // PublicTenant, not Tenant (#4109): the mark is rendered on the anonymous public studio
+            // page, so it must stay readable without a matching tenant claim. Ownership (billing,
+            // cascade-delete) is still tied to this tenant — only readability is unrestricted.
+            MediaScope.ForPublicTenant(tenantId),
             cancellationToken).ConfigureAwait(false);
         return mediaRef.Key;
     }
