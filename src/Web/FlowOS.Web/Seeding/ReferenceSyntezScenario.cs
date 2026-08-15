@@ -232,8 +232,10 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         if (string.IsNullOrWhiteSpace(hallPhoto) && SeedImages.Read(SeedImages.HallPhotos[0]) is { } hallImage)
         {
             // #3328 — a URL, not a bare media key: Hall.PhotoUrl is rendered raw into an img src.
+            // PublicTenant, not Tenant (#4113): the hall photo is rendered on the anonymous public
+            // booking page.
             hallPhoto = $"/media/{(await services.GetRequiredService<MediaUploadService>()
-                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
+                .UploadAsync(hallImage, MediaScope.ForPublicTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
         }
 
         if (HallTopUpFor(hall, hallPhoto) is not { } command)

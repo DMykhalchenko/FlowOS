@@ -112,7 +112,9 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
         var mediaRef = await uploads.UploadAsync(
             new MediaContent(buffer.ToArray(), contentType),
-            MediaScope.ForTenant(tenantId),
+            // PublicTenant, not Tenant (#4113, same fix as #4109): the cover image is rendered on the
+            // anonymous public classes/booking page, so it must stay readable without a tenant claim.
+            MediaScope.ForPublicTenant(tenantId),
             cancellationToken).ConfigureAwait(false);
         return $"/media/{mediaRef}";
     }

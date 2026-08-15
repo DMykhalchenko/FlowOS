@@ -55,7 +55,11 @@ decision must be **cheap and safe** and must not lock the domain to a storage ch
   for anonymous visitors under the strict §3 isolation contract. Use `PublicTenant`
   only for asset kinds confirmed to be rendered on an anonymous surface — everything
   else (private admin uploads, non-public business media) stays `Tenant`, and the
-  isolation contract for `Tenant` scope is unchanged.
+  isolation contract for `Tenant` scope is unchanged. **#4113** confirmed two more
+  such kinds — the slot cover image (`/s/{slug}/classes`, `ScheduleAdminClient`) and
+  the hall photo (booking page + `VenuesPage`, `HostCalendarClient`) — and moved both
+  to `PublicTenant`; `PublicContentPage`/`PlatformContentPublicPage` content-block
+  images remain unconfirmed and are out of this fix's scope.
 - **CSP stays `img-src 'self'`** — no public bucket, no signed-URL/CDN origin to
   allow. This keeps media non-extractable (Article II — no data-as-asset).
 - A future move to direct-CDN/signed-URL serving (for performance) is a localized
