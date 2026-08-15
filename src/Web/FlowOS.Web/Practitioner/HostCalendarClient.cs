@@ -104,7 +104,9 @@ public sealed class HostCalendarClient : IHostCalendarClient
         await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         var mediaRef = await uploads.UploadAsync(
             new MediaContent(buffer.ToArray(), contentType),
-            MediaScope.ForTenant(new TenantId(tenantId)),
+            // PublicTenant, not Tenant (#4113, same fix as #4109): the hall photo is rendered on the
+            // anonymous public booking page, so it must stay readable without a tenant claim.
+            MediaScope.ForPublicTenant(new TenantId(tenantId)),
             cancellationToken).ConfigureAwait(false);
         return $"/media/{mediaRef}";
     }

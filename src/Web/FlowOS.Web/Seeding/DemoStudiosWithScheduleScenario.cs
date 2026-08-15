@@ -157,10 +157,12 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
         // the SPA router instead of /media/{reference} and every seeded hall showed a broken image. The
         // upload path (HostCalendarClient.UploadHallPhotoAsync) has always returned this shape; the
         // seeders were the ones out of contract.
+        // PublicTenant, not Tenant (#4113): the hall photo is rendered on the anonymous public
+        // booking page.
         string? hallPhoto = null;
         if (SeedImages.Read(SeedImages.HallPhotos[index % SeedImages.HallPhotos.Length]) is { } hallImage)
             hallPhoto = $"/media/{(await services.GetRequiredService<MediaUploadService>()
-                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
+                .UploadAsync(hallImage, MediaScope.ForPublicTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
 
         // #2530 — the space declares the practices it welcomes (the studio's own), and every class it
         // hosts now happens THERE rather than nowhere.
