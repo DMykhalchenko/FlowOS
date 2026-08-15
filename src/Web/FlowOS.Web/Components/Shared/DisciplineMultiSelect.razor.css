@@ -55,6 +55,7 @@
     transition: transform .15s;
 }
 
+.dms-trigger.dms-open ::deep svg,
 .dms-trigger.dms-open svg {
     transform: rotate(180deg);
 }
@@ -118,6 +119,7 @@
     color: var(--sumi-3);
 }
 
+.dms-search ::deep svg,
 .dms-search svg {
     position: absolute;
     left: 14px;
@@ -201,6 +203,7 @@
     transition: opacity .12s;
 }
 
+.dms-check ::deep svg,
 .dms-check svg {
     width: 17px;
     height: 17px;
