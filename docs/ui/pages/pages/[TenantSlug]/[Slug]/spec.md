@@ -13,7 +13,7 @@
 
 ## Purpose
 
-The **studio/tenant-scoped** counterpart to [`../../p/[ActorSlug]/pages/[PageSlug]/spec.md`](../../p/[ActorSlug]/pages/[PageSlug]/spec.md) — a published Content Hub page authored by a *studio/host* (tenant), addressed by `TenantSlug` + page `Slug`, rather than by an individual practitioner's actor slug. Same block-editor content model, same page-canon §6/§8a grounding.
+The **studio/tenant-scoped** counterpart to [`../../../p/[ActorSlug]/pages/[PageSlug]/spec.md`](../../../p/[ActorSlug]/pages/[PageSlug]/spec.md) — a published Content Hub page authored by a *studio/host* (tenant), addressed by `TenantSlug` + page `Slug`, rather than by an individual practitioner's actor slug. Same block-editor content model, same page-canon §6/§8a grounding.
 
 ## Domain grounding
 
@@ -29,7 +29,7 @@ Header (**tenant-name eyebrow, a LINK to `/s/{TenantSlug}`** → studio `Tenant.
 It was plain text until #3720, which made this page a **dead end**: its only links were `/` and
 `/practitioners`, so a visitor who arrived here from search could reach the whole platform and never
 the studio whose page they were reading. The sibling actor-scoped route
-[`../../p/[ActorSlug]/pages/[PageSlug]/spec.md`](../../p/[ActorSlug]/pages/[PageSlug]/spec.md) has
+[`../../../p/[ActorSlug]/pages/[PageSlug]/spec.md`](../../../p/[ActorSlug]/pages/[PageSlug]/spec.md) has
 carried a *back-to-author link* in the same header slot since it was built; the asymmetry was written
 down but not intended — the two hosted-content routes are deliberately the same design, and this is
 the second entry (after SEO metadata, below) where one of them is simply less finished than the other.

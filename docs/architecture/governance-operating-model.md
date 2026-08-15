@@ -140,7 +140,7 @@ is a retired stub and does not update.
 AI agents (Claude Code, Codex, future agents) operate within these governance boundaries:
 
 **Automated — AI may act without human confirmation:**
-- Run `flowos drift`, `flowos audit <N>`, read `docs/reports/project-health.md` to check governance state
+- Run `flowos drift`, `flowos audit <N>`, `flowos report generate` (reads `.tmp/flowos/reports/<owner>-<name>/project-health.md` — the live artifact; `docs/reports/project-health.md` is a retired stub that never updates) to check governance state
 - Propose trace ID assignments based on the traceability matrix
 - Propose issue body updates to resolve TRC-TBD (dry-run / PR only)
 - Generate PR body drafts via `flowos issue finish` / `flowos pr open`
