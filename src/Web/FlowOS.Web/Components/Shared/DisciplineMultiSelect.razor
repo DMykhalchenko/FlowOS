@@ -6,10 +6,12 @@
    reference's bordered-box chrome is NOT adopted, only its interaction shape. Panel uses the same
    no-JS-interop idiom as FlowAccountMenu/CreateMenu (§6b): a bool flips, Escape/catch-click/re-click closes.
 
-   Discipline rows are NOT checkbox rows — they keep the element-colour + -ink-twin law verbatim (#3595):
-   unselected = plain row, selected = element-toned plane + check glyph. Select-all is the one native
-   checkbox on the surface (tri-state, accent-color: --take), because it signals a control state, not a
-   discipline. *@
+   Discipline rows ARE checkbox rows (owner ruling, 2026-08-15, superseding the 2026-08-14 scoping
+   ruling below FlowOS#4118): each row is a FlowCheckbox (native input, accent-color: --take) plus a
+   small element-colour dot (component-canon §2's "discipline identity token", not the -ink twin —
+   #3595's AA-contrast requirement is written for LABEL TEXT, and a decorative dot carries none) next to
+   the name. Select-all keeps its own native tri-state checkbox unchanged; every row now uses the same
+   checkbox idiom, not a separate one. *@
 
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Localization
@@ -65,13 +67,12 @@
                     var name = entry.Name;
                     var element = entry.Element.ToLowerInvariant();
                     var isOn = Selected.Contains(name);
-                    <button type="button"
-                            class="dms-row @(isOn ? $"dms-on {element}" : "")"
-                            aria-pressed="@isOn.ToString().ToLowerInvariant()"
-                            @onclick="() => OnToggle.InvokeAsync(name)">
-                        <span>@DisciplineDisplayName.Resolve(entry)</span>
-                        <span class="dms-check" aria-hidden="true">@CheckGlyph</span>
-                    </button>
+                    <div class="dms-row @(isOn ? "dms-on" : "")">
+                        <FlowCheckbox Value="isOn" ValueChanged="_ => OnToggle.InvokeAsync(name)">
+                            <span class="dms-dot dms-dot--@element" aria-hidden="true"></span>
+                            <span class="dms-name">@DisciplineDisplayName.Resolve(entry)</span>
+                        </FlowCheckbox>
+                    </div>
                 }
             </div>
         </div>
@@ -98,10 +99,15 @@
     private ElementReference _selectAllCheckbox;
     private bool? _renderedIndeterminate;
 
+    // FlowOS#4118 — matches the RESOLVED (localized) display name, not just the raw taxonomy Name: the
+    // row shows DisciplineDisplayName.Resolve(entry), so a uk-UA visitor must be able to search for
+    // exactly the text they see on screen (e.g. "Цигун"), not only its English taxonomy key "Qigong".
     private IEnumerable<DisciplineTaxonomyEntry> Filtered =>
         string.IsNullOrWhiteSpace(_search)
             ? Entries
-            : Entries.Where(e => e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+            : Entries.Where(e =>
+                e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                DisciplineDisplayName.Resolve(e).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private bool AllSelected => Entries.Count > 0 && Entries.All(e => Selected.Contains(e.Name));
 
@@ -159,8 +165,4 @@
     private static readonly MarkupString SearchGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
         "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
-
-    private static readonly MarkupString CheckGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" " +
-        "stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12l5 5L20 6\"/></svg>");
 }

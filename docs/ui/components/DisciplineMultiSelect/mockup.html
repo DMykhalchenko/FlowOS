@@ -2,9 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DisciplineMultiSelect — canon dropdown (§2)</title>
 <!-- §2 Discipline multiselect: trigger = Select shape (line + chevron, label above, no box). Panel opens
-     with the FlowAccountMenu/CreateMenu no-JS-interop idiom. Select-all = native tri-state checkbox
-     (accent-color: --take). Discipline rows are NOT checkboxes — same element-colour + -ink-twin law as
-     DisciplineChips: unselected = plain row, selected = element-toned plane + -ink label + check glyph. -->
+     with the FlowAccountMenu/CreateMenu no-JS-interop idiom. Every row — select-all AND each discipline
+     — is a native checkbox (accent-color: --take, FlowOS#4118). Each discipline row also carries a small
+     element-identity dot (raw --wood/--fire/--earth/--metal/--water token, decorative, not the -ink twin
+     — that AA-contrast rule is for label text). -->
 <style>
 :root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#6a6153;--sumi-4:#b3a68d;--line:rgba(42,38,32,.16);--line-1:#e7ddc9;--take:#3f7a5c;--take-glow:rgba(63,122,92,.35);
   --wood:#6f8a4e;--fire:#b25a42;--earth:#bb8a3e;--metal:#9a958c;--water:#4a6075;
@@ -36,17 +37,16 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 .dms-all{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line-1);flex-shrink:0;font-size:14px;color:var(--sumi-2)}
 .dms-all input[type=checkbox]{accent-color:var(--take);width:17px;height:17px}
 .dms-rows{overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--take) 45%,transparent) transparent}
-.dms-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 14px;min-height:44px;text-align:left;cursor:pointer;font-family:inherit;font-size:14.5px;color:var(--sumi-2);background:transparent;border:none;border-bottom:1px solid var(--line-1)}
+.dms-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;min-height:44px;font-family:inherit;font-size:14.5px;color:var(--sumi-2);background:transparent;border-bottom:1px solid var(--line-1)}
 .dms-row:last-child{border-bottom:none}
-.dms-check{display:inline-flex;opacity:0;transition:opacity .12s}
-.dms-check svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dms-row input[type=checkbox]{accent-color:var(--take);width:17px;height:17px;cursor:pointer}
+.dms-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dms-dot.wood{background:var(--wood)}
+.dms-dot.fire{background:var(--fire)}
+.dms-dot.earth{background:var(--earth)}
+.dms-dot.metal{background:var(--metal)}
+.dms-dot.water{background:var(--water)}
 .dms-row.on{font-weight:600;color:var(--sumi)}
-.dms-row.on .dms-check{opacity:1}
-.dms-row.on.wood{color:var(--wood-ink);background:var(--wood-lo)}
-.dms-row.on.fire{color:var(--fire-ink);background:var(--fire-lo)}
-.dms-row.on.earth{color:var(--earth-ink);background:var(--earth-lo)}
-.dms-row.on.metal{color:var(--metal-ink);background:var(--metal-lo)}
-.dms-row.on.water{color:var(--water-ink);background:var(--water-lo)}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 
@@ -62,7 +62,7 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 
 <div class="col">
   <h1>DisciplineMultiSelect — Dropdown, open</h1>
-  <p class="sub">Select-all = native tri-state checkbox. Rows are NOT checkboxes — tonal plane + -ink label + check glyph, same law as DisciplineChips.</p>
+  <p class="sub">Select-all and every row are native checkboxes (FlowOS#4118). Each discipline row also carries a small element-identity dot.</p>
   <span class="dms-label">Дисципліни</span>
   <button class="dms-trigger has-val open" type="button">
     <span class="val">3 обрано</span>
@@ -72,25 +72,25 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
     <div class="dms-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Пошук дисципліни"></div>
     <label class="dms-all"><input type="checkbox"><span>Обрати всі</span></label>
     <div class="dms-rows">
-      <button class="dms-row on wood" type="button"><span>Hatha</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
-      <button class="dms-row on water" type="button"><span>Yin</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
-      <button class="dms-row" type="button"><span>Vinyasa</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
-      <button class="dms-row on fire" type="button"><span>Ashtanga</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
-      <button class="dms-row" type="button"><span>Kundalini</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
-      <button class="dms-row" type="button"><span>Медитація</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
-      <button class="dms-row" type="button"><span>Pranayama</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot wood"></span><span>Hatha</span></label>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot water"></span><span>Yin</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot water"></span><span>Vinyasa</span></label>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot fire"></span><span>Ashtanga</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot fire"></span><span>Kundalini</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot metal"></span><span>Медитація</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot metal"></span><span>Pranayama</span></label>
     </div>
   </div>
 </div>
 
 <div class="col">
   <h1>DisciplineMultiSelect — Inline (onboarding step 3)</h1>
-  <p class="sub">No trigger, no collapse — the panel content is the whole step. Same rows, same law.</p>
+  <p class="sub">No trigger, no collapse — the panel content is the whole step. Same checkbox+dot rows.</p>
   <div class="dms-panel" style="border-radius:0;background:transparent">
     <div class="dms-rows" style="max-height:none;overflow:visible">
-      <button class="dms-row on wood" type="button"><span>Hatha</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
-      <button class="dms-row" type="button"><span>Vinyasa</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
-      <button class="dms-row on earth" type="button"><span>Медитація</span><span class="dms-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot wood"></span><span>Hatha</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot water"></span><span>Vinyasa</span></label>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot earth"></span><span>Медитація</span></label>
     </div>
   </div>
 </div>

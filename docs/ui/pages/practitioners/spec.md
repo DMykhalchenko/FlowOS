@@ -124,54 +124,40 @@ disciplines for one flat row" problem the suppression-compliant way — a search
 by element with no group label — so the practitioner directory now follows that established pattern
 instead of inventing a second, non-compliant one.
 
-37 disciplines across 5 elements, presented as **one flat, multi-select chip list**, filterable by a
-leading-icon search field (same shape as `DisciplineChips`' own line-field search):
-
-1. **Search** narrows the visible chip set by discipline name (client-side substring match over the
-   already-loaded taxonomy — the taxonomy is static and small, unlike the practitioner search itself,
-   which has no name predicate; see below).
-2. **Discipline chips** — every discipline, in taxonomy order, each showing its **name as visible text**
-   and its **ink twin** (`--wood-ink`/`--fire-ink`/`--earth-ink`/`--metal-ink`/`--water-ink`, #3595) as a
-   secondary colour signal. Multi-select. No element grouping, no element heading, no element name
-   anywhere — colour is the only element signal, exactly as `DisciplineChips` §2 states.
+37 disciplines across 5 elements, presented via `DisciplineMultiSelect` in `Dropdown` mode (FlowOS#4118
+— see § Component choice below): a trigger showing an `N обрано` summary opens a panel with its own
+leading-icon search, a select-all row, and one checkbox row per discipline, each carrying a small
+element-identity dot as the colour signal (component-canon §2). No element grouping, no element
+heading, no element name anywhere — the dot's colour is the only element signal.
 
 No discipline selected = **everything**, which is the landing state: a visitor who does not yet know
-the vocabulary must not face an empty page demanding a choice.
+the vocabulary must not face an empty page demanding a choice. The page's own `.pd-clear` control
+(shown once any filter — discipline or location — is active) resets both dimensions in one action;
+`DisciplineMultiSelect`'s own select-all checkbox additionally offers "select every discipline"
+explicitly, a distinct action from clearing back to the implicit "show everything" state.
 
-**Selected chip = `--take` border + `--take-lo` wash** (the treatment the `state-tabs` and
-`s/{Slug}/classes`' segmented control already use), with the element ink left on the label so a
-selected chip still says which element it is. The first implementation used
-`border-color: currentColor` over `--paper-2` and was **invisible on the live page** — element ink is
-a low-contrast hue against the chip's own outline, so selection and identity were competing for one
-channel. The component test passed throughout, because it asserted `aria-pressed`; a selection only
-assistive tech can perceive is not a selection. Found by screenshot, which is the half a bUnit
-assertion structurally cannot cover.
+The component's internal search filters the **loaded taxonomy client-side** (37 static entries, not a
+network call), which is a different thing from the practitioner search itself: `SearchPractitionersQuery`
+still has no free-text name predicate, so there remains no way to search practitioners *by name* — only
+to narrow the discipline list that then filters practitioners. Named as a gap below.
 
-The search field filters the **loaded taxonomy client-side** (37 static entries, not a network call),
-which is a different thing from the practitioner search itself: `SearchPractitionersQuery` still has no
-free-text name predicate, so there remains no way to search practitioners *by name* — only to narrow the
-discipline chip list that then filters practitioners. Named as a gap below.
+### Component choice — `DisciplineMultiSelect`, `Dropdown` mode (FlowOS#4118)
 
-### Component choice — `DisciplineMultiSelect` deferred (FlowOS#4110)
+**Superseded ruling (FlowOS#4110, 2026-08-15 morning): DEFER, not migrate.** `DisciplineMultiSelect` was
+judged built for a *save-your-selection editor* (settings, onboarding) — collapsing this page's
+always-visible, full-width filter bar behind a `Dropdown` trigger or a bounded `Inline` scroll panel was
+ruled to work against the scannability #4007 was written to preserve, and no mode existed for an
+always-open, non-scrolling, full-width wrap of toggle chips.
 
-FlowOS#4104 introduced `DisciplineMultiSelect` and superseded `DisciplineChips` — the component
-`.pd-chips` above was modelled on, per #4007's own comment — and named this page as an audit item
-against #4104's own acceptance criteria. **Decision: DEFER, not migrate** (owner ruling, 2026-08-15).
-
-`DisciplineMultiSelect` is built for a *save-your-selection editor* (settings, onboarding): `Dropdown`
-mode collapses the full list behind a trigger showing an `N обрано` summary, and even `Inline` mode
-renders a bounded, `overflow-y: auto` scrollable panel with a tri-state select-all row, sized to be the
-one thing (or the collapsed thing) on its own surface. This page's discipline filter is a *live
-faceted-search* control: several selections must stay visibly toggled, full-width, while the visitor
-scrolls the results list below it — collapsing behind a Select trigger (`Dropdown`) or a bounded scroll
-panel (`Inline`) works against the exact scannability #4007 was written to preserve. A select-all
-affordance also has no clear meaning here: no selection already means "show everything" (this filter's
-own landing state), so a checkbox that produces the same state a second way is confusing, not useful.
-There is, further, no `DisciplineMultiSelect` mode today that renders an always-open, non-scrolling,
-full-width wrap of toggle chips — the shape this filter bar needs.
-
-`.pd-chips` keeps its bespoke horizontal wrap-chip markup. Revisit only if `DisciplineMultiSelect`
-grows a filter-bar-shaped mode; there is no such mode today.
+**Reversed the same day (FlowOS#4118, owner ruling): migrate onto `DisciplineMultiSelect` (`Dropdown`
+mode) after all.** The trade-off #4110 flagged — a collapsible trigger, not an always-visible row — is
+now the *deliberately chosen* shape, not an accidental side effect of reusing the component: it matches
+a filterable-checkbox-list reference the owner asked for directly, applied consistently across every
+discipline picker in the app rather than leaving this page as the one bespoke exception. `.pd-chips`
+(the bespoke horizontal wrap-chip markup #4110 kept) is retired; the page composes `DisciplineMultiSelect`
+directly, wired to the same `?disciplines=` URL state as before (`OnToggle`/`OnToggleAll` call the
+page's existing `Navigate` helper). The location filter (`.pd-location`, single-select, no element
+colour) is unaffected — it was never a `DisciplineMultiSelect` candidate.
 
 ### Filter state lives in the URL
 

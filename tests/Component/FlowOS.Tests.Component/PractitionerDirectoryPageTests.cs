@@ -100,25 +100,26 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-disc--wood")));
     }
 
-    // Regression guard. `aria-pressed="@someBool"` compiles, renders, and is WRONG: Blazor emits a
-    // valueless `aria-pressed` for true and drops the attribute for false, so the CSS
-    // `[aria-pressed="true"]` never matches and the selected chip is invisible — while a screen
-    // reader gets an invalid value. Asserting the literal rendered string is the only form of this
-    // test that can fail; asserting the C# predicate passes either way.
+    // #4118 — the discipline filter migrated onto DisciplineMultiSelect (native checkbox rows), so the
+    // aria-pressed-string regression class this test used to guard cannot recur here (checkboxes use
+    // the DOM `checked` property, not aria-pressed). The same regression class is still guarded for the
+    // one remaining button-chip surface — see SelectedLocationChip_ClickedAgain_Clears below, which
+    // asserts the identical literal `aria-pressed="true"` string for the location chip.
     [Fact]
-    public void SelectedChip_RendersLiteralAriaPressedTrue_AndUnselectedRendersFalse()
+    public void SelectedDisciplineRow_IsChecked_AndUnselectedRowIsNot()
     {
         _discover.Results = [];
 
         Navigation.NavigateTo("/practitioners?disciplines=Vinyasa");
         var cut = Render<PractitionerDirectoryPage>();
 
+        cut.Find(".dms-trigger").Click();
         // Stub taxonomy order: Vinyasa, Flow, Qigong.
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-chip")));
-        var chips = cut.FindAll(".pd-chip").ToList();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".dms-row").Count));
+        var rows = cut.FindAll(".dms-row").ToList();
 
-        Assert.Equal("true", chips[0].GetAttribute("aria-pressed"));   // Vinyasa
-        Assert.Equal("false", chips[1].GetAttribute("aria-pressed"));  // Flow
+        Assert.True(rows[0].QuerySelector("input")!.HasAttribute("checked"));   // Vinyasa
+        Assert.False(rows[1].QuerySelector("input")!.HasAttribute("checked"));  // Flow
     }
 
     [Fact]
@@ -195,18 +196,20 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(49, _discover.LastPageSize));
     }
 
-    // #4007 — the filter is one flat, colour-grouped discipline list now (no element tier): picking a
-    // discipline chip directly reaches the query, with no element predicate at all.
+    // #4118 — the filter is DisciplineMultiSelect (Dropdown mode): opening the trigger and checking a
+    // row directly reaches the query, with no element predicate at all.
     [Fact]
     public void DisciplineFilter_IsCarriedInTheUrl_AndReachesTheQuery()
     {
         _discover.Results = [Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire"))];
 
         var cut = Render<PractitionerDirectoryPage>();
-        // Stub taxonomy: Vinyasa, Flow, Qigong — 3 chips, no element tier.
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-chip").Count));
+        cut.Find(".dms-trigger").Click();
+        // Stub taxonomy: Vinyasa, Flow, Qigong — 3 rows, no element tier.
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".dms-row").Count));
 
-        cut.FindAll(".pd-chip")[2].Click(); // Qigong
+        var qigongRow = cut.FindAll(".dms-row").Single(r => r.TextContent.Contains("Qigong"));
+        qigongRow.QuerySelector("input")!.Change(true);
 
         // A filtered directory is a shareable address, not hidden component state.
         cut.WaitForAssertion(() => Assert.Contains("disciplines=Qigong", Navigation.Uri));
@@ -214,44 +217,50 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Equal(["Qigong"], _discover.LastDisciplines);
     }
 
-    // #4007 — the Wu Xing element system must never surface as visible text or an ARIA label
-    // (docs/product/avatar-nebula-ring.md § Wu Xing suppression rule). The search field narrows the
-    // same flat chip list client-side; it carries no element vocabulary either.
+    // #4007/#4118 — the Wu Xing element system must never surface as visible text or an ARIA label
+    // (docs/product/avatar-nebula-ring.md § Wu Xing suppression rule). DisciplineMultiSelect's own
+    // search narrows the same flat row list client-side; it carries no element vocabulary either.
     [Fact]
-    public void SearchField_NarrowsTheDisciplineChipList_ByNameOnly()
+    public void SearchField_NarrowsTheDisciplineRowList_ByNameOnly()
     {
         _discover.Results = [];
 
         var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-chip").Count));
+        cut.Find(".dms-trigger").Click();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".dms-row").Count));
 
-        var search = cut.Find(".pd-search input");
+        var search = cut.Find(".dms-search input");
         search.Input("Qi");
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-chip")));
-        Assert.Equal("Qigong", cut.Find(".pd-chip").TextContent.Trim());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")));
+        Assert.Equal("Qigong", cut.Find(".dms-row").TextContent.Trim());
     }
 
-    // Caught in review: the chip shows the RESOLVED (localized) name, so the search must match against
+    // Caught in review: the row shows the RESOLVED (localized) name, so the search must match against
     // that, not the raw taxonomy Name — otherwise a uk-UA visitor cannot search for the exact text they
-    // see on screen (same shape as DisciplineDisplayName.Resolve powering the chip label itself).
+    // see on screen (same shape as DisciplineDisplayName.Resolve powering the row label itself).
     [Fact]
     public void SearchField_MatchesTheLocalizedName_NotOnlyTheRawTaxonomyName()
     {
         var original = CultureInfo.CurrentUICulture;
         try
         {
+            // DisciplineMultiSelect's tri-state select-all interop (flowosSetIndeterminate) can fire a
+            // second time off the re-render the search input below triggers; Loose mode auto-completes
+            // any JS call this test doesn't care about instead of hanging on an unmatched invocation.
+            JSInterop.Mode = JSRuntimeMode.Loose;
             CultureInfo.CurrentUICulture = new CultureInfo("uk");
             _discover.Results = [];
 
             var cut = Render<PractitionerDirectoryPage>();
-            cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-chip").Count));
+            cut.Find(".dms-trigger").Click();
+            cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".dms-row").Count));
 
-            // StubTaxonomyReader's Qigong carries NameUk "Цигун" — the text the chip itself renders.
-            cut.Find(".pd-search input").Input("Цигун");
+            // StubTaxonomyReader's Qigong carries NameUk "Цигун" — the text the row itself renders.
+            cut.Find(".dms-search input").Input("Цигун");
 
-            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-chip")));
-            Assert.Equal("Цигун", cut.Find(".pd-chip").TextContent.Trim());
+            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")));
+            Assert.Equal("Цигун", cut.Find(".dms-row").TextContent.Trim());
         }
         finally
         {
@@ -260,15 +269,20 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     }
 
     // No element name (Wood/Fire/Earth/Metal/Water) may appear anywhere in the rendered markup —
-    // colour is the only element signal (regression guard for #4007).
+    // colour is the only element signal (regression guard for #4007; #4118's DisciplineMultiSelect dot
+    // is the same shape — a CSS class only, never a word). Opens the discipline panel so the dots
+    // (`.dms-dot--wood` etc.) are actually in the markup this asserts against — a closed panel renders
+    // none of them, and an assertion that never sees its target passes for the wrong reason.
     [Fact]
     public void Markup_NeverExposesAnElementName()
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
         var cut = Render<PractitionerDirectoryPage>();
+        cut.Find(".dms-trigger").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-row")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dms-dot")));
         foreach (var name in new[] { "Wood", "Fire", "Earth", "Metal", "Water" })
             Assert.DoesNotContain(name, cut.Markup);
     }
