@@ -69,7 +69,7 @@ public sealed class DisciplineMultiSelectTests : FlowOSTestContext
             .Add(c => c.Mode, DisciplineMultiSelectMode.Inline)
             .Add(c => c.OnToggle, name => toggled = name));
 
-        cut.Find(".dms-row").Click();
+        cut.Find(".dms-row input").Change(true);
 
         Assert.Equal("Hatha", toggled);
     }
@@ -108,7 +108,7 @@ public sealed class DisciplineMultiSelectTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SelectedRow_TonesInItsElementClass()
+    public void SelectedRow_IsCheckedAndTonesItsElementDot()
     {
         var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Ashtanga" };
         var cut = Render<DisciplineMultiSelect>(p => p
@@ -120,7 +120,8 @@ public sealed class DisciplineMultiSelectTests : FlowOSTestContext
         var row = cut.FindAll(".dms-row").Single(r => r.TextContent.Contains("Ashtanga"));
 
         Assert.Contains("dms-on", row.ClassList);
-        Assert.Contains("fire", row.ClassList);
+        Assert.True(row.QuerySelector("input[type=checkbox]")!.HasAttribute("checked"));
+        Assert.Contains("dms-dot--fire", row.QuerySelector(".dms-dot")!.ClassList);
     }
 
     [Fact]

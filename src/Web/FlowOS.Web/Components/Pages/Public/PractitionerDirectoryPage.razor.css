@@ -34,45 +34,16 @@
     margin: 0 0 20px;
 }
 
+/* #4118 — the discipline filter is DisciplineMultiSelect (Dropdown mode), superseding #4007's
+   bespoke search+chips markup (removed) and reversing #4110's defer-not-migrate ruling now that a
+   collapsible dropdown shape is deliberately wanted here. .pd-clear stays: it resets BOTH filter
+   dimensions (discipline + locality) in one action, which is a page-level affordance the component
+   itself has no reason to know about. */
 .pd-filter {
     margin: 0 0 24px;
-}
-
-/* #4007 — search narrows the flat, colour-grouped discipline list below. Same shape as
-   DisciplineChips' own `.fs` search field. */
-.pd-search {
     display: flex;
     align-items: center;
-    gap: 8px;
-    border: 1px solid var(--line-1);
-    background: var(--paper-1);
-    border-radius: var(--r-md);
-    padding: 0 12px;
-    min-height: 44px;
-    color: var(--sumi-2);
-    margin: 0 0 10px;
-}
-
-.pd-search ::deep svg {
-    width: 16px;
-    height: 16px;
-    flex: none;
-}
-
-.pd-search input {
-    border: 0;
-    background: none;
-    outline: 0;
-    font: 14px var(--sans);
-    color: var(--sumi);
-    flex: 1;
-    min-width: 0;
-}
-
-.pd-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    gap: 12px;
 }
 
 .pd-chip {
@@ -116,30 +87,25 @@
     font-weight: 500;
 }
 
-/* Element colour = the INK twin (#3595). The raw --wood/--fire/--earth/--metal/--water tokens are
-   fill tones and fail AA as label text (--metal is 2.21:1 on --paper). The text here is always the
-   element or discipline NAME, so colour never carries the meaning alone. */
-.pd-chip--wood,
+/* Element colour = the INK twin (#3595), on the result-row discipline tags only now — the filter's
+   own element signal moved into DisciplineMultiSelect's dot (#4118). The raw --wood/--fire/--earth/
+   --metal/--water tokens are fill tones and fail AA as label text (--metal is 2.21:1 on --paper). */
 .pd-disc--wood {
     color: var(--wood-ink);
 }
 
-.pd-chip--fire,
 .pd-disc--fire {
     color: var(--fire-ink);
 }
 
-.pd-chip--earth,
 .pd-disc--earth {
     color: var(--earth-ink);
 }
 
-.pd-chip--metal,
 .pd-disc--metal {
     color: var(--metal-ink);
 }
 
-.pd-chip--water,
 .pd-disc--water {
     color: var(--water-ink);
 }

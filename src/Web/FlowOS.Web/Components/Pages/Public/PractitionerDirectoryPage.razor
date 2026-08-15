@@ -56,40 +56,21 @@
     }
 
     <div class="pd-filter">
-        @* #4007 — flat, searchable, colour-grouped discipline list. The prior two-tier "element ring"
-           labelled each tier-1 chip with its Wu Xing element name, which violates the suppression rule
-           (docs/product/avatar-nebula-ring.md § Wu Xing suppression rule): element names must never
-           appear as visible text or ARIA labels. Colour (the ink twin) is the only element signal now,
-           the same shape DisciplineChips already uses in onboarding/settings. *@
-        <div class="pd-search">
-            @SearchGlyph
-            <input type="text"
-                   placeholder="@Localizer["Directory.SearchDisciplines"]"
-                   aria-label="@Localizer["Directory.SearchDisciplines"]"
-                   @bind="_search"
-                   @bind:event="oninput" />
-        </div>
-
-        <div class="pd-chips" role="group" aria-label="@Localizer["Directory.FilterByDiscipline"]">
-            @foreach (var entry in FilteredTaxonomy)
-            {
-                @* aria-pressed takes a STRING, never a bool: Blazor renders a bool attribute value as a
-                   valueless `aria-pressed` when true and omits the attribute entirely when false, so
-                   `[aria-pressed="true"]` matches nothing and a screen reader is handed an invalid
-                   value. Both the visible selected state and the accessible one were silently dead
-                   until a live screenshot showed the selected chip looking identical to the rest. *@
-                <button type="button"
-                        class="pd-chip pd-chip--@entry.Element.ToLowerInvariant()"
-                        aria-pressed="@Pressed(IsDisciplineSelected(entry.Name))"
-                        @onclick="() => ToggleDiscipline(entry.Name)">
-                    @DisciplineDisplayName.Resolve(entry)
-                </button>
-            }
-            @if (HasFilter)
-            {
-                <button type="button" class="pd-clear" @onclick="ClearFilter">@Localizer["Directory.Clear"]</button>
-            }
-        </div>
+        @* #4118 — DisciplineMultiSelect (Dropdown mode), reversing #4110's defer-not-migrate ruling
+           now that a collapsible dropdown shape is deliberately wanted for this filter. Its own
+           element-colour dot is the grouping signal (docs/product/avatar-nebula-ring.md § Wu Xing
+           suppression rule — element names never appear as visible text or ARIA labels); its own
+           search field replaces the page's former bespoke one. *@
+        <DisciplineMultiSelect Mode="DisciplineMultiSelectMode.Dropdown"
+                                Entries="_taxonomy"
+                                Selected="_selectedDisciplines"
+                                OnToggle="ToggleDiscipline"
+                                OnToggleAll="ToggleAllDisciplines"
+                                Label="@Localizer["Directory.FilterByDiscipline"]" />
+        @if (HasFilter)
+        {
+            <button type="button" class="pd-clear" @onclick="ClearFilter">@Localizer["Directory.Clear"]</button>
+        }
     </div>
 
     @if (_loading)
@@ -224,10 +205,12 @@
     private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
     private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
     private string[] _disciplines = [];
+    // Mirrors _disciplines for DisciplineMultiSelect's Selected parameter (ISet<string>, not string[]);
+    // recomputed alongside _disciplines in OnParametersSetAsync.
+    private ISet<string> _selectedDisciplines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     // #3888 — a locality selection. null = unselected (matches _disciplines' empty-array "no filter",
     // but a single-select scalar has no meaningful "empty array" equivalent).
     private string? _locality;
-    private string _search = string.Empty;
     private int _pageSize = PageStep;
     private bool _hasMore;
     private bool _loading = true;
@@ -259,19 +242,6 @@
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/practitioners";
 
-    // #4007 — the search box narrows the loaded taxonomy (37 static entries) client-side; it is not
-    // part of the URL filter state (spec.md → Filter state lives in the URL). Matches against the
-    // RESOLVED (localized) display name, not the raw taxonomy Name — a uk-UA visitor sees "Цигун" on
-    // the chip (DisciplineDisplayName.Resolve below) and must be able to search for exactly that.
-    private IEnumerable<DisciplineTaxonomyEntry> FilteredTaxonomy =>
-        string.IsNullOrWhiteSpace(_search)
-            ? _taxonomy
-            : _taxonomy.Where(e => DisciplineDisplayName.Resolve(e).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
-
-    private static readonly MarkupString SearchGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
-        "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
-
     // #3888 — the locality OPTIONS list is independent of the URL filter state (like the taxonomy) and
     // has no query param of its own, so it still belongs in OnInitializedAsync. The Studios READ itself
     // moved to OnParametersSetAsync below (it now has one query param, `locality`, to react to) — it no
@@ -283,6 +253,7 @@
     {
         _taxonomy = Taxonomy.GetAll();
         _disciplines = ParseDisciplines(DisciplinesQuery);
+        _selectedDisciplines = new HashSet<string>(_disciplines, StringComparer.OrdinalIgnoreCase);
         _locality = string.IsNullOrWhiteSpace(LocalityQuery) ? null : LocalityQuery.Trim();
 
         // The window is a property of the filter, not of the address: a new filter starts at one page.
@@ -386,6 +357,11 @@
 
         Navigate(next, _locality);
     }
+
+    // DisciplineMultiSelect's own select-all row (#4118) — select every taxonomy entry, or clear back
+    // to the landing "no filter = show everything" state.
+    private void ToggleAllDisciplines(bool selectAll) =>
+        Navigate(selectAll ? _taxonomy.Select(e => e.Name).ToArray() : [], _locality);
 
     // #3888 — single-select: picking the already-selected chip clears it, so the row needs no separate
     // "All locations" affordance the way the multi-select discipline chips need a "Clear" button.
