@@ -3,8 +3,7 @@
 Trace ID: TRC-PROC-TEST-DATA-001
 
 
-How FlowOS generates test/demo data, per **[ADR-0007](../architecture/adr/0007-test-data-and-environment-strategy.md)**.
-(Path note: ADR-0007 lives in `docs/adr/`.)
+How FlowOS generates test/demo data, per **[ADR-0007](../adr/0007-test-data-and-environment-strategy.md)**.
 
 ## Three layers (don't conflate)
 
