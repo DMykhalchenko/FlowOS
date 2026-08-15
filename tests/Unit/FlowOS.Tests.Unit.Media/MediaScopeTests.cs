@@ -28,6 +28,16 @@ public sealed class MediaScopeTests
     }
 
     [Fact]
+    public void PublicTenantScope_RoundTripsThroughTheKey()
+    {
+        var scope = MediaScope.ForPublicTenant(TenantId.New());
+
+        Assert.True(MediaScope.TryFromKey(scope.ToKey(Guid.NewGuid()), out var parsed));
+        Assert.Equal(scope, parsed);
+        Assert.Equal(MediaOwnerKind.PublicTenant, parsed.Kind);
+    }
+
+    [Fact]
     public void ToKey_IsNonEnumerable_DifferentRandomYieldsDifferentKey()
     {
         var scope = MediaScope.ForTenant(TenantId.New());

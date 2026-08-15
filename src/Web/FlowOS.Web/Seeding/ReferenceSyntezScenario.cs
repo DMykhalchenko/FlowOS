@@ -320,8 +320,9 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         if (SeedImages.Read(SeedImages.SyntezLogo) is not { } logo)
             return;
 
+        // PublicTenant (#4109): the mark is rendered on the anonymous public studio page.
         var logoRef = await services.GetRequiredService<MediaUploadService>()
-            .UploadAsync(logo, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false);
+            .UploadAsync(logo, MediaScope.ForPublicTenant(tenantId), cancellationToken).ConfigureAwait(false);
 
         await services.GetRequiredService<SetTenantLogoHandler>()
             .HandleAsync(new SetTenantLogoCommand(tenantId, logoRef.Key), cancellationToken).ConfigureAwait(false);

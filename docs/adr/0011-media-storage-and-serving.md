@@ -44,6 +44,18 @@ decision must be **cheap and safe** and must not lock the domain to a storage ch
   (`MediaScope` + `MediaAccessPolicy`); the random component keeps the full key
   non-enumerable. The store stays scope-agnostic. When a tracked `Media` module is
   later promoted, scope can move to the index without changing the port or callers.
+- **`PublicTenant` scope (#4109 addendum).** A third `MediaOwnerKind`, key prefix
+  `u`: a tenant-owned asset the tenant has intentionally published for anonymous
+  viewing — e.g. the studio's public logo, rendered on `[AllowAnonymous]` pages like
+  `/s/{slug}`. Ownership (billing, cascade-delete-on-tenant-offboarding) stays
+  tenant-scoped exactly like `Tenant`; only *readability* differs — `PublicTenant` is
+  never denied for lacking a matching tenant claim, same as `Platform`. Found because
+  the original two-kind model conflated "who owns this" with "who may view it": every
+  tenant-scoped asset, including ones a studio deliberately shows the public, 404'd
+  for anonymous visitors under the strict §3 isolation contract. Use `PublicTenant`
+  only for asset kinds confirmed to be rendered on an anonymous surface — everything
+  else (private admin uploads, non-public business media) stays `Tenant`, and the
+  isolation contract for `Tenant` scope is unchanged.
 - **CSP stays `img-src 'self'`** — no public bucket, no signed-URL/CDN origin to
   allow. This keeps media non-extractable (Article II — no data-as-asset).
 - A future move to direct-CDN/signed-URL serving (for performance) is a localized

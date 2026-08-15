@@ -7,7 +7,10 @@ namespace FlowOS.Media;
 /// within its owning tenant; platform-owned media (avatars/profiles) is platform-global and
 /// readable by any authenticated caller. A cross-tenant request, or a non-tenant request reaching
 /// tenant-owned media, is denied — the endpoint maps a denial to 404 (never reveal that the
-/// object exists). Pure function — no HTTP, no business invariants.
+/// object exists). <see cref="MediaOwnerKind.PublicTenant"/> is the one deliberate exception:
+/// ownership stays tenant-scoped, but the asset was minted for anonymous viewing (a studio's public
+/// logo), so it is readable unconditionally, same as platform media. Pure function — no HTTP, no
+/// business invariants.
 /// </summary>
 public static class MediaAccessPolicy
 {
@@ -16,6 +19,7 @@ public static class MediaAccessPolicy
         {
             MediaOwnerKind.Tenant => currentTenant == owner.AsTenantId(),
             MediaOwnerKind.Platform => true,
+            MediaOwnerKind.PublicTenant => true,
             _ => false,
         };
 }
