@@ -116,6 +116,28 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if ($stagedCsFiles) {
+    # flowos-ops#1093: `dotnet ef migrations add` writes UTF-8 WITH a BOM — the migration, its
+    # .Designer.cs, and the ModelSnapshot it rewrites — while .editorconfig sets `charset = utf-8`
+    # and every committed .cs has none. Nothing local caught it: the whitespace pass below does not
+    # check charset, so the commit and the push both passed and CI failed at `format` with
+    # `error CHARSET: Fix file encoding` on a diff whose C# is fine. The natural reading of that is
+    # "my code is misformatted", which is neither what happened nor where the fix is.
+    $bomStripped = @()
+    foreach ($file in $stagedCsFiles) {
+        $full = Join-Path $repoRoot $file
+        if (-not (Test-Path -LiteralPath $full)) { continue }
+        $bytes = [IO.File]::ReadAllBytes($full)
+        if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+            # A 3-byte file is a BOM and nothing else; PowerShell's 3..2 range would run backwards.
+            $rest = if ($bytes.Length -eq 3) { [byte[]]@() } else { $bytes[3..($bytes.Length - 1)] }
+            [IO.File]::WriteAllBytes($full, $rest)
+            $bomStripped += $file
+        }
+    }
+    if ($bomStripped) {
+        Write-Host "FlowOS pre-commit: stripped a UTF-8 BOM from $($bomStripped.Count) staged file(s) — $($bomStripped -join ', ')"
+    }
+
     # Whitespace-only, folder mode (fast: no MSBuild/solution load — ~5-10s vs ~2-3 min for a full
     # `dotnet format`, which loads and compiles the whole solution). Honours .editorconfig whitespace
     # rules. The full `dotnet format --verify-no-changes` (style + analyzers) stays the CI gate on
