@@ -8,5 +8,10 @@ namespace FlowOS.Modules.Notifications.Application.Queries;
 // fakes are untouched — only the digest worker depends on this.
 public interface IDigestDeliveryQuery
 {
-    Task<IReadOnlyList<NotificationRequest>> GetDueAsync(NotificationChannel channel, int batchSize, CancellationToken cancellationToken);
+    // maxRetryCount is not decoration (#4133): the digest worker records a transient send failure as
+    // WillRetry: true, and until this parameter existed nothing selected a Failed row, so that flag was a
+    // promise nothing kept — the row sat marked "will retry" forever. It mirrors
+    // INotificationRepository.GetDueForDeliveryAsync's ceiling exactly, because it answers the same
+    // question for the same rows.
+    Task<IReadOnlyList<NotificationRequest>> GetDueAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken cancellationToken);
 }

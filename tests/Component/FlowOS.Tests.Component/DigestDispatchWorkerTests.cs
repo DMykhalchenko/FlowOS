@@ -1,4 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Localization;
@@ -35,10 +38,148 @@ public sealed class DigestDispatchWorkerTests
         Assert.Contains("3", body);
     }
 
+    // #4133 — the outcome recording, which until now lived in branches no test could reach.
+    //
+    // HALF A: SmtpEmailSender throws InvalidOperationException for a PERMANENT failure (a malformed
+    // address, a mailbox the server refuses). That throw escaped SendDigestAsync before either mark ran,
+    // so every row in the group stayed Requested — and the due-query selects exactly Requested, so the
+    // same rows came back on the very next tick, forever, with RetryCount never moving because only
+    // MarkFailed increments it. One failed send and one LogError per tick with nothing able to end it.
+
+    [Theory]
+    [InlineData("notification.email_address_invalid")]
+    [InlineData("notification.email_mailbox_rejected")]
+    public async Task PermanentSendFailure_MarksEveryItemFailedAndNotRetryable(string reason)
+    {
+        var tenant = TenantId.New();
+        var items = new[] { Digest(tenant, "booking.confirmed"), Digest(tenant, "collaboration.invited") };
+
+        await RunAsync(items, new ThrowingSender(reason));
+
+        Assert.All(items, n =>
+        {
+            Assert.Equal(NotificationDeliveryStatus.Failed, n.Status);
+            Assert.False(n.WillRetry);
+            // The two causes stay distinguishable in the row, as they are on the per-item path — a single
+            // collapsed code would make the address defect and the server's refusal look identical to
+            // whoever reads the row afterwards.
+            Assert.Equal(reason, n.FailureCode);
+        });
+    }
+
+    [Fact]
+    public async Task TransientSendFailure_MarksEveryItemRetryable()
+    {
+        // The control for the theory above: it is satisfied by a SendDigestAsync that marks everything
+        // non-retryable — including one that has stopped distinguishing the two outcomes at all.
+        var tenant = TenantId.New();
+        var items = new[] { Digest(tenant, "booking.confirmed"), Digest(tenant, "collaboration.invited") };
+
+        await RunAsync(items, new FakeSender(ok: false));
+
+        Assert.All(items, n =>
+        {
+            Assert.Equal(NotificationDeliveryStatus.Failed, n.Status);
+            Assert.True(n.WillRetry);
+            Assert.Equal("smtp_transient", n.FailureCode);
+        });
+    }
+
+    [Fact]
+    public async Task TransientSendFailure_StopsPromisingARetryAtTheCeiling()
+    {
+        // WillRetry was a flat `true`, so at the ceiling the row claimed a retry the due-query's own cap
+        // would refuse — the notification centre's "no further attempt" (#3672) reading as a lie.
+        var tenant = TenantId.New();
+        var item = Digest(tenant, "booking.confirmed");
+        for (var attempt = 1; attempt < EmailDeliveryRetry.MaxAttempts; attempt++)
+            item.MarkFailed($"attempt-{attempt}", "smtp_transient", DateTimeOffset.UtcNow, willRetry: true);
+
+        await RunAsync([item], new FakeSender(ok: false));
+
+        Assert.Equal(NotificationDeliveryStatus.Failed, item.Status);
+        Assert.False(item.WillRetry);
+    }
+
+    [Fact]
+    public async Task SuccessfulSend_MarksEveryItemSent()
+    {
+        // The control for all three above: each asserts a FAILURE outcome, and every one of them would
+        // pass against a method that never manages to send anything at all.
+        var tenant = TenantId.New();
+        var items = new[] { Digest(tenant, "booking.confirmed"), Digest(tenant, "collaboration.invited") };
+
+        await RunAsync(items, new FakeSender(ok: true));
+
+        Assert.All(items, n => Assert.Equal(NotificationDeliveryStatus.Sent, n.Status));
+    }
+
+    [Fact]
+    public async Task NoResolvableAddress_MarksEveryItemFailedAndNotRetryable()
+    {
+        var tenant = TenantId.New();
+        var items = new[] { Digest(tenant, "booking.confirmed") };
+
+        await RunAsync(items, new FakeSender(ok: true), address: null);
+
+        Assert.All(items, n =>
+        {
+            Assert.Equal(NotificationDeliveryStatus.Failed, n.Status);
+            Assert.False(n.WillRetry);
+            Assert.Equal("recipient_has_no_email", n.FailureCode);
+        });
+    }
+
+    private static async Task RunAsync(
+        IReadOnlyList<NotificationRequest> items, IEmailSender sender, string? address = "someone@example.com")
+    {
+        var repository = new FakeNotificationRepository(items);
+
+        await DigestDispatchWorker.SendDigestAsync(
+            items, address, sender, new FakeTemplates(), new FakeLocalizer(),
+            new MarkNotificationSentHandler(repository),
+            new MarkNotificationFailedHandler(repository),
+            CancellationToken.None);
+    }
+
     private static NotificationRequest Digest(TenantId tenant, string templateKey) =>
         NotificationRequest.Create(
             tenant, NotificationChannel.Email, templateKey, $"actor:{Guid.NewGuid()}", $"corr:{templateKey}",
             channelConfigured: true, duplicateRequest: false, deferUntilUtc: DateTimeOffset.UtcNow, isDigest: true);
+
+    private sealed class FakeSender(bool ok) : IEmailSender
+    {
+        public bool IsConfigured => true;
+        public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken) => Task.FromResult(ok);
+    }
+
+    private sealed class ThrowingSender(string reason) : IEmailSender
+    {
+        public bool IsConfigured => true;
+        public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException(reason);
+    }
+
+    // Only FindAsync and SaveChangesAsync are reached by the two mark-handlers; the rest of the interface
+    // is present because it must be, and returns nothing rather than pretending to be a store.
+    private sealed class FakeNotificationRepository(IReadOnlyList<NotificationRequest> seed) : INotificationRepository
+    {
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) =>
+            Task.FromResult(seed.FirstOrDefault(n => n.Id == id && n.TenantId == tenantId));
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
+        public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
+        public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
+        public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
+        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
+        public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
+        public Task<int> GetUnreadCountByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => Task.FromResult(0);
+        public Task MarkReadByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
+        public Task<int> MarkReadByIdForRecipientRefsAsync(NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct) => Task.FromResult(0);
+        public Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken ct) => Task.FromResult(true);
+    }
 
     private sealed class FakeTemplates : IEmailTemplateResolver
     {
