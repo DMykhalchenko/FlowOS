@@ -33,6 +33,25 @@ public static class NotificationTarget
             NudgeTemplateKeys.HostInviteClients => "/admin/crm/new",
 
             "collaboration.invited" => "/practitioner/collaborations",
+
+            // #4132 — the three HOST-addressed booking keys resolve to null, and must stay ahead of the
+            // catch-all below, which was written for the student case (#2907) and swept them up by string
+            // match after they were added. A host opening one landed on /me/feed — their own STUDENT
+            // surface, showing nothing about the class whose booking just changed.
+            //
+            // Null rather than a host route, because there is no single right one: BookingHostRecipientResolver
+            // (#3871) sends these to EITHER the slot's linked instructor OR the tenant's Host account,
+            // decided per slot, and those two people live on /practitioner/schedule and /admin/schedule
+            // respectively. This method sees only a template key, so any static route it picked would be
+            // wrong for whichever of the two actually received the mail. Null is a documented outcome here
+            // — the card still marks read, it just does not navigate — and a dead end costs the reader
+            // less than a wrong destination, which costs them a click to discover. It matters more than
+            // usual now: the EmailLetter shell (#4123) hangs its CTA on this resolver, and a letter cannot
+            // be corrected after it is sent.
+            BookingHostNotifiedNotificationHandler.TemplateKey => null,
+            BookingHostCancellationNotificationHandler.CancelledTemplateKey => null,
+            BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey => null,
+
             _ when templateKey.Contains("booking", StringComparison.Ordinal) => "/me/feed",
             _ when templateKey.Contains("waitlist", StringComparison.Ordinal) => "/me/feed",
             _ when templateKey.Contains("schedule", StringComparison.Ordinal) => "/calendar",

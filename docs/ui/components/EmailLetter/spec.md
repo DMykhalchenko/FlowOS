@@ -119,6 +119,13 @@ mandatory because these are the templates whose `.Body.Templated` variants alrea
 and a class — the facts exist in the parameters and belong in rows, not in a sentence. `--wave-ink`:
 informational, the brand's own flow tone, no urgency claimed.
 
+Its CTA reads *"when resolvable"* like moods 4 and 5, but **all four of its keys resolve to `null`
+today**, so in practice a РУХ letter ships without a button — the three `booking.host_*` since #4132
+(see *The CTA is conditional…*), `platform.conversion_lead_captured` never having had a route. This is
+the mood where the gap bites hardest, because these are the letters whose bodies end *«Деталі — у
+FlowOS»*. Build the block conditional anyway, do not hard-code its absence: #4135 is about giving these
+keys a destination, and the rule is what survives that, not the count.
+
 **4 · ВІКНО** — *yours for a while; act or lose it.* The distinguishing block is a deadline row whose
 **value** is set in `--ouchre-ink` — the one place an accent leaves the eyebrow. `telegram.waitlist.promoted`
 is the archetype: a seat held for two hours.
@@ -170,20 +177,31 @@ they carry no `Email.*` resx entry at all and are in-app only by design. Resolvi
 ## The CTA is conditional on a destination that mostly does not exist
 
 **Measured on `main`, and this is the single most consequential fact for #4124:**
-`NotificationTarget.Resolve` returns `null` for **12 of the 18** Shared keys — every `privacy.*`,
-`payment.*`, `platform.*` and `attendance.*` mail. It resolves only the four `booking.*` and
-`telegram.waitlist.promoted` (→ `/me/feed`) and `collaboration.invited`
+`NotificationTarget.Resolve` returns `null` for **15 of the 18** Shared keys — every `privacy.*`,
+`payment.*`, `platform.*`, `attendance.*` and `booking.host_*` mail. It resolves only
+`booking.confirmed` and `telegram.waitlist.promoted` (→ `/me/feed`) and `collaboration.invited`
 (→ `/practitioner/collaborations`). The 2 auth mails bypass the resolver and carry their own absolute
 URL.
 
-So **8 of 20 letters can carry a button today; 12 cannot.**
+So **5 of 20 letters can carry a button today; 15 cannot.**
+
+The three `booking.host_*` keys moved into the null column in **#4132**, and it is worth reading why
+rather than as a regression: they *did* resolve, to `/me/feed`, which is the recipient's own **student**
+feed — a host opening one landed on a surface showing nothing about the class whose booking had just
+changed. They were never four `booking.*` mails with a destination; they were three wrong destinations
+and one right one, and the spec's own rule below — *a button to the front door is worse than no button*
+— is the same argument one level up. `NotificationTarget` cannot do better from a template key alone:
+`BookingHostRecipientResolver` sends these to **either** the slot's linked instructor **or** the tenant's
+Host account, decided per slot, and those two people live on different surfaces.
 
 Separately, **6 of the 18** Shared bodies end in *«Деталі — у FlowOS»* / *"See the details in FlowOS"* —
-the four `booking.*` and the two `payment.*`. Four of those six do resolve; the **two `payment.*` mails
-promise details the letter has no link to.** (Several other bodies point at FlowOS in their own words —
-*«Відкрийте чергу запитів приватності у FlowOS»*, *"Open FlowOS to accept or decline"* — and the
-privacy ones have no route either. Counted precisely, because an earlier draft of this spec said "17 of
-18" and was wrong by an order of magnitude.)
+the four `booking.*` and the two `payment.*`. Only **one** of those six now resolves
+(`booking.confirmed`): **five of the six promise details the letter has no link to**, the three
+`booking.host_*` having joined the two `payment.*` there. That is a real gap and it is tracked
+(#4135) — the fix is a resolver that knows the RECIPIENT, not a route guessed here. (Several other
+bodies point at FlowOS in their own words — *«Відкрийте чергу запитів приватності у FlowOS»*, *"Open
+FlowOS to accept or decline"* — and the privacy ones have no route either. Counted precisely, because
+an earlier draft of this spec said "17 of 18" and was wrong by an order of magnitude.)
 
 The rules that follow from this, none of which are optional:
 
