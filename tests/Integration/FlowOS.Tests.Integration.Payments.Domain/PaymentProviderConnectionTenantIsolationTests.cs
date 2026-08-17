@@ -5,27 +5,28 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Payments.Domain;
 
 [Trait("Category", "RequiresContainer")]
-public sealed class PaymentProviderConnectionTenantIsolationTests : IAsyncLifetime
+[Collection(PaymentsPostgresCollection.Name)]
+public sealed class PaymentProviderConnectionTenantIsolationTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_payments_isolation_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"pay_conn_isolation_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<PaymentsDbContext> Options() =>
         new DbContextOptionsBuilder<PaymentsDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     [Fact]

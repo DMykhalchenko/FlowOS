@@ -3,7 +3,6 @@ using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.ContentHub;
@@ -13,21 +12,23 @@ namespace FlowOS.Tests.Integration.ContentHub;
 // from the candidate set must not count even if it has a Published page — the method's job is
 // membership within the given candidates, not a global scan.
 [Trait("Category", "RequiresContainer")]
-public sealed class ContentPageListTenantIdsWithPublishedPageIntegrationTests : IAsyncLifetime
+[Collection(ContentHubPostgresCollection.Name)]
+public sealed class ContentPageListTenantIdsWithPublishedPageIntegrationTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_contenthub_listable_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"ch_listable_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<ContentHubDbContext> Options() =>
         new DbContextOptionsBuilder<ContentHubDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     private static ContentPage NewPage(TenantId tenantId, string slug) =>

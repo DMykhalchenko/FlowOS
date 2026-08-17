@@ -4,7 +4,6 @@ using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.ContentHub;
@@ -23,21 +22,23 @@ namespace FlowOS.Tests.Integration.ContentHub;
 /// mean the handler avoided something real.
 /// </remarks>
 [Trait("Category", "RequiresContainer")]
-public sealed class LegalDocumentPublishTransactionTests : IAsyncLifetime
+[Collection(ContentHubPostgresCollection.Name)]
+public sealed class LegalDocumentPublishTransactionTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_legal_publish_transaction_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"ch_legal_publish_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<ContentHubPlatformDbContext> Options() =>
         new DbContextOptionsBuilder<ContentHubPlatformDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     private static LegalDocument Draft(int version)

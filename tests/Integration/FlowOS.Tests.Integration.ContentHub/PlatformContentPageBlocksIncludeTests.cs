@@ -3,7 +3,6 @@ using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.ContentHub;
@@ -12,21 +11,23 @@ namespace FlowOS.Tests.Integration.ContentHub;
 // correctly (see ContentPageBlocksIncludeTests for the sibling that did not). Proves the two
 // repositories stay in sync so a future edit to one cannot silently drop the Include on the other.
 [Trait("Category", "RequiresContainer")]
-public sealed class PlatformContentPageBlocksIncludeTests : IAsyncLifetime
+[Collection(ContentHubPostgresCollection.Name)]
+public sealed class PlatformContentPageBlocksIncludeTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_contenthub_platform_blocks_include_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"ch_platform_blocks_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<ContentHubPlatformDbContext> Options() =>
         new DbContextOptionsBuilder<ContentHubPlatformDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     private static PlatformContentPage NewPageWithBlocks(PlatformActorId actorId, Slug slug)
