@@ -367,3 +367,59 @@ as §12 (`CookieConsent`) — not a Feed, Form or Settings, not a §4 modal. Ful
   `App.razor` like `CookieConsent`: installability is meaningless on anonymous public pages, which
   never render the nav-dock this signal counts against, and `MainLayout` is where a
   `NavigationManager` naturally scopes to the authenticated circuit the engagement count is about.
+
+## 14. Transactional letter (foreign surface) — `EmailLetter`
+
+The single HTML shell every outbound FlowOS email renders inside — **one shell, six moods**, wrapping
+the 20 `Email.*` templates the product sends. Full spec:
+[`components/EmailLetter/spec.md`](components/EmailLetter/spec.md), which holds the anatomy, the
+mood → template-key map for all 20, the token table and the production-markup rules. Blueprint:
+[`blueprints/notifications-ux.md`](blueprints/notifications-ux.md); the pipeline and template
+catalogue are owned by [`../architecture/notification-architecture.md`](../architecture/notification-architecture.md).
+
+- **Why its own section — it is a FOREIGN surface, one step past §12/§13.** Those named a *system
+  surface*: neither Feed, Form nor Settings, but still rendering inside the app, under our CSS, in our
+  browser. A letter renders in **someone else's client**, under an engine we do not choose, with our
+  stylesheet partly or wholly rewritten. That is a different kind of foreignness, and it decides which
+  laws are even expressible. Name the surface kind rather than bend an existing one.
+- **§0's laws are RESTATED here, not inherited, and the split is not the intuitive one.** Law 2
+  (*boundaries by tone*) survives **intact** — a solid `bgcolor` on a cell is the single most portable
+  thing in HTML email, rendering even in Outlook's Word engine, so the fact block is a `--paper-1` step
+  and the letter a `--paper` plane exactly as in the app. Law 1 (*lines, not boxes*) survives by half:
+  the hairline renders, the **aliveness** does not — no `:hover`, no `scaleX` growth, no
+  `backdrop-filter`, no `var()` in Outlook. **A static line here is not a degraded alive line; it is
+  the correct one**, because nothing about a letter changes while you look at it.
+- **One filled element, and it is the only fill in the design system (§3's single exception).** §3
+  forbids fills because the app has three other affordance channels — `:hover`, the sunken
+  `--key-press`, the alive line. **Email has none of them**, so a take-coloured run of text is, to the
+  reader, a slightly green sentence: not a target, with an invisible hit area. The CTA is therefore a
+  filled cell, `--take-dark` behind `--ink-on-take` — **not `--take`**, which is 3.7:1 behind that ink
+  and fails AA (#3393, `design-tokens.md`). Bounded: one per letter, never on a fact row or footer,
+  never a second key beside it.
+- **A mood is a PAIR — (accent ink, block set) — not a colour.** Six moods over four inks: КЛЮЧ and
+  ЗВЕРШЕНО share `--take-ink`, ВІКНО and ЧЕРГА share `--ouchre-ink`, and each pair differs by
+  structure. Inventing hues to force a 1:1 mapping would put five or six accents into a surface the
+  washi system keeps to one at a time. **The accent ink touches exactly two things** — the rule under
+  the wordmark and the one-word eyebrow — and never the headline, prose, fact values or footer, which
+  is §0's contrast floor applied: *decoration may dissolve, content holds full contrast*. Mood is
+  carried by the **word** as much as the ink (§4's status rule), which is what keeps it legible in the
+  clients that force-invert colour.
+- **The CTA is conditional on a destination that mostly does not exist.** `NotificationTarget.Resolve`
+  returns `null` for **12 of the 18** shared keys — every `privacy.*`, `payment.*`, `platform.*` and
+  `attendance.*` mail — so **8 of 20 letters can carry a button today**, while the copy keeps pointing at
+  a destination: 6 of 18 bodies end in *«Деталі — у FlowOS»* (two of them with no route), and every
+  `privacy.*` body says «Відкрийте чергу запитів приватності у FlowOS» with no route at all. Where there
+  is no route the block is **omitted**: not disabled, not pointed at
+  the front door. A button to the home page costs the reader a click to learn the letter could not tell
+  them where to go.
+- **The mockup is a browser render and is deliberately illegal as shipped markup.** Production is
+  `role="presentation"` tables, inline `style` on every element, literal hex written twice (Outlook
+  resolves `var()` to nothing and renders the element *unstyled*, not degraded), an `<img>` PNG
+  wordmark (inline SVG does not render in Gmail, Outlook or Yahoo), one
+  `@media (prefers-color-scheme: dark)` block, and no webfonts. The spec's *Production-markup rules*
+  table is the authority where the two disagree.
+- **`InlineStyleCspGuardTests` (§11) does not reach this template, and must not be extended over it.**
+  That guard governs `.razor` surfaces served to a browser under our `style-src 'self'` header; a
+  letter is a server-composed string rendered by a mail client under no CSP of ours, where inline
+  style is mandatory. The symmetric mistake is equally available and equally wrong: **do not write the
+  letter as a `.razor` component** to reuse app styling.
