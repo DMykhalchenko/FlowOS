@@ -29,7 +29,6 @@ namespace FlowOS.Web.Notifications;
 internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
 {
     internal static readonly TimeSpan CycleInterval = TimeSpan.FromSeconds(30);
-    private const int MaxRetryCount = 5;
     private const int BatchSize = 20;
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -61,7 +60,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         var notifications = sp.GetRequiredService<INotificationRepository>();
 
         var due = await notifications
-            .GetDueForDeliveryAsync(NotificationChannel.Email, MaxRetryCount, BatchSize, cancellationToken)
+            .GetDueForDeliveryAsync(NotificationChannel.Email, EmailDeliveryRetry.MaxAttempts, BatchSize, cancellationToken)
             .ConfigureAwait(false);
 
         if (due.Count == 0) return;
@@ -99,7 +98,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         CancellationToken cancellationToken)
     {
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
-        var willRetry = notification.RetryCount + 1 < MaxRetryCount;
+        var willRetry = EmailDeliveryRetry.WillRetryAfterFailure(notification);
 
         var markSent = sp.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = sp.GetRequiredService<MarkNotificationFailedHandler>();

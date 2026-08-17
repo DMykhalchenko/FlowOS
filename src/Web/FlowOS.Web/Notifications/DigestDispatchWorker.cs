@@ -28,6 +28,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
     internal static readonly TimeSpan CycleInterval = TimeSpan.FromMinutes(5);
     private const int BatchSize = 200;
 
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DigestDispatchWorker> _logger;
 
@@ -51,7 +52,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             return;
 
         var due = await sp.GetRequiredService<IDigestDeliveryQuery>()
-            .GetDueAsync(NotificationChannel.Email, BatchSize, cancellationToken).ConfigureAwait(false);
+            .GetDueAsync(NotificationChannel.Email, EmailDeliveryRetry.MaxAttempts, BatchSize, cancellationToken).ConfigureAwait(false);
         if (due.Count == 0)
             return;
 
@@ -73,37 +74,94 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
     private static async Task SendDigestAsync(
         IReadOnlyList<NotificationRequest> items, IServiceProvider sp, IEmailSender sender, CancellationToken cancellationToken)
     {
-        var tenantId = items[0].TenantId;
         var markSent = sp.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = sp.GetRequiredService<MarkNotificationFailedHandler>();
 
         var address = await ResolveAddressAsync(items[0], sp, cancellationToken).ConfigureAwait(false);
+
+        await SendDigestAsync(
+            items, address, sender,
+            sp.GetRequiredService<IEmailTemplateResolver>(),
+            sp.GetRequiredService<IStringLocalizer<SharedResource>>(),
+            markSent, markFailed, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Compose one message for the group and record the SAME outcome against every row in it. Takes its
+    /// dependencies explicitly rather than an <see cref="IServiceProvider"/> — the shape
+    /// <c>MessengerNotificationDispatchWorker.ProcessOneAsync</c> already uses — because the thing worth
+    /// testing here is the outcome recording, and an IServiceProvider-shaped method can only be tested
+    /// through a container. The two defects this method carried (#4133) both lived in branches no test
+    /// could reach.
+    /// </summary>
+    internal static async Task SendDigestAsync(
+        IReadOnlyList<NotificationRequest> items,
+        string? address,
+        IEmailSender sender,
+        IEmailTemplateResolver templates,
+        IStringLocalizer<SharedResource> localizer,
+        MarkNotificationSentHandler markSent,
+        MarkNotificationFailedHandler markFailed,
+        CancellationToken cancellationToken)
+    {
         if (address is null)
         {
-            foreach (var n in items)
-                await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                    n.Id, n.TenantId, $"{n.Id}:digest", "recipient_has_no_email", DateTimeOffset.UtcNow, WillRetry: false),
-                    cancellationToken).ConfigureAwait(false);
+            await MarkAllFailedAsync(items, "recipient_has_no_email", willRetry: false, markFailed, cancellationToken)
+                .ConfigureAwait(false);
             return;
         }
 
-        var localizer = sp.GetRequiredService<IStringLocalizer<SharedResource>>();
-        var templates = sp.GetRequiredService<IEmailTemplateResolver>();
-
         var (subject, composedBody) = ComposeDigest(items, templates, localizer);
-        var ok = await sender.SendAsync(new EmailMessage(address, subject, composedBody), cancellationToken).ConfigureAwait(false);
+
+        bool ok;
+        try
+        {
+            ok = await sender.SendAsync(new EmailMessage(address, subject, composedBody), cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // #4133 — the sender throws only for PERMANENT failures (a malformed address, a mailbox the
+            // server refuses), carrying the reason as a dot-namespaced key. Retrying those is a loop that
+            // never ends — and here it was a loop with nothing to end it at all: the throw escaped before
+            // either mark ran, so every row stayed Requested, the due-query re-selected them on the very
+            // next tick, and RetryCount (which only MarkFailed increments) never moved. One failed send
+            // and one LogError per tick, forever. The per-item worker has caught this since it was
+            // written; this path was that same code minus the catch.
+            //
+            // ex.Message is recorded rather than a single collapsed code, so the two causes stay
+            // distinguishable in the row exactly as they are on the per-item path.
+            await MarkAllFailedAsync(items, ex.Message, willRetry: false, markFailed, cancellationToken).ConfigureAwait(false);
+            return;
+        }
 
         foreach (var n in items)
         {
             if (ok)
+            {
                 await markSent.HandleAsync(new MarkNotificationSentCommand(
-                    n.Id, n.TenantId, $"{n.Id}:digest", ProviderMessageId: $"digest:{tenantId}", DateTimeOffset.UtcNow),
+                    n.Id, n.TenantId, $"{n.Id}:digest", ProviderMessageId: $"digest:{n.TenantId}", DateTimeOffset.UtcNow),
                     cancellationToken).ConfigureAwait(false);
-            else
-                await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                    n.Id, n.TenantId, $"{n.Id}:digest", "smtp_transient", DateTimeOffset.UtcNow, WillRetry: true),
-                    cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            // Per row, not a flat true: at the ceiling the flag has to say so, or the notification centre's
+            // "no further attempt" (#3672) is a lie and the due-query's own cap is the only thing stopping
+            // a row nobody told the reader about.
+            await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+                n.Id, n.TenantId, $"{n.Id}:digest", "smtp_transient", DateTimeOffset.UtcNow,
+                WillRetry: EmailDeliveryRetry.WillRetryAfterFailure(n)),
+                cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private static async Task MarkAllFailedAsync(
+        IReadOnlyList<NotificationRequest> items, string code, bool willRetry,
+        MarkNotificationFailedHandler markFailed, CancellationToken cancellationToken)
+    {
+        foreach (var n in items)
+            await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+                n.Id, n.TenantId, $"{n.Id}:digest", code, DateTimeOffset.UtcNow, willRetry),
+                cancellationToken).ConfigureAwait(false);
     }
 
     // The BATCHING itself, made pure so it is testable: N notifications → ONE subject + one body that
