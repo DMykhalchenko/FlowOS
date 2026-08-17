@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
 using FlowOS.Modules.Notifications.Application;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -62,14 +63,7 @@ public sealed class SmtpEmailSender : IEmailSender
                 : new NetworkCredential(_options.User, _options.Password),
         };
 
-        using var mail = new MailMessage
-        {
-            From = new MailAddress(_options.FromAddress, _options.FromName),
-            Subject = message.Subject,
-            Body = message.Body,
-            IsBodyHtml = false,
-        };
-        mail.To.Add(to);
+        using var mail = BuildMailMessage(message, to, new MailAddress(_options.FromAddress, _options.FromName));
 
         try
         {
@@ -86,5 +80,36 @@ public sealed class SmtpEmailSender : IEmailSender
             _logger.LogWarning(ex, "SMTP send failed (transient); the dispatcher will retry.");
             return false;
         }
+    }
+
+    // Split out from SendAsync because everything ABOVE the wire is testable and the send itself is not:
+    // asserting the alternative-part layout otherwise costs a live SMTP server.
+    //
+    // The two bodies go on as AlternateViews rather than Body + IsBodyHtml, which can express only one of
+    // them. ORDER IS THE CONTRACT, not a formatting choice: RFC 2046 §5.1.4 has the client pick the LAST
+    // part it can render, so plain text goes first and HTML second. Reversed, every HTML-capable client
+    // shows the plain-text fallback and the shell is never seen.
+    internal static MailMessage BuildMailMessage(EmailMessage message, MailAddress to, MailAddress from)
+    {
+        var mail = new MailMessage { From = from, Subject = message.Subject };
+        mail.To.Add(to);
+
+        if (string.IsNullOrWhiteSpace(message.HtmlBody))
+        {
+            // No alternatives to choose between — a single-part text/plain message, as before.
+            mail.Body = message.Body;
+            mail.IsBodyHtml = false;
+            return mail;
+        }
+
+        // The plain part is a REQUIREMENT of the HTML one, not a courtesy: a text-only client, a screen
+        // reader, and a spam filter scoring the message all read this part, and an empty one ships without
+        // an error anywhere. EmailMessage says so in prose; without this line nothing enforces it.
+        if (string.IsNullOrWhiteSpace(message.Body))
+            throw new InvalidOperationException("notification.email_plaintext_required");
+
+        mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(message.Body, null, MediaTypeNames.Text.Plain));
+        mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(message.HtmlBody, null, MediaTypeNames.Text.Html));
+        return mail;
     }
 }

@@ -25,4 +25,8 @@ public interface IEmailSender
     bool IsConfigured { get; }
 }
 
-public sealed record EmailMessage(string To, string Subject, string Body);
+/// `Body` is the plain-text rendering and is never optional: it is what a client that cannot — or will not —
+/// render HTML actually shows, so an HTML-only message is a message some recipients receive blank. When
+/// `HtmlBody` is present the two are sent as alternatives of the SAME message (multipart/alternative), not as
+/// two messages; they must therefore say the same thing.
+public sealed record EmailMessage(string To, string Subject, string Body, string? HtmlBody = null);

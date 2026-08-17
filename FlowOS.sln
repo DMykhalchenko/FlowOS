@@ -283,6 +283,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.BuildingB
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.ContentHub.Infrastructure", "tests\Unit\FlowOS.Tests.Unit.ContentHub.Infrastructure\FlowOS.Tests.Unit.ContentHub.Infrastructure.csproj", "{806EA6C2-2454-4434-A556-A392843A7E94}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Notifications.Infrastructure", "tests\Unit\FlowOS.Tests.Unit.Notifications.Infrastructure\FlowOS.Tests.Unit.Notifications.Infrastructure.csproj", "{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1625,6 +1627,18 @@ Global
 		{806EA6C2-2454-4434-A556-A392843A7E94}.Release|x64.Build.0 = Release|Any CPU
 		{806EA6C2-2454-4434-A556-A392843A7E94}.Release|x86.ActiveCfg = Release|Any CPU
 		{806EA6C2-2454-4434-A556-A392843A7E94}.Release|x86.Build.0 = Release|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Debug|x64.Build.0 = Debug|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Debug|x86.Build.0 = Debug|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Release|x64.ActiveCfg = Release|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Release|x64.Build.0 = Release|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Release|x86.ActiveCfg = Release|Any CPU
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1767,5 +1781,6 @@ Global
 		{96BC784D-8B25-41F5-A0A4-5ADE9F02842E} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 		{62068310-48EC-4316-81E2-A812F3B4CCF5} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 		{806EA6C2-2454-4434-A556-A392843A7E94} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
+		{EF5042DB-50C5-4E0F-B1DE-D7C7DBF15E86} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 	EndGlobalSection
 EndGlobal
