@@ -121,10 +121,17 @@ public sealed class SmtpEmailSenderMessageBuildTests
 
     // A malformed configured address fails by NAME rather than by dropping the header: the header is what
     // makes an asked-for reply reachable, so a silent drop ships the promise without the mailbox.
-    [Fact]
-    public void BuildMailMessage_WithMalformedReplyTo_ThrowsTheNamedError()
+    //
+    // The comma case is here because `MailAddress.TryCreate` does NOT answer it the same way everywhere —
+    // rejected on one host, accepted on a build node, which is how #4142 went red in CI while green
+    // locally. One address is what this field means, and the refusal is ours rather than the runtime's.
+    [Theory]
+    [InlineData("not-an-address")]
+    [InlineData("a@b.c, d@e.f")]
+    [InlineData("a@b.c; d@e.f")]
+    public void BuildMailMessage_WithMalformedReplyTo_ThrowsTheNamedError(string replyTo)
     {
-        var message = new EmailMessage(To.Address, "subject", "plain", "<p>rich</p>", "not-an-address");
+        var message = new EmailMessage(To.Address, "subject", "plain", "<p>rich</p>", replyTo);
 
         var ex = Assert.Throws<InvalidOperationException>(() => SmtpEmailSender.BuildMailMessage(message, To, From));
         Assert.Equal("notification.email_reply_to_invalid", ex.Message);

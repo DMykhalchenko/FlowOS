@@ -104,9 +104,18 @@ public sealed class SmtpEmailSender : IEmailSender
         // Callers inside this repo never reach the throw: `EmailLetterReplyTo` declines an unparseable
         // configured address and falls the copy back with it, because losing a refusal letter permanently
         // is worse than sending it without the affordance.
+        //
+        // ONE address, decided here rather than inherited: `MailAddress.TryCreate` answers differently for
+        // `a@b.c, d@e.f` on different runtimes (rejected on one host, accepted on another — it cost a red
+        // CI on #4142), so a list is refused explicitly and the verdict is the same everywhere.
         var replyTo = default(MailAddress?);
-        if (!string.IsNullOrWhiteSpace(message.ReplyTo) && !MailAddress.TryCreate(message.ReplyTo, out replyTo))
+        if (!string.IsNullOrWhiteSpace(message.ReplyTo)
+            && (message.ReplyTo.Contains(',', StringComparison.Ordinal)
+                || message.ReplyTo.Contains(';', StringComparison.Ordinal)
+                || !MailAddress.TryCreate(message.ReplyTo, out replyTo)))
+        {
             throw new InvalidOperationException("notification.email_reply_to_invalid");
+        }
 
         var mail = new MailMessage { From = from, Subject = message.Subject };
         mail.To.Add(to);

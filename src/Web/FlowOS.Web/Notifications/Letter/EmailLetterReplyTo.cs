@@ -34,16 +34,31 @@ internal static class EmailLetterReplyTo
     /// letter degrades to the postscript that asks nothing of the reader.
     /// </summary>
     /// <remarks>
-    /// The alternative is worse than the gap this closes. `SmtpEmailSender` treats a malformed Reply-To as a
+    /// <para>The alternative is worse than the gap this closes. `SmtpEmailSender` treats a malformed Reply-To as a
     /// permanent failure, and the dispatch worker marks a permanent failure `WillRetry: false` — so one typo
     /// in `Email__ReplyToAddress` would mean a person whose privacy request was DECLINED never receives the
     /// letter at all, and correcting the config later does not bring the dropped rows back. Before the header
     /// existed that misconfiguration could not happen; a feature that adds a way to lose mail entirely has
-    /// not improved the letter. The typo is surfaced by a log line instead (<see cref="IsMisconfigured"/>).
+    /// not improved the letter. The typo is surfaced by a log line instead (<see cref="IsMisconfigured"/>).</para>
+    ///
+    /// <para>The separator check is NOT redundant with `MailAddress.TryCreate`, and finding that out cost a
+    /// red CI: `a@b.c, d@e.f` is REJECTED by the parser on this dev host and ACCEPTED on the build node —
+    /// same input, same code, two runtimes, opposite answers, so the test asserting the framework's verdict
+    /// passed locally and failed in CI. One address is what this option means; saying so here makes the
+    /// answer OURS and identical everywhere, instead of inheriting whichever tolerance the host's
+    /// `System.Net.Mail` happens to have.</para>
     /// </remarks>
-    private static bool IsDeliverable(EmailOptions options) =>
-        !string.IsNullOrWhiteSpace(options.ReplyToAddress)
-        && MailAddress.TryCreate(options.ReplyToAddress.Trim(), out _);
+    private static bool IsDeliverable(EmailOptions options)
+    {
+        if (string.IsNullOrWhiteSpace(options.ReplyToAddress))
+            return false;
+
+        var candidate = options.ReplyToAddress.Trim();
+
+        return !candidate.Contains(',', StringComparison.Ordinal)
+            && !candidate.Contains(';', StringComparison.Ordinal)
+            && MailAddress.TryCreate(candidate, out _);
+    }
 
     /// <summary>Configured, and not an address — the one state worth saying out loud.</summary>
     internal static bool IsMisconfigured(EmailOptions options) =>

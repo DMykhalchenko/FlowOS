@@ -312,9 +312,14 @@ public sealed class EmailLetterComposerTests
     // reach the sender, which treats a malformed Reply-To as permanent and would have the dispatch worker
     // mark the notification `WillRetry: false`. One typo would then mean a refused person never receives
     // the letter at all, and correcting the config afterwards does not bring the dropped rows back.
+    //
+    // `a@b.c, d@e.f` is the one that went red in CI while green here: `MailAddress.TryCreate` rejects it on
+    // this dev host and ACCEPTS it on the build node. The rule is now ours — a list is refused explicitly —
+    // so this case asserts our decision rather than the host runtime's tolerance.
     [Theory]
     [InlineData("support")]
     [InlineData("a@b.c, d@e.f")]
+    [InlineData("a@b.c; d@e.f")]
     [InlineData("@flowos.ua")]
     public void ReplyTo_ConfiguredButNotAnAddress_DegradesRatherThanLosingTheLetter(string configured)
     {
