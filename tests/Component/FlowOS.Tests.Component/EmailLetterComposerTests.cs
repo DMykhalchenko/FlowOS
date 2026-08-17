@@ -1,6 +1,8 @@
 using System.Globalization;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Infrastructure.Email;
+using FlowOS.Web.Notifications;
 using FlowOS.Web.Notifications.Letter;
 using Xunit;
 
@@ -252,10 +254,115 @@ public sealed class EmailLetterComposerTests
     [Fact]
     public void CallToAction_RefusalMood_RendersNoButtonAndCarriesTheReplyPostscript()
     {
-        var html = Compose("privacy.export_rejected");
+        var html = Compose("privacy.export_rejected", replyToAddress: TestEmailLetterComposer.ReplyToAddress);
 
         Assert.DoesNotContain("bgcolor=", html, StringComparison.Ordinal);
+        Assert.Contains("Reply to this message", html, StringComparison.Ordinal);
+    }
+
+    // #4142 — the sentence and the header are ONE fact read once (EmailLetterReplyTo), so the copy asking
+    // for a reply appears exactly where the message will carry a Reply-To. Both directions, because the
+    // failure this closes is the letter that asks a refused person to answer `no-reply@`: an assertion on
+    // the configured case alone passes with the condition inverted.
+    [Theory]
+    [InlineData("en", null, "A person will be in touch")]
+    [InlineData("en", TestEmailLetterComposer.ReplyToAddress, "Reply to this message and a person will help you.")]
+    // The Ukrainian fallback is asserted in its ESCAPED form — the postscript goes through
+    // `WebUtility.HtmlEncode` like every other string in the letter, and «зв'яжеться» carries an
+    // apostrophe. Asserting the raw resx value fails here for a reason that has nothing to do with #4142.
+    [InlineData("uk", null, "З вами зв&#39;яжеться людина")]
+    [InlineData("uk", TestEmailLetterComposer.ReplyToAddress, "Дайте відповідь на цей лист")]
+    public void RefusalPostscript_AsksForAReplyOnlyWhereOneIsDeliverable(
+        string culture, string? replyToAddress, string expected)
+    {
+        var html = WithCulture(culture, () => Compose("privacy.deletion_rejected", replyToAddress: replyToAddress));
+
+        Assert.Contains(expected, html, StringComparison.Ordinal);
+    }
+
+    // The affordance is the ВІДМОВА mood's alone. A Reply-To on every letter would make a mailbox staffed
+    // for refusals the destination for the whole catalogue — and the configured address being present is
+    // exactly the state in which that regression would be invisible.
+    [Theory]
+    [InlineData("booking.confirmed")]
+    [InlineData("privacy.export_requested")]
+    [InlineData("booking.host_notified")]
+    public void ReplyTo_IsNotOfferedOnAnyOtherMood(string templateKey)
+    {
+        Assert.Null(EmailLetterReplyTo.For(
+            templateKey, new EmailOptions { ReplyToAddress = TestEmailLetterComposer.ReplyToAddress }));
+
+        Assert.Equal(
+            TestEmailLetterComposer.ReplyToAddress,
+            EmailLetterReplyTo.For(
+                "privacy.export_rejected",
+                new EmailOptions { ReplyToAddress = TestEmailLetterComposer.ReplyToAddress }));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ReplyTo_UnsetMeansNoHeaderAtAll_NeverAFabricatedOne(string? configured)
+    {
+        Assert.Null(EmailLetterReplyTo.For("privacy.export_rejected", new EmailOptions { ReplyToAddress = configured }));
+    }
+
+    // A configured value that is not an address degrades to NO header and the fallback copy — it must not
+    // reach the sender, which treats a malformed Reply-To as permanent and would have the dispatch worker
+    // mark the notification `WillRetry: false`. One typo would then mean a refused person never receives
+    // the letter at all, and correcting the config afterwards does not bring the dropped rows back.
+    //
+    // `a@b.c, d@e.f` is the one that went red in CI while green here: `MailAddress.TryCreate` rejects it on
+    // this dev host and ACCEPTS it on the build node. The rule is now ours — a list is refused explicitly —
+    // so this case asserts our decision rather than the host runtime's tolerance.
+    [Theory]
+    [InlineData("support")]
+    [InlineData("a@b.c, d@e.f")]
+    [InlineData("a@b.c; d@e.f")]
+    [InlineData("@flowos.ua")]
+    public void ReplyTo_ConfiguredButNotAnAddress_DegradesRatherThanLosingTheLetter(string configured)
+    {
+        var options = new EmailOptions { ReplyToAddress = configured };
+
+        Assert.Null(EmailLetterReplyTo.For("privacy.export_rejected", options));
+        Assert.True(EmailLetterReplyTo.IsMisconfigured(options));
+
+        var html = Compose("privacy.export_rejected", replyToAddress: configured);
         Assert.Contains("A person will be in touch", html, StringComparison.Ordinal);
+    }
+
+    // The control: a well-formed address is NOT reported as misconfigured, and neither is an unset one.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(TestEmailLetterComposer.ReplyToAddress)]
+    public void ReplyTo_WellFormedOrUnset_IsNotReportedAsMisconfigured(string? configured)
+    {
+        Assert.False(EmailLetterReplyTo.IsMisconfigured(new EmailOptions { ReplyToAddress = configured }));
+    }
+
+    // ── The worker's wiring, which nothing else in the build can see ───────────────────────────────────
+
+    // #4142 — the message the dispatch worker hands the sender. Without this, dropping the reply-to at the
+    // call site leaves every other test green while the letter asks for a reply it cannot receive.
+    [Theory]
+    [InlineData("privacy.export_rejected", TestEmailLetterComposer.ReplyToAddress)]
+    [InlineData("privacy.deletion_rejected", TestEmailLetterComposer.ReplyToAddress)]
+    [InlineData("booking.confirmed", null)]
+    [InlineData("privacy.export_requested", null)]
+    public void DispatchWorker_CarriesTheReplyToOnRefusalsAndOnNothingElse(string templateKey, string? expected)
+    {
+        var message = EmailNotificationDispatchWorker.BuildMessage(
+            templateKey, "student@example.com", "A subject line", "Body.", "<p>Body.</p>",
+            new EmailOptions { ReplyToAddress = TestEmailLetterComposer.ReplyToAddress });
+
+        Assert.Equal(expected, message.ReplyTo);
+
+        // The rest of the envelope is unchanged by #4142 — a positional record gains a parameter quietly.
+        Assert.Equal("student@example.com", message.To);
+        Assert.Equal("A subject line", message.Subject);
+        Assert.Equal("Body.", message.Body);
+        Assert.Equal("<p>Body.</p>", message.HtmlBody);
     }
 
     // ── The one fill in the design system ──────────────────────────────────────────────────────────────
@@ -707,9 +814,11 @@ public sealed class EmailLetterComposerTests
         IReadOnlyDictionary<string, string>? parameters = null,
         string body = "First paragraph.\n\nSecond paragraph.",
         string? absoluteLink = null,
-        string? ctaText = null)
+        string? ctaText = null,
+        string? replyToAddress = null)
     {
-        var html = Composer().Compose(templateKey, "A subject line", body, parameters, absoluteLink, ctaText);
+        var html = Composer(replyToAddress: replyToAddress)
+            .Compose(templateKey, "A subject line", body, parameters, absoluteLink, ctaText);
         Assert.NotNull(html);
         return html;
     }
@@ -723,8 +832,9 @@ public sealed class EmailLetterComposerTests
         ["SubmittedAt"] = "2026-08-17 09:41",
     };
 
-    private static EmailLetterComposer Composer(string? baseUrl = BaseUrl, string? seoBaseUrl = null) =>
-        TestEmailLetterComposer.Create(baseUrl, seoBaseUrl);
+    private static EmailLetterComposer Composer(
+        string? baseUrl = BaseUrl, string? seoBaseUrl = null, string? replyToAddress = null) =>
+        TestEmailLetterComposer.Create(baseUrl, seoBaseUrl, replyToAddress);
 
     private static T WithCulture<T>(string culture, Func<T> action)
     {

@@ -18,6 +18,12 @@ public sealed class EmailOptions
     public string? Password { get; set; }
     public string FromAddress { get; set; } = "no-reply@flowos.ua";
     public string FromName { get; set; } = "FlowOS";
+
+    /// The mailbox an answer lands in, for the letters whose only action is to answer (#4142). There is no
+    /// default and there must not be one: `FromAddress` is `no-reply@`, so a fabricated Reply-To would be
+    /// the same broken promise one header lower. Unset ⇒ no header, and the copy that asks for a reply is
+    /// not used either.
+    public string? ReplyToAddress { get; set; }
 }
 
 // #1967 — SMTP, because it is the one transport every provider speaks.
@@ -91,8 +97,33 @@ public sealed class SmtpEmailSender : IEmailSender
     // shows the plain-text fallback and the shell is never seen.
     internal static MailMessage BuildMailMessage(EmailMessage message, MailAddress to, MailAddress from)
     {
+        // Parsed BEFORE the message is allocated: a throw after `new MailMessage` leaks it, because the
+        // caller's `using` has nothing to bind yet. A malformed value is a permanent failure named after
+        // itself rather than a silently dropped header — the header is what makes an ASKED-FOR reply
+        // reachable, so dropping it quietly would ship the exact promise-without-a-mailbox it closes.
+        // Callers inside this repo never reach the throw: `EmailLetterReplyTo` declines an unparseable
+        // configured address and falls the copy back with it, because losing a refusal letter permanently
+        // is worse than sending it without the affordance.
+        //
+        // ONE address, decided here rather than inherited: `MailAddress.TryCreate` answers differently for
+        // `a@b.c, d@e.f` on different runtimes (rejected on one host, accepted on another — it cost a red
+        // CI on #4142), so a list is refused explicitly and the verdict is the same everywhere.
+        var replyTo = default(MailAddress?);
+        if (!string.IsNullOrWhiteSpace(message.ReplyTo)
+            && (message.ReplyTo.Contains(',', StringComparison.Ordinal)
+                || message.ReplyTo.Contains(';', StringComparison.Ordinal)
+                || !MailAddress.TryCreate(message.ReplyTo, out replyTo)))
+        {
+            throw new InvalidOperationException("notification.email_reply_to_invalid");
+        }
+
         var mail = new MailMessage { From = from, Subject = message.Subject };
         mail.To.Add(to);
+
+        // On the envelope, not in either branch below: a single-part message returns early, so a Reply-To
+        // added past that point would ship on HTML mail and be silently absent from plain text.
+        if (replyTo is not null)
+            mail.ReplyToList.Add(replyTo);
 
         if (string.IsNullOrWhiteSpace(message.HtmlBody))
         {

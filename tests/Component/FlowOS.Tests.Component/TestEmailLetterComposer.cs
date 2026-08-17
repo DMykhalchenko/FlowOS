@@ -15,12 +15,18 @@ namespace FlowOS.Tests.Component;
 internal static class TestEmailLetterComposer
 {
     internal const string BaseUrl = "https://app.flowos.test";
+    internal const string ReplyToAddress = "hello@flowos.test";
 
     /// <param name="baseUrl">
     /// Null configures NEITHER `Account:BaseUrl` nor `Seo:BaseUrl`, which is the case where no letter can be
     /// built at all and the message goes out as the plain text it always was.
     /// </param>
-    internal static EmailLetterComposer Create(string? baseUrl = BaseUrl, string? seoBaseUrl = null)
+    /// <param name="replyToAddress">
+    /// Null is the DEFAULT deployment (#4142): no `Email:ReplyToAddress`, so no Reply-To header and the
+    /// ВІДМОВА postscript must not ask for a reply.
+    /// </param>
+    internal static EmailLetterComposer Create(
+        string? baseUrl = BaseUrl, string? seoBaseUrl = null, string? replyToAddress = null)
     {
         var settings = new Dictionary<string, string?>();
         if (baseUrl is not null)
@@ -34,7 +40,7 @@ internal static class TestEmailLetterComposer
 
         return new EmailLetterComposer(
             new StringLocalizer<SharedResource>(factory),
-            Options.Create(new EmailOptions()),
+            Options.Create(new EmailOptions { ReplyToAddress = replyToAddress }),
             new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
             NullLogger<EmailLetterComposer>.Instance);
     }

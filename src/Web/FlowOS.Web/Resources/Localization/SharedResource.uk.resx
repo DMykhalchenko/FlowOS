@@ -1165,4 +1165,7 @@ Email: {Email}
   <data name="Email.Postscript.Refusal" xml:space="preserve">
     <value>З вами зв'яжеться людина і пояснить причину та що можна зробити далі.</value>
   </data>
+  <data name="Email.Postscript.Refusal.Reply" xml:space="preserve">
+    <value>Дайте відповідь на цей лист — і вам допоможе людина.</value>
+  </data>
 </root>

@@ -88,6 +88,55 @@ public sealed class SmtpEmailSenderMessageBuildTests
         Assert.Equal("notification.email_plaintext_required", ex.Message);
     }
 
+    // #4142 — the ВІДМОВА letter's postscript asks the reader to answer it, and the From is `no-reply@`.
+    // Both directions, in both body shapes: a single-part message returns early, so a Reply-To added after
+    // that branch would be present on HTML mail and silently absent on plain text.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("<p>rich</p>")]
+    public void BuildMailMessage_WithReplyTo_CarriesTheHeader(string? htmlBody)
+    {
+        var message = new EmailMessage(To.Address, "subject", "plain", htmlBody, "hello@flowos.ua");
+
+        using var mail = SmtpEmailSender.BuildMailMessage(message, To, From);
+
+        Assert.Equal("hello@flowos.ua", Assert.Single(mail.ReplyToList).Address);
+        Assert.Equal(From.Address, mail.From!.Address);
+    }
+
+    // The control: unset means NO header, never one fabricated from the From. Without this, the assertion
+    // above passes for a sender that always adds a Reply-To.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void BuildMailMessage_WithoutReplyTo_AddsNoHeader(string? replyTo)
+    {
+        var message = new EmailMessage(To.Address, "subject", "plain", "<p>rich</p>", replyTo);
+
+        using var mail = SmtpEmailSender.BuildMailMessage(message, To, From);
+
+        Assert.Empty(mail.ReplyToList);
+    }
+
+    // A malformed configured address fails by NAME rather than by dropping the header: the header is what
+    // makes an asked-for reply reachable, so a silent drop ships the promise without the mailbox.
+    //
+    // The comma case is here because `MailAddress.TryCreate` does NOT answer it the same way everywhere —
+    // rejected on one host, accepted on a build node, which is how #4142 went red in CI while green
+    // locally. One address is what this field means, and the refusal is ours rather than the runtime's.
+    [Theory]
+    [InlineData("not-an-address")]
+    [InlineData("a@b.c, d@e.f")]
+    [InlineData("a@b.c; d@e.f")]
+    public void BuildMailMessage_WithMalformedReplyTo_ThrowsTheNamedError(string replyTo)
+    {
+        var message = new EmailMessage(To.Address, "subject", "plain", "<p>rich</p>", replyTo);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => SmtpEmailSender.BuildMailMessage(message, To, From));
+        Assert.Equal("notification.email_reply_to_invalid", ex.Message);
+    }
+
     [Fact]
     public void BuildMailMessage_CarriesEnvelopeFieldsRegardlessOfBodyShape()
     {
