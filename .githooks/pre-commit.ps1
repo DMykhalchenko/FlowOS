@@ -131,6 +131,16 @@ if ($stagedCsFiles) {
             # A 3-byte file is a BOM and nothing else; PowerShell's 3..2 range would run backwards.
             $rest = if ($bytes.Length -eq 3) { [byte[]]@() } else { $bytes[3..($bytes.Length - 1)] }
             [IO.File]::WriteAllBytes($full, $rest)
+            # Restage here, not by relying on the format pass's restage loop further down: this edits
+            # the WORKING TREE, so without a `git add` the commit keeps the BOM'd version from the
+            # index and the hook's own success line is a lie. Depending on the later loop would make
+            # correctness a property of the ORDER of two independent blocks — anyone moving this
+            # below it would silently disable it, with no failing test and a hook that still prints
+            # "stripped" (caught in review on FlowOS#4125).
+            & git add -- $file
+            if ($LASTEXITCODE -ne 0) {
+                throw "Failed to restage BOM-stripped file '$file'."
+            }
             $bomStripped += $file
         }
     }
