@@ -18,4 +18,25 @@ public static class NotificationParameterKeys
     /// so the copy lives for the delivery window and no longer.
     /// </remarks>
     public const string RecipientAddress = "RecipientAddress";
+
+    /// <summary>
+    /// Where the recipient sees the thing this notification is about — an app-relative route, decided by
+    /// the DISPATCHING handler and carried on the row (#4139).
+    /// </summary>
+    /// <remarks>
+    /// <para>Set only by a caller whose destination depends on something the template key cannot express.
+    /// Today that is the booking trio addressed to a studio (booking.host_notified / host_cancelled /
+    /// host_seat_released): BookingHostRecipientResolver sends each to EITHER the slot's linked instructor
+    /// — actor-scoped, and possibly in a different tenant — OR the tenant's own Host account, and the two
+    /// have no common surface. The key is identical in both cases, so a resolver reading it alone can only
+    /// answer null (#4132) or answer wrongly. The handler that picked the recipient is the last place that
+    /// knows, so it writes the answer down instead of leaving it to be re-derived.</para>
+    ///
+    /// <para>Every other key stays out of here for the same reason RecipientAddress is in: this is not
+    /// template data. It is never substituted into a message — Email/Messenger/Telegram all substitute
+    /// from their own per-template required-key list — and, unlike the address, it is never scrubbed: the
+    /// in-app card is opened long after delivery is over, and an EmailLetter CTA (#4123/#4124) has no
+    /// viewer to ask.</para>
+    /// </remarks>
+    public const string TargetRoute = "TargetRoute";
 }

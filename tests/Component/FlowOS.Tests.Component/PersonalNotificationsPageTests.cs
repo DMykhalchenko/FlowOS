@@ -213,9 +213,9 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
     // #4135 the resolver returned null for every host key and this tap did nothing at all, and no test
     // above would have noticed — the one that exists asserts a STUDENT key.
     //
-    // A payment key, not a booking one: only the payment pair has a single recipient class, so only it
-    // has a destination. The three `booking.host_*` keys deliberately still resolve to null (see
-    // NotificationTarget) and their cards still do not navigate.
+    // A payment key: its destination comes from the KEY, because the payment pair has a single recipient
+    // class. The three `booking.host_*` keys do not, and take their destination from the row instead —
+    // the test below this one.
     [Fact]
     public void TappingAHostCard_DeepLinksToTheStudioCell_NotTheStudentFeed()
     {
@@ -238,6 +238,69 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         {
             Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
             Assert.EndsWith($"/me/feed?group={FeedGroupPolicy.PaymentsId}", nav.Uri);
+        });
+    }
+
+    // #4139 — a host-addressed BOOKING card navigates to the destination its own row carries, and the two
+    // recipients of the identical template key go to different places. That is the whole claim: the page
+    // reads the row, not the key, and a resolver that went back to reading the key would send the
+    // collaborating instructor to a tenant-scoped cell showing their OWN studio's bookings.
+    [Theory]
+    [InlineData("/practitioner/schedule")]
+    [InlineData("/me/feed?group=bookings")]
+    public void TappingABookingHostCard_DeepLinksToTheDestinationTheRowCarries(string storedTarget)
+    {
+        var actorId = Guid.NewGuid();
+        var notificationId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                notificationId, NotificationChannel.Email.ToString(), "booking.host_notified",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false,
+                TargetRoute: storedTarget)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.Find("button.mn-card-open").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
+            Assert.EndsWith(storedTarget, nav.Uri);
+        });
+    }
+
+    // The control for the pair above, and the reason they are not enough on their own: the SAME key with
+    // no stored target — every such row written before #4139 — must still not navigate. Without this, a
+    // page that had quietly gone back to the `Contains("booking")` catch-all would pass both cases above
+    // (it would navigate to the stored route by coincidence of it being asked first) and land a studio on
+    // «Актуальне» for every legacy row, which is #4132 exactly.
+    [Fact]
+    public void TappingABookingHostCard_WithNoStoredDestination_DoesNotNavigate()
+    {
+        var actorId = Guid.NewGuid();
+        var notificationId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                notificationId, NotificationChannel.Email.ToString(), "booking.host_notified",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
+        cut.Find("button.mn-card-open").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
+            Assert.Equal(before, nav.Uri);
         });
     }
 

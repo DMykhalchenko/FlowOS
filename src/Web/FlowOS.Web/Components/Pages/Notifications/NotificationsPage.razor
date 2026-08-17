@@ -186,7 +186,9 @@
     {
         await MarkReadInternalAsync(n);
 
-        var target = NotificationTarget.Resolve(n.TemplateKey);
+        // #4139 — the stored destination first: for the host-addressed booking keys the template key alone
+        // cannot say where this recipient sees the slot, and dispatch already decided it.
+        var target = NotificationTarget.Resolve(n.TemplateKey, n.TargetRoute);
         if (target is not null)
             Nav.NavigateTo(target);
     }

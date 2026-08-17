@@ -24,6 +24,13 @@ namespace FlowOS.Web.Notifications;
 //      ITenantHostResolver — the "who represents the studio when there is no named human" fallback (#3142).
 //   3. Neither resolves (a studio with zero Host accounts): null. Nobody to notify is a studio
 //      configuration state, not an error in handling the event.
+//
+// #4139 — it reports WHICH of the two branches answered, not only the actor id. The branch is the whole
+// destination question: step 1's recipient is actor-scoped and may be in a different tenant entirely,
+// step 2's is the notification's own tenant. An actor id cannot be asked which it was afterwards — the
+// same person is a linked instructor in one studio and the Host of their own — so a caller that only
+// received the id had no way back to the answer, and NotificationTarget was left guessing it from a
+// template key that is identical in both cases (#4132's null, and why it was the honest answer then).
 public sealed class BookingHostRecipientResolver
 {
     private readonly IScheduleSlotRepository _slots;
@@ -40,7 +47,7 @@ public sealed class BookingHostRecipientResolver
         _hostResolver = hostResolver;
     }
 
-    public async Task<PlatformActorId?> ResolveAsync(
+    public async Task<BookingHostRecipient?> ResolveAsync(
         TenantId tenantId, ScheduleSlotId slotId, CancellationToken cancellationToken)
     {
         var slot = await _slots.FindAsync(slotId, tenantId, cancellationToken).ConfigureAwait(false);
@@ -48,9 +55,12 @@ public sealed class BookingHostRecipientResolver
         {
             var instructor = await _instructors.FindAsync(instructorId, tenantId, cancellationToken).ConfigureAwait(false);
             if (instructor?.LinkedActorId is { } linkedActorId)
-                return linkedActorId;
+                return new BookingHostRecipient(linkedActorId, BookingHostRecipientKind.LinkedInstructor);
         }
 
-        return await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var host = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return host is { } hostActorId
+            ? new BookingHostRecipient(hostActorId, BookingHostRecipientKind.TenantHost)
+            : null;
     }
 }
