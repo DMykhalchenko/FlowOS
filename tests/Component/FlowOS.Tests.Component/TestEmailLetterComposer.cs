@@ -1,0 +1,41 @@
+using FlowOS.Modules.Notifications.Infrastructure.Email;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Notifications.Letter;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// A real <see cref="EmailLetterComposer"/> over the real `SharedResource` catalogue (#4124), shared by the
+/// letter's own tests and by the two auth-mailer tests that now compose one.
+/// </summary>
+internal static class TestEmailLetterComposer
+{
+    internal const string BaseUrl = "https://app.flowos.test";
+
+    /// <param name="baseUrl">
+    /// Null configures NEITHER `Account:BaseUrl` nor `Seo:BaseUrl`, which is the case where no letter can be
+    /// built at all and the message goes out as the plain text it always was.
+    /// </param>
+    internal static EmailLetterComposer Create(string? baseUrl = BaseUrl, string? seoBaseUrl = null)
+    {
+        var settings = new Dictionary<string, string?>();
+        if (baseUrl is not null)
+            settings["Account:BaseUrl"] = baseUrl;
+        if (seoBaseUrl is not null)
+            settings["Seo:BaseUrl"] = seoBaseUrl;
+
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            NullLoggerFactory.Instance);
+
+        return new EmailLetterComposer(
+            new StringLocalizer<SharedResource>(factory),
+            Options.Create(new EmailOptions()),
+            new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
+            NullLogger<EmailLetterComposer>.Instance);
+    }
+}

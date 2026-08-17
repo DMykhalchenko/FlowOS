@@ -1,5 +1,6 @@
 using FlowOS.Modules.Notifications.Application;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Notifications.Letter;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Account;
@@ -19,6 +20,7 @@ namespace FlowOS.Web.Account;
 internal sealed class PasswordResetMailer(
     IEmailSender sender,
     IStringLocalizer<PublicResource> localizer,
+    IEmailLetterComposer letters,
     ILogger<PasswordResetMailer> logger) : IPasswordResetMailer
 {
     public async Task<bool> SendAsync(string email, string token, string baseUrl, CancellationToken cancellationToken)
@@ -38,10 +40,26 @@ internal sealed class PasswordResetMailer(
             return false;
         }
 
-        var message = new EmailMessage(
-            email,
-            localizer["Email.PasswordReset.Subject"],
-            localizer["Email.PasswordReset.Body", link]);
+        var subject = localizer["Email.PasswordReset.Subject"].Value;
+        var body = localizer["Email.PasswordReset.Body", link].Value;
+
+        // #4124 — the КЛЮЧ letter. The link is passed separately, not left to be found in the prose: it
+        // becomes the button, and the shell drops the raw-URL line from the HTML half only. The plain-text
+        // alternative keeps it inline, which is what a client rendering no HTML needs.
+        //
+        // The CTA's words come from PublicResource because that is where this letter's copy lives; the
+        // composer's own localizer reads SharedResource and cannot see them.
+        // The origin is passed through rather than left to configuration. This mailer already holds one —
+        // resolved by AccountEndpoints, which falls back to the request's own scheme and host — and it is
+        // strictly better than what the composer can find alone: it exists even where neither config key is
+        // set, and it cannot disagree with the origin `link` above was built from.
+        var html = letters.Compose(
+            EmailLetterMoodMap.PasswordResetKey, subject, body,
+            absoluteLink: link,
+            callToActionText: localizer["Email.PasswordReset.Cta"].Value,
+            origin: baseUrl);
+
+        var message = new EmailMessage(email, subject, body, html);
 
         try
         {

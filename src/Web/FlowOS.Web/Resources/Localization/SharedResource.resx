@@ -1119,4 +1119,58 @@ Submitted: {SubmittedAt}</value>
   <data name="PlaceSuggest.OpenStreetMapCredit" xml:space="preserve">
     <value>© OpenStreetMap contributors</value>
   </data>
+  <data name="Email.Mood.Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="Email.Mood.Settled" xml:space="preserve">
+    <value>Settled</value>
+  </data>
+  <data name="Email.Mood.Movement" xml:space="preserve">
+    <value>Movement</value>
+  </data>
+  <data name="Email.Mood.Window" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="Email.Mood.Queue" xml:space="preserve">
+    <value>Queue</value>
+  </data>
+  <data name="Email.Mood.Refusal" xml:space="preserve">
+    <value>Refusal</value>
+  </data>
+  <data name="Email.Cta.Open" xml:space="preserve">
+    <value>Open in FlowOS</value>
+  </data>
+  <data name="Email.Fact.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Email.Fact.ClassName" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Email.Fact.Price" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Email.Fact.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Email.Fact.City" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Email.Fact.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Email.Fact.SubmittedAt" xml:space="preserve">
+    <value>Submitted</value>
+  </data>
+  <data name="Email.Footer.Reason.Transactional" xml:space="preserve">
+    <value>This message was sent because it is part of an action taken on your FlowOS account. Transactional mail cannot be turned off.</value>
+  </data>
+  <data name="Email.Footer.Reason.Operational" xml:space="preserve">
+    <value>This message was sent because of a notification setting on your FlowOS account.</value>
+  </data>
+  <data name="Email.Footer.Preferences" xml:space="preserve">
+    <value>Notification settings</value>
+  </data>
+  <data name="Email.Postscript.Refusal" xml:space="preserve">
+    <value>A person will be in touch to explain the reason and what can be done next.</value>
+  </data>
 </root>

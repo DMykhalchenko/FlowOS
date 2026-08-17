@@ -8,6 +8,7 @@ using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Notifications.Letter;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 
@@ -83,6 +84,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             items, address, sender,
             sp.GetRequiredService<IEmailTemplateResolver>(),
             sp.GetRequiredService<IStringLocalizer<SharedResource>>(),
+            sp.GetRequiredService<IEmailLetterComposer>(),
             markSent, markFailed, cancellationToken).ConfigureAwait(false);
     }
 
@@ -100,6 +102,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
         IEmailSender sender,
         IEmailTemplateResolver templates,
         IStringLocalizer<SharedResource> localizer,
+        IEmailLetterComposer letters,
         MarkNotificationSentHandler markSent,
         MarkNotificationFailedHandler markFailed,
         CancellationToken cancellationToken)
@@ -111,12 +114,29 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             return;
         }
 
-        var (subject, composedBody) = ComposeDigest(items, templates, localizer);
+        // Resolved ONCE and handed to both halves. Resolving a second time for the HTML would re-run the
+        // resolver over every item on every digest tick — and for the five keys with RequiredParameters
+        // that means a duplicate "requires parameters … missing" warning per item, per tick, forever.
+        var resolved = items
+            .Select(n =>
+            {
+                var (itemSubject, itemBody) = templates.Resolve(n.TemplateKey);
+                return new EmailLetterDigestItem(n.TemplateKey, itemSubject, itemBody);
+            })
+            .ToArray();
+
+        var (subject, composedBody) = ComposeDigest(resolved, localizer);
+
+        // #4124 — the digest's HTML half. A digest is a CONTAINER, not a seventh mood: one letter, one
+        // wordmark, the digest's own headline, then N entries reduced to eyebrow + subject + body. No
+        // per-entry CTA — N buttons in one letter is N primary actions, which §3 forbids.
+        var html = letters.ComposeDigest(
+            subject, localizer["Notifications.Digest.Header", items.Count].Value, resolved);
 
         bool ok;
         try
         {
-            ok = await sender.SendAsync(new EmailMessage(address, subject, composedBody), cancellationToken).ConfigureAwait(false);
+            ok = await sender.SendAsync(new EmailMessage(address, subject, composedBody, html), cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)
         {
@@ -168,15 +188,10 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
     // itemizes every one of them. This is the behaviour that distinguishes a digest from delayed individual
     // sends, so it is the thing worth a test.
     internal static (string Subject, string Body) ComposeDigest(
-        IReadOnlyList<NotificationRequest> items,
-        IEmailTemplateResolver templates,
+        IReadOnlyList<EmailLetterDigestItem> items,
         IStringLocalizer<SharedResource> localizer)
     {
-        var lines = items.Select(n =>
-        {
-            var (subject, body) = templates.Resolve(n.TemplateKey);
-            return $"• {subject}\n  {body}";
-        });
+        var lines = items.Select(item => $"• {item.Subject}\n  {item.Body}");
         var subject = localizer["Notifications.Digest.Subject"].Value;
         var header = localizer["Notifications.Digest.Header", items.Count].Value;
         return (subject, $"{header}\n\n{string.Join("\n\n", lines)}");

@@ -2963,4 +2963,10 @@
   <data name="Purchase.Error.Generic" xml:space="preserve">
     <value>Не вдалося оформити покупку. Спробуйте ще раз.</value>
   </data>
+  <data name="Email.PasswordReset.Cta" xml:space="preserve">
+    <value>Задати новий пароль</value>
+  </data>
+  <data name="Email.ConfirmEmail.Cta" xml:space="preserve">
+    <value>Підтвердити адресу</value>
+  </data>
 </root>

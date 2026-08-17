@@ -9,6 +9,7 @@ using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Notifications.Letter;
 using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Notifications;
@@ -119,10 +120,17 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         var templates = sp.GetRequiredService<IEmailTemplateResolver>();
         var (subject, body) = templates.Resolve(notification.TemplateKey, notification.Parameters);
 
+        // #4124 — the HTML half of the message (the EmailLetter shell). An ADDITION to the plain text, never
+        // a replacement: `null` here means the letter could not be built (no base URL configured, or a
+        // template key the shell has no mood for) and the message goes out exactly as it did before, rather
+        // than not going out.
+        var html = sp.GetRequiredService<IEmailLetterComposer>()
+            .Compose(notification.TemplateKey, subject, body, notification.Parameters);
+
         try
         {
             var ok = await sender
-                .SendAsync(new EmailMessage(address, subject, body), cancellationToken)
+                .SendAsync(new EmailMessage(address, subject, body, html), cancellationToken)
                 .ConfigureAwait(false);
 
             if (ok)

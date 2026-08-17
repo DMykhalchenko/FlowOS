@@ -1,5 +1,6 @@
 using FlowOS.Modules.Notifications.Application;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Notifications.Letter;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Account;
@@ -12,6 +13,7 @@ namespace FlowOS.Web.Account;
 internal sealed class EmailConfirmationMailer(
     IEmailSender sender,
     IStringLocalizer<PublicResource> localizer,
+    IEmailLetterComposer letters,
     ILogger<EmailConfirmationMailer> logger) : IEmailConfirmationMailer
 {
     public async Task<bool> SendAsync(string email, string userId, string token, string baseUrl, CancellationToken cancellationToken)
@@ -30,10 +32,20 @@ internal sealed class EmailConfirmationMailer(
             return false;
         }
 
-        var message = new EmailMessage(
-            email,
-            localizer["Email.ConfirmEmail.Subject"],
-            localizer["Email.ConfirmEmail.Body", link]);
+        var subject = localizer["Email.ConfirmEmail.Subject"].Value;
+        var body = localizer["Email.ConfirmEmail.Body", link].Value;
+
+        // #4124 — the КЛЮЧ letter, same shape as PasswordResetMailer's: the link is passed explicitly so it
+        // becomes the button rather than a raw URL in the prose, and the plain-text alternative keeps it.
+        // Origin passed through for the same reason as PasswordResetMailer's: the caller already resolved
+        // an absolute one, and it cannot disagree with the origin `link` was built from.
+        var html = letters.Compose(
+            EmailLetterMoodMap.ConfirmEmailKey, subject, body,
+            absoluteLink: link,
+            callToActionText: localizer["Email.ConfirmEmail.Cta"].Value,
+            origin: baseUrl);
+
+        var message = new EmailMessage(email, subject, body, html);
 
         try
         {
