@@ -3,15 +3,15 @@
 | field | value |
 |---|---|
 | **Type** | `EmailLetter` |
-| **Source** | *(not built yet — #4124 implements it against this spec)* |
+| **Source** | [`src/Web/FlowOS.Web/Notifications/Letter/`](../../../../src/Web/FlowOS.Web/Notifications/Letter/) — `EmailLetterRenderer` (markup), `EmailLetterComposer` (policy), `EmailLetterMoodMap` (the 20 keys), `EmailLetterPalette` (the literal hex). Not a `.razor` surface — see *Production-markup rules* |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §14 — Transactional letter (foreign surface) |
 | **Vocabulary** | *(foreign surface — not Feed / Form / Settings, and not a system surface either; it renders outside the app)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | [`../FlowWordmark/brand/wordmark-mono.svg`](../FlowWordmark/brand/wordmark-mono.svg) — the mark, from which the letter's PNG is rendered |
 | **Blueprint** | [`../../blueprints/notifications-ux.md`](../../blueprints/notifications-ux.md) — the channel taxonomy this letter serves |
 | **Architecture** | [`../../../architecture/notification-architecture.md`](../../../architecture/notification-architecture.md) — owns the pipeline, the resolver and the template catalogue |
-| **Status** | spec-done |
-| **Unblocks** | #4124 (implement the shell, wire `EmailTemplateResolver` → `SmtpEmailSender`) |
+| **Status** | implemented (#4124) — **except** the ВІКНО deadline row and the ВІДМОВА `Reply-To`, both blocked on *Discrepancies* 4 and 6, and **except** rendering in a real mail client, which no automated gate can do |
+| **Unblocked** | #4124 (shell implemented, `EmailTemplateResolver` → `EmailLetterComposer` → `SmtpEmailSender`) |
 
 ## What it is
 
@@ -20,9 +20,13 @@ the 20 `Email.*` templates the product sends today (§ *Mood → template key ma
 of a `multipart/alternative` message — the existing plain-text body stays as the first alternative and
 is never removed.
 
-That transport does not exist on `main` yet: it is PR #4128 (open, #4124's first DoD item), which adds
-`EmailMessage.HtmlBody` and makes `SmtpEmailSender` emit the two parts. Until it merges,
-`IsBodyHtml = false` and there is nowhere to put this shell.
+That transport landed in #4128 (`EmailMessage.HtmlBody`, `SmtpEmailSender` emitting the two parts in RFC
+2046 order — plain first, HTML second). The shell itself landed in #4124.
+
+**One property holds the whole design together: `HtmlBody` is OPTIONAL, and every path that cannot build a
+letter answers `null` rather than throwing.** No configured base URL, a template key with no mood, a digest
+carrying one — each sends exactly the plain-text message the product sent before any of this existed. The
+HTML part is an addition to a message that already works, which is why wiring it in cannot lose mail.
 
 It is **not** a Blazor component and does not live in `src/Web/**` as a rendered surface. It is a
 string template composed server-side in the Notifications module, which is why it gets a spec here
@@ -127,9 +131,34 @@ no route. This was the mood where the gap bit hardest, because these are the let
 *«Деталі — у FlowOS»*; that promise is now kept. Keep the block conditional regardless — the fourth key
 has no destination, and a mood must never hard-require a button the plumbing cannot supply.
 
+> **Corrected in #4124: `platform.conversion_lead_captured` gets NO fact block, and this spec was wrong to
+> call it "the only five-row block".** The claim was made from the parameter list without reading the body
+> the parameters go into. `Email.platform.conversion_lead_captured.Body.Templated` is not a sentence — it is
+> **already the table**: *"A visitor left their contact on /bring-flowos:"* followed by `Name:`, `Email:`,
+> `City:`, `Discipline:`, `Submitted:` on their own lines, in both cultures. Rendering the block as well
+> prints those five pairs twice in one letter, which no reader would read as a design.
+>
+> The other three РУХ keys are unaffected and are what the mood was actually written for: their
+> `.Body.Templated` reads *"Olena just booked a spot in Yoga."*, so the rows re-present in scannable form
+> what the prose states in passing. **That is the test for a fact block — is there prose to re-present?** —
+> and it is the rule to apply to the next key, rather than "does the key have parameters".
+>
+> Stripping the list out of the plain-text body instead was considered and rejected: that list is the whole
+> of #3922 (an administrator told a lead exists and given no way to reach the person), and the plain part is
+> what a text-only client, a screen reader and a spam filter all read.
+
 **4 · ВІКНО** — *yours for a while; act or lose it.* The distinguishing block is a deadline row whose
 **value** is set in `--ouchre-ink` — the one place an accent leaves the eyebrow. `telegram.waitlist.promoted`
 is the archetype: a seat held for two hours.
+
+> **As shipped in #4124, ВІКНО renders NO fact block, and that is the one place the implementation cannot
+> honour this spec.** Its three keys produce no parameters at all — the two-hour window is hard-coded prose
+> (*Discrepancies* 4), and neither `attendance.class.closed` nor `collaboration.invited` expresses a deadline
+> either. A mood whose distinguishing block is a deadline, over three templates that carry no deadline, has
+> nothing to put in it, and the block is omitted rather than filled with an invented row. The accent-inked
+> deadline value therefore has **no renderer yet**: `EmailLetterFact` has `Numeric` and no `Deadline`, and
+> the day a template supplies one, that kind is what needs adding. This is the mood to fix first — it is the
+> only one whose rule the code declines.
 
 **5 · ЧЕРГА** — *a duty with a clock someone else set.* Legal and financial obligations. No fact block:
 the facts live in the queue the letter points at, and duplicating them into the letter creates a second
@@ -159,7 +188,7 @@ plus 2 in `PublicResource.resx`.
 | **3 РУХ** | `booking.host_notified` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `booking.host_cancelled` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `booking.host_seat_released` | Shared | facts: `{Name}`, `{ClassName}` |
-| | `platform.conversion_lead_captured` | Shared | facts: `{Name}`, `{Email}`, `{City}`, `{Discipline}`, `{SubmittedAt}` — the only five-row block |
+| | `platform.conversion_lead_captured` | Shared | facts: `{Name}`, `{Email}`, `{City}`, `{Discipline}`, `{SubmittedAt}` — but **no fact block**, see mood 3 |
 | **4 ВІКНО** | `telegram.waitlist.promoted` | Shared | deadline is **prose, not a parameter** — see *Discrepancies* |
 | | `attendance.class.closed` | Shared | no deadline expressed today |
 | | `collaboration.invited` | Shared | route of **its own** (`/practitioner/collaborations`) rather than via the `booking`/`waitlist` catch-all — as, since #4135, the two `payment.host_*` keys also have |
@@ -417,6 +446,7 @@ what it must be built from. Where they disagree, this list wins.
 | Both themes via `[data-theme]` on a toggle | **One `@media (prefers-color-scheme: dark)` block** in `<head>`, the only `<style>` in the document | There is no toggle in a mail client. This is the single sanctioned exception to the inline-only rule above, and it is why the light palette must be the inline default. |
 | Relies on default margins | **`margin:0` on every block; spacing via cell padding** | Clients reset margins differently and `<p>` margins are the classic source of a letter that is airy in one client and cramped in the next. |
 | Web fonts assumed | **System stack, no `@font-face`** | § *Type*. |
+| Rounds the letter plane (`--r-lg` 14px) | **Square plane** | Added in #4124 as a recorded decision rather than a silent divergence. Outlook's Word engine renders no `border-radius` at all, so the corner is square there whatever we write — and unlike the CTA, where the radius is decoration on a shape the reader must recognise as a target, the plane is *identified by its tone step*, which law 2 already carries in every client. The one place a radius would actively cost something is here: the mood rule and the footer hairline are full-bleed, and a table cannot clip them to a rounded corner, so a rounded plane means two 1px lines overhanging it in exactly the clients that honour the radius. |
 | No preheader | **A hidden preheader div** as the first element in `<body>` | The inbox preview line is otherwise filled with whatever text comes first — here, the wordmark's alt text. |
 
 The CSP rule that forbids inline `style="…"` (`InlineStyleCspGuardTests`, canon §11) scans

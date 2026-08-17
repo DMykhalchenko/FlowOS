@@ -1111,4 +1111,58 @@ Email: {Email}
   <data name="PlaceSuggest.OpenStreetMapCredit" xml:space="preserve">
     <value>© Учасники OpenStreetMap</value>
   </data>
+  <data name="Email.Mood.Key" xml:space="preserve">
+    <value>Ключ</value>
+  </data>
+  <data name="Email.Mood.Settled" xml:space="preserve">
+    <value>Звершено</value>
+  </data>
+  <data name="Email.Mood.Movement" xml:space="preserve">
+    <value>Рух</value>
+  </data>
+  <data name="Email.Mood.Window" xml:space="preserve">
+    <value>Вікно</value>
+  </data>
+  <data name="Email.Mood.Queue" xml:space="preserve">
+    <value>Черга</value>
+  </data>
+  <data name="Email.Mood.Refusal" xml:space="preserve">
+    <value>Відмова</value>
+  </data>
+  <data name="Email.Cta.Open" xml:space="preserve">
+    <value>Відкрити у FlowOS</value>
+  </data>
+  <data name="Email.Fact.Name" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="Email.Fact.ClassName" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Email.Fact.Price" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="Email.Fact.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Email.Fact.City" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Email.Fact.Discipline" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="Email.Fact.SubmittedAt" xml:space="preserve">
+    <value>Надіслано</value>
+  </data>
+  <data name="Email.Footer.Reason.Transactional" xml:space="preserve">
+    <value>Цей лист надіслано, бо він є частиною дії у вашому обліковому записі FlowOS. Транзакційні листи не можна вимкнути.</value>
+  </data>
+  <data name="Email.Footer.Reason.Operational" xml:space="preserve">
+    <value>Цей лист надіслано через налаштування сповіщень у вашому обліковому записі FlowOS.</value>
+  </data>
+  <data name="Email.Footer.Preferences" xml:space="preserve">
+    <value>Налаштування сповіщень</value>
+  </data>
+  <data name="Email.Postscript.Refusal" xml:space="preserve">
+    <value>З вами зв'яжеться людина і пояснить причину та що можна зробити далі.</value>
+  </data>
 </root>

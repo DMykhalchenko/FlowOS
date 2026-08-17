@@ -370,8 +370,8 @@ as §12 (`CookieConsent`) — not a Feed, Form or Settings, not a §4 modal. Ful
 
 ## 14. Transactional letter (foreign surface) — `EmailLetter`
 
-The single HTML shell every outbound FlowOS email renders inside — **one shell, six moods**, wrapping
-the 20 `Email.*` templates the product sends. Full spec:
+The single HTML shell every outbound FlowOS email renders inside — the **fifth surface kind (foreign)**,
+one shell with **six moods**, wrapping the 20 `Email.*` templates the product sends. Full spec:
 [`components/EmailLetter/spec.md`](components/EmailLetter/spec.md), which holds the anatomy, the
 mood → template-key map for all 20, the token table and the production-markup rules. Blueprint:
 [`blueprints/notifications-ux.md`](blueprints/notifications-ux.md); the pipeline and template

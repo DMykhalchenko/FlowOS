@@ -1,0 +1,141 @@
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+
+namespace FlowOS.Web.Notifications.Letter;
+
+/// <summary>
+/// Which mood each of the twenty letters the product sends renders in, and which parameters become fact
+/// rows. The table half of docs/ui/components/EmailLetter/spec.md §Mood → template key map.
+/// </summary>
+/// <remarks>
+/// <para>The six `nudge.*` keys are deliberately absent and must not be added: they carry no `Email.*` resx
+/// entry at all and are in-app only by design. Resolving one for email throws
+/// `notification.email_template_missing` before this map is ever consulted, which is the correct behaviour
+/// and not a gap to fill.</para>
+///
+/// <para>An UNREGISTERED key — the admin "send" tool and `POST /notifications/request` both accept an
+/// arbitrary string — has no mood, and <see cref="TryResolveMood"/> answers false. The caller then sends
+/// the plain-text message it always sent. That is the safe direction: an arbitrary key has no anatomy we
+/// can claim to know, and guessing one puts a stranger's text under a FlowOS wordmark with an eyebrow
+/// asserting what kind of letter it is.</para>
+/// </remarks>
+internal static class EmailLetterMoodMap
+{
+    /// The two auth mails, which resolve from `PublicResource` and never pass through
+    /// `IEmailTemplateResolver`. Their "template key" is the resx prefix, not a notification key.
+    internal const string PasswordResetKey = "Email.PasswordReset";
+    internal const string ConfirmEmailKey = "Email.ConfirmEmail";
+
+    private static readonly Dictionary<string, EmailLetterMood> Moods = new(StringComparer.Ordinal)
+    {
+        // 1 · КЛЮЧ — the link is the message. Both carry their own absolute URL as `{0}`.
+        [PasswordResetKey] = EmailLetterMood.Key,
+        [ConfirmEmailKey] = EmailLetterMood.Key,
+
+        // 2 · ЗВЕРШЕНО — a finished thing. No CTA, whatever the resolver says.
+        ["booking.confirmed"] = EmailLetterMood.Settled,
+        ["payment.host_received"] = EmailLetterMood.Settled,
+        [PrivacyNotificationTemplateKeys.ExportCompleted] = EmailLetterMood.Settled,
+        [PrivacyNotificationTemplateKeys.DeletionCompleted] = EmailLetterMood.Settled,
+
+        // 3 · РУХ — something moved in work you host.
+        ["booking.host_notified"] = EmailLetterMood.Movement,
+        ["booking.host_cancelled"] = EmailLetterMood.Movement,
+        ["booking.host_seat_released"] = EmailLetterMood.Movement,
+        [ConversionNotificationTemplateKeys.LeadCaptured] = EmailLetterMood.Movement,
+
+        // 4 · ВІКНО — yours for a while.
+        ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
+        ["attendance.class.closed"] = EmailLetterMood.Window,
+        ["collaboration.invited"] = EmailLetterMood.Window,
+
+        // 5 · ЧЕРГА — a duty with a clock someone else set.
+        [PrivacyNotificationTemplateKeys.ExportRequested] = EmailLetterMood.Queue,
+        [PrivacyNotificationTemplateKeys.DeletionRequested] = EmailLetterMood.Queue,
+        [PrivacyNotificationTemplateKeys.ExportPendingReminder] = EmailLetterMood.Queue,
+        [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = EmailLetterMood.Queue,
+        ["payment.host_over_settled"] = EmailLetterMood.Queue,
+
+        // 6 · ВІДМОВА — we could not do what you asked.
+        [PrivacyNotificationTemplateKeys.ExportRejected] = EmailLetterMood.Refusal,
+        [PrivacyNotificationTemplateKeys.DeletionRejected] = EmailLetterMood.Refusal,
+    };
+
+    /// <summary>
+    /// The parameters that become fact rows, in render order. Only the keys whose `.Body.Templated` variant
+    /// already interpolates values have any — a fact block is a re-presentation of what the letter already
+    /// says, never a second lookup.
+    /// </summary>
+    /// <remarks>
+    /// ВІКНО's three keys are absent, and that is the one place this table cannot honour the spec: the mood
+    /// requires a fact block carrying a deadline, and NO template produces a deadline parameter —
+    /// `telegram.waitlist.promoted`'s two-hour window is hard-coded prose (spec §Discrepancies 4). The block
+    /// is omitted rather than filled with an invented row, and the accent-inked deadline value has no
+    /// renderer until a template supplies one.
+    /// </remarks>
+    private static readonly Dictionary<string, EmailLetterFact[]> Facts = new(StringComparer.Ordinal)
+    {
+        ["payment.host_received"] = [new("Price", Numeric: true), new("Name")],
+
+        // Their `.Body.Templated` reads as a SENTENCE — "Olena just booked a spot in Yoga." — so the rows
+        // re-present the same facts in a form you can scan, which is what a fact block is for.
+        ["booking.host_notified"] = [new("Name"), new("ClassName")],
+        ["booking.host_cancelled"] = [new("Name"), new("ClassName")],
+        ["booking.host_seat_released"] = [new("Name"), new("ClassName")],
+
+        // `platform.conversion_lead_captured` is DELIBERATELY absent, though the spec names it "the only
+        // five-row block" and its five parameters are right there.
+        //
+        // Its `.Body.Templated` is not a sentence — it is already the table, verbatim: "A visitor left
+        // their contact on /bring-flowos:\n\nName: {Name}\nEmail: {Email}\nCity: {City}\nDiscipline:
+        // {Discipline}\nSubmitted: {SubmittedAt}" (same shape in uk). Adding the rows renders those five
+        // label/value pairs TWICE in one letter — once as prose lines, once in the block directly beneath.
+        //
+        // A fact block earns its place by re-presenting what the prose states in passing; here there is no
+        // prose to re-present. Dropping the plain-text list instead was considered and rejected: it is the
+        // whole of #3922 (an administrator told a lead exists and given no way to reach the person), and it
+        // is what a text-only client shows. Recorded in spec.md → The six moods, mood 3.
+    };
+
+    internal static bool TryResolveMood(string templateKey, out EmailLetterMood mood) =>
+        Moods.TryGetValue(templateKey, out mood);
+
+    /// <summary>
+    /// The fact rows for a key, already filtered by what the mood permits. ЧЕРГА and ВІДМОВА suppress the
+    /// block by rule even where parameters exist — `payment.host_over_settled` carries `{Price}` and
+    /// `{Name}` and still renders none, because the unresolved credit lives in the order, not the letter,
+    /// and a copy here goes stale the moment the queue moves.
+    /// </summary>
+    internal static IReadOnlyList<EmailLetterFact> FactsFor(string templateKey, EmailLetterMood mood)
+    {
+        if (mood is EmailLetterMood.Key or EmailLetterMood.Queue or EmailLetterMood.Refusal)
+            return [];
+
+        return Facts.TryGetValue(templateKey, out var facts) ? facts : [];
+    }
+
+    /// <summary>
+    /// Whether the mood permits a CTA at all, before the question of whether a destination exists.
+    /// </summary>
+    /// <remarks>
+    /// ЗВЕРШЕНО and ВІДМОВА answer false BY RULE, not by plumbing, and the two rules are different. A letter
+    /// that reports a finished thing and then offers a button teaches the reader that every letter has one,
+    /// which is what makes the ones that matter invisible. A refusal has no self-service remedy, so a button
+    /// would imply one that does not exist — its next step is a human, carried by the postscript.
+    /// </remarks>
+    internal static bool AllowsCallToAction(EmailLetterMood mood) =>
+        mood is not (EmailLetterMood.Settled or EmailLetterMood.Refusal);
+
+    /// The keys this map claims to cover — for the test that holds it against the resx catalogue.
+    internal static IReadOnlyCollection<string> MappedKeys { get; } = Moods.Keys.ToArray();
+}
+
+/// <param name="ParameterKey">
+/// The notification parameter this row reads. A row whose parameter is absent is not rendered — the same
+/// direction `EmailTemplateResolver` takes when a required parameter is missing.
+/// </param>
+/// <param name="Numeric">
+/// Renders in the numeric face with `font-variant-numeric: tabular-nums`, so prices and timestamps align
+/// down the column. The webfont will not load in most clients; `tabular-nums` on the system face is the
+/// half that actually matters.
+/// </param>
+internal sealed record EmailLetterFact(string ParameterKey, bool Numeric = false);

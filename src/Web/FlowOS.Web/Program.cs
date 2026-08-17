@@ -140,6 +140,10 @@ builder.Services.Configure<FlowOS.Modules.Notifications.Infrastructure.Email.Ema
 builder.Services.AddScoped<FlowOS.Modules.Notifications.Application.IEmailSender,
     FlowOS.Modules.Notifications.Infrastructure.Email.SmtpEmailSender>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
+// #4124 — the HTML half of every letter (the EmailLetter shell, component-canon.md §14). Scoped, because it
+// reads the request/worker culture through its IStringLocalizer: a singleton would freeze one language.
+builder.Services.AddScoped<FlowOS.Web.Notifications.Letter.IEmailLetterComposer,
+    FlowOS.Web.Notifications.Letter.EmailLetterComposer>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.EmailNotificationDispatchWorker>(
     "notifications-email-dispatch", FlowOS.Web.Notifications.EmailNotificationDispatchWorker.CycleInterval);
 // #2862 — batches digest-flagged notifications into one email per recipient (the per-item workers skip them).

@@ -83,8 +83,29 @@ public sealed class EmailConfirmationMailerTests
         Assert.False(await mailer.SendAsync(Email, UserId, Token, "https://syntez.flowos.ua", CancellationToken.None));
     }
 
+    // #4124 — the КЛЮЧ letter, same wiring as PasswordResetMailer's. A real composer for the same reason:
+    // a stub answering null passes every assertion a mailer that never composes one would.
+    [Fact]
+    public async Task Send_CarriesTheKeyLetterAsTheHtmlAlternative()
+    {
+        var sender = new RecordingSender(configured: true);
+        var mailer = NewMailer(sender);
+
+        await mailer.SendAsync(Email, UserId, Token, "https://syntez.flowos.ua", CancellationToken.None);
+
+        var message = Assert.Single(sender.Sent);
+        Assert.NotNull(message.HtmlBody);
+        Assert.Contains(">Key<", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("/account/confirm-email?userId=", message.HtmlBody, StringComparison.Ordinal);
+
+        // The plain-text alternative keeps the link inline, for a client that renders no HTML.
+        Assert.Contains("/account/confirm-email?userId=", message.Body, StringComparison.Ordinal);
+    }
+
     private static IEmailConfirmationMailer NewMailer(IEmailSender sender) =>
-        new EmailConfirmationMailer(sender, new FakeLocalizer(), NullLogger<EmailConfirmationMailer>.Instance);
+        new EmailConfirmationMailer(
+            sender, new FakeLocalizer(), TestEmailLetterComposer.Create(),
+            NullLogger<EmailConfirmationMailer>.Instance);
 
     private sealed class RecordingSender(bool configured) : IEmailSender
     {

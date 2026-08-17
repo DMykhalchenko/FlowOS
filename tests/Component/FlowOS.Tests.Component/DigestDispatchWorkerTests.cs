@@ -6,6 +6,7 @@ using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Notifications.Letter;
 using Microsoft.Extensions.Localization;
 using Xunit;
 
@@ -26,7 +27,19 @@ public sealed class DigestDispatchWorkerTests
             Digest(tenant, "telegram.waitlist.promoted"),
         };
 
-        var (subject, body) = DigestDispatchWorker.ComposeDigest(items, new FakeTemplates(), new FakeLocalizer());
+        // #4124 — ComposeDigest now takes items ALREADY RESOLVED, because the caller resolves once and
+        // hands the same pairs to the plain-text and HTML halves. Resolving in here as well re-ran the
+        // resolver over every item on every tick, duplicating its missing-parameter warnings.
+        var templates = new FakeTemplates();
+        var resolved = items
+            .Select(n =>
+            {
+                var (itemSubject, itemBody) = templates.Resolve(n.TemplateKey);
+                return new EmailLetterDigestItem(n.TemplateKey, itemSubject, itemBody);
+            })
+            .ToArray();
+
+        var (subject, body) = DigestDispatchWorker.ComposeDigest(resolved, new FakeLocalizer());
 
         // One subject for the whole digest, not one per item.
         Assert.Equal("Notifications.Digest.Subject", subject);
@@ -136,7 +149,7 @@ public sealed class DigestDispatchWorkerTests
         var repository = new FakeNotificationRepository(items);
 
         await DigestDispatchWorker.SendDigestAsync(
-            items, address, sender, new FakeTemplates(), new FakeLocalizer(),
+            items, address, sender, new FakeTemplates(), new FakeLocalizer(), new NoLetterComposer(),
             new MarkNotificationSentHandler(repository),
             new MarkNotificationFailedHandler(repository),
             CancellationToken.None);
@@ -146,6 +159,19 @@ public sealed class DigestDispatchWorkerTests
         NotificationRequest.Create(
             tenant, NotificationChannel.Email, templateKey, $"actor:{Guid.NewGuid()}", $"corr:{templateKey}",
             channelConfigured: true, duplicateRequest: false, deferUntilUtc: DateTimeOffset.UtcNow, isDigest: true);
+
+    // #4124 — these tests are about OUTCOME RECORDING, and the HTML half is an addition to a message that
+    // already works. Answering null is the composer's own "cannot build a letter" answer (no base URL
+    // configured), so the worker takes the same path it takes in an unconfigured deployment.
+    private sealed class NoLetterComposer : IEmailLetterComposer
+    {
+        public string? Compose(
+            string templateKey, string subject, string body,
+            IReadOnlyDictionary<string, string>? parameters = null,
+            string? absoluteLink = null, string? callToActionText = null, string? origin = null) => null;
+
+        public string? ComposeDigest(string subject, string header, IReadOnlyList<EmailLetterDigestItem> items) => null;
+    }
 
     private sealed class FakeSender(bool ok) : IEmailSender
     {
