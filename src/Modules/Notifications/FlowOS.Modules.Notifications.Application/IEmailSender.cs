@@ -29,4 +29,9 @@ public interface IEmailSender
 /// render HTML actually shows, so an HTML-only message is a message some recipients receive blank. When
 /// `HtmlBody` is present the two are sent as alternatives of the SAME message (multipart/alternative), not as
 /// two messages; they must therefore say the same thing.
-public sealed record EmailMessage(string To, string Subject, string Body, string? HtmlBody = null);
+///
+/// `ReplyTo` is where an answer to this message lands. It is OPTIONAL and null means no header at all, never
+/// a fabricated one: the configured From is `no-reply@`, so a letter that asks to be answered without this
+/// header points the reader at a mailbox nobody reads (#4142). Only a letter whose copy actually asks for a
+/// reply sets it — the two land together or neither does.
+public sealed record EmailMessage(string To, string Subject, string Body, string? HtmlBody = null, string? ReplyTo = null);

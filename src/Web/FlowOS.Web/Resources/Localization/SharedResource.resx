@@ -1173,4 +1173,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.Postscript.Refusal" xml:space="preserve">
     <value>A person will be in touch to explain the reason and what can be done next.</value>
   </data>
+  <data name="Email.Postscript.Refusal.Reply" xml:space="preserve">
+    <value>Reply to this message and a person will help you.</value>
+  </data>
 </root>

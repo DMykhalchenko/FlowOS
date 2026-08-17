@@ -8,9 +8,11 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Infrastructure.Email;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Notifications.Letter;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Notifications;
 
@@ -127,11 +129,13 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         var html = sp.GetRequiredService<IEmailLetterComposer>()
             .Compose(notification.TemplateKey, subject, body, notification.Parameters);
 
+        var message = BuildMessage(
+            notification.TemplateKey, address, subject, body, html,
+            sp.GetRequiredService<IOptions<EmailOptions>>().Value);
+
         try
         {
-            var ok = await sender
-                .SendAsync(new EmailMessage(address, subject, body, html), cancellationToken)
-                .ConfigureAwait(false);
+            var ok = await sender.SendAsync(message, cancellationToken).ConfigureAwait(false);
 
             if (ok)
             {
@@ -159,6 +163,17 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
             return false;
         }
     }
+
+    // #4142 — the ВІДМОВА letter's only action is to answer it, so it is the one letter that carries a
+    // Reply-To. `EmailLetterReplyTo` is the same call the composer chooses the postscript copy from, so the
+    // header and the sentence asking for it can never disagree.
+    //
+    // Split out for the same reason DigestDispatchWorker.SendDigestAsync is: nothing else in the build can
+    // see this wiring. Inline, dropping the last argument left every test in #4142 green while the letter
+    // said «дайте відповідь» and carried no address to answer — the whole defect, reintroduced invisibly.
+    internal static EmailMessage BuildMessage(
+        string templateKey, string address, string subject, string body, string? html, EmailOptions options) =>
+        new(address, subject, body, html, EmailLetterReplyTo.For(templateKey, options));
 
     // `actor:<guid>` → the PERSON's own account address. `client:<guid>` → the address the studio holds for
     // them. Both parsed by the shared RecipientRef (#2671) — this method and the Telegram worker's twin

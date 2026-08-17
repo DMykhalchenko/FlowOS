@@ -10,7 +10,7 @@
 | **Эталон** | [`../FlowWordmark/brand/wordmark-mono.svg`](../FlowWordmark/brand/wordmark-mono.svg) — the mark, from which the letter's PNG is rendered |
 | **Blueprint** | [`../../blueprints/notifications-ux.md`](../../blueprints/notifications-ux.md) — the channel taxonomy this letter serves |
 | **Architecture** | [`../../../architecture/notification-architecture.md`](../../../architecture/notification-architecture.md) — owns the pipeline, the resolver and the template catalogue |
-| **Status** | implemented (#4124) — **except** the ВІКНО deadline row and the ВІДМОВА `Reply-To`, both blocked on *Discrepancies* 4 and 6, and **except** rendering in a real mail client, which no automated gate can do |
+| **Status** | implemented (#4124; ВІДМОВА `Reply-To` #4142) — **except** the ВІКНО deadline row, still blocked on *Discrepancies* 4, and **except** rendering in a real mail client, which no automated gate can do |
 | **Unblocked** | #4124 (shell implemented, `EmailTemplateResolver` → `EmailLetterComposer` → `SmtpEmailSender`) |
 
 ## What it is
@@ -169,7 +169,12 @@ holding a deadline, ЧЕРГА has neither.
 **6 · ВІДМОВА** — *we could not do what you asked.* `--rose-ink`. **No CTA by rule**, not by absence:
 there is no self-service remedy for a declined privacy request, and a button would imply one. The
 postscript carries the actual next step, which is a human — "answer this message and a person will
-help" — so the letter's action is *reply*, and the `Reply-To` header is the affordance.
+help" — so the letter's action is *reply*, and the `Reply-To` header is the affordance (#4142).
+
+The affordance is **conditional on a mailbox existing**: with no `Email__ReplyToAddress` configured the
+letter carries no `Reply-To` and the postscript says a person will be in touch instead. One call decides
+both, so the copy can never ask for a reply the message cannot receive — and that is the rule, not an
+implementation detail: *the sentence and the header land together or neither does.*
 
 ## Mood → template key map
 
@@ -516,7 +521,10 @@ records what is true and names the work; it does not quietly repair the code it 
    inventory. (The one timestamp anywhere in the catalogue is `platform.conversion_lead_captured`'s
    `{SubmittedAt}`, which is when a *lead* was submitted, not when anything happens.) Out of scope for
    the shell; the fact block is ready for those rows the day the templates produce them.
-6. **`EmailMessage` has no `Reply-To`.** The ВІДМОВА mood's postscript — "answer this message and a
-   person will help" — is the letter's only action, and it currently replies to `no-reply@flowos.ua`.
-   The mood is specified on the assumption that #4124 or a follow-up adds the header; **if it does not,
-   that copy is a lie and the postscript must change instead.**
+6. ~~**`EmailMessage` has no `Reply-To`.**~~ **Filed as #4142 and fixed** — `EmailMessage.ReplyTo` is
+   optional, `SmtpEmailSender` sets `MailMessage.ReplyToList` from it, and `EmailOptions.ReplyToAddress`
+   supplies the mailbox. One call (`EmailLetterReplyTo`) decides both the header and which postscript the
+   letter carries, so the sentence asking for a reply exists exactly where a reply is deliverable. **The
+   header still needs a monitored mailbox configured per deployment** (`Email__ReplyToAddress`, no default
+   — `deploy-env-reference.md`); unset, the letter falls back to «з вами зв'яжеться людина», which is the
+   escape this entry originally named.

@@ -152,11 +152,24 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
         }
         else if (mood is EmailLetterMood.Refusal)
         {
-            // The mood's only action is `reply`, and until EmailMessage carries a Reply-To header
-            // (spec §Discrepancies 6) that reply lands on no-reply@. The copy therefore says a person will
-            // be in touch rather than "answer this message" — the spec's own instruction for the case where
-            // the header does not arrive with the shell.
-            postscript = Localized("Email.Postscript.Refusal");
+            // The mood's only action is `reply` (spec §The six moods, mood 6), so the postscript asks for
+            // one exactly when the message will carry a Reply-To — the same EmailLetterReplyTo call the
+            // dispatch worker sets the header from. Where no address is configured the letter falls back to
+            // the sentence that promises nothing of the reader: a deployment without the header must not
+            // point a refused person at `no-reply@`.
+            if (EmailLetterReplyTo.IsMisconfigured(_emailOptions))
+            {
+                // Said out loud, because degrading silently is how «a person will be in touch» would sit
+                // there for months looking like a deliberate choice. Deliberately NOT a throw: this letter
+                // still goes out, and the alternative is losing a refusal notification permanently.
+                _logger.LogWarning(
+                    "Email:ReplyToAddress is configured but is not an address, so the ВІДМОВА letter carries " +
+                    "no Reply-To and falls back to the postscript that asks nothing of the reader.");
+            }
+
+            postscript = Localized(EmailLetterReplyTo.For(templateKey, _emailOptions) is null
+                ? "Email.Postscript.Refusal"
+                : "Email.Postscript.Refusal.Reply");
         }
 
         var facts = FactRows(templateKey, mood, parameters);
