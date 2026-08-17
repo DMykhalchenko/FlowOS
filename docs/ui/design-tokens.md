@@ -228,6 +228,17 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 | `--ouchre-lo` | `rgba(184,115,51,.13)` | `rgba(201,136,67,.14)` |
 | `--ouchre-ink` | `#7e4e23` | `#d19a60` |
 
+### Rose
+
+| Token | Light | Dark |
+|---|---|---|
+| `--rose` | `#a8472f` | `#c25a40` |
+| `--rose-lo` | `color-mix(--rose 13%)` | derives from `--rose` |
+| `--rose-line` | `color-mix(--rose 30%)` | derives from `--rose` |
+| `--rose-ink` | `#903d29` | `#d58c79` |
+
+This table exists because of **#4131**: rose was the one accent family with no table anywhere — its values were stated only in the prose bullet under *Added tokens* — and it is the one family whose values drifted, to the pair #3590 had measured and **rejected**. A value written once, in a sentence, next to eight families each written in a table, is not a small inconsistency; it is the row nobody diffs. `--rose-lo` / `--rose-line` need no dark override because `color-mix` re-derives them from `--rose`, which does have one.
+
 ### Wave, AI, discipline elements (lightened)
 
 | Token | Light | Dark |
@@ -301,7 +312,9 @@ Radzen component tokens are overridden in `radzen-theme.css` to mirror the washi
 A live scan found 33 custom properties used in component CSS but defined nowhere — a parallel `--color-*`/`--sp-*`/`--radius-*` vocabulary plus genuinely-missing families. The duplicate-naming bridges were migrated to washi at their call sites and removed (#1731); these genuine additions remain (enforced by `TokenAllowlistGuardTests`, baseline 0):
 
 - Radii: `--r-sm` 8 · `--r-md` 11 · `--r-lg` 14 · `--r-xl` 18 · `--r-pill` 100px.
-- `--rose` / `--rose-lo` / `--rose-line` — destructive/alert accent (`#a8472f` light, `#c25a40` dark) — fills and lines only; **`--rose-ink`** (`#a3452e` light, `#cf7d68` dark) is the text twin (#3590).
+- `--rose` / `--rose-lo` / `--rose-line` — destructive/alert accent (`#a8472f` light, `#c25a40` dark) — fills and lines only; **`--rose-ink`** (`#903d29` light, `#d58c79` dark) is the text twin (#3590).
+
+  > The line above quoted a different pair until #4131, and not merely a stale one: they were the two values #3590 **measured and rejected**, so this doc named the failure in both themes. An error message sits on a tint of itself — the light candidate read 4.53:1 on plain paper but 4.01:1 on the live `.auth-error` pair, and the dark one 3.98:1 on the `--rose-lo` wash over `--paper-3`. Both are recorded in `radzen-theme.css`'s own comments next to the values that replaced them. `DesignTokenDocFidelityGuardTests` asserts this file against the stylesheet now, rather than trusting a reader to notice that line 6's "the CSS wins where they disagree" applies to the row in front of them.
 - `--paper-3` — tone above `--paper-2`. `--space-7` 28px.
 - `--take-line` / `--take-dark` / `--ouchre-line` — accent hairlines (theme-aware via `color-mix`). `--take-dark` (`= var(--take-hi)`) is also the correct background for a filled take button carrying `--ink-on-take` text: plain `--take` behind that text is only 3.7:1 in light theme, fails WCAG AA; `--take-dark` clears 4.5:1 in both themes (#3393).
 
