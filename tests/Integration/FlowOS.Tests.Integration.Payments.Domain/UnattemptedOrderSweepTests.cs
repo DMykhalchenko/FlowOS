@@ -4,7 +4,6 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Payments.Domain;
@@ -18,7 +17,8 @@ namespace FlowOS.Tests.Integration.Payments.Domain;
 // Measured live 2026-08-12 on the dev DB against a studio with no LiqPay connection: two taps, two
 // Requested purchases, two live orders, zero payment rows, every outbox message handled without error.
 [Trait("Category", "RequiresContainer")]
-public sealed class UnattemptedOrderSweepTests : IAsyncLifetime
+[Collection(PaymentsPostgresCollection.Name)]
+public sealed class UnattemptedOrderSweepTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
     private static readonly DateTimeOffset Now = new(2026, 8, 12, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Ttl = TimeSpan.FromHours(24);
@@ -31,19 +31,20 @@ public sealed class UnattemptedOrderSweepTests : IAsyncLifetime
     private readonly TenantId _tenant = TenantId.New();
     private readonly PaymentClientId _client = new(Guid.NewGuid());
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_unattempted_sweep_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"pay_unattempted_sweep_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<PaymentsDbContext> Options() =>
         new DbContextOptionsBuilder<PaymentsDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     [Fact]
