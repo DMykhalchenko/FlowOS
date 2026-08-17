@@ -1,13 +1,14 @@
 @inherits LayoutComponentBase
-@implements IDisposable
-@using Microsoft.AspNetCore.Components.Authorization
 
-@* Auth is part of the public surface — default to washi light for anonymous visitors so the theme
-   does not flip when navigating landing → auth (#2233), matching LandingLayout (#1990), UNLESS the
-   visitor has an explicit stored choice (ThemeCookie, #2398 — resolved server-side so the correct
-   theme paints on the very first response, no client-side flash). An authenticated visitor keeps
-   their own theme (data-theme unset → inherits the <html> theme set by theme.js). *@
-<div class="account-shell" data-public-surface data-theme="@(_authenticated ? null : _publicTheme)">
+@* #4129 — this layout carries NO data-theme of its own. It used to shadow <html> with a flat washi
+   light for anonymous visitors (#2233, matching LandingLayout #1990), which killed the landing→auth
+   flip by discarding the visitor's OS preference rather than honouring it — and a discarded
+   preference does not stay discarded: <html data-theme> still held it (theme.js resolves
+   prefers-color-scheme when nothing is stored), so it reappeared the instant the shadow was dropped
+   at login, as an unexplained flip to dark. archetypes.md:105 and branding.md:174 both make the OS
+   preference the default across every surface, public included, so <html> is now the single carrier
+   and this element simply inherits it. *@
+<div class="account-shell">
     <div class="account-card">
         <div class="account-card-top">
             <a class="account-brand" href="/">
@@ -28,38 +29,3 @@
         </div>
     </div>
 </div>
-
-@code {
-    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-    [CascadingParameter] private HttpContext? HttpContext { get; set; }
-    [Inject] private PersistentComponentState ComponentState { get; set; } = default!;
-
-    private bool _authenticated;
-    private string _publicTheme = FlowOS.Web.ThemeCookie.Light;
-    private PersistingComponentStateSubscription _persistSubscription;
-
-    protected override async Task OnInitializedAsync()
-    {
-        if (AuthenticationStateTask is not null)
-        {
-            var state = await AuthenticationStateTask;
-            _authenticated = state.User.Identity?.IsAuthenticated ?? false;
-        }
-
-        // HttpContext is only available while prerendering — once the interactive Server circuit
-        // connects it cascades as null, and recomputing from it fresh at that point would revert an
-        // explicit dark choice back to Light. Persist the prerender-resolved value across that
-        // transition instead of resolving from HttpContext on every render (#2398).
-        _publicTheme = ComponentState.TryTakeFromJson<string>(FlowOS.Web.ThemeCookie.PersistenceKey, out var persisted) && persisted is not null
-            ? persisted
-            : FlowOS.Web.ThemeCookie.Resolve(HttpContext);
-
-        _persistSubscription = ComponentState.RegisterOnPersisting(() =>
-        {
-            ComponentState.PersistAsJson(FlowOS.Web.ThemeCookie.PersistenceKey, _publicTheme);
-            return Task.CompletedTask;
-        });
-    }
-
-    public void Dispose() => _persistSubscription.Dispose();
-}

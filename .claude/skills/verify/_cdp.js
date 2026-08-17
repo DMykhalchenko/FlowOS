@@ -118,25 +118,24 @@ async function evaluate(send, expr, opts = {}) {
   return r?.result?.value;
 }
 
-// setTheme(send, baseUrl, theme) — set BOTH theme carriers, then REPORT which one took effect.
+// setTheme(send, baseUrl, theme) — set BOTH theme INPUTS, then REPORT the one carrier that took effect.
 //
-// The theme has two carriers and neither alone is the answer (#3543): an authenticated shell reads
-// localStorage['flowos-theme'] (wwwroot/js/theme.js runs an IIFE on every load and overwrites
-// <html data-theme> from it), while a PUBLIC surface renders server-side from the flowos-theme COOKIE
-// (ThemeCookie.cs, LandingLayout). Set only localStorage and a public page is photographed in the
-// other theme while documentElement still reports the one you asked for — a mislabelled screenshot,
-// which is worse than a missing one because it gets cited as evidence later.
+// #4129 changed the shape of this. There is now exactly ONE carrier — `<html data-theme>` — on every
+// surface, public and authenticated alike; no layout shadows it any more. What remains two-sided is
+// the INPUT: the cookie (`flowos-theme`) is what the server reads for first paint (ThemeCookie.cs),
+// localStorage is what theme.js reads on load, and theme.js then echoes its resolution back into the
+// cookie. Set only one and the two halves of the page (pre-render vs post-load) disagree.
 //
-// Worse, the CDP profile is REUSED across runs and keeps localStorage, so a run that sets no theme
-// inherits the previous run's. cdpshot.js clears cookies on start, not localStorage — so after a dark
-// pass the next "light" shot is still dark and looks entirely normal.
+// The reused-profile trap is unchanged and still the sharper one: the CDP profile is REUSED across
+// runs and keeps localStorage, so a run that sets no theme inherits the previous run's. cdpshot.js
+// clears cookies on start, not localStorage — so after a dark pass the next "light" shot is still
+// dark and looks entirely normal.
 //
 // So: cookie via Network.setCookie, localStorage via addScriptToEvaluateOnNewDocument (it must run
 // BEFORE theme.js on the next document, so it cannot be a post-load evaluate), then hand the caller
-// the effective values off BOTH elements and let it assert. Returns
-// {requested, documentElement, lpRoot} — read documentElement for an authed shell, .lp-root for a
-// public surface, and remember an AUTHED landing page deliberately leaves .lp-root unset so the shell
-// wins (#1990), so `lpRoot: null` is correct there rather than a failure.
+// the effective value and let it assert. Returns {requested, documentElement, lpRoot}; `lpRoot` is
+// kept only so a run against an OLDER build still reports what it found there — on any build since
+// #4129 it is `null` on every surface and documentElement is the whole answer.
 //
 // NOTE: claims.js carries its own older copy of this logic; converge them when next touching either —
 // two copies is the exact drift this module exists to prevent (see the header).

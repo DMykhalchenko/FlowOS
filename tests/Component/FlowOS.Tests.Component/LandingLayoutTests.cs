@@ -6,26 +6,23 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #1990 — LandingLayout forced data-theme="light" on .lp-root unconditionally, silently overriding
-// an authenticated visitor's actual theme (the CSS custom properties re-cascade from the nearest
-// [data-theme] ancestor, so the html-level theme.js value was shadowed for anything under .lp-root).
-// Anonymous marketing visits (Home, public studio/practitioner pages) must stay always-light by design.
+// #1990 — .lp-root forced data-theme="light" unconditionally, overriding an authenticated visitor's
+// actual theme (CSS custom properties re-cascade from the nearest [data-theme] ancestor, so the
+// html-level theme.js value was shadowed for anything below). #4129 removed the other half too:
+// forcing light on ANONYMOUS visitors discarded the OS preference that <html> was still carrying,
+// which resurfaced as a flip to dark at login. The layout carries no theme of its own now.
 public sealed class LandingLayoutTests : FlowOSTestContext
 {
-    [Fact]
-    public void AnonymousVisitor_ForcesLightTheme()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NeverCarriesAThemeOfItsOwn(bool authenticated)
     {
-        var cut = RenderLayout(authenticated: false);
+        var cut = RenderLayout(authenticated);
 
-        Assert.Equal("light", cut.Find(".lp-root").GetAttribute("data-theme"));
-    }
-
-    [Fact]
-    public void AuthenticatedVisitor_DoesNotOverrideTheme()
-    {
-        var cut = RenderLayout(authenticated: true);
-
-        Assert.Null(cut.Find(".lp-root").GetAttribute("data-theme"));
+        var root = cut.Find(".lp-root");
+        Assert.Null(root.GetAttribute("data-theme"));
+        Assert.False(root.HasAttribute("data-public-surface"));
     }
 
     [Fact]

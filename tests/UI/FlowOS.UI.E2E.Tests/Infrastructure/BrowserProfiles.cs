@@ -74,15 +74,15 @@ public static class BrowserProfiles
     public static bool IsPhone(BrowserProfile profile) =>
         profile is BrowserProfile.IPhone11 or BrowserProfile.IPhone15;
 
-    // #3438 — a public/anon surface (LandingLayout.razor:11) paints its OWN [data-theme] on
-    // .lp-root, defaulting to light regardless of prefers-color-scheme; ColorScheme (above) only
-    // drives <html>'s theme via theme.js's matchMedia fallback, which an authenticated/app-shell
-    // page reads but a public page never does. So a Theme.Dark context option is a no-op there — a
-    // scan believes it photographed dark and it never left light. Reaching the real public dark
-    // theme requires the SAME explicit-choice path a real visitor's toggle takes: the `flowos-theme`
-    // cookie (read server-side by ThemeCookie.Resolve for the first paint) AND localStorage (read
-    // client-side by theme.js's syncPublicSurfaces on hydration) — setting only one leaves the other
-    // half of the page (pre-render vs. post-hydration) on the wrong theme.
+    // #3438 — a public/anon surface used to paint its OWN [data-theme] on .lp-root/.account-shell,
+    // flat light regardless of prefers-color-scheme, so a Theme.Dark context option was a no-op
+    // there and a scan believed it had photographed dark while never leaving light. #4129 retired
+    // that shadow — ColorScheme alone would reach public dark now — but this helper stays, and stays
+    // the way to do it: it takes the SAME explicit-choice path a real visitor's toggle takes, which
+    // pins the theme independently of the harness's media-query emulation rather than through it.
+    // Both halves are still needed: the `flowos-theme` cookie is what ThemeCookie.Resolve reads for
+    // the server's first paint, and localStorage is what theme.js reads on load — set only one and
+    // the two halves of the page (pre-render vs. post-hydration) disagree.
     public static async Task ApplyPublicSurfaceThemeAsync(IBrowserContext context, string baseUrl, Theme theme)
     {
         if (theme != Theme.Dark) return;

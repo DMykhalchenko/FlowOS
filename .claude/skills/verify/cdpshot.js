@@ -107,10 +107,10 @@ async function main() {
     // be testing must abort, not shoot: a mislabelled screenshot gets cited as evidence later.
     if (readTheme !== null) {
       const t = JSON.parse(await readTheme());
-      // An authed shell carries the theme on documentElement; a public surface renders it onto
-      // .lp-root server-side, and an AUTHED landing page leaves .lp-root unset on purpose (#1990) —
-      // so either carrier agreeing is enough, and neither agreeing is a failure.
-      if (t.documentElement !== theme && t.lpRoot !== theme) {
+      // #4129 — <html data-theme> is the ONLY carrier now, on every surface. `.lp-root` is expected
+      // to be null and is still read for the message alone: a run against an older build, where the
+      // public surface shadowed <html> with its own theme, would otherwise abort with no clue why.
+      if (t.documentElement !== theme) {
         console.error(`ERR theme not applied on ${route}: asked ${theme}, documentElement=${t.documentElement}, .lp-root=${t.lpRoot} — refusing to shoot a mislabelled screenshot`);
         process.exit(1);
       }

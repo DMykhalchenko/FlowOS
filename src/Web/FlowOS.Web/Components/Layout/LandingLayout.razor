@@ -1,21 +1,22 @@
 @inherits LayoutComponentBase
-@implements IDisposable
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 
-@* Public marketing surface — defaults to washi light for anonymous visitors, no studio chrome,
-   UNLESS the visitor has an explicit stored choice (ThemeCookie, #2398 — resolved server-side so
-   the correct theme paints on the very first response, not corrected client-side after a flash).
-   An authenticated visitor (e.g. confirming a booking mid-session) keeps their own theme instead
-   of being unexpectedly flipped to light (#1990) — data-theme unset here lets it inherit the
-   <html> theme set by theme.js normally. *@
+@* #4129 — this layout carries NO data-theme of its own. It used to force a flat washi light on
+   anonymous visitors (#1990/#2233), which is not what either report asked for: #2233's own words
+   were «as an anonymous visitor with a dark theme preference … no unexpected flip», and forcing
+   light removed the flip by throwing the preference away. <html data-theme> kept it anyway
+   (theme.js resolves prefers-color-scheme when nothing is stored), so it came back as a flip to
+   dark the moment login dropped the shadow. archetypes.md:105 and branding.md:174 make the OS
+   preference the default on every surface, the public site included, so <html> is the single
+   carrier and this element inherits it — anonymous and authenticated alike. *@
 @* #3612 — the public surface's chrome belongs to the layout, once: skip link, one banner, one main
    landmark. Before this, `/` authored its own header and every other public page had none, so a
    visitor arriving on /p/{slug} or /practitioners from search had neither identity nor a way home.
    The auth keys are anonymous-only: «Увійти»/«Почати» say nothing to a signed-in visitor who is
    halfway through a booking, which is a real state on this layout ([Authorize] on /s/.../book). *@
-<div class="lp-root" data-public-surface data-theme="@(_authenticated ? null : _publicTheme)">
+<div class="lp-root">
     <a class="lp-skip" href="#lp-main">@Localizer["PublicHeader.SkipToContent"]</a>
     <header class="lp-nav washi-surface">
         <div class="lp-nav-inner">
@@ -47,12 +48,8 @@
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-    [CascadingParameter] private HttpContext? HttpContext { get; set; }
-    [Inject] private PersistentComponentState ComponentState { get; set; } = default!;
 
     private bool _authenticated;
-    private string _publicTheme = FlowOS.Web.ThemeCookie.Light;
-    private PersistingComponentStateSubscription _persistSubscription;
 
     protected override async Task OnInitializedAsync()
     {
@@ -61,21 +58,5 @@
             var state = await AuthenticationStateTask;
             _authenticated = state.User.Identity?.IsAuthenticated ?? false;
         }
-
-        // HttpContext is only available while prerendering — once the interactive Server circuit
-        // connects it cascades as null, and recomputing from it fresh at that point would revert an
-        // explicit dark choice back to Light. Persist the prerender-resolved value across that
-        // transition instead of resolving from HttpContext on every render (#2398).
-        _publicTheme = ComponentState.TryTakeFromJson<string>(FlowOS.Web.ThemeCookie.PersistenceKey, out var persisted) && persisted is not null
-            ? persisted
-            : FlowOS.Web.ThemeCookie.Resolve(HttpContext);
-
-        _persistSubscription = ComponentState.RegisterOnPersisting(() =>
-        {
-            ComponentState.PersistAsJson(FlowOS.Web.ThemeCookie.PersistenceKey, _publicTheme);
-            return Task.CompletedTask;
-        });
     }
-
-    public void Dispose() => _persistSubscription.Dispose();
 }
