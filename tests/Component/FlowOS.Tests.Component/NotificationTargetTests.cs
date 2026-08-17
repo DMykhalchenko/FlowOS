@@ -1,3 +1,6 @@
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
 
 namespace FlowOS.Tests.Component;
@@ -6,63 +9,129 @@ namespace FlowOS.Tests.Component;
 // STUDENT case (#2907). The three host-addressed booking keys were added later and inherited
 // `/me/feed` — the recipient's own student surface — by string match rather than by decision.
 //
-// Two shapes of fact here, because fixing the three instances does not close the class: the catch-all
-// is still there, and the next host key added will be swept up by it in exactly the same way.
+// #4135 — and the null they were given instead was measured against a route that had already been
+// retired. The /admin/* fold (epic #2473) made /admin/{schedule,bookings,payments} redirects to a FEED
+// GROUP, and FeedGroupPolicy grants those groups to Teacher OR Host alike — so the two people
+// BookingHostRecipientResolver picks between do NOT live on different surfaces, and the destination has
+// an answer from the key after all. The rule below changed shape accordingly: what makes a route wrong
+// for a host is not the `/me/` prefix, it is landing in a cell only a STUDENT can see.
+//
+// Two shapes of fact here, because fixing the five instances does not close the class: the catch-all is
+// still there, and the next host key added will be swept up by it in exactly the same way.
 public sealed class NotificationTargetTests
 {
-    // The keys the app can actually dispatch. Kept as literals rather than read from the handler
-    // constants: the point of the audience rule below is that the STRING carries the audience, and a
-    // test that imported the same constant as the code would agree with it by construction.
-    private static readonly string[] DispatchedKeys =
+    // Every key the product sends. The taxonomy CATALOG is the spine, not a list kept here: a hand-written
+    // list only ever catches the next host key if whoever adds it also remembers to add it here, which is
+    // the thing this test is supposed to not depend on (Danylo, on #4136).
+    //
+    // The catalog is not quite the whole set, though, and pretending otherwise would narrow the guard
+    // rather than widen it: NotificationTaxonomy's own header says the admin send tool and
+    // POST /notifications/request accept arbitrary UNREGISTERED keys, and `telegram.booking.confirmed` is
+    // dispatched without a catalog entry. So the extras are unioned in — a literal list is the right shape
+    // for "keys that are dispatched but deliberately absent from the registry", because there is no
+    // registry to read them from by definition.
+    private static readonly IReadOnlyCollection<string> DispatchedKeys =
     [
-        "booking.confirmed", "booking.host_notified", "booking.host_cancelled", "booking.host_seat_released",
-        "telegram.booking.confirmed", "telegram.waitlist.promoted",
-        "payment.host_received", "payment.host_over_settled",
-        "collaboration.invited", "attendance.class.closed",
+        .. NotificationTaxonomy.RegisteredKeys,
+        "telegram.booking.confirmed",
     ];
 
+    // The groups a person sees with the student facet alone — everything else in a `/me/feed?group=` is
+    // reached only by holding Teacher or Host, which is what makes such a route host-addressable.
+    private static readonly HashSet<string> StudentOnlyGroups =
+        FeedGroupPolicy.Resolve([FlowOSRoles.Student]).Select(g => g.Id).ToHashSet(StringComparer.Ordinal);
+
+    // #4135 — the two payment keys have ONE recipient class (ITenantHostResolver → the tenant's Host
+    // account), so the recipient's tenant is the notification's tenant and the tenant-scoped «Оплати»
+    // cell is right for whoever received it.
+    [Theory]
+    [InlineData("payment.host_received")]
+    [InlineData("payment.host_over_settled")]
+    public void PaymentHostKeys_ResolveToThePaymentsCell(string templateKey)
+        => Assert.Equal($"/me/feed?group={FeedGroupPolicy.PaymentsId}", NotificationTarget.Resolve(templateKey));
+
+    // #4132/#4135 — the booking trio stays null, and the reason is a SCOPING difference, not a path one:
+    // the linked instructor's «Розклад» is actor-scoped across tenants (GetTeacherFeedHandler takes no
+    // tenant filter) while «Бронювання» is tenant-scoped from the viewer's own claim, so no single group
+    // id serves both people BookingHostRecipientResolver picks between.
     [Theory]
     [InlineData("booking.host_notified")]
     [InlineData("booking.host_cancelled")]
     [InlineData("booking.host_seat_released")]
-    public void HostBookingKeys_ResolveToNoDestination(string templateKey)
-    {
-        // Null, not a host route: BookingHostRecipientResolver sends these to EITHER the slot's linked
-        // instructor OR the tenant's Host account, per slot, and the two live on different surfaces —
-        // so no single static route is right for whoever actually received it.
-        Assert.Null(NotificationTarget.Resolve(templateKey));
-    }
+    public void BookingHostKeys_ResolveToNoDestination(string templateKey)
+        => Assert.Null(NotificationTarget.Resolve(templateKey));
 
     [Fact]
     public void StudentBookingKeys_StillReachTheFeed()
     {
-        // The control. Without it, the assertion above passes just as well on a Resolve() that returns
-        // null for everything — including a catch-all someone deleted outright.
+        // The control. Without it, the assertions above pass just as well on a Resolve() whose catch-all
+        // someone deleted outright — every student key would go null and nothing here would notice.
         Assert.Equal("/me/feed", NotificationTarget.Resolve("booking.confirmed"));
         Assert.Equal("/me/feed", NotificationTarget.Resolve("telegram.booking.confirmed"));
         Assert.Equal("/me/feed", NotificationTarget.Resolve("telegram.waitlist.promoted"));
     }
 
-    // The class, not the three instances. A `/me/*` route is a STUDENT surface by definition, so a key
-    // addressed to the host can never correctly resolve to one — whatever catch-all happens to match it.
-    // This is the fact that will fail on the NEXT `*.host_*` key added above the catch-all, which is how
-    // these three got there.
+    // The class, not the five instances. A host-addressed key must never resolve to a surface the
+    // recipient can only reach as a STUDENT — the bare `/me/feed` the catch-all hands out, or a feed
+    // group the student facet already carries. This is the fact that will fail on the NEXT `*.host_*`
+    // key added above the catch-all, which is how the first three got there.
     [Fact]
     public void NoHostAddressedKey_ResolvesToAStudentSurface()
     {
         var misrouted = DispatchedKeys
             .Where(key => key.Contains("host", StringComparison.Ordinal))
             .Select(key => (key, target: NotificationTarget.Resolve(key)))
-            .Where(x => x.target is not null && x.target.StartsWith("/me/", StringComparison.Ordinal))
+            .Where(x => x.target is not null && IsStudentSurface(x.target))
             .Select(x => $"{x.key} → {x.target}")
             .ToList();
 
         Assert.Empty(misrouted);
 
-        // …and the rule above is only worth its line if the list it scans is non-empty and contains
-        // host keys at all. A filter that matched nothing would report "no misroutes" forever.
+        // …and the rule above is only worth its line if the list it scans contains host keys at all. A
+        // filter that matched nothing would report "no misroutes" forever.
         Assert.Contains(DispatchedKeys, key => key.Contains("host", StringComparison.Ordinal));
+
+        // The other half of the same guard: IsStudentSurface must be able to say YES. Asserting only the
+        // empty list above passes on a predicate that returns false for everything, including one that
+        // stopped recognising `/me/feed` — the exact route #4132 was filed about.
+        Assert.True(IsStudentSurface("/me/feed"));
+        Assert.True(IsStudentSurface($"/me/feed?group={FeedGroupPolicy.ActualId}"));
     }
+
+    // #4135 — the CLASS, driven off the dispatched keys rather than a list of today's five: EVERY key
+    // that resolves to a feed group must name one the ring actually builds. A route naming a group
+    // nobody is granted — a typo, or a cell that was retired — is a dead link indistinguishable from a
+    // working one, and the letter CTA (#4123) cannot be corrected after it is sent.
+    [Fact]
+    public void EveryResolvedFeedGroup_IsOneThePolicyGrants()
+    {
+        var known = FeedGroupPolicy
+            .Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host])
+            .Select(g => g.Id)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var dangling = DispatchedKeys
+            .Select(key => (key, target: NotificationTarget.Resolve(key)))
+            .Where(x => x.target is not null && x.target.Contains("?group=", StringComparison.Ordinal))
+            .Select(x => (x.key, group: x.target!.Split("?group=")[1]))
+            .Where(x => !known.Contains(x.group))
+            .Select(x => $"{x.key} → ?group={x.group}")
+            .ToList();
+
+        Assert.Empty(dangling);
+
+        // The control: the scan must have found group routes at all, and `known` must be able to reject.
+        Assert.Contains(DispatchedKeys, key => NotificationTarget.Resolve(key)?.Contains("?group=", StringComparison.Ordinal) == true);
+        Assert.DoesNotContain("no-such-cell", known);
+    }
+
+    // The payments cell must be reachable by the ONE facet its recipient can hold. Host, specifically:
+    // ITenantHostResolver returns the tenant's Host-role account.
+    [Fact]
+    public void ThePaymentsCell_IsGrantedToItsRecipientsFacet()
+        => Assert.Contains(
+            FeedGroupPolicy.PaymentsId,
+            FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]).Select(g => g.Id));
 
     [Theory]
     [InlineData("")]
@@ -70,4 +139,13 @@ public sealed class NotificationTargetTests
     [InlineData("something.unmapped")]
     public void UnknownOrEmptyKeys_ResolveToNoDestination(string templateKey)
         => Assert.Null(NotificationTarget.Resolve(templateKey));
+
+    private static bool IsStudentSurface(string target)
+    {
+        if (!target.StartsWith("/me/", StringComparison.Ordinal))
+            return false;
+
+        var parts = target.Split("?group=");
+        return parts.Length < 2 || StudentOnlyGroups.Contains(parts[1]);
+    }
 }

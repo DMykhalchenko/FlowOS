@@ -1,4 +1,6 @@
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Notifications;
 
@@ -34,23 +36,57 @@ public static class NotificationTarget
 
             "collaboration.invited" => "/practitioner/collaborations",
 
-            // #4132 — the three HOST-addressed booking keys resolve to null, and must stay ahead of the
-            // catch-all below, which was written for the student case (#2907) and swept them up by string
-            // match after they were added. A host opening one landed on /me/feed — their own STUDENT
-            // surface, showing nothing about the class whose booking just changed.
+            // #4132 / #4135 — the five HOST-addressed keys, which must stay ahead of the catch-all below:
+            // that one was written for the student case (#2907) and swept the booking ones up by string
+            // match after they were added, landing a host on /me/feed — their own STUDENT surface, showing
+            // nothing about the class whose booking just changed.
             //
-            // Null rather than a host route, because there is no single right one: BookingHostRecipientResolver
-            // (#3871) sends these to EITHER the slot's linked instructor OR the tenant's Host account,
-            // decided per slot, and those two people live on /practitioner/schedule and /admin/schedule
-            // respectively. This method sees only a template key, so any static route it picked would be
-            // wrong for whichever of the two actually received the mail. Null is a documented outcome here
-            // — the card still marks read, it just does not navigate — and a dead end costs the reader
-            // less than a wrong destination, which costs them a click to discover. It matters more than
-            // usual now: the EmailLetter shell (#4123) hangs its CTA on this resolver, and a letter cannot
-            // be corrected after it is sent.
+            // #4132 answered the three BOOKING keys with null, because BookingHostRecipientResolver
+            // (#3871) sends them to EITHER the slot's linked instructor OR the tenant's Host account, and
+            // the two live on different surfaces. That still holds, and #4135 re-derived WHY — the reason
+            // #4132 gave (/practitioner/schedule vs /admin/schedule) had already expired, since the
+            // /admin/* fold (epic #2473) made /admin/schedule a redirect into a feed group that
+            // FeedGroupPolicy grants to Teacher and Host alike. The surfaces differ by SCOPING MODEL, not
+            // by path:
+            //
+            //   · the linked instructor's «Розклад» is ACTOR-scoped and crosses tenants —
+            //     GetTeacherFeedHandler resolves GetByLinkedActorIdsAsync([actorId]) with no tenant filter
+            //     and returns each slot's own TenantId. A collaborating practitioner has their OWN tenant;
+            //     this is why /practitioner/schedule survived the fold as a real page.
+            //   · the Host's «Бронювання» is TENANT-scoped from the viewer's own tenant_id claim
+            //     (DefaultActiveFeedStore → _bookings.GetAsync(tenantId)).
+            //
+            // So there is no one group id that serves both: pointing a collaborator at «Бронювання» shows
+            // them THEIR studio's bookings, not the one they were told about, and a recipient with no
+            // tenant claim gets no cell at all and falls back to «Актуальне» — the student surface, which
+            // is exactly the defect #4132 was filed for. Giving these a destination needs the resolver to
+            // know which branch dispatch took; that is a stored-target change, tracked as #4139.
+            //
+            // Null is a documented outcome — the card still marks read, it just does not navigate — and a
+            // dead end costs the reader less than a wrong destination. It matters more than usual: the
+            // EmailLetter shell (#4123) hangs its CTA on this resolver, and a letter cannot be corrected
+            // after it is sent.
             BookingHostNotifiedNotificationHandler.TemplateKey => null,
             BookingHostCancellationNotificationHandler.CancelledTemplateKey => null,
             BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey => null,
+
+            // The two PAYMENT keys do resolve, and the ambiguity above never applied to them: they have
+            // only ONE recipient class. PaymentHostNotificationHandler and OverSettledOrderHostAlertHandler
+            // both address ITenantHostResolver.ResolveHostActorAsync — the tenant's Host account, never an
+            // instructor — so the recipient's tenant IS the notification's tenant, which is precisely what
+            // the tenant-scoped «Оплати» cell needs and what the booking trio above cannot promise. They
+            // were swept into a "needs a recipient-aware resolver" argument that was never true of them.
+            //
+            // A `/me/feed?group=` route is NOT a student surface: the group decides the audience, and
+            // FeedPage.SwitchToFacetOwningAsync (#2479) activates the facet that owns the cell. The
+            // catch-all's bare `/me/feed` still is one, which is why these stay above it.
+            //
+            // «Оплати» rather than «Замовлення» for the over-settled one, though its subject is an order:
+            // the orders cell is Pro-gated (DefaultActiveFeedStore — `FeedRole.Orders when … isProSubject`)
+            // and carries SHOP orders, so a non-Pro studio would receive a letter pointing at a cell its
+            // ring does not build. An unresolved balance is a payment fact, and «Оплати» has no such gate.
+            PaymentHostNotificationHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
+            OverSettledOrderHostAlertHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
 
             _ when templateKey.Contains("booking", StringComparison.Ordinal) => "/me/feed",
             _ when templateKey.Contains("waitlist", StringComparison.Ordinal) => "/me/feed",
@@ -58,4 +94,8 @@ public static class NotificationTarget
             _ => null,
         };
     }
+
+    // The one place the query shape is written. A feed group is addressed by id, never by the folded
+    // /admin/* route that redirects to it (#2907's rule — skip the redirect hop and name the surface).
+    private static string FeedGroup(string groupId) => $"/me/feed?group={groupId}";
 }

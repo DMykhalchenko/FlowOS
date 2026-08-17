@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -204,6 +205,39 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         {
             Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
             Assert.EndsWith("/me/feed", nav.Uri); // #2907/#2903 — booking deep-links land on «Актуальне» in the feed
+        });
+    }
+
+    // #4135 — the same tap on a HOST-addressed card. NotificationTargetTests proves the resolver returns
+    // the group route; this proves the page actually navigates there, which is a different claim: before
+    // #4135 the resolver returned null for every host key and this tap did nothing at all, and no test
+    // above would have noticed — the one that exists asserts a STUDENT key.
+    //
+    // A payment key, not a booking one: only the payment pair has a single recipient class, so only it
+    // has a destination. The three `booking.host_*` keys deliberately still resolve to null (see
+    // NotificationTarget) and their cards still do not navigate.
+    [Fact]
+    public void TappingAHostCard_DeepLinksToTheStudioCell_NotTheStudentFeed()
+    {
+        var actorId = Guid.NewGuid();
+        var notificationId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                notificationId, NotificationChannel.Email.ToString(), "payment.host_received",
+                $"actor:{actorId}", "order:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.Find("button.mn-card-open").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
+            Assert.EndsWith($"/me/feed?group={FeedGroupPolicy.PaymentsId}", nav.Uri);
         });
     }
 
