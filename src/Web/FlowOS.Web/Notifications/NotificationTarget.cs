@@ -18,8 +18,47 @@ namespace FlowOS.Web.Notifications;
 // directly skips the redirect hop and names the surface where the booking actually lives now.
 public static class NotificationTarget
 {
-    public static string? Resolve(string templateKey)
+    // #4139 — the linked-instructor branch's destination. ACTOR-scoped and cross-tenant by construction:
+    // SchedulePage loads the viewer's own active collaborations and asks for every one of their tenants,
+    // taking the actor from the PlatformActorId claim and nothing from a tenant claim. That is the only
+    // studio surface in the app a collaborating practitioner in a DIFFERENT tenant can be sent to and
+    // still see the slot they were told about — and it is why the page survived the /admin/* fold.
+    private const string CollaboratingInstructorSchedule = "/practitioner/schedule";
+
+    /// <summary>
+    /// Where a booking notification's recipient sees the slot it is about, decided from the branch that
+    /// resolved them (#4139). Called at DISPATCH and stored on the notification; never re-derived later.
+    /// </summary>
+    public static string ForBookingHost(BookingHostRecipientKind kind) => kind switch
     {
+        BookingHostRecipientKind.LinkedInstructor => CollaboratingInstructorSchedule,
+        // The Host branch resolves the tenant's OWN Host account, so the notification's tenant is the
+        // recipient's tenant — which is exactly the claim «Бронювання» is built from
+        // (DefaultActiveFeedStore → _bookings.GetAsync(tenantId)), and the cell FeedGroupPolicy grants
+        // them. The mismatch that forced null for these keys does not exist on this branch.
+        BookingHostRecipientKind.TenantHost => FeedGroup(FeedGroupPolicy.BookingsId),
+        _ => throw new InvalidOperationException("notification.unknown_booking_host_recipient_kind"),
+    };
+
+    /// <param name="storedTarget">
+    /// The destination the dispatching handler recorded on the notification
+    /// (<c>NotificationParameterKeys.TargetRoute</c>), if it recorded one. It WINS over the template key:
+    /// it was decided where the answer was known, and the key by definition cannot carry it — that is the
+    /// whole of #4139. A row written before this shipped has none, and falls through to the switch below
+    /// exactly as it did.
+    /// </param>
+    public static string? Resolve(string templateKey, string? storedTarget = null)
+    {
+        // Not trusted blindly even though the only writer today is our own dispatch: this value is handed
+        // straight to NavigationManager, and a full URL there is an open redirect. An app-relative path
+        // only — and not a protocol-relative "//host", which starts with '/' and is not one.
+        if (storedTarget is { Length: > 1 }
+            && storedTarget.StartsWith('/')
+            && !storedTarget.StartsWith("//", StringComparison.Ordinal))
+        {
+            return storedTarget;
+        }
+
         if (string.IsNullOrWhiteSpace(templateKey))
             return null;
 
@@ -41,6 +80,12 @@ public static class NotificationTarget
             // match after they were added, landing a host on /me/feed — their own STUDENT surface, showing
             // nothing about the class whose booking just changed.
             //
+            // #4139 — the three BOOKING keys are now answered ABOVE, from the destination the dispatching
+            // handler stored on the notification, and reach this line only on a row written before that
+            // shipped (no stored target, and nothing can recover one: the row does not record which
+            // branch resolved its recipient). For those, null remains the honest answer, and the reasoning
+            // is the original one, kept because it is what the fix is shaped around:
+            //
             // #4132 answered the three BOOKING keys with null, because BookingHostRecipientResolver
             // (#3871) sends them to EITHER the slot's linked instructor OR the tenant's Host account, and
             // the two live on different surfaces. That still holds, and #4135 re-derived WHY — the reason
@@ -59,8 +104,9 @@ public static class NotificationTarget
             // So there is no one group id that serves both: pointing a collaborator at «Бронювання» shows
             // them THEIR studio's bookings, not the one they were told about, and a recipient with no
             // tenant claim gets no cell at all and falls back to «Актуальне» — the student surface, which
-            // is exactly the defect #4132 was filed for. Giving these a destination needs the resolver to
-            // know which branch dispatch took; that is a stored-target change, tracked as #4139.
+            // is exactly the defect #4132 was filed for. Giving these a destination needed the resolver to
+            // report which branch dispatch took — which is what #4139 did: the branch decides the route
+            // (ForBookingHost above), the handler stores it, and this switch is no longer asked.
             //
             // Null is a documented outcome — the card still marks read, it just does not navigate — and a
             // dead end costs the reader less than a wrong destination. It matters more than usual: the

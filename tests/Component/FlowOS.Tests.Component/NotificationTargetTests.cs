@@ -50,16 +50,87 @@ public sealed class NotificationTargetTests
     public void PaymentHostKeys_ResolveToThePaymentsCell(string templateKey)
         => Assert.Equal($"/me/feed?group={FeedGroupPolicy.PaymentsId}", NotificationTarget.Resolve(templateKey));
 
-    // #4132/#4135 — the booking trio stays null, and the reason is a SCOPING difference, not a path one:
-    // the linked instructor's «Розклад» is actor-scoped across tenants (GetTeacherFeedHandler takes no
-    // tenant filter) while «Бронювання» is tenant-scoped from the viewer's own claim, so no single group
-    // id serves both people BookingHostRecipientResolver picks between.
+    // #4132/#4135 — the booking trio has no answer FROM THE KEY, and the reason is a SCOPING difference,
+    // not a path one: the linked instructor's «Розклад» is actor-scoped across tenants
+    // (GetTeacherFeedHandler takes no tenant filter) while «Бронювання» is tenant-scoped from the viewer's
+    // own claim, so no single group id serves both people BookingHostRecipientResolver picks between.
+    //
+    // #4139 — which is why the destination is no longer asked of the key. This stays as the LEGACY case:
+    // a row written before #4139 carries no stored target, and null is still the honest answer for it.
     [Theory]
     [InlineData("booking.host_notified")]
     [InlineData("booking.host_cancelled")]
     [InlineData("booking.host_seat_released")]
-    public void BookingHostKeys_ResolveToNoDestination(string templateKey)
+    public void BookingHostKeys_WithNoStoredTarget_ResolveToNoDestination(string templateKey)
         => Assert.Null(NotificationTarget.Resolve(templateKey));
+
+    // #4139 — the destination dispatch decided WINS over the key, for exactly the keys the key cannot
+    // answer. Both branches, because the whole point is that one key produces two different answers.
+    [Theory]
+    [InlineData("booking.host_notified")]
+    [InlineData("booking.host_cancelled")]
+    [InlineData("booking.host_seat_released")]
+    public void BookingHostKeys_ResolveToTheDestinationDispatchStored(string templateKey)
+    {
+        Assert.Equal(
+            "/practitioner/schedule",
+            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor)));
+
+        Assert.Equal(
+            $"/me/feed?group={FeedGroupPolicy.BookingsId}",
+            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost)));
+    }
+
+    // The collaborating instructor's destination must be reachable WITHOUT a tenant claim, because that
+    // recipient's own tenant is not the notification's. /practitioner/schedule is the only studio surface
+    // that qualifies — it reads the PlatformActorId claim and asks for every tenant the actor collaborates
+    // with — and a feed group can never qualify, since the ring is built from the viewer's tenant.
+    [Fact]
+    public void TheCollaboratingInstructorsDestination_IsNotTenantScoped()
+    {
+        var target = NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor);
+
+        Assert.DoesNotContain("?group=", target, StringComparison.Ordinal);
+        Assert.False(IsStudentSurface(target));
+
+        // The control: this assertion must be able to fail. The OTHER branch's route is tenant-scoped, and
+        // a predicate that could not tell them apart would pass on both.
+        Assert.Contains("?group=", NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost), StringComparison.Ordinal);
+    }
+
+    // #4139 — a stored target is handed straight to NavigationManager, so anything that is not an
+    // app-relative path is refused and the key answers instead. `//evil.example` is the one that looks
+    // safe: it starts with '/' and is a protocol-relative URL to another host.
+    [Theory]
+    [InlineData("https://evil.example/steal")]
+    [InlineData("//evil.example/steal")]
+    [InlineData("evil.example")]
+    [InlineData("/")]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void AnOffSiteStoredTarget_IsRefused(string storedTarget)
+    {
+        Assert.Null(NotificationTarget.Resolve("booking.host_notified", storedTarget));
+
+        // …and the refusal is of THIS value, not of stored targets in general: the same call with a real
+        // one answers. Without this, a Resolve() that ignored the parameter outright would pass every case
+        // above.
+        Assert.Equal("/practitioner/schedule", NotificationTarget.Resolve("booking.host_notified", "/practitioner/schedule"));
+    }
+
+    // Every branch the resolver can take has a destination — asked of the enum rather than of the two
+    // values known today, so a third branch cannot ship silently answering nothing. `ForBookingHost`
+    // throws on an unmapped value, so this fails loudly rather than by an empty-string assertion.
+    [Fact]
+    public void EveryRecipientBranch_HasADestination()
+    {
+        foreach (var kind in Enum.GetValues<BookingHostRecipientKind>())
+        {
+            var target = NotificationTarget.ForBookingHost(kind);
+            Assert.StartsWith("/", target, StringComparison.Ordinal);
+            Assert.Equal(target, NotificationTarget.Resolve("booking.host_notified", target));
+        }
+    }
 
     [Fact]
     public void StudentBookingKeys_StillReachTheFeed()
@@ -131,6 +202,14 @@ public sealed class NotificationTargetTests
     public void ThePaymentsCell_IsGrantedToItsRecipientsFacet()
         => Assert.Contains(
             FeedGroupPolicy.PaymentsId,
+            FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]).Select(g => g.Id));
+
+    // #4139 — the same question for the Host branch's cell. A route naming a group its own recipient is
+    // not granted is a dead link that looks exactly like a working one.
+    [Fact]
+    public void TheBookingsCell_IsGrantedToItsRecipientsFacet()
+        => Assert.Contains(
+            FeedGroupPolicy.BookingsId,
             FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]).Select(g => g.Id));
 
     [Theory]

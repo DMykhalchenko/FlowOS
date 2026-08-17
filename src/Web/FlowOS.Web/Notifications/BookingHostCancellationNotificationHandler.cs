@@ -112,11 +112,11 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
 
         var tenantId = new TenantId(payload.TenantId.Value);
 
-        var actorId = await _recipients
+        var resolved = await _recipients
             .ResolveAsync(tenantId, new ScheduleSlotId(payload.SlotId.Value), cancellationToken)
             .ConfigureAwait(false);
 
-        if (actorId is null)
+        if (resolved is null)
         {
             _logger.LogWarning(
                 "No notifiable host actor for cancelled booking {BookingId} on tenant {TenantId} — studio has " +
@@ -126,14 +126,17 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         }
 
         var templateKey = TemplateKeyFor(payload.ReasonCode);
-        var recipient = RecipientRef.ForActor(actorId.Value.Value).ToString();
+        var recipient = RecipientRef.ForActor(resolved.Value.ActorId.Value).ToString();
 
+        // #4139 — the destination, from the branch that resolved this recipient. Same rule as the booking
+        // sibling, and shared through the same resolver so the two cannot answer it differently.
+        var target = NotificationTarget.ForBookingHost(resolved.Value.Kind);
 
         // #3893 — ask which channels can actually reach this person BEFORE writing a row. A channel they
         // never connected produced a request that could only fail, three retries deep, on every single
         // notification. Email is never filtered out, so a host who has connected nothing still hears.
         var channels = await _reachability
-            .FilterAsync(Channels, tenantId, actorId.Value, cancellationToken)
+            .FilterAsync(Channels, tenantId, resolved.Value.ActorId, cancellationToken)
             .ConfigureAwait(false);
 
         // #3890 — same read shape as the booking-created sibling: the client and class name, from data
@@ -146,7 +149,7 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         var slot = await _slots
             .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
             .ConfigureAwait(false);
-        var parameters = BookingHostNotifiedNotificationHandler.BuildParameters(client, slot);
+        var parameters = BookingHostNotifiedNotificationHandler.BuildParameters(client, slot, target);
 
         // Same idempotency/rejection shape as the booking sibling: delivery is at-least-once, a replay
         // collides with the row the first attempt wrote (unique on tenant/recipient/correlation/channel/

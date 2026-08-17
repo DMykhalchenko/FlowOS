@@ -404,16 +404,20 @@ catalogue are owned by [`../architecture/notification-architecture.md`](../archi
   is §0's contrast floor applied: *decoration may dissolve, content holds full contrast*. Mood is
   carried by the **word** as much as the ink (§4's status rule), which is what keeps it legible in the
   clients that force-invert colour.
-- **The CTA is conditional on a destination most keys do not have.** `NotificationTarget.Resolve`
-  returns `null` for **13 of the 18** shared keys — every `privacy.*`, `platform.*`, `attendance.*` and
-  `booking.host_*` mail — so **7 of 20 letters have a destination** and **5 actually render a button**
+- **The CTA is conditional on a destination many keys do not have.** `NotificationTarget.Resolve`
+  returns `null` for **10 of the 18** shared keys — every `privacy.*`, `platform.*` and `attendance.*`
+  mail — so **10 of 20 letters have a destination** and **8 actually render a button**
   (moods 2 and 6 forbid one by rule whatever the resolver says), while the copy keeps pointing at a
-  destination: 6 of 18 bodies end in *«Деталі — у FlowOS»* and three of those still have no route, and
-  every `privacy.*` body says «Відкрийте чергу запитів приватності у FlowOS» with none either. #4135
+  destination: all 6 of the 18 bodies ending in *«Деталі — у FlowOS»* now have a route, but
+  every `privacy.*` body says «Відкрийте чергу запитів приватності у FlowOS» with none. #4135
   routed the two `payment.host_*` keys to `?group=payments` — they have a single recipient class, so
-  their tenant is the notification's — and left the `booking.host_*` trio null, whose two possible
-  recipients sit on surfaces scoped differently (the instructor's «Розклад» by ACTOR across tenants, the
-  host's «Бронювання» by the viewer's TENANT claim), so no one group id serves both. Where there is no
+  their tenant is the notification's. **#4139 gave the `booking.host_*` trio a destination by taking the
+  question away from the key**: their two possible recipients sit on surfaces scoped differently (the
+  instructor's «Розклад» by ACTOR across tenants, the host's «Бронювання» by the viewer's TENANT claim),
+  so no one group id serves both — the dispatching handler, which knows which branch resolved the
+  recipient, writes the route onto the notification and the letter reads it there. **Ask
+  `Resolve(key, storedTarget)`, never `Resolve(key)`**: the key-only answer for these three is `null`,
+  which is correct only for rows written before #4139. Where there is no
   route the block is **omitted**: not disabled, not pointed at
   the front door. A button to the home page costs the reader a click to learn the letter could not tell
   them where to go.

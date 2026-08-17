@@ -14,6 +14,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -160,6 +161,38 @@ public sealed class BookingHostCancellationNotificationHandlerTests
         Assert.NotEmpty(built.Attempted);
         Assert.All(built.Attempted, a => Assert.Equal("Олена Коваль", a.Parameters["Name"]));
         Assert.All(built.Attempted, a => Assert.Equal("Ranok Vinyasa", a.Parameters["ClassName"]));
+    }
+
+    // #4139 — the destination travels with the notification here too, and through the SAME resolver as the
+    // booking sibling, so the cancellation of a booking cannot send its recipient somewhere else than the
+    // booking did. Both reason codes, because the branch decides the route and the reason code decides
+    // only the template key — a route that varied with the key would be the bug this replaces.
+    [Theory]
+    [InlineData("client_request")]
+    [InlineData("payment_expired")]
+    public async Task HandleAsync_StoresTheDestinationForTheBranchThatResolvedTheRecipient(string reasonCode)
+    {
+        var linkedTenant = TenantId.New();
+        var instructor = StudioInstructor.Create(linkedTenant, "Instructor Name");
+        instructor.LinkActor(new PlatformActorId(Guid.NewGuid()));
+        var linkedSlot = ASlot(linkedTenant, instructor.Id);
+
+        var linked = Build(linkedSlot, instructor, hostFallback: null);
+        await linked.Handler.HandleAsync(
+            ACancellationMessage(linkedTenant, Guid.NewGuid(), linkedSlot.Id.Value, reasonCode), CancellationToken.None);
+
+        var hostTenant = TenantId.New();
+        var hostSlot = ASlot(hostTenant);
+        var host = Build(hostSlot, instructor: null, hostFallback: new PlatformActorId(Guid.NewGuid()));
+        await host.Handler.HandleAsync(
+            ACancellationMessage(hostTenant, Guid.NewGuid(), hostSlot.Id.Value, reasonCode), CancellationToken.None);
+
+        Assert.NotEmpty(linked.Attempted);
+        Assert.NotEmpty(host.Attempted);
+        Assert.All(linked.Attempted, a => Assert.Equal(
+            "/practitioner/schedule", a.Parameters[NotificationParameterKeys.TargetRoute]));
+        Assert.All(host.Attempted, a => Assert.Equal(
+            $"/me/feed?group={FeedGroupPolicy.BookingsId}", a.Parameters[NotificationParameterKeys.TargetRoute]));
     }
 
     [Fact]

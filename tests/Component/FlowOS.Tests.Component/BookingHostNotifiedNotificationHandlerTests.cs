@@ -13,6 +13,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -155,6 +156,48 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
         Assert.NotEmpty(built.Attempted);
         Assert.All(built.Attempted, a => Assert.Equal("Олена Коваль", a.Parameters["Name"]));
         Assert.All(built.Attempted, a => Assert.Equal("Ranok Vinyasa", a.Parameters["ClassName"]));
+    }
+
+    // #4139 — the destination travels WITH the notification, decided from the branch that resolved the
+    // recipient. The two cases are asserted together, in one test, because the claim is not "each has a
+    // route" but "the same template key produces DIFFERENT routes for the two recipients" — two separate
+    // tests would both pass on a handler that stored one constant.
+    [Fact]
+    public async Task HandleAsync_StoresTheDestinationForTheBranchThatResolvedTheRecipient()
+    {
+        var linkedTenant = TenantId.New();
+        var instructor = StudioInstructor.Create(linkedTenant, "Instructor Name");
+        instructor.LinkActor(new PlatformActorId(Guid.NewGuid()));
+        var linkedSlot = ScheduleSlot.Create(
+            linkedTenant, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New(), instructor.Id);
+
+        var linked = Build(linkedSlot, instructor, hostFallback: null, _ => true);
+        await linked.Handler.HandleAsync(
+            ABookingCreatedMessage(linkedTenant, Guid.NewGuid(), linkedSlot.Id.Value), CancellationToken.None);
+
+        var hostTenant = TenantId.New();
+        var hostSlot = ScheduleSlot.Create(
+            hostTenant, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New());
+
+        var host = Build(hostSlot, instructor: null, hostFallback: new PlatformActorId(Guid.NewGuid()), _ => true);
+        await host.Handler.HandleAsync(
+            ABookingCreatedMessage(hostTenant, Guid.NewGuid(), hostSlot.Id.Value), CancellationToken.None);
+
+        Assert.NotEmpty(linked.Attempted);
+        Assert.NotEmpty(host.Attempted);
+
+        // Every channel of one raise carries the same destination — it is a property of the recipient, not
+        // of the transport.
+        Assert.All(linked.Attempted, a => Assert.Equal(
+            "/practitioner/schedule", a.Parameters[NotificationParameterKeys.TargetRoute]));
+        Assert.All(host.Attempted, a => Assert.Equal(
+            $"/me/feed?group={FeedGroupPolicy.BookingsId}", a.Parameters[NotificationParameterKeys.TargetRoute]));
+
+        // The collaborating instructor's route must not be the tenant-scoped one: their tenant is not the
+        // notification's, so that cell would show them their OWN studio's bookings (#4132/#4135).
+        Assert.NotEqual(
+            host.Attempted[0].Parameters[NotificationParameterKeys.TargetRoute],
+            linked.Attempted[0].Parameters[NotificationParameterKeys.TargetRoute]);
     }
 
     // #3893 — the gate itself. Before it, a host who had connected neither Telegram nor Messenger got a

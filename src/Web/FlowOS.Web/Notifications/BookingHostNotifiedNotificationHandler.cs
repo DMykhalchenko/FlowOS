@@ -71,11 +71,11 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
 
         var tenantId = new TenantId(payload.TenantId.Value);
 
-        var actorId = await _recipients
+        var resolved = await _recipients
             .ResolveAsync(tenantId, new ScheduleSlotId(payload.SlotId.Value), cancellationToken)
             .ConfigureAwait(false);
 
-        if (actorId is null)
+        if (resolved is null)
         {
             _logger.LogWarning(
                 "No notifiable host actor for booking {BookingId} on tenant {TenantId} — studio has no linked " +
@@ -84,21 +84,26 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
             return;
         }
 
-        var recipient = RecipientRef.ForActor(actorId.Value.Value).ToString();
+        var recipient = RecipientRef.ForActor(resolved.Value.ActorId.Value).ToString();
 
+        // #4139 — the destination, decided HERE, where which-branch-resolved-them is still known, and
+        // carried on the notification. A linked instructor may be in another tenant entirely; the studio's
+        // own Host is not. Nothing downstream can tell those apart from the template key, which is why the
+        // card and the letter CTA had no destination at all until this was written down.
+        var target = NotificationTarget.ForBookingHost(resolved.Value.Kind);
 
         // #3893 — ask which channels can actually reach this person BEFORE writing a row. A channel they
         // never connected produced a request that could only fail, three retries deep, on every single
         // notification. Email is never filtered out, so a host who has connected nothing still hears.
         var channels = await _reachability
-            .FilterAsync(Channels, tenantId, actorId.Value, cancellationToken)
+            .FilterAsync(Channels, tenantId, resolved.Value.ActorId, cancellationToken)
             .ConfigureAwait(false);
 
         // #3890 — the client and class name, resolved from data already available to this handler (the
         // client the booking is for, the slot BookingHostRecipientResolver already joined through). Either
         // read can come back null (an erased client, a slot that was deleted since); a missing Name/ClassName
         // makes the resolvers degrade to the static text rather than leaking a raw placeholder.
-        var parameters = await BuildParametersAsync(tenantId, payload, cancellationToken).ConfigureAwait(false);
+        var parameters = await BuildParametersAsync(tenantId, payload, target, cancellationToken).ConfigureAwait(false);
 
         // Same idempotency/rejection shape as BookingConfirmedNotificationHandler: delivery is at-least-once,
         // a replay collides with the row the first attempt wrote (unique on tenant/recipient/correlation/
@@ -132,7 +137,7 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
     }
 
     private async Task<IReadOnlyDictionary<string, string>> BuildParametersAsync(
-        TenantId tenantId, BookingCreatedPayload payload, CancellationToken cancellationToken)
+        TenantId tenantId, BookingCreatedPayload payload, string target, CancellationToken cancellationToken)
     {
         var client = await _clients
             .FindAsync(new ClientId(payload.ClientId.Value), tenantId, cancellationToken)
@@ -141,12 +146,15 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
             .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
             .ConfigureAwait(false);
 
-        return BuildParameters(client, slot);
+        return BuildParameters(client, slot, target);
     }
 
-    internal static IReadOnlyDictionary<string, string> BuildParameters(Client? client, ScheduleSlot? slot)
+    internal static IReadOnlyDictionary<string, string> BuildParameters(Client? client, ScheduleSlot? slot, string target)
     {
-        var parameters = new Dictionary<string, string>();
+        // #4139 — first, and unconditionally: the two below are template data that degrades to static text
+        // when it is missing, and this one is not template data at all. It is the destination, and a
+        // notification that arrives without it is the defect, not a slightly plainer message.
+        var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = target };
 
         if (client is not null && !client.IsErased)
             parameters["Name"] = $"{client.FirstName} {client.LastName}".Trim();

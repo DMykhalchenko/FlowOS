@@ -1,4 +1,5 @@
 using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Notifications.Application.Queries;
 
@@ -15,7 +16,13 @@ public sealed record NotificationDto(
     // the channel name and nothing else, so a notification whose delivery had failed for good looked
     // exactly like one that arrived, over a caption naming the channel that failed to carry it.
     bool WillRetry = false,
-    string? FailureCode = null)
+    string? FailureCode = null,
+    // #4139 — the destination the dispatching handler decided and stored, for the surfaces that navigate
+    // (the notification centre's card, and the EmailLetter CTA which has no viewer to ask). Only THIS key
+    // is lifted out of Parameters: the bag also holds RecipientAddress, personal data held for the
+    // delivery window (#3915), and exposing the whole bag to a page would put it on a read path that has
+    // no business seeing it.
+    string? TargetRoute = null)
 {
     // #3672 — the question a surface actually has: is this delivery over, and did it fail?
     //
@@ -42,5 +49,8 @@ public sealed record NotificationDto(
         n.RequestedAtUtc,
         n.IsRead,
         n.WillRetry,
-        n.FailureCode);
+        n.FailureCode,
+        // #3942's lesson applies to every read of Parameters, not only the entity's own: a pre-#3890 row
+        // can materialize with a null bag, so this is asked defensively rather than dereferenced.
+        n.Parameters?.GetValueOrDefault(NotificationParameterKeys.TargetRoute));
 }
