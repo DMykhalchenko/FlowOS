@@ -8,36 +8,24 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2233 — the auth pages (AccountLayout) applied no forced theme, so an anonymous visitor with a
-// dark preference saw the always-light landing flip to dark on /account/*. Auth is part of the
-// public surface: force light for anonymous visitors (parity with LandingLayout #1990); an
-// authenticated visitor keeps their own theme.
+// #4129 — this layout used to shadow <html data-theme> with a flat light for anonymous visitors
+// (#2233's fix, mirroring LandingLayout #1990) and drop the shadow once authenticated. That made
+// the theme a function of whether you were signed in: <html> already carried the OS preference
+// (theme.js resolves prefers-color-scheme when nothing is stored), so login itself flipped an
+// OS-dark visitor to dark. <html> is the single carrier now — the shadow, and the
+// data-public-surface marker that told theme.js to override it (#2234), are both gone.
 public sealed class AccountLayoutTests : FlowOSTestContext
 {
-    [Fact]
-    public void AnonymousVisitor_ForcesLightTheme()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NeverCarriesAThemeOfItsOwn(bool authenticated)
     {
-        var cut = RenderLayout(authenticated: false);
+        var cut = RenderLayout(authenticated);
 
-        Assert.Equal("light", cut.Find(".account-shell").GetAttribute("data-theme"));
-    }
-
-    [Fact]
-    public void AuthenticatedVisitor_DoesNotOverrideTheme()
-    {
-        var cut = RenderLayout(authenticated: true);
-
-        Assert.Null(cut.Find(".account-shell").GetAttribute("data-theme"));
-    }
-
-    // #2234 — the auth surface is marked data-public-surface, which is what tells theme.js to honor
-    // an explicit stored choice here instead of forcing the anonymous default.
-    [Fact]
-    public void MarksThePublicSurface()
-    {
-        var cut = RenderLayout(authenticated: false);
-
-        Assert.True(cut.Find(".account-shell").HasAttribute("data-public-surface"));
+        var shell = cut.Find(".account-shell");
+        Assert.Null(shell.GetAttribute("data-theme"));
+        Assert.False(shell.HasAttribute("data-public-surface"));
     }
 
     // #3850 — the layout owned a top-right theme toggle and suppressed it per-route: on

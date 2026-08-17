@@ -95,23 +95,23 @@ guarding it. The fifth is the sharpest form of the family: there, **two instrume
 correct**, so there was no broken tool to find and nothing to notice — only a question that had never been
 asked precisely enough to have one answer.
 
-- **A "dark" screenshot of a light page.** A public surface renders its theme **server-side from the
-  `flowos-theme` COOKIE** (`LandingLayout` → `_publicTheme`, `ThemeCookie.Name`). Setting `localStorage`
-  alone leaves `.lp-root` in light and photographs it — and `document.documentElement` still reports
-  `dark`, so the run *labels* the light page dark. Set the cookie with `Network.setCookie` and read the
-  theme back from **`.lp-root`**, not `documentElement`.
+- **A "dark" screenshot of a light page.** This one has since been fixed at the source (#4129) and is
+  kept because the *shape* recurs and the fix is instructive. A public surface used to render its theme
+  **server-side onto `.lp-root`**, shadowing `<html>`: setting `localStorage` alone left the page light
+  and photographed it while `document.documentElement` reported `dark`, so the run *labelled* the light
+  page dark. The reader's rule at the time was "read the element that actually carries the theme for
+  this surface" — and the surfaces differed, so the same check then **FAILED on a working feature**
+  (an *authenticated* landing page deliberately left `.lp-root` unset, #1990). A conditional carrier
+  makes every reader of it conditional too. #4129 removed the shadow instead: **`<html data-theme>` is
+  the one carrier on every surface**, so `documentElement` is now simply the answer, and `.lp-root` is
+  `null` everywhere.
 
-  There is a second, older half that composes with this one: the CDP browser profile is **reused across
-  runs and keeps `localStorage['flowos-theme']`**, so a run that sets no theme at all inherits the
-  previous one — after a dark pass, the next "light" shot is still dark and looks entirely normal
-  (`cdpshot.js` clears **cookies** on start, not localStorage). So set **both** channels every run and
-  then **assert** which one took effect. Neither channel alone is the answer: localStorage drives the
-  authenticated shell, the cookie drives the server-rendered public surface.
-- **The same check then FAILING on a working feature.** For an **authenticated** visitor `LandingLayout`
-  deliberately leaves `.lp-root`'s `data-theme` unset so the app shell wins (#1990) — so on an authed page
-  the effective theme is `documentElement`'s after all. The rule is not "always read `.lp-root`"; it is
-  **read the element that actually carries the theme for this surface**, and the two surfaces differ on
-  purpose.
+  The second, older half composes with this and is **not** fixed: the CDP browser profile is **reused
+  across runs and keeps `localStorage['flowos-theme']`**, so a run that sets no theme at all inherits
+  the previous one — after a dark pass, the next "light" shot is still dark and looks entirely normal
+  (`cdpshot.js` clears **cookies** on start, not localStorage). Both *inputs* still matter even though
+  there is one carrier: the cookie is what the server reads for first paint, localStorage is what
+  theme.js reads on load. So set **both** every run and then **assert** what took effect.
 - **A unit test failing on correct code.** `Uri.ToString()` renders the **decoded** form, so an assertion
   that a query is escaped can never pass through it, however correct the escaping. `OriginalString` is the
   thing that was built.
@@ -408,6 +408,16 @@ defect like #2453/#2458/#2459, encode the exact assertion that would have caught
 entry in the `CLAIMS` array (structural selector, not localized text — the disciplines-gate
 lesson in `cdpshot.js` applies here too), not just a fix + a manual re-screenshot. This is the
 mechanism that keeps this gate from decaying back into "I eyeballed it once."
+
+**When a claim needs a state `claims.js` cannot express, write a probe next to it.** `claims.js` sets
+the theme through both stored carriers, which is the *explicit-choice* path — so it cannot express
+"a visitor who never toggled", the only state #4129 was about.
+[`probe-4129-theme-at-login.js`](probe-4129-theme-at-login.js) is the shape to copy: it clears both
+carriers, emulates `prefers-color-scheme`, and runs the **light leg as well as the dark one** so a probe
+that never applied the emulation cannot pass. Its first version *did* pass on the unfixed build — it read
+`document.body`, which sits **above** the surface that carried the shadow, and printed the drift in its
+own evidence line while asserting on neither. **Run every new probe against the unfixed build before
+trusting it**; a probe that has not been seen to fail is not evidence.
 
 **This is now part of the UI Definition-of-Done** — before calling UI work verified, run
 `claims.js` (or the specific claims relevant to the surface touched) in addition to, not instead
