@@ -120,11 +120,12 @@ and a class — the facts exist in the parameters and belong in rows, not in a s
 informational, the brand's own flow tone, no urgency claimed.
 
 Its CTA reads *"when resolvable"* like moods 4 and 5, but **all four of its keys resolve to `null`
-today**, so in practice a РУХ letter ships without a button — the three `booking.host_*` since #4132
-(see *The CTA is conditional…*), `platform.conversion_lead_captured` never having had a route. This is
-the mood where the gap bites hardest, because these are the letters whose bodies end *«Деталі — у
-FlowOS»*. Build the block conditional anyway, do not hard-code its absence: #4135 is about giving these
-keys a destination, and the rule is what survives that, not the count.
+today**, so in practice a РУХ letter ships without a button — the three `booking.host_*` since #4132,
+and still after #4135 (see *The CTA is conditional…* for why a static route cannot serve both of their
+recipients); `platform.conversion_lead_captured` never having had a route. This is the mood where the gap
+bites hardest, because these are the letters whose bodies end *«Деталі — у FlowOS»*. Build the block
+conditional anyway, do not hard-code its absence: the destination for these keys is deferred work, not a
+settled no, and the rule is what survives the count.
 
 **4 · ВІКНО** — *yours for a while; act or lose it.* The distinguishing block is a deadline row whose
 **value** is set in `--ouchre-ink` — the one place an accent leaves the eyebrow. `telegram.waitlist.promoted`
@@ -161,7 +162,7 @@ plus 2 in `PublicResource.resx`.
 | | `platform.conversion_lead_captured` | Shared | facts: `{Name}`, `{Email}`, `{City}`, `{Discipline}`, `{SubmittedAt}` — the only five-row block |
 | **4 ВІКНО** | `telegram.waitlist.promoted` | Shared | deadline is **prose, not a parameter** — see *Discrepancies* |
 | | `attendance.class.closed` | Shared | no deadline expressed today |
-| | `collaboration.invited` | Shared | the only Shared key with a route of **its own** (`/practitioner/collaborations`) rather than via the `booking`/`waitlist` catch-all |
+| | `collaboration.invited` | Shared | route of **its own** (`/practitioner/collaborations`) rather than via the `booking`/`waitlist` catch-all — as, since #4135, the two `payment.host_*` keys also have |
 | **5 ЧЕРГА** | `privacy.export_requested` | Shared | |
 | | `privacy.deletion_requested` | Shared | |
 | | `privacy.export_pending_reminder` | Shared | |
@@ -174,34 +175,68 @@ The six `nudge.*` keys in `NotificationTaxonomy` are **not** in this map and mus
 they carry no `Email.*` resx entry at all and are in-app only by design. Resolving one for email throws
 `notification.email_template_missing`, which is the correct behaviour and not a gap to fill.
 
-## The CTA is conditional on a destination that mostly does not exist
+## The CTA is conditional on a destination that half the keys do not have
 
-**Measured on `main`, and this is the single most consequential fact for #4124:**
-`NotificationTarget.Resolve` returns `null` for **15 of the 18** Shared keys — every `privacy.*`,
-`payment.*`, `platform.*`, `attendance.*` and `booking.host_*` mail. It resolves only
-`booking.confirmed` and `telegram.waitlist.promoted` (→ `/me/feed`) and `collaboration.invited`
-(→ `/practitioner/collaborations`). The 2 auth mails bypass the resolver and carry their own absolute
-URL.
+**Measured on `main` after #4135, and this is the single most consequential fact for #4124:**
+`NotificationTarget.Resolve` returns `null` for **13 of the 18** Shared keys — every `privacy.*`,
+`platform.*`, `attendance.*` and `booking.host_*` mail. The other **5** resolve: `booking.confirmed` and
+`telegram.waitlist.promoted` (→ `/me/feed`), `collaboration.invited` (→ `/practitioner/collaborations`),
+and the two `payment.host_*` (→ `/me/feed?group=payments`). The 2 auth mails bypass the resolver and
+carry their own absolute URL.
 
-So **5 of 20 letters can carry a button today; 15 cannot.**
+So **7 of 20 letters have a destination**. Fewer *render* a button: moods 2 and 6 forbid the CTA by
+rule whatever the resolver says, which removes `booking.confirmed` and `payment.host_received`, so
+**5 of 20 letters actually carry one**. Both numbers are worth holding — the first is what the plumbing
+supplies, the second is what the reader sees, and they are not the same question.
 
-The three `booking.host_*` keys moved into the null column in **#4132**, and it is worth reading why
-rather than as a regression: they *did* resolve, to `/me/feed`, which is the recipient's own **student**
-feed — a host opening one landed on a surface showing nothing about the class whose booking had just
-changed. They were never four `booking.*` mails with a destination; they were three wrong destinations
-and one right one, and the spec's own rule below — *a button to the front door is worse than no button*
-— is the same argument one level up. `NotificationTarget` cannot do better from a template key alone:
-`BookingHostRecipientResolver` sends these to **either** the slot's linked instructor **or** the tenant's
-Host account, decided per slot, and those two people live on different surfaces.
+### Why the booking trio still has no route, and why the payment pair does
 
-Separately, **6 of the 18** Shared bodies end in *«Деталі — у FlowOS»* / *"See the details in FlowOS"* —
-the four `booking.*` and the two `payment.*`. Only **one** of those six now resolves
-(`booking.confirmed`): **five of the six promise details the letter has no link to**, the three
-`booking.host_*` having joined the two `payment.*` there. That is a real gap and it is tracked
-(#4135) — the fix is a resolver that knows the RECIPIENT, not a route guessed here. (Several other
-bodies point at FlowOS in their own words — *«Відкрийте чергу запитів приватності у FlowOS»*, *"Open
-FlowOS to accept or decline"* — and the privacy ones have no route either. Counted precisely, because
-an earlier draft of this spec said "17 of 18" and was wrong by an order of magnitude.)
+#4132 gave the three `booking.host_*` keys `null` because `BookingHostRecipientResolver` sends them to
+**either** the slot's linked instructor **or** the tenant's Host account, and *"those two people live on
+different surfaces"* — naming `/practitioner/schedule` and `/admin/schedule`. **The conclusion is right
+and the reason had already expired**, which is worth recording because the wrong reason is the more
+memorable one. `/admin/schedule`, `/admin/bookings` and `/admin/payments` are **not screens**: the
+`/admin/*` fold (epic #2473) turned each into a redirect to a feed group, and `FeedGroupPolicy` grants
+«Бронювання», «Заняття» and «Оплати» to **Teacher OR Host alike**. Read that far — as #4135 first did —
+and a static group route looks correct for both.
+
+**The surfaces differ by SCOPING MODEL, not by path**, and that is what survives:
+
+- the linked instructor's «Розклад» is **actor-scoped and crosses tenants** — `GetTeacherFeedHandler`
+  resolves `GetByLinkedActorIdsAsync([actorId])` with no tenant filter and returns each slot's own
+  `TenantId`. A collaborating practitioner has their **own** tenant; this is exactly why
+  `/practitioner/schedule` survived the fold as a real page while `/admin/schedule` did not.
+- the Host's «Бронювання» is **tenant-scoped from the viewer's own `tenant_id` claim**
+  (`DefaultActiveFeedStore` → `_bookings.GetAsync(tenantId)`).
+
+So no one group id serves both. Pointing a collaborator at «Бронювання» shows them **their** studio's
+bookings, not the one they were told about; and a recipient with no tenant claim gets no cell at all,
+whereupon `FeedPage` falls back to «Актуальне» — the student surface, silently. Both are the defect
+#4132 was filed for, re-entering through a different door. Giving these three a destination requires the
+resolver to know which branch dispatch took: a **stored-target** change, tracked as **#4139**, not a
+route guessed from a key.
+
+**The two `payment.host_*` keys never had two recipients to choose between**, and that is why they could
+be fixed here. `PaymentHostNotificationHandler` and `OverSettledOrderHostAlertHandler` both address
+`ITenantHostResolver.ResolveHostActorAsync` — the tenant's Host account, never an instructor — so the
+recipient's tenant **is** the notification's tenant, which is precisely what the tenant-scoped «Оплати»
+cell needs. They had been swept into a "needs a recipient-aware resolver" argument that was never true
+of them.
+
+One consequence that outlives this paragraph: **a `/me/…` route is not a student surface by itself — the
+`?group=` decides the audience.** The bare `/me/feed` the `booking`/`waitlist` catch-all hands out still
+is one, which is why the host keys are matched above it. `NotificationTargetTests` enforces the
+distinction against `FeedGroupPolicy` rather than against the `/me/` prefix, which is what it checked
+before.
+
+Of the 6 Shared bodies ending in *«Деталі — у FlowOS»* / *"See the details in FlowOS"* — the four
+`booking.*` and the two `payment.*` — **three now resolve** (`booking.confirmed` and the payment pair)
+and **three do not**: the `booking.host_*` trio still promises details the letter cannot link to. That
+half of #4135 is deferred with its reason above, not forgotten. (Several other bodies point at FlowOS in
+their own words — *«Відкрийте чергу запитів приватності у FlowOS»*, *"Open FlowOS to accept or decline"*
+— and the `privacy.*` ones have no route either: **which surface is the privacy queue for a host**
+remains open, `/platform/privacy-requests` being platform-staff, not tenant-facing. Counted precisely,
+because an earlier draft of this spec said "17 of 18" and was wrong by an order of magnitude.)
 
 The rules that follow from this, none of which are optional:
 
@@ -214,6 +249,11 @@ The rules that follow from this, none of which are optional:
 - **Do not invent routes in this spec's name.** Extending `NotificationTarget` is real work with a real
   question behind it (which surface *is* the privacy queue for a host?), and it belongs in its own
   issue, not smuggled in as a template detail.
+- **A `?group=` route must name a group `FeedGroupPolicy` actually grants to the recipient's facet, and
+  ungated.** A group behind the Pro entitlement (`FeedRole.Orders`, `Products`, `Achievements`) is not
+  built at all for a non-Pro studio, so a letter pointing there is a dead link that is indistinguishable
+  from a working one — which is why `payment.host_over_settled` goes to «Оплати» and not «Замовлення»,
+  though its subject is an order.
 - One CTA per letter. Never two. §3's *one primary action per surface* holds here unchanged.
 
 ### The filled CTA — the one law email breaks
@@ -403,15 +443,17 @@ records what is true and names the work; it does not quietly repair the code it 
    live `#903d29` / `#d58c79`, with `radzen-theme.css`'s own comment recording both documented values as
    the measurements that failed AA. The doc is the one a builder is told to read; it is currently the
    less accurate of the two. **File as a bug against `design-tokens.md`.**
-2. **Copy promises a destination the plumbing cannot supply — in two mails outright, twelve in effect.**
-   Precisely: 6 of 18 bodies end in «Деталі — у FlowOS», of which the two `payment.*` have no route;
-   and separately 12 of 18 keys resolve to no route at all, including every `privacy.*` body that says
-   «Відкрийте чергу запитів приватності у FlowOS». Either the routes are extended or the copy stops
-   promising — a product decision, not a template one.
-3. **`NotificationTarget` sends host-facing booking mail to `/me/feed`.** The `_ when
-   templateKey.Contains("booking")` catch-all routes `booking.host_notified` / `host_cancelled` /
-   `host_seat_released` — all addressed to the *host* — to the student feed. Probably wrong; needs the
-   host-side surface named. **Worth its own bug.**
+2. **Copy promises a destination the plumbing cannot supply.** 6 of 18 bodies end in «Деталі — у
+   FlowOS»; **#4135 closed the two `payment.host_*`**, leaving the three `booking.host_*` still
+   promising a link the letter has no route for (deferred to **#4139** with its reason — see
+   *The CTA is conditional…*). Separately the `privacy.*` bodies say «Відкрийте чергу запитів приватності у FlowOS»
+   with no tenant-facing queue to point at (`/platform/privacy-requests` is platform staff). Either
+   those surfaces are reachable or the copy stops promising — a product decision, not a template one.
+3. ~~**`NotificationTarget` sends host-facing booking mail to `/me/feed`.**~~ **Filed as #4132 and fixed**
+   — the three keys were taken off the `_ when templateKey.Contains("booking")` catch-all. #4135 then
+   confirmed they must stay `null` until dispatch stores the destination, and routed the two
+   `payment.host_*` keys to «Оплати». The catch-all itself is still there and will sweep up the next
+   `*.host_*` key added below it; that class is what `NotificationTargetTests` guards.
 4. **`telegram.waitlist.promoted`'s two-hour deadline is hard-coded prose**, not a parameter. The ВІКНО
    mood's deadline row therefore has nothing to bind to for the one template that most needs it. Making
    the window a template parameter is a Notifications-module change.

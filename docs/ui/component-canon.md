@@ -404,14 +404,22 @@ catalogue are owned by [`../architecture/notification-architecture.md`](../archi
   is §0's contrast floor applied: *decoration may dissolve, content holds full contrast*. Mood is
   carried by the **word** as much as the ink (§4's status rule), which is what keeps it legible in the
   clients that force-invert colour.
-- **The CTA is conditional on a destination that mostly does not exist.** `NotificationTarget.Resolve`
-  returns `null` for **12 of the 18** shared keys — every `privacy.*`, `payment.*`, `platform.*` and
-  `attendance.*` mail — so **8 of 20 letters can carry a button today**, while the copy keeps pointing at
-  a destination: 6 of 18 bodies end in *«Деталі — у FlowOS»* (two of them with no route), and every
-  `privacy.*` body says «Відкрийте чергу запитів приватності у FlowOS» with no route at all. Where there
-  is no route the block is **omitted**: not disabled, not pointed at
+- **The CTA is conditional on a destination most keys do not have.** `NotificationTarget.Resolve`
+  returns `null` for **13 of the 18** shared keys — every `privacy.*`, `platform.*`, `attendance.*` and
+  `booking.host_*` mail — so **7 of 20 letters have a destination** and **5 actually render a button**
+  (moods 2 and 6 forbid one by rule whatever the resolver says), while the copy keeps pointing at a
+  destination: 6 of 18 bodies end in *«Деталі — у FlowOS»* and three of those still have no route, and
+  every `privacy.*` body says «Відкрийте чергу запитів приватності у FlowOS» with none either. #4135
+  routed the two `payment.host_*` keys to `?group=payments` — they have a single recipient class, so
+  their tenant is the notification's — and left the `booking.host_*` trio null, whose two possible
+  recipients sit on surfaces scoped differently (the instructor's «Розклад» by ACTOR across tenants, the
+  host's «Бронювання» by the viewer's TENANT claim), so no one group id serves both. Where there is no
+  route the block is **omitted**: not disabled, not pointed at
   the front door. A button to the home page costs the reader a click to learn the letter could not tell
   them where to go.
+  **A `/me/…` route is not a student surface by itself — the `?group=` decides the audience**, because
+  the `/admin/*` fold made those cells the host's own; the bare `/me/feed` the catch-all hands out still
+  is one.
 - **The mockup is a browser render and is deliberately illegal as shipped markup.** Production is
   `role="presentation"` tables, inline `style` on every element, literal hex written twice (Outlook
   resolves `var()` to nothing and renders the element *unstyled*, not degraded), an `<img>` PNG
