@@ -61,7 +61,7 @@ public sealed class NotificationTargetTests
 
         // …and the rule above is only worth its line if the list it scans is non-empty and contains
         // host keys at all. A filter that matched nothing would report "no misroutes" forever.
-        Assert.NotEmpty(DispatchedKeys.Where(key => key.Contains("host", StringComparison.Ordinal)));
+        Assert.Contains(DispatchedKeys, key => key.Contains("host", StringComparison.Ordinal));
     }
 
     [Theory]
