@@ -406,8 +406,10 @@ catalogue are owned by [`../architecture/notification-architecture.md`](../archi
   clients that force-invert colour.
 - **The CTA is conditional on a destination that mostly does not exist.** `NotificationTarget.Resolve`
   returns `null` for **12 of the 18** shared keys — every `privacy.*`, `payment.*`, `platform.*` and
-  `attendance.*` mail — so **8 of 20 letters can carry a button today**, while 17 of 18 bodies end in
-  *«Деталі — у FlowOS»*. Where there is no route the block is **omitted**: not disabled, not pointed at
+  `attendance.*` mail — so **8 of 20 letters can carry a button today**, while the copy keeps pointing at
+  a destination: 6 of 18 bodies end in *«Деталі — у FlowOS»* (two of them with no route), and every
+  `privacy.*` body says «Відкрийте чергу запитів приватності у FlowOS» with no route at all. Where there
+  is no route the block is **omitted**: not disabled, not pointed at
   the front door. A button to the home page costs the reader a click to learn the letter could not tell
   them where to go.
 - **The mockup is a browser render and is deliberately illegal as shipped markup.** Production is

@@ -154,7 +154,7 @@ plus 2 in `PublicResource.resx`.
 | | `platform.conversion_lead_captured` | Shared | facts: `{Name}`, `{Email}`, `{City}`, `{Discipline}`, `{SubmittedAt}` — the only five-row block |
 | **4 ВІКНО** | `telegram.waitlist.promoted` | Shared | deadline is **prose, not a parameter** — see *Discrepancies* |
 | | `attendance.class.closed` | Shared | no deadline expressed today |
-| | `collaboration.invited` | Shared | the only Shared key with a real route |
+| | `collaboration.invited` | Shared | the only Shared key with a route of **its own** (`/practitioner/collaborations`) rather than via the `booking`/`waitlist` catch-all |
 | **5 ЧЕРГА** | `privacy.export_requested` | Shared | |
 | | `privacy.deletion_requested` | Shared | |
 | | `privacy.export_pending_reminder` | Shared | |
@@ -178,8 +178,12 @@ URL.
 
 So **8 of 20 letters can carry a button today; 12 cannot.**
 
-Meanwhile 17 of the 18 Shared bodies end in *«Деталі — у FlowOS»* / *"See the details in FlowOS"* —
-a sentence that names a destination the letter has no link to.
+Separately, **6 of the 18** Shared bodies end in *«Деталі — у FlowOS»* / *"See the details in FlowOS"* —
+the four `booking.*` and the two `payment.*`. Four of those six do resolve; the **two `payment.*` mails
+promise details the letter has no link to.** (Several other bodies point at FlowOS in their own words —
+*«Відкрийте чергу запитів приватності у FlowOS»*, *"Open FlowOS to accept or decline"* — and the
+privacy ones have no route either. Counted precisely, because an earlier draft of this spec said "17 of
+18" and was wrong by an order of magnitude.)
 
 The rules that follow from this, none of which are optional:
 
@@ -318,7 +322,7 @@ asset — that inversion is precisely the defect #4127 was filed against.
 
 ## Production-markup rules the mockup deliberately does NOT follow
 
-`mockup.html` is a **design render for a browser**, and it is written the way the other 90 mockups in
+`mockup.html` is a **design render for a browser**, and it is written the way the other 72 mockups in
 this folder are written — semantic divs, a `<style>` block, CSS custom properties, inline SVG. **None of
 that is legal in the shipped letter.** The mockup shows what the letter must look like; this section is
 what it must be built from. Where they disagree, this list wins.
@@ -334,9 +338,9 @@ what it must be built from. Where they disagree, this list wins.
 | Web fonts assumed | **System stack, no `@font-face`** | § *Type*. |
 | No preheader | **A hidden preheader div** as the first element in `<body>` | The inbox preview line is otherwise filled with whatever text comes first — here, the wordmark's alt text. |
 
-The CSP rule that forbids inline `style="…"` (`InlineStyleCspGuardTests`, canon §11) governs
-`src/Web/**` `.razor` surfaces served to a browser under our `style-src 'self'` header. **It does not
-reach this template**, which is a string composed server-side and rendered by a mail client under no
+The CSP rule that forbids inline `style="…"` (`InlineStyleCspGuardTests`, canon §11) scans
+`src/Web/FlowOS.Web/Components/**` — `.razor` surfaces served to a browser under our `style-src 'self'`
+header. **It does not reach this template**, which is a string composed server-side and rendered by a mail client under no
 CSP of ours. The guard must not be extended over the email template, and the email template must not be
 written as a `.razor` component to "reuse" app styling — those are the two symmetric mistakes available
 here.
@@ -381,8 +385,10 @@ records what is true and names the work; it does not quietly repair the code it 
    live `#903d29` / `#d58c79`, with `radzen-theme.css`'s own comment recording both documented values as
    the measurements that failed AA. The doc is the one a builder is told to read; it is currently the
    less accurate of the two. **File as a bug against `design-tokens.md`.**
-2. **17 of 18 Shared bodies say «Деталі — у FlowOS» and 12 of them have no route.** The copy promises a
-   destination `NotificationTarget` cannot supply. Either the routes are extended or the copy stops
+2. **Copy promises a destination the plumbing cannot supply — in two mails outright, twelve in effect.**
+   Precisely: 6 of 18 bodies end in «Деталі — у FlowOS», of which the two `payment.*` have no route;
+   and separately 12 of 18 keys resolve to no route at all, including every `privacy.*` body that says
+   «Відкрийте чергу запитів приватності у FlowOS». Either the routes are extended or the copy stops
    promising — a product decision, not a template one.
 3. **`NotificationTarget` sends host-facing booking mail to `/me/feed`.** The `_ when
    templateKey.Contains("booking")` catch-all routes `booking.host_notified` / `host_cancelled` /
@@ -391,10 +397,11 @@ records what is true and names the work; it does not quietly repair the code it 
 4. **`telegram.waitlist.promoted`'s two-hour deadline is hard-coded prose**, not a parameter. The ВІКНО
    mood's deadline row therefore has nothing to bind to for the one template that most needs it. Making
    the window a template parameter is a Notifications-module change.
-5. **No email carries a date, a time or a place.** Not one of the 20. Booking confirmations name neither
+5. **No booking or class mail carries a date, a time or a place.** A booking confirmation names neither
    when nor where the class is — which is, for a booking product, the most surprising thing in this
-   inventory. Out of scope for the shell; the fact block is ready for those rows the day the templates
-   produce them.
+   inventory. (The one timestamp anywhere in the catalogue is `platform.conversion_lead_captured`'s
+   `{SubmittedAt}`, which is when a *lead* was submitted, not when anything happens.) Out of scope for
+   the shell; the fact block is ready for those rows the day the templates produce them.
 6. **`EmailMessage` has no `Reply-To`.** The ВІДМОВА mood's postscript — "answer this message and a
    person will help" — is the letter's only action, and it currently replies to `no-reply@flowos.ua`.
    The mood is specified on the assumption that #4124 or a follow-up adds the header; **if it does not,
