@@ -280,6 +280,17 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.ISlotAttendanceProjectionClient
 // it. Behind ClassLifecycleOptions.AutoOpenEnabled (default OFF) so it ships dark and is enabled per env.
 builder.Services.Configure<FlowOS.Web.Attendance.ClassLifecycleOptions>(
     builder.Configuration.GetSection(FlowOS.Web.Attendance.ClassLifecycleOptions.SectionName));
+
+// #4151 — the owner-supplied prices and merchant requisites behind the public /pricing page. Absent
+// configuration is a supported state, not a misconfiguration: the page renders its no-price form. A
+// PRESENT but malformed one is not, and ValidateOnStart is what makes that fail the host instead of
+// the render — /pricing is anonymous, so a lazy binding error would be a 500 on a public page.
+builder.Services.AddOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>()
+    .Bind(builder.Configuration.GetSection(FlowOS.Web.Pricing.PricingCatalogueOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddSingleton<
+    Microsoft.Extensions.Options.IValidateOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>,
+    FlowOS.Web.Pricing.PricingCatalogueOptionsValidator>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostResolver, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 // The interval is resolved from options, not from a literal here: ClassLifecycleOptions.PollInterval is

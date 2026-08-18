@@ -67,6 +67,14 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // resolves by taking the page off the public surface, delete this entry; if it resolves by
         // building a read path, the classification stands and this note can lose the caveat.
         ["ConversionFormPage.razor"] = "/bring-flowos — addressed to a prospective HOST, not a storefront visitor: it belongs to no studio or practitioner, so there is no onward edge it owes. See #3727 for the separate question of whether it should be publicly reachable at all",
+
+        // #4151 — same shape as ConversionFormPage above, and terminal for the same reason: it addresses
+        // a prospective HOST deciding whether to run their practice here, not a visitor browsing for a
+        // class. It sells the PLATFORM's own subscription, so it belongs to no studio or practitioner and
+        // there is no storefront edge it could owe. It does carry links — register, /bring-flowos,
+        // /terms, /privacy — but those are the funnel it heads and its own legal siblings, not an onward
+        // step into somebody's storefront.
+        ["PricingPage.razor"] = "/pricing — the platform's own subscription pricing, addressed to a prospective host rather than a storefront visitor: it belongs to no studio or practitioner, so there is no storefront edge it owes",
     };
 
     [Fact]

@@ -69,6 +69,10 @@ internal static class SitemapEndpoints
             // its sitemap entry to the SEO sweep (#3606). This closes that deferral.
             new("/practitioners", "daily", "0.9"),
 
+            // #4151 — the platform's own pricing. Changes when the plan catalogue does, which is
+            // rarely but not never, so it sits between the catalog and the legal documents.
+            new("/pricing", "monthly", "0.7"),
+
             new("/privacy", "yearly", "0.1"),
             new("/terms", "yearly", "0.1"),
         };

@@ -43,6 +43,11 @@ public sealed class SitemapCoverageTests
         ["/practitioners"] = "static — the catalog",
         ["/privacy"] = "static",
         ["/terms"] = "static",
+
+        // #4151 — the platform's own pricing. Advertised deliberately, unlike its sibling /bring-flowos:
+        // this one IS a landing page, it is the destination the landing footer now points at, and an
+        // acquirer reviewing the site is expected to find it.
+        ["/pricing"] = "static — the platform's own subscription pricing",
         ["/s/{Slug}"] = "one per LISTABLE studio — the catalog's own predicate, shared in code via IPublicStudioDirectoryClient.GetAllListableStudiosAsync",
         ["/s/{Slug}/classes"] = "one per listable studio, same predicate",
         ["/pages/{TenantSlug}/{Slug}"] = "one per Published ContentPage whose tenant is listable (IContentPageRepository.ListPublishedPagesAsync)",

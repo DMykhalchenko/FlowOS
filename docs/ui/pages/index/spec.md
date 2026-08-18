@@ -98,10 +98,11 @@ stated precedence, that document governs; vision.md now carries a note pointing 
    default.
 7. **Final CTA** (`lp-final`, unchanged) — repeats the hero's CTA pair.
 8. **Footer** (`lp-footer`, links extended #3976) — existing links (Create your practice, Sign in,
-   Practitioners, Bring to city, Privacy, Terms, cookie manager) plus four new placeholder links:
-   Pricing, FAQ (`#faq` in-page anchor — real, not a placeholder), "Our thesis" and Open source.
-   The pages behind Pricing/Our thesis/Open source are out of scope for #3976 — `data-coming-soon`
-   renders a small "soon" tag rather than a dead 404 link.
+   Practitioners, Bring to city, Privacy, Terms, cookie manager) plus four added #3976: Pricing, FAQ
+   (`#faq` in-page anchor — real, not a placeholder), "Our thesis" and Open source. **Pricing is a
+   real link as of #4151** — it points at `/pricing` ([spec](../pricing/spec.md)) and carries no
+   `data-coming-soon`. "Our thesis" and Open source still have no page behind them and keep the
+   `data-coming-soon` treatment: a small "soon" tag rather than a dead 404 link.
 
 **CTA treatment** — already the canon-compliant take-ink text key (component-canon §3), not a
 filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here.
