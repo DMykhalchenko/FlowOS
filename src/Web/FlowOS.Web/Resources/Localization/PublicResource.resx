@@ -3098,4 +3098,37 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Pro.Growing" xml:space="preserve">
     <value>Pro grows as the automation lands. You are charged for what it does today, and we say so here before we say it anywhere else.</value>
   </data>
+  <data name="Contacts.PageTitle" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Contacts.MetaDescription" xml:space="preserve">
+    <value>FlowOS legal entity, registration number, address, email, phone and support hours.</value>
+  </data>
+  <data name="Contacts.Title" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Contacts.Lead" xml:space="preserve">
+    <value>The legal entity, requisites and ways to reach us.</value>
+  </data>
+  <data name="Contacts.SellerKey" xml:space="preserve">
+    <value>Legal entity</value>
+  </data>
+  <data name="Contacts.RegistrationKey" xml:space="preserve">
+    <value>Registration number</value>
+  </data>
+  <data name="Contacts.AddressKey" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Contacts.EmailKey" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Contacts.PhoneKey" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Contacts.HoursKey" xml:space="preserve">
+    <value>Support hours</value>
+  </data>
+  <data name="Contacts.NoData" xml:space="preserve">
+    <value>Contact details have not been published yet. Requisites will appear here once the owner adds them to configuration.</value>
+  </data>
 </root>

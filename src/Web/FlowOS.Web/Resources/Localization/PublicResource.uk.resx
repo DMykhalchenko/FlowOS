@@ -3098,4 +3098,37 @@
   <data name="Pricing.Pro.Growing" xml:space="preserve">
     <value>Pro росте в міру появи автоматизації. Ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де.</value>
   </data>
+  <data name="Contacts.PageTitle" xml:space="preserve">
+    <value>Контакти</value>
+  </data>
+  <data name="Contacts.MetaDescription" xml:space="preserve">
+    <value>Юридична особа FlowOS, реєстраційний номер, адреса, електронна пошта, телефон і години підтримки.</value>
+  </data>
+  <data name="Contacts.Title" xml:space="preserve">
+    <value>Контакти</value>
+  </data>
+  <data name="Contacts.Lead" xml:space="preserve">
+    <value>Юридична особа, реквізити та способи зв'язатися з нами.</value>
+  </data>
+  <data name="Contacts.SellerKey" xml:space="preserve">
+    <value>Юридична особа</value>
+  </data>
+  <data name="Contacts.RegistrationKey" xml:space="preserve">
+    <value>Реєстраційний номер</value>
+  </data>
+  <data name="Contacts.AddressKey" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="Contacts.EmailKey" xml:space="preserve">
+    <value>Електронна пошта</value>
+  </data>
+  <data name="Contacts.PhoneKey" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="Contacts.HoursKey" xml:space="preserve">
+    <value>Години підтримки</value>
+  </data>
+  <data name="Contacts.NoData" xml:space="preserve">
+    <value>Контактні дані ще не опубліковані. Реквізити з'являться тут, щойно власник додасть їх у конфігурацію.</value>
+  </data>
 </root>

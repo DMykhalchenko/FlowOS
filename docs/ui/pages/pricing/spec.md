@@ -122,15 +122,19 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 - **SEO:** registered in `SEO/SitemapEndpoints.cs`; `<PageTitle>` + meta description via
   `PublicResource`.
 - **Footer:** the landing footer is authored by `Home.razor`, not the layout — this page carries its
-  own minimal legal-link row rather than duplicating the whole footer. Extracting a shared public
+  own minimal legal-link row rather than duplicating the whole footer. That row also links `/contacts`
+  ([spec](../contacts/spec.md), #4161) — the same seller requisites the disclosure block above renders,
+  given their own reachable address rather than living only inside this page. Extracting a shared public
   footer is backlog, below.
 
 ## Scope boundaries (what this page is NOT)
 
 - **Not the checkout.** No payment is initiated here; the billing lifecycle is #3180.
 - **Not the billing account** (`/admin/settings/billing`, #3184).
-- **Not the public offer, the refund policy, or the contacts/requisites page** — those are separate
-  acquirer-required documents; this page *links* to them and summarises them. Filed as siblings.
+- **Not the public offer or the refund policy** — those stay on `/terms`, which this page links.
+  **Not the sole home of the contacts/requisites content** — `/contacts` (#4161) now carries the same
+  seller requisites at their own address; this page's disclosure block is not retired by that (an
+  acquirer reading `/pricing` alone must still find them here), it links onward in addition.
 - **Not entitlement-aware.** Anonymous; it never asks who is looking.
 
 ## Discrepancies / backlog
@@ -141,8 +145,9 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 - **Owner-supplied catalogue** — until `Pricing:Plans` is configured in the deployed environment the
   page ships its honest no-price state. Prices, requisites and contacts are the owner's to provide
   (`open-core-boundary-blueprint.md` §7.2 remains open).
-- **Public offer / refund / contacts pages** — required by the acquirer review alongside this page;
-  tracked separately (see #4151's siblings).
+- **Public offer / refund pages** — required by the acquirer review alongside this page; tracked
+  separately (see #4151's siblings). **Contacts shipped** (#4161, [spec](../contacts/spec.md)) — no
+  longer a gap, listed here only until this backlog entry is next revised.
 - **`/terms` names no legal entity** — `Legal/terms-of-service.uk.md` §«Юридична особа оператора»
   currently says the entity «зараз створюється». An acquirer review does not pass on that sentence;
   it is content, not code, and belongs to the offer/requisites sibling.

@@ -1,0 +1,90 @@
+/* Canon: docs/ui/pages/contacts/spec.md · mockup: docs/ui/pages/contacts/mockup.html
+   Scoped CSS (CSP #602 — no inline style attributes). Tokens only; no literal colours.
+   Same definition-row shape as PricingPage.razor.css's .pr-row/.pr-key/.pr-val — repeated here rather
+   than shared because Blazor scoped CSS cannot cross component boundaries. */
+
+.ct {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+}
+
+.ct-head {
+    margin-bottom: 28px;
+}
+
+.ct-title {
+    font-family: var(--serif);
+    font-size: var(--text-2xl);
+    margin: 0 0 10px;
+}
+
+.ct-lead {
+    color: var(--sumi-2);
+    line-height: 1.65;
+    margin: 0;
+    max-width: 60ch;
+}
+
+.ct-rows {
+    margin: 0 0 28px;
+}
+
+.ct-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+
+@media (min-width: 600px) {
+    .ct-row {
+        grid-template-columns: 220px 1fr;
+        gap: 16px;
+        align-items: baseline;
+    }
+}
+
+.ct-key {
+    color: var(--sumi-3);
+    font-size: var(--text-sm);
+}
+
+.ct-val {
+    color: var(--sumi-2);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    margin: 0;
+}
+
+.ct-empty {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-md);
+    background: var(--paper-2);
+    padding: 14px 16px;
+    margin: 0 0 28px;
+}
+
+.ct-empty ::deep svg {
+    flex: 0 0 20px;
+    color: var(--sumi-3);
+    margin-top: 1px;
+}
+
+.ct-empty-text {
+    margin: 0;
+    color: var(--sumi-2);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+}
+
+.ct-legal {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: var(--text-sm);
+}

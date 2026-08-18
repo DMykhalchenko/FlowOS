@@ -75,6 +75,9 @@ internal static class SitemapEndpoints
 
             new("/privacy", "yearly", "0.1"),
             new("/terms", "yearly", "0.1"),
+
+            // #4161 — the seller-requisites page the acquirer review expects at its own address.
+            new("/contacts", "yearly", "0.1"),
         };
 
         foreach (var slug in studioSlugByTenantId.Values)
