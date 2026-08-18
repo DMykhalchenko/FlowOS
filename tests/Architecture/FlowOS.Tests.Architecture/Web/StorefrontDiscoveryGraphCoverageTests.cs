@@ -81,6 +81,12 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // but those are legal siblings, not an onward step into somebody's storefront — it is not a
         // landing page in the sense this guard protects, and owes no funnel edge.
         ["ContactsPage.razor"] = "/contacts — seller requisites disclosure, addressed to an acquirer reviewer rather than a storefront visitor: it belongs to no studio or practitioner, so there is no storefront edge it owes",
+
+        // #4153 — same shape as ContactsPage above: a platform-scoped instrument (a message box, not a
+        // studio's storefront), addressed to whoever wants to report a bug or leave a suggestion rather
+        // than a visitor browsing a studio's classes. Belongs to no studio or practitioner, so it owes
+        // no storefront edge. Its /`` back-to-home link on the done state is a return, not a funnel step.
+        ["FeedbackPage.razor"] = "/feedback — a platform-scoped message box, addressed to whoever wants to report a bug or leave a suggestion rather than a storefront visitor: it belongs to no studio or practitioner, so there is no storefront edge it owes",
     };
 
     [Fact]

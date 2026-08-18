@@ -102,6 +102,14 @@ internal static class SecurityExtensions
         var conversionPermitLimit = conversionSection.GetValue("PermitLimit", 5);
         var conversionWindowMinutes = conversionSection.GetValue("WindowMinutes", 10);
 
+        // #4153 — the public /feedback form gets the same shape of tight per-IP cap as "conversion": a
+        // genuine visitor sends one message (a retry or two after a field error), so a low ceiling stops a
+        // flood without ever being visible to them. Config-driven + toggleable (RateLimiting:Feedback:*).
+        var feedbackSection = configuration.GetSection("RateLimiting:Feedback");
+        var feedbackEnabled = feedbackSection.GetValue("Enabled", true);
+        var feedbackPermitLimit = feedbackSection.GetValue("PermitLimit", 5);
+        var feedbackWindowMinutes = feedbackSection.GetValue("WindowMinutes", 10);
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -148,6 +156,24 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = conversionPermitLimit,
                     Window = TimeSpan.FromMinutes(conversionWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #4153 — the feedback endpoint: a tight per-IP cap (default 5 / 10 min), same shape as
+            // "conversion". Toggle off with RateLimiting:Feedback:Enabled=false, which makes the policy a
+            // pass-through (no limiter) so the endpoint stays reachable with the control disabled. The 429
+            // short-circuits BEFORE the handler, so a throttled burst persists no submissions.
+            options.AddPolicy("feedback", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!feedbackEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = feedbackPermitLimit,
+                    Window = TimeSpan.FromMinutes(feedbackWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

@@ -1,0 +1,198 @@
+/* Public feedback form (#4153) — scoped styles for FeedbackPage. Mirrors
+   docs/ui/pages/feedback/mockup.html. §4a Form archetype adapted for a public standalone page: flat
+   line-fields (§0 — lines, not boxes) + a foot action with the dock geometry, NOT a shell ShellDock.
+   Second public instance of this adaptation after ConversionFormPage — same geometry, deliberately not
+   a new pattern. Tokens only (no hardcoded hex), AA in both themes. */
+
+.fb-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: 40px 22px 132px;
+    font-family: var(--sans);
+    color: var(--sumi);
+}
+
+.fb-head {
+    margin-bottom: 30px;
+}
+
+.fb-eyebrow {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--sumi-3);
+    margin: 0 0 8px;
+}
+
+.fb-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    line-height: 1.15;
+    margin: 0 0 10px;
+}
+
+.fb-sub {
+    font-size: 14px;
+    color: var(--sumi-2);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* §4a flat line-fields: label · value · hairline underline (a live line, not a box). */
+.fb-field {
+    margin-bottom: 22px;
+}
+
+.fb-field label {
+    display: block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--sumi-3);
+    margin-bottom: 6px;
+}
+
+.fb-field input,
+.fb-field textarea {
+    width: 100%;
+    font: 16px var(--sans); /* ≥16px so iOS does not zoom on focus */
+    font-family: var(--sans);
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    border-radius: 0;
+    padding: 8px 2px;
+    min-height: 44px; /* touch target */
+    resize: none;
+}
+
+.fb-field textarea {
+    line-height: 1.5;
+}
+
+.fb-field input::placeholder,
+.fb-field textarea::placeholder {
+    color: var(--sumi-3);
+}
+
+/* §0 — the line is alive: focus grows it to the take colour. */
+.fb-field input:focus,
+.fb-field textarea:focus {
+    outline: none;
+    border-bottom-color: var(--take);
+    border-bottom-width: 2px;
+    padding-bottom: 7px; /* compensate the extra 1px so the field does not jump */
+}
+
+.fb-field input:focus-visible,
+.fb-field textarea:focus-visible {
+    outline: none;
+}
+
+.fb-field.err input,
+.fb-field.err textarea {
+    border-bottom-color: var(--ouchre);
+}
+
+.fb-err {
+    color: var(--ouchre-ink);
+    font-size: 11px;
+    margin: 5px 0 0;
+}
+
+.fb-hint {
+    font-size: 12px;
+    color: var(--sumi-3);
+    margin: -14px 0 22px;
+    line-height: 1.45;
+}
+
+/* Foot action — §4a action-dock geometry adapted for a public page (no ShellDock): a single
+   take-coloured confirm key, dock-blurred, radius 16, in the thumb-zone. Not a full-width bar. */
+.fb-dock {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 22px;
+    width: calc(100% - 44px);
+    max-width: 516px;
+    background: var(--dock);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 16px;
+    padding: 6px;
+    display: flex;
+}
+
+.fb-dock button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    background: transparent;
+    color: var(--take-ink);
+    font: 14px var(--sans);
+    padding: 14px;
+    min-height: 44px;
+    cursor: pointer;
+    border-radius: 12px;
+}
+
+.fb-dock button:disabled {
+    color: var(--sumi-4);
+    cursor: default;
+}
+
+.fb-dock .fb-key-icon {
+    display: inline-flex;
+}
+
+/* Submitted state — a plain acknowledgement (no locale-density promise, unlike ConversionForm). */
+.fb-done {
+    text-align: center;
+    padding: 40px 8px;
+}
+
+.fb-done-mark {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: var(--take-lo);
+    color: var(--take-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fb-done-title {
+    font-family: var(--serif);
+    font-size: 21px;
+    margin: 0 0 10px;
+}
+
+.fb-done-body {
+    font-size: 14px;
+    color: var(--sumi-2);
+    line-height: 1.55;
+    margin: 0 0 24px;
+}
+
+.fb-done-back {
+    font-size: 13px;
+    color: var(--sumi-3);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line-1);
+    padding-bottom: 2px;
+}
+
+@media (hover: hover) {
+    .fb-done-back:hover {
+        color: var(--take-ink);
+        border-bottom-color: var(--take);
+    }
+}

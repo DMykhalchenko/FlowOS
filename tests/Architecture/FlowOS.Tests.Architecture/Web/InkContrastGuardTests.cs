@@ -121,6 +121,7 @@ public sealed class InkContrastGuardTests
         "Components/Shared/Settings/PaymentsSettingsBody.razor.css|.ps-row-action:disabled",
         "Components/Shared/Settings/NotificationsSettingsBody.razor.css|.ns-row-action:disabled",
         "Components/Pages/Public/ConversionFormPage.razor.css|.cf-dock button:disabled",
+        "Components/Pages/Public/FeedbackPage.razor.css|.fb-dock button:disabled",
         "Components/Pages/Public/PractitionerPublicProfilePage.razor.css|.pub-who-sep",
         "Components/Pages/Platform/Legal/LegalDocumentsPage.razor.css|.lg-chev",
         "Components/Pages/Practitioner/VenuesPage.razor.css|.ven-card-photo--placeholder",

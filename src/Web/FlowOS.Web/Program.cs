@@ -772,6 +772,7 @@ app.UseMiddleware<TenantIdEnricherMiddleware>();
 app.MapAccountEndpoints();
 app.MapMetaDataDeletionEndpoints();
 app.MapConversionEndpoints();
+app.MapFeedbackEndpoints();
 app.MapInvitationEndpoints();
 app.MapCultureEndpoints();
 app.MapTenantIntegrationAdminEndpoints();

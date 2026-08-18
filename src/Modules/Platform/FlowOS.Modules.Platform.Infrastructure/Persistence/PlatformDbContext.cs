@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Conversion;
+using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Places;
 using FlowOS.Modules.Platform.Domain.Privacy;
@@ -29,6 +30,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     public DbSet<PlaceCharacteristics> PlaceCharacteristics => Set<PlaceCharacteristics>();
     public DbSet<PrivacyRequest> PrivacyRequests => Set<PrivacyRequest>();
     public DbSet<ConversionLead> ConversionLeads => Set<ConversionLead>();
+    public DbSet<FeedbackSubmission> FeedbackSubmissions => Set<FeedbackSubmission>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<BillingPaymentMethod> BillingPaymentMethods => Set<BillingPaymentMethod>();
     public DbSet<ProcessedBillingCallback> ProcessedBillingCallbacks => Set<ProcessedBillingCallback>();
@@ -215,6 +217,35 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // EF fluent API. It is deliberately absent from the model here so the model/snapshot stay
             // consistent with what EF can represent; the migration owns it. Case-insensitive so it matches the
             // handler's case-insensitive dedupe check (a concurrent "Kyiv"/"kyiv" race is caught here too).
+        });
+
+        builder.Entity<FeedbackSubmission>(b =>
+        {
+            b.ToTable("feedback_submissions", "platform");
+            b.HasKey(f => f.Id);
+            b.Property(f => f.Id)
+             .HasConversion(id => id.Value, raw => new FeedbackSubmissionId(raw))
+             .HasColumnName("id");
+            b.Property(f => f.Name).HasColumnName("name").HasMaxLength(FeedbackSubmission.MaxNameLength);
+            // Email is optional here (unlike ConversionLead) — no dedupe key needs it, so a null stays null.
+            b.Property(f => f.Email)
+             .HasConversion(
+                 email => email == null ? null : email.Value.Value,
+                 raw => string.IsNullOrEmpty(raw) ? (Email?)null : Email.Create(raw))
+             .HasColumnName("email")
+             .HasMaxLength(FeedbackSubmission.MaxEmailLength);
+            b.Property(f => f.Message).HasColumnName("message").HasMaxLength(FeedbackSubmission.MaxMessageLength);
+            b.Property(f => f.Attribution)
+             .HasColumnName("attribution")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
+            b.Property(f => f.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            b.Ignore(f => f.DomainEvents);
+
+            // No dedupe index: unlike ConversionLead, there is no natural key (email is optional and not
+            // unique-worthy) — every valid submission is its own row.
         });
 
         builder.Entity<Subscription>(b =>

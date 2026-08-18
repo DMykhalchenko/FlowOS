@@ -2609,6 +2609,66 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Conversion.ErrorCity" xml:space="preserve">
     <value>Please enter your city.</value>
   </data>
+  <data name="Feedback.PageTitle" xml:space="preserve">
+    <value>Feedback — FlowOS</value>
+  </data>
+  <data name="Feedback.MetaDescription" xml:space="preserve">
+    <value>Noticed something wrong, or have an idea? Write to us — we read every message.</value>
+  </data>
+  <data name="Feedback.Eyebrow" xml:space="preserve">
+    <value>FlowOS</value>
+  </data>
+  <data name="Feedback.Title" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="Feedback.Subtitle" xml:space="preserve">
+    <value>Noticed something wrong, or have an idea? Write to us — we read every message.</value>
+  </data>
+  <data name="Feedback.NameLabel" xml:space="preserve">
+    <value>Name (optional)</value>
+  </data>
+  <data name="Feedback.NamePlaceholder" xml:space="preserve">
+    <value>Margaret</value>
+  </data>
+  <data name="Feedback.EmailLabel" xml:space="preserve">
+    <value>Email (optional)</value>
+  </data>
+  <data name="Feedback.EmailPlaceholder" xml:space="preserve">
+    <value>you@example.com</value>
+  </data>
+  <data name="Feedback.EmailHint" xml:space="preserve">
+    <value>Leave your email if you'd like a personal reply.</value>
+  </data>
+  <data name="Feedback.MessageLabel" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Feedback.MessagePlaceholder" xml:space="preserve">
+    <value>Tell us what happened, or what could be better</value>
+  </data>
+  <data name="Feedback.Submit" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Feedback.Submitting" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="Feedback.DoneTitle" xml:space="preserve">
+    <value>Thank you</value>
+  </data>
+  <data name="Feedback.DoneBody" xml:space="preserve">
+    <value>We've received your message. If you left an email, we'll write back.</value>
+  </data>
+  <data name="Feedback.BackHome" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
+  <data name="Feedback.ErrorName" xml:space="preserve">
+    <value>That name is too long.</value>
+  </data>
+  <data name="Feedback.ErrorEmail" xml:space="preserve">
+    <value>Please enter a valid email.</value>
+  </data>
+  <data name="Feedback.ErrorMessage" xml:space="preserve">
+    <value>Please enter a message.</value>
+  </data>
   <data name="ProfileBioEdit.PracticeSinceLabel" xml:space="preserve">
     <value>Practising since (year)</value>
   </data>

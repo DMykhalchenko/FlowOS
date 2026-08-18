@@ -2609,6 +2609,66 @@
   <data name="Conversion.ErrorCity" xml:space="preserve">
     <value>Будь ласка, вкажіть місто.</value>
   </data>
+  <data name="Feedback.PageTitle" xml:space="preserve">
+    <value>Зворотний зв'язок — FlowOS</value>
+  </data>
+  <data name="Feedback.MetaDescription" xml:space="preserve">
+    <value>Помітили щось не так, або є ідея? Напишіть нам — ми читаємо кожне повідомлення.</value>
+  </data>
+  <data name="Feedback.Eyebrow" xml:space="preserve">
+    <value>FlowOS</value>
+  </data>
+  <data name="Feedback.Title" xml:space="preserve">
+    <value>Зворотний зв'язок</value>
+  </data>
+  <data name="Feedback.Subtitle" xml:space="preserve">
+    <value>Помітили щось не так, або є ідея? Напишіть нам — ми читаємо кожне повідомлення.</value>
+  </data>
+  <data name="Feedback.NameLabel" xml:space="preserve">
+    <value>Ім'я (необов'язково)</value>
+  </data>
+  <data name="Feedback.NamePlaceholder" xml:space="preserve">
+    <value>Маргарита</value>
+  </data>
+  <data name="Feedback.EmailLabel" xml:space="preserve">
+    <value>Email (необов'язково)</value>
+  </data>
+  <data name="Feedback.EmailPlaceholder" xml:space="preserve">
+    <value>you@example.com</value>
+  </data>
+  <data name="Feedback.EmailHint" xml:space="preserve">
+    <value>Залиште email, якщо хочете, щоб ми відповіли особисто.</value>
+  </data>
+  <data name="Feedback.MessageLabel" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Feedback.MessagePlaceholder" xml:space="preserve">
+    <value>Розкажіть, що сталося або що можна покращити</value>
+  </data>
+  <data name="Feedback.Submit" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="Feedback.Submitting" xml:space="preserve">
+    <value>Надсилаємо…</value>
+  </data>
+  <data name="Feedback.DoneTitle" xml:space="preserve">
+    <value>Дякуємо</value>
+  </data>
+  <data name="Feedback.DoneBody" xml:space="preserve">
+    <value>Ми отримали ваше повідомлення. Якщо ви залишили email, ми напишемо у відповідь.</value>
+  </data>
+  <data name="Feedback.BackHome" xml:space="preserve">
+    <value>На головну</value>
+  </data>
+  <data name="Feedback.ErrorName" xml:space="preserve">
+    <value>Це ім'я задовге.</value>
+  </data>
+  <data name="Feedback.ErrorEmail" xml:space="preserve">
+    <value>Будь ласка, вкажіть коректний email.</value>
+  </data>
+  <data name="Feedback.ErrorMessage" xml:space="preserve">
+    <value>Будь ласка, введіть повідомлення.</value>
+  </data>
   <data name="ProfileBioEdit.PracticeSinceLabel" xml:space="preserve">
     <value>Практикую з (рік)</value>
   </data>
