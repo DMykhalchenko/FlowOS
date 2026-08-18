@@ -175,7 +175,13 @@ This is the operational proof of Constitution II.5 — "free tier is permanent a
 
 ## 7. Open decisions (owner ratification required)
 
-These are **product-strategy calls, not architecture** — surfaced, not invented:
+These are **product-strategy calls, not architecture** — surfaced, not invented.
+
+**One of them is now closed:** item 3's *Payments / taking money* case was ratified
+2026-08-18 (#4163, DEC-082) — the settlement **rail** is free, the automation over it is
+Pro. It is kept in place below, marked, rather than deleted: the reasoning is what stops
+it being re-opened by the intuitive reading, and the three sibling cases in the same item
+are still open and are decided by the same test.
 
 1. **Pro directory name** — recommend `pro/`; owner confirms (`pro/` vs `ee/` vs other).
 2. **Base-capacity thresholds (Axis 2)** — the concrete free-tier limits in domain units
@@ -183,8 +189,48 @@ These are **product-strategy calls, not architecture** — surfaced, not invente
    penalize growth." Values are a pricing decision — owner/product owns them.
 3. **Ambiguous capabilities on the function axis** — confirm the free/Pro side for the
    genuinely borderline cases:
-   - **Payments / taking money:** manual "record a payment / issue an invoice" = free;
-     automated **accounting/bookkeeping/reconciliation** = Pro. (Proposed per §18 — confirm.)
+   - **Payments / taking money — RATIFIED 2026-08-18 (#4163, owner: Danylo). The
+     settlement RAIL is free; the automation on top of it is Pro.** So: cash, POS and
+     manual record-a-payment are free, *and so is taking money online* — creating a
+     checkout, receiving the provider webhook, and seeing the payment recorded, through
+     **one** provider. Pro is what sits above the rail: automated reconciliation,
+     accounting/bookkeeping and exports, **multiple** providers, and refund/dispute
+     workflow.
+
+     This item previously said only "manual record-a-payment = free; automated
+     bookkeeping = Pro" and left the rail itself unaddressed, which is the gap #4163 was
+     raised to close. It is closed **against** gating the rail, on three grounds:
+
+     1. **Axis 1 puts the rail on the free side.** The automation in an online payment
+        is the reconciliation — which this same line already assigns to Pro. The rail is
+        a *way to receive money*, the digital equivalent of holding out a card terminal;
+        it is the practitioner's core economic act, not the organising of it.
+     2. **The Telegram precedent argues the same way, not the other.** There, the manual
+        *channel* is free and the automated orchestration over it is Pro. Applied
+        consistently, the payment *channel* is free and the orchestration over it is Pro.
+        Reading that precedent as "integration = Pro" inverts which half it puts where.
+     3. **Article II.3 in spirit, not only in letter.** A flat fee for the rail would be
+        constitutional on its face, but its value to the practitioner would scale with
+        how much they take online — a percentage cut in everything but the accounting,
+        on a right the Preamble/Article III specifically refuse to charge rent for. And
+        in practice "free tier can only be paid in cash" is a degradation of the free
+        right, not a withheld automation.
+
+     Binding consequences, both testable:
+     - **Any Pro fee touching online payments is a flat subscription charge, never a
+       percentage of transaction volume** (Article II.3, "permanently").
+     - **The free cash/POS/online path must not be degraded, slowed, or made harder to
+       reach in order to push conversion** (Article II.6, dark patterns).
+
+     Implementation: nothing needs gating today — LiqPay/Monobank stay in kernel
+     (`src/Modules/Payments/**`) where they already are, so neither path (A) nor path (B)
+     of #4163 is exercised on existing code. The *Pro* half does not exist yet; when it
+     is built it belongs in `pro/` per §3, which keeps the kernel runnable without it.
+     Note for whoever writes it: the Pro gate is **already live** — `IProEntitlementQuery`
+     → `Subscription.GrantsPro` gates Shop (#3181) and Achievements (#3182) across seven
+     call sites — so this would not be a first-of-its-kind mechanism. (#4163's body said
+     it would be; that claim was measured wrong, because the gate does not read the
+     `SubscriptionPlan.Pro` enum the search was for.)
    - **Memberships:** issuing/holding a membership = free; automated usage-metering /
      recurring-billing automation = Pro. (Confirm.)
    - **Telegram / channels:** a manual delivery channel = free (basic notifications);
