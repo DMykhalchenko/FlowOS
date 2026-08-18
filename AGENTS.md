@@ -207,17 +207,28 @@ Verbose build/test output is auto-trimmed by a `PreToolUse` hook; for full test 
 ## Production
 
 **FlowOS is publicly live.** `https://flowos.in.ua` serves the app to real users, from a host that is
-not staging and that an agent cannot reach. Everything below exists because the instruction layer
-described a staging-only world until flowos-ops#1234, and the two failures that produced were both
-*silent*: a command that answers about the wrong environment, and a rule that was never written down.
+not staging. Everything below exists because the instruction layer described a staging-only world
+until flowos-ops#1234, and the two failures that produced were both *silent*: a command that answers
+about the wrong environment, and a rule that was never written down.
 
-- **Three environments, and only one of them answers to `ssh flowos`.** That alias is staging
-  (`178.105.228.139`). Prod is a separate machine, live since 2026-08-17, with **no ssh alias on any
-  agent host** — `ssh flowos-prod`, which every flowos-ops prod runbook uses, does not resolve here,
-  and the address is not in the repo (`<ProdVpsHost>`). A prod question answered with a staging
-  command returns a healthy-looking answer to a question nobody asked. Prod telemetry is read through
-  **`https://grafana.flowos.in.ua`** (Prometheus + Loki + Tempo, behind Cloudflare Access because it
-  renders real tenant data), never through a shell.
+- **Three environments, and `ssh flowos` is staging on every agent host** (`178.105.228.139`). Prod is
+  a separate machine, live since 2026-08-17. **Whether you can reach it by shell depends on the host
+  you are on, so ask the host rather than this file** — `ssh -G flowos-prod` costs no network and
+  answers honestly: an unconfigured alias comes back with `hostname flowos-prod`, the alias echoed at
+  you. Measured 2026-08-18: zenbook resolves `flowos-prod` (and `flowos-prod-root`) to a real address
+  with a key and answers on the first try; flowos-dev-host has only `flowos` and `github.com`. The
+  address is in neither repo — the runbooks write it `<ProdVpsHost>`.
+
+  **So the prohibitions below are rules, not a description of something impossible.** On a host where
+  the path exists, nothing but the rule stops you, and that is exactly the host where reading "an
+  agent cannot reach prod" would be worst. This sentence was itself the failure it warns about: the
+  first version of it said *no ssh alias on any agent host*, measured on one host and written about
+  all of them (caught in review — `AGENTS.md` → *Evidence*).
+
+  A prod question answered with a staging command returns a healthy-looking answer to a question
+  nobody asked. Prod telemetry is read through **`https://grafana.flowos.in.ua`** (Prometheus + Loki
+  + Tempo, behind Cloudflare Access because it renders real tenant data) rather than through a shell,
+  wherever a shell happens to be available.
 - **Prod holds real tenant data.** No seeding (hard-disabled there), no scratch writes, no "just to
   test" mutation, and nothing that a staging measurement could have answered instead. If a task seems
   to require touching prod data, that is the point to stop and ask, not to proceed carefully.

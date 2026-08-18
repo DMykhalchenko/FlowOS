@@ -447,14 +447,20 @@ A screenshot shows what a surface *looks like*; it cannot show a query that thre
 `42P01` on a table that was never migrated, or a booking that committed under the wrong id. Those
 live in the running app's telemetry. Two paths, in order of how fast they answer:
 
-> **`ssh flowos` is STAGING, and nothing in the command says so (flowos-ops#1234).** That alias is the
-> only FlowOS host in an agent host's `~/.ssh/config`, and it resolves to `178.105.228.139` — recorded
-> as the staging host in flowos-ops `docs/runbooks/hetzner-prod-provisioning.md:18`. **Production is a
-> different machine**, live and public at `https://flowos.in.ua` since 2026-08-17, and it is **not
-> reachable from here at all**: `ssh flowos-prod` (the alias every flowos-ops prod runbook uses) does
-> not resolve on this host, and the prod address is not in the repo — the runbooks write it as
-> `<ProdVpsHost>`. So a prod question answered with the command below is answered about staging, and
-> the answer looks perfectly healthy. Read prod through path 3, or ask the operator.
+> **`ssh flowos` is STAGING, and nothing in the command says so (flowos-ops#1234).** It resolves to
+> `178.105.228.139` — recorded as the staging host in flowos-ops
+> `docs/runbooks/hetzner-prod-provisioning.md:18` — on every agent host. **Production is a different
+> machine**, live and public at `https://flowos.in.ua` since 2026-08-17. So a prod question answered
+> with the command below is answered about staging, and the answer looks perfectly healthy.
+>
+> **Whether prod is shell-reachable depends on which host you are on — measure it, do not read it
+> here.** `ssh -G flowos-prod` needs no network and answers "no" honestly: an unconfigured alias comes
+> back as `hostname flowos-prod`, the alias echoed at you. On 2026-08-18 it resolved to a real address
+> with a key on zenbook and answered first try; on flowos-dev-host only `flowos` and `github.com`
+> exist. The prod address is in neither repo (`<ProdVpsHost>`).
+>
+> Where the path does exist, what stops you is the rule, not the absence: read prod through path 3 or
+> ask the operator, and never run anything against it that `AGENTS.md` → *Production* forbids.
 
 **1. Container logs — STAGING (the fast path — this is how the Telegram-bot outage was found, #2935).** The app
 logs structured Serilog JSON, and every request/circuit line carries `CorrelationId` + `TenantId`.
