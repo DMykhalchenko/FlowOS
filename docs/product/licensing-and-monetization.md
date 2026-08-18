@@ -719,6 +719,48 @@ Same "return of power vs amplification" line as funding-thesis / §16 — stated
   tooling beyond the kernel.
 - **Both:** white-label / custom domain, priority support, advanced analytics (as §16).
 
+### Settling the hardest case on this axis: taking money (RATIFIED 2026-08-18, #4163 / DEC-082)
+
+The axis above was written without answering whether **receiving a payment online** is
+"the right to gather" or "relief of operational pain". #4163 was raised because the
+answer was load-bearing and the docs only covered bookkeeping automation on top of a
+payment, never the payment RAIL itself. Owner ruling (Danylo): **the rail is free; the
+automation over it is Pro.**
+
+| | |
+|---|---|
+| **Free** | Cash · POS terminal · manual record-a-payment · **taking money online** — checkout, provider webhook, payment recorded — through **one** provider |
+| **Pro** | Automated reconciliation · accounting/bookkeeping and exports · **multiple** providers · refund and dispute workflow |
+
+The reasoning, because the opposite reading is the intuitive one and will be proposed
+again: the automation inside an online payment is the *reconciliation*, which this
+section already places in Pro. The rail is a way to **receive** money — the practitioner's
+core economic act, not the organising of it. The Telegram precedent points the same way
+rather than the other: there the manual *channel* is free and the orchestration over it is
+Pro, so the payment *channel* is free and the orchestration over it is Pro. Reading that
+precedent as "integration = Pro" inverts which half it assigns where.
+
+And the guard that matters most here, because a flat fee would be constitutional on its
+face: **the value of a gated rail scales with how much the practitioner takes online** —
+a percentage cut in everything but the accounting, levied on a right Article III refuses
+to charge rent for. In practice, "the free tier can only be paid in cash" is a
+degradation of the free right, not a withheld automation.
+
+Two binding consequences, both testable:
+
+1. **Any Pro fee touching online payments is a flat subscription charge — never a
+   percentage of transaction volume** (Article II.3, "permanently").
+2. **The free cash/POS/online path must not be degraded, slowed, or made harder to reach
+   in order to push conversion** (Article II.6, dark patterns). If a change makes the free
+   path worse and the Pro path better at the same time, that is the pattern this guard
+   names, whatever the intent behind it.
+
+Engineering consequence: LiqPay and Monobank stay in the kernel (`src/Modules/Payments/**`)
+where they already are — nothing is gated today. The Pro half is unbuilt; when written it
+belongs in `pro/`. Full derivation in
+`docs/architecture/domain/open-core-boundary-blueprint.md` §7.3; the options considered and
+the case for the rejected one in `docs/domain/decision-log.md` DEC-082.
+
 ### Axis 2 — Capacity: free right comes with base capacity; Pro extends it
 
 The right to gather is free, but it comes with a **base capacity** (compute / traffic /

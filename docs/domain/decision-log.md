@@ -2751,6 +2751,62 @@ code-anchor) and are removed from that file as they are formalized.
   lead with a name and stay eligible. Given the same `StudioNameIsEntityName => false` override. This is
   the risk line above materializing inside the very same PR that wrote it, not a hypothetical.
 
+
+## DEC-082
+- Title: The payment settlement RAIL is free; only the automation over it is Pro — taking money online is the right to gather, not relief of operational pain
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (recorded on #4163)
+- Decision Deadline: before any plan-gating touches `src/Modules/Payments/**`, and before a Pro price
+  is set on the public `/pricing` page (#4151) — the price is sized against what Pro contains
+- Context: `open-core-boundary-blueprint.md` §7.3 listed "Payments / taking money" as an ambiguous
+  function-axis case and proposed only *manual record-a-payment = free, automated bookkeeping = Pro*.
+  That settles bookkeeping **on top of** a payment however it was taken; it never addressed the online
+  settlement RAIL itself (checkout + webhook + reconciliation via LiqPay/Monobank). #4163 asked whether
+  that rail should be Pro-only with cash/POS staying free. The domain already carries the seam:
+  `Payment.Accepted` unifies cash / POS / manual-online as one host-confirmed manual fact, distinct from
+  the online checkout+webhook flow, so gating there would formalise an existing cut rather than invent
+  one. Strongest case FOR gating, stated first because it is real: provider integrations cost money to
+  build and keep working, the seam already exists in code, and a flat fee for them violates no article
+  on its face. Measured state 2026-08-18: LiqPay + Monobank clients, webhook handlers and signature
+  logic live entirely in kernel (`src/Modules/Payments/**`); `pro/` holds a LICENSE and a README and no
+  code. #4163's body claimed this would be the codebase's first plan-gated capability — that is wrong
+  and was corrected on the issue: `IProEntitlementQuery` → `Subscription.GrantsPro` already gates Shop
+  (#3181) and Achievements (#3182) across seven call sites. The body's grep looked for the
+  `SubscriptionPlan.Pro` **enum**, which has exactly one non-test reference and that one writes it; the
+  gate switches on `Status`, so "the enum has no readers" and "nothing is plan-gated" returned the same
+  empty result while meaning different things.
+- Options:
+  - A: Online rail is Pro-only; cash and POS stay free. Formalises the existing `Payment.Accepted` seam
+    and makes Pro materially more valuable. Cost: a free-tier practitioner can be paid only in cash, and
+    the value of Pro then scales with how much they take online.
+  - B: The rail is free; the automation over it is Pro. Free = cash, POS, manual record, and taking money
+    online (checkout, webhook, payment recorded) through ONE provider. Pro = automated reconciliation,
+    accounting/bookkeeping and exports, MULTIPLE providers, refund/dispute workflow. (Selected.)
+  - C: Defer behind the G0 gate (`pre-launch-analysis.md`) until real paying studios exist.
+- Decision (variant B): the rail is the practitioner's core economic act — a way to **receive** money,
+  the digital equivalent of holding out a card terminal — and the automation inside an online payment is
+  the *reconciliation*, which §7.3 already assigns to Pro. Three grounds, in the order they decided it:
+  (1) Axis 1 puts the rail on the free side once "what is the automation here?" is asked precisely;
+  (2) the Telegram precedent argues the same way rather than the other — there the manual **channel** is
+  free and the orchestration over it is Pro, so reading it as "integration = Pro" inverts which half it
+  assigns where; (3) Article II.3 in spirit, not only in letter — a flat fee for the rail passes the
+  letter, but its value scales with how much the practitioner takes online, which is a percentage cut in
+  everything but the accounting, levied on a right Article III refuses to charge rent for. In practice
+  "the free tier can only be paid in cash" degrades the free right rather than withholding an automation.
+- Consequences (both testable, both binding):
+  - Any Pro fee touching online payments is a **flat subscription charge, never a percentage of
+    transaction volume** (Article II.3, "permanently").
+  - The free cash/POS/online path must not be **degraded, slowed, or made harder to reach** to push
+    conversion (Article II.6). A change that makes the free path worse and the Pro path better at the
+    same time is this pattern, whatever the intent.
+  - Nothing is gated today: LiqPay/Monobank stay in kernel, so neither implementation path offered by
+    #4163 is exercised on existing code. The Pro half is unbuilt; when written it belongs in `pro/` per
+    the blueprint §3 doctrine, which needs no new ADR to say so.
+  - `/pricing` (#4151) keeps its current Pro contents (Shop, Achievements). Had this gone the other way,
+    Pro would have become materially more valuable and the recommended price would have had to rise
+    before being set.
+
 ---
 
 ## Operating Rules
