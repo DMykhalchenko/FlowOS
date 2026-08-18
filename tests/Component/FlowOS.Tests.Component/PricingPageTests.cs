@@ -48,6 +48,38 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pr-soon"));
     }
 
+    // #4166 — the shape this issue adds: more than one priced period for the same "pro" key renders as
+    // a stacked list instead of duplicating the card, and the capability list stays singular.
+    [Fact]
+    public void WithMultiplePricedPeriods_RendersAStackedListNotAPriceLine()
+    {
+        WireUp(new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption { Key = "free", Amount = 0m, Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = 500m, Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = 2500m, Currency = "UAH", Period = "sixMonth" },
+                new PricingPlanOption { Key = "pro", Amount = 5000m, Currency = "UAH", Period = "year" }
+            ]
+        });
+
+        var cut = Render<PricingPage>();
+
+        // Free tier keeps its single .pr-price line; Pro's three periods render as one stacked list.
+        Assert.Single(cut.FindAll(".pr-tier:first-child .pr-price"));
+        Assert.Empty(cut.FindAll(".pr-tier-pro .pr-price"));
+        Assert.Single(cut.FindAll(".pr-price-list"));
+        Assert.Equal(3, cut.FindAll(".pr-price-option").Count);
+        Assert.Contains("500", cut.Markup);
+        Assert.Contains("2", cut.Markup);
+        Assert.Contains("5", cut.Markup);
+        Assert.Empty(cut.FindAll(".pr-soon"));
+
+        // The capability list is not duplicated per period — still exactly the two gated capabilities.
+        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+    }
+
     // A configured merchant is the half an acquirer actually reads. Each row is rendered only when it
     // has a value, so the assertion is on the COUNT as well as the content: a page that rendered every
     // row with an empty value would still contain the legal name and would still pass a contains-check.
@@ -158,6 +190,57 @@ public sealed class PricingPageTests : FlowOSTestContext
         };
 
         Assert.NotEmpty(options.Validate());
+    }
+
+    // #4166 — sixMonth joins month/year as a known period, and a second "pro" entry for a different
+    // period is a second price point on the same tier, not a duplicate-key error.
+    [Fact]
+    public void ASixMonthPeriod_IsAccepted()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption { Key = "pro", Amount = 500m, Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = 2500m, Currency = "UAH", Period = "sixMonth" }
+            ]
+        };
+
+        Assert.Empty(options.Validate());
+    }
+
+    // A malformed entry among several for the same key must still fail startup, per period.
+    [Fact]
+    public void AMalformedEntryAmongMultiplePeriods_StillFailsValidation()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption { Key = "pro", Amount = 500m, Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = -1m, Currency = "UAH", Period = "sixMonth" }
+            ]
+        };
+
+        Assert.Contains(options.Validate(), f => f.Contains("Amount", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void FindPlans_OrdersByPeriod_MonthThenSixMonthThenYear()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption { Key = "pro", Amount = 5000m, Currency = "UAH", Period = "year" },
+                new PricingPlanOption { Key = "pro", Amount = 500m, Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = 2500m, Currency = "UAH", Period = "sixMonth" }
+            ]
+        };
+
+        var plans = options.FindPlans("pro");
+
+        Assert.Equal(["month", "sixMonth", "year"], plans.Select(p => p.Period));
     }
 
     [Fact]

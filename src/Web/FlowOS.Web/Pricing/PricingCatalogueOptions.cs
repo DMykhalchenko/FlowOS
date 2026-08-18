@@ -19,15 +19,28 @@ public sealed class PricingCatalogueOptions
 {
     public const string SectionName = "Pricing";
 
-    // Keyed by PricingPlanOption.Key ("free" / "pro") — the key selects which tier's price line is
+    // Keyed by PricingPlanOption.Key ("free" / "pro") — the key selects which tier's price line(s) are
     // filled, never which tiers exist. The tiers are canon; a config that names an unknown key is
-    // simply not matched by any tier.
+    // simply not matched by any tier. A key may appear more than once, one entry per period (#4166) —
+    // "pro" priced monthly and again for six/twelve months is multiple entries sharing a key, not a
+    // second tier.
     public IList<PricingPlanOption> Plans { get; set; } = [];
 
     public PricingMerchantOptions Merchant { get; set; } = new();
 
-    public PricingPlanOption? FindPlan(string key) =>
-        Plans.FirstOrDefault(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase));
+    // Every entry for the key, ordered by KnownPeriods so the page never has to re-decide month-before-
+    // year itself. An entry whose Period is not recognised sorts last rather than throwing here —
+    // Validate() is what refuses it at startup.
+    public IReadOnlyList<PricingPlanOption> FindPlans(string key) =>
+        Plans.Where(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => PeriodRank(p.Period))
+            .ToList();
+
+    private static int PeriodRank(string period)
+    {
+        var index = Array.IndexOf(KnownPeriods, period);
+        return index < 0 ? KnownPeriods.Length : index;
+    }
 
     // The only currency this page can describe. The disclosure block states, as a fact an acquirer will
     // check, that the card is charged in hryvnia — so a plan priced in anything else would render an
@@ -37,7 +50,7 @@ public sealed class PricingCatalogueOptions
     public const string SupportedCurrency = "UAH";
 
     private static readonly string[] KnownKeys = ["free", "pro"];
-    private static readonly string[] KnownPeriods = ["month", "year"];
+    private static readonly string[] KnownPeriods = ["month", "sixMonth", "year"];
 
     // Bound with ValidateOnStart: a malformed catalogue must fail the HOST, not the render. /pricing is
     // anonymous, so a lazily-thrown binding error would surface as a 500 on a public page — and on this
@@ -74,8 +87,8 @@ public sealed class PricingPlanOption
     // not a price.
     public string Currency { get; set; } = "UAH";
 
-    // "month" | "year". Anything else renders no period suffix rather than echoing raw config at a
-    // user (page-canon: no technical values on screen).
+    // "month" | "sixMonth" | "year". Anything else renders no period suffix rather than echoing raw
+    // config at a user (page-canon: no technical values on screen).
     public string Period { get; set; } = "month";
 }
 

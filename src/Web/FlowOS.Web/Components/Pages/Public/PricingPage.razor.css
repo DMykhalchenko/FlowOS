@@ -91,6 +91,29 @@
     font-size: var(--text-sm);
 }
 
+/* Multi-period Pro pricing (#4166) — one row per configured period, in the same card as the
+   capability list rather than a second card per period. */
+.pr-price-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+}
+
+.pr-price-option {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.pr-price-option .pr-amount {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
 .pr-caps {
     list-style: none;
     margin: 0 0 24px;

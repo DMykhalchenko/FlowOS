@@ -49,6 +49,7 @@
                     <span class="pr-period">@FormatPeriod(FreePlan)</span>
                 </p>
             }
+            @* The free tier is a single price point (always 0 or unset) — no period selector needed. *@
             <ul class="pr-caps" aria-label="@Localizer["Pricing.Free.CapsAria"]">
                 @foreach (var cap in FreeCapabilities)
                 {
@@ -66,12 +67,26 @@
         <li class="pr-tier pr-tier-pro">
             <h2 class="pr-tier-name">@Localizer["Pricing.Pro.Name"]</h2>
             <p class="pr-tier-note">@Localizer["Pricing.Pro.Note"]</p>
-            @if (ProPlan?.Amount is not null)
+            @if (PricedProPlans.Count == 1)
             {
                 <p class="pr-price">
-                    <span class="pr-amount">@FormatAmount(ProPlan)</span>
-                    <span class="pr-period">@FormatPeriod(ProPlan)</span>
+                    <span class="pr-amount">@FormatAmount(PricedProPlans[0])</span>
+                    <span class="pr-period">@FormatPeriod(PricedProPlans[0])</span>
                 </p>
+            }
+            else if (PricedProPlans.Count > 1)
+            {
+                @* Stacked periods, one card — the capability list and disclosure block below stay
+                   singular; only the price varies per period (#4166 AC: no duplication per period). *@
+                <ul class="pr-price-list" aria-label="@Localizer["Pricing.Pro.PeriodsAria"]">
+                    @foreach (var plan in PricedProPlans)
+                    {
+                        <li class="pr-price-option">
+                            <span class="pr-amount">@FormatAmount(plan)</span>
+                            <span class="pr-period">@FormatPeriod(plan)</span>
+                        </li>
+                    }
+                </ul>
             }
             <ul class="pr-caps" aria-label="@Localizer["Pricing.Pro.CapsAria"]">
                 @foreach (var cap in ProCapabilities)
@@ -92,7 +107,7 @@
         </li>
     </ul>
 
-    @if (ProPlan?.Amount is null)
+    @if (PricedProPlans.Count == 0)
     {
         @* Icon + text, never colour alone — packaging-pricing-entitlement-ux.md §Locked states. *@
         <div class="pr-soon" role="status">
@@ -165,9 +180,13 @@
 
     private PricingMerchantOptions Merchant => Catalogue.Merchant;
 
-    private PricingPlanOption? FreePlan => Catalogue.FindPlan("free");
+    private PricingPlanOption? FreePlan => Catalogue.FindPlans("free").FirstOrDefault();
 
-    private PricingPlanOption? ProPlan => Catalogue.FindPlan("pro");
+    // All configured Pro price points, ordered by period. Most deployments configure exactly one
+    // (today's monthly-only shape), rendered identically to before #4166; more than one renders as a
+    // stacked list instead of duplicating the card.
+    private IReadOnlyList<PricingPlanOption> PricedProPlans =>
+        Catalogue.FindPlans("pro").Where(p => p.Amount is not null).ToList();
 
     private string? ContactLine
     {
@@ -217,6 +236,7 @@
     private string FormatPeriod(PricingPlanOption plan) => plan.Period?.ToLowerInvariant() switch
     {
         "month" => Localizer["Pricing.Period.Month"],
+        "sixmonth" => Localizer["Pricing.Period.SixMonth"],
         "year" => Localizer["Pricing.Period.Year"],
         _ => string.Empty
     };

@@ -9,7 +9,7 @@
 | **Archetype** | Public-Marketing ([`../ARCHETYPES.md`](../ARCHETYPES.md)) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-PACKAGING-001 → [`../../blueprints/packaging-pricing-entitlement-ux.md`](../../blueprints/packaging-pricing-entitlement-ux.md) · TRC-OPEN-CORE-BOUNDARY-001 → [`../../../architecture/domain/open-core-boundary-blueprint.md`](../../../architecture/domain/open-core-boundary-blueprint.md) §2 |
-| **Status** | **shipped (#4151)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not |
+| **Status** | **shipped (#4151, multi-period #4166)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not |
 
 ## Purpose
 
@@ -82,6 +82,20 @@ decision held outside this spec»). The page therefore reads a **catalogue from 
 A price the site cannot substantiate is worse than no price on an acquirer-reviewed surface: the
 reviewer checks that what the page promises matches what the checkout charges.
 
+### Multi-period pricing (#4166)
+
+`Pricing:Plans` may carry more than one entry for the same plan key — one per billing period
+(`month` / `sixMonth` / `year`), read via `PricingCatalogueOptions.FindPlans(key)`. This is the same
+tier priced differently by commitment length, not a second tier: the capability list, the tier note
+and the disclosure block below stay singular regardless of how many periods are configured.
+
+- **One priced period configured** (today's default: Pro at 500₴/month) → renders exactly as before
+  #4166, a single `.pr-price` line.
+- **More than one priced period configured** → renders a stacked `.pr-price-list` inside the same
+  card — one `.pr-price-option` row per period — instead of duplicating the card per period.
+- The free tier is not expected to carry more than one period; the page renders its first configured
+  entry only.
+
 ## Component inventory
 
 Public-Marketing archetype — custom public sections, no admin chrome, no nav-dock (the shell's dock
@@ -147,6 +161,8 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 - **Owner-supplied catalogue** — until `Pricing:Plans` is configured in the deployed environment the
   page ships its honest no-price state. Prices, requisites and contacts are the owner's to provide
   (`open-core-boundary-blueprint.md` §7.2 remains open).
+- **Multi-period Pro pricing shipped** (#4166) — Pro now carries month/sixMonth/year entries
+  (500₴ / 2500₴ / 5000₴, owner-supplied 2026-08-18) rendered as a stacked period list.
 - **Public offer / refund pages shipped** (#4160, [spec](../privacy/spec.md)) — `/offer` and
   `/refund-policy`. **Contacts shipped** (#4161, [spec](../contacts/spec.md)) — neither is a gap any
   longer, listed here only until this backlog entry is next revised.

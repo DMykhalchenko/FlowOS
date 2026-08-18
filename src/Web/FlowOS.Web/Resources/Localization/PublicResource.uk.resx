@@ -3056,6 +3056,12 @@
   <data name="Pricing.Period.Year" xml:space="preserve">
     <value>/рік</value>
   </data>
+  <data name="Pricing.Period.SixMonth" xml:space="preserve">
+    <value>/6 міс</value>
+  </data>
+  <data name="Pricing.Pro.PeriodsAria" xml:space="preserve">
+    <value>Ціни Pro за періодами оплати</value>
+  </data>
   <data name="Pricing.Disclosure.Title" xml:space="preserve">
     <value>Оплата, надання послуги та повернення</value>
   </data>
