@@ -2,7 +2,15 @@ namespace FlowOS.Web.Seeding;
 
 /// <summary>
 /// Maps the <c>FLOWOS_SEED_PROFILE</c> value to the ordered scenario names to run. Pure and
-/// unit-tested. Unknown / <c>off</c> / unset → no scenarios.
+/// unit-tested. <c>off</c> / unset → no scenarios, deliberately and silently.
+///
+/// An UNRECOGNISED value is a different thing and is no longer folded in with those
+/// (flowos-ops#1085): a typo — `referance`, `ref`, a stray quote out of a `.env` — used to select the
+/// empty list, exactly like a deliberate `off`, and the boot then looked completely normal. That is
+/// the same defect one layer up from the one that issue is about, where a compose `${…:-demo}`
+/// chose `demo` for a staging environment that had not said, and every reference-tenant top-up
+/// written for that environment (FlowOS#3653/#3721/#3724) was inert for months with nothing
+/// announcing it. <see cref="IsRecognised"/> is what lets the caller be loud about it.
 /// </summary>
 internal static class SeedProfile
 {
@@ -42,5 +50,15 @@ internal static class SeedProfile
         // in the past, and an empty stand reads as broken booking rather than as an empty stand.
         "reference" => ["reference-syntez", "demo-bookable-stand"],
         _ => [],
+    };
+
+    /// Whether this value is one this code knows. Empty / unset and <c>off</c> are recognised — they
+    /// mean "seed nothing", which is a legitimate answer and the common one outside dev. Anything else
+    /// that selects no scenarios is a value nobody spelled correctly, and the caller says so out loud
+    /// rather than seeding nothing quietly (flowos-ops#1085).
+    public static bool IsRecognised(string? profile) => profile?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "off" => true,
+        var known => ScenariosFor(known).Count > 0,
     };
 }

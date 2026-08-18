@@ -23,9 +23,33 @@ internal sealed class SeedRunner
 
     public async Task RunAsync(string environmentName, string? profile, IServiceProvider services, CancellationToken cancellationToken)
     {
+        // flowos-ops#1085. Three cases, and until now two of them were the same code path.
+        //
+        // An unrecognised value selected the empty list exactly like a deliberate `off`, so a typo in
+        // a `.env` produced a boot that seeded nothing and looked perfect. Throwing is what the issue
+        // asks for in as many words — «an environment whose seed profile is unset is a question, not
+        // a default» — and it is safe to throw here because the recognised no-op answers (unset,
+        // empty, `off`) are checked first: production, which sets nothing, cannot reach this line.
+        if (!SeedProfile.IsRecognised(profile))
+            throw new InvalidOperationException(
+                $"seed.unknown_profile (FLOWOS_SEED_PROFILE='{profile}' matches no seed profile — "
+              + "use one of: demo, dev-rich, multi-tenant, reference, off)");
+
         var selected = SeedProfile.ScenariosFor(profile);
         if (selected.Count == 0)
+        {
+            // Said once per boot, at Information, because the state this describes is invisible
+            // everywhere else: staging spent months on the wrong profile and every surface a human
+            // reads — the container, the deploy, the health check — was green throughout.
+            _logger.LogInformation(
+                "Seeding is off: FLOWOS_SEED_PROFILE={Profile} selects no scenarios.",
+                string.IsNullOrWhiteSpace(profile) ? "(unset)" : profile);
             return;
+        }
+
+        _logger.LogInformation(
+            "Seed profile '{Profile}' selects {Count} scenario(s) in {Environment}: {Scenarios}",
+            profile, selected.Count, environmentName, string.Join(", ", selected));
 
         if (string.Equals(environmentName, "Production", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
