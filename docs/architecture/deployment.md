@@ -139,9 +139,12 @@ soak. Host provisioning, the Cloudflare edge, migrations (incl. the M6 Trust Led
 rollback, and health checks all live in flowos-ops's `deploy/flowos/README.md`.
 
 **Production is live** — `https://flowos.in.ua`, publicly, since 2026-08-17, serving real tenant data
-from a host that is not staging and that agents cannot reach. What an agent may and may not do there
-is in `AGENTS.md` → *Production*; a promotion always starts with a `pg_dump`, which is mandatory for
-prod in a way it is not for staging or demo.
+from a host that is not staging. Whether an agent can reach that host by shell **depends on the host
+it runs on** — `ssh -G flowos-prod` answers it without touching the network, and on 2026-08-18 it
+resolved to a real address on zenbook while flowos-dev-host had no such alias — so what keeps prod
+safe is the rule, not the distance. What an agent may and may not do there is in `AGENTS.md` →
+*Production*; a promotion always starts with a `pg_dump`, which is mandatory for prod in a way it is
+not for staging or demo.
 
 ### Reverse proxy headers (this repo's code, not ops config)
 
