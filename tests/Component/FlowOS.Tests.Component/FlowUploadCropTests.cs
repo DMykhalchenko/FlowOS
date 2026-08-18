@@ -56,6 +56,25 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         Assert.Equal(0, uploaded);
     }
 
+    // #4146 — the element, not the styling. A `z-index` only orders siblings within the stacking context
+    // it is written in, so the old `<div class="fu-sheet">` at `z-index: 40` was re-based to 2 inside
+    // `.pf-hero` (position: sticky) on the avatar surface and painted UNDER the nav-dock: both crop keys
+    // visible and neither tappable. A <dialog> promoted with `showModal()` lives in the top layer, which
+    // no ancestor can re-base — so the tag IS the fix, and a refactor back to a div is the regression.
+    //
+    // Read this test's limit honestly: bUnit has no layout and no top layer, so it can prove the element
+    // is a <dialog> and NOTHING about reachability. The claim that the confirm key is hit-testable over
+    // the dock is a live one (`.claude/skills/verify/crop-claims.js` → `crop-keys-are-hittable`), because
+    // only a real browser can answer it.
+    [Fact]
+    public void TheCropSheet_IsADialog_NotAPlainDiv()
+    {
+        var cut = RenderWithCrop(_ => { });
+        Pick(cut);
+
+        Assert.Equal("DIALOG", cut.Find(".fu-sheet").TagName.ToUpperInvariant());
+    }
+
     [Fact]
     public void Cancelling_ClosesTheEditor_AndDeliversNothing()
     {
@@ -267,6 +286,8 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         // The browser half is stubbed: the canvas is the browser's job, and a bUnit DOM has none. What is
         // under test is the CONTRACT — what the control does with what the browser hands back.
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        // #4146 — the sheet is a top-layer <dialog>; the component promotes it before painting.
+        JSInterop.Setup<bool>("flowosCrop.promote", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(CroppedBase64);
     }
 

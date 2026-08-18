@@ -42,6 +42,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         // and the upload happens on confirm. The browser half is stubbed; each test sets what the canvas
         // hands back via _cropResult, which is the ONLY thing these assertions depend on.
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        // #4146 — the sheet is a top-layer <dialog>; the component promotes it before painting.
+        JSInterop.Setup<bool>("flowosCrop.promote", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(_cropResult);
     }
 

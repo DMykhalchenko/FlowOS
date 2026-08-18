@@ -23,6 +23,8 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         // #3336 — the avatar field is a FlowUpload; the canvas crop is the browser's job and a bUnit
         // DOM has none, so it is stubbed (same pattern as PractitionerProfilePageAvatarUploadTests).
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        // #4146 — the sheet is a top-layer <dialog>; the component promotes it before painting.
+        JSInterop.Setup<bool>("flowosCrop.promote", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
     }
 

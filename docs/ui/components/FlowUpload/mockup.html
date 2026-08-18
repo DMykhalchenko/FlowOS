@@ -32,6 +32,10 @@
   .fu-icon { font-size: 1.25rem; line-height: 1; }
   .fu-error { margin: 0; color: var(--ouchre); font-size: .8125rem; }
   .fu-preview { width: 160px; aspect-ratio: 16/9; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line-1); }
+  /* #4146 — the SHIPPED sheet is a native <dialog> promoted with showModal(), so it lives in the top
+     layer and no caller's stacking context can re-base it (it was painting under the nav-dock on the
+     avatar surface). This mockup keeps a plain div because a static page has nothing to be trapped by;
+     copy the appearance from here, never the element. */
   /* #2933 — the crop step. On a phone it is a SHEET, not a dialog (§1): the image takes the top, the
      decision sits in the thumb zone. No fill on the confirm key — it is a canon primary like the trigger. */
   .fu-sheet { width: 260px; border: 1px solid var(--line-1); border-radius: 14px 14px 0 0; background: var(--paper-2); padding: 12px; }

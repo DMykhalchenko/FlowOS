@@ -65,7 +65,19 @@ async function main() {
     return finish(ws);
   }
   await send('DOM.setFileInputFiles', { nodeId: node.nodeId, files: [SRC] });
-  await sleep(2500);
+
+  // POLL for the painted stage rather than sleeping at it. The same lesson as the `.fu-input` poll
+  // above, one step later: a fixed 2500ms was enough on a warm circuit and not on a busy one, and the
+  // miss surfaced as `no-stage` — which reads as "the crop editor does not open", a product defect,
+  // rather than as "the runner looked too early". Measured 2026-08-18 while verifying #4146: the same
+  // build, same browser, failed and then passed with no change but timing. A gate that reports a flake
+  // as a FAIL gets its FAILs ignored, which is the failure that matters.
+  for (let i = 0; i < 15; i++) {
+    const ready = await evalJs(`(() => { const s = document.querySelector('.fu-crop');
+      return s ? (s.dataset.ready === '1' ? 'ready' : 'painting') : 'absent'; })()`);
+    if (ready === 'ready') break;
+    await sleep(1000);
+  }
 
   const m = await evalJs(`(() => {
     const stage = document.querySelector('.fu-crop');
@@ -123,6 +135,40 @@ async function main() {
   claim('the stage wears the destination aspect (Square avatar => 1:1)',
     Math.abs(s.stageW - s.stageH) < 1.5 ? 'PASS' : 'FAIL',
     `stage ${s.stageW.toFixed(1)}x${s.stageH.toFixed(1)}`);
+
+  // #4146 — REACHABILITY, which is a different question from geometry and the one that was wrong in
+  // production. The sheet was `position: fixed; z-index: 40` and looked perfect in a screenshot: right
+  // place, right size, keys in the thumb zone. It was also untappable, because on the avatar surface it
+  // renders inside `.pf-hero` (position: sticky; z-index: 2) and a z-index only orders siblings within
+  // the stacking context it is written in — so the whole sheet was re-based to 2 and painted under the
+  // nav-dock at 30/31. Neither confirm NOR cancel could be pressed: there was no way out of the editor.
+  //
+  // `elementFromPoint` is the instrument because it answers the user's question (what receives this tap)
+  // rather than the stylesheet's (what number did we write). The positive half is in the same claim: a
+  // dock with a non-zero rect must actually be present, or "not occluded" is true of a page with nothing
+  // to occlude it — the #3623 shape, where a dismissed element at 0x0 made an untested state look tested.
+  const hit = JSON.parse(await evalJs(`(() => {
+    const at = el => { if (!el) return null; const b = el.getBoundingClientRect();
+      const t = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      return { inSheet: !!(t && t.closest('.fu-sheet')), tag: t ? t.tagName : null,
+               cls: t ? String(t.className || '') : null, w: b.width, h: b.height }; };
+    const dock = document.querySelector('.dock-wrap');
+    const d = dock ? dock.getBoundingClientRect() : null;
+    return JSON.stringify({
+      confirm: at(document.querySelector('.fu-crop-acts .fu-trigger')),
+      cancel: at(document.querySelector('.fu-crop-acts .fu-ghost')),
+      dock: d ? { w: d.width, h: d.height } : null,
+    });
+  })()`));
+
+  claim('the nav-dock is present and has a real box (the control for the claim below)',
+    (hit.dock && hit.dock.w > 0 && hit.dock.h > 0) ? 'PASS' : 'INCONCLUSIVE',
+    hit.dock ? `dock ${hit.dock.w}x${hit.dock.h}` : 'no .dock-wrap on this surface — occlusion was not tested');
+
+  claim('both crop keys receive their own taps — nothing paints over the sheet (#4146)',
+    (hit.confirm && hit.cancel && hit.confirm.inSheet && hit.cancel.inSheet) ? 'PASS' : 'FAIL',
+    `confirm → ${hit.confirm ? hit.confirm.tag + '.' + hit.confirm.cls : 'missing'} | ` +
+    `cancel → ${hit.cancel ? hit.cancel.tag + '.' + hit.cancel.cls : 'missing'}`);
 
   // Pan, then re-measure. This is the exact gesture that used to zoom: saying "this part is in focus"
   // must move the photo and change NOTHING about its size.
