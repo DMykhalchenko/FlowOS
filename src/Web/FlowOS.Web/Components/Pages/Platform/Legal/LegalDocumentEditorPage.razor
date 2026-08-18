@@ -285,6 +285,8 @@ else
     private string KindName(LegalDocumentKind kind) => kind switch
     {
         LegalDocumentKind.PrivacyPolicy => Localizer["Legal.KindPrivacyPolicy"],
+        LegalDocumentKind.PublicOffer => Localizer["Legal.KindPublicOffer"],
+        LegalDocumentKind.RefundPolicy => Localizer["Legal.KindRefundPolicy"],
         _ => Localizer["Legal.KindTermsOfService"],
     };
 

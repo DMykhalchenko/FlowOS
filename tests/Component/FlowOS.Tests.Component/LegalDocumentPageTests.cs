@@ -67,6 +67,52 @@ public sealed class LegalDocumentPageTests : FlowOSTestContext
 
     // Version + effective date are required by canon, not decoration: consent is recorded against a
     // version, so a document rendered without one cannot be what a consent record points at.
+    // #4160 — the acquirer-required documents naming FlowOS as seller of the subscription, distinct
+    // from TermsOfService (which describes studio-to-client payments).
+    [Fact]
+    public void Renders_The_Public_Offer_At_The_Offer_Route()
+    {
+        _client.Document = Doc(LegalDocumentKind.PublicOffer, "Public Offer", "Body");
+        NavigateTo("/offer");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(LegalDocumentKind.PublicOffer, _client.RequestedKind);
+            Assert.Contains("Public Offer", cut.Find(".legal-title").TextContent);
+        });
+    }
+
+    [Fact]
+    public void Renders_The_Refund_Policy_At_The_RefundPolicy_Route()
+    {
+        _client.Document = Doc(LegalDocumentKind.RefundPolicy, "Refund Policy", "Body");
+        NavigateTo("/refund-policy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(LegalDocumentKind.RefundPolicy, _client.RequestedKind);
+            Assert.Contains("Refund Policy", cut.Find(".legal-title").TextContent);
+        });
+    }
+
+    // The offer/refund-policy pair is its own sibling ring, independent from privacy/terms — this
+    // pins that /offer does not accidentally fall back to the privacy/terms pairing.
+    [Fact]
+    public void Links_The_Offer_To_The_Refund_Policy_As_Its_Sibling()
+    {
+        _client.Document = Doc(LegalDocumentKind.PublicOffer, "Public Offer", "Body");
+        NavigateTo("/offer");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("/refund-policy", cut.Find(".legal-switch a").GetAttribute("href")));
+    }
+
     [Fact]
     public void Shows_The_Version_And_Effective_Date()
     {

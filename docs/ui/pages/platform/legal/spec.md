@@ -17,7 +17,7 @@ The in-product path to amend the Privacy Policy and the Terms of Service. Until 
 to edit `src/Web/FlowOS.Web/Legal/*.md` and redeploy — the startup seeder reconciles, supersedes the
 live version and publishes the next — so amending a legal instrument required a deployment.
 
-The reading surface for the same documents is [`/privacy` · `/terms`](../../privacy/spec.md). This is
+The reading surface for the same documents is [`/privacy` · `/terms` · `/offer` · `/refund-policy`](../../privacy/spec.md). This is
 its authoring twin, and the two must never disagree about what a version *is*.
 
 ## Why this is not a feed cell
@@ -44,9 +44,10 @@ Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)):
 plain divided list, not projection cards) · **Editor/Form** (§4a). No **Plate**, no filter pills, no
 Inspector.
 
-- **List header** — «Юридичні документи» + muted sub-line naming the public routes (`/privacy · /terms`),
+- **List header** — «Юридичні документи» + muted sub-line naming the public routes
+  (`/privacy · /terms · /offer · /refund-policy`),
   because the author's mental model is *the page the reader sees*, not a database kind.
-- **Two groups**, one per `LegalDocumentKind`, each a group heading + its versions newest first.
+- **Four groups**, one per `LegalDocumentKind`, each a group heading + its versions newest first.
 - **Flat divided rows**, one per version; hairline `--line` divider; no card border, no `flow-panel`.
 - **Status pill** — `dot + text`. **The DOT carries the colour; the text is always `--sumi-2`.**
   «Чернетка» (`--sumi-3` dot) · «Опубліковано» (`--take` dot) · «Замінено» (`--sumi-4` dot). Text
@@ -63,7 +64,8 @@ Inspector.
   (the #3393 reading, one level up). **"Never colour alone" is not satisfied by text nobody can
   read**, so tinting the word was defeating the rule it was written to serve. Version, effective date
   and the locale list take `--sumi-2` for the same reason — the spec calls them load-bearing. Only the
-  `/privacy · /terms` sub-line stays `--sumi-3`: it is a decorative route hint, not a value.
+  `/privacy · /terms · /offer · /refund-policy` sub-line stays `--sumi-3`: it is a decorative route
+  hint, not a value.
 - **Create affordance** — «+ Нова версія», a quiet inline link under each group, shown **only when that
   kind has no open draft** (the command refuses a second one: `legal.draft_already_exists`).
 

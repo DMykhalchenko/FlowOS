@@ -44,6 +44,10 @@ public sealed class SitemapCoverageTests
         ["/privacy"] = "static",
         ["/terms"] = "static",
 
+        // #4160 — the acquirer-required documents naming FlowOS as seller of the subscription.
+        ["/offer"] = "static — public offer, LegalDocumentPage's third route",
+        ["/refund-policy"] = "static — refund policy, LegalDocumentPage's fourth route",
+
         // #4151 — the platform's own pricing. Advertised deliberately, unlike its sibling /bring-flowos:
         // this one IS a landing page, it is the destination the landing footer now points at, and an
         // acquirer reviewing the site is expected to find it.

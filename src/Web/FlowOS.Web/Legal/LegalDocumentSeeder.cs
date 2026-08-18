@@ -40,6 +40,13 @@ public static class LegalDocumentSeeder
             [("uk", "Політика приватності"), ("en", "Privacy Policy")]),
         (LegalDocumentKind.TermsOfService, "terms-of-service",
             [("uk", "Умови користування"), ("en", "Terms of Service")]),
+
+        // #4160 — acquirer-required documents: FlowOS as SELLER of the subscription, distinct from
+        // TermsOfService above (which describes studio-to-client payments, not the platform sale).
+        (LegalDocumentKind.PublicOffer, "public-offer",
+            [("uk", "Публічна оферта"), ("en", "Public Offer")]),
+        (LegalDocumentKind.RefundPolicy, "refund-policy",
+            [("uk", "Політика повернення коштів"), ("en", "Refund Policy")]),
     ];
 
     /// <param name="readDocument">

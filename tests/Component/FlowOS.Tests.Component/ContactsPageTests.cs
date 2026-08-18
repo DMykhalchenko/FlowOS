@@ -75,7 +75,8 @@ public sealed class ContactsPageTests : FlowOSTestContext
 
         var cut = Render<ContactsPage>();
 
-        Assert.Single(cut.FindAll("a[href='/terms']"));
+        Assert.Single(cut.FindAll("a[href='/offer']"));
+        Assert.Single(cut.FindAll("a[href='/refund-policy']"));
         Assert.Single(cut.FindAll("a[href='/privacy']"));
     }
 

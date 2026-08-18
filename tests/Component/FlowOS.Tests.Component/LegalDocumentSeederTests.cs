@@ -29,11 +29,13 @@ public sealed class LegalDocumentSeederTests
 
         await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body one"));
 
-        Assert.Equal(2, repo.Documents.Count);
+        Assert.Equal(4, repo.Documents.Count);
         Assert.All(repo.Documents, d => Assert.Equal(LegalDocumentStatus.Published, d.Status));
         Assert.All(repo.Documents, d => Assert.Equal(1, d.Version.Value));
         Assert.Contains(repo.Documents, d => d.Kind == LegalDocumentKind.PrivacyPolicy);
         Assert.Contains(repo.Documents, d => d.Kind == LegalDocumentKind.TermsOfService);
+        Assert.Contains(repo.Documents, d => d.Kind == LegalDocumentKind.PublicOffer);
+        Assert.Contains(repo.Documents, d => d.Kind == LegalDocumentKind.RefundPolicy);
         // Both locales, so a reader in either language gets the document rather than a fallback.
         Assert.All(repo.Documents, d => Assert.Equal(2, d.Translations.Count));
     }
@@ -48,7 +50,7 @@ public sealed class LegalDocumentSeederTests
         await LegalDocumentSeeder.SeedAsync(Services(repo), read);
         await LegalDocumentSeeder.SeedAsync(Services(repo), read);
 
-        Assert.Equal(2, repo.Documents.Count);
+        Assert.Equal(4, repo.Documents.Count);
     }
 
     // The finding this exists for: a published version is immutable, so a create-only seeder would

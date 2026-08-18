@@ -2705,6 +2705,24 @@
   <data name="Legal.SeeAlso.Terms" xml:space="preserve">
     <value>Читати Умови користування</value>
   </data>
+  <data name="Legal.Offer.Title" xml:space="preserve">
+    <value>Публічна оферта</value>
+  </data>
+  <data name="Legal.RefundPolicy.Title" xml:space="preserve">
+    <value>Політика повернення коштів</value>
+  </data>
+  <data name="Legal.SeeAlso.Offer" xml:space="preserve">
+    <value>Читати Публічну оферту</value>
+  </data>
+  <data name="Legal.SeeAlso.RefundPolicy" xml:space="preserve">
+    <value>Читати Політику повернення коштів</value>
+  </data>
+  <data name="Legal.KindPublicOffer" xml:space="preserve">
+    <value>Публічна оферта</value>
+  </data>
+  <data name="Legal.KindRefundPolicy" xml:space="preserve">
+    <value>Політика повернення коштів</value>
+  </data>
   <data name="Legal.MetaDescription" xml:space="preserve">
     <value>{0} — FlowOS</value>
   </data>
@@ -3088,9 +3106,6 @@
   </data>
   <data name="Pricing.Disclosure.HoursKey" xml:space="preserve">
     <value>Години підтримки</value>
-  </data>
-  <data name="Pricing.Legal.Offer" xml:space="preserve">
-    <value>Публічна оферта</value>
   </data>
   <data name="Pricing.Legal.Aria" xml:space="preserve">
     <value>Юридичні документи</value>

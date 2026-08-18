@@ -79,6 +79,8 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
     {
         _client.Versions[LegalDocumentKind.PrivacyPolicy] = [Published(1)];
         _client.Versions[LegalDocumentKind.TermsOfService] = [Draft(2), Superseded(1)];
+        _client.Versions[LegalDocumentKind.PublicOffer] = [Draft(1)];
+        _client.Versions[LegalDocumentKind.RefundPolicy] = [Draft(1)];
 
         var cut = RenderList();
 
@@ -93,8 +95,8 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("lg-state", cut.Markup));
         Assert.Contains("/privacy", cut.Markup);
-        // Both kinds can still be started from the empty state.
-        Assert.Equal(2, cut.FindAll("button.lg-add").Count);
+        // All four kinds can still be started from the empty state.
+        Assert.Equal(4, cut.FindAll("button.lg-add").Count);
     }
 
     [Fact]

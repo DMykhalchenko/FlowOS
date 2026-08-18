@@ -131,6 +131,8 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Assert.Contains($"{BaseUrl}/practitioners", _locations);
         Assert.Contains($"{BaseUrl}/privacy", _locations);
         Assert.Contains($"{BaseUrl}/terms", _locations);
+        Assert.Contains($"{BaseUrl}/offer", _locations);
+        Assert.Contains($"{BaseUrl}/refund-policy", _locations);
         Assert.Contains($"{BaseUrl}/pricing", _locations);
         Assert.Contains($"{BaseUrl}/contacts", _locations);
     }

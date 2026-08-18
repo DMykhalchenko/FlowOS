@@ -72,11 +72,9 @@ changes materially, you will be asked to review it before continuing.
 
 ## The operating entity
 
-FlowOS is pre-launch, and the legal entity that will operate the service commercially — together with
-the governing law and the formal contact address for legal notices — is being established. When it
-is, it will be named here in a new version of this document, and you will be asked to review it.
-Until then these terms describe how the service behaves and how we intend to treat you, and nothing
-in them limits any statutory right you already have.
+The service is operated commercially by FOP Mykhalchenko Danylo Hennadiiovych (tax ID 3316407011),
+governed by the law of Ukraine. Contacts and requisites for correspondence, including legal notices,
+are listed on the [Contacts](/contacts) page.
 
 For anything concerning a specific studio — a class, a payment, a booking, or the record that studio
 keeps about you — the studio is the right party to contact.
