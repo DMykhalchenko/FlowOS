@@ -38,6 +38,8 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
         // The canvas is the browser's job and a bUnit DOM has none, so the crop's browser half is stubbed;
         // what is under test is what this PAGE does with what comes back.
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        // #4146 — the sheet is a top-layer <dialog>; the component promotes it before painting.
+        JSInterop.Setup<bool>("flowosCrop.promote", _ => true).SetResult(true);
     }
 
     // Registered per test, never once in the ctor with a mutated field afterwards: bUnit resolves an

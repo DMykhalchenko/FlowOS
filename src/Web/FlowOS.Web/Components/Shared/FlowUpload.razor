@@ -58,7 +58,12 @@
        the cropped bytes come back. *@
     @if (_cropping)
     {
-        <div class="fu-sheet" role="dialog" aria-modal="true" aria-label="@CropText">
+        @* #4146 — a native <dialog>, promoted with showModal() in OnAfterRenderAsync. It is the TOP
+           LAYER that makes this reachable, not the z-index: on the avatar the control renders inside
+           `.pf-hero` (position: sticky; z-index: 2), which re-based the old fixed div's z-index 40 and
+           painted the whole sheet under the nav-dock. `role`/`aria-modal` are gone because a modal
+           <dialog> carries both natively. *@
+        <dialog class="fu-sheet" id="@_sheetId" aria-label="@CropText">
             @* #3072 — the stage IS the destination frame: the photo moves BEHIND it. Nothing is drawn on
                top of the photo, because the person is positioning it, not selecting a region of it. *@
             <div class="fu-crop" id="@_stageId" data-aspect="@CropAspect">
@@ -81,7 +86,7 @@
                     <span class="fu-label">@ConfirmText</span>
                 </button>
             </div>
-        </div>
+        </dialog>
     }
 
     @if (!string.IsNullOrWhiteSpace(Error))
@@ -178,6 +183,7 @@
         _ => null
     };
 
+    private readonly string _sheetId = $"fud-{Guid.NewGuid():N}";
     private readonly string _stageId = $"fus-{Guid.NewGuid():N}";
     private readonly string _zoomId = $"fuz-{Guid.NewGuid():N}";
     private bool _cropping;
@@ -233,6 +239,10 @@
         if (_cropping && !_painted)
         {
             _painted = true;
+            // #4146 — promote BEFORE painting: the stage measures its own box to place the photo, and a
+            // dialog that is not yet in the top layer has no box at all (`display: none` until it opens),
+            // so `begin` would divide by a zero-sized frame.
+            await JS.InvokeAsync<bool>("flowosCrop.promote", _sheetId);
             var began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId);
             if (!began)
             {

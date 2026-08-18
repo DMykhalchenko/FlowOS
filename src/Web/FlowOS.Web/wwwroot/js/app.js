@@ -172,6 +172,26 @@ window.flowosCrop = (function () {
     });
 
     return {
+        // #4146 — promote the sheet into the TOP LAYER. `showModal()` is the only thing that does this;
+        // a `<dialog open>` attribute renders in normal flow and inherits every ancestor's stacking
+        // context, which is the defect being fixed (the avatar's sheet sat inside `.pf-hero`'s
+        // `z-index: 2` and painted under the nav-dock, so neither crop key could be tapped).
+        //
+        // The `cancel` event is suppressed on purpose: the open state lives in C# (`_cropping`), and
+        // Escape closing the element behind the component's back leaves a rendered sheet nobody can see
+        // or reopen. Escape does what it did before the sheet became a <dialog> — nothing; Cancel and
+        // Confirm are the exits (spec: FlowUpload law "It is a native <dialog>").
+        promote: function (sheetId) {
+            var sheet = document.getElementById(sheetId);
+            if (!sheet || typeof sheet.showModal !== 'function') return false;
+            if (!sheet.open) sheet.showModal();
+            if (!sheet.dataset.escBound) {
+                sheet.dataset.escBound = '1';
+                sheet.addEventListener('cancel', function (e) { e.preventDefault(); });
+            }
+            return sheet.open === true;
+        },
+
         // Paint the picked file into the stage. Returns false when there is nothing to crop, so the
         // caller can fall back rather than sit in a cropping state with an empty frame.
         begin: function (inputId, stageId) {

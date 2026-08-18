@@ -88,6 +88,23 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
      `wwwroot/js/app.js`; the chrome is a scoped `.razor.css`.
    - **On a phone the editor is a bottom sheet, not a dialog** (§1), with the confirm key in the thumb
      zone — cropping is a two-handed gesture and the decision that follows it must not be at the top.
+   - **It is a native `<dialog>` promoted with `showModal()`, and that is not a stylistic choice (#4146).**
+     The sheet used to be a `<div>` at `position: fixed; z-index: 40` — correct-looking, and reachable only
+     by luck, because a `z-index` is meaningless outside the stacking context it is written in. On the
+     avatar the control sits inside `.pf-hero`, which is `position: sticky; z-index: 2` for its own good
+     reasons (#3949), so the whole sheet was re-based to **2** and painted under the nav-dock at 30/31.
+     Measured at 390px before the fix: `elementFromPoint` at the centre of BOTH crop keys returned the
+     dock, with 100% of the confirm key's box inside it — so avatar cropping could be neither confirmed
+     **nor cancelled**, on the one surface `CropShape` was written for. `showModal()` puts the element in
+     the **top layer**, which is outside every stacking context by construction, so no caller can trap it
+     and no future caller has to know this rule. **Do not "fix" a trapped overlay by raising its
+     `z-index`** — it cannot work, and it reads as though it did (`component-canon.md` §6b says the same
+     thing one floor up, about a sheet nested in a detail sheet).
+     Two consequences the markup must carry: the UA's own `<dialog>` chrome is reset in the scoped CSS
+     (`margin`/`padding`/`border`/`max-width`/`max-height`), and the native **Escape** `cancel` event is
+     suppressed — the dialog's open state lives in C# (`_cropping`), and a key that closed the element
+     without telling the component would leave a rendered sheet nobody can see. Escape therefore does
+     what it did before this change: nothing. The exits are Cancel and Confirm.
    - **The zoom control is a canon §2 slider, not a tinted native range (#3418).** Line track
      (`--line-1`) + take fill + take handle, the shape `.ven-slider` already implements — with a 4px rail
      inside a 44px touch target (§1/§6), so the WebKit thumb carries an explicit `margin-top` to sit

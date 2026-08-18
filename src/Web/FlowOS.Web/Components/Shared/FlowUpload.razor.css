@@ -114,11 +114,36 @@
     left: 0;
     right: 0;
     bottom: 0;
+    /* The UA gives <dialog> BOTH block insets (`top: 0` as well as `bottom: 0`) plus `height:
+       fit-content`, and over-constrained insets resolve in favour of `top` — so a bottom sheet that sets
+       only `bottom: 0` silently docks to the TOP of the screen, out of the thumb zone the spec put its
+       confirm key in. Measured, not reasoned: the first pass of #4146 shipped without this line and the
+       crop keys came back at y=451 on a 844px viewport. */
+    top: auto;
+    /* #4146 — kept for ordering INSIDE the top layer (a second promoted element sits beside this one,
+       never under an ancestor); it is `showModal()`, not this number, that makes the sheet reachable at
+       all. The old div relied on this value alone and was re-based to 2 by `.pf-hero`. */
     z-index: 40;
+    /* The UA's own <dialog> chrome, reset. `max-width`/`max-height` are the two that would otherwise
+       bite silently — `calc(100% - 6px - 2em)` narrows a full-bleed bottom sheet by an em and a half
+       and reads as a spacing bug, not as a default nobody set. */
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    width: auto;
+    border: 0;
+    color: inherit;
     background: var(--paper-2, #f3ecdd);
     border-top: 1px solid var(--line-1, rgba(43, 41, 36, .12));
     border-radius: 14px 14px 0 0;
     padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+}
+
+/* The dim behind the sheet — component-canon §6b's law that a sheet rises over a DIMMED surface which
+   stays visible underneath. As a top-layer dialog this is `::backdrop` rather than a hand-rolled scrim
+   div, so it cannot be left behind in the DOM when the sheet closes. */
+.fu-sheet::backdrop {
+    background: rgba(43, 41, 36, .32);
 }
 
 /* From tablet up there is room to centre it — below that, full width is the honest use of the screen. */
@@ -127,6 +152,7 @@
         left: 50%;
         right: auto;
         bottom: 24px;
+        top: auto;
         width: 480px;
         transform: translateX(-50%);
         border-radius: 14px;
