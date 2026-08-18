@@ -26,7 +26,7 @@
 <section class="lg-list" aria-labelledby="legal-region-title">
     <header class="lg-head">
         <h1 id="legal-region-title" class="lg-title">@Localizer["Legal.Heading"]</h1>
-        <p class="lg-sub">/privacy · /terms</p>
+        <p class="lg-sub">/privacy · /terms · /offer · /refund-policy</p>
     </header>
 
     @if (_state == ListState.Denied)
@@ -189,6 +189,8 @@
     private string KindName(LegalDocumentKind kind) => kind switch
     {
         LegalDocumentKind.PrivacyPolicy => Localizer["Legal.KindPrivacyPolicy"],
+        LegalDocumentKind.PublicOffer => Localizer["Legal.KindPublicOffer"],
+        LegalDocumentKind.RefundPolicy => Localizer["Legal.KindRefundPolicy"],
         _ => Localizer["Legal.KindTermsOfService"],
     };
 

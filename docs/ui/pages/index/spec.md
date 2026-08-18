@@ -285,8 +285,10 @@ delegated listener (CSP-safe). Distinct from the "Cookie Policy" legal-doc link 
 the choice, that explains it. It is the public counterpart of the authenticated Приватність settings
 row; both call `window.flowosConsent.open()`.
 
-**Legal access points (#3540).** The footer carries «Політика приватності» and «Умови користування»
-links to `/privacy` and `/terms` — `blueprints/privacy-consent-legal-ux.md` → *Legal Access Points*:
+**Legal access points (#3540, extended #4160).** The footer carries «Політика приватності» and «Умови
+користування» links to `/privacy` and `/terms`, plus «Публічна оферта» / «Політика повернення
+коштів» links to `/offer` / `/refund-policy` — `blueprints/privacy-consent-legal-ux.md` →
+*Legal Access Points*:
 "Public footer and the account area link to the current Terms and Privacy Policy." Until a universal
 public footer exists (it does not — the app shell is footer-less, `components/CookieConsent/spec.md`
 records the same gap for its own re-entry point), this footer and the auth screen's consent line are

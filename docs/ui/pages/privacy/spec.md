@@ -1,8 +1,8 @@
-# Legal document (`/privacy` · `/terms`) — page spec
+# Legal document (`/privacy` · `/terms` · `/offer` · `/refund-policy`) — page spec
 
 | field | value |
 |---|---|
-| **Route** | `/privacy` · `/terms` (one component, two `@page` directives) |
+| **Route** | `/privacy` · `/terms` · `/offer` · `/refund-policy` (one component, four `@page` directives) |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/LegalDocumentPage.razor` |
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
@@ -40,8 +40,11 @@ this text with them." This is that surface.
   (Markdig with `.DisableHtml()` + `HtmlSanitizer`) — the same sanitising path as Content Hub rich
   text. Raw HTML in the source is disabled; a legal document cannot inject markup.
 - The route determines which document is resolved: `/privacy` → `PrivacyPolicy`,
-  `/terms` → `TermsOfService`. Locale follows the request culture, falling back to the default
-  locale when the requested one has no published document.
+  `/terms` → `TermsOfService`, `/offer` → `PublicOffer`, `/refund-policy` → `RefundPolicy` (#4160 —
+  the acquirer-required documents naming FlowOS as seller of the subscription, distinct from
+  `TermsOfService`, which describes studio-to-client payments, not the platform sale). Locale follows
+  the request culture, falling back to the default locale when the requested one has no published
+  document.
 
 ## Component inventory
 
@@ -69,12 +72,14 @@ values render from the aggregate — never a hard-coded literal in the component
    legitimately have no published translation yet.
 3. Body Markdown → `ContentMarkdown.ToSafeHtml`. Heading levels: the document title is the page's
    `<h1>`, so body headings start at `<h2>`.
-4. The footer links to the sibling document (`/privacy` ⇄ `/terms`), so a reader who arrived at one
-   can reach the other without returning to the auth screen.
+4. The footer links to the sibling document — two independent pairs, not a four-way ring:
+   `/privacy` ⇄ `/terms` ("how the platform treats you") and `/offer` ⇄ `/refund-policy` ("what
+   buying a subscription means", #4160). A reader who arrived at one of a pair can reach the other
+   without returning to the auth screen or the pricing disclosure block.
 5. Once a document loads, a `<meta name="description">` names it (`{Document.Title} — FlowOS`) — the
    gap flagged in #3606, where this page carried `<PageTitle>` only, unlike every other public page.
    OG tags are not added: this page is not conversion-driving, so a rich social preview isn't worth
-   the upkeep two static documents don't otherwise need.
+   the upkeep these static documents don't otherwise need.
 
 ## Required states (page-canon §8)
 

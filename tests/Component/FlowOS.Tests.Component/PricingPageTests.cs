@@ -86,7 +86,8 @@ public sealed class PricingPageTests : FlowOSTestContext
         // what-is-sold, currency, delivery, refunds, payment — the five that are copy, not config.
         Assert.Equal(5, cut.FindAll(".pr-row").Count);
         Assert.Contains("3-D Secure", cut.Markup);
-        Assert.Single(cut.FindAll("a[href='/terms']"));
+        Assert.Single(cut.FindAll("a[href='/offer']"));
+        Assert.Single(cut.FindAll("a[href='/refund-policy']"));
         Assert.Single(cut.FindAll("a[href='/privacy']"));
     }
 

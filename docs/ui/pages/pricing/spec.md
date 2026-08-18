@@ -46,7 +46,7 @@ how money comes back, and who to contact.* The page therefore carries — below 
 | Moment of delivery | copy (`Pricing.Delivery.*`) | A digital service: access opens immediately on payment |
 | Refund terms | copy + link to the refund page | Card refunds go back to the same card |
 | Accepted cards + 3-D Secure + who holds the card data | copy (`Pricing.Payment.*`) | The provider handles card data, never FlowOS |
-| Public offer + privacy links | `/terms`, `/privacy` | Already shipped (#3540) |
+| Public offer + refund + privacy links | `/offer`, `/refund-policy`, `/privacy` | Offer/refund shipped #4160; privacy #3540 |
 | Contacts | `Pricing:Merchant` config | A reachable human, not a form only |
 
 **None of these are invented by the page.** Prices, requisites and contacts are owner-supplied
@@ -131,7 +131,9 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 - **Not the checkout.** No payment is initiated here; the billing lifecycle is #3180.
 - **Not the billing account** (`/admin/settings/billing`, #3184).
-- **Not the public offer or the refund policy** — those stay on `/terms`, which this page links.
+- **Not the sole home of the public offer or the refund policy** — `/offer` and `/refund-policy`
+  (#4160) carry that content at their own addresses, the same `LegalDocumentPage` pattern as
+  `/privacy`/`/terms`; this page links onward to them rather than duplicating their text.
   **Not the sole home of the contacts/requisites content** — `/contacts` (#4161) now carries the same
   seller requisites at their own address; this page's disclosure block is not retired by that (an
   acquirer reading `/pricing` alone must still find them here), it links onward in addition.
@@ -145,12 +147,12 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 - **Owner-supplied catalogue** — until `Pricing:Plans` is configured in the deployed environment the
   page ships its honest no-price state. Prices, requisites and contacts are the owner's to provide
   (`open-core-boundary-blueprint.md` §7.2 remains open).
-- **Public offer / refund pages** — required by the acquirer review alongside this page; tracked
-  separately (see #4151's siblings). **Contacts shipped** (#4161, [spec](../contacts/spec.md)) — no
-  longer a gap, listed here only until this backlog entry is next revised.
-- **`/terms` names no legal entity** — `Legal/terms-of-service.uk.md` §«Юридична особа оператора»
-  currently says the entity «зараз створюється». An acquirer review does not pass on that sentence;
-  it is content, not code, and belongs to the offer/requisites sibling.
+- **Public offer / refund pages shipped** (#4160, [spec](../privacy/spec.md)) — `/offer` and
+  `/refund-policy`. **Contacts shipped** (#4161, [spec](../contacts/spec.md)) — neither is a gap any
+  longer, listed here only until this backlog entry is next revised.
+- **`/terms` names an entity now** — `Legal/terms-of-service.uk.md` §«Юридична особа оператора» named
+  the entity as «зараз створюється» until #4160 replaced it with the actual operator (ФОП Михальченко
+  Данило Геннадійович) and a link to `/contacts` for requisites.
 - **Shared public footer** — `Home.razor` owns the only full footer; every other public page
   improvises. Extraction is a standing UI debt, not this issue.
 - **Shared `.lp-btn` touch target is ~38px, below the 44px floor** — `wwwroot/css/app.css` gives the

@@ -83,8 +83,8 @@ async region |
   owns; it does not add a `Contacts` section.
 - **Not a support form.** No message composer, no ticket queue — the acceptance criteria are explicit
   that this is the requisites, reachable, not a contact-us form.
-- **Not the public offer or the refund policy** — those stay on `/terms`, linked from here the same
-  way `/pricing` links them.
+- **Not the public offer or the refund policy** — those live at `/offer` and `/refund-policy` (#4160),
+  linked from here the same way `/pricing` links them.
 
 ## Discrepancies / backlog
 

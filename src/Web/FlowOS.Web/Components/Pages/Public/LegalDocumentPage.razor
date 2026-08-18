@@ -1,8 +1,11 @@
-@* Canon: docs/ui/pages/privacy/spec.md — one component, two routes; the route picks the document.
-   Shipped for #3540, where the auth screen asserted acceptance of documents that existed nowhere. *@
+@* Canon: docs/ui/pages/privacy/spec.md — one component, four routes; the route picks the document.
+   Shipped for #3540, where the auth screen asserted acceptance of documents that existed nowhere.
+   /offer and /refund-policy added by #4160. *@
 
 @page "/privacy"
 @page "/terms"
+@page "/offer"
+@page "/refund-policy"
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using System.Globalization
@@ -89,16 +92,32 @@ else
     // link and the document actually fetched cannot disagree with each other.
     private LegalDocumentKind _kind = LegalDocumentKind.PrivacyPolicy;
 
-    private bool IsTerms => _kind == LegalDocumentKind.TermsOfService;
+    // Two independent sibling pairs, not a four-way ring: (privacy, terms) is "how the platform
+    // treats you"; (offer, refund-policy) is "what buying a subscription means" (#4160). Pairing
+    // keeps the existing one-link ".legal-switch" shape rather than growing an N-way link list.
+    private static readonly Dictionary<LegalDocumentKind, (string Route, string LinkKey, string TitleKey)> DocumentInfo = new()
+    {
+        [LegalDocumentKind.PrivacyPolicy] = ("/privacy", "Legal.SeeAlso.Privacy", "Legal.Privacy.Title"),
+        [LegalDocumentKind.TermsOfService] = ("/terms", "Legal.SeeAlso.Terms", "Legal.Terms.Title"),
+        [LegalDocumentKind.PublicOffer] = ("/offer", "Legal.SeeAlso.Offer", "Legal.Offer.Title"),
+        [LegalDocumentKind.RefundPolicy] = ("/refund-policy", "Legal.SeeAlso.RefundPolicy", "Legal.RefundPolicy.Title"),
+    };
+
+    private static readonly Dictionary<LegalDocumentKind, LegalDocumentKind> Sibling = new()
+    {
+        [LegalDocumentKind.PrivacyPolicy] = LegalDocumentKind.TermsOfService,
+        [LegalDocumentKind.TermsOfService] = LegalDocumentKind.PrivacyPolicy,
+        [LegalDocumentKind.PublicOffer] = LegalDocumentKind.RefundPolicy,
+        [LegalDocumentKind.RefundPolicy] = LegalDocumentKind.PublicOffer,
+    };
 
     // The heading still has to name the document when there is no document to name it — a bare
     // "not available" with no title leaves the reader unsure which one they failed to reach.
-    private string FallbackTitle =>
-        Localizer[IsTerms ? "Legal.Terms.Title" : "Legal.Privacy.Title"].Value;
+    private string FallbackTitle => Localizer[DocumentInfo[_kind].TitleKey].Value;
 
-    private string SiblingRoute => IsTerms ? "/privacy" : "/terms";
+    private string SiblingRoute => DocumentInfo[Sibling[_kind]].Route;
 
-    private string SiblingLinkKey => IsTerms ? "Legal.SeeAlso.Privacy" : "Legal.SeeAlso.Terms";
+    private string SiblingLinkKey => DocumentInfo[Sibling[_kind]].LinkKey;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -109,9 +128,13 @@ else
         // Exact segment match, not StartsWith: a prefix test would silently resolve a future
         // /terms-of-sale route to the Terms of Service.
         var path = Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').Split('?')[0].TrimEnd('/');
-        _kind = string.Equals(path, "terms", StringComparison.OrdinalIgnoreCase)
-            ? LegalDocumentKind.TermsOfService
-            : LegalDocumentKind.PrivacyPolicy;
+        _kind = path switch
+        {
+            "terms" => LegalDocumentKind.TermsOfService,
+            "offer" => LegalDocumentKind.PublicOffer,
+            "refund-policy" => LegalDocumentKind.RefundPolicy,
+            _ => LegalDocumentKind.PrivacyPolicy,
+        };
 
         try
         {

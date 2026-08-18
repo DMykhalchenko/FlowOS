@@ -12,4 +12,10 @@ public enum LegalDocumentKind
 {
     PrivacyPolicy,
     TermsOfService,
+
+    /// <summary>The acquirer-required public offer naming FlowOS as seller of the subscription (#4160).</summary>
+    PublicOffer,
+
+    /// <summary>The acquirer-required refund/cancellation policy for the subscription (#4160).</summary>
+    RefundPolicy,
 }

@@ -2705,6 +2705,24 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Legal.SeeAlso.Terms" xml:space="preserve">
     <value>Read the Terms of Service</value>
   </data>
+  <data name="Legal.Offer.Title" xml:space="preserve">
+    <value>Public Offer</value>
+  </data>
+  <data name="Legal.RefundPolicy.Title" xml:space="preserve">
+    <value>Refund Policy</value>
+  </data>
+  <data name="Legal.SeeAlso.Offer" xml:space="preserve">
+    <value>Read the Public Offer</value>
+  </data>
+  <data name="Legal.SeeAlso.RefundPolicy" xml:space="preserve">
+    <value>Read the Refund Policy</value>
+  </data>
+  <data name="Legal.KindPublicOffer" xml:space="preserve">
+    <value>Public Offer</value>
+  </data>
+  <data name="Legal.KindRefundPolicy" xml:space="preserve">
+    <value>Refund Policy</value>
+  </data>
   <data name="Legal.MetaDescription" xml:space="preserve">
     <value>{0} — FlowOS</value>
   </data>
@@ -3088,9 +3106,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Pricing.Disclosure.HoursKey" xml:space="preserve">
     <value>Support hours</value>
-  </data>
-  <data name="Pricing.Legal.Offer" xml:space="preserve">
-    <value>Public offer</value>
   </data>
   <data name="Pricing.Legal.Aria" xml:space="preserve">
     <value>Legal documents</value>
