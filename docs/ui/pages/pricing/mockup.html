@@ -1,0 +1,198 @@
+<!-- Mockup for docs/ui/pages/pricing/spec.md — /pricing
+     Layout: LandingLayout (its banner supplies wordmark, nav, auth keys and the language switcher —
+     this page adds no second switcher, #3612).
+
+     TWO states, because the page has two honest shapes and only one of them depends on a decision
+     the owner has not made yet:
+       · "priced"   — Pricing:Plans configured → real ₴ prices. The numbers below are ILLUSTRATIVE
+                      placeholders for layout only; the page never hard-codes a price.
+       · "no-price" — catalogue absent → the RATIFIED free/Pro functional boundary
+                      (open-core-boundary-blueprint.md §2) plus an icon+text «ціни оголосимо».
+                      Never a fake price: the acquirer review compares the page against the charge.
+
+     The disclosure block below the tiers is the acquirer-facing half (spec §Acquirer-review
+     contract): seller, requisites, currency, moment of delivery, refunds, card handling. Rows with
+     no configured value are OMITTED — an empty requisites row reads as a missing legal entity. -->
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /pricing</title>
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing:border-box; }
+body { margin:0; font-family:var(--sans); }
+.lp-root { background:var(--paper); color:var(--sumi); min-height:100dvh; }
+.pr-shell { max-width:900px; margin:0 auto; padding:32px 20px 80px; }
+
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 28px; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+
+.pr-head { margin-bottom:32px; }
+h1.pr-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 10px; }
+.pr-lead { color:var(--sumi-2); line-height:1.65; margin:0 0 6px; max-width:62ch; }
+.pr-scope { color:var(--sumi-3); font-size:var(--text-sm); margin:0; max-width:62ch; }
+
+/* Mobile-first: one column, free tier first. Side-by-side only from 768px. */
+.pr-tiers { display:grid; grid-template-columns:1fr; gap:16px; margin:0 0 40px; padding:0; list-style:none; }
+@media (min-width:768px) { .pr-tiers { grid-template-columns:1fr 1fr; } }
+.pr-tier { border:1px solid var(--line-1); border-radius:var(--r-lg); background:var(--paper-1); padding:24px 20px; display:flex; flex-direction:column; }
+.pr-tier-pro { border-color:var(--take); }
+.pr-tier-name { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 4px; }
+.pr-tier-note { color:var(--sumi-3); font-size:var(--text-sm); margin:0 0 16px; }
+.pr-price { display:flex; align-items:baseline; gap:6px; margin:0 0 4px; }
+.pr-amount { font-size:32px; font-weight:600; letter-spacing:-.01em; }
+.pr-period { color:var(--sumi-3); font-size:var(--text-sm); }
+.pr-tax { color:var(--sumi-3); font-size:12px; margin:0 0 20px; }
+.pr-caps { list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:10px; }
+.pr-cap { display:flex; gap:10px; align-items:flex-start; font-size:var(--text-sm); color:var(--sumi-2); line-height:1.5; }
+.pr-glyph { flex:0 0 18px; height:18px; margin-top:1px; color:var(--take); font-size:13px; text-align:center; }
+.pr-cta { margin-top:auto; }
+
+/* Button law: ONE primary on the page (free tier = register). Pro is secondary — no checkout exists
+   yet (#3180), and a CTA that cannot charge must not look like one that can.
+   NO FILL — component-canon §3: primary and secondary differ purely by colour at normal weight. These
+   are the shared landing primitives from wwwroot/css/app.css, mirrored here so the mockup shows what
+   actually renders. The first draft of this mockup drew filled buttons and was wrong: it would have
+   licensed exactly the older-product look #3513 removed from the landing. */
+.lp-btn { display:inline-flex; align-items:center; justify-content:center; font-size:var(--text-md); font-weight:400; text-decoration:none; border-radius:6px; padding:9px 14px; }
+.lp-btn-primary { color:var(--take-ink); }
+.lp-btn-ghost { color:var(--sumi-2); }
+
+/* Honest no-price state — icon + text, never colour alone. */
+.pr-soon { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line-1); border-radius:var(--r-md); background:var(--paper-2); padding:14px 16px; margin:0 0 40px; }
+.pr-soon-text { margin:0; color:var(--sumi-2); font-size:var(--text-sm); line-height:1.55; }
+
+/* Acquirer disclosure. Definition rows, not a table — it must stay readable at 390px. */
+.pr-disclose { border-top:1px solid var(--line-1); padding-top:28px; }
+h2.pr-h2 { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 16px; }
+.pr-rows { margin:0 0 28px; }
+.pr-row { display:grid; grid-template-columns:1fr; gap:2px; padding:12px 0; border-bottom:1px solid var(--line-1); }
+@media (min-width:600px) { .pr-row { grid-template-columns:220px 1fr; gap:16px; align-items:baseline; } }
+.pr-key { color:var(--sumi-3); font-size:var(--text-sm); }
+.pr-val { color:var(--sumi-2); font-size:var(--text-sm); line-height:1.55; }
+.pr-cards { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+.pr-card-badge { border:1px solid var(--line-1); border-radius:var(--r-sm); padding:3px 8px; font-size:11px; color:var(--sumi-2); background:var(--paper-1); }
+.pr-legal { display:flex; gap:16px; flex-wrap:wrap; margin:24px 0 0; font-size:var(--text-sm); }
+.flow-link { color:var(--wave-ink); text-decoration:underline; text-underline-offset:2px; }
+.note { color:var(--sumi-3); font-size:12px; margin:20px 0 0; }
+</style>
+</head>
+<body>
+<div class="lp-root"><div class="pr-shell">
+
+  <div class="state-tabs">
+    <button data-state="priced" aria-pressed="true" onclick="showState('priced')">Catalogue configured</button>
+    <button data-state="noprice" aria-pressed="false" onclick="showState('noprice')">No catalogue (honest state)</button>
+  </div>
+
+  <header class="pr-head">
+    <h1 class="pr-title">Тарифи FlowOS</h1>
+    <p class="pr-lead">FlowOS — платформа для практиків і студій. Ви платите за інструмент, яким ведете
+      свою практику: профіль, базу учнів, розклад, записи.</p>
+    <p class="pr-scope">Це підписка на FlowOS. Оплати ваших учнів на вашу користь — окремі гроші й окремий
+      договір: платформа їх не продає й не отримує.</p>
+  </header>
+
+  <!-- ============ STATE: catalogue configured ============ -->
+  <div class="state-panel is-active" id="state-priced">
+    <ul class="pr-tiers">
+      <li class="pr-tier">
+        <h2 class="pr-tier-name">Безкоштовно</h2>
+        <p class="pr-tier-note">Назавжди, не пробний період</p>
+        <p class="pr-price"><span class="pr-amount">0 ₴</span><span class="pr-period">/міс</span></p>
+        <p class="pr-tax">&nbsp;</p>
+        <ul class="pr-caps">
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Профіль практика — ваша сторінка, ваш бренд</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>База учнів — ваша, вивантажується</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Базовий розклад і записи</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Довіра — реєстр дій, без рівнів і без плати</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Базові сповіщення про записи</span></li>
+        </ul>
+        <div class="pr-cta"><a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">Почати безкоштовно</a></div>
+      </li>
+      <li class="pr-tier pr-tier-pro">
+        <h2 class="pr-tier-name">Pro</h2>
+        <p class="pr-tier-note">Коли організовувати стає роботою</p>
+        <!-- ILLUSTRATIVE ONLY — the real value comes from Pricing:Plans configuration. -->
+        <p class="pr-price"><span class="pr-amount">— ₴</span><span class="pr-period">/міс</span></p>
+        <p class="pr-tax">Ціна в гривнях (UAH). Податковий режим — з конфігурації.</p>
+        <ul class="pr-caps">
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Автоматичний розклад на кілька залів і практиків</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Бухгалтерія та звіряння оплат</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Розширена аналітика</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>White-label і власний домен</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Інтеграції в масштабі</span></li>
+        </ul>
+        <div class="pr-cta"><a class="lp-btn lp-btn-ghost" href="/bring-flowos">Написати нам</a></div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- ============ STATE: no catalogue ============ -->
+  <div class="state-panel" id="state-noprice">
+    <ul class="pr-tiers">
+      <li class="pr-tier">
+        <h2 class="pr-tier-name">Безкоштовно назавжди</h2>
+        <p class="pr-tier-note">Право вести практику вручну</p>
+        <ul class="pr-caps">
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Профіль практика — ваша сторінка, ваш бренд</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>База учнів — ваша, вивантажується</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Базовий розклад і записи</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Довіра — реєстр дій</span></li>
+        </ul>
+        <div class="pr-cta"><a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">Почати безкоштовно</a></div>
+      </li>
+      <li class="pr-tier pr-tier-pro">
+        <h2 class="pr-tier-name">Pro</h2>
+        <p class="pr-tier-note">Зняти операційний біль</p>
+        <ul class="pr-caps">
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Автоматичний розклад на кілька залів і практиків</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Бухгалтерія, аналітика, інтеграції в масштабі</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>White-label і власний домен</span></li>
+        </ul>
+        <div class="pr-cta"><a class="lp-btn lp-btn-ghost" href="/bring-flowos">Написати нам</a></div>
+      </li>
+    </ul>
+    <div class="pr-soon">
+      <span class="pr-glyph" aria-hidden="true">🔒</span>
+      <p class="pr-soon-text"><strong>Ціни на Pro ще не оголошені.</strong> Безкоштовний тариф уже
+        працює і залишиться безкоштовним. Коли Pro можна буде оплатити — ціна з’явиться тут, і саме
+        її ви побачите на оплаті.</p>
+    </div>
+  </div>
+
+  <!-- ============ Acquirer disclosure (both states) ============ -->
+  <section class="pr-disclose">
+    <h2 class="pr-h2">Оплата, надання послуги та повернення</h2>
+    <div class="pr-rows">
+      <div class="pr-row"><span class="pr-key">Що продається</span><span class="pr-val">Підписка на використання платформи FlowOS. Це послуга в електронній формі — не товар і не посередництво в оплатах студій.</span></div>
+      <div class="pr-row"><span class="pr-key">Продавець</span><span class="pr-val">&lt;Pricing:Merchant.LegalName&gt;, ЄДРПОУ/РНОКПП &lt;…&gt;, &lt;адреса&gt;</span></div>
+      <div class="pr-row"><span class="pr-key">Валюта</span><span class="pr-val">Гривня (UAH, ₴). Списання відбувається в гривні.</span></div>
+      <div class="pr-row"><span class="pr-key">Коли надається послуга</span><span class="pr-val">Одразу після успішної оплати: тариф активується в акаунті, підтвердження надходить на пошту. Фізичної доставки немає.</span></div>
+      <div class="pr-row"><span class="pr-key">Повернення коштів</span><span class="pr-val">Повертаємо на ту саму картку, якою була оплата, у строк, визначений умовами повернення. Скасування підписки припиняє наступні списання.</span></div>
+      <div class="pr-row"><span class="pr-key">Спосіб оплати</span><span class="pr-val">Банківська картка через платіжного провайдера з підтримкою 3-D Secure. Дані картки обробляє провайдер — FlowOS їх не бачить і не зберігає.
+        <span class="pr-cards"><span class="pr-card-badge">Visa</span><span class="pr-card-badge">Mastercard</span><span class="pr-card-badge">3-D Secure</span></span></span></div>
+      <div class="pr-row"><span class="pr-key">Контакти</span><span class="pr-val">&lt;Pricing:Merchant.Email&gt; · &lt;телефон&gt; · &lt;години роботи&gt;</span></div>
+    </div>
+    <nav class="pr-legal">
+      <a class="flow-link" href="/terms">Публічна оферта</a>
+      <a class="flow-link" href="/privacy">Політика конфіденційності</a>
+      <a class="flow-link" href="/data-deletion">Видалення даних</a>
+    </nav>
+    <p class="note">Кожен рядок, для якого немає значення в конфігурації, не рендериться взагалі —
+      порожній реквізит читається перевіряючим як відсутня юридична особа.</p>
+  </section>
+
+</div></div>
+<script>
+function showState(s) {
+  document.querySelectorAll('.state-panel').forEach(function (p) { p.classList.toggle('is-active', p.id === 'state-' + s); });
+  document.querySelectorAll('.state-tabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.state === s)); });
+}
+</script>
+</body>
+</html>

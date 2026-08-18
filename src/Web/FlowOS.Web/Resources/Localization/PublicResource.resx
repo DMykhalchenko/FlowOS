@@ -2969,4 +2969,139 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Email.ConfirmEmail.Cta" xml:space="preserve">
     <value>Confirm this address</value>
   </data>
+  <data name="Pricing.PageTitle" xml:space="preserve">
+    <value>Pricing</value>
+  </data>
+  <data name="Pricing.MetaDescription" xml:space="preserve">
+    <value>FlowOS platform pricing: a free-forever tier for running your practice by hand, and Pro for the automation. Payment terms, refunds and seller details.</value>
+  </data>
+  <data name="Pricing.Title" xml:space="preserve">
+    <value>FlowOS pricing</value>
+  </data>
+  <data name="Pricing.Lead" xml:space="preserve">
+    <value>FlowOS is a platform for practitioners and studios. You pay for the tool you run your practice with: your profile, your client base, your schedule, your bookings.</value>
+  </data>
+  <data name="Pricing.Scope" xml:space="preserve">
+    <value>This is a subscription to FlowOS. Payments your own clients make to you are separate money under a separate agreement — the platform neither sells them nor receives them.</value>
+  </data>
+  <data name="Pricing.Free.Name" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Pricing.Free.Note" xml:space="preserve">
+    <value>Forever — not a trial</value>
+  </data>
+  <data name="Pricing.Free.Cap1" xml:space="preserve">
+    <value>Practitioner profile — your page, your brand</value>
+  </data>
+  <data name="Pricing.Free.Cap2" xml:space="preserve">
+    <value>Your client base — yours, and exportable</value>
+  </data>
+  <data name="Pricing.Free.Cap3" xml:space="preserve">
+    <value>Basic scheduling and bookings</value>
+  </data>
+  <data name="Pricing.Free.Cap4" xml:space="preserve">
+    <value>Trust ledger — acts recorded, never charged for</value>
+  </data>
+  <data name="Pricing.Free.Cap5" xml:space="preserve">
+    <value>Basic booking notifications</value>
+  </data>
+  <data name="Pricing.Free.CapsAria" xml:space="preserve">
+    <value>What the free tier includes</value>
+  </data>
+  <data name="Pricing.Pro.Name" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Pricing.Pro.Note" xml:space="preserve">
+    <value>For when organising becomes the work</value>
+  </data>
+  <data name="Pricing.Pro.Cap1" xml:space="preserve">
+    <value>Automated scheduling across rooms and practitioners</value>
+  </data>
+  <data name="Pricing.Pro.Cap2" xml:space="preserve">
+    <value>Bookkeeping and payment reconciliation</value>
+  </data>
+  <data name="Pricing.Pro.Cap3" xml:space="preserve">
+    <value>Advanced analytics</value>
+  </data>
+  <data name="Pricing.Pro.Cap4" xml:space="preserve">
+    <value>White-label and your own domain</value>
+  </data>
+  <data name="Pricing.Pro.Cap5" xml:space="preserve">
+    <value>Integrations at scale</value>
+  </data>
+  <data name="Pricing.Pro.CapsAria" xml:space="preserve">
+    <value>What Pro adds</value>
+  </data>
+  <data name="Pricing.Cta.Free" xml:space="preserve">
+    <value>Start free</value>
+  </data>
+  <data name="Pricing.Cta.Pro" xml:space="preserve">
+    <value>Talk to us</value>
+  </data>
+  <data name="Pricing.NoPrice" xml:space="preserve">
+    <value>Pro pricing has not been announced yet. The free tier already works and stays free. When Pro can be paid for, the price appears here — and it is the price you will be charged.</value>
+  </data>
+  <data name="Pricing.Period.Month" xml:space="preserve">
+    <value>/mo</value>
+  </data>
+  <data name="Pricing.Period.Year" xml:space="preserve">
+    <value>/yr</value>
+  </data>
+  <data name="Pricing.Disclosure.Title" xml:space="preserve">
+    <value>Payment, delivery and refunds</value>
+  </data>
+  <data name="Pricing.Disclosure.WhatKey" xml:space="preserve">
+    <value>What is sold</value>
+  </data>
+  <data name="Pricing.Disclosure.WhatValue" xml:space="preserve">
+    <value>A subscription to the FlowOS platform. It is a service delivered electronically — not goods, and not intermediation in the payments studios take from their own clients.</value>
+  </data>
+  <data name="Pricing.Disclosure.SellerKey" xml:space="preserve">
+    <value>Seller</value>
+  </data>
+  <data name="Pricing.Disclosure.RegistrationKey" xml:space="preserve">
+    <value>Registration number</value>
+  </data>
+  <data name="Pricing.Disclosure.AddressKey" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Pricing.Disclosure.CurrencyKey" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="Pricing.Disclosure.CurrencyValue" xml:space="preserve">
+    <value>Ukrainian hryvnia (UAH, ₴). Cards are charged in hryvnia.</value>
+  </data>
+  <data name="Pricing.Disclosure.TaxKey" xml:space="preserve">
+    <value>Tax treatment</value>
+  </data>
+  <data name="Pricing.Disclosure.DeliveryKey" xml:space="preserve">
+    <value>When the service is delivered</value>
+  </data>
+  <data name="Pricing.Disclosure.DeliveryValue" xml:space="preserve">
+    <value>Immediately after a successful payment: the plan activates on your account and a confirmation is emailed to you. There is no physical delivery.</value>
+  </data>
+  <data name="Pricing.Disclosure.RefundKey" xml:space="preserve">
+    <value>Refunds</value>
+  </data>
+  <data name="Pricing.Disclosure.RefundValue" xml:space="preserve">
+    <value>Refunds are returned to the same card the payment was made with. Cancelling a subscription stops any further charges.</value>
+  </data>
+  <data name="Pricing.Disclosure.PaymentKey" xml:space="preserve">
+    <value>How you pay</value>
+  </data>
+  <data name="Pricing.Disclosure.PaymentValue" xml:space="preserve">
+    <value>By bank card through a payment provider supporting 3-D Secure. Card details are handled by the provider — FlowOS never sees or stores them.</value>
+  </data>
+  <data name="Pricing.Disclosure.ContactKey" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Pricing.Disclosure.HoursKey" xml:space="preserve">
+    <value>Support hours</value>
+  </data>
+  <data name="Pricing.Legal.Offer" xml:space="preserve">
+    <value>Public offer</value>
+  </data>
+  <data name="Pricing.Legal.Aria" xml:space="preserve">
+    <value>Legal documents</value>
+  </data>
 </root>

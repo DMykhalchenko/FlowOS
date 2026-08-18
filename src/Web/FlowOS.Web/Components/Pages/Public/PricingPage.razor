@@ -1,0 +1,214 @@
+@* Canon: docs/ui/pages/pricing/spec.md — the PUBLIC instance of the comparison surface the pricing
+   blueprint calls for (packaging-pricing-entitlement-ux.md §Plan & Package Model), replacing the
+   landing footer's #pricing-soon no-op anchor (#3976). Sibling in-app instance:
+   /admin/settings/billing/plans (#3183) — that one is entitlement-aware, this one is anonymous.
+
+   It sells ONE thing: the FlowOS platform subscription. Studio↔client payments are separate money
+   under a separate agreement (saas-readiness.md §Payments and Billing Separation) and the page says
+   so, because an acquirer reviewing the site must be able to tell in one read who sells what.
+
+   THE PRICES ARE NOT IN THIS FILE. Plan names, amounts and free-tier thresholds are an unratified
+   owner decision (open-core-boundary-blueprint.md §7.2), so the numbers and the merchant requisites
+   come from PricingCatalogueOptions. The tier STRUCTURE and the capability copy are canon: the
+   free/Pro split below is the ratified functional boundary (§2 — manual right free, automation Pro),
+   not a marketing guess. With no catalogue configured the page renders an honest no-price state and
+   never a placeholder amount: on a surface an acquirer reviews, a price that contradicts the
+   checkout is worse than no price at all. *@
+
+@page "/pricing"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Pricing
+@using Microsoft.Extensions.Options
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IOptions<PricingCatalogueOptions> CatalogueOptions
+
+<PageTitle>@Localizer["Pricing.PageTitle"] - FlowOS</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Localizer["Pricing.MetaDescription"]" />
+</HeadContent>
+
+<section class="pr" aria-labelledby="pr-title">
+    <header class="pr-head">
+        <h1 id="pr-title" class="pr-title">@Localizer["Pricing.Title"]</h1>
+        <p class="pr-lead">@Localizer["Pricing.Lead"]</p>
+        <p class="pr-scope">@Localizer["Pricing.Scope"]</p>
+    </header>
+
+    <ul class="pr-tiers">
+        <li class="pr-tier">
+            <h2 class="pr-tier-name">@Localizer["Pricing.Free.Name"]</h2>
+            <p class="pr-tier-note">@Localizer["Pricing.Free.Note"]</p>
+            @if (FreePlan?.Amount is not null)
+            {
+                <p class="pr-price">
+                    <span class="pr-amount">@FormatAmount(FreePlan)</span>
+                    <span class="pr-period">@FormatPeriod(FreePlan)</span>
+                </p>
+            }
+            <ul class="pr-caps" aria-label="@Localizer["Pricing.Free.CapsAria"]">
+                @foreach (var cap in FreeCapabilities)
+                {
+                    <li class="pr-cap">
+                        <FlowIcon Name="check" Size="18" Decorative="true" />
+                        <span>@Localizer[cap]</span>
+                    </li>
+                }
+            </ul>
+            <div class="pr-cta">
+                <a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">@Localizer["Pricing.Cta.Free"]</a>
+            </div>
+        </li>
+
+        <li class="pr-tier pr-tier-pro">
+            <h2 class="pr-tier-name">@Localizer["Pricing.Pro.Name"]</h2>
+            <p class="pr-tier-note">@Localizer["Pricing.Pro.Note"]</p>
+            @if (ProPlan?.Amount is not null)
+            {
+                <p class="pr-price">
+                    <span class="pr-amount">@FormatAmount(ProPlan)</span>
+                    <span class="pr-period">@FormatPeriod(ProPlan)</span>
+                </p>
+            }
+            <ul class="pr-caps" aria-label="@Localizer["Pricing.Pro.CapsAria"]">
+                @foreach (var cap in ProCapabilities)
+                {
+                    <li class="pr-cap">
+                        <FlowIcon Name="check" Size="18" Decorative="true" />
+                        <span>@Localizer[cap]</span>
+                    </li>
+                }
+            </ul>
+            @* Secondary, not primary: no checkout exists yet (#3180 billing lifecycle), and a CTA
+               that cannot charge must not look like one that can. *@
+            <div class="pr-cta">
+                <a class="lp-btn lp-btn-ghost" href="/bring-flowos">@Localizer["Pricing.Cta.Pro"]</a>
+            </div>
+        </li>
+    </ul>
+
+    @if (ProPlan?.Amount is null)
+    {
+        @* Icon + text, never colour alone — packaging-pricing-entitlement-ux.md §Locked states. *@
+        <div class="pr-soon" role="status">
+            <FlowIcon Name="lock" Size="20" Decorative="true" />
+            <p class="pr-soon-text">@Localizer["Pricing.NoPrice"]</p>
+        </div>
+    }
+
+    @* The acquirer-facing half (spec §Acquirer-review contract). Every row whose value is not
+       configured is OMITTED rather than rendered empty: an empty requisite reads to a reviewer as a
+       missing legal entity, which is a worse answer than a shorter list. *@
+    <section class="pr-disclose" aria-labelledby="pr-disclose-title">
+        <h2 id="pr-disclose-title" class="pr-h2">@Localizer["Pricing.Disclosure.Title"]</h2>
+        <dl class="pr-rows">
+            @foreach (var row in DisclosureRowsBeforePayment)
+            {
+                <div class="pr-row">
+                    <dt class="pr-key">@row.Key</dt>
+                    <dd class="pr-val">@row.Value</dd>
+                </div>
+            }
+            <div class="pr-row">
+                <dt class="pr-key">@Localizer["Pricing.Disclosure.PaymentKey"]</dt>
+                <dd class="pr-val">
+                    @Localizer["Pricing.Disclosure.PaymentValue"]
+                    <span class="pr-cards">
+                        <span class="pr-card-badge">Visa</span>
+                        <span class="pr-card-badge">Mastercard</span>
+                        <span class="pr-card-badge">3-D Secure</span>
+                    </span>
+                </dd>
+            </div>
+            @foreach (var row in DisclosureRowsAfterPayment)
+            {
+                <div class="pr-row">
+                    <dt class="pr-key">@row.Key</dt>
+                    <dd class="pr-val">@row.Value</dd>
+                </div>
+            }
+        </dl>
+        <nav class="pr-legal" aria-label="@Localizer["Pricing.Legal.Aria"]">
+            <a class="lp-link" href="/terms">@Localizer["Pricing.Legal.Offer"]</a>
+            <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
+            <a class="lp-link" href="/data-deletion">@Localizer["DataDeletion.Title"]</a>
+        </nav>
+    </section>
+</section>
+
+@code {
+    // The capability copy is canon (open-core-boundary-blueprint.md §2), so it lives as resx keys
+    // here rather than as configuration — a studio must not be able to reword what "free" means.
+    private static readonly string[] FreeCapabilities =
+    [
+        "Pricing.Free.Cap1", "Pricing.Free.Cap2", "Pricing.Free.Cap3", "Pricing.Free.Cap4", "Pricing.Free.Cap5"
+    ];
+
+    private static readonly string[] ProCapabilities =
+    [
+        "Pricing.Pro.Cap1", "Pricing.Pro.Cap2", "Pricing.Pro.Cap3", "Pricing.Pro.Cap4", "Pricing.Pro.Cap5"
+    ];
+
+    private PricingCatalogueOptions Catalogue => CatalogueOptions.Value;
+
+    private PricingMerchantOptions Merchant => Catalogue.Merchant;
+
+    private PricingPlanOption? FreePlan => Catalogue.FindPlan("free");
+
+    private PricingPlanOption? ProPlan => Catalogue.FindPlan("pro");
+
+    private string? ContactLine
+    {
+        get
+        {
+            var parts = new[] { Merchant.Email, Merchant.Phone }
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .ToArray();
+            return parts.Length == 0 ? null : string.Join(" · ", parts);
+        }
+    }
+
+    // Rows whose value is not configured are dropped here, so the markup never has to render an
+    // empty <dd>. Split around the payment row because that one carries the card badges as markup.
+    private IEnumerable<KeyValuePair<string, string>> DisclosureRowsBeforePayment => Rows(
+        (Localizer["Pricing.Disclosure.WhatKey"], Localizer["Pricing.Disclosure.WhatValue"]),
+        (Localizer["Pricing.Disclosure.SellerKey"], Merchant.LegalName),
+        (Localizer["Pricing.Disclosure.RegistrationKey"], Merchant.RegistrationId),
+        (Localizer["Pricing.Disclosure.AddressKey"], Merchant.Address),
+        (Localizer["Pricing.Disclosure.CurrencyKey"], Localizer["Pricing.Disclosure.CurrencyValue"]),
+        (Localizer["Pricing.Disclosure.TaxKey"], Merchant.TaxNote),
+        (Localizer["Pricing.Disclosure.DeliveryKey"], Localizer["Pricing.Disclosure.DeliveryValue"]),
+        (Localizer["Pricing.Disclosure.RefundKey"], Localizer["Pricing.Disclosure.RefundValue"]));
+
+    private IEnumerable<KeyValuePair<string, string>> DisclosureRowsAfterPayment => Rows(
+        (Localizer["Pricing.Disclosure.ContactKey"], ContactLine),
+        (Localizer["Pricing.Disclosure.HoursKey"], Merchant.SupportHours));
+
+    private static IEnumerable<KeyValuePair<string, string>> Rows(params (string Key, string? Value)[] rows) =>
+        rows.Where(r => !string.IsNullOrWhiteSpace(r.Value))
+            .Select(r => new KeyValuePair<string, string>(r.Key, r.Value!));
+
+    // ₴ for UAH, otherwise the ISO code — never a bare number, and never a symbol guessed from a
+    // currency we do not have a symbol for.
+    private static string FormatAmount(PricingPlanOption plan)
+    {
+        var amount = plan.Amount!.Value.ToString(
+            plan.Amount.Value == decimal.Truncate(plan.Amount.Value) ? "N0" : "N2",
+            CultureInfo.CurrentCulture);
+
+        return string.Equals(plan.Currency, "UAH", StringComparison.OrdinalIgnoreCase)
+            ? $"{amount} ₴"
+            : $"{amount} {plan.Currency}";
+    }
+
+    // An unrecognised period renders nothing rather than echoing raw config at a user.
+    private string FormatPeriod(PricingPlanOption plan) => plan.Period?.ToLowerInvariant() switch
+    {
+        "month" => Localizer["Pricing.Period.Month"],
+        "year" => Localizer["Pricing.Period.Year"],
+        _ => string.Empty
+    };
+}

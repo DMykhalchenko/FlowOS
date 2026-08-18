@@ -2969,4 +2969,139 @@
   <data name="Email.ConfirmEmail.Cta" xml:space="preserve">
     <value>Підтвердити адресу</value>
   </data>
+  <data name="Pricing.PageTitle" xml:space="preserve">
+    <value>Тарифи</value>
+  </data>
+  <data name="Pricing.MetaDescription" xml:space="preserve">
+    <value>Тарифи платформи FlowOS: безкоштовний тариф назавжди для роботи вручну і Pro для автоматизації. Умови оплати, повернення коштів і реквізити продавця.</value>
+  </data>
+  <data name="Pricing.Title" xml:space="preserve">
+    <value>Тарифи FlowOS</value>
+  </data>
+  <data name="Pricing.Lead" xml:space="preserve">
+    <value>FlowOS — платформа для практиків і студій. Ви платите за інструмент, яким ведете свою практику: профіль, базу учнів, розклад, записи.</value>
+  </data>
+  <data name="Pricing.Scope" xml:space="preserve">
+    <value>Це підписка на FlowOS. Оплати ваших учнів на вашу користь — окремі гроші й окремий договір: платформа їх не продає й не отримує.</value>
+  </data>
+  <data name="Pricing.Free.Name" xml:space="preserve">
+    <value>Безкоштовно</value>
+  </data>
+  <data name="Pricing.Free.Note" xml:space="preserve">
+    <value>Назавжди — не пробний період</value>
+  </data>
+  <data name="Pricing.Free.Cap1" xml:space="preserve">
+    <value>Профіль практика — ваша сторінка, ваш бренд</value>
+  </data>
+  <data name="Pricing.Free.Cap2" xml:space="preserve">
+    <value>База учнів — ваша, вивантажується</value>
+  </data>
+  <data name="Pricing.Free.Cap3" xml:space="preserve">
+    <value>Базовий розклад і записи</value>
+  </data>
+  <data name="Pricing.Free.Cap4" xml:space="preserve">
+    <value>Довіра — реєстр дій, без плати</value>
+  </data>
+  <data name="Pricing.Free.Cap5" xml:space="preserve">
+    <value>Базові сповіщення про записи</value>
+  </data>
+  <data name="Pricing.Free.CapsAria" xml:space="preserve">
+    <value>Що входить у безкоштовний тариф</value>
+  </data>
+  <data name="Pricing.Pro.Name" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Pricing.Pro.Note" xml:space="preserve">
+    <value>Коли організовувати стає роботою</value>
+  </data>
+  <data name="Pricing.Pro.Cap1" xml:space="preserve">
+    <value>Автоматичний розклад на кілька залів і практиків</value>
+  </data>
+  <data name="Pricing.Pro.Cap2" xml:space="preserve">
+    <value>Бухгалтерія та звіряння оплат</value>
+  </data>
+  <data name="Pricing.Pro.Cap3" xml:space="preserve">
+    <value>Розширена аналітика</value>
+  </data>
+  <data name="Pricing.Pro.Cap4" xml:space="preserve">
+    <value>White-label і власний домен</value>
+  </data>
+  <data name="Pricing.Pro.Cap5" xml:space="preserve">
+    <value>Інтеграції в масштабі</value>
+  </data>
+  <data name="Pricing.Pro.CapsAria" xml:space="preserve">
+    <value>Що додає Pro</value>
+  </data>
+  <data name="Pricing.Cta.Free" xml:space="preserve">
+    <value>Почати безкоштовно</value>
+  </data>
+  <data name="Pricing.Cta.Pro" xml:space="preserve">
+    <value>Написати нам</value>
+  </data>
+  <data name="Pricing.NoPrice" xml:space="preserve">
+    <value>Ціни на Pro ще не оголошені. Безкоштовний тариф уже працює і залишиться безкоштовним. Коли Pro можна буде оплатити — ціна з’явиться тут, і саме її ви побачите на оплаті.</value>
+  </data>
+  <data name="Pricing.Period.Month" xml:space="preserve">
+    <value>/міс</value>
+  </data>
+  <data name="Pricing.Period.Year" xml:space="preserve">
+    <value>/рік</value>
+  </data>
+  <data name="Pricing.Disclosure.Title" xml:space="preserve">
+    <value>Оплата, надання послуги та повернення</value>
+  </data>
+  <data name="Pricing.Disclosure.WhatKey" xml:space="preserve">
+    <value>Що продається</value>
+  </data>
+  <data name="Pricing.Disclosure.WhatValue" xml:space="preserve">
+    <value>Підписка на використання платформи FlowOS. Це послуга в електронній формі — не товар і не посередництво в оплатах, які студії приймають від своїх учнів.</value>
+  </data>
+  <data name="Pricing.Disclosure.SellerKey" xml:space="preserve">
+    <value>Продавець</value>
+  </data>
+  <data name="Pricing.Disclosure.RegistrationKey" xml:space="preserve">
+    <value>Реєстраційний номер</value>
+  </data>
+  <data name="Pricing.Disclosure.AddressKey" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="Pricing.Disclosure.CurrencyKey" xml:space="preserve">
+    <value>Валюта</value>
+  </data>
+  <data name="Pricing.Disclosure.CurrencyValue" xml:space="preserve">
+    <value>Гривня (UAH, ₴). Списання з картки відбувається у гривні.</value>
+  </data>
+  <data name="Pricing.Disclosure.TaxKey" xml:space="preserve">
+    <value>Оподаткування</value>
+  </data>
+  <data name="Pricing.Disclosure.DeliveryKey" xml:space="preserve">
+    <value>Коли надається послуга</value>
+  </data>
+  <data name="Pricing.Disclosure.DeliveryValue" xml:space="preserve">
+    <value>Одразу після успішної оплати: тариф активується в акаунті, підтвердження надходить на пошту. Фізичної доставки немає.</value>
+  </data>
+  <data name="Pricing.Disclosure.RefundKey" xml:space="preserve">
+    <value>Повернення коштів</value>
+  </data>
+  <data name="Pricing.Disclosure.RefundValue" xml:space="preserve">
+    <value>Кошти повертаються на ту саму картку, якою була проведена оплата. Скасування підписки припиняє наступні списання.</value>
+  </data>
+  <data name="Pricing.Disclosure.PaymentKey" xml:space="preserve">
+    <value>Спосіб оплати</value>
+  </data>
+  <data name="Pricing.Disclosure.PaymentValue" xml:space="preserve">
+    <value>Банківською карткою через платіжного провайдера з підтримкою 3-D Secure. Дані картки обробляє провайдер — FlowOS їх не бачить і не зберігає.</value>
+  </data>
+  <data name="Pricing.Disclosure.ContactKey" xml:space="preserve">
+    <value>Контакти</value>
+  </data>
+  <data name="Pricing.Disclosure.HoursKey" xml:space="preserve">
+    <value>Години підтримки</value>
+  </data>
+  <data name="Pricing.Legal.Offer" xml:space="preserve">
+    <value>Публічна оферта</value>
+  </data>
+  <data name="Pricing.Legal.Aria" xml:space="preserve">
+    <value>Юридичні документи</value>
+  </data>
 </root>

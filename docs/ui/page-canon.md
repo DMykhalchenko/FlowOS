@@ -179,7 +179,7 @@ not of a page**, and it is ratified here rather than in each page's spec.
 
 | route | advertised | enumerated by |
 |---|---|---|
-| `/` , `/practitioners` , `/privacy` , `/terms` | yes | static |
+| `/` , `/practitioners` , `/privacy` , `/terms` , `/pricing` | yes | static |
 | `/s/{slug}` , `/s/{slug}/classes` | yes | one per **listable** studio — the catalog's own predicate, shared in code |
 | `/pages/{tenant}/{page}` | yes | one per **Published** page whose tenant is listable |
 | `/p/{slug}` | yes | one per **Active** profile |
