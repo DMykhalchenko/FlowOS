@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Infrastructure.Analytics;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
@@ -86,6 +87,12 @@ public sealed class OutboxFixture : IAsyncLifetime
 
         // Now, after every migration: no-op if a migration already owns the table, build it otherwise.
         await OutboxSchema.EnsureCreatedAsync(ConnectionString);
+
+        // #4149 — the analytics projection worker owns its own migration (its tables exist nowhere
+        // else), so it just needs to run after the outbox table it reads is in place.
+        await using var analytics = new AnalyticsDbContext(
+            new DbContextOptionsBuilder<AnalyticsDbContext>().UseNpgsql(ConnectionString).Options);
+        await analytics.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();

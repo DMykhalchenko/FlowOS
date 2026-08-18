@@ -27,6 +27,7 @@ using FlowOS.Modules.Payments.Infrastructure;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Infrastructure;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using FlowOS.BuildingBlocks.Infrastructure.Analytics;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Infrastructure;
@@ -344,6 +345,14 @@ builder.Services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(
     ?? throw new InvalidOperationException("Connection string 'Platform' is required for the outbox drain.")));
 builder.Services.AddScoped<OutboxDrainer>();
 builder.Services.AddHeartbeatWorker<OutboxDrainWorker>("outbox-drain", OutboxDrainWorker.DrainInterval);
+
+// The analytics projection worker (#4149): rolls up the same log into read models for Grafana
+// (flowos-ops#1176) and, later, the tenant statistics screen. Not an IOutboxEventHandler — it keeps its
+// own cursor over Sequence so a rebuild is a matter of resetting one row, and it covers every event
+// type raised rather than only the ones somebody subscribed to.
+builder.Services.AddAnalyticsProjection(
+    builder.Configuration.GetConnectionString("Platform")
+    ?? throw new InvalidOperationException("Connection string 'Platform' is required for the analytics projection worker."));
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.
@@ -657,6 +666,10 @@ if (applyMigrations)
     // MigrationsAreAppliedForEveryRegisteredContextTests now fails the build when a context is missing
     // from it, so the next module cannot repeat this.
     await sp.GetRequiredService<MessengerDbContext>().Database.MigrateAsync();
+    // #4149 — AnalyticsDbContext owns its own migration (its rollup tables exist nowhere else), so it
+    // belongs in this hand-maintained list like every other context that does — see #3837 above for
+    // what happens to a migration with no caller.
+    await sp.GetRequiredService<AnalyticsDbContext>().Database.MigrateAsync();
 
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)
