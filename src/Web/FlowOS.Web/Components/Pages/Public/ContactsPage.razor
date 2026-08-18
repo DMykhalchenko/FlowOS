@@ -1,0 +1,74 @@
+@* Canon: docs/ui/pages/contacts/spec.md — the seller half of /pricing's acquirer-review contract
+   (docs/ui/pages/pricing/spec.md §Acquirer-review contract), given its own reachable address instead
+   of living only inside another page's disclosure block (#4161).
+
+   REUSES PricingCatalogueOptions.Merchant — the same "Pricing" config section /pricing already binds
+   with ValidateOnStart. No new configuration surface: the requisites are one fact, not two, and a
+   second binding would let them drift. This page reads only Merchant, never Plans.
+
+   Every row with no configured value is OMITTED, never rendered empty — the same rule /pricing follows,
+   because on a surface an acquirer reviews, an empty requisite reads as a missing legal entity. *@
+
+@page "/contacts"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Pricing
+@using Microsoft.Extensions.Options
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IOptions<PricingCatalogueOptions> CatalogueOptions
+
+<PageTitle>@Localizer["Contacts.PageTitle"] - FlowOS</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Localizer["Contacts.MetaDescription"]" />
+</HeadContent>
+
+<section class="ct" aria-labelledby="ct-title">
+    <header class="ct-head">
+        <h1 id="ct-title" class="ct-title">@Localizer["Contacts.Title"]</h1>
+        <p class="ct-lead">@Localizer["Contacts.Lead"]</p>
+    </header>
+
+    @if (Rows.Any())
+    {
+        <dl class="ct-rows">
+            @foreach (var row in Rows)
+            {
+                <div class="ct-row">
+                    <dt class="ct-key">@row.Key</dt>
+                    <dd class="ct-val">@row.Value</dd>
+                </div>
+            }
+        </dl>
+    }
+    else
+    {
+        @* Icon + text, never colour alone — same convention as /pricing's honest no-price state. *@
+        <div class="ct-empty" role="status">
+            <FlowIcon Name="lock" Size="20" Decorative="true" />
+            <p class="ct-empty-text">@Localizer["Contacts.NoData"]</p>
+        </div>
+    }
+
+    <nav class="ct-legal" aria-label="@Localizer["Pricing.Legal.Aria"]">
+        <a class="lp-link" href="/terms">@Localizer["Pricing.Legal.Offer"]</a>
+        <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
+    </nav>
+</section>
+
+@code {
+    private PricingMerchantOptions Merchant => CatalogueOptions.Value.Merchant;
+
+    private IReadOnlyList<KeyValuePair<string, string>> Rows => new[]
+        {
+            new KeyValuePair<string, string?>(Localizer["Contacts.SellerKey"], Merchant.LegalName),
+            new KeyValuePair<string, string?>(Localizer["Contacts.RegistrationKey"], Merchant.RegistrationId),
+            new KeyValuePair<string, string?>(Localizer["Contacts.AddressKey"], Merchant.Address),
+            new KeyValuePair<string, string?>(Localizer["Contacts.EmailKey"], Merchant.Email),
+            new KeyValuePair<string, string?>(Localizer["Contacts.PhoneKey"], Merchant.Phone),
+            new KeyValuePair<string, string?>(Localizer["Contacts.HoursKey"], Merchant.SupportHours),
+        }
+        .Where(row => !string.IsNullOrWhiteSpace(row.Value))
+        .Select(row => new KeyValuePair<string, string>(row.Key, row.Value!))
+        .ToList();
+}

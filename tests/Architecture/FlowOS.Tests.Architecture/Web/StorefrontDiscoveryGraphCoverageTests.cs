@@ -75,6 +75,12 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // /terms, /privacy — but those are the funnel it heads and its own legal siblings, not an onward
         // step into somebody's storefront.
         ["PricingPage.razor"] = "/pricing — the platform's own subscription pricing, addressed to a prospective host rather than a storefront visitor: it belongs to no studio or practitioner, so there is no storefront edge it owes",
+
+        // #4161 — same shape as PricingPage and DataDeletionPage above: a platform disclosure
+        // instrument, belonging to no studio or practitioner. It carries links to /terms and /privacy,
+        // but those are legal siblings, not an onward step into somebody's storefront — it is not a
+        // landing page in the sense this guard protects, and owes no funnel edge.
+        ["ContactsPage.razor"] = "/contacts — seller requisites disclosure, addressed to an acquirer reviewer rather than a storefront visitor: it belongs to no studio or practitioner, so there is no storefront edge it owes",
     };
 
     [Fact]

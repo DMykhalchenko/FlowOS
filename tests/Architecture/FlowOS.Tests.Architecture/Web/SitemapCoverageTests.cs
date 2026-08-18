@@ -48,6 +48,10 @@ public sealed class SitemapCoverageTests
         // this one IS a landing page, it is the destination the landing footer now points at, and an
         // acquirer reviewing the site is expected to find it.
         ["/pricing"] = "static — the platform's own subscription pricing",
+
+        // #4161 — the seller-requisites page the acquirer review expects at its own address, the same
+        // requisites /pricing's disclosure block already renders.
+        ["/contacts"] = "static — seller legal entity, registration, address, email, phone, support hours",
         ["/s/{Slug}"] = "one per LISTABLE studio — the catalog's own predicate, shared in code via IPublicStudioDirectoryClient.GetAllListableStudiosAsync",
         ["/s/{Slug}/classes"] = "one per listable studio, same predicate",
         ["/pages/{TenantSlug}/{Slug}"] = "one per Published ContentPage whose tenant is listable (IContentPageRepository.ListPublishedPagesAsync)",
