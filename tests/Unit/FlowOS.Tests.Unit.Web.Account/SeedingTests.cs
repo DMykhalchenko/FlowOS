@@ -89,6 +89,30 @@ public class SeedingTests
     public void SeedProfile_OffOrUnknown_SelectsNothing(string? profile)
         => Assert.Empty(SeedProfile.ScenariosFor(profile));
 
+    // flowos-ops#1085. Selecting nothing is the same OUTCOME for a deliberate `off` and for a typo, and
+    // that is precisely why the runner may not treat them the same: the second is a value nobody spelled
+    // correctly, and until now it produced a boot that seeded nothing and looked perfect.
+    [Theory]
+    [InlineData("off")]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    [InlineData("demo")]
+    [InlineData("reference")]
+    [InlineData("REFERENCE")]
+    public void SeedProfile_RecognisedValues(string? profile)
+        => Assert.True(SeedProfile.IsRecognised(profile), $"'{profile}' should be recognised");
+
+    // The typos an env file actually produces, and the control for the theory above: it would pass on a
+    // method that answered `true` to everything.
+    [Theory]
+    [InlineData("referance")]
+    [InlineData("ref")]
+    [InlineData("\"reference\"")]
+    [InlineData("demo-stand")]
+    public void SeedProfile_AMisspeltValue_IsNotRecognised(string profile)
+        => Assert.False(SeedProfile.IsRecognised(profile), $"'{profile}' should not be recognised");
+
     [Fact]
     public async Task SeedRunner_Production_WithProfile_Throws()
     {
@@ -103,6 +127,42 @@ public class SeedingTests
         var scenario = new RecordingScenario("content-hub-showcase");
         var runner = new SeedRunner([scenario], NullLogger<SeedRunner>.Instance);
         await runner.RunAsync("Production", null, EmptyProvider(), CancellationToken.None);
+        Assert.Equal(0, scenario.Calls);
+    }
+
+    // flowos-ops#1085: staging ran the `demo` profile for months while every document said `reference`,
+    // because a compose `${…:-demo}` chose for an environment that had not said — and nothing announced
+    // it. One layer up from that is this: a value nobody recognises used to select no scenarios, exactly
+    // like a deliberate `off`, so a typo in a `.env` boots green and seeds nothing.
+    [Theory]
+    [InlineData("referance")]
+    [InlineData("ref")]
+    public async Task SeedRunner_AnUnrecognisedProfile_Throws(string profile)
+    {
+        var scenario = new RecordingScenario("content-hub-showcase");
+        var runner = new SeedRunner([scenario], NullLogger<SeedRunner>.Instance);
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => runner.RunAsync("Staging", profile, EmptyProvider(), CancellationToken.None));
+
+        Assert.Contains("seed.unknown_profile", thrown.Message);
+        Assert.Contains(profile, thrown.Message);
+        Assert.Equal(0, scenario.Calls);
+    }
+
+    // The control, and the reason the throw is safe: the answers that legitimately seed nothing must NOT
+    // throw. Production sets nothing at all and cannot be allowed to fail its boot over this.
+    [Theory]
+    [InlineData("off")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task SeedRunner_ADeliberateNoOp_DoesNotThrow(string? profile)
+    {
+        var scenario = new RecordingScenario("content-hub-showcase");
+        var runner = new SeedRunner([scenario], NullLogger<SeedRunner>.Instance);
+
+        await runner.RunAsync("Production", profile, EmptyProvider(), CancellationToken.None);
+
         Assert.Equal(0, scenario.Calls);
     }
 

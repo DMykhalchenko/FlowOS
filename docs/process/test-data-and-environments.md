@@ -30,11 +30,19 @@ Production environment throws at startup (fail loudly, never seed prod).
 
 | `FLOWOS_SEED_PROFILE` | Scenarios |
 |---|---|
-| (unset) / `off` / unknown | none |
+| (unset) / `off` | none — the deliberate answer, and silent |
+| anything else unrecognised | **the boot throws** `seed.unknown_profile` (flowos-ops#1085) |
 | `dev-rich`, `demo` | `content-hub-showcase`, the eight `demo-*` S1–S8 verification scenarios, and `demo-studios-with-schedule` |
 | `multi-tenant` | `content-hub-showcase` |
 
 The authoritative profile → scenario list lives in `src/Web/FlowOS.Web/Seeding/SeedProfile.cs` (unit-tested); scenarios are registered in `Program.cs`.
+
+**A misspelt profile is not "seed nothing".** Until flowos-ops#1085 an unrecognised value selected the
+empty list exactly like a deliberate `off`, so `referance` in a `.env` produced a boot that seeded
+nothing and looked perfect. `SeedRunner` now throws on a value it does not know, and logs one line per
+boot naming the active profile and the scenarios it selected — the state that was invisible when
+staging spent months on the wrong profile with every surface green. `off`, empty and unset are
+recognised and stay silent, which is why production (which sets nothing) cannot fail this way.
 
 ### Scenarios
 
