@@ -3056,6 +3056,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Period.Year" xml:space="preserve">
     <value>/yr</value>
   </data>
+  <data name="Pricing.Period.SixMonth" xml:space="preserve">
+    <value>/6 mo</value>
+  </data>
+  <data name="Pricing.Pro.PeriodsAria" xml:space="preserve">
+    <value>Pro pricing by billing period</value>
+  </data>
   <data name="Pricing.Disclosure.Title" xml:space="preserve">
     <value>Payment, delivery and refunds</value>
   </data>

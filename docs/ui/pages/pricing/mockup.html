@@ -4,8 +4,10 @@
 
      TWO states, because the page has two honest shapes and only one of them depends on a decision
      the owner has not made yet:
-       · "priced"   — Pricing:Plans configured → real ₴ prices. The numbers below are ILLUSTRATIVE
-                      placeholders for layout only; the page never hard-codes a price.
+       · "priced"   — Pricing:Plans configured → real ₴ prices, one entry per billing period (#4166:
+                      month / sixMonth / year for the same "pro" key, not a second tier — rendered as
+                      a stacked list when more than one period is priced). The numbers below are
+                      ILLUSTRATIVE placeholders for layout only; the page never hard-codes a price.
        · "no-price" — catalogue absent → the RATIFIED free/Pro functional boundary
                       (open-core-boundary-blueprint.md §2) plus an icon+text «ціни оголосимо».
                       Never a fake price: the acquirer review compares the page against the charge.
@@ -50,6 +52,10 @@ h1.pr-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 10
 .pr-price { display:flex; align-items:baseline; gap:6px; margin:0 0 4px; }
 .pr-amount { font-size:32px; font-weight:600; letter-spacing:-.01em; }
 .pr-period { color:var(--sumi-3); font-size:var(--text-sm); }
+/* Multi-period Pro pricing (#4166) — stacked rows in the same card, not a card per period. */
+.pr-price-list { display:flex; flex-direction:column; gap:6px; margin:0 0 20px; padding:0; list-style:none; }
+.pr-price-option { display:flex; align-items:baseline; gap:6px; }
+.pr-price-option .pr-amount { font-size:var(--text-xl); font-weight:600; letter-spacing:-.01em; }
 .pr-tax { color:var(--sumi-3); font-size:12px; margin:0 0 20px; }
 .pr-caps { list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:10px; }
 .pr-cap { display:flex; gap:10px; align-items:flex-start; font-size:var(--text-sm); color:var(--sumi-2); line-height:1.5; }
@@ -122,8 +128,14 @@ h2.pr-h2 { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 16px; 
       <li class="pr-tier pr-tier-pro">
         <h2 class="pr-tier-name">Pro</h2>
         <p class="pr-tier-note">Коли організовувати стає роботою</p>
-        <!-- ILLUSTRATIVE ONLY — the real value comes from Pricing:Plans configuration. -->
-        <p class="pr-price"><span class="pr-amount">— ₴</span><span class="pr-period">/міс</span></p>
+        <!-- ILLUSTRATIVE ONLY — the real values come from Pricing:Plans configuration. More than one
+             priced period (#4166) renders as a stacked list, one row per period, in this same card —
+             never a card per period, and the capability list below is not duplicated. -->
+        <ul class="pr-price-list">
+          <li class="pr-price-option"><span class="pr-amount">500 ₴</span><span class="pr-period">/міс</span></li>
+          <li class="pr-price-option"><span class="pr-amount">2 500 ₴</span><span class="pr-period">/6 міс</span></li>
+          <li class="pr-price-option"><span class="pr-amount">5 000 ₴</span><span class="pr-period">/рік</span></li>
+        </ul>
         <p class="pr-tax">Ціна в гривнях (UAH). Податковий режим — з конфігурації.</p>
         <ul class="pr-caps">
           <li class="pr-cap"><span class="pr-glyph">✓</span><span>Магазин — продавайте товари та приймайте замовлення просто зі стрічки</span></li>
