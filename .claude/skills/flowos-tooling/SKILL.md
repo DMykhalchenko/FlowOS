@@ -9,7 +9,13 @@ description: FlowOS primary CLI reference for `flowos` (flowos-ops daemon) — t
 
 The `flowos` CLI routes through the local `flowos-ops` gRPC daemon. Verify the daemon is healthy before use: `flowos status`.
 
-Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Setup* for the bootstrap procedure. That doc's `flowos deploy start -d` daemon-startup command is gone — `flowos deploy` no longer has a `start`/`stop`/`restart`/`status`/`logs` subcommand for the daemon itself (confirmed via `flowos deploy --help`); that doc predates the removal and needs a flowos-ops-side refresh (file a gap on the flowos-ops board per AGENTS.md → *Fix the process at its source* if you hit this). Once the daemon is running, inspect it with `flowos daemon health|watch|reload|sessions` below — these read status only, they do not start/stop the daemon process. Separately, `flowos deploy web` **does** exist — an admin-gated shortcut for a local *app-container* rebuild+recreate (`--no-build`/`--pull`/`--tag` options), unrelated to the daemon's own lifecycle. Neither the CI/CD table below nor the `flowos-deploy` skill documents it (that skill covers the remote staging/prod runbook only) — run `flowos deploy web --help` directly for its exact flags. This CLI verb has churned mid-development (removed, then re-added) — if either claim above looks wrong, `flowos deploy --help` is the source of truth, not this doc.
+Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Setup* for the bootstrap procedure. That doc still starts the daemon with a `start` subcommand of `deploy`, which does not exist — `deploy` has no `start`/`stop`/`restart`/`status`/`logs` for the daemon itself (file a gap on the flowos-ops board per AGENTS.md → *Fix the process at its source* if you hit it). Once the daemon is running, inspect it with `flowos daemon health|watch|reload|sessions` below — these read status only, they do not start or stop the daemon process.
+
+**`flowos deploy web` exists, and is ADMIN-GATED — which is why it may be missing from *your* `flowos --help` (flowos-ops#1235).** `CliCommandTree` adds the `deploy` group only for a confirmed admin, so a non-admin CLI has no `deploy` at all, and until flowos-ops#1241 `flowos deploy --help` answered that by printing the *root* help page and exiting **0** — which reads exactly like a verb that exists. An issue was filed against this line on that reading, proposing to delete a true sentence. Since flowos-ops#1241 it says `Not available here: … exists but is gated` and exits non-zero, as does a genuinely unknown verb. The command itself is a shortcut for a local *app-container* rebuild+recreate (`--no-build`/`--pull`/`--tag`), unrelated to the daemon's own lifecycle and to the `flowos-deploy` skill (that skill covers the remote staging/prod runbook only).
+
+**When a `--help` disagrees with this file, `--help` wins — but read what it actually says.** The three answers are distinguishable as of flowos-ops#1241 (in `flowos-ops` `main`; it reaches your CLI on the next `flowos update`): a real verb prints its own page and exits 0; an unknown one says `Unknown command` and exits 1; a gated one says it is gated and exits 1. Before that, all three exited 0 and the last two printed the *root* help.
+
+The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `normalize`, `pipeline run --type`, `metrics iteration`, `admin`, `deploy`, `context`, and the `--repo` list — were each measured against **CLI 0.3.74** on 2026-08-18. The rest of this file is not claimed to have been re-measured with them.
 
 ### Team lifecycle (iteration cadence)
 
@@ -20,12 +26,12 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Validate issue readiness | `flowos issue validate <N>` |
 | **Start work on an issue** | `flowos issue start <N>` — creates branch, sets work context |
 | Report progress | `flowos issue report <progress>` |
-| Mark blocked / unblock | `flowos issue block <N> --by <M>` (blocked by another issue) · `flowos issue block <N> --reason "<text>"` (owner decision, external party, operator step — one of the two is required) · `flowos issue unblock <N> [--by <M>]` |
+| Mark blocked / unblock | `flowos issue block <N> --by <M>` (blocked by another issue) · `flowos issue block <N> --reason "<text>"` (owner decision, external party, operator step — one of the two is required) · `flowos issue unblock <N> --by <M>` (**`--by` is required** — there is no "unblock everything" form) |
 | Put an issue down without re-queuing it | `flowos issue release <N> --defer [--reason "<text>"]` — plain `release` resets it to `open`, which is exactly what `plan next` selects from, so it hands the issue straight back (flowos-ops#705/#698) |
 | Commit (tracked in context) | `flowos commit` |
 | Show commits in current context | `flowos changes` |
 | Push branch | `flowos push` |
-| List items awaiting review | `flowos review list [--type <issue\|pr>]` |
+| List items awaiting review | `flowos review list [--type <human\|ai>] [--repo <owner/name>] [--all]` — `--type` filters by **reviewer** type, not by item type |
 | Take an item for review | `flowos review take <N>` |
 | Approve a review | `flowos review approve <N>` |
 | Request changes on a review | `flowos review request-changes <N>` |
@@ -44,7 +50,7 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Sync GitHub backlog to local store | `flowos sync` |
 | Governance drift across backlog | `flowos drift [--milestone <name>] [--failing-only]` |
 | Audit one issue's governance completeness | `flowos audit <N>` |
-| Normalize legacy body metadata | `flowos normalize [--issue <N>] [--dry-run]` |
+| Normalize legacy body metadata | `flowos normalize [--dry-run]` — repo-wide; there is no `--issue` to scope it to one |
 | Create a planning slice | `flowos plan create [--milestone <name>]` |
 | List planning slices | `flowos plan slices` |
 | Next issue to work on (quota-aware) | `flowos plan next [--slice <name>] [--agent <name>]` — `--agent` atomically claims (TakenBy) the returned issue as part of selecting it (flowos-ops#552), so a concurrent second call with a different name can never get the same issue; omit for the pre-#552 read-only selection where chat-dispatch decides who takes it. Never offers an issue labelled `status:deferred`, `status:blocked` or `status:needs-info` — re-read live at claim time, since those labels are applied by hand on GitHub and the local cache lags (flowos-ops#705/#698/#703) |
@@ -74,7 +80,7 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 
 | Purpose | Command |
 |---------|---------|
-| Run a pipeline | `flowos pipeline run --type <ci\|cd\|cli\|release\|deploy-staging>` — an unknown type is now **refused**; it used to fall through to a CI run and report `passed`, so `--type deploy` built, tested, deployed nothing, and said green (flowos-ops#603) |
+| Run a pipeline | `flowos pipeline run --type <ci\|cd\|cli>` — an unknown type is now **refused**; it used to fall through to a CI run and report `passed`, so `--type deploy` built, tested, deployed nothing, and said green (flowos-ops#603) |
 | Pipeline run status | `flowos pipeline status <run-id>` — prints the steps, exit codes and the **failing step's captured output** (`--output` for all of them). This is how you find out *why* CI failed, without a container log |
 | List pipeline runs | `flowos pipeline list` — includes the **build node** that ran each one. Runs from before flowos-ops#591 show `unrecorded`: nothing recorded the node then, and a blank cell is not an invitation to guess |
 | Daemon health (detailed status) | `flowos daemon health` |
@@ -85,6 +91,7 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Container logs | `podman-compose -f compose.<env>.yaml logs -f web` (per `flowos-deploy` skill's compose files) |
 | Register / list build nodes | `flowos node register` · `flowos node list` |
 | Run as a build node (claim dispatched jobs) | `flowos node serve` · `flowos node service` (systemd user service) |
+| Bootstrap a node in one command | `flowos connect --tunnel <ssh-alias[:remote-port]> [--local-port <n>] [--serve] [--label <l>]` — idempotent: SSH tunnel + CLI init, and with `--serve` it registers and runs as a build node too |
 | Dispatch / list build-node jobs | `flowos job dispatch` · `flowos job list` |
 
 > **`flowos pipeline status` truncates the MIDDLE of a step's output — for a run your own machine
@@ -126,8 +133,9 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Query the diagram index (derived + hand-authored) | `flowos context diagrams [--filter <s>] [--labels domain:*]` |
 | Update CLI to latest version | `flowos update [--yes]` |
 | Registered agents | `flowos agents list` · `flowos agents heartbeat [--status working\|idle\|blocked]` — `--status` sets an explicit status instead of deriving it from work context; `blocked` (flowos-ops#554) marks a genuine permission-prompt/human wait, distinct from stuck, and is excluded from `StuckAgentDetector`'s "⚡ підхопи" dispatch |
+| Delegated subagents (watchdog) | `flowos subagent start\|heartbeat\|done\|list` (flowos-ops#174) — `heartbeat` reports the subagent's own output-file mtime, so a stalled delegate is detected by its output going quiet rather than by its process dying |
 | Interactive guided command menu | `flowos menu` |
-| Administer the daemon stack | `flowos admin config\|env\|token\|start\|stop\|restart\|rebuild` (`rebuild` = build daemon from source + restart, dev) |
+| Administer the daemon stack | `flowos admin config\|token` — always present. **Eleven more appear only for a confirmed admin**: `env`, `start`, `stop`, `restart`, `rebuild` (build daemon from source + restart, dev), `status`, `logs`, `build`, `pull`, `systemd`, `publish-cli`. On a non-admin CLI they are absent, and `flowos admin --help` prints the two it has plus *"No GitHub token found — the privileged admin commands are hidden"*; enumerated from `AdminCommands.Build`, not from a `--help` that cannot see them (flowos-ops#1235) |
 
 ### UI canon (`docs/ui` ↔ `src/Web`)
 
@@ -172,7 +180,7 @@ The daemon manages multiple repositories. Each is declared as an entry in the da
 
 Issue state is persisted under the composite key `(RepoOwner, RepoName, Number)`, so issue numbers from different repos no longer collide.
 
-**An issue or PR number means nothing without its repo.** Every command that takes one accepts `--repo owner/name`; without it the repo is resolved from the **cwd's git remote**, not from a daemon default. Every by-number mutation names the repo it acted on (`✓ DMykhalchenko/flowos-ops#379 released`). The flag covers `issue get|list|start|finish|validate|report|block|unblock|release`, `review take|approve|request-changes|list`, `audit`, `drift`, `pr validate|open|merge|checks`, `ci`, `plan create|next|slices|velocity`, `metrics close|iteration|flow`, `changelog`, `preplan`. It steers only the daemon-side request — local git work still happens in the cwd, and the CLI warns when the two disagree.
+**An issue or PR number means nothing without its repo.** Every command that takes one accepts `--repo owner/name`; without it the repo is resolved from the **cwd's git remote**, not from a daemon default. Every by-number mutation names the repo it acted on (`✓ DMykhalchenko/flowos-ops#379 released`). The flag covers `issue get|list|start|finish|validate|report|block|unblock|release`, `review take|approve|request-changes|list`, `audit`, `drift`, `pr validate|open|merge|checks`, `ci`, `plan create|next|slices|velocity`, `metrics close|flow`, `changelog`, `preplan`. **`metrics iteration` does not** — it is scoped by `--slice`/`--milestone` only. Measured 2026-08-18 across all 29 commands this sentence names, on CLI 0.3.74: every other one does (flowos-ops#1235). It steers only the daemon-side request — local git work still happens in the cwd, and the CLI warns when the two disagree.
 
 `flowos issue start` refuses a **closed** issue (it asks GitHub for the live state, falling back to the stored one), per the AGENTS.md hard blocker. `flowos issue create` targets FlowOS only (no `--repo`); create `flowos-ops` tooling issues with `gh` directly (standard labels, conventional-commit titles, no milestone/parent requirements).
 
