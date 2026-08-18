@@ -31,7 +31,7 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 | Cleanup / refactor | `/simplify` |
 | PR inline review findings | `/code-review --comment` |
 | App validation / UI screenshots | `/verify` — dev server startup, raw-CDP screenshot script (`cdpshot.js`), login credentials |
-| Runtime diagnosis (live bug, "empty cell", "nothing happened") | `/verify` → *Runtime diagnosis* — `ssh flowos podman logs flowos_web_1` structured Serilog (CorrelationId+TenantId) + the staging Aspire dashboard (traces/metrics/logs). A screenshot shows pixels, not the query that threw — check the effect + the log, found #2935 |
+| Runtime diagnosis (live bug, "empty cell", "nothing happened") | `/verify` → *Runtime diagnosis* — `ssh flowos podman logs flowos_web_1` structured Serilog (CorrelationId+TenantId) + the Aspire dashboard (traces/metrics/logs). **Both are STAGING** — that alias is the only FlowOS host in `~/.ssh/config` and prod is a different, ssh-unreachable machine, so a prod question answered here is answered about staging and looks healthy (flowos-ops#1234). Prod telemetry: `https://grafana.flowos.in.ua`, behind Access. A screenshot shows pixels, not the query that threw — check the effect + the log, found #2935 |
 
 ## UI Development — Spec, Mockup, Canon, Screenshots
 

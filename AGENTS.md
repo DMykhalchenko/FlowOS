@@ -204,6 +204,39 @@ Procedural reference lives in on-demand skills — load the one that matches the
 
 Verbose build/test output is auto-trimmed by a `PreToolUse` hook; for full test sweeps or large log/doc processing, delegate to a subagent so only a summary returns to the main context (detail in the `flowos-build` skill).
 
+## Production
+
+**FlowOS is publicly live.** `https://flowos.in.ua` serves the app to real users, from a host that is
+not staging and that an agent cannot reach. Everything below exists because the instruction layer
+described a staging-only world until flowos-ops#1234, and the two failures that produced were both
+*silent*: a command that answers about the wrong environment, and a rule that was never written down.
+
+- **Three environments, and only one of them answers to `ssh flowos`.** That alias is staging
+  (`178.105.228.139`). Prod is a separate machine, live since 2026-08-17, with **no ssh alias on any
+  agent host** — `ssh flowos-prod`, which every flowos-ops prod runbook uses, does not resolve here,
+  and the address is not in the repo (`<ProdVpsHost>`). A prod question answered with a staging
+  command returns a healthy-looking answer to a question nobody asked. Prod telemetry is read through
+  **`https://grafana.flowos.in.ua`** (Prometheus + Loki + Tempo, behind Cloudflare Access because it
+  renders real tenant data), never through a shell.
+- **Prod holds real tenant data.** No seeding (hard-disabled there), no scratch writes, no "just to
+  test" mutation, and nothing that a staging measurement could have answered instead. If a task seems
+  to require touching prod data, that is the point to stop and ask, not to proceed carefully.
+- **Promotion is manual, by digest, and is the owner's call.** Staging auto-deploys on every merge to
+  `main`; production does not, deliberately — a human decides that what ran on staging is good enough
+  to serve real tenants. Promote by **content digest, never by a moving tag**, and only after a
+  **`pg_dump` taken first** — mandatory for prod in a way it is not for staging or demo. The exact
+  commands, preconditions and rollback live in flowos-ops `docs/runbooks/production-promotion.md`;
+  the stand's own differences in `deploy/flowos/prod/README.md`.
+- **One `web` container, no load balancer, on purpose.** Blazor Server pins every open tab to the
+  process that opened it, so a second replica behind a naive balancer drops live circuits. Adding one
+  is its own piece of work with a SignalR backplane, not a compose-file tweak.
+- **An incident is not a PR.** Incidents route to their own Telegram forum topic rather than the
+  general stream; say what you observed and what you did *not* touch, in that order.
+
+The rule this section is really enforcing is the one in [Evidence](#evidence--the-claim-reaches-further-than-the-command-did):
+**name the environment out loud before you read the answer.** "The logs are clean" is not a claim
+until it says which host produced them.
+
 ## GitHub access — route by operation type
 
 A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `flowos`. Choose the access path by **operation type**:
@@ -259,6 +292,8 @@ The session may be started with `--channels plugin:telegram@claude-plugins-offic
 | `reply` | Send a message. Params: `chat_id`, `text`; optional `reply_to` (message ID for threading), `files` (absolute paths). Auto-chunks long text. |
 | `react` | Add an emoji reaction to a message by ID (Telegram's fixed whitelist only: 👍 👎 ❤ 🔥 👀 etc.). |
 | `edit_message` | Edit a message the bot previously sent. Useful for in-place progress updates. |
+
+**The chat is a FORUM, and a topic is how a message reaches the right eyes** (flowos-ops#1185). `flowos msg send -t <topic>` resolves to a real Telegram thread through `Notifications__TopicThreads__<topic>`: `ci`/`cd`/`deploy` → thread 10, `community` → 8, **`incidents` → 50609**. Those three are the only mapped topics today; every other tag — including the `attention` the `notify-attention` hook sends — is a label that **degrades to General rather than failing**, so a typo'd or unmapped topic still sends and still looks fine. Use `-t incidents` for anything about the live product, and nothing for ordinary coordination: a production incident posted untagged lands in the general stream next to routine work.
 
 **Notification convention** — the coordination chat is the supergroup **`-1004411815103`** («FlowOS Ops», a forum group). Verified live rather than assumed (flowos-ops#967): `getChat -1004411815103` → `type: supergroup`, `is_forum: true`.
 
@@ -339,6 +374,11 @@ Source of truth: `docs/process/definition-of-done.md`. Minimum gate:
 ## Forbidden Without Explicit Approval
 
 Do not add: ABP · Kubernetes · microservices · database-per-tenant · full marketplace e-commerce · native mobile app · heavy enterprise framework · Docker-only deployment assumptions.
+
+Do not do, on **production**: promote or redeploy an image · write to the database (or run any
+non-`SELECT` statement) · change secrets or compose configuration · restart or recreate a container ·
+delete or rotate a backup · route a service publicly that was not already public. Each is the owner's
+call, and each is irreversible in a way a staging equivalent is not — see [Production](#production).
 
 ## Current Roadmap
 

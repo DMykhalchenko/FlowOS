@@ -95,11 +95,21 @@ unsecured dashboard must never be internet-exposed with tenant telemetry. Two-la
 (network/identity via Cloudflare Access + app-level browser-token/API-key auth) is documented in
 flowos-ops's [`deploy/flowos/staging/README.md`](https://github.com/DMykhalchenko/flowos-ops/blob/main/deploy/flowos/staging/README.md).
 See [`operations/deploy-env-reference.md`](../operations/deploy-env-reference.md) for the secrets'
-exact env var names. **Production still has no hosted dashboard** unless separately requested — the
-prod compose file must not gain this service without the same two-layer gating.
+exact env var names.
 
-Traces export today; metrics and logs follow once the app-side OpenTelemetry pipeline is completed
-(see issue #1002).
+**Production runs its own observability stack, and it is not the Aspire dashboard** (flowos-ops#1154 /
+#1174, live 2026-08-17). Prod's compose project runs an OTel collector in front of **Prometheus, Loki
+and Tempo**, read through **Grafana at `https://grafana.flowos.in.ua`, behind Cloudflare Access** —
+mandatory, because it renders real tenant data. Retention is capped by time *and* size; the operating
+detail lives in flowos-ops `docs/runbooks/prod-observability.md`. The line that used to stand here —
+*"Production still has no hosted dashboard"* — was true when written and false by the time anyone read
+it; the two-layer gating rule it was protecting is the part that survived, and Access is how prod
+satisfies it.
+
+The OTLP endpoint carries **all three signals** — traces, metrics and logs (#4144). Until flowos-ops#1154
+prod's endpoint was configured but **empty**: the app was fully instrumented and nothing was listening,
+so an exception or a crashlooping container was visible only to whoever ran `podman logs`. (This
+paragraph replaces a pointer to issue #1002, which closed 2026-06-12.)
 
 ## Demo
 
@@ -127,6 +137,11 @@ staging deploys automatically on every merge to `main` (image build → GHCR →
 compose file synced from flowos-ops); production is promoted manually, by digest, after a staging
 soak. Host provisioning, the Cloudflare edge, migrations (incl. the M6 Trust Ledger gate), backups,
 rollback, and health checks all live in flowos-ops's `deploy/flowos/README.md`.
+
+**Production is live** — `https://flowos.in.ua`, publicly, since 2026-08-17, serving real tenant data
+from a host that is not staging and that agents cannot reach. What an agent may and may not do there
+is in `AGENTS.md` → *Production*; a promotion always starts with a `pg_dump`, which is mandatory for
+prod in a way it is not for staging or demo.
 
 ### Reverse proxy headers (this repo's code, not ops config)
 
