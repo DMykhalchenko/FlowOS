@@ -447,9 +447,24 @@ A screenshot shows what a surface *looks like*; it cannot show a query that thre
 `42P01` on a table that was never migrated, or a booking that committed under the wrong id. Those
 live in the running app's telemetry. Two paths, in order of how fast they answer:
 
-**1. Container logs (the fast path — this is how the Telegram-bot outage was found, #2935).** The app
+> **`ssh flowos` is STAGING, and nothing in the command says so (flowos-ops#1234).** It resolves to
+> `178.105.228.139` — recorded as the staging host in flowos-ops
+> `docs/runbooks/hetzner-prod-provisioning.md:18` — on every agent host. **Production is a different
+> machine**, live and public at `https://flowos.in.ua` since 2026-08-17. So a prod question answered
+> with the command below is answered about staging, and the answer looks perfectly healthy.
+>
+> **Whether prod is shell-reachable depends on which host you are on — measure it, do not read it
+> here.** `ssh -G flowos-prod` needs no network and answers "no" honestly: an unconfigured alias comes
+> back as `hostname flowos-prod`, the alias echoed at you. On 2026-08-18 it resolved to a real address
+> with a key on zenbook and answered first try; on flowos-dev-host only `flowos` and `github.com`
+> exist. The prod address is in neither repo (`<ProdVpsHost>`).
+>
+> Where the path does exist, what stops you is the rule, not the absence: read prod through path 3 or
+> ask the operator, and never run anything against it that `AGENTS.md` → *Production* forbids.
+
+**1. Container logs — STAGING (the fast path — this is how the Telegram-bot outage was found, #2935).** The app
 logs structured Serilog JSON, and every request/circuit line carries `CorrelationId` + `TenantId`.
-On the VPS:
+On the staging VPS:
 
 ```bash
 ssh flowos 'podman logs --since 1h flowos_web_1 2>&1 | grep -iE "error|exception|42P0|<keyword>"'
@@ -469,9 +484,28 @@ sync by hand — there is no single shared logs pipeline, #2119). The dashboard 
 (localhost-only, `BrowserToken` auth), fronted by the Cloudflare Tunnel **flowos-dashboard**
 hostname — ask the operator for the URL + browser token (they are in the SOPS/VPS `.env`, not in the
 repo). Use it to read a trace end-to-end (e.g. confirm a resolver's decision at runtime) or a metric
-counter (e.g. `flowos_telegram_miniapp_auth_total`). It is **staging-only** — for prod, use path 1.
+counter (e.g. `flowos_telegram_miniapp_auth_total`). It is **staging-only** — and so is path 1, so
+neither answers a prod question; use path 3.
+
+**3. Production telemetry — Grafana, not a shell.** Prod runs its own stack in its own compose project
+(Prometheus + Loki + Tempo + Alloy behind an OTel collector, flowos-ops#1154/#1174), and the OTLP
+endpoint carries all three signals as of #4144. It is served at **`https://grafana.flowos.in.ua`,
+behind Cloudflare Access** — it renders real tenant data, so an anonymous request is redirected to the
+Access login rather than served. Ask the operator for access; there is no agent-side shell path to
+prod. Operating detail lives in flowos-ops `docs/runbooks/prod-observability.md`, promotion and
+rollback in `docs/runbooks/production-promotion.md`. Prod's container names are recorded there and
+**differ between those two runbooks** — resolve the name against the host you are on, never from memory.
 
 **When to reach for this over a screenshot:** an "empty" feed cell, a booking that "didn't appear", a
 button that "did nothing", a payment step that "didn't show" — anything where the DOM looks fine but
 the *effect* is wrong. The DB (`podman exec flowos_db_1 psql …`) tells you the persisted state; the
 logs tell you *why* the request produced it. Check the effect and the log, never just the pixels.
+
+> **That `psql` is a SHARED LIVE database — read it, do not write it.** It is staging's, not a scratch
+> copy: a peer's verification run, a scheduled E2E sweep and the demo stand all read the same rows, so
+> an `UPDATE`/`DELETE`/`TRUNCATE` issued "just to test something" silently invalidates someone else's
+> measurement and cannot be undone from here. Diagnose with `SELECT`; change state through the app's
+> own action (which is what the Definition of Done asks for anyway) or through a seeded fixture. On
+> **prod** the question does not arise, because there is no agent-side path to that database — and if
+> one is ever handed to you, it holds real tenant data and the rules in `AGENTS.md` → *Production*
+> apply before anything else.
