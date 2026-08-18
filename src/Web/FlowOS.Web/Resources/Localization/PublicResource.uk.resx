@@ -3012,22 +3012,13 @@
     <value>Pro</value>
   </data>
   <data name="Pricing.Pro.Note" xml:space="preserve">
-    <value>Коли організовувати стає роботою</value>
+    <value>Інструменти поверх ручного ведення практики</value>
   </data>
   <data name="Pricing.Pro.Cap1" xml:space="preserve">
-    <value>Автоматичний розклад на кілька залів і практиків</value>
+    <value>Магазин — продавайте товари та приймайте замовлення просто зі стрічки</value>
   </data>
   <data name="Pricing.Pro.Cap2" xml:space="preserve">
-    <value>Бухгалтерія та звіряння оплат</value>
-  </data>
-  <data name="Pricing.Pro.Cap3" xml:space="preserve">
-    <value>Розширена аналітика</value>
-  </data>
-  <data name="Pricing.Pro.Cap4" xml:space="preserve">
-    <value>White-label і власний домен</value>
-  </data>
-  <data name="Pricing.Pro.Cap5" xml:space="preserve">
-    <value>Інтеграції в масштабі</value>
+    <value>Досягнення — заохочуйте та мотивуйте клієнтів через гейміфікацію</value>
   </data>
   <data name="Pricing.Pro.CapsAria" xml:space="preserve">
     <value>Що додає Pro</value>
@@ -3103,5 +3094,8 @@
   </data>
   <data name="Pricing.Legal.Aria" xml:space="preserve">
     <value>Юридичні документи</value>
+  </data>
+  <data name="Pricing.Pro.Growing" xml:space="preserve">
+    <value>Pro росте в міру появи автоматизації. Ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де.</value>
   </data>
 </root>

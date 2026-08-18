@@ -120,6 +120,15 @@
     margin-top: 1px;
 }
 
+/* Sits between the capability list and the key: what Pro does today is above it, and this says the
+   list is expected to grow — without naming an unbuilt capability next to a price. */
+.pr-growing {
+    margin: 0 0 20px;
+    color: var(--sumi-3);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+}
+
 .pr-cta {
     margin-top: auto;
 }

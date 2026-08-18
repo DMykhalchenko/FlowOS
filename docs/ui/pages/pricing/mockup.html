@@ -10,6 +10,10 @@
                       (open-core-boundary-blueprint.md §2) plus an icon+text «ціни оголосимо».
                       Never a fake price: the acquirer review compares the page against the charge.
 
+     The Pro list is what IProEntitlementQuery ACTUALLY gates (Shop #3181, Achievements #3182), not the
+     open-core blueprint's automation axis — `pro/` holds a LICENSE and a README and no code. The first
+     draft of this mockup drew that axis, which put five unbuilt capabilities beside a price.
+
      The disclosure block below the tiers is the acquirer-facing half (spec §Acquirer-review
      contract): seller, requisites, currency, moment of delivery, refunds, card handling. Rows with
      no configured value are OMITTED — an empty requisites row reads as a missing legal entity. -->
@@ -50,6 +54,7 @@ h1.pr-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 10
 .pr-caps { list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:10px; }
 .pr-cap { display:flex; gap:10px; align-items:flex-start; font-size:var(--text-sm); color:var(--sumi-2); line-height:1.5; }
 .pr-glyph { flex:0 0 18px; height:18px; margin-top:1px; color:var(--take); font-size:13px; text-align:center; }
+.pr-growing { margin:0 0 20px; color:var(--sumi-3); font-size:var(--text-sm); line-height:1.55; }
 .pr-cta { margin-top:auto; }
 
 /* Button law: ONE primary on the page (free tier = register). Pro is secondary — no checkout exists
@@ -121,12 +126,10 @@ h2.pr-h2 { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 16px; 
         <p class="pr-price"><span class="pr-amount">— ₴</span><span class="pr-period">/міс</span></p>
         <p class="pr-tax">Ціна в гривнях (UAH). Податковий режим — з конфігурації.</p>
         <ul class="pr-caps">
-          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Автоматичний розклад на кілька залів і практиків</span></li>
-          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Бухгалтерія та звіряння оплат</span></li>
-          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Розширена аналітика</span></li>
-          <li class="pr-cap"><span class="pr-glyph">✓</span><span>White-label і власний домен</span></li>
-          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Інтеграції в масштабі</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Магазин — продавайте товари та приймайте замовлення просто зі стрічки</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Досягнення — заохочуйте та мотивуйте клієнтів через гейміфікацію</span></li>
         </ul>
+        <p class="pr-growing">Pro росте в міру появи автоматизації. Ви платите за те, що він уміє сьогодні.</p>
         <div class="pr-cta"><a class="lp-btn lp-btn-ghost" href="/bring-flowos">Написати нам</a></div>
       </li>
     </ul>
@@ -150,9 +153,8 @@ h2.pr-h2 { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 16px; 
         <h2 class="pr-tier-name">Pro</h2>
         <p class="pr-tier-note">Зняти операційний біль</p>
         <ul class="pr-caps">
-          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Автоматичний розклад на кілька залів і практиків</span></li>
-          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Бухгалтерія, аналітика, інтеграції в масштабі</span></li>
-          <li class="pr-cap"><span class="pr-glyph">✓</span><span>White-label і власний домен</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Магазин — товари та замовлення зі стрічки</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Досягнення — гейміфікація для клієнтів</span></li>
         </ul>
         <div class="pr-cta"><a class="lp-btn lp-btn-ghost" href="/bring-flowos">Написати нам</a></div>
       </li>

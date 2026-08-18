@@ -102,6 +102,29 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form[action='/culture/set']"));
     }
 
+    // The defect this pins was live in the first cut of this page: it advertised the open-core
+    // blueprint's long-term automation axis (cross-room scheduling, bookkeeping, analytics,
+    // white-label, integrations at scale) as though it were purchasable. `pro/` holds a LICENSE and a
+    // README; `IProEntitlementQuery` gates Shop (#3181) and Achievements (#3182) and nothing else. A
+    // capability named beside an amount is a claim the product must answer for — and this page exists
+    // partly to be read by an acquirer, who checks exactly that.
+    [Fact]
+    public void TheProTier_ListsOnlyWhatIsActuallyGated()
+    {
+        WireUp(new PricingCatalogueOptions());
+
+        var cut = Render<PricingPage>();
+
+        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        Assert.Contains("Shop", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("Achievements", cut.Markup, StringComparison.Ordinal);
+
+        // The positive half above makes this negative half mean something: the list rendered, and
+        // these are absent from it rather than the whole tier having failed to render.
+        Assert.DoesNotContain("White-label", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("bookkeeping", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
     // #4151 review finding: the disclosure block asserts, as a fact an acquirer checks, that the card is
     // charged in hryvnia. A plan priced in anything else would render an amount directly above a sentence
     // contradicting it, so the catalogue refuses the configuration rather than the page hiding the clash.

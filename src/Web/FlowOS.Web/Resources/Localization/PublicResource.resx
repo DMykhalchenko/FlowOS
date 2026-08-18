@@ -3012,22 +3012,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Pro</value>
   </data>
   <data name="Pricing.Pro.Note" xml:space="preserve">
-    <value>For when organising becomes the work</value>
+    <value>The tools beyond running a practice by hand</value>
   </data>
   <data name="Pricing.Pro.Cap1" xml:space="preserve">
-    <value>Automated scheduling across rooms and practitioners</value>
+    <value>Shop — sell goods and take orders straight from the feed</value>
   </data>
   <data name="Pricing.Pro.Cap2" xml:space="preserve">
-    <value>Bookkeeping and payment reconciliation</value>
-  </data>
-  <data name="Pricing.Pro.Cap3" xml:space="preserve">
-    <value>Advanced analytics</value>
-  </data>
-  <data name="Pricing.Pro.Cap4" xml:space="preserve">
-    <value>White-label and your own domain</value>
-  </data>
-  <data name="Pricing.Pro.Cap5" xml:space="preserve">
-    <value>Integrations at scale</value>
+    <value>Achievements — motivate clients through gamification</value>
   </data>
   <data name="Pricing.Pro.CapsAria" xml:space="preserve">
     <value>What Pro adds</value>
@@ -3103,5 +3094,8 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Pricing.Legal.Aria" xml:space="preserve">
     <value>Legal documents</value>
+  </data>
+  <data name="Pricing.Pro.Growing" xml:space="preserve">
+    <value>Pro grows as the automation lands. You are charged for what it does today, and we say so here before we say it anywhere else.</value>
   </data>
 </root>

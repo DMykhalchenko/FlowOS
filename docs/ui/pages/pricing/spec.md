@@ -50,8 +50,19 @@ how money comes back, and who to contact.* The page therefore carries — below 
 | Contacts | `Pricing:Merchant` config | A reachable human, not a form only |
 
 **None of these are invented by the page.** Prices, requisites and contacts are owner-supplied
-configuration (below); the free-vs-Pro capability lists are the *ratified* functional boundary from
-`open-core-boundary-blueprint.md` §2, not a marketing guess.
+configuration (below); the free-tier capability list is the *ratified* functional boundary from
+`open-core-boundary-blueprint.md` §2.
+
+**The Pro list is the SHIPPED GATE, not that boundary — and the distinction is load-bearing here.**
+`IProEntitlementQuery` gates exactly two capabilities today, Shop (#3181) and Achievements (#3182),
+which is what `/admin/settings/billing/plans` has always named; `pro/` currently holds a `LICENSE`
+and a `README` and no code. §2's automation axis (cross-room scheduling, bookkeeping, analytics,
+white-label, integrations at scale) describes where the kernel/Pro line is *drawn*, not what is
+behind it yet. The first cut of this page listed that axis and so **advertised five unbuilt
+capabilities beside a price**, contradicting the in-app surface. A capability named next to an amount
+is a claim the product has to answer for, and this page is read by an acquirer whose job is to ask.
+Pinned by `PricingPageTests.TheProTier_ListsOnlyWhatIsActuallyGated`; when a `pro/` slice ships, that
+test is the thing that fails and the copy follows it — never the reverse.
 
 ## Where the numbers come from — and what happens when they are absent
 
@@ -124,6 +135,9 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 ## Discrepancies / backlog
 
+- **The Pro tier is priced against two capabilities, not the blueprint's axis** — see above. Any
+  price set today must be justifiable by Shop + Achievements alone. Raising it as `pro/` fills is a
+  decision with its own consequence (existing subscribers), not a free move.
 - **Owner-supplied catalogue** — until `Pricing:Plans` is configured in the deployed environment the
   page ships its honest no-price state. Prices, requisites and contacts are the owner's to provide
   (`open-core-boundary-blueprint.md` §7.2 remains open).

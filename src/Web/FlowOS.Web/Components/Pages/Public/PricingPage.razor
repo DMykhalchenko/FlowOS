@@ -84,6 +84,8 @@
             </ul>
             @* Secondary, not primary: no checkout exists yet (#3180 billing lifecycle), and a CTA
                that cannot charge must not look like one that can. *@
+            <p class="pr-growing">@Localizer["Pricing.Pro.Growing"]</p>
+
             <div class="pr-cta">
                 <a class="lp-btn lp-btn-ghost" href="/bring-flowos">@Localizer["Pricing.Cta.Pro"]</a>
             </div>
@@ -147,10 +149,14 @@
         "Pricing.Free.Cap1", "Pricing.Free.Cap2", "Pricing.Free.Cap3", "Pricing.Free.Cap4", "Pricing.Free.Cap5"
     ];
 
-    private static readonly string[] ProCapabilities =
-    [
-        "Pricing.Pro.Cap1", "Pricing.Pro.Cap2", "Pricing.Pro.Cap3", "Pricing.Pro.Cap4", "Pricing.Pro.Cap5"
-    ];
+    // The SHIPPED Pro gate, not the blueprint's long-term axis. `IProEntitlementQuery` gates exactly two
+    // things today — Shop (#3181) and Achievements (#3182) — and `pro/` holds a LICENSE and a README,
+    // no code. The open-core blueprint §2 (automated scheduling, bookkeeping, analytics, white-label,
+    // integrations at scale) describes where the line is DRAWN, not what is behind it yet; listing that
+    // here priced it as purchasable and contradicted /admin/settings/billing/plans, which has always
+    // named these two. Caught while pricing the tier — a page that names a capability beside an amount
+    // is a claim the product has to answer for, and an acquirer review is exactly where it gets asked.
+    private static readonly string[] ProCapabilities = ["Pricing.Pro.Cap1", "Pricing.Pro.Cap2"];
 
     private PricingCatalogueOptions Catalogue => CatalogueOptions.Value;
 
