@@ -17,10 +17,14 @@ ignored:
   # change we made. Honouring the rule properly needs snapshot.debian.org pinning — a real supply-chain
   # decision with its own maintenance cost, not something to adopt as a side effect of enabling a linter.
   #
-  # What the rule protects is already done here by hand: both base images are tag-pinned
-  # (sdk:10.0.300, aspnet:10.0), and the single apt install is one package from the base image's own suite
-  # (libgssapi-krb5-2 — required because the .NET Debian runtime omits Kerberos/GSSAPI and Npgsql
-  # P/Invokes it, see the comment above that line).
+  # What the rule protects is already done here by hand, at two different depths: the build stage is
+  # pinned to an exact SDK patch matching global.json (sdk:10.0.300, #4229 — deterministic, no silent
+  # drift), while the runtime stage stays on the floating aspnet:10.0 deliberately, so a Microsoft
+  # security patch reaches staging on the next deploy without a commit (docs/process/security-scanning.md
+  # → Image scanning covers why that's safe — the CRITICAL image-scan gate is what makes it so). The
+  # single apt install is one package from the base image's own suite (libgssapi-krb5-2 — required
+  # because the .NET Debian runtime omits Kerberos/GSSAPI and Npgsql P/Invokes it, see the comment above
+  # that line).
   #
   # Revisit if we ever adopt snapshot-based apt pinning; until then re-enabling it produces one
   # unfixable finding on every run, which is how a linter teaches people to ignore it.
