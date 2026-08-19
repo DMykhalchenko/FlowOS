@@ -237,6 +237,20 @@ discovery ×3 (`product/search-discovery.md`, `ui/blueprints/public-storefront-d
   false alarm, matching the plan's own hedge ("вероятно ложная тревога"). Closed,
   unchanged.
 
+### DISC-022 (NEW) — One residual "StudioOwner" reference in settings-ux.md
+
+- **File(s):** `ui/blueprints/settings-ux.md`.
+- **Type:** Found by peer review (Zenbook, on PR #4198/S3), not by this session's own
+  DIFF pass — recorded here per S3/S4's own claim that settings-ux.md fully uses facet
+  language: one residual hit survived, "Wire billing/subscription settings to the
+  billing capability (feature #343), StudioOwner-only" (Follow-Up Implementation Tasks).
+  Contradicted the same doc's own settings table, which already says "Host facet
+  (studio operator)... the sole operator of platform billing/subscription."
+- **Route:** Claude Code — SafeToApply (one-word terminology fix, matches the doc's own
+  already-updated table).
+- **Status:** Executed this session (folded into S5 per review guidance — pushing to
+  #4198 directly would have dropped its approval for a one-word fix).
+
 ### Files read and found consistent (no findings)
 
 See DISC-020 above — this session's findings are almost entirely closures of
