@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // Tags a FlowRing as the Стрічка feed ring or the settings category drum for consumers that need to

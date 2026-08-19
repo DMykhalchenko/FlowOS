@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;

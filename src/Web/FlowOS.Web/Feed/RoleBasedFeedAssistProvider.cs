@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // The one mapping table from (role, feed group, context) to assist content. Pure — no I/O, no

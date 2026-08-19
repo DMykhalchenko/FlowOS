@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;

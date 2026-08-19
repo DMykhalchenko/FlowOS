@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;

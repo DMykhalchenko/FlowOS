@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
 public enum TrustActType

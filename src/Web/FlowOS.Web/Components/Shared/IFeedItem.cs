@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // Base UI contract for a feed item rendered by the Стрічка drum (FeedPage). Event-specific

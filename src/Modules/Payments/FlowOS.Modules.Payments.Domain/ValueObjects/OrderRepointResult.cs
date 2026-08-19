@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.ValueObjects;
 
 // What RepointSubject did to the balance, so the caller can decide whether the delta needs an explicit

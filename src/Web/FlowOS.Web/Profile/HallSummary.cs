@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Profile;
 
 // A host studio's hall on the profile hero — name + capacity, rendered as a chip

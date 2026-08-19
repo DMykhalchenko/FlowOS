@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components;
 
 // Shell-level signal that a mandatory ("hard") gate is active, so the nav-dock must lock until it is

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Messenger.Infrastructure;
 
 // DEC-064 — one shared FlowOS Meta App for every tenant, bound from the "Meta" configuration section

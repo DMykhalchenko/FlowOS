@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // The delivery-policy class of a notification type (blueprint §Taxonomy, #2859).

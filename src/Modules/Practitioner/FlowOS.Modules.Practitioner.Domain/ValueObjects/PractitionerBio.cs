@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 // The practitioner's self-declared "about me and my practice" text, surfaced on the unified Profile hero

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Telegram settings body — flat/line canon (component-canon §1.3/§2/§4a), the twin of
    StudioSettingsBody: tonal-hairline sections + key/value status line-rows, no boxed .flow-panel form
    cards. The connect field is a FlowLineField; the connect/disconnect buttons stay inline (a deliberate

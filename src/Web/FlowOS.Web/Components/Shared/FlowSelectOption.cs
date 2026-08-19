@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // A single FlowSelect choice — one source for both the native <select> (touch) and the custom

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Booking.Domain.Entities;
 
 namespace FlowOS.Modules.Booking.Application.Queries;

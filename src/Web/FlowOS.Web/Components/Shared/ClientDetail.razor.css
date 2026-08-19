@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* The client card's sheet (#2613). No panel, no frame — the sheet IS the surface (canon §0/§6); this only
    lays out the states the card itself does not own: loading, not-found, the inactivate confirmation, and
    the inline edit block. */

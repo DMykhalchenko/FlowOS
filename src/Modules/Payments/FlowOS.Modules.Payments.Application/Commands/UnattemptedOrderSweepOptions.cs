@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Application.Commands;
 
 // #3991 — which subject kinds LapseUnattemptedOrdersCommand may announce, supplied by the composition

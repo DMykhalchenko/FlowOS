@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Integrations.Domain.Enums;
 
 namespace FlowOS.Modules.Integrations.Application.Registry;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // #3922 — the locale-density conversion lead (#2635/#3727), told to whoever currently holds a platform

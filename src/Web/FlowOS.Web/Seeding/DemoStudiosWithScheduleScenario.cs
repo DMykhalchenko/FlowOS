@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using Bogus;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;

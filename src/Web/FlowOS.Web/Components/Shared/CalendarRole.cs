@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // The calendar day-menu is role-specific (component-canon §5): a creator (teacher/host) gets a

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Notifications;
 
 // Curated UI descriptor for a manually-triggerable notification template.

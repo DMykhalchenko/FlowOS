@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Application.Queries;
 
 // The bell's badge. Tenant-unscoped for the same reason as its sibling read — see

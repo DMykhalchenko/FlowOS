@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // #3839 — app-shell caching with tenant-scoped offline behavior (docs/ui/blueprints/mobile-pwa-experience.md
 // §Offline & Degraded-Network Behavior).
 //

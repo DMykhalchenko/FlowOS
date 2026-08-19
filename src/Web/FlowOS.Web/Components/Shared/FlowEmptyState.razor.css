@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #2900 — component-canon §4 empty state. A single centred block that owns the vertical fill: the message
    sits in the middle of the available space, so a surface never shows a lone line stranded at the top with a
    void beneath it (the host «Оплати» blank-void). Tokens are theme-aware — verified light + dark. */

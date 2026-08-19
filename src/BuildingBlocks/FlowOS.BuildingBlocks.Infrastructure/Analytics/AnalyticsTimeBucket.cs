@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.BuildingBlocks.Infrastructure.Analytics;
 
 // Hour granularity: coarse enough that a rebuild over the whole log stays a handful of rows per

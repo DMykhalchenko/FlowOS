@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // #3839 — registers the app-shell service worker (service-worker.js) and, on the post-logout
 // redirect, tells it to purge every cache it owns (defense-in-depth — see that file for why the
 // cache never holds tenant data in the first place).

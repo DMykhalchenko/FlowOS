@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // #3537 — address suggestions, fetched from OUR backend instead of a third-party geocoder.
 //
 // This replaces photon-autocomplete.js, and the difference is the whole point: that module made the

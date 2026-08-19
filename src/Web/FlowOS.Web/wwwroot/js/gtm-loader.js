@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Consent-gated GTM/GA4 tag layer + shared conversion-event emitter (#2636,
 // docs/architecture/seo-analytics-attribution.md). Reads the consent state established by consent.js
 // (#3340) and loads GTM ONLY AFTER analytics consent — so no third-party tag fires before consent

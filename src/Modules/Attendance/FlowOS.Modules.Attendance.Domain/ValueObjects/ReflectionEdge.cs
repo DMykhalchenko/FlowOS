@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 // One still-open reflection edge for a participant: a present co-participant (Subject) the

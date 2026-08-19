@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // #3519 — Places Autocomplete for the Studio Settings address row.
 //
 // This module is a THIN CLIENT to Google and owns no UI: it listens to the address input, asks Google

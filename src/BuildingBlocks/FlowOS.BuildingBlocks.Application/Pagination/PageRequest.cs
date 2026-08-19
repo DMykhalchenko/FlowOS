@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.BuildingBlocks.Application.Pagination;
 
 // A page is 1-BASED, and this type now REFUSES to be anything else (#2602).

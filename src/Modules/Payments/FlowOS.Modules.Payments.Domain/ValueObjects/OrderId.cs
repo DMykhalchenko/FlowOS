@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.ValueObjects;
 
 // ADR-0017 — the order's own identity, derived from nothing outside Payments. Distinct from the string a

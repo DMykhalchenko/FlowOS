@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // The subscription lifecycle state (billing-subscription-ux.md). Persisted by ORDINAL — append-only.

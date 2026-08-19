@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // How urgent a notification is, orthogonal to its NotificationCategory. Quiet hours (#2861) defers

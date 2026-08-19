@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // Raised on the BillingPaymentMethod aggregate (#3180b). Like every card-on-file event, they carry NO

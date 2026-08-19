@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 // Attendance recording policy — defines when a no-show may be written and how many

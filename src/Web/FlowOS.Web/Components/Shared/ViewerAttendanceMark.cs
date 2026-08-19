@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // #3110 / canon §6c — the viewer's OWN verdict on a past class they booked, projected from the sealed

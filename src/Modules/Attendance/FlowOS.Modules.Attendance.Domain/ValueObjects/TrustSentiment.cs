@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 // The participant's direction-only trust choice after a sealed act (T3). Two members only —

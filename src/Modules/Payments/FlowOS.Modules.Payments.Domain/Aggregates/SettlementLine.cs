@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
 // One settlement row's contribution to its order's balance — the shape the aggregate needs, without a

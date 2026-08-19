@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Profile;
 
 // Composition-root read model for the unified Profile hero (#1753/#1754). Carries RAW numbers —

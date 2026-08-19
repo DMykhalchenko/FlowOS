@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.Mastery;
 
 public readonly record struct DisciplineMasteryId(Guid Value)

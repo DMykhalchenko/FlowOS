@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* FlowRing — flat horizontal wrap-ring shared by the Стрічка feed-group bar (component-canon §6a) and
    the settings drum (§4a). Active cell centred + take colour; ±1 neighbours recede via scale + opacity
    (NOT rotateY/perspective — §6a: rotation must never distort the text you read). On ratchet the whole

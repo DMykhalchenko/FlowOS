@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // One cell of a FlowRing (component-canon §4a/§6a). Identity + label, plus the optional extras the
