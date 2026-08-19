@@ -29,8 +29,8 @@ See PR #1150 (epic) and #1151–#1156 (tasks) for DISC-001..007's original text.
 
 ### DISC-001 — Щаблі constitutional stranding
 
-**Still open.** Not re-derived here — see **DISC-008** below (S2), which is this
-same finding reconfirmed live, not a new one. This stub exists so "DISC-001"
+**Closed 2026-08-19.** Not re-derived here — see **DISC-008** below (S2), which is this
+same finding reconfirmed live, then resolved. This stub exists so "DISC-001"
 resolves to something in this file instead of dead-ending in prose; the full
 finding text lives at DISC-008.
 
@@ -63,17 +63,19 @@ Scope: `trust-mechanism-spec.md`, `_archive/product/trust-mechanism-resolution-*
   GitHub/constitutional docs without...").
 - **Route:** **Governance** (owner + quorum session per Article V). Not executable by
   this or any Claude Code session.
-- **Status:** Open, correctly routed, unchanged since S1. No action taken this session
-  beyond re-verifying the underlying files still contain the void trigger (confirmed:
-  both `product-constitution.md` and `constitution-governance.md` still contain
-  "Майстер щабель"; `trust-economy.md` §Щаблі section still present, lines 343–390).
-  **A second, later design also exists** for the same two articles' replacement text:
-  `docs/process/governance-transfer-trigger-blueprint.md` (issue #1307, epic #1082,
-  Proposed DEC-068 — a dual-gate skeleton/flesh signal, Option C) disagrees with
-  `governance-proposal-щаблі-removal.md`'s simpler "poll of participants" text for
-  Article III-B.2. This conflict was not caught until after this PR opened.
-  **Tracked resolution: #4194** — do not treat this status line as current once #4194
-  lands; read that issue/its PR for the actual outcome instead of this snapshot.
+- **Status: CLOSED 2026-08-19 (#4194).** Owner ruled: "Щаблі is a rudiment, remove it."
+  A second, later design was found for the same two articles — `governance-transfer-
+  trigger-blueprint.md` (issue #1307, epic #1082, Option C, a dual-gate skeleton/flesh
+  readiness signal) — which disagreed with `governance-proposal-щаблі-removal.md`'s
+  simpler "poll of participants" text; owner selected the blueprint's Option C. Applied
+  via Article V quorum (single-owner phase, second review pass — see PR #4196):
+  `product-constitution.md` III-B.2 re-keyed off the active Довіра-bearing participant
+  base; `constitution-governance.md` Expansion trigger replaced with the dual-gate
+  signal (**DEC-068**, decision-log.md); `trust-economy.md` §Щаблі archived to
+  `_archive/product/trust-milestones-щаблі.md` (Option A, as T6-5 originally drafted).
+  GDPR-portability (DEC-026), orphaned by the removal, deferred to a separate tracked
+  task, #4195 — not silently dropped. See PR #4196 for the full change and DEC-068's
+  annotation for the two-proposal conflict record.
 
 ### DISC-009 — §Act terminology (GOV-FLAG-A) — RESOLVED, no action needed
 
@@ -144,8 +146,39 @@ Scope: `trust-mechanism-spec.md`, `_archive/product/trust-mechanism-resolution-*
 
 ---
 
+## S3 (2026-08-19) — Human-first / facet / spaces / authorization
+
+Scope: `human-first-model-spec.md`, `personas-human-first.md`,
+`narrative-foundation-the-why.md`, `role-as-activated-facet-ux-entry.md`,
+`role-spaces-ux.md`, `ui/blueprints/settings-ux.md`,
+`architecture/authorization-model.md`, `market-thesis.md`.
+
+### DISC-013 (NEW) — Stale "open questions" in two already-shipped facet docs
+
+- **File(s):** `role-as-activated-facet-ux-entry.md`, `role-spaces-ux.md`.
+- **Type:** Stale open-questions section in docs explicitly headed "Resolved and
+  shipped... do not treat as an open question."
+- **Finding:** Both docs still carried an "Open (carry to next session)" section
+  listing 4 questions, all answered elsewhere and shipped: facet activation flow
+  (self-serve/act-triggered, `authorization-model.md`), student feed scope
+  (platform-wide, `ui/pages/me/feed/spec.md`'s Favorites follow-lens), settings-ux
+  role-table reconciliation (done — `settings-ux.md` already uses facet language),
+  and authorization-model impact (resolved — legacy tenant roles dissolved,
+  two-dimension model). `role-as-activated-facet-ux-entry.md` also still asserted
+  settings-ux.md "carries OLD role model — to reconcile," which was false.
+  Independently corroborated: epic #1175 (Facet Identity & Authorization Model) is
+  CLOSED.
+- **Route:** Claude Code — SafeToApply (every pointer cites an already-shipped
+  doc/feature; no new decision invented).
+- **Status:** Executed (#4197, PR #4198).
+
+### Files read and found consistent (no findings)
+
+- `human-first-model-spec.md` — already says "all open questions resolved."
+- `personas-human-first.md`, `narrative-foundation-the-why.md`, `market-thesis.md` —
+  no staleness markers found.
+
 ## Next slice
 
-S3 — Human-first / facet / spaces / authorization (per
-`documentation-review-normalization-plan.md`). **Not started** — this session stops
-here per the plan's own STOP discipline.
+S4 — Payment / place / onboarding (per `documentation-review-normalization-plan.md`).
+**Not started** — this session stops here per the plan's own STOP discipline.
