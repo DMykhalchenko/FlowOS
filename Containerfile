@@ -11,6 +11,12 @@ COPY FlowOS.sln ./
 COPY VERSION ./
 COPY Directory.Build.props ./
 COPY Directory.Packages.props ./
+# The analyzer configuration, not a formatting preference — .editorconfig is where every analyzer
+# severity and every scoped exception lives (#4207's CA2100 exceptions among them). Left out of this
+# COPY list, the container publish compiles the same sources under a DIFFERENT diagnostic set than
+# CI does: it silently loses every exception AND every category promotion, so it can fail on a
+# suppressed rule while flowos/ci passes on the same sha (#4228 — staging deploy red on 3d14aac2).
+COPY .editorconfig ./
 COPY src/ ./src/
 COPY tests/ ./tests/
 
