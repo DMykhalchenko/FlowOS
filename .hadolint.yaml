@@ -29,18 +29,3 @@ ignored:
   # Revisit if we ever adopt snapshot-based apt pinning; until then re-enabling it produces one
   # unfixable finding on every run, which is how a linter teaches people to ignore it.
   - DL3008
-
-  # DL3059 — "multiple consecutive RUN instructions".
-  #
-  # TEMPORARY, and tracked: #4218. Unlike DL3008 this is a REAL finding, and the rule as stated
-  # understates it. `RUN dotnet restore` and `RUN dotnet publish` are split, which is normally done for
-  # layer caching — but every source file is COPYed before the restore, so the cache benefit does not
-  # exist and the restore re-runs from scratch on every image build.
-  #
-  # Not fixed here because #4200's scope is adopting the tool, this file builds the PRODUCTION image of
-  # a live product, and the real fix (csproj-first COPY, then restore, then the rest of the source)
-  # rewrites these exact lines — so consolidating the two RUNs now would be churn that fix undoes.
-  #
-  # REMOVE THIS ENTRY IN #4218, in the same change that fixes the caching. An ignore that outlives its
-  # reason is precisely what the #4190 suppression audit was about.
-  - DL3059
