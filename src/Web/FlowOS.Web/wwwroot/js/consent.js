@@ -61,18 +61,18 @@
         try {
             var raw = localStorage.getItem(STORAGE_KEY);
             if (raw) return acceptedForThisVersion(JSON.parse(raw));
-        } catch (e) { /* fall through to cookie */ }
+        } catch { /* fall through to cookie */ }
         try {
             var match = document.cookie.match(/(?:^|;\s*)flowos-consent=([^;]+)/);
             if (match) return acceptedForThisVersion(JSON.parse(decodeURIComponent(match[1])));
-        } catch (e) { /* ignore */ }
+        } catch { /* ignore */ }
         return null;
     }
 
     function persist(state) {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
+        } catch {
             // Storage unavailable (private mode / quota) — the cookie mirror still carries the choice.
         }
         document.cookie = COOKIE_NAME + '=' + encodeURIComponent(JSON.stringify(state)) +
@@ -88,7 +88,7 @@
         hide();
         try {
             window.dispatchEvent(new CustomEvent('flowos:consent-changed', { detail: state }));
-        } catch (e) { /* CustomEvent unsupported — the persisted state is still authoritative */ }
+        } catch { /* CustomEvent unsupported — the persisted state is still authoritative */ }
     }
 
     // ── Banner DOM wiring ─────────────────────────────────────────────────────

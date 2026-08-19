@@ -234,7 +234,7 @@ function finish(ws) {
   console.log(`\n${results.filter(r => r.verdict === 'PASS').length} PASS · ${fail} FAIL · ${inc} INCONCLUSIVE`);
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, `crop-claims-report-${VW}-${THEME}.json`), JSON.stringify(results, null, 2));
-  try { ws.close(); } catch { }
+  try { ws.close(); } catch { /* the socket is already gone — nothing left to close */ }
   process.exit(fail > 0 ? 1 : 0);
 }
 
