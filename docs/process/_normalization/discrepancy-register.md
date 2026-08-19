@@ -178,13 +178,76 @@ Scope: `human-first-model-spec.md`, `personas-human-first.md`,
 - `personas-human-first.md`, `narrative-foundation-the-why.md`, `market-thesis.md` —
   no staleness markers found.
 
-## S4 (2026-08-19) — recorded in PR #4213, not yet merged as of this branch
+## S4 (2026-08-19) — Payment / place / onboarding
 
-This branch (#4214, S5) was cut from `main` before PR #4213's S4 commit merged. See
-PR #4213 for that session's full record. Summary: stale superseded-IA citations and
-closed-Epic-#452 pointers fixed in two onboarding docs and two domain specs; the
-suspected onboarding-doc duplication and the payment-patterns.md check both closed
-as false alarms.
+Scope: `patterns/payment-patterns.md`, `domain/place-characteristics-schema.md`,
+`product/onboarding-spec.md`, `ui/blueprints/onboarding-first-run-blueprint.md`,
+`domain/intent-commitment-event-spec.md`.
+
+### DISC-014 (NEW) — Stale superseded-IA citations in two onboarding docs
+
+- **File(s):** `product/onboarding-spec.md`, `ui/blueprints/onboarding-first-run-blueprint.md`.
+- **Type:** Both cited `information-architecture.md` (TRC-UX-IA-001), superseded since
+  2026-07-08 (#1851); current-truth is `information-architecture-and-navigation.md`
+  (TRC-IA-NAV-001).
+- **Route:** Claude Code — SafeToApply.
+- **Status:** Executed (#4212).
+
+### DISC-015 (NEW) — Dead `/platform/onboarding` route claim
+
+- **File(s):** `ui/blueprints/onboarding-first-run-blueprint.md`.
+- **Type:** Route claim with no corresponding `@page` anywhere in `src/Web` (verified
+  2026-08-19 by grep). The rest of this blueprint's Phase 1/2/3 content already carries
+  a `⚠ SUPERSEDED` banner from its #2854 reconciliation; this specific claim (in the
+  "Domain grounding" section, before the banner) had been missed by that pass.
+- **Route:** Claude Code — SafeToApply (matches the doc's own established convention).
+- **Status:** Executed (#4212).
+
+### DISC-016 (NEW) — Suspected onboarding-spec.md / onboarding-first-run-blueprint.md duplication — NOT a duplicate
+
+- **Finding:** The plan's original S4 scope flagged these as a possible dupe.
+  Inspected: `onboarding-spec.md` covers general registration + facet choice (any
+  actor); the blueprint covers studio/host tenant setup specifically. Different
+  scope, no content overlap, already cross-referenced correctly. No action needed.
+- **Status:** Closed — false positive, ruled out.
+
+### DISC-017 (NEW) — Stale "Epic #452" routing pointers for still-genuinely-open authoring work
+
+- **File(s):** `domain/place-characteristics-schema.md`, `domain/intent-commitment-event-spec.md`.
+- **Type:** Both route their pending-authoring-work status through Epic #452, CLOSED
+  2026-06-05. Verified against code (2026-08-19) that the underlying substance is
+  still true: `PlaceCharacteristicsDto` has only `DisciplinesWelcomed`; no act-type
+  enum exists anywhere in `src/Modules`. So "pending" is accurate — only the routing
+  vehicle is stale.
+- **Route:** Claude Code — SafeToApply (pointer-only fix, substance unchanged).
+- **Status:** Executed (#4212).
+
+### DISC-021 (NEW) — `trust-economy.md` also cites the closed Epic #452 (lines ~114, ~459) — FLAGGED, NOT executed
+
+(Numbered DISC-021, not DISC-018 — 018 is already taken by the original S1-era IA-collision
+finding, still cited live in this plan's S5 section. Caught before merge: `grep -rhoE
+'DISC-[0-9]+' docs` before allocating a number, not just the highest number in this
+recreated file, since this file's own numbering restarted at 008 without knowing the old
+register's full range — the same class of mistake DEC-067/068 already taught this repo.)
+
+- **File(s):** `product/trust-economy.md`.
+- **Type:** Same stale-epic-pointer class as DISC-017, but `trust-economy.md` is a
+  CODEOWNERS quorum-gated constitutional file (`.github/CODEOWNERS` "Trust economy
+  mechanics" section) — per normalization principle 5, edits there need the same
+  quorum-aware care as the DEC-068 change (#4194/#4196), not a bundled citation-freshness
+  pass. `intent-commitment-event-spec.md`'s own Epic-#452 line 22 quotes
+  `trust-economy.md` verbatim ("to be authored as part of Epic #452") — left untouched
+  so the quote stays accurate to its source until `trust-economy.md` itself is fixed.
+- **Route:** Governance-adjacent (Claude Code could execute the citation fix, but
+  bundling it into a routine S4 pass would under-signal that it touches a
+  CODEOWNERS-gated file — flagging for a deliberate, separately-reviewed pass instead).
+- **Status:** Open, not executed.
+
+### Files read and found consistent (no findings)
+
+- `patterns/payment-patterns.md` — already correctly separates the money contour from
+  the trust contour ("payment presence/absence is never a source of a trust delta");
+  no GOV-FLAG-B-class drift found.
 
 ## S5 (2026-08-19) — Suspected duplicates / stale
 
