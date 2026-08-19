@@ -26,8 +26,13 @@ Columns: ID · File(s) · Type · Rule violated · Finding · Route · Status.
 ## S1 (2026-06-14) — historical, not reproduced here
 
 See PR #1150 (epic) and #1151–#1156 (tasks) for DISC-001..007's original text.
-Of these, **DISC-001 (Щаблі constitutional stranding) is still open** — see
-DISC-008 below, which is the same finding reconfirmed at S2, not a new one.
+
+### DISC-001 — Щаблі constitutional stranding
+
+**Still open.** Not re-derived here — see **DISC-008** below (S2), which is this
+same finding reconfirmed live, not a new one. This stub exists so "DISC-001"
+resolves to something in this file instead of dead-ending in prose; the full
+finding text lives at DISC-008.
 
 ---
 
@@ -62,6 +67,13 @@ Scope: `trust-mechanism-spec.md`, `_archive/product/trust-mechanism-resolution-*
   beyond re-verifying the underlying files still contain the void trigger (confirmed:
   both `product-constitution.md` and `constitution-governance.md` still contain
   "Майстер щабель"; `trust-economy.md` §Щаблі section still present, lines 343–390).
+  **A second, later design also exists** for the same two articles' replacement text:
+  `docs/process/governance-transfer-trigger-blueprint.md` (issue #1307, epic #1082,
+  Proposed DEC-068 — a dual-gate skeleton/flesh signal, Option C) disagrees with
+  `governance-proposal-щаблі-removal.md`'s simpler "poll of participants" text for
+  Article III-B.2. This conflict was not caught until after this PR opened.
+  **Tracked resolution: #4194** — do not treat this status line as current once #4194
+  lands; read that issue/its PR for the actual outcome instead of this snapshot.
 
 ### DISC-009 — §Act terminology (GOV-FLAG-A) — RESOLVED, no action needed
 
