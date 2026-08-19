@@ -1,8 +1,15 @@
 # ADR-0006: Scenario and Blueprint Visualization Strategy
 
-- Status: Accepted
+- Status: Accepted (Structurizr-DSL clause partially superseded — see note below)
 - Date: 2026-06-05
 - Trace ID: TRC-ADR-0006
+
+> **Partially superseded (2026-08-19).** The *Structurizr DSL* clause below (architecture/C4 diagrams)
+> was never built — no `.dsl` file or Structurizr Lite container ever existed in this repo — and is
+> superseded by [ADR-0018](0018-derived-mermaid-diagrams-supersede-structurizr-dsl.md): derived Mermaid
+> module class diagrams + a cross-module dependency graph, generated from the code by
+> `flowos diagram generate`. The **Mermaid-for-scenarios** and **FigJam-for-discovery** clauses below are
+> unaffected and remain in force as written. See ADR-0018 for the as-built model.
 
 ## Context
 

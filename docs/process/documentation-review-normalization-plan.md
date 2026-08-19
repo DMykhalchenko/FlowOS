@@ -1,11 +1,16 @@
 # Documentation Review & Normalization Plan (Per-Session)
 
 Trace ID: TRC-DOCS-NORM-001
-Status: S1–S5 complete (2026-06-14). T6 executed (2026-06-15) — see
+Status: S1 complete (2026-06-14), S2 complete (2026-08-19). T6 executed (2026-06-15) — see
 docs/process/_normalization/claude-code-cleanup-prompt.md and the T6 epic #1150
 (tasks #1151–#1156). Normalization artifacts committed into repo via PR. Continues the existing
 `docs-cleanup` effort (трейс-карта сгенерирована "docs-cleanup T3", skill-кандидаты —
 "T4"). Этот план — **T5+**: повторяемый посессийный цикл, не разовая уборка.
+S3–S6 ещё в очереди; S7 (post-growth sweep) добавлен как срез после них.
+**Опечатка выше исправлена (2026-08-19):** "S1–S5 complete" было неточно — журнал сессий
+ниже показывал только S1 как реально выполненный; S2–S6 стояли в очереди
+("Следующий шаг: S1 выполнен. Дальше — S2..."). Расхождение между статус-строкой и
+журналом сессий — само по себе пример того, что этот план призван предотвращать.
 Related (canon this plan normalizes TO — not invented here):
 - `docs/process/context-routing.md` (TRC-KNOWLEDGE-ROUTING) — один источник истины на категорию
 - `docs/architecture/documentation-governance.md` (TRC-GOV-003) — append-only, docs as DoD, drift
@@ -125,7 +130,7 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
 - **Особое:** конституционные — read-only; любое расхождение → governance-флаг.
 - **Результат:** реестр создан, DISC-001..007 зафиксированы. Артефакт `docs/process/_normalization/discrepancy-register.md` с тех пор удалён (рабочий файл сессии, не предназначен жить постоянно) — находки DISC-001..007 нужно сверять по PR-истории T6 (#1150, задачи #1151–#1156), не по этому пути.
 
-### S2 — Trust-корпус (консолидация проверки)
+### S2 — Trust-корпус (консолидация проверки)  [ВЫПОЛНЕНО 2026-08-19]
 - **Scope:** `trust-mechanism-spec.md`, `_archive/product/trust-mechanism-resolution-*`,
   `constitutional-mechanism-gap-map.md`, `platform-hardening-roadmap.md`,
   `trust-hardening-milestones.md`, `architecture/domain/trust-ledger-blueprint.md`,
@@ -134,6 +139,17 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
   DEC-записями; зафиксировать §Act терминологическую двусмысленность (см. перенос ниже).
 - **Известное:** §Act таблица («Payment/resource») расходится с sequence-диаграммой
   («client presence») — внести в реестр как термин-правку (GOV-FLAG-A ниже).
+- **Результат:** реестр пересоздан (`docs/process/_normalization/discrepancy-register.md`,
+  DISC-008..012). GOV-FLAG-A и GOV-FLAG-B — **закрыты** (уже разрешены в
+  `trust-mechanism-spec.md`, без правок в эту сессию). GOV-FLAG-C — **остаётся открытым**,
+  подтверждён живым на месте (product-constitution.md III-B.2 и constitution-governance.md
+  §Expansion всё ещё держат мёртвый триггер «Майстер щабель»); governance-предложение уже
+  существует (`docs/process/governance-proposal-щаблі-removal.md`, DRAFT, ждёт кворума
+  Article V) — маршрутизация не меняется, правок не вносилось. Найдены и исполнены как
+  SafeToApply два новых расхождения: устаревшая формулировка «payment/Student» вместо
+  «presence» в `constitutional-mechanism-gap-map.md` (GAP-1) и `platform-hardening-roadmap.md`
+  (обе приведены к языку trust-mechanism-spec.md); и устаревшая цитата «DEC-001..028» в шапке
+  gap-map (decision-log дошёл до DEC-082) — переформулирована без захардкоженного номера.
 
 ### S3 — Human-first / facet / spaces / authorization (живая тема)
 - **Scope:** `human-first-model-spec.md`, `personas-human-first.md`,
@@ -187,6 +203,14 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
   реестр требует разрешить ссылку/дубль. context-index — карта; источник — по требованию.
 - **Цель:** закрыть остаточные находки реестра; пометить skill-кандидатов (T4 уже наметил
   `trust-economy-interpreter`, `context-index-builder`).
+
+### S7 — Post-growth sweep (добавлено 2026-08-19, не начато)
+- **Scope:** файлы, добавленные/сильно изменённые под `docs/` с момента исходного снимка
+  плана (S1, 2026-06-14) и **вне** исходной очереди S1–S6 — т.е. весь прирост корпуса
+  (448 файлов на 2026-08-19). Отдельная задача обнаружения периметра, не входит в S1–S6.
+- **Цель:** дать плану основание объявить «вся документация актуализирована и
+  структурирована» (цель open-core readiness), а не только исходно намеченные срезы.
+- **Не начат.** Запускать после S3–S6, отдельной сессией с собственным SCOPE/READ/DIFF.
 
 ---
 
@@ -255,5 +279,15 @@ Article V) — не править молча. См. DISC-001.
 
 ## Следующий шаг
 
-S1 выполнен. Дальше — S2 (Trust-корпус), либо пауза/возврат к продуктовому узлу.
-Стоп-точка перед каждым следующим срезом.
+S1 и S2 выполнены (2026-06-14, 2026-08-19). Дальше — **S3** (Human-first / facet /
+spaces / authorization — «живая тема», см. очередь сессий выше). Эта сессия
+**останавливается перед S3** согласно собственной дисциплине STOP-точки плана: S3
+затрагивает доменные решения об идентичности/authorization, которые требуют
+чекпоинта с owner перед погружением, а не только с Claude Code.
+
+**Отдельно от очереди S1–S6:** корпус вырос с момента исходного снимка плана (448
+файлов `.md` под `docs/` на 2026-08-19 против ~120 на момент составления плана), и
+часть работы вне очереди уже случилась отдельными PR (IA-коллизия #1851, чистка
+trace-map #3811, prune #3247). Рекомендуется завести **S7 — Post-growth sweep**
+как отдельный срез после S3–S6, а не импровизировать полный аудит 448 файлов в
+рамках текущей очереди.
