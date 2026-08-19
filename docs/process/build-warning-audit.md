@@ -55,6 +55,26 @@ Remaining container-build output is apt/debconf informational noise, not actiona
 `dotnet restore` and `dotnet build` (Debug and Release) are both **warning-free** after these fixes, with
 no net-new warnings introduced.
 
+## Second baseline — the analyzer surface widened (#4207, 2026-08-19)
+
+The audit above was taken against the analyzer set that was actually enabled, which was **narrower than
+the configuration read**: `AnalysisLevel=latest` picks the rule version, `AnalysisMode` was unset, and a
+`category-Security.severity = warning` line in `.editorconfig` cannot switch on a rule the mode leaves
+off. #4207 sets `AnalysisModeSecurity=All`; this is the same shape of inventory for what that surfaced.
+
+| Code | Count | Where | Meaning | Triage |
+|---|---|---|---|---|
+| CA2100 | 24 | `MigrationHistoryBackfill.cs`, `ProCutoverGrandfatherBackfill.cs`, 5 test-infrastructure files | Review SQL queries for security vulnerabilities | **Scoped exception, documented** — every site interpolates a compile-time literal schema/table name; an identifier cannot be parameterised, so there is no fix, only a narrower scope. Rule stays `warning` elsewhere. |
+| CA5394 | 20 | `FlowAvatar.razor` | `Random` is an insecure RNG | **Scoped exception, documented** — `new Random(StableHash(…))` is deliberately reproducible so a person's avatar renders identically every time; a CSPRNG would break the feature, not secure it. |
+
+Net: **44 diagnostics, 0 defects**, and the tree stays warning-free in Release, so #2394 keeps its
+meaning.
+
+**Measured and rejected in the same pass:** `AnalysisMode=Recommended` → **10,442 warnings, 24 codes**,
+of which **9,346 are CA1707** (underscores in identifiers) against the `Method_Scenario` test naming
+`AGENTS.md` requires. The remaining ~1,096 are a separate triage; do not adopt the broader mode without
+disabling CA1707 first, or the gate will contradict the repo's own convention.
+
 ## Regression guard (#2394)
 
 The count is held at zero by a config-level gate in `Directory.Build.props`: `TreatWarningsAsErrors` is

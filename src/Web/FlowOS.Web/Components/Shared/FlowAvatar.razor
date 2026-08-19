@@ -198,6 +198,14 @@
         // randomized per PROCESS in .NET (not just per person), so it changed the nebula on every restart
         // despite identical inputs (#4015) — StableHash below is a fixed FNV-1a over the UTF-8 bytes instead.
         var seed = StableHash($"{FirstLetter}|{string.Concat(Disciplines.Keys.OrderBy(k => k))}|{Practice}");
+        // CA5394 (insecure RNG) is disabled for this block ONLY, and the reason is the line above: the
+        // randomness here must be REPRODUCIBLE, or the same person's avatar changes on every render.
+        // A cryptographic RNG would not make this safer — it would break the feature. #4207 widened the
+        // security analyzer surface (AnalysisModeSecurity=All), which is what surfaced these 20 sites.
+        // A pragma rather than an .editorconfig entry, measured: an `[…/FlowAvatar.razor]` section does
+        // NOT apply, because the compiler analyzes the GENERATED `.razor.g.cs` and matches editorconfig
+        // against that path. The scoped .cs sections in .editorconfig do work; this one could not.
+#pragma warning disable CA5394
         var rng = new Random(seed);
         var total = disc.Sum(d => d.Value);
         string Pick()
@@ -264,5 +272,6 @@
         }
 
         return new NebulaRender(filaments, haze);
+#pragma warning restore CA5394
     }
 }

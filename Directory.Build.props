@@ -17,6 +17,24 @@
     <Nullable>enable</Nullable>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
+    <!-- #4207. `AnalysisLevel=latest` chooses the rule VERSION, not how many rules run, and
+         `AnalysisMode` was unset — so only the default subset was enabled and the repo's stated SAST
+         baseline (docs/process/security-scanning.md) was wider on paper than in the build.
+
+         `.editorconfig`'s `dotnet_analyzer_diagnostic.category-Security.severity = warning` does NOT
+         close that gap, and this is the part worth knowing: bulk category configuration sets the
+         severity of rules that are ON; it cannot switch on a rule the mode leaves OFF. Measured on a
+         probe project carrying this repo's own .editorconfig — `new Random()` produced no CA5394 under
+         the repo config and did produce one under `AnalysisModeSecurity=All`, same code, same file.
+
+         Security ONLY, deliberately. The whole-solution cost of the broader modes was measured rather
+         than guessed (`-p:AnalysisMode=Recommended`, Release, forced rebuild): **10,442 warnings**,
+         of which **9,346 are CA1707** — "identifiers should not contain underscores", which fires on
+         every `MarkPresent_IsIdempotentOnRepeat` test name this repo's own conventions REQUIRE
+         (AGENTS.md → Testing). Adopting Recommended would put the analyzer gate in direct conflict
+         with a mandated house convention; the remaining ~1,096 across 23 codes are a separate,
+         triageable piece of work and not this task's. -->
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
     <LangVersion>latest</LangVersion>
 
     <!-- Warning-count regression gate (#2394). The tree is warning-free (#2386/#2393); keep it that way
