@@ -74,6 +74,12 @@ public sealed class SitemapCoverageTests
         // page public with a read path, move this entry to Indexed.
         ["/bring-flowos"] = "public status unresolved pending #3727; not advertised until it is",
 
+        // #4153/#4171 — same reasoning as /bring-flowos above: FeedbackSubmissionCaptured has zero
+        // IOutboxEventHandler subscribers today (tracked as #4171, a deliberate, stated scope cut — not
+        // an oversight). The page is reachable from the footer regardless; only proactive search-engine
+        // advertising is withheld until a read path exists. Move to Indexed once #4171 ships.
+        ["/feedback"] = "notification consumer for FeedbackSubmissionCaptured not yet wired (#4171); not advertised until it is",
+
         // #3855 — anonymous because Meta calls it and because the person it serves may hold no FlowOS
         // credential to sign in with, which is the opposite of wanting it in a search index: it is reached
         // from the confirmation code Meta hands back, or from /privacy. Indexing it would put a page that

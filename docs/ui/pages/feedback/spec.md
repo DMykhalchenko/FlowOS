@@ -1,0 +1,83 @@
+# Feedback (`/feedback`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/feedback` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/FeedbackPage.razor` |
+| **Layout** | `LandingLayout` (banner: wordmark, nav, auth keys, `FlowLanguageSwitcher`) |
+| **Auth** | anon (`@attribute [AllowAnonymous]`) |
+| **Archetype** | Public-Marketing (form) — [`../ARCHETYPES.md`](../ARCHETYPES.md) |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Эталон** | none — no эталон blueprint governs this surface; the nearest in-repo precedent is `docs/ui/components/ConversionForm/spec.md` (same §4a public-form adaptation, cited below) |
+| **Status** | new (#4153) |
+
+## Purpose
+
+No feedback/contact-form route exists on the public surface (`/feedback` resolved to `/error/404` — verified live on prod 2026-08-17, #4153). This page gives an anonymous visitor a real, unauthenticated way to send feedback — a bug report, a suggestion, a reaction — without needing an account.
+
+**Submission mechanism (owner decision, 2026-08-19, per #4153's DoD):** a real form posting to a rate-limited backend endpoint, mirroring the `ConversionForm` shape (`docs/ui/components/ConversionForm/spec.md`) rather than a `mailto:` link or a relay into the internal Telegram coordination chat. A `mailto:` link gives no in-app confirmation and depends on the visitor having a configured mail client; relaying into the team's Telegram chat mixes unmoderated public input into the internal CI/deploy alert stream. A persisted, rate-limited endpoint is consistent with the platform's existing public-write pattern and gives feedback an audit trail.
+
+**This is explicitly not** the `ConversionForm`'s locale-density lead capture (`../../components/ConversionForm/spec.md`) — that form's whole point is capturing a *city*, keyed for platform expansion. Feedback has no locale key and makes no promise of a reply; it is a low-friction message box, not a lead form.
+
+## Scope — platform-level, not per-tenant
+
+Like `ConversionLead`, this is a **single shared platform-level** surface, not a per-tenant instance. The visitor is anonymous and the message is not addressed to any studio — it is platform feedback. The persisted record carries **no `TenantId`**.
+
+## Archetype — §4a Form, adapted for a public standalone page
+
+Same adaptation as `ConversionForm`: `component-canon.md` §4a's flat line-fields + foot action-dock, used standalone (no `ShellDock` — this page is outside the authenticated shell). This is the **second** public instance of the §4a adaptation (`ConversionForm` was the first); no new pattern is introduced.
+
+## Component inventory
+
+Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title · subtitle) · three flat line-fields — **Ім'я** (optional) · **Email** (optional, validated if given) · **Повідомлення** (required, multi-line) · a standalone foot action «Надіслати» (take confirm). On success the form is replaced **in place** by a submitted state.
+
+`FlowIcon` for the submit key's check glyph and the confirmation mark. The banner, skip link and `#lp-main` landmark come from `LandingLayout` — this page renders no brand mark of its own (same rule as `/bring-flowos`, page-canon §8).
+
+## Behaviour
+
+- **Fields:** name (optional, free text), email (optional — validated only if non-blank), message (required, non-blank, capped length). No city/discipline/locale fields — feedback carries no locale key.
+- **Submit** creates a **platform-owned `FeedbackSubmission`** record (name?, email?, message, first-touch attribution if available, submitted-at). No dedupe: two genuine messages are two records, not a collision — unlike `ConversionLead`, there is no natural key (email is optional and not unique-worthy here).
+- **Idempotency / abuse:** a public unauthenticated POST, guarded by a dedicated per-IP rate limiter (`"feedback"` policy, `RateLimiting:Feedback:{Enabled,PermitLimit,WindowMinutes}`), same shape as the `"conversion"` policy — default **5 requests / 10-minute window per IP**. A caller past the limit is redirected to `/error/429` before the handler runs; nothing is persisted.
+- **Confirmation** is a plain acknowledgement — not a locale-density promise like `ConversionForm`'s (there is nothing locale-specific to say back), but still concrete: it says the message was received, not merely "success."
+- **Progressive enhancement, deliberately.** Same as `/bring-flowos`: a native `POST` with a PRG round-trip (`?done=1` / `?error=<fields>`, submitted values preserved on error). Works with no circuit and before hydration.
+
+## Required states
+
+Only three of the canon set apply — the page holds no data to load:
+
+| State | Handling |
+|---|---|
+| `ready` | the form (`.fb-shell` → `.fb-head` + fields + `.fb-dock` submit key) |
+| `error` | server-side validation returns via the `error` query parameter; form re-renders with submitted `name`/`email`/`message` preserved |
+| `done` *(page-specific)* | `?done=1` → `.fb-done` confirmation panel, link back to `/` |
+
+No `loading` (nothing is fetched on entry), no `empty` (nothing is listed), no `permission-denied` (anonymous by design). In-flight submit shows a spinner/disabled state on the submit key (no double-submit) — not a separate page state.
+
+## Required states (frontend-ux Step 3 — full set, per-field)
+
+| State | Handling |
+|---|---|
+| default / hover / focus-visible | line-field underline; focus grows the line to `--take` |
+| active / disabled | submit disabled until message is non-empty (and email parses, if given) |
+| loading | submit shows a spinner/«Надсилаємо…» while the POST is in flight (no double-submit) |
+| validation failure | per-field inline (`--ouchre` line + message), never toast-only |
+| submitted | form replaced in place by `.fb-done` |
+| error-with-retry | a failed POST shows an inline error and keeps entered values so the visitor can retry |
+
+## Accessibility & mobile (frontend-ux Step 4)
+
+- ≤ ~560px column; body ≥ 16px (no iOS zoom); touch targets ≥ 44px; submit in the thumb-zone.
+- AA contrast in **both** themes (tokens only — no hardcoded hex); status by text + colour, never colour alone.
+- Native `<input type="email">`. No hover-only affordance.
+- Verified at 390px and 1440px, both themes (screenshots in the PR).
+
+## Canon cross-reference
+
+Recorded in `component-canon.md` §4a as the **second** public instance of the Form archetype's standalone-foot-action adaptation (after `ConversionForm`) — no new §4a variant, same adaptation reused.
+
+## What this page is NOT adding
+
+- No dedupe key (message content is not deduplicated).
+- No reply-guarantee messaging (the confirmation does not promise a reply, since email is optional).
+- No admin queue/inbox UI in this task's scope — persistence and the rate-limited endpoint exist so the write path is safe, but a `PlatformAdmin` review surface is out of scope for #4153 and can follow the same shape as `ConversionLead`'s operator queue (#4076) if/when needed.
+- **No `IOutboxEventHandler` for `FeedbackSubmissionCaptured` in this PR — tracked as #4171.** `ConversionLeadCaptured` shipped the same way in #2635 and sat with zero subscribers until #3727 — a real gap, but not one repeated silently here: this is a stated, deliberate scope cut (the row is safe in `platform.feedback_submissions` regardless of whether anyone is alerted), filed as a follow-up rather than left implicit. Wiring one requires the same email-template plumbing `ConversionLeadNotificationHandler` needed (`ConversionNotificationTemplateKeys`, `NotificationLabelResolver`, `EmailTemplateResolver`, `EmailLetterMoodMap`) — real scope, not a one-line addition, and out of proportion to a P3 task whose DoD does not ask for it. Because of this, `/feedback` is deliberately **excluded** from the sitemap for now (same reasoning `SitemapCoverageTests` already applies to `/bring-flowos` pending #3727) — advertising a public write path nobody reads yet would settle "should this stay public" by accident.

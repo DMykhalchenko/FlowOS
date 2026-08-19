@@ -1,0 +1,109 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.Modules.Platform.Domain.Feedback;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Platform.Domain;
+
+public class FeedbackSubmissionTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 8, 19, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Capture_SetsState_AndRaisesFeedbackSubmissionCaptured()
+    {
+        var attribution = AttributionInfo.Capture("google", "cpc", "spring", null, null, "example.com");
+
+        var submission = FeedbackSubmission.Capture(
+            "Margaret", "Visitor@Example.com", "Something looks broken on /pricing", attribution, Now);
+
+        Assert.Equal("Margaret", submission.Name);
+        // Email is normalized (trimmed + lower-cased) by the Email VO.
+        Assert.Equal("visitor@example.com", submission.Email!.Value.Value);
+        Assert.Equal("Something looks broken on /pricing", submission.Message);
+        Assert.Equal(attribution, submission.Attribution);
+        Assert.Equal(Now, submission.SubmittedAtUtc);
+
+        var evt = Assert.IsType<FeedbackSubmissionCaptured>(Assert.Single(submission.DomainEvents));
+        Assert.Equal(submission.Id, evt.SubmissionId);
+        Assert.Equal("Margaret", evt.Name);
+        Assert.Equal("visitor@example.com", evt.Email!.Value.Value);
+        Assert.Equal("Something looks broken on /pricing", evt.Message);
+        Assert.Equal(Now, evt.SubmittedAtUtc);
+    }
+
+    [Fact]
+    public void Capture_AllowsNoNameAndNoEmail()
+    {
+        var submission = FeedbackSubmission.Capture(null, null, "Just a thought", attribution: null, Now);
+
+        Assert.Null(submission.Name);
+        Assert.Null(submission.Email);
+        Assert.Equal("Just a thought", submission.Message);
+    }
+
+    [Fact]
+    public void Capture_TrimsFields_AndNormalizesBlankNameToNull()
+    {
+        var submission = FeedbackSubmission.Capture("   ", "you@example.com", "  A message  ", attribution: null, Now);
+
+        Assert.Null(submission.Name);
+        Assert.Equal("A message", submission.Message);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Capture_Throws_WhenMessageMissing(string? message)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => FeedbackSubmission.Capture("Margaret", "you@example.com", message, null, Now));
+
+        Assert.Equal("feedback.message_required", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("no-at-sign.example.com")]
+    public void Capture_Throws_WhenEmailGivenButInvalid(string? email)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => FeedbackSubmission.Capture("Margaret", email, "A message", null, Now));
+
+        Assert.Equal("feedback.email_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void Capture_Throws_WhenNameTooLong()
+    {
+        var name = new string('a', FeedbackSubmission.MaxNameLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => FeedbackSubmission.Capture(name, null, "A message", null, Now));
+
+        Assert.Equal("feedback.name_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void Capture_Throws_WhenMessageTooLong()
+    {
+        var message = new string('a', FeedbackSubmission.MaxMessageLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => FeedbackSubmission.Capture("Margaret", null, message, null, Now));
+
+        Assert.Equal("feedback.message_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void Capture_AcceptsValues_AtTheLengthLimit()
+    {
+        var name = new string('a', FeedbackSubmission.MaxNameLength);
+        var message = new string('b', FeedbackSubmission.MaxMessageLength);
+
+        var submission = FeedbackSubmission.Capture(name, null, message, null, Now);
+
+        Assert.Equal(name, submission.Name);
+        Assert.Equal(message, submission.Message);
+    }
+}

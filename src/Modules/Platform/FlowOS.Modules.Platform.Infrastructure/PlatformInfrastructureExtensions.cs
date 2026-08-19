@@ -119,6 +119,11 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<GetUnansweredConversionLeadsQueryHandler>();
         services.AddScoped<ResolveConversionLeadHandler>();
 
+        // #4153 — the public /feedback form's write path.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.IFeedbackSubmissionRepository,
+            FlowOS.Modules.Platform.Infrastructure.Feedback.FeedbackSubmissionRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.SubmitFeedbackHandler>();
+
         // #3178 — Pro subscription/entitlement persistence.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionRepository,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.SubscriptionRepository>();

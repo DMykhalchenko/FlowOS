@@ -1,0 +1,101 @@
+@page "/feedback"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> L
+
+@* Public feedback form (#4153) — docs/ui/pages/feedback/{spec.md,mockup.html}. Static SSR: a plain HTML
+   form POSTs to /public/feedback (FeedbackEndpoints), which redirects back (PRG) with ?done=1 on success
+   or ?error=<fields> + preserved values on a validation failure. Only the message is required — name and
+   email are optional context, unlike ConversionForm's locale-density lead capture. §4a Form archetype
+   adapted for a public standalone page (no shell, no ShellDock) — the second such instance after
+   ConversionForm, not a new pattern. *@
+
+<PageTitle>@L["Feedback.PageTitle"]</PageTitle>
+<HeadContent>
+    <meta name="description" content="@L["Feedback.MetaDescription"]" />
+    <meta property="og:title" content="@L["Feedback.PageTitle"]" />
+    <meta property="og:description" content="@L["Feedback.MetaDescription"]" />
+    <meta property="og:type" content="website" />
+</HeadContent>
+
+<div class="fb-shell">
+    @if (Done)
+    {
+        <div class="fb-done" role="status">
+            <div class="fb-done-mark" aria-hidden="true">
+                <FlowIcon Name="check" Size="24" />
+            </div>
+            <h1 class="fb-done-title">@L["Feedback.DoneTitle"]</h1>
+            <p class="fb-done-body">@L["Feedback.DoneBody"]</p>
+            <a class="fb-done-back" href="/">@L["Feedback.BackHome"]</a>
+        </div>
+    }
+    else
+    {
+        <div class="fb-head">
+            <p class="fb-eyebrow">@L["Feedback.Eyebrow"]</p>
+            <h1 class="fb-title">@L["Feedback.Title"]</h1>
+            <p class="fb-sub">@L["Feedback.Subtitle"]</p>
+        </div>
+
+        <form id="fb-form" method="post" action="/public/feedback" class="fb-form" data-feedback-form>
+            <div class="fb-field @(Failed("name") ? "err" : null)">
+                <label for="fb-name">@L["Feedback.NameLabel"]</label>
+                <input id="fb-name" name="Name" value="@Name" maxlength="200"
+                       autocomplete="name" placeholder="@L["Feedback.NamePlaceholder"]"
+                       aria-describedby="@(Failed("name") ? "fb-name-err" : null)" />
+                @if (Failed("name"))
+                {
+                    <p id="fb-name-err" class="fb-err">@L["Feedback.ErrorName"]</p>
+                }
+            </div>
+
+            <div class="fb-field @(Failed("email") ? "err" : null)">
+                <label for="fb-email">@L["Feedback.EmailLabel"]</label>
+                <input id="fb-email" name="Email" type="email" value="@Email" maxlength="256"
+                       autocomplete="email" placeholder="@L["Feedback.EmailPlaceholder"]"
+                       aria-describedby="fb-email-hint @(Failed("email") ? "fb-email-err" : null)" />
+                @if (Failed("email"))
+                {
+                    <p id="fb-email-err" class="fb-err">@L["Feedback.ErrorEmail"]</p>
+                }
+            </div>
+            <p id="fb-email-hint" class="fb-hint">@L["Feedback.EmailHint"]</p>
+
+            <div class="fb-field @(Failed("message") ? "err" : null)">
+                <label for="fb-message">@L["Feedback.MessageLabel"]</label>
+                <textarea id="fb-message" name="Message" required maxlength="4000" rows="4"
+                          placeholder="@L["Feedback.MessagePlaceholder"]"
+                          aria-describedby="@(Failed("message") ? "fb-message-err" : null)">@Message</textarea>
+                @if (Failed("message"))
+                {
+                    <p id="fb-message-err" class="fb-err">@L["Feedback.ErrorMessage"]</p>
+                }
+            </div>
+
+            <div class="fb-dock">
+                <button id="fb-submit" type="submit" data-submit-label="@L["Feedback.Submit"]" data-loading-label="@L["Feedback.Submitting"]">
+                    <span class="fb-key-icon" aria-hidden="true"><FlowIcon Name="check" Size="15" /></span>
+                    <span class="fb-key-text">@L["Feedback.Submit"]</span>
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+<script src="js/feedback-form.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+
+@code {
+    [SupplyParameterFromQuery(Name = "done")] private string? DoneFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] private string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "name")] private string? Name { get; set; }
+    [SupplyParameterFromQuery(Name = "email")] private string? Email { get; set; }
+    [SupplyParameterFromQuery(Name = "message")] private string? Message { get; set; }
+
+    private bool Done => DoneFlag == "1";
+
+    private bool Failed(string field) =>
+        !string.IsNullOrEmpty(Error)
+        && Error.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(field, StringComparer.Ordinal);
+}

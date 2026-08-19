@@ -1,0 +1,89 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Events;
+
+namespace FlowOS.Modules.Platform.Domain.Feedback;
+
+// A public, unauthenticated message left through the /feedback form (#4153) — a bug report, a
+// suggestion, a reaction. Unlike ConversionLead, it carries no locale key and makes no promise of a
+// reply, so there is no dedupe rule: two genuine messages are two rows, not a collision.
+//
+// Platform-scoped but ACTOR-LESS: deliberately NOT IPlatformOwned (no PlatformActorId — the visitor
+// has no account) and carries no TenantId (the message is not addressed to any studio). Same
+// marker-less shape as ConversionLead and Tenant in this module.
+public sealed class FeedbackSubmission : IHasDomainEvents
+{
+    // Column caps, enforced here AND used by the EF mapping so the two never drift — see ConversionLead
+    // for why a domain guard beats letting an over-length value surface only as a DbUpdateException.
+    public const int MaxNameLength = 200;
+    public const int MaxEmailLength = 256;
+    public const int MaxMessageLength = 4000;
+
+    private readonly List<object> _domainEvents = [];
+
+    public FeedbackSubmissionId Id { get; private set; }
+    public string? Name { get; private set; }
+    public Email? Email { get; private set; }
+    public string Message { get; private set; } = string.Empty;
+    public AttributionInfo? Attribution { get; private set; }
+    public DateTimeOffset SubmittedAtUtc { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    private FeedbackSubmission() { }
+
+    private FeedbackSubmission(
+        FeedbackSubmissionId id,
+        string? name,
+        Email? email,
+        string message,
+        AttributionInfo? attribution,
+        DateTimeOffset now)
+    {
+        Id = id;
+        Name = name;
+        Email = email;
+        Message = message;
+        Attribution = attribution;
+        SubmittedAtUtc = now;
+    }
+
+    public static FeedbackSubmission Capture(
+        string? name,
+        string? email,
+        string? message,
+        AttributionInfo? attribution,
+        DateTimeOffset now)
+    {
+        var trimmedName = name?.Trim();
+        if (trimmedName is { Length: 0 })
+            trimmedName = null;
+        if (trimmedName is { Length: > MaxNameLength })
+            throw new InvalidOperationException("feedback.name_too_long");
+
+        Email? parsedEmail = null;
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            if (!FlowOS.BuildingBlocks.Domain.Contact.Email.TryCreate(email, out var e))
+                throw new InvalidOperationException("feedback.email_invalid");
+            if (e.Value.Length > MaxEmailLength)
+                throw new InvalidOperationException("feedback.email_too_long");
+            parsedEmail = e;
+        }
+
+        var trimmedMessage = message?.Trim() ?? string.Empty;
+        if (trimmedMessage.Length == 0)
+            throw new InvalidOperationException("feedback.message_required");
+        if (trimmedMessage.Length > MaxMessageLength)
+            throw new InvalidOperationException("feedback.message_too_long");
+
+        var submission = new FeedbackSubmission(
+            FeedbackSubmissionId.New(), trimmedName, parsedEmail, trimmedMessage, attribution, now);
+
+        submission._domainEvents.Add(new FeedbackSubmissionCaptured(
+            submission.Id, trimmedName, parsedEmail, trimmedMessage, now));
+        return submission;
+    }
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
+}

@@ -105,7 +105,10 @@ stated precedence, that document governs; vision.md now carries a note pointing 
    `data-coming-soon` treatment: a small "soon" tag rather than a dead 404 link. **Contacts added
    #4161** — it points at `/contacts` ([spec](../contacts/spec.md)), placed next to Privacy/Terms in
    the legal-link cluster since it carries the same seller-requisites content as `/pricing`'s
-   disclosure block, on its own address.
+   disclosure block, on its own address. **Feedback added #4153** — it points at `/feedback`
+   ([spec](../feedback/spec.md)), placed directly after Contacts: both are "how to reach us" links,
+   Contacts being the legal/requisites address and Feedback the message-box for a bug report or
+   suggestion.
 
 **CTA treatment** — already the canon-compliant take-ink text key (component-canon §3), not a
 filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here.
