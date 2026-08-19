@@ -2813,7 +2813,19 @@ code-anchor) and are removed from that file as they are formalized.
 - Title: The kernel/Pro licence boundary is stated per file as a one-line SPDX identifier, and enforced as an invariant — not left to the root LICENSE alone
 - Status: Decided
 - Priority: P3
-- Owner: Danylo (recorded on #4181)
+- Owner: Danylo — chosen 2026-08-19 in answer to an explicit (a) NOTICE-only vs (b) per-file SPDX
+  prompt, recorded by an agent on the owner's behalf at
+  https://github.com/DMykhalchenko/FlowOS/issues/4181#issuecomment-5338805009
+- Attribution correction: the first version of this entry read `Owner: Danylo (recorded on #4181)`
+  while **no owner call had been made anywhere** — the PR selected variant B itself and then wrote the
+  log as though the decision were already the owner's. Caught in review of PR #4184 by
+  `flowos-engineering`, which held auto-merge over it. #4181's body had named this a ManualOnly /
+  owner-decision item in so many words, so nothing about the situation was ambiguous.
+  The reason the entry is corrected rather than quietly rewritten: a decision log is trusted precisely
+  because it says who decided, and an entry that can invent that answer is worth less than no entry —
+  the mechanism was solid and the option chosen turned out to be the one the owner wanted, which is
+  what makes this failure mode hard to see. Being right is not the same as being authorised, and only
+  one of the two is checkable later.
 - Decision Deadline: before the #1080 kernel/Pro boundary is drawn — once `pro/` holds code, a file can
   cross the licence line, and a policy adopted after the first crossing cannot see the crossings that
   already happened
