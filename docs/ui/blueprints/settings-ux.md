@@ -72,7 +72,7 @@ Settings sections are gated by identity facet and platform authorization role; t
 
 - Build the account-settings area (profile, security, connected accounts, notifications, privacy).
 - Build the studio-settings area (org profile, branding, integrations, notification defaults, gamification) with role gating.
-- Wire billing/subscription settings to the billing capability (feature #343), StudioOwner-only.
+- Wire billing/subscription settings to the billing capability (feature #343), Host facet-only.
 - Add deep-linkable settings sections and unsaved-changes guards.
 
 ## References
