@@ -10,6 +10,10 @@ CRM projection expanded (detail = same item expanded, §6).
 
 This component is **not a separate blueprint** — its behaviour is documented under **[FlowFeedItem](../FlowFeedItem/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
 
+## Action row — the primary action glows on BOTH halves (#4206)
+
+The primary action key (`.cc-ak-prim`) is marked by colour, not weight (control-language variant C), and the mark is a take-glow carried by **both** of its children: `text-shadow` on the label and `filter: drop-shadow(...)` on the icon. Half of it is not a variant — a glowing label beside a flat icon reads as a rendering fault, which is exactly how it shipped: the icon rule was written `.cc-ak-prim :global(svg)`, and `:global()` is a CSS-Modules construct Blazor copies into the bundle verbatim, so no browser ever parsed it while the label rule beside it worked. Recorded spec-first at #4206 (owner ruling) when stylelint surfaced it. The Blazor mechanism for reaching a child component's markup — the icon comes from `<FlowIcon>`, which carries its own scope id — is `::deep`.
+
 ## Content rule — memberships (#3802)
 
 The *frame* stays FlowFeedItem's (§6, Контекст/Суть/Подробиці). This section records only what the frame cannot: **how many** membership rows the detail shows, and **which** one it marks. Written spec-first here because `flowos canon CrmClientDetail` resolves to this file, so it is where the next reader looks.
