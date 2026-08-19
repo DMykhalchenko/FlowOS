@@ -140,17 +140,21 @@ the gap isn't silently assumed covered.
 ## Image scanning — adopted (#4210)
 
 The sections above cover SCA (managed NuGet dependencies) and SAST (our own code). Neither says
-anything about the container image's **OS/base-image layer** — `mcr.microsoft.com/dotnet/sdk:10.0` /
-`aspnet:10.0` — which is where most published CVEs against a running container actually live, and
-which nothing scanned before this task. FlowOS is publicly live at flowos.in.ua, serving real tenants
-from that image.
+anything about the container image's **OS/base-image layer** — `mcr.microsoft.com/dotnet/sdk:10.0.300`
+(build stage) / `aspnet:10.0` (runtime stage) — which is where most published CVEs against a running
+container actually live, and which nothing scanned before this task. FlowOS is publicly live at
+flowos.in.ua, serving real tenants from that image.
 
 **Where it runs, and why not on every PR:** the **staging-deploy path**
 (flowos-ops `DeployStepBuilder`), not the per-PR `flowos/ci` gate. A PR does not change the base image
-most of the time, so gating every PR on it would slow every PR down for no benefit; the base image
-only actually changes on a `Containerfile` edit or (silently) whenever a new base tag is pulled at
-build time. Three steps run between `container-build` and `container-login`/`container-push` — refuse
-before the image reaches the registry or staging, not after:
+most of the time, so gating every PR on it would slow every PR down for no benefit. The build stage's
+base is now pinned to an exact SDK patch matching `global.json` (#4229) — it no longer changes silently
+at build time, only on a deliberate `Containerfile`/`global.json` edit. The **runtime** stage
+(`aspnet:10.0`) is deliberately left floating: `global.json` has no opinion about it (it pins the SDK,
+not the ASP.NET runtime), and staying on the floating tag is what lets a Microsoft security patch reach
+staging on the next deploy without a commit — the tradeoff this image scan exists to make safe. Three
+steps run between `container-build` and `container-login`/`container-push` — refuse before the image
+reaches the registry or staging, not after:
 
 1. `image-scan-export` — `podman save` the just-built image to a tarball (no registry pull, no
    docker-socket mount into a nested container — see flowos-ops#1283 for why a self-contained tarball

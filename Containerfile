@@ -1,7 +1,17 @@
 # Version stamped at build time by `flowos-github deploy build` (git-derived; ADR-0008).
 ARG VERSION=0.0.0-dev
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Pinned to the EXACT patch global.json requires (#4229) — global.json alone only governs a build
+# invoked from the repo ROOT; nothing makes a Containerfile FROM line honour it, so this image was
+# floating on whatever mcr.microsoft.com/dotnet/sdk:10.0 currently resolves to (10.0.301 the day this
+# was found) while every other build in this repo compiled on exactly 10.0.300 (rollForward: disable).
+# A Microsoft SDK patch could silently change the analyzer set under a deploy with no commit on our
+# side — the same defect class as #4228 (container build omitting repo-root build configuration),
+# found while fixing it. THIS TAG AND THE `COPY global.json` BELOW MOVE TOGETHER: global.json's
+# rollForward is `disable`, so an image whose SDK doesn't match it EXACTLY fails with "SDK not found"
+# the moment global.json is visible to it — bump global.json's version, bump this tag, in the same
+# commit, or the build breaks outright rather than drifting quietly.
+FROM mcr.microsoft.com/dotnet/sdk:10.0.300 AS build
 ARG VERSION
 WORKDIR /src
 
@@ -17,6 +27,11 @@ COPY Directory.Packages.props ./
 # CI does: it silently loses every exception AND every category promotion, so it can fail on a
 # suppressed rule while flowos/ci passes on the same sha (#4228 — staging deploy red on 3d14aac2).
 COPY .editorconfig ./
+# Enforces the FROM pin above from INSIDE the build, not just asserted by it: without this file the
+# image's own SDK (whatever tag it is) restores unpinned, and the SAME image tag stops proving
+# anything the moment someone changes the tag without checking this file existed. See the FROM
+# comment — this and the tag pin are one change, not two.
+COPY global.json ./
 COPY src/ ./src/
 COPY tests/ ./tests/
 
