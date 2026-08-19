@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -51,7 +51,7 @@ function Invoke-DotNet {
     }
 }
 
-function Ensure-Solution {
+function Confirm-Solution {
     if (-not (Test-Path -LiteralPath $solutionPath)) {
         throw "Solution file '$solutionPath' was not found."
     }
@@ -123,6 +123,61 @@ function Invoke-Format {
     $stepName = if ($VerifyOnly) { "Format Check (verify-no-changes)" } else { "Format" }
     Invoke-Step -Name $stepName -Action {
         Invoke-DotNet -Arguments $dotnetArgs
+    }
+}
+
+# PSScriptAnalyzer over every tracked .ps1 file (FlowOS#4204). Rule set and exclusions, each with its
+# own reason, live in PSScriptAnalyzerSettings.psd1 — not repeated here.
+#
+# Baseline measured 2026-08-19: 206 findings on default rules, 195 of them from four rules excluded in
+# the settings file for stated repo-convention reasons. The remaining 11 were real and are fixed, not
+# suppressed. dev.ps1 and .githooks/*.ps1 are the priority surface (FlowOS#4204's DoD) and are BLOCKING
+# here unconditionally — a finding there always throws. scripts/tooling and tests/Scripts may still lag
+# (5 findings there today, all PSUseSingularNouns/PSUseShouldProcessForStateChangingFunctions on
+# internal-only functions) and are visible but non-blocking unless -Enforce or FLOWOS_HOOK_LINT=1.
+$lintPriorityFiles = @("dev.ps1", ".githooks/pre-commit.ps1", ".githooks/pre-push.ps1")
+
+function Invoke-Lint {
+    param([switch]$Enforce)
+
+    Invoke-Step -Name "Lint (PSScriptAnalyzer)" -Action {
+        if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+            Write-Host "  [lint] PSScriptAnalyzer module not installed — skipping. Install with: Install-Module PSScriptAnalyzer -Scope CurrentUser" -ForegroundColor Yellow
+            return
+        }
+
+        $settingsPath = Join-Path $repoRoot "PSScriptAnalyzerSettings.psd1"
+        $scriptFiles = & git -C $repoRoot ls-files "*.ps1"
+
+        $priorityFindings = @()
+        $otherFindings = @()
+        foreach ($relativePath in $scriptFiles) {
+            $absolutePath = Join-Path $repoRoot $relativePath
+            $findings = Invoke-ScriptAnalyzer -Path $absolutePath -Settings $settingsPath
+            foreach ($finding in $findings) {
+                Write-Host "  ${relativePath}:$($finding.Line)  $($finding.RuleName)  $($finding.Message)" -ForegroundColor Yellow
+                if ($lintPriorityFiles -contains $relativePath) {
+                    $priorityFindings += $finding
+                }
+                else {
+                    $otherFindings += $finding
+                }
+            }
+        }
+
+        if ($priorityFindings.Count -gt 0) {
+            throw "PSScriptAnalyzer found $($priorityFindings.Count) finding(s) in the priority surface (dev.ps1, .githooks/*.ps1) — always blocking."
+        }
+
+        if ($otherFindings.Count -gt 0) {
+            if ($Enforce -or $env:FLOWOS_HOOK_LINT -eq "1") {
+                throw "PSScriptAnalyzer found $($otherFindings.Count) finding(s) outside the priority surface (see above)."
+            }
+            Write-Host "  [lint] $($otherFindings.Count) finding(s) outside the priority surface (scripts/tooling, tests/Scripts) — non-blocking per FlowOS#4204 (set FLOWOS_HOOK_LINT=1 to enforce everywhere)." -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "  [lint] No PSScriptAnalyzer findings." -ForegroundColor Green
+        }
     }
 }
 
@@ -356,7 +411,7 @@ function Invoke-CoverageReport {
 }
 
 # Resolve a local flowos-ops checkout: FLOWOS_OPS_PATH env override, else a sibling directory of
-# this repo. Shared by Invoke-Tools (packs the flowos CLI from source) and the demo-* stages
+# this repo. Shared by Invoke-Tool (packs the flowos CLI from source) and the demo-* stages
 # (flowos-ops#909 moved compose.demo.yaml's canonical home into flowos-ops/deploy/flowos/demo/).
 function Resolve-OpsPath {
     $candidate = if ($env:FLOWOS_OPS_PATH) { $env:FLOWOS_OPS_PATH } else { Join-Path $PSScriptRoot "../flowos-ops" }
@@ -364,7 +419,7 @@ function Resolve-OpsPath {
     return $null
 }
 
-function Invoke-Tools {
+function Invoke-Tool {
     $packageId = "FlowOS.Ops.CLI"
     $installed = dotnet tool list --global 2>$null | Where-Object { $_ -match "flowos\.ops\.cli" }
 
@@ -567,7 +622,9 @@ function Invoke-E2ETest {
             try {
                 $r = Invoke-WebRequest $healthUrl -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
                 if ($r.StatusCode -lt 300) { $ready = $true; break }
-            } catch {}
+            } catch {
+                Write-Verbose "Health check not answering yet: $($_.Exception.Message)"
+            }
             Start-Sleep -Seconds 3
         }
         if (-not $ready) {
@@ -634,6 +691,10 @@ function Write-BuildStamp {
 $gitleaksVersion = "8.18.4"
 
 function Install-Gitleaks {
+    # Gitleaks is the tool's proper product name, not a plural common noun.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Gitleaks is the tool name, not a plural noun.')]
+    param()
+
     $binDir = Join-Path $repoRoot ".flowos-tooling/bin"
     $exe = if ($IsWindows) { "gitleaks.exe" } else { "gitleaks" }
     $target = Join-Path $binDir $exe
@@ -722,7 +783,7 @@ function Invoke-Setup {
     }
 }
 
-Ensure-Solution
+Confirm-Solution
 Initialize-Environment
 
 switch ($Stage) {
@@ -760,6 +821,15 @@ switch ($Stage) {
     }
     "ci" {
         Invoke-Restore
+        # FlowOS#4204: the cheap non-.NET checks run first, same reasoning as `format` running right
+        # after `restore` (#797/#803) — a lint finding should fail before a full build+test, not after.
+        # No -Enforce here: the priority surface (dev.ps1, .githooks/*.ps1) is already unconditionally
+        # blocking inside Invoke-Lint. -Enforce would additionally block on scripts/tooling and
+        # tests/Scripts, whose baseline (5 findings today) is a stated, deliberate lag — the same
+        # advisory-until-triaged shape `ci` gives the standalone `security` stage, just inverted (there
+        # `ci` promotes advisory-by-default to blocking; here `ci` must NOT promote a surface the DoD
+        # explicitly left advisory). FLOWOS_HOOK_LINT=1 still enforces it locally for whoever wants to.
+        Invoke-Lint
         # FlowOS#4209: `ci` is the local mirror of the pipeline, and the pipeline now BLOCKS on a
         # vulnerable dependency (its `audit` step). Enforcing here — unlike the standalone `security`
         # stage, which stays non-blocking per repo convention — is what keeps a local green and a CI
@@ -772,6 +842,9 @@ switch ($Stage) {
     }
     "format" {
         Invoke-Format
+    }
+    "lint" {
+        Invoke-Lint
     }
     "migration" {
         if (-not $Module -or -not $Name) {
@@ -786,7 +859,7 @@ switch ($Stage) {
         Invoke-Setup
     }
     "tools" {
-        Invoke-Tools
+        Invoke-Tool
     }
     "local" {
         Invoke-LocalUp

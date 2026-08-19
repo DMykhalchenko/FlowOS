@@ -3,7 +3,6 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $devScript = Join-Path $repoRoot "dev.ps1"
-$solutionPath = Join-Path $repoRoot "FlowOS.sln"
 
 $flowosCmd = Get-Command "flowos" -ErrorAction SilentlyContinue
 
@@ -30,7 +29,9 @@ function Get-BranchIssueNumber {
         if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($branch)) { return $null }
         if ($branch -match '-(\d+)$') { return $Matches[1] }
     }
-    catch {}
+    catch {
+        return $null
+    }
     return $null
 }
 
