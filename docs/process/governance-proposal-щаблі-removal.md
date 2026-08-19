@@ -1,7 +1,15 @@
 # Governance Proposal — Щаблі Removal from the Constitutional Layer
 
 Trace ID: TRC-DOCS-NORM-CLEANUP-001 (T6-5)
-Status: DRAFT — requires quorum per Article V before any constitutional file is edited.
+Status: **Applied 2026-08-19 (partially superseded by a later design).** All three files were
+amended via Article V quorum in the same change (see `constitution-governance.md` Amendment
+History 1.1, `decision-log.md` DEC-068). §3 (trust-economy.md Option A — archive) was applied
+**exactly as drafted here**. §1 and §2 (III-B.2, Expansion policy) were applied using the design
+from a later, more thorough document — `docs/process/governance-transfer-trigger-blueprint.md`
+(issue #1307), which disagreed with this proposal's simpler text and was selected by the owner
+when the conflict was found (S2 normalization session, #4194). See that blueprint §7 (DEC-068) for
+the text actually enacted. This document is retained as historical record of the earlier design
+and the owner's original resolution (still accurate for §3 and the governing principles below).
 Source: DISC-001 (discrepancy-register.md), owner resolution 2026-06-14 (refined 2026-06-15).
 Related: product-constitution.md (TRC-CONSTITUTION-001), constitution-governance.md
 (TRC-CONSTITUTION-GOV-001), trust-economy.md (TRC-TRUST-ECONOMY-001), trust-mechanism-spec.md
@@ -129,31 +137,34 @@ repetitions) — a derived view, WITHOUT named stages. Therefore §3 below takes
    community forum?) This affects auditability of results.
 3. **Quorum definition:** what is a sufficient quorum for weight-parameter changes? (Number
    of participants? Percentage of active actors? Time-boxed response window?)
-4. **GDPR portability (ORPHANED — load-bearing, not procedural):** the portable-credential
-   design in DEC-026 was tied to Щаблі stages. With mastery removed (Option A), this capability
-   has no carrier. Decide deliberately: (a) replace with a non-stage portable artefact (e.g. a
-   derived activity-summary / Довіра-history export the actor can take with them — relevant to
-   the future trust-portability vision), or (b) defer portability as a separate post-MVP
-   capability. Do NOT leave it silently dropped.
-5. **Expansion trigger:** what replaces "100 practitioners with Майстер щабель" as the
-   community-ownership threshold?
+4. **GDPR portability — RESOLVED 2026-08-19 (deferred, not dropped):** the portable-credential
+   design in DEC-026 was tied to Щаблі stages. With mastery removed (Option A, applied), this
+   capability has no carrier. Owner chose (b): deferred as a separate tracked post-MVP task — see
+   #4195. Not left silently dropped.
+5. **Expansion trigger — RESOLVED 2026-08-19:** replaced by the dual-gate readiness signal
+   (Option C) from `governance-transfer-trigger-blueprint.md`, not by anything proposed in this
+   document — see the Status note at the top of this file.
 
 ---
 
 ## What this proposal does NOT do
 
-- This document does NOT edit any constitutional file.
-- No changes to `product-constitution.md`, `trust-economy.md`, or `constitution-governance.md`
-  are made without a quorum session per Article V.
-- The non-constitutional Щаблі removal (mastery-map.md → discipline-taxonomy split, T6-2) is
-  already executed and does not require this proposal.
+- This document did NOT edit any constitutional file itself — see "Status" above for what
+  actually applied the changes.
+- Changes to `product-constitution.md`, `trust-economy.md`, and `constitution-governance.md` were
+  made only via the Article V quorum session (owner ruling 2026-08-19, #4194).
+- The non-constitutional Щаблі removal (mastery-map.md → discipline-taxonomy split, T6-2) was
+  already executed before this proposal and did not require it.
 
 ---
 
-## Next steps
+## Next steps — done 2026-08-19
 
-1. Convene a governance session per Article V to review this proposal.
-2. If approved, apply replacement language to the three constitutional files (§3 = Option A archive).
-3. Resolve open question 4 (GDPR portability) deliberately — it is load-bearing, not procedural.
-4. Record the governance session outcome in `decision-log.md` as a DEC entry.
-5. Close DISC-001 in `discrepancy-register.md`.
+1. ~~Convene a governance session per Article V to review this proposal.~~ Done — owner ruling
+   2026-08-19, chat-based (not a formal session convocation, single-owner founding phase).
+2. ~~Apply replacement language to the three constitutional files.~~ Done — §3 as drafted here;
+   §1/§2 via the blueprint's Option C instead (see Status note).
+3. ~~Resolve open question 4 (GDPR portability).~~ Done — deferred to #4195.
+4. ~~Record the governance session outcome in `decision-log.md` as a DEC entry.~~ Done — DEC-068.
+5. ~~Close DISC-001 in `discrepancy-register.md`.~~ Done — closed as DISC-008 (the register was
+   recreated between this proposal and its application; DISC-001 resolves to DISC-008 there).

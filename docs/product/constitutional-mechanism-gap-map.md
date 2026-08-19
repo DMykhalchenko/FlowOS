@@ -49,19 +49,16 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
 | Aspect | Mechanism | Notes |
 |---|---|---|
 | Constitution amendment | EXISTS | quorum 100%, CODEOWNERS technical enforcement, amendment log |
-| Founder→community transfer (process) | PARTIAL | constitution-governance.md sets thresholds — but the milestone trigger ("100 practitioners with Майстер щабель") references Щаблі, which has been **removed** (trust ≠ mastery). The trigger is a dangling reference. **⚠ Governance task pending** (see note below). |
+| Founder→community transfer (process) | PARTIAL | constitution-governance.md's trigger is **ratified, not yet fireable** — DEC-068 (2026-08-19) replaced the void "100 practitioners with Майстер щабель" trigger with a dual-gate skeleton/flesh readiness signal (Option C); the signal can be defined but cannot fire until #1082's Open Core civic-org recipient entity exists. |
 | Dev-process governance | EXISTS | architecture/process/traceability/quality checks automated in CI |
 | Teacher↔Student relationship | MECHANISM DEFINED | Platform-scoped, directed graph (two independent edges), stored not derived — structural defense against studio capture. Specified in trust-mechanism-spec.md §Teacher↔Student. Implementation in Epic #452. |
 
-> **⚠ Governance-doc flag (DO NOT EDIT constitution-governance.md without quorum):**
-> `docs/process/constitution-governance.md` §Expansion policy references "100 active
-> practitioners with Майстер щабель" as a trigger for community representation. Щаблі
-> (the mastery-tier ladder) has been removed (trust ≠ mastery, RES-007). The trigger
-> is now void. A replacement trigger must be designed — either a non-seniority signal
-> of community maturity, or a deliberative decision without a metric trigger. This is a
-> **governance task**, not a product task. The governance document must NOT be silently
-> edited; changes require the same quorum as a constitutional amendment. Deferred until
-> after Open Core legal entity is established and the governance transfer is revisited.
+> **Resolved 2026-08-19 (was: governance-doc flag).** `docs/process/constitution-governance.md`
+> §Expansion policy no longer references Щаблі. DEC-068 ratified the dual-gate readiness-signal
+> replacement (`governance-transfer-trigger-blueprint.md` Option C): the trigger is defined but
+> deliberately cannot fire before the Open Core civic-org recipient entity exists (#1082). The
+> matching Article III-B.2 (weight-parameter quorum) was re-keyed off the active Довіра-bearing
+> participant base in the same ratification.
 
 ---
 
@@ -125,9 +122,9 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
   Mastery, if ever modelled, belongs in a practice/discipline domain, never in the Довіра
   ledger. Щаблі is removed from the mechanism entirely (RES-007).
   Consequence: the governance-transfer trigger that referenced "100 practitioners with
-  Майстер щабель" is now void — flagged as a governance task (see DEFINED WELL table
-  note above). The governance transfer itself is deferred until after Open Core legal
-  entity is established.
+  Майстер щабель" was void; DEC-068 (2026-08-19) ratified its replacement (see DEFINED
+  WELL table note above). The governance transfer itself is still deferred until after
+  Open Core legal entity is established — that timing is unaffected by the ratification.
 - **Load-bearing: N/A** (removed; what depended on it is now addressed differently:
   governance transfer deferred; weight governance handled by DEC-027 community
   mechanism without tiers).

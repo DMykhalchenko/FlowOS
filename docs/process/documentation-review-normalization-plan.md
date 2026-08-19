@@ -1,9 +1,9 @@
 # Documentation Review & Normalization Plan (Per-Session)
 
 Trace ID: TRC-DOCS-NORM-001
-Status: S1 complete (2026-06-14), S2 complete (2026-08-19), S4 complete (2026-08-19).
-S3 complete (2026-08-19) but recorded in PR #4196, not reflected here until that
-PR merges. T6 executed (2026-06-15) — see
+Status: S1 complete (2026-06-14); S2, S3, S4 complete (2026-08-19). S3 is recorded
+here from PR #4198 (open at merge time of this branch); S4 is this branch's own
+session. T6 executed (2026-06-15) — see
 docs/process/_normalization/claude-code-cleanup-prompt.md and the T6 epic #1150
 (tasks #1151–#1156). Normalization artifacts committed into repo via PR. Continues the existing
 `docs-cleanup` effort (трейс-карта сгенерирована "docs-cleanup T3", skill-кандидаты —
@@ -143,17 +143,26 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
   («client presence») — внести в реестр как термин-правку (GOV-FLAG-A ниже).
 - **Результат:** реестр пересоздан (`docs/process/_normalization/discrepancy-register.md`,
   DISC-008..012). GOV-FLAG-A и GOV-FLAG-B — **закрыты** (уже разрешены в
-  `trust-mechanism-spec.md`, без правок в эту сессию). GOV-FLAG-C — **остаётся открытым**,
-  подтверждён живым на месте (product-constitution.md III-B.2 и constitution-governance.md
-  §Expansion всё ещё держат мёртвый триггер «Майстер щабель»); governance-предложение уже
-  существует (`docs/process/governance-proposal-щаблі-removal.md`, DRAFT, ждёт кворума
-  Article V) — маршрутизация не меняется, правок не вносилось. Найдены и исполнены как
-  SafeToApply два новых расхождения: устаревшая формулировка «payment/Student» вместо
-  «presence» в `constitutional-mechanism-gap-map.md` (GAP-1) и `platform-hardening-roadmap.md`
-  (обе приведены к языку trust-mechanism-spec.md); и устаревшая цитата «DEC-001..028» в шапке
-  gap-map (decision-log дошёл до DEC-082) — переформулирована без захардкоженного номера.
+  `trust-mechanism-spec.md`, без правок в эту сессию). GOV-FLAG-C — на момент S2 оставался
+  открытым (см. ниже — закрыт отдельной governance-сессией тем же днём, #4194). Найдены и
+  исполнены как SafeToApply два новых расхождения: устаревшая формулировка «payment/Student»
+  вместо «presence» в `constitutional-mechanism-gap-map.md` (GAP-1) и
+  `platform-hardening-roadmap.md` (обе приведены к языку trust-mechanism-spec.md); и
+  устаревшая цитата «DEC-001..028» в шапке gap-map (decision-log дошёл до DEC-082) —
+  переформулирована без захардкоженного номера.
 
-### S3 — Human-first / facet / spaces / authorization (живая тема)
+**GOV-FLAG-C — закрыт 2026-08-19 (#4194, PR #4196), отдельной governance-сессией сразу
+после S2 (не частью самой сессии S2).** Owner ruling: «Щаблі is a rudiment, remove it».
+Найден и разрешён конфликт двух предложений для одних статей — `governance-proposal-
+щаблі-removal.md` (T6-5, простой текст) vs `governance-transfer-trigger-blueprint.md`
+(issue #1307, dual-gate Option C) — owner выбрал blueprint. Применено через Article V
+quorum: III-B.2 перевязан на активную Довіра-несущую базу; Expansion-триггер заменён на
+dual-gate skeleton/flesh сигнал (**DEC-068**, decided); trust-economy.md §Щаблі
+заархивирована (Option A). GDPR-портативность (DEC-026) не брошена — отдельная задача
+#4195. См. DISC-008 в реестре и `governance-transfer-trigger-blueprint.md` §7 для полного
+текста.
+
+### S3 — Human-first / facet / spaces / authorization (живая тема)  [ВЫПОЛНЕНО 2026-08-19]
 - **Scope:** `human-first-model-spec.md`, `personas-human-first.md`,
   `narrative-foundation-the-why.md`, `role-as-activated-facet-ux-entry.md`,
   `role-spaces-ux.md`, `ui/blueprints/settings-ux.md`, `architecture/authorization-model.md`,
@@ -164,6 +173,18 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
 - **Известное:** settings-ux роле-таблица (Instructor/Client под StudioOwner) помечена
   устаревшей в facet-entry — это доменное решение об идентичности до UX. INV-AUTH-001
   (Critical) — ограничение для этого узла (см. DISC-007).
+- **Результат:** «живая тема» оказалась уже мёртвой — все 4 вопроса role-spaces давно
+  решены и выпущены отдельными эпиками/фичами (epic #1175 Facet Identity CLOSED), но
+  `role-as-activated-facet-ux-entry.md` и `role-spaces-ux.md` — оба помеченные «Resolved
+  and shipped, do not treat as open question» — всё ещё несли секцию «Open (carry to next
+  session)» с этими вопросами, плюс `role-as-activated-facet-ux-entry.md` ложно утверждал,
+  что settings-ux.md «carries OLD role model». Найдено и исполнено как SafeToApply
+  (DISC-013, #4197, PR #4198): обе секции переписаны в resolved-with-pointers на
+  `authorization-model.md` (activation flow + authz impact), `ui/pages/me/feed/spec.md`
+  (охват ленты) и `settings-ux.md` (роле-таблица уже согласована). Остальные 4 файла
+  среза (`human-first-model-spec.md`, `personas-human-first.md`,
+  `narrative-foundation-the-why.md`, `market-thesis.md`) прочитаны и чисты — правок не
+  потребовалось.
 
 ### S4 — Payment / place / onboarding (сегодняшний рабочий узел)  [ВЫПОЛНЕНО 2026-08-19]
 - **Scope:** `patterns/payment-patterns.md` (TRC-PATTERN-PAYMENT-001),
@@ -294,11 +315,10 @@ Article V) — не править молча. См. DISC-001.
 
 ## Следующий шаг
 
-S1, S2 и S4 выполнены на этой ветке (2026-06-14, 2026-08-19, 2026-08-19). **S3 выполнена
-отдельно, в PR #4196 (ещё не смёржен на момент этой правки)** — этот файл не отражает её,
-пока #4196 не смёржен; после мёржа сверить и убрать это примечание. Дальше по очереди —
-**S5** (Подозреваемые дубли / устаревшее). Эта сессия **останавливается перед S5**
-согласно собственной дисциплине STOP-точки плана — один срез за раз.
+S1, S2, S3 и S4 выполнены (2026-06-14, 2026-08-19 ×3). GOV-FLAG-C (найден в S2) закрыт
+отдельной governance-сессией тем же днём (#4194, смёржен). Дальше по очереди — **S5**
+(Подозреваемые дубли / устаревшее). Эта сессия **останавливается перед S5** согласно
+собственной дисциплине STOP-точки плана — один срез за раз, чекпоинт перед следующим.
 
 **Отдельно от очереди S1–S6:** корпус вырос с момента исходного снимка плана (448
 файлов `.md` под `docs/` на 2026-08-19 против ~120 на момент составления плана), и

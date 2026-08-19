@@ -18,8 +18,7 @@ namespace FlowOS.Tests.Integration.Migrations;
 // (image check, process start, teardown) is paid once for the whole collection instead of once per fact.
 public sealed class SharedPostgresContainer : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("flowos_migrations_shared")
         .WithUsername("test")
         .WithPassword("test")

@@ -37,8 +37,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
 {
     private const string LiqPayPrivateKey = "test_liqpay_private_key";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("flowos_pay_webhook_test")
         .WithUsername("test")
         .WithPassword("test")

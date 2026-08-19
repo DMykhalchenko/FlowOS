@@ -179,22 +179,24 @@ commit, not implementation start.
 
 ## M9 — Governance Transfer (deferred major node)
 
-**Maps:** the roadmap's deferred governance transfer + the **void Щаблі trigger** (GAP-5 removed).
-**Load-bearing: HIGH. Irreversible: HIGH.** Gated on the M8 civic-org legal entity and a validated
-G0 thesis (transfer assumes there is a community worth transferring to).
+**Maps:** the roadmap's deferred governance transfer. The void Щаблі trigger (GAP-5 removed) was
+**resolved 2026-08-19** — DEC-068 ratified its replacement; see below. **Load-bearing: HIGH.
+Irreversible: HIGH.** Gated on the M8 civic-org legal entity and a validated G0 thesis (transfer
+assumes there is a community worth transferring to).
 
-**Blueprint to author:** `docs/process/governance-transfer-trigger-blueprint.md`
-- Design a **replacement maturity trigger** — the old "100 practitioners with Майстер щабель"
-  references Щаблі, which was removed (trust ≠ mastery). The replacement is **either** a
-  non-seniority signal of community maturity **or** a deliberative (non-metric) decision.
-- **Process guard:** route through governance; the same quorum as a constitutional amendment.
-  **Do NOT silently edit `constitution-governance.md`** — its dangling Щаблі trigger is flagged as a
-  governance task, not a product edit.
+**Blueprint (authored + ratified):** `docs/process/governance-transfer-trigger-blueprint.md`
+- Replacement trigger **decided**: dual-gate non-seniority readiness signal (Option C, DEC-068,
+  2026-08-19) — skeleton (act-earned CODEOWNERS + founder-independent delivery automation) **and**
+  flesh (participants with sustained Довіра constancy) both cross owner-set thresholds; the signal
+  obliges the owners to convene, the transfer decision itself stays deliberative.
+- `constitution-governance.md` §Expansion row 1 and `product-constitution.md` Article III-B.2 were
+  amended via Article V quorum in the same ratification (see Amendment History 1.1).
 
-**Example tasks (leaf issues, to be drafted on approval):**
-- Design replacement trigger (governance task; quorum).
-- Establish the civic-org legal entity (CLA transfer recipient).
-- Amend `constitution-governance.md` via quorum once the trigger is decided.
+**Example tasks (leaf issues, still open):**
+- Set the signal's actual thresholds (N, M, window) — deferred by DEC-068 to "the ratifying quorum
+  when first reviewed," not fixed at ratification time.
+- Establish the civic-org legal entity (CLA transfer recipient) — #1082, still the real blocker on
+  the trigger *firing*, unaffected by this ratification.
 
 ---
 

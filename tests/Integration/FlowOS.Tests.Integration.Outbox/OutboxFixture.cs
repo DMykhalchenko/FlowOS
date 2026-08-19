@@ -28,8 +28,7 @@ namespace FlowOS.Tests.Integration.Outbox;
 // excluded from the fast/ci gates, and run via ./dev.ps1 integration.
 public sealed class OutboxFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("flowos_outbox_test")
         .WithUsername("test")
         .WithPassword("test")
