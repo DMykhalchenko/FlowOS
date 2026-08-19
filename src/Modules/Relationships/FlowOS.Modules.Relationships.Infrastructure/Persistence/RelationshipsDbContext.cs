@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;

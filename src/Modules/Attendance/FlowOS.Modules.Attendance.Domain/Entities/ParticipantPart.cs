@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Domain.Entities;

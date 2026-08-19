@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // #2450 — the public practitioner profile's «Поділитись» key. Native share where the platform offers
 // it (mobile primarily); clipboard copy as the universal fallback (desktop browsers largely lack
 // navigator.share). Returns a result string so the caller can decide what feedback to show.

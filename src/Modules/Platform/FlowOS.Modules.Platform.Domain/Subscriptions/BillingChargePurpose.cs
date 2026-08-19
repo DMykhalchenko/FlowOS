@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // Why a platform-billing charge was initiated — the async callback's only signal of what transition the

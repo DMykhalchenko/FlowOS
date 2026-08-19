@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
 // Derived on read only — neither saturation nor glow is ever stored (INV-TRUST-002, INV-TRUST-006).

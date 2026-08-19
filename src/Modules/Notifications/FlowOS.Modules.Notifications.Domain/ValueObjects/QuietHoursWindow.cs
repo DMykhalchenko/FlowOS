@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 // A per-person quiet-hours window (#2861): a local-time-of-day span [Start, End) in a named IANA timezone,

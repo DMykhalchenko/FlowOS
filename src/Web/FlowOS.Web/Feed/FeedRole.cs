@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // Which facet a feed group belongs to. Drives both the loader binding and the create-sheet.

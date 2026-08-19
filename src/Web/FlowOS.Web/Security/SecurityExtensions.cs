@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;

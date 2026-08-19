@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.Mastery;
 
 // One actor's accumulated mastery in one discipline. Mutable (unlike TrustLedgerEntry, which is an

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
 /// <summary>The Markdown body of one locale's rendering of a legal document version.</summary>

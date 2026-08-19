@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Application;
 
 // #1967 — THE CHANNEL THAT WAS DECLARED AND NEVER BUILT.

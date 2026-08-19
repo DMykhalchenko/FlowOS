@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // The opaque LiqPay recurring-charge token FlowOS uses to drive each renewal itself (action:pay +

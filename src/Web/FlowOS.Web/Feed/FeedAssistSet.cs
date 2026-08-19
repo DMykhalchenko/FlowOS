@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // The assist content for a (role, feed group, context) triple: a barrel of cards. Assist cards carry

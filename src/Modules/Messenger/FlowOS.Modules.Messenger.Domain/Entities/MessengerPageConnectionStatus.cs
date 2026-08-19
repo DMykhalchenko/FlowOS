@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Messenger.Domain.Entities;
 
 // Ordinal-persisted — append-only, values are never renumbered or reordered (AGENTS.md).

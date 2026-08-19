@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // #2876 — the first-run "next step" nudge template keys, one per (role, step). Delivered in-app only (on the

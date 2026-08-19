@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 // PERSISTED BY ORDINAL (`channel integer`), so this is append-only: a new value goes at the END,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 
 // The idempotency ledger row for one reconciled platform-billing webhook (#3180d). Infrastructure-owned

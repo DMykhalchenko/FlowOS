@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Geo;
 
 // #3537 — the geocoder call, moved from the browser to us. What this changes is not performance: the

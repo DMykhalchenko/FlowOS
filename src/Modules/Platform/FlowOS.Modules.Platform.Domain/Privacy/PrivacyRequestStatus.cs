@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Privacy;
 
 // Persisted as a STRING (PlatformDbContext: .HasConversion<string>().HasMaxLength(32)), so neither the

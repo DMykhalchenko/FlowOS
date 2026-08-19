@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Markup lives in the shared <DisciplineGate> component; the page only owns the loading state. */
 .disc-loading {
     padding: 24px 22px;

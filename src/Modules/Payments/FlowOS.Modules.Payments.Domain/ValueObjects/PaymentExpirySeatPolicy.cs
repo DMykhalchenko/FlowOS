@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.ValueObjects;
 
 // #3639 / owner ruling 2026-08-05 — what an expired ONLINE payment does to the seat it was reserving.

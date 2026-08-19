@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Guide panel, toggled by the dock's Guide key — same treatment as the sibling settings bodies
    (StudioSettingsBody's .ssb-guide). #2019 */
 .adsb-guide {

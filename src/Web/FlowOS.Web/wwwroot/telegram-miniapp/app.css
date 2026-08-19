@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* FlowOS Telegram Mini App — slice 1 (#2971).
    Standalone stylesheet, NOT the app's washi token set: this document renders inside Telegram's webview,
    where looking like the surrounding client matters more than looking like flowos.io. Colours default to

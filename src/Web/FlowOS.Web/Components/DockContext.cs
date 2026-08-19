@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components;
 
 // The actions + labels a surface hands to the contextual dock. Two shapes:

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // #3078 — the FlowUpload crop's geometry, as PURE ARITHMETIC over numbers.
 //
 // It lives apart from `app.js` for one reason: nothing could execute it. The rules below are what makes

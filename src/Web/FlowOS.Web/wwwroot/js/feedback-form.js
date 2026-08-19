@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /* Progressive enhancement for the public feedback form (#4153). The form is fully functional
    without JS (server-side validation + PRG redirect); this only adds the live states the spec asks
    for — disable-until-valid and a loading label that also blocks a double-submit. Only the message is

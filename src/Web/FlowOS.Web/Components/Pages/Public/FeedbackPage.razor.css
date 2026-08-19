@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Public feedback form (#4153) — scoped styles for FeedbackPage. Mirrors
    docs/ui/pages/feedback/mockup.html. §4a Form archetype adapted for a public standalone page: flat
    line-fields (§0 — lines, not boxes) + a foot action with the dock geometry, NOT a shell ShellDock.

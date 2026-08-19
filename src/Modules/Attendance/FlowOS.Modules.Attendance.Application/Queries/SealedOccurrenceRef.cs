@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Attendance.Application.Queries;
 
 // A read-projection of a sealed occurrence: the opaque Scheduling slot it references, the tenant it

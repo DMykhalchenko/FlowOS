@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Two fields flush, split by a single vertical hairline; the left field carries the divider on its
    right edge. Each field keeps its own bottom hairline (from the global .flow-field). Collapses to a
    single column on narrow screens, dropping the vertical divider. */

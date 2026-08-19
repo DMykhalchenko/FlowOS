@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #2964 — the notification-send create form, moved off the bespoke `.pay-*` sheet into the detail-sheet
    family. Shell + hero mirror PaymentDetail.razor.css; the body is self-styled Flow* form controls. */
 .sns-shell {

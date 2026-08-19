@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 
 // The platform's OWN single LiqPay merchant credential (#3180c) — the account studios and practitioners

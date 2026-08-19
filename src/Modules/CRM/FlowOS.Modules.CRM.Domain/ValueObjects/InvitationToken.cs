@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using System.Security.Cryptography;
 
 namespace FlowOS.Modules.CRM.Domain.ValueObjects;

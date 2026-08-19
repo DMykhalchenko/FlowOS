@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Messenger.Application;
 
 // Mirrors ITelegramWebhookProcessor. Unlike Telegram's per-tenant webhook URL (a token in the route),

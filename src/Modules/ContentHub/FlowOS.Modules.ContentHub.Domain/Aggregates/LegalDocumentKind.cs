@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
 
 /// <summary>Which legal instrument a <see cref="LegalDocument"/> is. Determines its public route.</summary>

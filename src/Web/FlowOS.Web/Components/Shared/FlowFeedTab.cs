@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // A presentational feed-group tab for FlowFeedGroupBar — identity + label + optional count.

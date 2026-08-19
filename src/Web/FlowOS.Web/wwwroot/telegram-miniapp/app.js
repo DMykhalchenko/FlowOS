@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // FlowOS Telegram Mini App.
 //
 // Slice 1 (#2971) authenticated the person Telegram already knows and told them where they stand.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* AssistRow — the shared action row on the feed row-law. Line-separated, no fill; the take-colour title
    and take-bordered icon avatar mark it as an action (control-language variant C — colour, not weight). */
 .asr {

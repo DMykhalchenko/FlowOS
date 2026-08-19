@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Content create form — flat/line canon (#2198). The blocks editor is non-input content, so it carries
    an external floating-style label (FlowLineField owns its own). */
 .cf-blocks {

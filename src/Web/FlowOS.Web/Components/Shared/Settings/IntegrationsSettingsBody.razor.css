@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Integrations settings body (#1313) — flat/line canon (component-canon §1.3/§2/§4a), the twin of
    TelegramSettingsBody / PaymentsSettingsBody: tonal-hairline sections + key/value status line-rows, no
    boxed .flow-panel form cards. One group per provider; a line-row per capability with an inline destructive

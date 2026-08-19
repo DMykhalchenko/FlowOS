@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Install-prompt state + beforeinstallprompt capture + iOS-Safari instructional variant
 // (docs/ui/components/InstallPrompt/spec.md, #3840/#3946).
 // Mirrors consent.js / attribution.js: a first-party IIFE persisting to localStorage, exposing a small
