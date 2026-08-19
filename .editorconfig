@@ -75,3 +75,12 @@ charset = utf-8
 
 [*.{yml,yaml,md}]
 charset = utf-8
+
+# shfmt reads indent_style/indent_size from .editorconfig natively (no separate shfmt config file
+# needed) — this is the ONE place the shell indent convention is recorded (FlowOS#4203). 2-space to
+# match every .claude/hooks/*.sh script as already written; shfmt's own default is tabs, which would
+# have reformatted all 19 files instead of the 2 that actually needed it.
+[*.sh]
+charset = utf-8
+indent_style = space
+indent_size = 2

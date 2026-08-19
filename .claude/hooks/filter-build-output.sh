@@ -36,13 +36,19 @@ fi
 
 # Only target known-verbose build/test commands.
 case "$cmd" in
-  *"dotnet build"*|*"dotnet test"*|*"dev.ps1 fast"*|*"dev.ps1 ci"*|*"dev.ps1 coverage"*|*"dev.ps1 integration"*) ;;
-  *) echo '{}'; exit 0 ;;
+*"dotnet build"* | *"dotnet test"* | *"dev.ps1 fast"* | *"dev.ps1 ci"* | *"dev.ps1 coverage"* | *"dev.ps1 integration"*) ;;
+*)
+  echo '{}'
+  exit 0
+  ;;
 esac
 
 # Leave commands that already pipe, redirect, or chain alone — rewriting them is unsafe.
 case "$cmd" in
-  *"|"*|*">"*|*"&&"*|*";"*) echo '{}'; exit 0 ;;
+*"|"* | *">"* | *"&&"* | *";"*)
+  echo '{}'
+  exit 0
+  ;;
 esac
 
 # Drop only provably-noise lines; keep warnings, errors, summaries, and everything else.
