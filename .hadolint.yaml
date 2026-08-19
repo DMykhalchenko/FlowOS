@@ -18,7 +18,7 @@ ignored:
   # decision with its own maintenance cost, not something to adopt as a side effect of enabling a linter.
   #
   # What the rule protects is already done here by hand: both base images are tag-pinned
-  # (sdk:10.0, aspnet:10.0), and the single apt install is one package from the base image's own suite
+  # (sdk:10.0.300, aspnet:10.0), and the single apt install is one package from the base image's own suite
   # (libgssapi-krb5-2 — required because the .NET Debian runtime omits Kerberos/GSSAPI and Npgsql
   # P/Invokes it, see the comment above that line).
   #
