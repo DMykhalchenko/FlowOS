@@ -21,7 +21,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -48,27 +47,31 @@ public sealed class ScheduleCreateEndpointTests : IAsyncLifetime
 {
     private static readonly TenantId Tenant = new(Guid.Parse("33333333-3333-3333-3333-333333333333"));
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
-        .WithDatabase("flowos_schedule_create_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    // #4236 — was its own dedicated PostgreSqlContainer ("flowos_schedule_create_test"), held as a
+    // private field so xUnit re-created it for EACH of this class's [Fact]s. SharedPostgresContainer's
+    // .WithReuse(true) collapses this to the SAME physical container every other integration-test
+    // project asks for; a fresh GUID-suffixed database on it keeps every fact exactly as isolated as its
+    // own dedicated container was.
+    private readonly SharedPostgresContainer _postgres = new();
+    private readonly string _databaseName = "flowos_schedule_create_test_" + Guid.NewGuid().ToString("N");
 
     private ScheduleCreateWebFactory _factory = default!;
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await _postgres.InitializeAsync();
+        await _postgres.EnsureDatabaseAsync(_databaseName);
+        var connectionString = _postgres.GetConnectionString(_databaseName);
 
         var options = new DbContextOptionsBuilder<SchedulingDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString()).Options;
+            .UseNpgsql(connectionString).Options;
         await using (var ctx = new SchedulingDbContext(options))
             await ctx.Database.MigrateAsync();
 
         // Always AFTER the module's own migrations (#2995) — see OutboxSchema's own remarks.
-        await OutboxSchema.EnsureCreatedAsync(_postgres.GetConnectionString());
+        await OutboxSchema.EnsureCreatedAsync(connectionString);
 
-        _factory = new ScheduleCreateWebFactory(_postgres.GetConnectionString());
+        _factory = new ScheduleCreateWebFactory(connectionString);
         await SeedDefaultHallAsync();
     }
 
