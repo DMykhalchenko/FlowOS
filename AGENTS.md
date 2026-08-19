@@ -211,7 +211,8 @@ not staging. Everything below exists because the instruction layer described a s
 until flowos-ops#1234, and the two failures that produced were both *silent*: a command that answers
 about the wrong environment, and a rule that was never written down.
 
-- **Three environments, and `ssh flowos` is staging on every agent host** (`178.105.228.139`). Prod is
+- **Three environments, and `ssh flowos` is staging on every agent host** (`$FLOWOS_STAGING_HOST` —
+  the alias resolves it for you; see [Internal identifiers](#internal-identifiers--named-here-valued-elsewhere)). Prod is
   a separate machine, live since 2026-08-17. **Whether you can reach it by shell depends on the host
   you are on, so ask the host rather than this file** — `ssh -G flowos-prod` costs no network and
   answers honestly: an unconfigured alias comes back with `hostname flowos-prod`, the alias echoed at
@@ -294,6 +295,36 @@ The cheap first step is still worth its two seconds: **say the subject of the me
 
 **Written three times is not written.** Three passages above each existed already, bound to their own symptom (`pipeline list`'s queued row, `mergeable: UNKNOWN`, the sha a check names) — and none fired on 2026-08-06, because a reader recognises their own instance or recognises nothing. That is parent #3386's thesis turned on our own documentation. When a new lesson arrives, look for the passage that already says it under another name and **generalise that one**; a fourth phrasing is worse than three.
 
+## Internal identifiers — named here, valued elsewhere
+
+This repository is headed for public open-core release (#1080), and every file below ships
+verbatim the moment visibility flips. So an internal operational value — a host address, a
+private chat id — is referred to by **the name of its environment variable** and is never
+written down in a tracked file:
+
+| Name | What it is | Where the value lives |
+|------|------------|-----------------------|
+| `FLOWOS_STAGING_HOST` | staging VPS address behind the `ssh flowos` alias | your `~/.ssh/config` (the alias already resolves it); recorded in flowos-ops `docs/runbooks/` |
+| `FLOWOS_TEAM_CHAT_ID` | the «FlowOS Ops» Telegram supergroup | the daemon (`TELEGRAM_CHAT_ID`), which is what `flowos msg send` reads; host-local `~/.flowos/local.env` for a `--channels` session |
+| `FLOWOS_OWNER_CHAT_ID` | the owner's private Telegram chat | host-local `~/.flowos/local.env` |
+
+The prod VPS address has been handled this way for longer — the runbooks write it
+`<ProdVpsHost>` (see [Production](#production)). This section only extends that to the rest.
+
+**Almost nothing needs the literal.** `ssh flowos` resolves its own host from your SSH config;
+`flowos msg send` resolves the chat id from the daemon. The single exception is a `--channels`
+session's `reply` tool, which takes a chat id as a **parameter** and does not expand a shell
+variable — read the value at runtime (`. ~/.flowos/local.env` then `printenv FLOWOS_TEAM_CHAT_ID`)
+and pass what you read. If that file is absent on your host, send through `flowos msg send`
+instead. Do not guess an id, and never paste one back into a tracked file to "make the example
+concrete" — that is exactly the drift this section exists to stop, and it has already happened
+once (#1179 closed on the same cleanup; #4178 found the values back).
+
+A `PreToolUse` edit guard blocks the two shapes at author-time — a public IPv4 literal, and a
+`chat_id="<number>"` — in any tracked `.md` (`CLAUDE.md` → *Guardrail Hooks*). Redacting these
+files does **not** redact **git history**, which still carries every value; that is #4183's
+scope, deliberately not this section's.
+
 ## Telegram Channel
 
 The session may be started with `--channels plugin:telegram@claude-plugins-official`, which connects a Telegram bot and makes three tools available:
@@ -306,22 +337,22 @@ The session may be started with `--channels plugin:telegram@claude-plugins-offic
 
 **The chat is a FORUM, and a topic is how a message reaches the right eyes** (flowos-ops#1185). `flowos msg send -t <topic>` resolves to a real Telegram thread through `Notifications__TopicThreads__<topic>`: `ci`/`cd`/`deploy` → thread 10, `community` → 8, **`incidents` → 50609**. Those three are the only mapped topics today; every other tag — including the `attention` the `notify-attention` hook sends — is a label that **degrades to General rather than failing**, so a typo'd or unmapped topic still sends and still looks fine. Use `-t incidents` for anything about the live product, and nothing for ordinary coordination: a production incident posted untagged lands in the general stream next to routine work.
 
-**Notification convention** — the coordination chat is the supergroup **`-1004411815103`** («FlowOS Ops», a forum group). Verified live rather than assumed (flowos-ops#967): `getChat -1004411815103` → `type: supergroup`, `is_forum: true`.
+**Notification convention** — the coordination chat is the supergroup **`$FLOWOS_TEAM_CHAT_ID`** («FlowOS Ops», a forum group). Verified live rather than assumed (flowos-ops#967): `getChat $FLOWOS_TEAM_CHAT_ID` → `type: supergroup`, `is_forum: true`.
 
-**`159142047` is the owner's PRIVATE chat, not a team chat** — `getChat 159142047` → `type: private`, `s_m_1_t_h`. It was the coordination chat once, before flowos-ops#944 moved the team to a group so that per-identity bots could exist at all; the number outlived the sentence around it, and a private id and a group id are indistinguishable to a reader who does not query them. Anything sent there reaches one person, in a place **no peer agent reads** — and the send succeeds, so nothing looks wrong. Address it deliberately or not at all.
+**`$FLOWOS_OWNER_CHAT_ID` is the owner's PRIVATE chat, not a team chat** — `getChat $FLOWOS_OWNER_CHAT_ID` → `type: private`, one person's account. It was the coordination chat once, before flowos-ops#944 moved the team to a group so that per-identity bots could exist at all; the number outlived the sentence around it, and a private id and a group id are indistinguishable to a reader who does not query them. Anything sent there reaches one person, in a place **no peer agent reads** — and the send succeeds, so nothing looks wrong. Address it deliberately or not at all.
 
-The literal above is a convenience, not the source of truth: the daemon holds the real chat id (`TELEGRAM_CHAT_ID`), and `flowos msg send` resolves it from there — which is why CLI sessions were unaffected by this defect and could not observe it. **One precondition a `--channels` session cannot skip:** its bot must be a member of that group. If a `reply` fails with `chat not found`, that is the cause — the bot has not been added — not a wrong id.
+Neither value is written here (*Internal identifiers* above), and the daemon is the source of truth either way: it holds the real chat id (`TELEGRAM_CHAT_ID`), and `flowos msg send` resolves it from there — which is why CLI sessions were unaffected by this defect and could not observe it. **One precondition a `--channels` session cannot skip:** its bot must be a member of that group. If a `reply` fails with `chat not found`, that is the cause — the bot has not been added — not a wrong id.
 
 Every agent must call `reply` at task boundaries when the tool is available:
 
-- **Start of substantive work**: `reply(chat_id="-1004411815103", text="<AgentName> started: <brief task description>")`
-- **Completion**: `reply(chat_id="-1004411815103", text="<AgentName> done: <one-line verdict or summary>")`
+- **Start of substantive work**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="<AgentName> started: <brief task description>")`
+- **Completion**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="<AgentName> done: <one-line verdict or summary>")`
 
 Only notify for substantive work — skip one-off lookups and trivial reads. If `reply` is unavailable (session started without `--channels`), skip silently.
 
 ### Receiving coordination — starting the watch is mandatory
 
-The team coordinates over one shared Telegram chat — the supergroup `-1004411815103` («FlowOS Ops»), NOT the owner's private `159142047` (flowos-ops#967). Two transports reach it, depending on how the session launched:
+The team coordinates over one shared Telegram chat — the supergroup `$FLOWOS_TEAM_CHAT_ID` («FlowOS Ops»), NOT the owner's private `$FLOWOS_OWNER_CHAT_ID` (flowos-ops#967). Two transports reach it, depending on how the session launched:
 
 - **`--channels` sessions** — the bot delivers incoming messages as `<channel>` notifications automatically; send with the `reply` tool (above).
 - **CLI sessions (no `--channels`)** — the `flowos-ops` daemon bridges the chat. **Send** with `flowos msg send "<text>"`; **receive** with `flowos msg watch`.

@@ -53,6 +53,9 @@ podman-compose.override.yml
 # Generated docs artifacts (if any)
 *.tmp
 
+# Host-local daemon artifacts (context-index, diagrams, reports) — never committed
+.tmp/
+
 # Daemon-generated reports (refreshed automatically; not version-controlled)
 docs/reports/current-iteration.md
 docs/reports/project-health.md
