@@ -48,8 +48,7 @@ public sealed class ScheduleCreateEndpointTests : IAsyncLifetime
 {
     private static readonly TenantId Tenant = new(Guid.Parse("33333333-3333-3333-3333-333333333333"));
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("flowos_schedule_create_test")
         .WithUsername("test")
         .WithPassword("test")

@@ -64,3 +64,85 @@ publish use. A warning regression therefore turns `flowos/ci` red and cannot be 
 builds keep surfacing warnings without failing. Only genuine warning-severity diagnostics are promoted;
 Roslynator/IDE suggestion-severity hints are unaffected. Override with `-p:FlowOsStrictWarnings=true|false`.
 Verified: an injected `#warning` fails the Release build (`error CS1030`) but not the Debug build.
+
+---
+
+# Second pass — baseline 2026-08-19 (#4190)
+
+The 2026-07-11 pass above stays as history. This pass re-ran the same inventory 39 days and ~1 700
+commits later, and — per the task's own framing — did **not** stop at the warning count: it re-verified
+that every existing suppression still suppresses something real, by removing it and measuring.
+
+## Live warnings
+
+| Code | Count | Where | Meaning | Triage |
+|---|---|---|---|---|
+| NU1903 | 15 (8 projects) | every test project transitively referencing `Testcontainers.PostgreSql` | `SSH.NET` 2023.0.0 has a known **high severity** vulnerability ([GHSA-q939-rpr3-3284](https://github.com/advisories/GHSA-q939-rpr3-3284)) | **Fixed** — `Testcontainers.PostgreSql` 3.10.0 → 4.14.0, which no longer drags the vulnerable pin |
+
+Everything else is zero: `dotnet build FlowOS.sln -c Debug --no-incremental` and the `-c Release`
+equivalent each reported **15 Warning(s), 0 Error(s)** before the fix — all fifteen NU1903 — and
+**0 Warning(s), 0 Error(s)** after. No CS/CA/RCS/IDE diagnostic occurs anywhere in the solution.
+
+`SSH.NET` is transitive through Testcontainers, never referenced directly. The 4.x bump obsoletes the
+parameterless `PostgreSqlBuilder()` constructor (`CS0618`), so the nine call sites now pass the image to
+the constructor — `new PostgreSqlBuilder("postgres:16-alpine")` — instead of chaining `.WithImage(…)`.
+The alternative considered and rejected was pinning `SSH.NET` directly: central transitive pinning is on
+(`CentralPackageTransitivePinningEnabled`), so a one-line `<PackageVersion>` would have silenced the
+audit — while leaving Testcontainers 3.10 binding against an SSH.NET major it was never built for, in a
+code path (SSH-over-Docker) we do not exercise. That fails quietly, in tests, on some future host.
+
+## The regression guard did not hold — and the count is why nobody noticed (#2394 re-verified)
+
+**This is the finding of the pass.** A high-severity advisory sat on `main` behind a green `flowos/ci`.
+
+Measured, same command (`dotnet build FlowOS.sln -c Release --no-restore`, exactly what the daemon's
+`CiCommand` runs), same tree:
+
+- **cold build** (`--no-incremental`, or a project whose outputs are stale) → `error NU1903: Warning As
+  Error`, **exit 1**.
+- **warm build** (every project up to date) → the same NU1903 lines print as plain `warning`, **exit 0**.
+- **CI node `flowos-dev-host`**, run `10c7a6ea`, build step: `8 Warning(s) / 0 Error(s)`, exit 0 — the
+  warm shape. The node reuses its worktree (`~/.flowos/ci/FlowOS/.flowos-worktrees/<hash>`) across runs.
+
+So `TreatWarningsAsErrors` promotes a **restore-origin** warning only when the project is actually
+rebuilt; when it is replayed from the assets file for an up-to-date project it stays a warning. The
+guard is real for compiler and analyzer diagnostics — an injected `#warning` still fails Release, as the
+2026-07-11 pass verified — but for `NU*` codes it holds only on a cold build, which CI is not.
+
+Two consequences worth stating plainly:
+
+1. Any NuGet audit or restore warning (`NU1608`, `NU1903`, …) introduced from now on will pass CI green.
+2. The CI `restore` step compounds it: `dotnet restore` runs with no `-c Release`, so `Configuration`
+   defaults to Debug and `TreatWarningsAsErrors` is `false` there by design — the one step that *does*
+   evaluate the audit cannot fail on it.
+
+Filed as flowos-ops#1274 (the fix is in `CiCommand`, not in this repo). Not worked around here: a local
+`<WarningsAsErrors>NU1903</WarningsAsErrors>` would inherit the same warm-cache replay and produce a
+guard that *looks* fixed.
+
+## Suppressions — each removed, rebuilt, and measured
+
+Removing a suppression and finding the diagnostic reappear is the only thing that distinguishes a
+justified suppression from one whose reason expired. All of them were neutralised at once
+(`.editorconfig` severities raised to `warning`, `#pragma`s commented, `[SuppressMessage]` attributes
+deleted, `<NoWarn>` emptied) and the solution rebuilt.
+
+| Suppression | Diagnostics it hides today | Verdict |
+|---|---|---|
+| `#pragma warning disable CA5350` ×4 — `LiqPaySignatureService`, `LiqPayBillingSignature`, and the two payment integration tests that sign fixtures | 8 × CA5350 (weak algorithm SHA1) | **Kept.** LiqPay v3 mandates `base64(SHA1(key+data+key))`; the algorithm is the provider's, not a choice of ours, and the two test sites must compute the same signature the provider would. |
+| `[SuppressMessage("Reliability", "CA1001")]` on `PaymentWebhookEndpointTests`, `PublicSurfaceExistenceMiddlewareTests`, `ScheduleCreateEndpointTests` | 3 × CA1001 (owns disposable `_factory`, not `IDisposable`) | **Kept.** Each really does own a disposable `WebApplicationFactory` released in `IAsyncLifetime.DisposeAsync`, which CA1001 cannot see. |
+| the same attribute on `SitemapEndpointTests` | **none** | **Removed.** The type owns no disposable field at all — it takes a `ScenarioWorld` class fixture. The suppression outlived the field it was written for, and the count-based guard cannot see a suppression that suppresses nothing. |
+| `<NoWarn>NU1608</NoWarn>` in `FlowOS.Tests.Component.csproj` | 2 × NU1608 at restore, 8 at build | **Kept.** Unchanged since the first pass: `HtmlSanitizer` 9.0.892 still exact-pins `AngleSharp 0.17.1`, bUnit 2.7.2 still pulls a higher one, and only this project sees both. |
+| `dotnet_diagnostic.CA1000.severity = none` | 4 × CA1000 — `PagedResult<T>.From`, and `NotificationsAdminResult<T>.Success/ValidationError/Failure` | **Kept**, comment widened. The `.editorconfig` note named only `PagedResult<T>`; three more sites of the *same* deliberate pattern (static factories on a generic result record) have appeared since, which is exactly the case a blanket severity override hides — so the note now describes the pattern rather than one example. |
+| `dotnet_diagnostic.RCS1139.severity = none` | **88 violations across 55 files** under `dotnet format analyzers --verify-no-changes` (exit 2) | **Kept.** The reason recorded in flowos-ops#797/#803 still holds, and has grown: raising it to `warning` breaks the CI `format` step on 55 files. Note it produces **nothing** at build time — it is a format-gate rule only, so a build-only probe would have wrongly called it inert. |
+| `dotnet_diagnostic.CS1591.severity = none` | 0 at build; **346 in a single project** with `-p:GenerateDocumentationFile=true` | **Kept, and documented as currently unreachable.** No project in the solution sets `GenerateDocumentationFile`, so CS1591 cannot fire at all today. It is a precondition guard, not dead config: enabling XML docs anywhere turns Release red immediately without it. Recorded here so the next pass does not re-derive it. |
+| `<NuGetAuditSuppress>` for the AngleSharp advisory (`Directory.Build.props`) | the GHSA-pgww-w46g-26qg audit warning | **Kept.** Same pin, same reasoning; `AngleSharpAdvisorySuppressionTests` already fails the day HtmlSanitizer ships AngleSharp ≥ 1.5.0, so it cannot outlive its reason silently. |
+| `#pragma warning disable 612, 618` ×182 | obsolete-API use inside EF Core migrations | **Out of scope, by construction.** Every one is in a `Migrations/*.Designer.cs` or `*ModelSnapshot.cs` emitted by `dotnet ef`; they are regenerated, not authored, and editing them is meaningless. Counted here so a future pass does not mistake them for hand-written suppressions. |
+
+No other suppression mechanism exists in the tree: no `-warnaserror` or `FlowOsStrictWarnings` exclusion
+in `dev.ps1`, `Containerfile`, `scripts/`, or `.githooks/`, and no `<NoWarn>` outside the one above.
+
+## Result
+
+`dotnet restore`, `dotnet build -c Debug` and `dotnet build -c Release` (strict, `--no-incremental`) are
+all **0 Warning(s), 0 Error(s)** after this pass, and one suppression fewer than before it.

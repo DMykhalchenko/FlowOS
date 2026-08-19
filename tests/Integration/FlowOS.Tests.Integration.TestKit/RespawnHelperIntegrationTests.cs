@@ -8,8 +8,7 @@ namespace FlowOS.Tests.Integration.TestKit;
 [Trait("Category", "RequiresContainer")]
 public sealed class RespawnHelperIntegrationTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .Build();
 
     public Task InitializeAsync() => _postgres.StartAsync();
