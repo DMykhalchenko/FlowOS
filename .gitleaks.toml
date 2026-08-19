@@ -1,6 +1,9 @@
 # FlowOS secret-scan configuration.
 #
-# Consumed by `gitleaks protect --staged` as the first step of the pre-commit hook (#903, TRC-GOV-004).
+# Consumed by TWO surfaces, and they are not the same scan (#4208):
+#   - `gitleaks protect --staged` — the pre-commit hook (#903, TRC-GOV-004), staged content only;
+#   - `gitleaks detect --no-git` over `git archive HEAD` — the CI `secrets` step (flowos-ops#1282),
+#     the whole committed tree on every PR. This one BLOCKS.
 # Extends the gitleaks default ruleset (PEM private keys, cloud provider keys, bearer/API tokens, …)
 # and adds a FlowOS connection-string-password rule. The allowlist lets documented placeholders and
 # example/template files through so local dev config and docs never block a commit.
@@ -15,13 +18,29 @@ useDefault = true
 [[rules]]
 id = "flowos-connection-string-password"
 description = "Connection string with a non-placeholder embedded password"
-regex = '''(?i)\b(?:password|pwd)\s*=\s*(?P<secret>[^\s;'"<*][^;'"]{2,})'''
+# `=` with NO surrounding whitespace, deliberately (#4208). The `\s*=\s*` form this replaces matched
+# ordinary C# assignment as well: `var password = configuration["DevSeed:…"]` in DevAdminSeeder.cs was
+# reported as a leak with the "secret" `configuration[`. A connection string never writes spaces around
+# `=`; C# almost always does. The trade-off is stated rather than hidden: a real secret written
+# `password = "…"` in code is no longer caught BY THIS RULE — gitleaks' default ruleset (which this
+# config extends) still covers generic assigned secrets, and this rule is about connection strings.
+regex = '''(?i)\b(?:password|pwd)=(?P<secret>[^\s;'"<*][^;'"]{2,})'''
 keywords = ["password", "pwd"]
 
 [rules.allowlist]
 regexTarget = "secret"
+# `flowos` and `devpassword` are the local-dev credentials, added in #4208 after the CI scan measured
+# what the pre-commit scan never had to see.
+#
+# `flowos` is here for a reason worth writing down, because it looks redundant next to `flowos_dev`:
+# gitleaks does not always capture the whole value. `FeedbackEndpointTests.cs` holds FOURTEEN identical
+# `…;Username=flowos;Password=flowos_dev"` lines; with the allowlist disabled, thirteen report the secret
+# as `flowos_dev` and ONE (line 217) reports it truncated to `flowos` — so `^flowos_dev$` silences
+# thirteen and the fourteenth survives as a finding. Measured, not inferred. The lesson generalises:
+# a value-based allowlist for this rule is only as reliable as the capture, so prefer fixing the rule
+# (as above) over adding values here.
 regexes = [
-  '''(?i)^(flowos_dev|postgres|changeme|replace_me|example|placeholder|secret|password|test)$''',
+  '''(?i)^(flowos|flowos_dev|devpassword|postgres|changeme|replace_me|example|placeholder|secret|password|test)$''',
 ]
 
 # --- Global allowlist ---------------------------------------------------------------------------
