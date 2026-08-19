@@ -178,7 +178,71 @@ Scope: `human-first-model-spec.md`, `personas-human-first.md`,
 - `personas-human-first.md`, `narrative-foundation-the-why.md`, `market-thesis.md` —
   no staleness markers found.
 
+## S4 (2026-08-19) — recorded in PR #4213, not yet merged as of this branch
+
+This branch (#4214, S5) was cut from `main` before PR #4213's S4 commit merged. See
+PR #4213 for that session's full record. Summary: stale superseded-IA citations and
+closed-Epic-#452 pointers fixed in two onboarding docs and two domain specs; the
+suspected onboarding-doc duplication and the payment-patterns.md check both closed
+as false alarms.
+
+## S5 (2026-08-19) — Suspected duplicates / stale
+
+Scope and hypotheses per the plan: `mastery-map.md`, `information-architecture.md`
+×2 + `ux-ia.md` (already resolved #1851 — re-verify only), `domain/` vs `domains/`,
+discovery ×3 (`product/search-discovery.md`, `ui/blueprints/public-storefront-discovery-ux.md`,
+`architecture/seo-geo-local-discovery-guide.md` + `operations/seo-geo-discovery-guide.md`),
+`quality-evaluation-model.md`.
+
+### DISC-019 (NEW) — trace-map.md: mastery-map.md at the wrong path, Trace ID collision
+
+- **File(s):** `docs/trace-map.md`.
+- **Type:** Two defects in one row. (1) The row cited `product/mastery-map.md`, but
+  the file was moved to `_archive/product/mastery-map.md` during T6-2 — that path
+  doesn't exist. (2) The row claimed `TRC-MASTERY-MAP-001`, the same Trace ID
+  `product/discipline-taxonomy.md` legitimately carries (the rename target, per its
+  own header) — two live-section rows for one Trace ID, exactly what "one source of
+  truth per category" forbids. trace-map.md's own stated convention places
+  superseded/archived docs in the **Archive Index** section, not the live path
+  table with a wrong path.
+- **Route:** Claude Code — SafeToApply.
+- **Status:** **Executed this session.** Row moved from the Product section to the
+  `_archive/product/` table in the Archive Index, with the correct filename and a
+  reason citing RES-007 and the shared Trace ID.
+
+### DISC-020 — All other S5 hypotheses verified and closed (no drift found)
+
+- **`mastery-map.md`** — confirmed dead (Щаблі removed, RES-007); no live duplicate
+  exists, only the archived copy. The archival itself is correct; only trace-map.md's
+  pointer to it was wrong (DISC-019). Closed.
+- **`information-architecture.md` ×2 + `ux-ia.md`** — already resolved per #1851, as
+  the plan's own S5 entry already notes (strikethrough). Re-verified: both non-canonical
+  files still carry their `⚠️ SUPERSEDED` banners pointing at
+  `information-architecture-and-navigation.md` (TRC-IA-NAV-001). Closed, unchanged.
+- **`domain/` vs `domains/`** — `docs/domains/` does not exist (verified via `find`);
+  only `docs/domain/` does. Non-issue — there was never a second directory to
+  reconcile. Closed.
+- **Discovery ×3 / SEO ×2** — inspected all four files' headers, Trace IDs, and
+  section structure. No Trace ID collision (TRC-SEO-001, TRC-DISCOVERY-SEO-001,
+  TRC-PRODUCT-SEARCH-001, TRC-PUBLIC-BOOKING-001 — all distinct). Legitimate layer
+  separation: `architecture/seo-geo-local-discovery-guide.md` = implementation
+  (schema builder, NAP data model, tenant isolation); `operations/seo-geo-discovery-guide.md`
+  = strategy/measurement guide (SEO vs GEO-AI vs Local, priorities); `product/search-discovery.md`
+  = short mandatory-requirements baseline; `ui/blueprints/public-storefront-discovery-ux.md`
+  = UX composition. The two SEO docs already cross-reference each other in their
+  Related lines. Confirmed false alarm. Closed, unchanged.
+- **`quality-evaluation-model.md`** — read in full: defines CI/audit quality gates
+  (`flowos audit`/`flowos drift` tooling — Passed/Warning/Failed/etc. state machine),
+  not a system that evaluates participants. Does not touch invariant 3. Confirmed
+  false alarm, matching the plan's own hedge ("вероятно ложная тревога"). Closed,
+  unchanged.
+
+### Files read and found consistent (no findings)
+
+See DISC-020 above — this session's findings are almost entirely closures of
+speculative hypotheses from the plan's original S5 scope, not new drift.
+
 ## Next slice
 
-S4 — Payment / place / onboarding (per `documentation-review-normalization-plan.md`).
+S6 — Периферия по индексу (per `documentation-review-normalization-plan.md`).
 **Not started** — this session stops here per the plan's own STOP discipline.
