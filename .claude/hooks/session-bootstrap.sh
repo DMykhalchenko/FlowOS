@@ -78,7 +78,11 @@ watch_recipe="start ONE persistent Monitor task running 'flowos msg watch' (Moni
 nearest_claude_ancestor() {
   p="$1"
   while [ -n "$p" ] && [ "$p" != "0" ] && [ "$p" != "1" ]; do
-    case "$(ps -o comm= -p "$p" 2>/dev/null)" in *claude*) printf '%s' "$p"; return 0 ;; esac
+    case "$(ps -o comm= -p "$p" 2>/dev/null)" in *claude*)
+      printf '%s' "$p"
+      return 0
+      ;;
+    esac
     p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
   done
   return 1

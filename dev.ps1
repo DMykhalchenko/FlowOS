@@ -193,6 +193,55 @@ function Invoke-Lint {
             Write-Host "  [lint] No PSScriptAnalyzer findings." -ForegroundColor Green
         }
     }
+
+    Invoke-ShellLint
+}
+
+# shellcheck + shfmt over every tracked .sh file (FlowOS#4203). All 19 today are the .claude/hooks/
+# guardrails — the layer that blocks process violations at author time — and a quoting bug in one of
+# them fails OPEN silently, which is the worst failure mode a guard has (canon-remind was mute for
+# months, #2545, and every check said it was fine). Unlike PSScriptAnalyzer above there is no
+# advisory/priority split: the whole tracked .sh surface IS the priority surface, so both tools are
+# unconditionally blocking. shfmt's indent convention (2-space, matching every file as already
+# written) is recorded in .editorconfig, which shfmt reads natively — no separate shfmt config file.
+# Baseline measured 2026-08-19: 0 shellcheck findings; shfmt needed only 2 files reformatted
+# (filter-build-output.sh, session-bootstrap.sh — multi-statement case clauses collapsed onto one
+# line), fixed rather than left unformatted.
+function Invoke-ShellLint {
+    Invoke-Step -Name "Lint (shellcheck + shfmt)" -Action {
+        $shellFiles = & git -C $repoRoot ls-files "*.sh"
+        if (-not $shellFiles) {
+            Write-Host "  [shell lint] No tracked .sh files." -ForegroundColor DarkGray
+            return
+        }
+        $absolutePaths = $shellFiles | ForEach-Object { Join-Path $repoRoot $_ }
+
+        # Same reasoning as the PSScriptAnalyzer missing-module check above: a skip-and-return here
+        # would report this step green on a host that checked nothing, which is a gate that decides
+        # nothing. Unconditional throw, not gated behind -Enforce/FLOWOS_HOOK_LINT — those only ever
+        # governed the PSScriptAnalyzer advisory surface, which shell lint has none of.
+        if (-not (Get-Command shellcheck -ErrorAction SilentlyContinue)) {
+            Write-Host "  [shell lint] SKIPPED — shellcheck not installed." -ForegroundColor Yellow
+            throw "shellcheck not installed — cannot verify $($absolutePaths.Count) tracked .sh file(s). Install with: sudo apt-get install -y shellcheck (or see https://github.com/koalaman/shellcheck#installing)"
+        }
+        if (-not (Get-Command shfmt -ErrorAction SilentlyContinue)) {
+            Write-Host "  [shell lint] SKIPPED — shfmt not installed." -ForegroundColor Yellow
+            throw "shfmt not installed — cannot verify formatting of $($absolutePaths.Count) tracked .sh file(s). Install with: sudo apt-get install -y shfmt (or see https://github.com/mvdan/sh#shfmt)"
+        }
+
+        & shellcheck @absolutePaths
+        if ($LASTEXITCODE -ne 0) {
+            throw "shellcheck found finding(s) in tracked .sh files (see above) — always blocking. Suppress a specific line with a '# shellcheck disable=SCxxxx' comment and a reason, never a blanket disable."
+        }
+
+        $unformatted = & shfmt -l @absolutePaths
+        if ($unformatted) {
+            $unformatted | ForEach-Object { Write-Host "  $_  not shfmt-formatted" -ForegroundColor Yellow }
+            throw "shfmt found $($unformatted.Count) unformatted .sh file(s) (see above) — always blocking. Run: shfmt -w <file>"
+        }
+
+        Write-Host "  [shell lint] No shellcheck or shfmt findings ($($absolutePaths.Count) file(s))." -ForegroundColor Green
+    }
 }
 
 # dotnet ef migrations add always writes its output files with a UTF-8 BOM, which fails the repo's

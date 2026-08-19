@@ -36,6 +36,16 @@ FlowOS quality-tool chain roles:
     triaged (`FLOWOS_HOOK_LINT=1` to enforce everywhere locally).
   - the daemon-side `flowos/ci` `lint` step wiring is tracked separately in `flowos-ops` (the
     execution surface for that stage lives in that repo, per flowos-ops#1276/#1277).
+- shellcheck / shfmt
+  - adopted (FlowOS#4203). Formatting convention recorded in `.editorconfig` (`[*.sh]`, 2-space —
+    shfmt reads it natively, no separate shfmt config file); run via `./dev.ps1 lint`.
+  - unconditionally blocking, same as PSScriptAnalyzer's priority surface — there is no advisory
+    tier here, since all 19 tracked `.sh` files today are `.claude/hooks/*.sh`, the guardrail layer
+    that blocks process violations at author time. A quoting bug in one fails OPEN silently, the
+    worst failure mode a guard has.
+  - a missing tool on a build node throws rather than skipping (same reasoning as PSScriptAnalyzer's
+    missing-module check) — each node running `lint`/`ci` needs `shellcheck`/`shfmt` installed once
+    (`apt-get install -y shellcheck shfmt` or platform equivalent).
 - markdown/yaml/workflow linting
   - enforce syntax/consistency for documentation and workflow files.
   - advisory-to-blocking rollout based on stability.
