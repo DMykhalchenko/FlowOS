@@ -172,19 +172,32 @@ function Invoke-Migration {
     }
 }
 
-# SCA (software composition analysis) — on-demand vulnerable-dependency scan against the GitHub Advisory
-# DB (#2395). Complements the standing Dependabot scan (.github/dependabot.yml). Non-blocking by default
-# per repo convention; set FLOWOS_HOOK_SECURITY=1 to fail on findings (e.g. in a gate).
+# SCA (software composition analysis) — the vulnerable-dependency scan, run locally.
+#
+# This is the SAME command CI's `audit` step runs (flowos-ops#1280, FlowOS#4209), deliberately, so a
+# local green and a CI green mean the same thing. It was `dotnet list package --vulnerable
+# --include-transitive`, and that was replaced on measurement: it exits 0 while reporting findings, takes
+# ~2 minutes against this solution, and does not honour `NuGetAuditSuppress` — so it reported the one
+# advisory this repo has deliberately and reviewably suppressed (#3057) and a local run disagreed with CI.
+#
+# `--force` because a replayed restore answers from the assets file written when the tree last changed,
+# and an advisory is published without anyone touching the tree. The four codes rather than
+# `-warnaserror` so this enforces the audit and not NU1608/NU1701 version-conflict noise.
+#
+# Still non-blocking by default per repo convention (FLOWOS_HOOK_SECURITY=1 to fail) — the blocking
+# verdict is CI's `audit` step, not this. To see advisories that ARE suppressed, which this cannot show
+# by design, run `dotnet list package --vulnerable --include-transitive` by hand.
 function Invoke-Security {
+    param([switch]$Enforce)
     Invoke-Step -Name "Security scan (vulnerable NuGet packages)" -Action {
-        $output = & dotnet list $solutionPath package --vulnerable --include-transitive 2>&1
-        $output | ForEach-Object { Write-Host $_ }
-        $vulnerable = $output | Select-String -Pattern "has the following vulnerable" -Quiet
-        if ($vulnerable) {
-            if ($env:FLOWOS_HOOK_SECURITY -eq "1") {
+        $output = & dotnet restore $solutionPath --force -p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904 2>&1
+        $exit = $LASTEXITCODE
+        $output | Where-Object { $_ -match "NU19|error|warning" } | ForEach-Object { Write-Host $_ }
+        if ($exit -ne 0) {
+            if ($Enforce -or $env:FLOWOS_HOOK_SECURITY -eq "1") {
                 throw "Vulnerable packages detected (see above)."
             }
-            Write-Host "  [security] Vulnerable packages detected — non-blocking (set FLOWOS_HOOK_SECURITY=1 to enforce)." -ForegroundColor Yellow
+            Write-Host "  [security] Vulnerable packages detected — non-blocking here; the CI audit step blocks (set FLOWOS_HOOK_SECURITY=1 to enforce locally)." -ForegroundColor Yellow
         }
         else {
             Write-Host "  [security] No vulnerable packages." -ForegroundColor Green
@@ -747,6 +760,11 @@ switch ($Stage) {
     }
     "ci" {
         Invoke-Restore
+        # FlowOS#4209: `ci` is the local mirror of the pipeline, and the pipeline now BLOCKS on a
+        # vulnerable dependency (its `audit` step). Enforcing here — unlike the standalone `security`
+        # stage, which stays non-blocking per repo convention — is what keeps a local green and a CI
+        # green meaning the same thing. Costs ~12s.
+        Invoke-Security -Enforce
         Invoke-Build -NoRestore
         Invoke-Test -NoBuild -CollectCoverage
         Invoke-Format -VerifyOnly
@@ -762,7 +780,6 @@ switch ($Stage) {
         Invoke-Migration -Module $Module -MigrationName $Name
     }
     "security" {
-        Invoke-Restore
         Invoke-Security
     }
     "setup" {

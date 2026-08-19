@@ -6,8 +6,9 @@ Research into free/OSS "Veracode/AppScan-class" scanning, and what FlowOS adopts
 
 ## Summary
 
-- **SCA (dependency vulnerabilities) — adopted, two layers:** GitHub **Dependabot** (standing, scheduled,
-  GitHub Advisory DB) + an on-demand **`./dev.ps1 security`** target (`dotnet list package --vulnerable`).
+- **SCA (dependency vulnerabilities) — adopted, three layers, and only two of them gate:** GitHub
+  **Dependabot** (standing, scheduled, GitHub Advisory DB); the CI **`audit`** step, which blocks a PR
+  (#4209); and the on-demand **`./dev.ps1 security`** target, which runs the same command locally.
 - **SAST (code analysis) — baseline already in place, extended path documented:** the NETAnalyzers
   **Security** category already runs in-build at `warning` and is now gated by the #2394 Release
   warnings-as-errors rule. Deeper commercial-class SAST is the one place where the *free* landscape is
@@ -15,9 +16,63 @@ Research into free/OSS "Veracode/AppScan-class" scanning, and what FlowOS adopts
 
 ## SCA — adopted
 
-### Real run (baseline)
+### The gate this section used to claim, and did not have (#4209, 2026-08-19)
+
+Until #4209 this document said SCA was adopted in "two layers". That was true of Dependabot and
+optimistic about everything else, and the gap was not academic — a **high severity** SSH.NET advisory
+(GHSA-q939-rpr3-3284, transitive through `Testcontainers.PostgreSql`) sat on `main` behind a green
+`flowos/ci` check until #4190 found it by hand. Three mechanisms were believed to cover it:
+
+| believed | what it actually did |
+|---|---|
+| `NuGetAudit` + Release `TreatWarningsAsErrors` (#2394) | The CI `restore` step runs with no `-c Release`, so `Configuration` is Debug where that property is deliberately `false` — the one step that evaluates the audit could not fail on it. `build` replays a restore-origin warning from `project.assets.json` as a **warning**. flowos-ops#1274. |
+| `./dev.ps1 security` | On-demand only. In no pipeline, non-blocking by default. Gated nothing unless a human ran it. |
+| Dependabot | Genuinely worked, and still does. It is the standing scheduled layer, not a PR gate. |
+
+**What now gates: the CI `audit` step** (flowos-ops#1280), which runs immediately after `restore`:
+
+```
+dotnet restore <sln> --force -p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904
+```
+
+`./dev.ps1 security` runs the **same** command, so a local green and a CI green mean the same thing,
+and `./dev.ps1 ci` enforces it (the standalone `security` stage stays non-blocking per repo
+convention; `FLOWOS_HOOK_SECURITY=1` enforces it there too).
+
+**Why not `dotnet list package --vulnerable`, which is the obvious command and was what `dev.ps1` ran.**
+Measured on this solution, warm workspace, 2026-08-19: it **exits 0 while reporting findings**, takes
+~2 minutes (1m51s even with `--no-restore`, against 12s for the command above), and — decisively — it
+does **not** honour `NuGetAuditSuppress`, so it reported the one advisory this repo has deliberately
+and reviewably suppressed (`GHSA-pgww-w46g-26qg`, #3057). A gate the repo could only answer by keeping
+a second suppression list is the same drift this change removes. Run it by hand when you want to see
+advisories that ARE suppressed — that is the one thing it can show and the audit step cannot.
+
+`--force` is load-bearing for a reason other than warm-vs-cold: a no-op restore does replay its cached
+audit warnings (measured — an identical repeated invocation still exits 1), but a replay answers from
+the assets file written when the tree last changed, and **an advisory is published without anyone
+touching the tree**. Forcing re-resolution means a package that became vulnerable overnight turns the
+next run red instead of waiting for the next dependency edit.
+
+The four codes rather than `-warnaserror`: the step enforces exactly the audit and is independent of
+the repo's own Release warning policy. `-warnaserror` would also promote `NU1608`/`NU1701`
+version-conflict noise, and a step called `audit` going red over a version conflict teaches everyone
+to read `audit` reds as noise.
+
+**Refusal observed**, on a warm tree, in both directions: with `NuGetAuditSuppress` removed the command
+exits 1 naming `NU1902`, `AngleSharp` 0.17.1 and the advisory URL across 8 projects; with it restored,
+exit 0 and no `NU19*` lines. The control is a real transitive advisory, not a planted package, so the
+same experiment also proves transitive coverage.
+
+**flowos-ops#1274 does not become dead weight**, and must not be closed as covered by this: it is about
+the `restore`/`build` steps' own warning promotion and covers every `NU*` code, not only the audit
+four. Conversely the `audit` step remains the only one that re-queries advisories on an unchanged tree.
+
+### Real run (baseline, 2026-07-11 — superseded, kept for the record)
 `dotnet list FlowOS.sln package --vulnerable --include-transitive` → **0 vulnerable packages** across all
-~100 projects. One **deprecated** package: `xunit 2.9.3` (Legacy → xunit.v3) — not a vulnerability; the
+~100 projects. Re-run 2026-08-19 that number is no longer 0: the same command reports `AngleSharp`
+0.17.1/1.4.0 (`GHSA-pgww-w46g-26qg`), because it does not read the `NuGetAuditSuppress` entry #3057 added
+for exactly that advisory. The gate's answer, which does read it, is 0 — see above for why the two
+disagree and which one the pipeline uses. One **deprecated** package: `xunit 2.9.3` (Legacy → xunit.v3) — not a vulnerability; the
 v2→v3 migration is a separate, larger follow-up, not in this task's scope.
 
 ### What's wired
@@ -26,8 +81,11 @@ v2→v3 migration is a separate, larger follow-up, not in this task's scope.
    Advisory DB and opens PRs for vulnerable/outdated packages, which run through the daemon CI like any
    PR. Free on private repos. Minor/patch bumps are grouped to limit noise; **security** updates always
    open their own PR. This is the *standing scheduled* SCA.
-2. **`./dev.ps1 security`** — on-demand/local `dotnet list package --vulnerable` scan. Non-blocking by
-   default (repo convention); `FLOWOS_HOOK_SECURITY=1` makes it fail on findings, so it can back a gate.
+2. **The CI `audit` step** (flowos-ops#1280) — the blocking PR gate, described above. Required, so a
+   build node that does not declare it is refused the job rather than silently skipping it.
+3. **`./dev.ps1 security`** — the same command, on demand. Non-blocking by default (repo convention);
+   `FLOWOS_HOOK_SECURITY=1` makes it fail on findings, and `./dev.ps1 ci` enforces it unconditionally
+   so the local mirror of the pipeline agrees with the pipeline.
 
 > Also enable GitHub's repo-level **Dependabot alerts + security updates** (Settings → Code security) —
 > that surfaces advisories and auto-PRs security fixes independently of `dependabot.yml`'s version-update
@@ -49,7 +107,10 @@ the gap isn't silently assumed covered.
 
 ## Net posture after #2395
 
-- Vulnerable dependencies: scanned continuously (Dependabot) + on demand (`dev.ps1 security`); currently 0.
+- Vulnerable dependencies: scanned continuously (Dependabot), **gated per-PR** (CI `audit`, #4209) and
+  on demand (`dev.ps1 security`). Unsuppressed findings: 0 as of 2026-08-19. One advisory is
+  suppressed with a written reason and a test that fails when it stops being true
+  (`GHSA-pgww-w46g-26qg`, #3057) — a suppression, not a clean bill of health.
 - In-build SAST: NETAnalyzers Security rules at `warning`, gated red in CI via #2394.
 - Documented gaps/follow-ups: free CodeQL-class SAST unavailable on the private repo; xunit v2 deprecation;
   optional deeper SAST (Semgrep/SecurityCodeScan) if the baseline proves thin.
