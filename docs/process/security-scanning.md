@@ -9,10 +9,12 @@ Research into free/OSS "Veracode/AppScan-class" scanning, and what FlowOS adopts
 - **SCA (dependency vulnerabilities) — adopted, three layers, and only two of them gate:** GitHub
   **Dependabot** (standing, scheduled, GitHub Advisory DB); the CI **`audit`** step, which blocks a PR
   (#4209); and the on-demand **`./dev.ps1 security`** target, which runs the same command locally.
-- **SAST (code analysis) — baseline already in place, extended path documented:** the NETAnalyzers
-  **Security** category already runs in-build at `warning` and is now gated by the #2394 Release
-  warnings-as-errors rule. Deeper commercial-class SAST is the one place where the *free* landscape is
-  genuinely limited for a **private** repo — documented honestly below rather than force-fit.
+- **SAST (code analysis) — the in-build baseline was NARROWER than this document claimed until #4207:**
+  the NETAnalyzers **Security** category runs in-build at `warning` and is gated by the #2394 Release
+  warnings-as-errors rule, but `AnalysisMode` was unset, so only the default subset of CA rules was
+  enabled at all. See *SAST — what was actually running* below. Deeper commercial-class SAST is the one
+  place where the *free* landscape is genuinely limited for a **private** repo — documented honestly
+  below rather than force-fit.
 
 ## SCA — adopted
 
@@ -91,6 +93,36 @@ v2→v3 migration is a separate, larger follow-up, not in this task's scope.
 > that surfaces advisories and auto-PRs security fixes independently of `dependabot.yml`'s version-update
 > config. It's a repo setting, not a committed file.
 
+## SAST — what was actually running (#4207, measured 2026-08-19)
+
+The line above this section used to read as full security coverage. It was not, and the gap is worth
+stating precisely because the mistake is easy to repeat:
+
+- `AnalysisLevel=latest` selects the rule **version**, not how many rules run.
+- `AnalysisMode` was **unset**, so only the default subset of CA rules was enabled.
+- `.editorconfig`'s `dotnet_analyzer_diagnostic.category-Security.severity = warning` sets the severity
+  of the security rules that are **on**. **Bulk category configuration cannot switch on a rule the mode
+  leaves off** — measured on a probe project carrying this repo's own `.editorconfig`: `new Random()`
+  produced no `CA5394` under the repo configuration and did produce one under `AnalysisModeSecurity=All`,
+  same code, same file, same analyzer version.
+
+So this document's "Net posture" overstated the SAST half while being accurate about Dependabot. #4207
+sets **`AnalysisModeSecurity=All`** in `Directory.Build.props`, which is the whole security category
+rather than its default subset.
+
+**What that surfaced, on the full solution:** `CA2100` ×24 (7 files) and `CA5394` ×20 (1 file) — 44
+diagnostics, **zero defects**. Every `CA2100` site builds its SQL from compile-time literals (a schema
+or table name is an identifier and cannot be parameterised); every `CA5394` site is `new Random(seed)`
+seeding a deterministic avatar rendering, where a cryptographic RNG would break the feature rather than
+secure it. Both rules stay **enabled**, with exceptions scoped in `.editorconfig` to the files that
+provoked them — so the next occurrence anywhere else still fails the build.
+
+**Why not the whole analyzer surface.** `AnalysisMode=Recommended` was measured on the same solution:
+**10,442 warnings across 24 codes**, of which **9,346 are `CA1707`** — "identifiers should not contain
+underscores", which fires on every `MarkPresent_IsIdempotentOnRepeat` test name `AGENTS.md` requires.
+Adopting it would put the analyzer gate in direct conflict with a mandated house convention. The
+remaining ~1,096 across 23 codes are a separate triage, not a side effect of a security change.
+
 ## SAST — landscape and decision
 
 | Option | Free? | Fit |
@@ -111,6 +143,8 @@ the gap isn't silently assumed covered.
   on demand (`dev.ps1 security`). Unsuppressed findings: 0 as of 2026-08-19. One advisory is
   suppressed with a written reason and a test that fails when it stops being true
   (`GHSA-pgww-w46g-26qg`, #3057) — a suppression, not a clean bill of health.
-- In-build SAST: NETAnalyzers Security rules at `warning`, gated red in CI via #2394.
+- In-build SAST: the **whole** NETAnalyzers Security category at `warning` (`AnalysisModeSecurity=All`,
+  #4207 — it was the default subset before), gated red in CI via #2394. Two rules carry file-scoped
+  exceptions with their reasons in `.editorconfig`; neither is disabled globally.
 - Documented gaps/follow-ups: free CodeQL-class SAST unavailable on the private repo; xunit v2 deprecation;
   optional deeper SAST (Semgrep/SecurityCodeScan) if the baseline proves thin.

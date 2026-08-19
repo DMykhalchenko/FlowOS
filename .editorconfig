@@ -41,6 +41,35 @@ dotnet_diagnostic.CS8625.severity = warning
 dotnet_diagnostic.CA1823.severity = warning
 dotnet_diagnostic.RCS1213.severity = warning
 
+# --- Surfaced by #4207's AnalysisModeSecurity=All, triaged, kept ON with scoped exceptions ----------
+# Both codes below were measured on the full solution the moment the wider security surface was turned
+# on: CA2100 x24 across 7 files, CA5394 x20 in one. Neither is a defect, and neither rule is disabled
+# globally — a repo holding tenant data wants both live for the NEXT occurrence, which is the whole
+# point of widening the surface. The exceptions are scoped to the files that provoked them, below.
+
+# CA2100 (review SQL queries for security vulnerabilities). Every current site builds its SQL from
+# COMPILE-TIME LITERALS — `BackfillAsync(conn, "crm", …)`, `"attendance"`, `"notifications"`, and
+# ProCutoverGrandfatherBackfill's schema/table pair which comes only from its own `UsageTables` list.
+# The analyzer cannot see constancy across a call boundary, so it flags the interpolation regardless;
+# both files already carried a comment saying so before this rule was ever enabled. A schema or table
+# name is an IDENTIFIER and cannot be parameterised, so there is no fix to apply — only a narrower
+# scope. Kept at warning everywhere else: a new interpolation of anything user-reachable into raw SQL
+# is exactly what this rule is here to stop.
+[src/Web/FlowOS.Web/{MigrationHistoryBackfill,ProCutoverGrandfatherBackfill}.cs]
+dotnet_diagnostic.CA2100.severity = none
+
+# Test infrastructure: literal DDL against a throwaway Testcontainers database (`CREATE DATABASE
+# "{databaseName}"`, Respawn helpers that take a `sql` string parameter from the test itself). No
+# external input reaches these, and they are not shipped.
+[tests/**/*.cs]
+dotnet_diagnostic.CA2100.severity = none
+
+# CA5394 (Random is an insecure RNG) is NOT configured here, and that is a measured decision rather than
+# an omission: a `[…/FlowAvatar.razor]` section has no effect, because the compiler analyzes the
+# GENERATED `.razor.g.cs` and matches .editorconfig against that path — the build still failed with 20
+# CA5394 errors with such a section in place. The suppression lives as a scoped `#pragma` inside the
+# component instead, next to the code and its reason. The `.cs` sections above DO work.
+
 [*.{ps1,psm1,psd1}]
 charset = utf-8
 
