@@ -212,14 +212,22 @@ internal static class EmailLetterRenderer
 
             // Prices and timestamps align on the decimal down the column. The webfont will not load in most
             // clients; `tabular-nums` on the system numeric face is the half that actually matters.
-            var valueFont = fact.Numeric
+            var valueFont = fact.Kind == EmailLetterFactKind.Numeric
                 ? $"font-family:{EmailLetterPalette.NumericStack};font-variant-numeric:tabular-nums;"
                 : $"font-family:{EmailLetterPalette.SansStack};";
+
+            // ВІКНО's one exception (spec § The fact block): the deadline VALUE takes the accent ink rather
+            // than --sumi. fl-ink-ouchre already carries the dark override — declared once in Style for the
+            // eyebrow/rule, reused here rather than duplicated.
+            var valueClass = fact.Kind == EmailLetterFactKind.Deadline ? "fl-ink-ouchre" : "fl-sumi";
+            var valueColor = fact.Kind == EmailLetterFactKind.Deadline
+                ? EmailLetterPalette.OuchreInkLight
+                : EmailLetterPalette.SumiLight;
 
             html.Append(CultureInfo.InvariantCulture, $"""
                 <tr>
                 <th scope="row" width="38%" class="fl-sumi-3 fl-fact-label{separatorClass}" style="{separator}width:38%;padding:11px 16px;text-align:left;vertical-align:baseline;font-family:{EmailLetterPalette.SansStack};font-size:13px;font-weight:400;color:{EmailLetterPalette.Sumi3Light};">{Escape(fact.Label)}</th>
-                <td class="fl-sumi fl-fact-value{separatorClass}" style="{separator}padding:11px 16px;text-align:left;vertical-align:baseline;{valueFont}font-size:16px;color:{EmailLetterPalette.SumiLight};">{Escape(fact.Value)}</td>
+                <td class="{valueClass} fl-fact-value{separatorClass}" style="{separator}padding:11px 16px;text-align:left;vertical-align:baseline;{valueFont}font-size:16px;color:{valueColor};">{Escape(fact.Value)}</td>
                 </tr>
                 """);
         }

@@ -1019,7 +1019,10 @@ Email: {Email}
     <value>Для вас звільнилося місце</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Body" xml:space="preserve">
-    <value>У занятті, на яке ви чекали, звільнилося місце. Воно ваше протягом двох годин — відкрийте FlowOS, щоб його зайняти.</value>
+    <value>У занятті, на яке ви чекали, звільнилося місце. Воно ваше протягом деякого часу — відкрийте FlowOS, щоб його зайняти.</value>
+  </data>
+  <data name="Email.telegram.waitlist.promoted.Body.Templated" xml:space="preserve">
+    <value>У занятті, на яке ви чекали, звільнилося місце. Воно ваше до {DeadlineAt} — відкрийте FlowOS, щоб його зайняти.</value>
   </data>
   <data name="Subscription.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити підписку. Спробуйте ще раз.</value>
@@ -1152,6 +1155,9 @@ Email: {Email}
   </data>
   <data name="Email.Fact.SubmittedAt" xml:space="preserve">
     <value>Надіслано</value>
+  </data>
+  <data name="Email.Fact.DeadlineAt" xml:space="preserve">
+    <value>Утримується до</value>
   </data>
   <data name="Email.Footer.Reason.Transactional" xml:space="preserve">
     <value>Цей лист надіслано, бо він є частиною дії у вашому обліковому записі FlowOS. Транзакційні листи не можна вимкнути.</value>

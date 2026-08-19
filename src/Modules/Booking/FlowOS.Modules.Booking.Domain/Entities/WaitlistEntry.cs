@@ -116,7 +116,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         PromotedAtUtc = now;
         PromotionExpiresAtUtc = now + PromotionWindow;
         PromotedForBookingId = promotedForBookingId;
-        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, now));
+        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, now, PromotionExpiresAtUtc!.Value));
         return true;
     }
 

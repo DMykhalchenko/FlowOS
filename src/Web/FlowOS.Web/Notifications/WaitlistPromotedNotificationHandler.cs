@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -41,6 +42,15 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
         var payload = JsonSerializer.Deserialize<WaitlistPromotedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.waitlist_promoted_unreadable");
 
+        // #4143 — the hold window, as the recipient will read it. Formatted here rather than carried as an
+        // invariant timestamp: every other string this notification's copy is built from (Subject, Body)
+        // resolves against the ambient CurrentUICulture at the point it is rendered, so a value formatted
+        // any other way would be the one string in the letter that disagreed with its own language.
+        var parameters = new Dictionary<string, string>
+        {
+            ["DeadlineAt"] = payload.PromotionExpiresAtUtc.ToString("d MMMM, HH:mm", CultureInfo.CurrentUICulture),
+        };
+
         try
         {
             await _requestNotification.HandleAsync(
@@ -49,7 +59,8 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
                     NotificationChannel.Telegram,
                     TelegramTemplateKeys.WaitlistPromoted,
                     $"client:{payload.ClientId.Value}",
-                    payload.EntryId.Value.ToString()),
+                    payload.EntryId.Value.ToString(),
+                    parameters),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
@@ -83,7 +94,8 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
         GuidValue EntryId,
         GuidValue ClientId,
         GuidValue SlotId,
-        DateTimeOffset OccurredAtUtc);
+        DateTimeOffset OccurredAtUtc,
+        DateTimeOffset PromotionExpiresAtUtc);
 
     private sealed record GuidValue(Guid Value);
 }

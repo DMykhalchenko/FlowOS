@@ -25,6 +25,9 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["payment.host_received"] = ["Name", "Price"],
         ["payment.host_over_settled"] = ["Name", "Price"],
 
+        // #4143 — the ВІКНО mood's one deadline, pre-formatted by WaitlistPromotedNotificationHandler.
+        ["telegram.waitlist.promoted"] = ["DeadlineAt"],
+
         // #3922 — the conversion lead's own details. Unlike the host legs above, this one has no screen to
         // fall back to: FlowOS holds no leads queue, so an administrator who receives the static Body has
         // been told a lead exists and given no way to reach the person.

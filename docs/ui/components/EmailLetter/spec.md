@@ -10,7 +10,7 @@
 | **Эталон** | [`../FlowWordmark/brand/wordmark-mono.svg`](../FlowWordmark/brand/wordmark-mono.svg) — the mark, from which the letter's PNG is rendered |
 | **Blueprint** | [`../../blueprints/notifications-ux.md`](../../blueprints/notifications-ux.md) — the channel taxonomy this letter serves |
 | **Architecture** | [`../../../architecture/notification-architecture.md`](../../../architecture/notification-architecture.md) — owns the pipeline, the resolver and the template catalogue |
-| **Status** | implemented (#4124; ВІДМОВА `Reply-To` #4142) — **except** the ВІКНО deadline row, still blocked on *Discrepancies* 4, and **except** rendering in a real mail client, which no automated gate can do |
+| **Status** | implemented (#4124; ВІДМОВА `Reply-To` #4142; ВІКНО deadline row #4143) — **except** rendering in a real mail client, which no automated gate can do |
 | **Unblocked** | #4124 (shell implemented, `EmailTemplateResolver` → `EmailLetterComposer` → `SmtpEmailSender`) |
 
 ## What it is
@@ -151,14 +151,11 @@ has no destination, and a mood must never hard-require a button the plumbing can
 **value** is set in `--ouchre-ink` — the one place an accent leaves the eyebrow. `telegram.waitlist.promoted`
 is the archetype: a seat held for two hours.
 
-> **As shipped in #4124, ВІКНО renders NO fact block, and that is the one place the implementation cannot
-> honour this spec.** Its three keys produce no parameters at all — the two-hour window is hard-coded prose
-> (*Discrepancies* 4), and neither `attendance.class.closed` nor `collaboration.invited` expresses a deadline
-> either. A mood whose distinguishing block is a deadline, over three templates that carry no deadline, has
-> nothing to put in it, and the block is omitted rather than filled with an invented row. The accent-inked
-> deadline value therefore has **no renderer yet**: `EmailLetterFact` has `Numeric` and no `Deadline`, and
-> the day a template supplies one, that kind is what needs adding. This is the mood to fix first — it is the
-> only one whose rule the code declines.
+As of #4143, `telegram.waitlist.promoted` carries the hold expiry as a notification parameter
+(`{DeadlineAt}`, formatted in the recipient's culture) and renders the deadline row in `--ouchre-ink` —
+`EmailLetterFact` has a `Deadline` kind alongside `Numeric` for exactly this. The other two ВІКНО keys,
+`attendance.class.closed` and `collaboration.invited`, still express no deadline and still render no fact
+block — omitted, not filled with an invented row, per the rule below.
 
 **5 · ЧЕРГА** — *a duty with a clock someone else set.* Legal and financial obligations. No fact block:
 the facts live in the queue the letter points at, and duplicating them into the letter creates a second
@@ -194,7 +191,7 @@ plus 2 in `PublicResource.resx`.
 | | `booking.host_cancelled` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `booking.host_seat_released` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `platform.conversion_lead_captured` | Shared | facts: `{Name}`, `{Email}`, `{City}`, `{Discipline}`, `{SubmittedAt}` — but **no fact block**, see mood 3 |
-| **4 ВІКНО** | `telegram.waitlist.promoted` | Shared | deadline is **prose, not a parameter** — see *Discrepancies* |
+| **4 ВІКНО** | `telegram.waitlist.promoted` | Shared | deadline is a parameter (`{DeadlineAt}`) since #4143; carries the fact block |
 | | `attendance.class.closed` | Shared | no deadline expressed today |
 | | `collaboration.invited` | Shared | route of **its own** (`/practitioner/collaborations`) rather than via the `booking`/`waitlist` catch-all — as, since #4135, the two `payment.host_*` keys also have |
 | **5 ЧЕРГА** | `privacy.export_requested` | Shared | |
@@ -513,9 +510,9 @@ records what is true and names the work; it does not quietly repair the code it 
    `payment.host_*` keys to «Оплати»; **#4139 stored it**, and the trio now resolves per-row. The
    catch-all itself is still there and will sweep up the next
    `*.host_*` key added below it; that class is what `NotificationTargetTests` guards.
-4. **`telegram.waitlist.promoted`'s two-hour deadline is hard-coded prose**, not a parameter. The ВІКНО
-   mood's deadline row therefore has nothing to bind to for the one template that most needs it. Making
-   the window a template parameter is a Notifications-module change.
+4. ~~**`telegram.waitlist.promoted`'s two-hour deadline is hard-coded prose**, not a parameter.~~ **Filed as
+   #4143 and fixed** — `WaitlistPromoted` now carries `PromotionExpiresAtUtc`, the notification handler
+   formats it as `{DeadlineAt}`, and the ВІКНО fact block renders it in the accent ink.
 5. **No booking or class mail carries a date, a time or a place.** A booking confirmation names neither
    when nor where the class is — which is, for a booking product, the most surprising thing in this
    inventory. (The one timestamp anywhere in the catalogue is `platform.conversion_lead_captured`'s

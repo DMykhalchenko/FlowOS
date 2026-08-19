@@ -49,8 +49,8 @@ internal sealed record EmailLetterContent(
 /// <param name="Lines">A paragraph's lines — a single `\n` inside a paragraph becomes a `&lt;br&gt;`.</param>
 internal sealed record EmailLetterParagraph(IReadOnlyList<string> Lines);
 
-/// <param name="Numeric">Renders in the numeric face with `tabular-nums`.</param>
-internal sealed record EmailLetterFactRow(string Label, string Value, bool Numeric);
+/// <param name="Kind">How the value renders — see <see cref="EmailLetterFactKind"/>.</param>
+internal sealed record EmailLetterFactRow(string Label, string Value, EmailLetterFactKind Kind);
 
 /// <summary>
 /// One notification inside a digest. It keeps its OWN mood — the eyebrow and its ink are the entry's, not
