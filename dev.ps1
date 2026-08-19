@@ -142,8 +142,20 @@ function Invoke-Lint {
 
     Invoke-Step -Name "Lint (PSScriptAnalyzer)" -Action {
         if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
-            Write-Host "  [lint] PSScriptAnalyzer module not installed — skipping. Install with: Install-Module PSScriptAnalyzer -Scope CurrentUser" -ForegroundColor Yellow
-            return
+            # An unadorned skip-and-return here is an empty guard: on a host missing the module, `ci`
+            # would report the lint step green regardless of what the priority surface actually
+            # contains — a gate that decides nothing is not a gate. Caught in review (Zenbook, #4204):
+            # zenbook is a build node with no module installed, so its own `ci` run never checked
+            # dev.ps1/.githooks here while looking identical to a clean pass.
+            #
+            # Unconditional throw, NOT gated behind -Enforce/FLOWOS_HOOK_LINT: those two only ever
+            # govern the advisory non-priority surface (scripts/tooling, tests/Scripts). The priority
+            # surface is unconditionally blocking a few lines below when the tool DOES run, so a missing
+            # tool has to be unconditionally blocking too, or that guarantee has a silent bypass — and
+            # `ci` deliberately calls this WITHOUT -Enforce (see the "ci" stage comment), so gating the
+            # throw on -Enforce would leave that exact call sailing straight past a missing module.
+            Write-Host "  [lint] SKIPPED — PSScriptAnalyzer module not installed." -ForegroundColor Yellow
+            throw "PSScriptAnalyzer module not installed — cannot verify the priority surface (dev.ps1, .githooks/*.ps1). Install with: Install-Module PSScriptAnalyzer -Scope CurrentUser"
         }
 
         $settingsPath = Join-Path $repoRoot "PSScriptAnalyzerSettings.psd1"
