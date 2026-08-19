@@ -1,9 +1,9 @@
 # Documentation Review & Normalization Plan (Per-Session)
 
 Trace ID: TRC-DOCS-NORM-001
-Status: S1 complete (2026-06-14); S2, S3, S4 complete (2026-08-19). S3 is recorded
-here from PR #4198 (open at merge time of this branch); S4 is this branch's own
-session. T6 executed (2026-06-15) — see
+Status: S1 complete (2026-06-14); S2, S3, S4, S5 complete (2026-08-19). S3 recorded
+here from PR #4198, still open as of this writing.
+T6 executed (2026-06-15) — see
 docs/process/_normalization/claude-code-cleanup-prompt.md and the T6 epic #1150
 (tasks #1151–#1156). Normalization artifacts committed into repo via PR. Continues the existing
 `docs-cleanup` effort (трейс-карта сгенерирована "docs-cleanup T3", skill-кандидаты —
@@ -209,7 +209,7 @@ dual-gate skeleton/flesh сигнал (**DEC-068**, decided); trust-economy.md �
   quorum-gated конституционный файл — правка отложена до отдельного, явно
   анонсированного прохода, не бандлится в рутинную citation-freshness сессию.
 
-### S5 — Подозреваемые дубли / устаревшее (нарушения «один источник»)
+### S5 — Подозреваемые дубли / устаревшее (нарушения «один источник»)  [ВЫПОЛНЕНО 2026-08-19]
 - **Scope и гипотезы:**
   - `mastery-map.md` (TRC-MASTERY-MAP-001) — **проверить:** труп удалённых Щаблі
     (trust≠mastery, RES-007) ИЛИ легитимный practice/discipline-домен (spec допускает
@@ -233,6 +233,18 @@ dual-gate skeleton/flesh сигнал (**DEC-068**, decided); trust-economy.md �
     тревога; подтвердить.
   - seo: `architecture/seo-geo-local-discovery-guide.md` и `operations/seo-geo-discovery-guide.md`
     — оба TRC-SEO-001/TRC-DISCOVERY-SEO-001; почти одноимённые в разных папках — проверить дубль.
+- **Результат:** почти все гипотезы — **ложные тревоги**, подтверждённые чтением, а не
+  снятые с полки (DISC-020, #4214). `mastery-map.md` — труп, уже верно заархивирован; но
+  trace-map.md указывал на несуществующий путь `product/mastery-map.md` и держал
+  **коллизию Trace ID** с `discipline-taxonomy.md` (оба claim'или TRC-MASTERY-MAP-001 как
+  два живых носителя) — исправлено (DISC-019), запись перенесена в Archive Index.
+  `domain/` vs `domains/` — второй директории не существует, вопрос снят. discovery×3 и
+  seo×2 — подтверждена легитимная разбивка по слою (product/UI/arch/ops), без коллизии
+  Trace ID, уже перекрёстно сосланы. `quality-evaluation-model.md` — подтверждено:
+  quality-gates для `flowos audit`/`drift`, не оценка участников, инвариант 3 не задет.
+  **Побочная находка:** при аллокации нового DISC-номера для S4 обнаружена коллизия
+  (пересозданный в S2 реестр не знал полного диапазона старого — DISC-018 уже занят
+  IA-коллизией 2026-07-08). Исправлено в #4213 (renumbered → DISC-021) до мёржа.
 
 ### S6 — Периферия по индексу (точечно)
 - **Scope:** всё остальное — **не** читать валом. Открывать конкретный файл только когда
@@ -315,9 +327,11 @@ Article V) — не править молча. См. DISC-001.
 
 ## Следующий шаг
 
-S1, S2, S3 и S4 выполнены (2026-06-14, 2026-08-19 ×3). GOV-FLAG-C (найден в S2) закрыт
-отдельной governance-сессией тем же днём (#4194, смёржен). Дальше по очереди — **S5**
-(Подозреваемые дубли / устаревшее). Эта сессия **останавливается перед S5** согласно
+S1, S2, S3, S4 и S5 выполнены (все — 2026-08-19, кроме S1 — 2026-06-14). GOV-FLAG-C
+(найден в S2) закрыт отдельной governance-сессией тем же днём (#4194, смёржен). **На
+момент этой правки S3 (#4198) ещё не смёржен** — этот файл описывает сессии как
+выполненные по содержанию, а не по merge-статусу PR. Дальше по очереди — **S6**
+(Периферия по индексу). Эта сессия **останавливается перед S6** согласно
 собственной дисциплине STOP-точки плана — один срез за раз, чекпоинт перед следующим.
 
 **Отдельно от очереди S1–S6:** корпус вырос с момента исходного снимка плана (448
