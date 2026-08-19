@@ -15,15 +15,15 @@ public commitments and [Mission](docs/product/mission.md) for the philosophical 
 
 ## Repository Status
 
-Implementation is underway — 16 bounded-context modules are live under `src/Modules/`
+Implementation is underway — 17 bounded-context modules are live under `src/Modules/`
 (Attendance, Booking, ContentHub, CRM, Gamification, Integrations, LearningPaths,
-Memberships, Notifications, Payments, Platform, Practitioner, Relationships, Scheduling,
-Shop, Telegram), with 70+ UI page specs under `docs/ui/pages/`. Staging is deployed.
-Current milestone and active work are tracked live on the GitHub Project — see
-[Current Iteration](docs/reports/current-iteration.md) and
-[Project Health](docs/reports/project-health.md) rather than any snapshot here, which
-would go stale immediately (milestones are added continuously — see AGENTS.md →
-*Current Roadmap*). Roadmap *phases* (design intent, not live state):
+Memberships, Messenger, Notifications, Payments, Platform, Practitioner, Relationships,
+Scheduling, Shop, Telegram), with 70+ UI page specs under `docs/ui/pages/`. Staging is
+deployed. Current milestone and active work are tracked live on the
+[GitHub Milestones](https://github.com/DMykhalchenko/FlowOS/milestones) and
+[Issues](https://github.com/DMykhalchenko/FlowOS/issues) — there is no static status
+snapshot here, since it would go stale immediately (milestones are added continuously —
+see AGENTS.md → *Current Roadmap*). Roadmap *phases* (design intent, not live state):
 [Development Roadmap](docs/planning/development-roadmap.md).
 
 ## Start Here
