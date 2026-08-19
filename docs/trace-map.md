@@ -213,7 +213,6 @@ Index's own Reason column remains the place for documents that ARE superseded/vo
 | `product/information-architecture-and-navigation.md` | TRC-IA-NAV-001 | Information architecture & navigation — **current-truth** (CONFIRMED; refined by TRC-SHELL-001) |
 | `product/licensing-and-monetization.md` | TRC-PRODUCT-LICENSING-001 | Licensing and monetization |
 | `product/discipline-taxonomy.md` | TRC-MASTERY-MAP-001 | Discipline taxonomy and practice qualities map (renamed from mastery-map.md, T6-2) |
-| `product/mastery-map.md` | TRC-MASTERY-MAP-001 | Mastery map — SUPERSEDED by discipline-taxonomy.md |
 | `product/mission.md` | TRC-MISSION-001 | Mission statement |
 | `product/mvp-scope.md` | TRC-PRODUCT-MVP-001 | MVP scope |
 | `product/onboarding-spec.md` | TRC-ONBOARDING-001 | User onboarding/registration wizard |
@@ -346,6 +345,7 @@ happens to sit elsewhere on the same line.
 | `human-first-model-open-resolutions-4.md` | R4 resolution log — processed |
 | `human-first-model-open-resolutions-5.md` | R5 resolution log — processed |
 | `personas-and-workflow-journeys.md` | Studio-centric model — superseded by `product/personas-human-first.md` |
+| `mastery-map.md` | Щаблі ("mastery" ladder) content removed per RES-007; discipline taxonomy + qualities view retained in `product/discipline-taxonomy.md`, which keeps the same TRC-MASTERY-MAP-001 (T6-2, 2026-06-15) |
 
 ---
 
