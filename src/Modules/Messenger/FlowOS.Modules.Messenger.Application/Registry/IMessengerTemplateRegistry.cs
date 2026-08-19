@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Messenger.Application.Registry;
 
 // Platform-level, not per-tenant (#3707 — confirmed against meta-integration-blueprint.md's DEC-064:

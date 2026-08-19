@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Application.Queries;
 
 // DEC-037 — saturation/glow are self-or-participant-only; never included in public API responses.

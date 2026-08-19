@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
    Discipline element accent: gradient −20% (rgba fixed-stop, 0→56%) per TRC-FEED-VOCAB-001.
    No left colour bar. The gradient is set per element variant by .fc-card--{element} (#3056: the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Payments;
 
 // #3967 — staging and prod publish web on 127.0.0.1:8080, reachable only through the cloudflared

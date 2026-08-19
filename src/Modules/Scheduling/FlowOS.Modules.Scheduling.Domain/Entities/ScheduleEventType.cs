@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Scheduling.Domain.Entities;
 
 // #3330 — the vocabulary the create form already offered (#3304) but never stored: `Class` and

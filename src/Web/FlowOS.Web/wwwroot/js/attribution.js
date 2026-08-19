@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // First-touch UTM/referrer attribution capture (docs/architecture/seo-analytics-attribution.md).
 // Runs on every page load, mirroring theme.js's IIFE pattern. FIRST-TOUCH WINS: once a value is
 // stored, a later visit — even with different utm_* params or a different referrer — never

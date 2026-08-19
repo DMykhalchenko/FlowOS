@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Wires the two reconnect-modal buttons (#3897). Kept as a same-origin script rather than inline
 // onclick because CSP's `script-src 'self'` (no `unsafe-inline`) blocks inline handlers outright, and
 // both buttons must work with the Blazor circuit down or rejected — Blazor's own @onclick dispatch

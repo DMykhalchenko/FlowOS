@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;

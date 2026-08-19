@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Application.Orders;
 
 // #3655 — a Payment's ProviderOrderRef is EITHER a booking's raw subject ref (the first attempt under it)

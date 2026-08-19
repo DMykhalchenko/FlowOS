@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // A notification type's place in the taxonomy: its Category and Priority, plus the two preference policies

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Application.Queries;
 
 public sealed record GetPractitionersByDisciplineQuery(string DisciplineName, int Skip = 0, int Take = 20);

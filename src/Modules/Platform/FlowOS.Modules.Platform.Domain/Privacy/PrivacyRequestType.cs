@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Privacy;
 
 // APPEND-ONLY, and the numbers are written out because this enum is persisted by ORDINAL — twice over.

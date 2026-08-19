@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Commands;
 using FlowOS.Modules.Messenger.Application.Ports;

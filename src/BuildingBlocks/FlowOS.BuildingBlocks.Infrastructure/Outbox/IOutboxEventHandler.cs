@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 // A reader of the event log (ADR-0015). Feed projections and notifications are two of these, not two

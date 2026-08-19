@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Application.Billing;
 
 // Computes the deterministic lookup key for a recurring token (#3180d). The token is stored non-plaintext-

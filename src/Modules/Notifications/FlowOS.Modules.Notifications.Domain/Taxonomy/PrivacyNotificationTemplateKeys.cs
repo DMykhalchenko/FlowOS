@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // #3883 — the GDPR request notification keys, one per (obligation, outcome). Two audiences that are not

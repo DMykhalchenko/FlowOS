@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // The single source of assist mapping for the feed. FeedPage holds no role→assist logic of its own

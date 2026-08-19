@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using System.Text;
 using FlowOS.BuildingBlocks.Application.Errors;

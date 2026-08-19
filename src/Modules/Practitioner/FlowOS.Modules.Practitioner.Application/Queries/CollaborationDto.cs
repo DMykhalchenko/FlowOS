@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;

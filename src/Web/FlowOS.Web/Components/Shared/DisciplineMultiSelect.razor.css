@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* DisciplineMultiSelect (component-canon §2 — Discipline multiselect, FlowOS#4104).
    Trigger = canon Select shape (line + chevron, label above, no box). Panel = same catch/panel idiom
    as FlowAccountMenu (.fam-catch/.fam-panel). Discipline rows are checkbox rows (FlowOS#4118, owner

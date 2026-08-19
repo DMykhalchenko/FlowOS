@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Relationships.Domain.ValueObjects;
 
 public readonly record struct StudentProfileId(Guid Value)

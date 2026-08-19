@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // A single barrel card — a tonal action plane (no box). Strings are localization keys resolved by

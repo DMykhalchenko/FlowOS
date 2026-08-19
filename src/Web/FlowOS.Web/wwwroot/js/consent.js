@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Cookie-consent state + banner controller (docs/ui/components/CookieConsent/spec.md, #3340).
 // First-party only, no third-party script: this is the PREREQUISITE the consent-gated analytics tag
 // layer (#2636) reads — the tag layer subscribes to `flowos:consent-changed` and upgrades Consent

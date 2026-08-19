@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
 /// <summary>Optional search-engine and social-share metadata for a content page.</summary>

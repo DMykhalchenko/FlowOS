@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Password reveal toggle. Delegated on document so it survives Blazor
 // InteractiveServer re-renders and works under CSP `script-src 'self'`
 // (inline on* handlers are blocked, so the markup cannot call this directly).

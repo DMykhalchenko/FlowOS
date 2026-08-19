@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // The correlation carried in the provider order_id across the async billing boundary (#3180d). A charge is

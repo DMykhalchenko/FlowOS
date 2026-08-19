@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 /// The subject a <see cref="ProfileEventRow"/> leads with (component-canon §6).

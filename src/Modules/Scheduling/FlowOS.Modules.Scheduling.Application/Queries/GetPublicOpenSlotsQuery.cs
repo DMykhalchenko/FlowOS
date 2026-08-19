@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 // Platform-wide discovery (#1496): all BookingOpen slots regardless of tenant,

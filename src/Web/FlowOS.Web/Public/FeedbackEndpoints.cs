@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Domain.Feedback;

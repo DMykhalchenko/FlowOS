@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Attendance;
 
 // #3142 — the switch and horizons for clock-driven class opening. Bound from the "ClassLifecycle"

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components;
 
 // The home destination for a facet — where activating/switching to it lands the user (page-canon §1).

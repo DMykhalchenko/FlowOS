@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Geo;
 
 // #3537 — the browser's address-suggestion endpoint. It exists so the browser stops talking to a

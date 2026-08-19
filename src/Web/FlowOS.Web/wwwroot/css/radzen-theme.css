@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Self-hosted Washi fonts (#606): replaces the external Google Fonts @import
    so CSP style-src 'self' no longer blocks brand typography. latin + latin-ext
    subsets per weight, plus a targeted kanji subset (忍和紙一二三知). */

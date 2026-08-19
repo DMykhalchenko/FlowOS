@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Messenger.Application.Registry;
 
 // Bound from configuration section "Messenger" (Infrastructure wiring: Templates sub-key) — one

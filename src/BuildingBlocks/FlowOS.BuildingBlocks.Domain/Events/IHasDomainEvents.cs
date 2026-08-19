@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.BuildingBlocks.Domain.Events;
 
 // The contract that lets persistence SEE an aggregate's domain events (ADR-0015, #2549).

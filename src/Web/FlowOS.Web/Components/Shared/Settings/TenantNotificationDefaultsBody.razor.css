@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #2863 — mirrors the notification settings body's category header + list rhythm (ns-cat / ns-list),
    scoped here so this admin-only body carries the same §5a spacing as the personal preferences below it. */
 .tnd-muted {

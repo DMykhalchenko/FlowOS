@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Mirrors EventDetail.razor.css's .ev-shell/.ev-hero exactly (#2417) — same "focus = the person"
    hero, just no booking-specific rows below it. */
 .sd-shell {

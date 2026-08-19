@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
 // Invariant §6 — immutable ledger: entries are append-only, never updated or deleted.

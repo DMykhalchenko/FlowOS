@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Application.Queries;
 
 // #1964 — the personal "my notifications" surface. RecipientRefs carries every ref scheme that

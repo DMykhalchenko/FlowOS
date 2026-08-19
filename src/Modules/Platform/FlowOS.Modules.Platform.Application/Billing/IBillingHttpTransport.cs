@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Application.Billing;
 
 // The actual outbound POST of a signed billing request to the provider (#3180f) — the FIRST real network

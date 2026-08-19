@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.CRM.Domain.ValueObjects;
 
 // Expiry is deliberately NOT a status. A status is something that happened; expiry is something that

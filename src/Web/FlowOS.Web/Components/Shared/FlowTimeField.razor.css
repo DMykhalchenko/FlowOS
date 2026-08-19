@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* FlowTimeField — §2 line + chevron, twice, joined by a colon (docs/ui/components/FlowTimeField/, #3421).
    Tokens flip with [data-theme] globally, so light/dark need no per-rule overrides. */
 

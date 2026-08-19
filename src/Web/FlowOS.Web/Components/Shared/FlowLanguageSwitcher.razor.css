@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* OS-style language indicator (macOS/Cinnamon): a single control showing the ACTIVE language;
    clicking cycles to the next. Kept as a text badge, not converted to an icon (#1962 Q2) — no
    universal glyph fits an arbitrary language code without misrepresenting language vs. country.

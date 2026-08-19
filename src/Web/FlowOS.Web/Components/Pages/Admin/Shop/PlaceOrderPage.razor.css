@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* PlaceOrder §4a de-boxing (#2197). The line-items list is a row group under a quiet eyebrow label
    (matching FlowLineField / FlowSegmented field labels) instead of the old boxed FlowField wrapper. */
 .flow-line-items-group {

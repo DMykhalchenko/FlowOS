@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Booking;

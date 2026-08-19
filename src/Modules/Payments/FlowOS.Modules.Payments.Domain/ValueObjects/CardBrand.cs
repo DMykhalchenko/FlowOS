@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.ValueObjects;
 
 // Canonical card-brand display strings plus the two detection paths the integrated providers give us:

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Settings surface — category drum + contextual dock (page-canon §47-56). Active category's detail
    renders inline below the drum; the last rows fade UNDER the shared contextual dock. Targets
    SettingsShell's own .ss-body (its real root content class) via ::deep — a prior version of this

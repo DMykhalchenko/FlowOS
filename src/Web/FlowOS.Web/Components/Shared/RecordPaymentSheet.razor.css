@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #2964 — the record-payment create form, moved off the bespoke `.pay-*` sheet into the detail-sheet
    family. Shell + method rows mirror PaymentDetail.razor.css (the view counterpart); the method rows carry
    the retired Accept sheet's own option treatment, unchanged — only the container moved into the sheet. */
