@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.BuildingBlocks.Domain.Geo;
 
 // A single point on Earth — no path, no accuracy, no duration. Shared kernel rather than a per-module

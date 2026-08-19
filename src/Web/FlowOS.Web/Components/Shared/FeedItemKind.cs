@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // Feed-type discriminator on the item contract. Distinct from AccentElement (the discipline

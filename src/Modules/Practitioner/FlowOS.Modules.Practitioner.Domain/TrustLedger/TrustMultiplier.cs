@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
 // DEC-027: until a community governs weighting, the multiplier is neutral (1.0). Neutral() is the

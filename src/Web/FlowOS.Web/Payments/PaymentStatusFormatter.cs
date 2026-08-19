@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Payments;
 
 // PaymentFeedItem's StudioName slot carries the payment status (#2440) — the raw enum-serialized

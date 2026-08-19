@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.BuildingBlocks.Application.Pagination;
 
 public sealed record PagedResult<T>(

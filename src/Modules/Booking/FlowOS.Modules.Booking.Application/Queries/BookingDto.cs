@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 
 namespace FlowOS.Modules.Booking.Application.Queries;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // Where an assist set is rendered: the empty-feed barrel, or the inline slot at the tail of a

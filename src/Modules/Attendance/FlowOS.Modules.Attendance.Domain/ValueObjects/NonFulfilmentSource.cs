@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 // #3155 — WHY a part is NotFulfilled, because that governs whether a participant may later overturn it by

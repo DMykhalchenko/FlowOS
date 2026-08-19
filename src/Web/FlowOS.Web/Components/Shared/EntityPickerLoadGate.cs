@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // Blazor Server scopes one DbContext per circuit. When a page renders two auto-loading entity pickers

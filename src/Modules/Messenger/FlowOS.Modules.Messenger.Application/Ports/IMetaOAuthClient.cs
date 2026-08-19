@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Messenger.Application.Ports;
 
 public sealed record MetaOAuthTokenResult(string AccessToken, int ExpiresInSeconds);

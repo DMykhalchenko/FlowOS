@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Attendance.Application.Queries;
 
 // DEC-059 — a still-Open occurrence past the timeout grace window, for OccurrenceTimeoutService to feed

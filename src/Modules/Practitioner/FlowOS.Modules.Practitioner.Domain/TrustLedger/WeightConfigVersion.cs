@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
 // DEC-027 forward-only weighting: every entry pins the config version it was priced under, so

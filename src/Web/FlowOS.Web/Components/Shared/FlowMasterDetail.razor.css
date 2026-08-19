@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Layout law (page-canon §2) — CSS decides the form, never C#.
    Narrow: one column; when an item is open the detail takes the master's place.
    Wide (≥880px): master-detail — fixed master + flexible detail, tonal fading separator.

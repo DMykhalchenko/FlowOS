@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Security;
 
 // #3021 — the issuer and audience a FlowOS bearer token carries, and the ones it is validated against.

@@ -16,6 +16,21 @@ open-core model defined in
   practitioners and hosts); **automation of organizing** and **capacity beyond a base**
   are Pro and live here.
 
+## Two guards on the same line
+
+The boundary is a **directory**, which means a file changes license by being moved — an operation with
+no compiler error and no failing test. Two guards make that observable, and they cover different halves:
+
+- **References** — kernel must never reference `pro/` (the hard rule below,
+  `ArchitectureComplianceTests.Kernel_DoesNotReference_Pro`, #1306).
+- **License** — every authored source file here carries `SPDX-License-Identifier: LicenseRef-FlowOS-Pro`
+  on its first line (the kernel's files say `Apache-2.0`), and
+  `LicenseHeaderBoundaryGuardTests` asserts that a file's identifier equals the license of the directory
+  it sits in (DEC-083, #4181). A file moved across this line therefore contradicts itself and fails the
+  build until the change of license is stated in the diff. Apply with
+  `pwsh ./scripts/tooling/license-headers.ps1`; a mismatch is never resolved by rewriting the identifier
+  — the mismatch is the finding.
+
 ## The one hard rule
 
 **Kernel code (`src/**`) must never reference `pro/**`.** `pro/ → kernel` is allowed (Pro

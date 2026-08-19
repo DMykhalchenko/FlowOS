@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using Amazon.Runtime;
 using Amazon.S3;
 using Microsoft.Extensions.Configuration;

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Practitioner settings surface (#1890). Mirrors Student/SettingsPage.razor.css's structural rules.
    Targets SettingsShell's own .ss-body (its real root content class) — a prior version of this rule
    targeted .sd-body, a class from the since-deleted SettingsDrum component this page no longer uses;

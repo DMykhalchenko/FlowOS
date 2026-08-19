@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // WHY a feed cell is empty (#2781) — so its assist can say the true reason instead of collapsing every

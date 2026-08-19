@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Geo;
 
 // #3537 — one address suggestion, as our own endpoint returns it. Coordinates travel WITH the suggestion

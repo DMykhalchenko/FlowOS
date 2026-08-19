@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Messenger.Application.Registry;
 
 // Meta's Messenger Platform Message Tags — the fixed, Meta-defined enum that lets a page send outside

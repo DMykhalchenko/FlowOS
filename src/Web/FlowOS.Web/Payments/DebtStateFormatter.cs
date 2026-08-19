@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Payments;
 
 // #3478 — the word a debt row reads by, kept beside PaymentStatusFormatter because the two share a

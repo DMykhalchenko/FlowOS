@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // --paper token (design-tokens.md): light #e8ddc8, dark #181712. Mirrors the same pair App.razor
 // resolves server-side for the initial <meta name="theme-color">, so an in-session toggle (no reload)
 // keeps the installed PWA's chrome/status-bar tint from disagreeing with the rendered page.

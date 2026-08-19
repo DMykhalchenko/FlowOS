@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #2857 — product photo block: a small square preview (or a placeholder tile) beside the FlowUpload
    control, leading the create/edit form. Dimensions mirror the hall form's photo block. */
 .cp-photo {

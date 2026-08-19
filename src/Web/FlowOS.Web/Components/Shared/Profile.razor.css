@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Profile — canonical role-projection surface (page-canon §5a). Ported from the locked psp-* hero
    language (#1707) into a shared, role-agnostic component. The gallery drum is delegated to <Gallery>
    (§6a); the FlowPlate action keys are styled via ::deep because the host page supplies them as

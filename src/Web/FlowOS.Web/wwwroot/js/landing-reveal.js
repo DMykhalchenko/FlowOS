@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // TRC-LANDING-FIX-001 — scroll reveal via IntersectionObserver.
 // CSS animation-timeline:view() was removed: it does not fire reliably under Blazor Server SSR
 // (hydration ordering races the scroll timeline). Without JS, .lp-scroll elements remain fully

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Scheduling;
 
 // #3522 (TRC-GOOGLE-MAPS-005) — the "Get directions" destination, built in ONE place because two public

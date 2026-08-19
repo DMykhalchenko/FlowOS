@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
 // ADR-0017 — what a settlement row IS, independently of how far it has got (that is PaymentStatus).

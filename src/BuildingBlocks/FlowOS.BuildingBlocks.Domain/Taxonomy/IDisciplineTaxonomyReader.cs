@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.BuildingBlocks.Domain.Taxonomy;
 
 // Name is the persisted slug and filter/matching key — never localise it. NameUk is display-only

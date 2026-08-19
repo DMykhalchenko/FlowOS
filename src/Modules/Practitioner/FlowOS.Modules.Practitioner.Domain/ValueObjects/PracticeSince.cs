@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 // The year a practitioner began their practice — the source for "N років практики" on the Discover hero
