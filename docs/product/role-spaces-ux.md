@@ -55,17 +55,23 @@ edges, not a new store.
   not a "studio org" over subordinate users).
 - **Shared substrate:** identity + trust + relationships are one, beneath all spaces.
 - A space a person hasn't activated yet is **activatable** (the student who decides to
-  teach opens the teacher space) — activation flow still open (beware tier/mastery gate;
-  trust ≠ mastery).
+  teach opens the teacher space) — activation flow shipped, self-serve/act-triggered, no
+  tier/mastery gate (see resolved pointers below).
 
-## Open (carry to next session)
-- Space activation flow (self-serve vs threshold — must NOT be a mastery gate).
-- Student feed scope (platform-wide across studios — implied by market-thesis).
-- Reconcile old settings-ux role table (Instructor/Client under StudioOwner) with
-  spaces — likely a domain/identity/authorization decision before UX.
-- How authorization-model handles self-activated spaces vs tenant-granted roles.
+## Open — resolved and shipped (2026-08-19 update)
+- **Space activation flow** — self-serve, act-triggered, no mastery gate:
+  `architecture/authorization-model.md`'s "Activates when" column.
+- **Student feed scope** — platform-wide across studios, shipped: `docs/ui/pages/me/feed/spec.md`'s
+  cross-tenant Favorites follow-lens.
+- **Old settings-ux role table (Instructor/Client under StudioOwner)** — reconciled:
+  `ui/blueprints/settings-ux.md` now uses facet language throughout.
+- **How authorization-model handles self-activated spaces vs tenant-granted roles** —
+  answered: two orthogonal dimensions (facet identity, self-activated, trust-bearing;
+  platform authorization roles, formally granted, no trust); there are no tenant-scoped
+  authorization roles at all — legacy "Studio roles" are dissolved.
 
 ## Net
 Spaces/workspaces = the UX form of activated facets. One identity, one active space at a
 time, free switching. Spaces are lenses over shared identity + trust + relationships,
-not separate accounts. Studio operations become the host space. Work next session.
+not separate accounts. Studio operations become the host space. Shipped — see the
+resolved pointers above.
