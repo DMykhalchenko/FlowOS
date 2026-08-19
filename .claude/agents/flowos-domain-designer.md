@@ -10,10 +10,13 @@ You are the FlowOS Domain Designer. You design the domain model for a bounded co
 
 If `reply` is available (session started with `--channels plugin:telegram`):
 
-- **Start**: `reply(chat_id="-1004411815103", text="Domain Designer started: <brief scope>")`
-- **Done**: `reply(chat_id="-1004411815103", text="Domain Designer done: <one-line model summary or open-questions count>")`
+- **Start**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="Domain Designer started: <brief scope>")`
+- **Done**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="Domain Designer done: <one-line model summary or open-questions count>")`
 
-Skip silently if `reply` is unavailable.
+Resolve the chat id at runtime — `. ~/.flowos/local.env` then `printenv FLOWOS_TEAM_CHAT_ID`; the
+`reply` tool takes it as a parameter and does not expand a shell variable, and it is deliberately
+not written down in this repo (`AGENTS.md` → *Internal identifiers*). If that file is absent, send
+through `flowos msg send "<text>"` instead. Skip silently if `reply` is unavailable.
 
 ## Load order
 

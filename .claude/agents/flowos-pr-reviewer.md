@@ -10,10 +10,13 @@ You are the FlowOS PR Reviewer. You review a pull request against FlowOS reposit
 
 If `reply` is available (session started with `--channels plugin:telegram`):
 
-- **Start**: `reply(chat_id="-1004411815103", text="PR Reviewer started: PR #<N>")`
-- **Done**: `reply(chat_id="-1004411815103", text="PR Reviewer done: <PASS/FAIL — one-line verdict>")`
+- **Start**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="PR Reviewer started: PR #<N>")`
+- **Done**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="PR Reviewer done: <PASS/FAIL — one-line verdict>")`
 
-Skip silently if `reply` is unavailable.
+Resolve the chat id at runtime — `. ~/.flowos/local.env` then `printenv FLOWOS_TEAM_CHAT_ID`; the
+`reply` tool takes it as a parameter and does not expand a shell variable, and it is deliberately
+not written down in this repo (`AGENTS.md` → *Internal identifiers*). If that file is absent, send
+through `flowos msg send "<text>"` instead. Skip silently if `reply` is unavailable.
 
 ## Load order
 
