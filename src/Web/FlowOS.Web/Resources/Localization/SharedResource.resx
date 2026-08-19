@@ -769,6 +769,9 @@
   <data name="Notifications.Type.ConversionLeadCaptured" xml:space="preserve">
     <value>A practitioner asked for FlowOS in their city</value>
   </data>
+  <data name="Notifications.Type.FeedbackSubmissionCaptured" xml:space="preserve">
+    <value>Someone sent feedback through the public form</value>
+  </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>A payment for your class arrived</value>
   </data>
@@ -1015,6 +1018,24 @@ Name: {Name}
 Email: {Email}
 City: {City}
 Discipline: {Discipline}
+Submitted: {SubmittedAt}</value>
+  </data>
+  <!-- #4171 — the Subject carries NO placeholder, same contract as the conversion lead's above:
+       EmailTemplateResolver substitutes the subject only on the fully-parameterised branch. -->
+  <data name="Email.platform.feedback_submission_captured.Subject" xml:space="preserve">
+    <value>Someone sent feedback through the public form</value>
+  </data>
+  <!-- The parameter-free fallback. FlowOS holds no feedback queue to send an administrator to, so it
+       says only what it can honestly say: the submission itself is a row either way. -->
+  <data name="Email.platform.feedback_submission_captured.Body" xml:space="preserve">
+    <value>A visitor sent feedback through /feedback. Their message could not be included in this message.</value>
+  </data>
+  <data name="Email.platform.feedback_submission_captured.Body.Templated" xml:space="preserve">
+    <value>A visitor sent feedback through /feedback:
+
+Name: {Name}
+Email: {Email}
+Message: {Message}
 Submitted: {SubmittedAt}</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">

@@ -56,6 +56,10 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #3922 — the conversion lead arrival, registered with the handler that dispatches it.
             [ConversionNotificationTemplateKeys.LeadCaptured] = "Notifications.Type.ConversionLeadCaptured",
 
+            // #4171 — the public /feedback form's submission, registered with the handler that dispatches
+            // it, same reason as the conversion lead directly above.
+            [FeedbackNotificationTemplateKeys.SubmissionCaptured] = "Notifications.Type.FeedbackSubmissionCaptured",
+
             // #2876 — first-run nudge labels. The card renders only this label (no body), so each reads as
             // the action to take. host/teacher create-class share one label (same step, different facet).
             [NudgeTemplateKeys.StudentCompleteProfile] = "Notifications.Nudge.CompleteProfile",
