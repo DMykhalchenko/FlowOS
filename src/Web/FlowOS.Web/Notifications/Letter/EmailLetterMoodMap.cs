@@ -42,6 +42,7 @@ internal static class EmailLetterMoodMap
         ["booking.host_cancelled"] = EmailLetterMood.Movement,
         ["booking.host_seat_released"] = EmailLetterMood.Movement,
         [ConversionNotificationTemplateKeys.LeadCaptured] = EmailLetterMood.Movement,
+        [FeedbackNotificationTemplateKeys.SubmissionCaptured] = EmailLetterMood.Movement,
 
         // 4 · ВІКНО — yours for a while.
         ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
@@ -94,6 +95,10 @@ internal static class EmailLetterMoodMap
         // prose to re-present. Dropping the plain-text list instead was considered and rejected: it is the
         // whole of #3922 (an administrator told a lead exists and given no way to reach the person), and it
         // is what a text-only client shows. Recorded in spec.md → The six moods, mood 3.
+        //
+        // `platform.feedback_submission_captured` is DELIBERATELY absent for the identical reason (#4171):
+        // its `.Body.Templated` is already the Name/Email/Message/SubmittedAt list, verbatim — adding rows
+        // would render the same four facts twice in one letter.
     };
 
     internal static bool TryResolveMood(string templateKey, out EmailLetterMood mood) =>

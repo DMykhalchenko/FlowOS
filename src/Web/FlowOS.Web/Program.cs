@@ -439,6 +439,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOn
 // (PlatformAdminAlerter → IPlatformAdminResolver) through the notification pipeline, not the addresses in
 // `Platform:Admins`: that key is the seeder's grant-only input, so it records who was once granted the role.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLeadNotificationHandler>();
+// #4171 — the public /feedback form's FeedbackSubmissionCaptured had zero subscribers: a visitor's
+// message was collected and read by nobody. Same PlatformAdminAlerter fan-out as the conversion lead
+// directly above.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackSubmissionNotificationHandler>();
 // #4008 — the per-discipline mastery counter behind the avatar aura. OccurrenceSealed is the FIRST
 // Attendance event to have any subscriber at all; every occurrence event before this was drained and
 // marked handled-with-no-subscriber.

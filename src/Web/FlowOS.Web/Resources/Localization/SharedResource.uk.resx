@@ -769,6 +769,9 @@
   <data name="Notifications.Type.ConversionLeadCaptured" xml:space="preserve">
     <value>Практик просить FlowOS у своєму місті</value>
   </data>
+  <data name="Notifications.Type.FeedbackSubmissionCaptured" xml:space="preserve">
+    <value>Хтось надіслав відгук через публічну форму</value>
+  </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>Надійшла оплата за ваше заняття</value>
   </data>
@@ -1007,6 +1010,20 @@
 Email: {Email}
 Місто: {City}
 Напрям: {Discipline}
+Надіслано: {SubmittedAt}</value>
+  </data>
+  <data name="Email.platform.feedback_submission_captured.Subject" xml:space="preserve">
+    <value>Хтось надіслав відгук через публічну форму</value>
+  </data>
+  <data name="Email.platform.feedback_submission_captured.Body" xml:space="preserve">
+    <value>Відвідувач надіслав відгук через /feedback. Його повідомлення не вдалося додати до цього листа.</value>
+  </data>
+  <data name="Email.platform.feedback_submission_captured.Body.Templated" xml:space="preserve">
+    <value>Відвідувач надіслав відгук через /feedback:
+
+Ім'я: {Name}
+Email: {Email}
+Повідомлення: {Message}
 Надіслано: {SubmittedAt}</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">

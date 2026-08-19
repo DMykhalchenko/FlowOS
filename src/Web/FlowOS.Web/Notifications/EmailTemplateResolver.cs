@@ -29,6 +29,11 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // fall back to: FlowOS holds no leads queue, so an administrator who receives the static Body has
         // been told a lead exists and given no way to reach the person.
         [ConversionNotificationTemplateKeys.LeadCaptured] = ["Name", "Email", "City", "Discipline", "SubmittedAt"],
+
+        // #4171 — the /feedback form's own details. Same reasoning as the conversion lead above: no queue
+        // to fall back to, so a static Body tells an administrator a submission exists and gives them no
+        // way to read it.
+        [FeedbackNotificationTemplateKeys.SubmissionCaptured] = ["Name", "Email", "Message", "SubmittedAt"],
     };
 
     private readonly IStringLocalizer<SharedResource> _localizer;
