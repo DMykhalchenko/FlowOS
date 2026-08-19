@@ -40,15 +40,28 @@ For container-related changes, run Podman smoke checks when Podman is available:
 - `podman build --file Containerfile --tag flowos-web:local-smoke .`
 - `podman-compose -f compose.yaml config`
 
-## Secret Scanning (pre-commit)
+## Secret Scanning (pre-commit + CI)
 
-The pre-commit hook's **first** step scans staged changes for sensitive data with
+**Pre-commit is the fast feedback loop; the `secrets` CI step is the enforcement.** The pre-commit
+hook's **first** step scans staged changes for sensitive data with
 [`gitleaks`](https://github.com/gitleaks/gitleaks) (`gitleaks protect --staged`). A commit is
 **blocked** when a secret is matched; the finding prints the file, line, and rule. This is a
-fail-closed gate: if gitleaks is missing, the hook stops and tells you to run `./dev.ps1 setup`.
+fail-closed gate: if gitleaks is missing, the hook stops and tells you to run `./dev.ps1 setup`. But a
+client-side hook is a courtesy, not a gate — a fresh clone that never ran `./dev.ps1 setup` has no
+`core.hooksPath` configured and no scan at all, and any path that never runs a local commit (a direct
+push, a merge from another tool) skips the hook entirely. The repo forbids `--no-verify` absolutely,
+which only makes sense if the rule is actually unbypassable — and that requires a server-side gate
+(FlowOS#4208).
 
-- **Dependency:** `gitleaks` (pinned version). `./dev.ps1 setup` downloads it into
-  `.flowos-tooling/bin/` for the current OS/arch — no system package manager or admin rights needed.
+The `secrets` CI step (flowos-ops#1277-adjacent pipeline infrastructure, `SecretScanTool`) runs
+`gitleaks detect --no-git --source . -c .gitleaks.toml` against the checked-out tree and blocks the
+merge on a match, using the **same** `.gitleaks.toml` as the pre-commit hook so the two surfaces cannot
+disagree. `--no-git` scopes the CI scan to the tree at HEAD — the same content the pre-commit hook
+already covers — not the full commit history; scanning history is a separate, unmade decision.
+
+- **Dependency:** `gitleaks` (pinned version, matching the CI step's pinned image tag).
+  `./dev.ps1 setup` downloads the local binary into `.flowos-tooling/bin/` for the current OS/arch — no
+  system package manager or admin rights needed.
 - **Rules:** the gitleaks default ruleset (PEM private keys, cloud-provider keys, bearer/API tokens)
   plus a FlowOS connection-string-password rule. Configured in `.gitleaks.toml` at the repo root.
 - **Placeholders pass:** empty values, `***`, `<…>`, `REPLACE_ME`/`CHANGEME`, `your_*_here`, the local

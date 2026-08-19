@@ -18,10 +18,22 @@ description = "Connection string with a non-placeholder embedded password"
 regex = '''(?i)\b(?:password|pwd)\s*=\s*(?P<secret>[^\s;'"<*][^;'"]{2,})'''
 keywords = ["password", "pwd"]
 
+# flowos-ops#1277 baseline (measured with `gitleaks detect --no-git`, the CI step this repo now runs):
+# - "devpassword" is flowos-ops' own docker-compose.dev.yml POSTGRES_PASSWORD default, quoted verbatim
+#   in docs/process/local-tooling-environment.md because the connection string must match it exactly —
+#   not a production credential.
+# - "flowos" alone is a truncated capture of the already-allowlisted "flowos_dev" test placeholder
+#   (tests/Integration/.../FeedbackEndpointTests.cs repeats the same connection string 14 times; gitleaks'
+#   chunked scan splits the regex match differently depending on byte offset, so one occurrence reports a
+#   6-char prefix instead of the full 10-char value — reproducible, not a real secret).
 [rules.allowlist]
 regexTarget = "secret"
 regexes = [
-  '''(?i)^(flowos_dev|postgres|changeme|replace_me|example|placeholder|secret|password|test)$''',
+  '''(?i)^(flowos_dev|flowos|devpassword|postgres|changeme|replace_me|example|placeholder|secret|password|test)$''',
+  # A capture ending in an open bracket is the start of a code expression (e.g. `configuration[`), never
+  # a literal value — the rule's regex is naive about `x = configuration[...] ?? "default"` fallback
+  # patterns and matches the expression instead of the literal after `??` (DevAdminSeeder.cs:15).
+  '''\[$''',
 ]
 
 # --- Global allowlist ---------------------------------------------------------------------------
