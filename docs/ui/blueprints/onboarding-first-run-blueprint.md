@@ -2,7 +2,7 @@
 
 Trace ID: TRC-ONBOARDING-STUDIO-001
 Related: TRC-UI-BLUEPRINT-001, TRC-UI-SYSTEM-001, TRC-PUBLIC-BOOKING-001
-Depends on: personas-human-first.md, information-architecture.md (product + ui), authentication-authorization.md, design-policy.md, archetypes.md
+Depends on: personas-human-first.md, information-architecture-and-navigation.md (current-truth IA/nav; the `information-architecture.md` this blueprint originally cited is superseded — see its own banner), authentication-authorization.md, design-policy.md, archetypes.md
 Issue: #333
 Parent: #321
 
@@ -66,10 +66,12 @@ partial. This blueprint must be honest about both so follow-up tasks are accurat
   reminder only — *Telegram must not replace setup workflows*), and the recovery
   paths (tenant stays in setup state until required business data exists; payment can
   be deferred; branding can be postponed).
-- **Routes** — `docs/product/information-architecture.md` defines `/platform/onboarding`
-  (platform-admin tenant onboarding/support workspace), the `/admin/settings/*` group
-  (`branding`, `localization`, `integrations`, `team`), and the `/account/*` auth
-  group. `docs/ui/pages/account/tenant-unavailable/spec.md` defines `/account/tenant-unavailable` for
+- **Routes** — `docs/product/information-architecture.md` (superseded, see its own banner)
+  defined `/platform/onboarding` (platform-admin tenant onboarding/support workspace); **that
+  route does not exist in code** (verified 2026-08-19, no matching `@page` in `src/Web`) —
+  treat it as superseded along with the rest of this doc's Phase 1/2/3 content, not as a
+  live route. The `/admin/settings/*` group (`branding`, `localization`, `integrations`,
+  `team`) and the `/account/*` auth group are unaffected by this. `docs/ui/pages/account/tenant-unavailable/spec.md` defines `/account/tenant-unavailable` for
   the suspended / inactive / setup-incomplete states.
 
 ### What actually exists in code (implementation reality)

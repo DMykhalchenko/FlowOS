@@ -1,11 +1,17 @@
 # Registration and Onboarding — Specification
 
 Trace ID: TRC-ONBOARDING-001
-Status: Settled at model level. UI authoring pending (M5).
+Status: Settled at model level. Facet activation (Step 2 of the wizard below) shipped
+(#1189, M5, `/activate`). Whether the rest of this wizard (Step 1 у-сін elements, Step 3
+facet-specific questions) shipped as described here, or in a different shape, has not
+been reconciled against the code the way `onboarding-first-run-blueprint.md` was for the
+host side (#2854) — do not assume this doc is as-built without checking `/account/onboarding`
+or its current equivalent first.
 Related:
 - human-first-model-spec.md (TRC-HUMAN-FIRST-SPEC-001) — source (§HF-2)
 - personas-human-first.md (TRC-PERSONAS-HF-001) — persona model
-- information-architecture.md (TRC-UX-IA-001) — route model
+- information-architecture-and-navigation.md (TRC-IA-NAV-001) — current-truth route model
+  (the `information-architecture.md`/TRC-UX-IA-001 this doc originally cited is superseded)
 
 ---
 

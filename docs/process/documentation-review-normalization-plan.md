@@ -1,8 +1,8 @@
 # Documentation Review & Normalization Plan (Per-Session)
 
 Trace ID: TRC-DOCS-NORM-001
-Status: S1 complete (2026-06-14); S2, S3, S4, S5 complete (2026-08-19). S3/S4 recorded
-in PR #4198/#4213, not yet merged as of this line's writing.
+Status: S1 complete (2026-06-14); S2, S3, S4, S5 complete (2026-08-19). S3 recorded
+here from PR #4198, still open as of this writing.
 T6 executed (2026-06-15) — see
 docs/process/_normalization/claude-code-cleanup-prompt.md and the T6 epic #1150
 (tasks #1151–#1156). Normalization artifacts committed into repo via PR. Continues the existing
@@ -186,7 +186,7 @@ dual-gate skeleton/flesh сигнал (**DEC-068**, decided); trust-economy.md �
   `narrative-foundation-the-why.md`, `market-thesis.md`) прочитаны и чисты — правок не
   потребовалось.
 
-### S4 — Payment / place / onboarding (сегодняшний рабочий узел)
+### S4 — Payment / place / onboarding (сегодняшний рабочий узел)  [ВЫПОЛНЕНО 2026-08-19]
 - **Scope:** `patterns/payment-patterns.md` (TRC-PATTERN-PAYMENT-001),
   `domain/place-characteristics-schema.md` (TRC-PLACE-SCHEMA-001),
   `product/onboarding-spec.md` (TRC-ONBOARDING-001),
@@ -195,6 +195,19 @@ dual-gate skeleton/flesh сигнал (**DEC-068**, decided); trust-economy.md �
 - **Цель:** зафиксировать расчётный контур (деньги) как **отдельный** от trust; проверить
   гео-носитель (place-schema); разрешить, дублируются ли два onboarding-дока.
 - **Известное:** деньги⊥доверие (GOV-FLAG-B ниже); вклад ученика = присутствие, не платёж.
+- **Результат:** payment-patterns.md чист (уже верно разделяет деньги и trust). Дубль
+  onboarding-доков — **ложная тревога**, разный scope (общая регистрация vs studio/host
+  setup), уже верно перекрёстно сослан. Найдено и исполнено как SafeToApply (DISC-014..017,
+  #4212): устаревшие ссылки на superseded `information-architecture.md` в двух doc'ах →
+  current-truth `information-architecture-and-navigation.md`; мёртвый route-claim
+  `/platform/onboarding` (нет `@page` нигде в src/Web) получил тот же superseded-баннер,
+  что и остальной контент блюпринта после его #2854; устаревшие ссылки на закрытый
+  Epic #452 в place-characteristics-schema.md и intent-commitment-event-spec.md
+  переведены на «нужен живой issue» — суть «authoring pending» проверена и осталась
+  верной, менялся только routing pointer. **Флаг, не правка (DISC-021):**
+  trust-economy.md тоже цитирует закрытый Epic #452 (×2), но это CODEOWNERS
+  quorum-gated конституционный файл — правка отложена до отдельного, явно
+  анонсированного прохода, не бандлится в рутинную citation-freshness сессию.
 
 ### S5 — Подозреваемые дубли / устаревшее (нарушения «один источник»)  [ВЫПОЛНЕНО 2026-08-19]
 - **Scope и гипотезы:**
@@ -315,10 +328,10 @@ Article V) — не править молча. См. DISC-001.
 ## Следующий шаг
 
 S1, S2, S3, S4 и S5 выполнены (все — 2026-08-19, кроме S1 — 2026-06-14). GOV-FLAG-C
-(найден в S2) закрыт отдельной governance-сессией тем же днём (#4194). **На момент
-этой правки S3 (#4198) и S4 (#4213) ещё не смёржены** — этот файл описывает их как
-выполненные по содержанию сессии, а не по merge-статусу PR. Дальше по очереди —
-**S6** (Периферия по индексу). Эта сессия **останавливается перед S6** согласно
+(найден в S2) закрыт отдельной governance-сессией тем же днём (#4194, смёржен). **На
+момент этой правки S3 (#4198) ещё не смёржен** — этот файл описывает сессии как
+выполненные по содержанию, а не по merge-статусу PR. Дальше по очереди — **S6**
+(Периферия по индексу). Эта сессия **останавливается перед S6** согласно
 собственной дисциплине STOP-точки плана — один срез за раз, чекпоинт перед следующим.
 
 **Отдельно от очереди S1–S6:** корпус вырос с момента исходного снимка плана (448
