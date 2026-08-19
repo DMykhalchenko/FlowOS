@@ -134,8 +134,14 @@ new coupling is introduced by open-core; it reuses the module-boundary contract 
 | `src/**` (kernel — all modules, BuildingBlocks, Web host) | **Apache 2.0** | Open forever, irreversible (Constitution II.5). |
 | `pro/**` | **Commercial** (separate `pro/LICENSE`) | Directory-scoped; the license boundary. |
 
-- Each file/area knows its license; the boundary is explicit and visible (a header or a
-  per-directory `LICENSE`, mechanism per #1306).
+- Each file/area knows its license; the boundary is explicit and visible. **Mechanism settled by
+  DEC-083 (#4181):** every authored source file under a licensed tree carries a one-line
+  `SPDX-License-Identifier` — `Apache-2.0` in `src/**`, `LicenseRef-FlowOS-Pro` in `pro/**` — alongside
+  the per-directory `LICENSE`. The identifier exists to make one thing checkable: *a file's identifier
+  must equal the license of the directory it sits in*, enforced by `LicenseHeaderBoundaryGuardTests`
+  (tests/Architecture) on every gate. So a file moved across this line fails the build until the change
+  of license is stated in the diff — the license half of the same boundary the #1306 reference rule
+  guards structurally. Apply with `pwsh ./scripts/tooling/license-headers.ps1`.
 - **Feature flags are NOT the license boundary** (§9/§17). `Microsoft.FeatureManagement`
   flags are runtime packaging/rollout toggles (per-tenant activation, beta cohorts,
   plan-gating, kill switches) — a flag does not protect code; the directory license does.

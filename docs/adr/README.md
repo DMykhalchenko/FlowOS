@@ -39,7 +39,7 @@ Each ADR must include:
 | [0003](0003-use-wolverine-for-application-messaging.md) | Use Wolverine for Application Messaging | Superseded by [0015](0015-domain-events-as-the-feed-backbone.md) |
 | [0004](0004-define-module-boundary-and-contract-model.md) | Define Module Boundary and Contract Model | Accepted |
 | [0005](0005-telegram-channel-adapter-architecture.md) | Telegram Channel Adapter Architecture | Accepted |
-| [0006](0006-scenario-and-blueprint-visualization-strategy.md) | Scenario and Blueprint Visualization Strategy | Accepted |
+| [0006](0006-scenario-and-blueprint-visualization-strategy.md) | Scenario and Blueprint Visualization Strategy | Accepted (Structurizr-DSL clause superseded by [0018](0018-derived-mermaid-diagrams-supersede-structurizr-dsl.md)) |
 | [0008](0008-cloud-hosting-and-cloudflare-edge.md) | Cloud Hosting and Cloudflare Edge | Accepted |
 | [0007](0007-test-data-and-environment-strategy.md) | Test Data and Environment Strategy | Accepted |
 | [0009](0009-hosting-region-and-ua-bank-integration.md) | Hosting Region & Ukrainian Bank Integration (Privat / Mono) | Proposed |
@@ -51,3 +51,4 @@ Each ADR must include:
 | [0015](0015-domain-events-as-the-feed-backbone.md) | Domain Events Are the Feed's Backbone — Transactional Outbox | Accepted |
 | [0016](0016-what-can-be-followed.md) | What Can Be Followed — the Studio-Follow Leg | Accepted |
 | [0017](0017-order-and-settlement-ledger-in-payments.md) | An Order Carries a Ledger of Settlements | Accepted |
+| [0018](0018-derived-mermaid-diagrams-supersede-structurizr-dsl.md) | Derived Mermaid Diagrams Supersede the Structurizr-DSL Clause of ADR-0006 | Accepted |

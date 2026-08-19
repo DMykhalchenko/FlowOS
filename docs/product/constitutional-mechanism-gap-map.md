@@ -11,7 +11,8 @@ Sourced from (read directly, not memory):
 - product-constitution.md (TRC-CONSTITUTION-001)
 - trust-economy.md (TRC-TRUST-ECONOMY-001) — 7 invariants
 - docs/process/constitution-governance.md (TRC-CONSTITUTION-GOV-001)
-- docs/domain/decision-log.md (TRC-DOMAIN-DECISIONS-001) — DEC-001..028
+- docs/domain/decision-log.md (TRC-DOMAIN-DECISIONS-001) — append-only decision log
+  (grows past any number cited here; read the file for the current range)
 - trust-mechanism-spec.md (TRC-TRUST-MECH-SPEC-001) — consolidated mechanism spec
 - licensing-and-monetization.md (TRC-PRODUCT-LICENSING-001) §17
 
@@ -68,7 +69,8 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
   `trust-mechanism-spec.md` (TRC-TRUST-MECH-SPEC-001) defines the target model:
   act → immutable ledger entry → derived balance; telos framing; core loop; invariant
   checks. The act definition is resolved (three contributions: space/Host + knowledge/
-  Teacher + payment/Student). DEC-027 is now Decided (neutral 1.0 weights) so the
+  Teacher + presence/Student — physical participation, not payment; see
+  trust-mechanism-spec.md §Act). DEC-027 is now Decided (neutral 1.0 weights) so the
   delta engine can be implemented. Implementation has not started.
 - **Load-bearing: CRITICAL.** Everything trust-related sits on this.
 - **Irreversible: HIGH.** Real people's acts accumulate here; the ledger is immutable

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 // WHO a notification is addressed to (#2671).

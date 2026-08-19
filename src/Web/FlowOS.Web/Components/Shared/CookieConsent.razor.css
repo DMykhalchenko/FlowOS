@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* CookieConsent — bottom-anchored non-blocking consent notice (component-canon §12, #3340).
    Tokens flip with [data-theme] globally, so light/dark need no per-rule overrides. No solid-fill
    card shadows (TRC-UI-LIGHTNESS-001): depth is tone + hairline. CSP: scoped file, no inline styles. */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
 
 /// <summary>The lifecycle of one version of a legal document.</summary>

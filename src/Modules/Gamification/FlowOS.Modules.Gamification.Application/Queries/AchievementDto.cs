@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Gamification.Domain.Aggregates;
 
 namespace FlowOS.Modules.Gamification.Application.Queries;

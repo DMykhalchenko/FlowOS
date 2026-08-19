@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.ValueObjects;
 
 // #2949 — the studio's booking online-prepay policy. Off is the safe default (current pay-at-studio

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Messenger.Domain.ValueObjects;
 
 // Meta's own Page ID (or, for Pattern-B-style Instagram professional accounts, the

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #3741 — /s/{Slug}/buy/{PlanId}, the storefront's membership conversion surface.
    Canon: docs/ui/pages/s/[Slug]/buy/[PlanId]/{spec.md, mockup.html}; component-canon §3 (the lit key),
    §4a (form/detail surface). Sized to the phone first — this is where the decision is made. */

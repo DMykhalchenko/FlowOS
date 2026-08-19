@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #3183 — plan-comparison / upgrade scaffold. Mobile-first, single column; tokens carry both themes.
    Canon: docs/ui/pages/admin/settings/billing/plans/spec.md. */
 .pc {

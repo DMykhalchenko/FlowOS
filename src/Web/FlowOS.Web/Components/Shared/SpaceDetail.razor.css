@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Mirrors EventDetail.razor.css's .ev-shell/.ev-hero/.ev-rows (#2429) — same hero + line-rows, minus
    the booking-specific capacity meter and banners an unclaimed slot has no state for. */
 .spd-shell {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 // How a slot series advances between occurrences (issue #2171). Weekly = +7 days, Monthly = +1 month,

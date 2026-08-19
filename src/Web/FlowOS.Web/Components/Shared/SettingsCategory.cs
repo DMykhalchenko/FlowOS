@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 // A category cell on the settings drum (page-canon §47-56): identity + label, whether it is already

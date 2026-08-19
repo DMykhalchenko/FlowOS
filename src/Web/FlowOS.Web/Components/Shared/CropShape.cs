@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared;
 
 /// #2933 — the shape of FlowUpload's crop selection. A surface states the shape it needs; the control

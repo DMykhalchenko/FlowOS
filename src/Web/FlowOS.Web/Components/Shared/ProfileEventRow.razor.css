@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* ProfileEventRow — the light static sibling of FlowFeedItem (fc-card), component-canon §6.
    Shares the element-tint tokens + hairline row law; deliberately lighter — 36px avatar,
    no capacity dots, no chevron, no perspective. Retrospective rows recede in opacity. */

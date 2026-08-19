@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Localization;
 using Microsoft.Extensions.Localization;
 

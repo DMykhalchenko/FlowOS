@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // What a feed cell paints while it loads — the decision FeedPage's top render branch makes, extracted

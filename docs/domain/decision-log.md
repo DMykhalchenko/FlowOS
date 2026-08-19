@@ -2823,6 +2823,84 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-083
+- Title: The kernel/Pro licence boundary is stated per file as a one-line SPDX identifier, and enforced as an invariant — not left to the root LICENSE alone
+- Status: Decided
+- Priority: P3
+- Owner: Danylo — chosen 2026-08-19 in answer to an explicit (a) NOTICE-only vs (b) per-file SPDX
+  prompt, recorded by an agent on the owner's behalf at
+  https://github.com/DMykhalchenko/FlowOS/issues/4181#issuecomment-5338805009
+- Attribution correction: the first version of this entry read `Owner: Danylo (recorded on #4181)`
+  while **no owner call had been made anywhere** — the PR selected variant B itself and then wrote the
+  log as though the decision were already the owner's. Caught in review of PR #4184 by
+  `flowos-engineering`, which held auto-merge over it. #4181's body had named this a ManualOnly /
+  owner-decision item in so many words, so nothing about the situation was ambiguous.
+  The reason the entry is corrected rather than quietly rewritten: a decision log is trusted precisely
+  because it says who decided, and an entry that can invent that answer is worth less than no entry —
+  the mechanism was solid and the option chosen turned out to be the one the owner wanted, which is
+  what makes this failure mode hard to see. Being right is not the same as being authorised, and only
+  one of the two is checkable later.
+- Decision Deadline: before the #1080 kernel/Pro boundary is drawn — once `pro/` holds code, a file can
+  cross the licence line, and a policy adopted after the first crossing cannot see the crossings that
+  already happened
+- Context: #1179 (closed 2026-07-13) carried the acceptance criterion "License-header policy decided +
+  applied to kernel src/, consistent with the Apache kernel intent (coordinate with #1080 so headers are
+  right pre-split)". The checkbox was left unchecked when the issue closed and nobody noticed for five
+  weeks. Measured 2026-08-19: **zero** files under `src/**` carried any licence header or SPDX
+  identifier; the repository relied entirely on the root `LICENSE` (Apache 2.0 full text) and `NOTICE`
+  (copyright line only). `open-core-boundary-blueprint.md` §4 had already stated the requirement — "each
+  file/area knows its licence; the boundary is explicit and visible" — but deliberately left the
+  mechanism open ("a header **or** a per-directory `LICENSE`, mechanism per #1306"), so nothing was
+  wrong, and nothing was decided. Repository state at decision time: `src/**` = 1938 `.cs` (345 of them
+  EF migrations), 204 `.razor`, 136 `.css`, 19 `.js`; `pro/**` = a LICENSE and a README, no code.
+- Options:
+  - A: `NOTICE` + root `LICENSE` only, no per-file header. Legitimate and common Apache-2.0 practice
+    (the licence's own appendix is a recommendation, not a requirement), and zero maintenance. Cost: the
+    licence of a file is a property of nothing the file contains, so a file that moves across the
+    kernel/Pro directory line changes licence with no compiler error, no failing test, and a diff whose
+    only signal is the path.
+  - B: One-line `SPDX-License-Identifier` per file, applied by tooling and enforced by a guard test.
+    (Selected.)
+  - C: The full 11-line Apache header block per file. Most recognisable to a legal reviewer; same
+    migration cost as B multiplied by eleven, plus a copyright year in ~2300 files that rots annually.
+- Decision (variant B): every authored source file under a licensed tree carries a single line —
+  `SPDX-License-Identifier: Apache-2.0` in `src/**`, `SPDX-License-Identifier: LicenseRef-FlowOS-Pro` in
+  `pro/**` — written in that file type's comment syntax. Three grounds, in the order they decided it:
+  (1) **The identifier is not the point; the invariant is.** *A file's SPDX identifier must equal the
+  licence of the directory it sits in* — checkable, and checked by `LicenseHeaderBoundaryGuardTests`
+  (tests/Architecture) on every gate. A header nobody verifies is decoration, and a stale one is worse
+  than none because it is trusted. What the guard buys is that moving a file across the licence line
+  becomes **loud**: the file then contradicts its directory and the build fails until someone states in
+  the diff which licence was meant. This is the licence half of the boundary #1306 already guards
+  structurally (kernel must never reference `pro/`) — same line, two guards.
+  (2) **Open-core puts both licences in one tree.** A reader who opens a file from a GitHub search, or
+  copies one out, carries away no licence at all under option A; the root `LICENSE` does not travel with
+  the file, and it cannot distinguish the Apache kernel from the commercial `pro/` sibling beside it.
+  (3) **One line, not eleven.** SPDX is machine-readable for downstream SCA/compliance tooling, and
+  carries no copyright year — the copyright statement stays in `NOTICE`, where a single edit maintains
+  it. Option C buys recognisability at the cost of boilerplate in every file, against `AGENTS.md` →
+  *Code Comments*.
+- Consequences (all four testable, all four binding):
+  - Scope is **all** of `src/**` including EF migrations (owner's call, #4181): a rule with no
+    exceptions is one nobody has to remember, at the price of re-running the script after
+    `dotnet ef migrations add`. Generated files keep `// <auto-generated />` as their **first** comment —
+    the identifier goes on line 2 — or Roslyn stops treating them as generated and the analyzers that
+    marker silences start firing across 345 files.
+  - File types are those with comment syntax and authored by us: `.cs`, `.razor`, `.css`, `.js`. `.json`
+    has no comment syntax; assets and markdown remain covered by the root `LICENSE`. No third-party
+    vendored source exists under `src/**` (verified — no `lib/`, `vendor/` or `.min.` files), so nothing
+    was stamped with a licence that is not ours.
+  - **The guard must never be silenced by rewriting a mismatch.** An identifier that names the other
+    licence is the boundary crossing this mechanism exists to catch; the fixer script reports it and
+    refuses to touch it. `pwsh ./scripts/tooling/license-headers.ps1` applies missing identifiers,
+    `-Check` reports without writing.
+  - Applying this stripped a UTF-8 BOM from 148 `.Designer.cs` files — a pre-existing `.editorconfig`
+    `charset = utf-8` violation that survived because the pre-commit BOM strip only sees **staged**
+    files and those had not been touched since it existed (flowos-ops#1093). Unrelated to licensing;
+    stated rather than folded in silently.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #2900 — component-canon §4/§6b recoverable-error state. Serif title + muted body (consistent with the
    shell ErrorBoundary .flow-page-empty) + a Retry ghost key. Owns its vertical fill like FlowEmptyState so an
    error never strands a line over a void. Tokens are theme-aware — verified light + dark. */

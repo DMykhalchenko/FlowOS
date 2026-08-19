@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // TRC-FEED-PROJECTION-001 / #2283 — land the feed drum's scroll on «зараз».
 //
 // The Стрічка is a scroll-driven perspective drum (component-canon §6a): rows curl over the top and

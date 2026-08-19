@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Telegram.Application.Ports;
 using Telegram.Bot;
 using Telegram.Bot.Types;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // Shared by FeedPage (NewStudents rows) and StudentDetail (#2417) — was duplicated inline in

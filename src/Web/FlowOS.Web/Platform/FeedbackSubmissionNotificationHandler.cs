@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using System.Globalization;

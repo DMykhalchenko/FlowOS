@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Application.Billing;
 
 // Webhook-reconciliation policy (#3211). AllowSandboxSuccess gates whether LiqPay's "sandbox" status counts

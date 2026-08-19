@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Mirrors EventDetail.razor.css's .ev-shell/.ev-hero (#2434); the method rows carry the retired Accept
    sheet's own .pay-opt visual treatment, unchanged — only the container moved into the detail sheet. */
 .pd-shell {

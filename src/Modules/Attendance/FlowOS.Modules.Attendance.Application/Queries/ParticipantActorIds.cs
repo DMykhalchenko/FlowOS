@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Attendance.Domain.Entities;
 
 namespace FlowOS.Modules.Attendance.Application.Queries;

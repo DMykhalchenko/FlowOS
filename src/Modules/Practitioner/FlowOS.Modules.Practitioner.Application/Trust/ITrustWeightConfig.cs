@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
 namespace FlowOS.Modules.Practitioner.Application.Trust;

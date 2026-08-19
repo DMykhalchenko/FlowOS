@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Horizontal photo barrel — scrollable; each cell recedes toward the edges via perspective and
    comes forward at the centre (component-canon §6a, applied horizontally). Pure CSS scroll-driven
    animation — no JS, no inline style. Snaps to centre. */

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Canon: docs/ui/pages/contacts/spec.md · mockup: docs/ui/pages/contacts/mockup.html
    Scoped CSS (CSP #602 — no inline style attributes). Tokens only; no literal colours.
    Same definition-row shape as PricingPage.razor.css's .pr-row/.pr-key/.pr-val — repeated here rather

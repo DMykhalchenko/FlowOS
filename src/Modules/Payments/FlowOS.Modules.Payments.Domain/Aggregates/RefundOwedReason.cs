@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
 // #3824 — Payment.RefundReason was a free string, and five MarkRefundOwed call sites had drifted onto

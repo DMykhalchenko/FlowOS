@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components.Shared.Nebula;
 
 // #4016 — the whole procedural output of one FlowAvatar nebula: everything the Random walk produces and

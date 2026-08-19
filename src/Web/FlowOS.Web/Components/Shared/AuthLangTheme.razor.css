@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #2656 — language switcher + theme toggle stacked, toggle 6px under the switcher (owner ruling,
    live on staging 2026-07-13). #2734 — align-items CENTER, not flex-start: the toggle must sit under
    the switcher's own centre (near its EN|UA separator), not pinned to its left edge under "EN"

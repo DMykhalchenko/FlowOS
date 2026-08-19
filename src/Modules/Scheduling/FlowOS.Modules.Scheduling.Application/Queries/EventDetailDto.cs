@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 // The full view of a single event (slot). Booked count / payment state are stitched by the caller

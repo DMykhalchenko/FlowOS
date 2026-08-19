@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;

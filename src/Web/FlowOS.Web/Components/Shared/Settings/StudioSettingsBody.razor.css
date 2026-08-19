@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* StudioSettingsBody — flat/line canon (#1976): tonal-hairline section groups + FlowLineField
    line-rows, a canon-menu Select, DisciplineChips, provider Switches, and a status-line
    completeness signal. No .flow-panel cards, no boxed inputs, no inline styles (CSP #602).

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* Shell — single column by default; 2-column master-detail on wide when a day panel is open. */
 .fcal-shell {
     display: grid;

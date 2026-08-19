@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.CRM.Domain.Aggregates;
 
 namespace FlowOS.Modules.CRM.Application.Queries;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Payments;

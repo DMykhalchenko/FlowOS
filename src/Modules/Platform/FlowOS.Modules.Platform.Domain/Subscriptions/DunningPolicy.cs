@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // The dunning schedule the caller hands to Subscription.RecordChargeFailure (#3212). Billing POLICY the

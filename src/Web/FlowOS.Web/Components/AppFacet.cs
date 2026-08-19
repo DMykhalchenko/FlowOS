@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components;
 
 // A person's facet (page-canon §1 — one person, multiple facets). Drives the top-bar role switcher.

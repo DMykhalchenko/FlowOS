@@ -1,0 +1,151 @@
+# Discrepancy Register (Documentation Normalization)
+
+Trace ID: TRC-DOCS-NORM-REGISTER-001
+Status: Recreated 2026-08-19 (S2 session). Append-only per
+`documentation-review-normalization-plan.md` principle 2 — new sessions append
+findings, never rewrite closed ones.
+Related: `docs/process/documentation-review-normalization-plan.md` (TRC-DOCS-NORM-001).
+
+## Note on continuity
+
+This file previously existed for the S1 session (2026-06-14) and recorded
+DISC-001..007. It was removed as a session working file some time before
+2026-08-19 (its findings are only recoverable from PR history: #1150, tasks
+#1151–#1156 — the T6 execution epic). This recreation starts numbering at
+DISC-008 rather than re-deriving the S1 numbers from PR history, since the S1
+findings are already closed/executed and re-listing them here would not change
+their status. **DISC-001 is the one exception** — it is still open (see
+DISC-008 below, which reconfirms it) and is referenced by name in
+`docs/process/governance-proposal-щаблі-removal.md`, so that name is kept alive
+rather than renumbered.
+
+Columns: ID · File(s) · Type · Rule violated · Finding · Route · Status.
+
+---
+
+## S1 (2026-06-14) — historical, not reproduced here
+
+See PR #1150 (epic) and #1151–#1156 (tasks) for DISC-001..007's original text.
+
+### DISC-001 — Щаблі constitutional stranding
+
+**Still open.** Not re-derived here — see **DISC-008** below (S2), which is this
+same finding reconfirmed live, not a new one. This stub exists so "DISC-001"
+resolves to something in this file instead of dead-ending in prose; the full
+finding text lives at DISC-008.
+
+---
+
+## S2 (2026-08-19) — Trust corpus
+
+Scope: `trust-mechanism-spec.md`, `_archive/product/trust-mechanism-resolution-*`,
+`constitutional-mechanism-gap-map.md`, `platform-hardening-roadmap.md`,
+`trust-hardening-milestones.md`, `architecture/domain/trust-ledger-blueprint.md`,
+`decision-log.md` (DEC-017/022/023/024/025/027/029/030).
+
+### DISC-008 (= S1's DISC-001, reconfirmed) — Щаблі constitutional stranding (GOV-FLAG-C)
+
+- **File(s):** `product-constitution.md` Article III-B.2, `constitution-governance.md`
+  §Expansion policy, `trust-economy.md` §"Trust Milestones — Щаблі".
+- **Type:** Dangling reference / stale mechanism in constitutional layer.
+- **Rule violated:** governance principle 3 (docs project reality) — the constitution
+  still gates community trust-weight governance and the community-ownership Expansion
+  trigger on "Майстер щабель," a credential RES-007 (`trust-mechanism-spec.md`) removed
+  from the mechanism entirely. `trust-economy.md` §Щаблі still describes the removed
+  ladder as a live, designed mechanism (named stages, GDPR portability, W3C VC intent).
+- **Finding:** **Still open — verified live at S2**, not resolved since S1. A complete
+  DRAFT governance proposal already exists at
+  `docs/process/governance-proposal-щаблі-removal.md` (T6-5, 2026-06-15) with owner-
+  confirmed replacement language for all three files and Option A (archive, not
+  relocate) selected for the trust-economy.md section. It is still `Status: DRAFT —
+  requires quorum per Article V`. No constitutional file may be edited outside that
+  quorum session (hard rule — see AGENTS.md → Development Rules, "Never mutate
+  GitHub/constitutional docs without...").
+- **Route:** **Governance** (owner + quorum session per Article V). Not executable by
+  this or any Claude Code session.
+- **Status:** Open, correctly routed, unchanged since S1. No action taken this session
+  beyond re-verifying the underlying files still contain the void trigger (confirmed:
+  both `product-constitution.md` and `constitution-governance.md` still contain
+  "Майстер щабель"; `trust-economy.md` §Щаблі section still present, lines 343–390).
+  **A second, later design also exists** for the same two articles' replacement text:
+  `docs/process/governance-transfer-trigger-blueprint.md` (issue #1307, epic #1082,
+  Proposed DEC-068 — a dual-gate skeleton/flesh signal, Option C) disagrees with
+  `governance-proposal-щаблі-removal.md`'s simpler "poll of participants" text for
+  Article III-B.2. This conflict was not caught until after this PR opened.
+  **Tracked resolution: #4194** — do not treat this status line as current once #4194
+  lands; read that issue/its PR for the actual outcome instead of this snapshot.
+
+### DISC-009 — §Act terminology (GOV-FLAG-A) — RESOLVED, no action needed
+
+- **File(s):** `trust-mechanism-spec.md` §"Act = convergence of three contributions".
+- **Type:** Terminology drift (was: contribution table said "Payment / resource",
+  sequence diagram said "client presence" — internal disagreement).
+- **Finding:** **Resolved.** The current contribution table (line ~143–147) already
+  reads "Presence | Student(s) | attendance — physical participation in the act" —
+  no "Payment / resource" phrasing remains anywhere in the file. This matches the
+  owner's stated resolution (GOV-FLAG-A: student's contribution = presence; payment
+  is a form of presence, not what constitutes the act).
+- **Route:** N/A — already executed, presumably during T6 (PR #1150 series), though
+  not explicitly logged against this flag name.
+- **Status:** Closed.
+
+### DISC-010 — §Act boundary (GOV-FLAG-B, payment ⊥ trust) — RESOLVED, no action needed
+
+- **File(s):** `trust-mechanism-spec.md` §"Weights: additive × multiplier".
+- **Finding:** **Resolved.** Fee is modeled purely as an objective, verifiable act
+  attribute feeding the multiplier `M` ("Fee present → M = 1.0 (no amplification)"),
+  never as a trust-constituting quantity itself, and "the system records facts; it
+  does not judge" is stated as a core-loop principle. This matches the owner's
+  resolution: payment is one attribute participants may weigh, not what moves trust.
+- **Route:** N/A — already executed.
+- **Status:** Closed.
+
+### DISC-011 (NEW) — Stale "payment/Student" phrasing outside trust-mechanism-spec.md
+
+- **File(s):** `constitutional-mechanism-gap-map.md` (GAP-1, was line 74),
+  `platform-hardening-roadmap.md` ("What is SETTLED" § Trust mechanism, was line 19).
+- **Type:** Downstream summary drift — two files still described the third act
+  contribution as "payment (Student)" / "payment/Student" after the canonical spec
+  (`trust-mechanism-spec.md`, corrected per DISC-009/GOV-FLAG-A) moved to
+  presence-language. Violates "one source of truth per category" — a summary
+  disagreeing with the category's own current-truth carrier.
+- **Route:** Claude Code — SafeToApply (wording-only correction to match the
+  already-resolved canonical spec; no new decision, no constitutional file).
+- **Status:** **Executed this session.** Both files reworded to "presence (Student —
+  physical participation, not payment)" with a pointer to `trust-mechanism-spec.md`
+  §Act.
+
+### DISC-012 (NEW) — Stale DEC-number citation in gap-map header
+
+- **File(s):** `constitutional-mechanism-gap-map.md` header ("Sourced from" list).
+- **Type:** Stale index reference — cited `decision-log.md ... DEC-001..028`;
+  `decision-log.md` currently runs through **DEC-082**, so the citation undercounts
+  by more than 50 entries and will keep drifting every time it's hand-updated.
+- **Route:** Claude Code — SafeToApply (reworded to not embed a specific max number,
+  so it can't go stale the same way again — matches the normalization plan's own
+  observation that a number here decays fast; see AGENTS.md's outbox-consumer-census
+  precedent for "don't trust a count written in prose, point at the source instead").
+- **Status:** Executed this session.
+
+### Files read and found consistent (no findings)
+
+- `_archive/product/trust-mechanism-resolution-*` (9 files) — all already carry
+  CONSOLIDATED/superseded markers per `_archive/product/README.md`; none contradict
+  current-truth `trust-mechanism-spec.md`.
+- `trust-hardening-milestones.md` — already correctly describes the Щаблі trigger as
+  void and routes it to governance (consistent with DISC-008); no "payment/Student"
+  drift found.
+- `architecture/domain/trust-ledger-blueprint.md` — already correctly documents Щаблі
+  removal (D1) as a required pre-implementation step; consistent with RES-007.
+- `decision-log.md` DEC-017/022/023/024/025/027/029/030 — present, and consistent
+  with how `trust-mechanism-spec.md` cites them (core loop, opaque IDs, invariant-3
+  discipline, weights, deception multiplier, neutral-1.0 decision, and the DEC-030
+  entry this plan's own header already cites as "weightVersion per-entry").
+
+---
+
+## Next slice
+
+S3 — Human-first / facet / spaces / authorization (per
+`documentation-review-normalization-plan.md`). **Not started** — this session stops
+here per the plan's own STOP discipline.

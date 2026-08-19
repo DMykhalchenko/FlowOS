@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.BuildingBlocks.Infrastructure.Analytics;
 
 // The projector's OWN position in the outbox log — not an IOutboxEventHandler registration, and not

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // Raised on the Subscription aggregate as it moves through its lifecycle (#3178). The domain-event outbox

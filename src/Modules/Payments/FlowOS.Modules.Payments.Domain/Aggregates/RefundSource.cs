@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
 // DEC-069-A (#3419) ruling #5 — how a Refunded row got there, not what state it is in (that's

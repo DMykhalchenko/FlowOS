@@ -16,7 +16,8 @@ Sequenced into milestones: trust-hardening-milestones.md (TRC-TRUST-HARDENING-MI
 ### Trust mechanism (GAP-1/2/3 — the load-bearing wall)
 - **Core loop:** act → immutable ledger → derived balance (invariant 6). DEC-017.
 - **Act = convergence of three contributions:** space (Host) + knowledge (Teacher) +
-  payment (Student). Without any one, no act.
+  presence (Student — physical participation, not payment; see trust-mechanism-spec.md
+  §Act). Without any one, no act.
 - **Host = responsible person for the space** (owner OR renter; responsibility, not
   title). Witness anchor of occurrence; never judges the teacher↔student pair.
 - **Trust on nature-matched edges:** student↔teacher (knowledge), student↔host &

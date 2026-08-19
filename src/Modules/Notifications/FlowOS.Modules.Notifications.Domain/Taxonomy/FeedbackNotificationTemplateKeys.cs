@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // #4171 — the public /feedback form's submission, told to whoever currently holds a platform admin role.

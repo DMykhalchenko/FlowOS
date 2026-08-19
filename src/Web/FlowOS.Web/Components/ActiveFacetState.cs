@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Components;
 
 // Shell-level active facet (page-canon §1). Scoped per circuit; the top-bar switcher sets it and

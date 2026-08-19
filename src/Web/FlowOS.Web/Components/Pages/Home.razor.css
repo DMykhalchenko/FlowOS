@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* ── Landing page — washi brand modernization (#930 / TRC-LANDING-FIX-001)
    Scoped CSS. Base state fully visible — motion is purely additive (reduced-motion
    and non-supporting browsers always see content). .lp-root in LandingLayout.razor.css. */

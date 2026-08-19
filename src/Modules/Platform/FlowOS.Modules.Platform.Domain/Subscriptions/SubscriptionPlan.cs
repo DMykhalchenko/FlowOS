@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // The paid plan a subscription grants. Persisted by ORDINAL — append-only (a new tier goes at the END;

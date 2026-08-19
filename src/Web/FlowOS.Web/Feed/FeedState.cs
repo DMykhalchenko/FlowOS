@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Feed;
 
 // The load lifecycle of a feed cell, as the page paints it. Extracted from FeedPage (where it was a

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* CreateBooking §4a de-boxing (#2196). The availability readout is a labelled line-row (eyebrow +
    read-only value) rather than a boxed FlowField wrapper — matching the flat form's field labels. */
 .cb-avail {

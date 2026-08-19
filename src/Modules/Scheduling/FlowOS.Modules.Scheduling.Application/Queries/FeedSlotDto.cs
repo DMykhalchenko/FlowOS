@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 // Shared feed-slot projection for role feeds (teacher own-schedule, host studio-schedule).
