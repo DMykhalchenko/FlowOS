@@ -196,7 +196,13 @@ Scope: `patterns/payment-patterns.md`, `domain/place-characteristics-schema.md`,
 - **Route:** Claude Code — SafeToApply (pointer-only fix, substance unchanged).
 - **Status:** Executed (#4212).
 
-### DISC-018 (NEW) — `trust-economy.md` also cites the closed Epic #452 (lines ~114, ~459) — FLAGGED, NOT executed
+### DISC-021 (NEW) — `trust-economy.md` also cites the closed Epic #452 (lines ~114, ~459) — FLAGGED, NOT executed
+
+(Numbered DISC-021, not DISC-018 — 018 is already taken by the original S1-era IA-collision
+finding, still cited live in this plan's S5 section. Caught before merge: `grep -rhoE
+'DISC-[0-9]+' docs` before allocating a number, not just the highest number in this
+recreated file, since this file's own numbering restarted at 008 without knowing the old
+register's full range — the same class of mistake DEC-067/068 already taught this repo.)
 
 - **File(s):** `product/trust-economy.md`.
 - **Type:** Same stale-epic-pointer class as DISC-017, but `trust-economy.md` is a

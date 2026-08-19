@@ -183,7 +183,7 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
   что и остальной контент блюпринта после его #2854; устаревшие ссылки на закрытый
   Epic #452 в place-characteristics-schema.md и intent-commitment-event-spec.md
   переведены на «нужен живой issue» — суть «authoring pending» проверена и осталась
-  верной, менялся только routing pointer. **Флаг, не правка (DISC-018):**
+  верной, менялся только routing pointer. **Флаг, не правка (DISC-021):**
   trust-economy.md тоже цитирует закрытый Epic #452 (×2), но это CODEOWNERS
   quorum-gated конституционный файл — правка отложена до отдельного, явно
   анонсированного прохода, не бандлится в рутинную citation-freshness сессию.
