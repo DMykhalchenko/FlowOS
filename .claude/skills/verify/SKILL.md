@@ -448,8 +448,9 @@ A screenshot shows what a surface *looks like*; it cannot show a query that thre
 live in the running app's telemetry. Two paths, in order of how fast they answer:
 
 > **`ssh flowos` is STAGING, and nothing in the command says so (flowos-ops#1234).** It resolves to
-> `178.105.228.139` — recorded as the staging host in flowos-ops
-> `docs/runbooks/hetzner-prod-provisioning.md:18` — on every agent host. **Production is a different
+> `$FLOWOS_STAGING_HOST` — the address is not written down in this repo (`AGENTS.md` → *Internal
+> identifiers*); it is recorded in flowos-ops `docs/runbooks/`, and the alias resolves it for you
+> without your ever needing to read it — on every agent host. **Production is a different
 > machine**, live and public at `https://flowos.in.ua` since 2026-08-17. So a prod question answered
 > with the command below is answered about staging, and the answer looks perfectly healthy.
 >

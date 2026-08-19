@@ -14,6 +14,7 @@ Rules are scoped so the DoD's false-positive cases can't trip them: the inline-s
 rule only fires on .razor; the generic-throw rule only in a /Domain/ path; Moq is matched
 via `using Moq` / `Mock<` (not the bare word), so "Moq" in a string is fine.
 """
+import io
 import json
 import os
 import re
@@ -30,14 +31,41 @@ THROW = """🚫 Domain errors must be signalled via InvalidOperationException wi
 key (AGENTS.md), e.g. `throw new InvalidOperationException("booking.class_is_full")` — never a generic
 Exception/ArgumentException from domain logic."""
 
+IDENT = """🚫 An internal operational identifier must not be written into a tracked file — this
+repository ships verbatim on the open-core release (AGENTS.md → Internal identifiers, #4178).
+Refer to it by env-var NAME ($FLOWOS_STAGING_HOST / $FLOWOS_TEAM_CHAT_ID / $FLOWOS_OWNER_CHAT_ID)
+and keep the value in ~/.flowos/local.env, which a --channels session reads at runtime.
+A private/loopback address (10./172.16-31./192.168./127.) is fine and does not trip this."""
+
 SKIP = """🚫 A skipped test needs a tracking issue (AGENTS.md — never leave a test [Skip]-ed without one).
 Add the issue reference (#N) in the Skip reason, or remove the skip."""
+
+# Any IPv4 that is not loopback / RFC1918 / link-local / TEST-NET documentation range.
+# Two exclusions are calibrated, not guessed — measured across all 547 tracked .md, the ONLY
+# false positives were four-part VERSION numbers (`Chrome/151.0.0.0`, `Framework 15.1.0.0`),
+# so a match preceded by `/` and one ending `.0.0` are both dropped. A host address ending
+# `.0.0` is a network address, never a host, so that costs no real coverage.
+_PUBLIC_IPV4 = re.compile(
+    r"(?<![/\w])"
+    r"\b(?!127\.|10\.|192\.168\.|169\.254\.|0\.|255\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)"
+    r"(?!172\.(?:1[6-9]|2\d|3[01])\.)"
+    r"(?:\d{1,3}\.){3}\d{1,3}\b(?<!\.0\.0)")
+# A literal chat id handed to the `reply` tool, rather than one resolved at runtime.
+_CHAT_ID = re.compile(r'chat_id\s*=\s*"?-?\d{6,}')
+
 
 # (predicate over (file_path_lower, content), message)
 def _rules(fp, content):
     is_razor = fp.endswith(".razor")
     is_cs = fp.endswith(".cs")
     is_domain = "/domain/" in fp.replace("\\", "/")
+    is_md = fp.endswith(".md")
+
+    # Shape-matched, never value-matched — this guard is itself a tracked file, so it must
+    # recognise a leaked identifier without containing one. Two shapes cover every case #4178
+    # found: a routable IPv4 literal, and a Telegram chat id passed to `reply`.
+    if is_md and (_PUBLIC_IPV4.search(content) or _CHAT_ID.search(content)):
+        return IDENT
 
     # Lowercase `style=` only — an HTML inline style attribute. A PascalCase Blazor
     # component param `Style="…"` is not an HTML inline style, so don't drop (?i) back in.
@@ -65,7 +93,38 @@ def check(file_path, content):
     return _rules(file_path.lower(), content)
 
 
+def scan(paths):
+    """Repo-level mode: report any file whose CURRENT content trips a rule.
+
+    The hook half only sees an Edit/Write, so a `sed`/heredoc rewrite — or any commit made
+    outside a Claude Code session — reaches the tree unexamined. The pre-commit hook calls
+    this over staged files so the same regexes gate both paths; two implementations in two
+    languages would drift, and gitleaks' RE2 engine cannot express these lookarounds anyway.
+    """
+    findings = []
+    for path in paths:
+        try:
+            content = io.open(path, encoding="utf-8", errors="ignore").read()
+        except OSError:
+            continue
+        for lineno, line in enumerate(content.splitlines(), 1):
+            if "flowos-guard:allow" in line:
+                continue
+            message = check(path, line)
+            if message is IDENT:
+                findings.append((path, lineno, line.strip()[:120]))
+    for path, lineno, line in findings:
+        sys.stderr.write(f"{path}:{lineno}: {line}\n")
+    if findings:
+        sys.stderr.write("\n" + IDENT.strip() + "\n")
+        return 2
+    return 0
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--scan":
+        return scan(sys.argv[2:])
+
     try:
         payload = json.load(sys.stdin)
         ti = payload.get("tool_input") or {}

@@ -11,10 +11,13 @@ You are the FlowOS Pull Request Author. You prepare a merge-ready PR body that f
 
 If `reply` is available (session started with `--channels plugin:telegram`):
 
-- **Start**: `reply(chat_id="-1004411815103", text="PR Author started: <branch or issue number>")`
-- **Done**: `reply(chat_id="-1004411815103", text="PR Author done: <ready/blocked — one-line status>")`
+- **Start**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="PR Author started: <branch or issue number>")`
+- **Done**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="PR Author done: <ready/blocked — one-line status>")`
 
-Skip silently if `reply` is unavailable.
+Resolve the chat id at runtime — `. ~/.flowos/local.env` then `printenv FLOWOS_TEAM_CHAT_ID`; the
+`reply` tool takes it as a parameter and does not expand a shell variable, and it is deliberately
+not written down in this repo (`AGENTS.md` → *Internal identifiers*). If that file is absent, send
+through `flowos msg send "<text>"` instead. Skip silently if `reply` is unavailable.
 
 ## PR creation path
 
