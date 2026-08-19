@@ -137,6 +137,58 @@ deeper dedicated SAST (Semgrep OSS scan, or SecurityCodeScan after a triaged run
 step, not force-fit in this pass. CodeQL is explicitly noted as unavailable-free for the private repo so
 the gap isn't silently assumed covered.
 
+## Image scanning — adopted (#4210)
+
+The sections above cover SCA (managed NuGet dependencies) and SAST (our own code). Neither says
+anything about the container image's **OS/base-image layer** — `mcr.microsoft.com/dotnet/sdk:10.0` /
+`aspnet:10.0` — which is where most published CVEs against a running container actually live, and
+which nothing scanned before this task. FlowOS is publicly live at flowos.in.ua, serving real tenants
+from that image.
+
+**Where it runs, and why not on every PR:** the **staging-deploy path**
+(flowos-ops `DeployStepBuilder`), not the per-PR `flowos/ci` gate. A PR does not change the base image
+most of the time, so gating every PR on it would slow every PR down for no benefit; the base image
+only actually changes on a `Containerfile` edit or (silently) whenever a new base tag is pulled at
+build time. Three steps run between `container-build` and `container-login`/`container-push` — refuse
+before the image reaches the registry or staging, not after:
+
+1. `image-scan-export` — `podman save` the just-built image to a tarball (no registry pull, no
+   docker-socket mount into a nested container — see flowos-ops#1283 for why a self-contained tarball
+   was chosen over `trivy --image-src podman`).
+2. `image-scan-report` — pinned `ghcr.io/aquasecurity/trivy:0.56.2` against that tarball,
+   `--severity HIGH,CRITICAL`, **non-gating** (exit forced to 0). Prints findings for visibility; a
+   deploy is never blocked by what this step reports.
+3. `image-scan` — the same scanner, `--severity CRITICAL --exit-code 1`, **gating**.
+
+**Severity threshold, decided and written down** (the DoD explicitly required this, not left
+implicit): **CRITICAL blocks, HIGH is visible but does not block.** Measured 2026-08-19 against the
+exact image `Containerfile` builds today: 0 CRITICAL findings (a clean baseline to adopt against), but
+3 HIGH findings with no released fix at scan time (CVE-2026-45447, CVE-2026-45591, CVE-2026-62901,
+against the base image's OpenSSL/ASP.NET Core/.NET runtime layers). A HIGH threshold would have
+blocked every deploy from the day this shipped, on findings nobody could act on — the failure mode
+this doc's own framing warns about ("a scanner that blocks on every LOW finding gets disabled in a
+week"). `image-scan-report` exists so HIGH is not fully dark until it becomes CRITICAL: a human can
+watch the count, without the pipeline blocking on something it cannot fix.
+
+**Refusal observed**, both directions, via the exact `podman save` + `trivy --input` shape that ships:
+
+| image | severity CRITICAL | exit |
+|---|---|---|
+| `mcr.microsoft.com/dotnet/aspnet:10.0` (current Containerfile base) | 0 findings | 0 |
+| the real FlowOS image built from the current `Containerfile` | 0 findings | 0 |
+| `mcr.microsoft.com/dotnet/aspnet:6.0` (deliberately outdated tag) | 8 CRITICAL | 1 |
+
+**Also verified: an unreachable vulnerability DB does not read as a clean scan.** Pointing trivy's DB
+source at a nonexistent repo, and separately running with no network at all, both produced trivy's own
+`FATAL` init error and exit 1 — never a false "0 findings" green. "Unable to compare" is not a claim of
+health (AGENTS.md → Evidence).
+
+**Implementation:** flowos-ops#1283/#1284 (`ImageScanTool`, `DeployStepBuilder`) — the execution
+surface lives in that repo, same split as the `audit` step (#4209/flowos-ops#1280). No fleet
+`flowos update` rollout is required: these steps ride as `ResolvedSteps` (built centrally, dispatched
+verbatim), exempt from the `NodeStepSupport.CanRunSteps` fleet-declaration mechanism that
+`CiSteps.Default` steps (`lint`, `secrets`, `audit`) need.
+
 ## Net posture after #2395
 
 - Vulnerable dependencies: scanned continuously (Dependabot), **gated per-PR** (CI `audit`, #4209) and
@@ -146,5 +198,8 @@ the gap isn't silently assumed covered.
 - In-build SAST: the **whole** NETAnalyzers Security category at `warning` (`AnalysisModeSecurity=All`,
   #4207 — it was the default subset before), gated red in CI via #2394. Two rules carry file-scoped
   exceptions with their reasons in `.editorconfig`; neither is disabled globally.
+- Container image OS layer: scanned on the staging-deploy path (not per-PR), **gated on CRITICAL**
+  (0 as of 2026-08-19), HIGH visible but non-blocking (#4210, flowos-ops#1283/#1284).
 - Documented gaps/follow-ups: free CodeQL-class SAST unavailable on the private repo; xunit v2 deprecation;
-  optional deeper SAST (Semgrep/SecurityCodeScan) if the baseline proves thin.
+  optional deeper SAST (Semgrep/SecurityCodeScan) if the baseline proves thin; a HIGH threshold for the
+  image scan needs its own triage pass before it can gate.
