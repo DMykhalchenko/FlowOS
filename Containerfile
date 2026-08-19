@@ -1,6 +1,29 @@
 # Version stamped at build time by `flowos-github deploy build` (git-derived; ADR-0008).
 ARG VERSION=0.0.0-dev
 
+# The project-file tree, and nothing else — this stage exists ONLY so the `dotnet restore` layer
+# below can survive a source-only change. Its output changes when a `.csproj` changes and at no other
+# time, and podman/buildah keys a `COPY --from=<stage>` layer on the CONTENT it copies (measured on
+# podman 4.9 with a control: editing a `.cs` kept the restore layer, editing a `.csproj` re-ran it),
+# so the restore below is a cache hit for every change that does not touch a project file.
+#
+# Why a stage and not a wildcard COPY: `COPY src/**/*.csproj` FLATTENS the matched paths, and the
+# solution has 112 project files whose directory layout is exactly what `dotnet restore` needs — the
+# alternative is a generated 112-line COPY block that silently rots the next time a project is added.
+# The SDK image is reused here rather than a smaller one purely to avoid pulling a second base image.
+FROM mcr.microsoft.com/dotnet/sdk:10.0.300 AS projects
+WORKDIR /projects
+COPY src/ ./src/
+COPY tests/ ./tests/
+# The whitelist is deliberately wider than `*.csproj`: a nested Directory.Build.props/.targets,
+# nuget.config or packages.lock.json is a restore INPUT, and there are none under src/ or tests/
+# today — which is exactly why dropping them here would fail silently the day someone adds one
+# (restore resolves a different graph, `--no-restore` publish honours it, build stays green).
+RUN find . -type f \
+      ! -name '*.csproj' ! -name '*.props' ! -name '*.targets' \
+      ! -iname 'nuget.config' ! -name 'packages.lock.json' -delete \
+    && find . -type d -empty -delete
+
 # Pinned to the EXACT patch global.json requires (#4229) — global.json alone only governs a build
 # invoked from the repo ROOT; nothing makes a Containerfile FROM line honour it, so this image was
 # floating on whatever mcr.microsoft.com/dotnet/sdk:10.0 currently resolves to (10.0.301 the day this
@@ -10,9 +33,9 @@ ARG VERSION=0.0.0-dev
 # found while fixing it. THIS TAG AND THE `COPY global.json` BELOW MOVE TOGETHER: global.json's
 # rollForward is `disable`, so an image whose SDK doesn't match it EXACTLY fails with "SDK not found"
 # the moment global.json is visible to it — bump global.json's version, bump this tag, in the same
-# commit, or the build breaks outright rather than drifting quietly.
+# commit, or the build breaks outright rather than drifting quietly. The `projects` stage above
+# carries the same tag deliberately: two stages, one pin, moved together.
 FROM mcr.microsoft.com/dotnet/sdk:10.0.300 AS build
-ARG VERSION
 WORKDIR /src
 
 COPY FlowOS.sln ./
@@ -32,9 +55,26 @@ COPY .editorconfig ./
 # anything the moment someone changes the tag without checking this file existed. See the FROM
 # comment — this and the tag pin are one change, not two.
 COPY global.json ./
-COPY src/ ./src/
-COPY tests/ ./tests/
+# The project files alone, from the stage above — restore needs the project graph and nothing else,
+# and this is the last layer before it, so ORDER IS THE POINT: every COPY that follows the restore
+# is a COPY whose churn no longer costs a restore (#4218).
+COPY --from=projects /projects/ ./
 
+# `-p:RequiresAspNetWebAssets=true` is NOT a tuning flag — without it this image ships a broken app.
+# The Web SDK sets that property by looking at the FILES ON DISK: `RequiresAspNetWebAssets` is true
+# only when the project's Content items already contain a `.razor`
+# (Microsoft.NET.Sdk.Web.ProjectSystem.targets → ResolveRequiredWebAssets), and it is what adds the
+# implicit Microsoft.AspNetCore.App.Internal.Assets package — the package that CARRIES
+# wwwroot/_framework/blazor.web.js. Restoring a project-file-only tree therefore resolves a package
+# graph WITHOUT it, `--no-restore` publish then honours that graph, and the published image silently
+# loses the script `App.razor` loads: a blank app, from a build that succeeds and a CI that is green
+# (CI does not build this file at all). Measured, not reasoned: 448 files published against 454.
+RUN dotnet restore FlowOS.sln -p:RequiresAspNetWebAssets=true
+
+COPY src/ ./src/
+# tests/ is deliberately NOT copied here: the only reason it was ever in the build stage was to let
+# `dotnet restore FlowOS.sln` see the test projects, and their .csproj now arrive from the stage
+# above. `dotnet publish` builds the Web project's ProjectReference closure, all of it under src/.
 # Governed runtime config (e.g. config/trust/weights.neutral-v1.json) — referenced by Web csproj
 # <Content Include> and packaged into the publish output (DEC-030 A).
 COPY config/ ./config/
@@ -42,12 +82,32 @@ COPY config/ ./config/
 # Only this file is needed from docs/ — targeted copy keeps build context minimal.
 COPY docs/ui/icon-registry.solar.reference.json ./docs/ui/icon-registry.solar.reference.json
 
-RUN dotnet restore FlowOS.sln
+# The `test -f` is the guard for the paragraph above, and it is part of THIS RUN deliberately: it must
+# fail the build, and a separate RUN would both weaken that and re-introduce DL3059. If the property
+# above is ever renamed by an SDK update, or the restore/source split is edited without reading this,
+# the image stops building instead of quietly serving a page whose script 404s.
+# Declared HERE, not at the top of the stage, and that placement is the whole caching change working
+# or not working in production. `deploy build` passes VERSION=<base>+<sha> — a DIFFERENT value on
+# every deploy — and podman/buildah invalidates from the ARG's DECLARATION, not from its first use
+# (measured: a layer below an unused `ARG` re-ran when only the build-arg changed). Above the restore
+# it would therefore bust the restore layer on every single deploy, and a plain `podman build` could
+# never reveal it: with no --build-arg the value stays at the 0.0.0-dev default, i.e. constant.
+#
+# ONE DELIBERATE CONSEQUENCE, measured. MSBuild property names are case-insensitive and environment
+# variables become properties, so this ARG's env var also sets `$(Version)` for every project it is
+# visible to. It used to be visible to `dotnet restore`, which bakes each project's version into its
+# project.assets.json — so every module DLL was stamped <base>+<sha> as well. Below the restore it no
+# longer is, and module libraries now read the VERSION file's 0.5.0 while FlowOS.Web keeps the full
+# InformationalVersion. Nothing reads the module versions: both consumers (AssetVersion,
+# ObservabilityExtensions) read the ENTRY assembly's InformationalVersion, verified still stamped,
+# as is the FLOWOS_VERSION env below. Restoring the old stamping would mean putting this ARG back
+# above the restore, which is the defect this comment is about.
+ARG VERSION
 RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -o /app/publish --no-restore \
-    -p:InformationalVersion=${VERSION}
+    -p:InformationalVersion=${VERSION} \
+    && test -f /app/publish/wwwroot/_framework/blazor.web.js
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
-ARG VERSION
 WORKDIR /app
 
 # Npgsql negotiates auth via System.Net.Security, which P/Invokes libgssapi_krb5.so.2. The .NET
@@ -68,6 +128,9 @@ LABEL org.opencontainers.image.source="https://github.com/DMykhalchenko/FlowOS" 
       org.opencontainers.image.vendor="FlowOS"
 
 ENV ASPNETCORE_URLS=http://+:8080
+# Same reason as the build stage's ARG: declared below the apt layer so a new VERSION does not
+# re-run apt-get on every deploy.
+ARG VERSION
 ENV FLOWOS_VERSION=${VERSION}
 EXPOSE 8080
 

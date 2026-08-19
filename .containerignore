@@ -13,3 +13,21 @@
 .env
 .env.local
 .env.*.local
+
+# Host-local agent/tooling state, measured — not build inputs. `.claude` alone was 236 MB of a
+# 439 MB context (#4218): every image build tarred and shipped it to the engine before the first
+# COPY, on every node, for nothing. `secrets/` is listed for hygiene, not size — encrypted at rest
+# is not a reason to put it inside an image build context.
+.claude
+.tools
+.flowos-worktrees
+.flowos-node-workspace
+_archive
+secrets
+
+# docs/ is 42 MB and the build needs exactly one file from it (the Solar icon registry the Web csproj
+# embeds); the Containerfile's targeted COPY already says so. Excluding the tree and re-including that
+# one path keeps the promise the comment makes. If the negation is ever mis-scoped the build FAILS at
+# that COPY rather than shipping a subtly different image — a safe way to be wrong.
+docs
+!docs/ui/icon-registry.solar.reference.json

@@ -152,17 +152,30 @@ base is now pinned to an exact SDK patch matching `global.json` (#4229) — it n
 at build time, only on a deliberate `Containerfile`/`global.json` edit. The **runtime** stage
 (`aspnet:10.0`) is deliberately left floating: `global.json` has no opinion about it (it pins the SDK,
 not the ASP.NET runtime), and staying on the floating tag is what lets a Microsoft security patch reach
-staging on the next deploy without a commit — the tradeoff this image scan exists to make safe. Three
+staging on the next deploy without a commit — the tradeoff this image scan exists to make safe. Four
 steps run between `container-build` and `container-login`/`container-push` — refuse before the image
 reaches the registry or staging, not after:
 
-1. `image-scan-export` — `podman save` the just-built image to a tarball (no registry pull, no
+1. `image-scan-reset` — deletes the previous run's tarball (`rm -f`), and **this step is not
+   housekeeping**. The tarball path is fixed on purpose (a per-sha one can never be cleaned up when
+   the *gating* step's own failure ends the run), and `podman save -o` refuses a path that already
+   exists — so without this step the export below passes on a build node's **first** staging deploy
+   and fails on every one after it, with podman's message naming the archive format rather than the
+   leftover file. That cost staging two merges before it was read as a stale path
+   (flowos-ops#1286/#1287). The delete runs inside the scanner's own container, not on the host, for
+   the same reason the steps below do: the host executing a step is not guaranteed to have a POSIX
+   shell (a build node may be Windows), while the tool's image always does. `rm -f` is silent on a
+   missing file, so a fresh node is unaffected.
+2. `image-scan-export` — `podman save` the just-built image to a tarball (no registry pull, no
    docker-socket mount into a nested container — see flowos-ops#1283 for why a self-contained tarball
-   was chosen over `trivy --image-src podman`).
-2. `image-scan-report` — pinned `ghcr.io/aquasecurity/trivy:0.56.2` against that tarball,
+   was chosen over `trivy --image-src podman`). **The tarball shape is intentional-for-now, not the
+   end state:** the decided direction is to scan from a local registry on the build node instead,
+   which removes that whole failure class rather than patching one instance of it — deferred by the
+   owner while the deploy path is unblocked, with the design and its costs in flowos-ops#1288.
+3. `image-scan-report` — pinned `ghcr.io/aquasecurity/trivy:0.56.2` against that tarball,
    `--severity HIGH,CRITICAL`, **non-gating** (exit forced to 0). Prints findings for visibility; a
    deploy is never blocked by what this step reports.
-3. `image-scan` — the same scanner, `--severity CRITICAL --exit-code 1`, **gating**.
+4. `image-scan` — the same scanner, `--severity CRITICAL --exit-code 1`, **gating**.
 
 **Severity threshold, decided and written down** (the DoD explicitly required this, not left
 implicit): **CRITICAL blocks, HIGH is visible but does not block.** Measured 2026-08-19 against the
@@ -187,7 +200,7 @@ source at a nonexistent repo, and separately running with no network at all, bot
 `FATAL` init error and exit 1 — never a false "0 findings" green. "Unable to compare" is not a claim of
 health (AGENTS.md → Evidence).
 
-**Implementation:** flowos-ops#1283/#1284 (`ImageScanTool`, `DeployStepBuilder`) — the execution
+**Implementation:** flowos-ops#1283/#1284, plus #1287 for `image-scan-reset` (`ImageScanTool`, `DeployStepBuilder`) — the execution
 surface lives in that repo, same split as the `audit` step (#4209/flowos-ops#1280). No fleet
 `flowos update` rollout is required: these steps ride as `ResolvedSteps` (built centrally, dispatched
 verbatim), exempt from the `NodeStepSupport.CanRunSteps` fleet-declaration mechanism that
