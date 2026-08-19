@@ -39,8 +39,7 @@ namespace FlowOS.Tests.Integration.Web;
     Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
 public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("flowos_public404_test")
         .WithUsername("test")
         .WithPassword("test")

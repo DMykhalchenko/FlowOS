@@ -16,7 +16,8 @@ Sequenced into milestones: trust-hardening-milestones.md (TRC-TRUST-HARDENING-MI
 ### Trust mechanism (GAP-1/2/3 — the load-bearing wall)
 - **Core loop:** act → immutable ledger → derived balance (invariant 6). DEC-017.
 - **Act = convergence of three contributions:** space (Host) + knowledge (Teacher) +
-  payment (Student). Without any one, no act.
+  presence (Student — physical participation, not payment; see trust-mechanism-spec.md
+  §Act). Without any one, no act.
 - **Host = responsible person for the space** (owner OR renter; responsibility, not
   title). Witness anchor of occurrence; never judges the teacher↔student pair.
 - **Trust on nature-matched edges:** student↔teacher (knowledge), student↔host &
@@ -54,7 +55,7 @@ Sequenced into milestones: trust-hardening-milestones.md (TRC-TRUST-HARDENING-MI
 
 | Item | Why deferred | Unblocks when |
 |---|---|---|
-| **Governance transfer** (founder→community) | Depended on Щаблі (removed); needs Open Core legal contour first (now resolved in principle) | Next major node. Needs a non-seniority maturity signal OR a deliberative (non-metric) trigger. Route through governance; do NOT silently edit constitution-governance.md. |
+| **Governance transfer** (founder→community) | Trigger ratified (DEC-068, 2026-08-19 — dual-gate skeleton/flesh signal, Option C); needs Open Core legal contour first | Signal can be defined now but cannot fire until #1082's civic-org recipient entity exists — that gate is unaffected by ratification. |
 | **Online events (K4)** | Physical-presence model is the working baseline; online has no physical host anchor | When physical model is validated and online demand is real. Needs separate proof-of-participation. |
 | **Порука (guarantor)** | Standalone, holds nothing else up | Possible future, post-MVP. As co-signed risk, never balance transfer. |
 | **Multipliers (altruism/deception weights)** | Community-governed; no community yet | When a community exists to govern them (forward-only). |

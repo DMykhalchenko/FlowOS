@@ -66,7 +66,7 @@
          exists — suppression is reserved for advisories with no shipped fix (see Directory.Build.props #3057). -->
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.10" />
     <PackageVersion Include="Telegram.Bot" Version="22.6.0" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="3.10.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.14.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <!-- #2989 — IAsyncLifetime for the shared ScenarioWorld fixture, without pulling a full test suite
          into the shared helper project. Same version line as xunit itself. -->

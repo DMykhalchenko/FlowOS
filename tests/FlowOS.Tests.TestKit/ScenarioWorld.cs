@@ -73,8 +73,7 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
 
     public static async Task<ScenarioWorld> StartAsync(DateTimeOffset? now = null, CancellationToken cancellationToken = default)
     {
-        var postgres = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        var postgres = new PostgreSqlBuilder("postgres:16-alpine")
             .WithDatabase("flowos_scenario")
             .WithUsername("test")
             .WithPassword("test")

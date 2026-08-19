@@ -43,8 +43,6 @@ namespace FlowOS.Tests.Integration.Web;
 /// </para>
 /// </remarks>
 [Trait("Category", "RequiresContainer")]
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
-    Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
 // #3753 — own IClassFixture<ScenarioWorld>, deliberately NOT the shared ScenarioCollection this assembly's
 // other scenarios join: this suite seeds specific tenant/practitioner/content-page slugs it asserts
 // against by exact URL, so it needs a database no other test's data can land in, not the load-saving

@@ -1885,10 +1885,10 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-068
 - Title: Governance-transfer trigger — replace the void "Майстер щабель" quorum trigger with a dual-gate non-seniority readiness signal
-- Status: Proposed
+- Status: Decided (ratified 2026-08-19)
 - Priority: P2
 - Owner: #1307
-- Decision Deadline: —
+- Decision Deadline: — (ratified 2026-08-19; see Annotation)
 - Context: `docs/product/trust-mechanism-spec.md` §RES-007 removed Щаблі, voiding the "100 practitioners with
   Майстер щабель" trigger that both `constitution-governance.md`'s Expansion policy and
   `product-constitution.md` Article III-B.2 key off. Full rationale, options, and the exact amendment text
@@ -1903,8 +1903,22 @@ code-anchor) and are removed from that file as they are formalized.
   §Expansion row 1; `docs/product/product-constitution.md` Article III-B.2.
 - Risks if Delayed: the void trigger stays unreplaceable and `#1082`'s governance-transfer path has no
   keyed signal to fire on.
-- Next Action: Article V quorum ratification (blocked on #1082's Open Core civic-org recipient entity
-  existing before the trigger can fire, independent of ratification timing).
+- Next Action: implementation of the skeleton/flesh readiness signal itself (thresholds N, M, window) is
+  still open — set by the ratifying quorum "when first reviewed" per the amended Expansion-policy row, not
+  fixed by this ratification. The trigger cannot *fire* until #1082's Open Core civic-org recipient entity
+  exists, independent of ratification timing.
+- **Annotation (2026-08-19, ratification):** Owner ruling: "Щаблі is a rudiment, remove it" — a separate,
+  earlier proposal for the same two articles (`docs/process/governance-proposal-щаблі-removal.md`, T6-5,
+  2026-06-15) proposed simpler text (III-B.2 → plain participant poll; Expansion trigger → retire without
+  replacement). The two proposals disagreed on the Expansion-trigger replacement specifically; owner
+  selected **this** blueprint's Option C over the simpler retire-without-replacement text when the conflict
+  was found (S2 normalization session, #4194). Article III-B.2 is re-keyed off "the active Довіра-bearing
+  participant base" (non-seniority) rather than a fixed poll mechanism — the poll-of-participants framing
+  from T6-5 is compatible with this and not contradicted, just not the literal enacted text.
+  `docs/product/trust-economy.md` §"Trust Milestones — Щаблі" archived to
+  `_archive/product/trust-milestones-щаблі.md` in the same ratification (Option A, T6-5's proposal — the two
+  proposals agreed on this part). The orphaned GDPR-portability capability (DEC-026, tied to Щаблі stages)
+  is deliberately deferred as a separate tracked post-MVP task, not silently dropped — tracked in #4195.
 
 ---
 

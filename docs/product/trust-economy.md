@@ -340,68 +340,26 @@ This creates genuine accountability: studios endorse carefully because their own
 
 ---
 
-## Trust Milestones — Щаблі
+## Trust Milestones — Щаблі — REMOVED (2026-08-19)
 
-**Щаблі** (steps/rungs) are durable, portable trust waypoints issued when an actor
-crosses a significant Довіра threshold. They are the durable record of the trust
-journey — analogous to belt ranks in martial arts: not a score, but a stage.
+**Щаблі is removed from the trust mechanism entirely** — RES-007
+(`trust-mechanism-spec.md` §"Trust ≠ Mastery") established that mastery and
+trust are different in kind and must never be merged in one mechanism; this
+section (which still described Щаблі as a live, designed mechanism) was the
+last carrier of the removed concept in the constitutional/product layer.
+Ratified by owner ruling 2026-08-19 (DEC-068, `constitution-governance.md`
+Amendment History 1.1): "Щаблі is a rudiment, remove it." Mastery is **not**
+relocated to the discipline domain as "practice stages" — it leaves the
+product entirely.
 
-### Purpose
+Historical text (stages, GDPR-portability design, W3C VC intent) is preserved
+at `_archive/product/trust-milestones-щаблі.md` for record only — do not
+resurrect it as current design. The GDPR-portability capability it described
+is orphaned by this removal and deliberately deferred as a separate tracked
+post-MVP task (#4195, see also `decision-log.md` DEC-068), not silently dropped.
 
-A milestone is issued not to display a number, but to mark a qualitative transition:
-from intention to reliability, from reliability to mastery, from mastery to
-community contribution. Each stage reflects a meaningfully different actor profile.
-
-### Milestone stages (proposed — see DEC-026 for final thresholds)
-
-| Stage | Ukrainian term | Meaning |
-|---|---|---|
-| Presence | **Намір** | Actor has declared intention. Discoverable. |
-| Apprentice | **Учень** | Early consistent acts. Reliable enough to collaborate. |
-| Practitioner | **Практик** | Established track record. Acts across multiple contexts. |
-| Master | **Майстер** | Deep, long-term contribution. Community reference point. |
-| Contributor | **Наставник** | Demonstrated investment in others' growth (mentoring, Порука acts). |
-
-Stages are not revocable by the platform once earned — they are a historical fact.
-An actor whose subsequent acts reduce their Довіра balance does not lose earned
-milestones; they simply stop progressing to the next stage.
-
-### Milestones and GDPR portability
-
-Milestones solve the intersection of the immutable ledger and GDPR rights:
-
-- **Right to erasure (Art. 17):** The underlying act ledger is anonymised on request
-  (actor UUID replaced with sentinel). Earned milestones belong to the actor and
-  are issued as portable credentials — the platform holds only the issuance fact,
-  not the personal data.
-
-- **Right to portability (Art. 20):** An actor can export their milestone credentials
-  in a structured format. A practitioner who leaves the platform takes their earned
-  Щаблі with them as proof of their history — independent of FlowOS.
-
-- **Immutable ledger integrity:** Anonymising the ledger does not retroactively
-  remove milestones from the actor's possession. The credential was issued; the
-  actor holds it. The platform's anonymised ledger records only that *some actor*
-  reached this milestone on this date.
-
-### Design direction: Verifiable Credentials
-
-Milestones are designed to be issued as **W3C Verifiable Credentials** — a standard
-for portable, cryptographically verifiable attestations that an actor controls.
-This aligns with the blockchain-ready ledger design: when the infrastructure layer
-is ready, milestone credentials become on-chain attestations.
-
-No VC implementation is in scope before MVP. The design constraint is:
-**do not issue milestones in a format that would require migration to become portable.**
-
-### What milestones are not
-
-- They are not a substitute for the Довіра balance. Balance drives ranking; milestones
-  mark stages.
-- They are not gamification badges. They have no expiry and cannot be purchased,
-  granted administratively, or transferred.
-- They are not public by default. An actor chooses which milestones to display
-  on their public profile.
+For the current discipline/practice model (no named stages) see
+`docs/product/discipline-taxonomy.md`.
 
 ---
 

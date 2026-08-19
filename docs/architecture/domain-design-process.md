@@ -676,11 +676,20 @@ sequenceDiagram
     Booking-->>Notifications: BookingOpened
 ```
 
-## Structurizr DSL — for C4 architecture diagrams
+## Derived Mermaid diagrams — for structural / C4-style diagrams
 
-Use Structurizr DSL for system-level structural diagrams (Context, Container,
-Component). Source files live in `docs/architecture/diagrams/*.dsl`.
-Structurizr is **not** used for scenario or workflow diagrams.
+Use `flowos diagram generate` for system-level structural diagrams: one domain
+class diagram per module (`.tmp/flowos/diagrams/modules/<Module>.mmd` —
+aggregates, value objects, inheritance, events raised) and one cross-module
+dependency graph (`.tmp/flowos/diagrams/module-dependency-graph.mmd`, derived
+from real `.csproj` `ProjectReference` edges). Both render as Mermaid and are
+generated from the code, not hand-authored. `flowos issue get <N>` injects the
+relevant module diagram automatically for the issue's `domain:*` label.
+
+This supersedes the Structurizr-DSL plan of ADR-0006 — see
+[ADR-0018](../adr/0018-derived-mermaid-diagrams-supersede-structurizr-dsl.md).
+No `.dsl` files or Structurizr Lite container exist in this repo. Structurizr
+is **not** used here for structural or scenario/workflow diagrams.
 
 ## FigJam — for discovery workshops only
 
