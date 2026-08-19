@@ -29,7 +29,9 @@ function Get-BranchIssueNumber {
         if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($branch)) { return $null }
         if ($branch -match '-(\d+)$') { return $Matches[1] }
     }
-    catch {}
+    catch {
+        return $null
+    }
     return $null
 }
 

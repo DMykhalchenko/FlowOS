@@ -30,8 +30,12 @@ FlowOS quality-tool chain roles:
   - not mandatory in M0 by default.
   - must be introduced in dedicated task/PR with noise/risk rationale.
 - PSScriptAnalyzer
-  - PowerShell script quality checks where adopted.
-  - advisory by default unless explicitly promoted.
+  - adopted (FlowOS#4204). Config: `PSScriptAnalyzerSettings.psd1`; run via `./dev.ps1 lint`.
+  - blocking on the priority surface (`dev.ps1`, `.githooks/*.ps1`) unconditionally, wired into
+    `./dev.ps1 ci`; advisory elsewhere (`scripts/tooling/`, `tests/Scripts/`) until that gap is
+    triaged (`FLOWOS_HOOK_LINT=1` to enforce everywhere locally).
+  - the daemon-side `flowos/ci` `lint` step wiring is tracked separately in `flowos-ops` (the
+    execution surface for that stage lives in that repo, per flowos-ops#1276/#1277).
 - markdown/yaml/workflow linting
   - enforce syntax/consistency for documentation and workflow files.
   - advisory-to-blocking rollout based on stability.
