@@ -11,7 +11,17 @@ Related:
 - `docs/product/constitutional-mechanism-gap-map.md` — GAP-6 (Open Core / legal entity), щаблі-removal Q5 (this trigger), transfer-timing deferral.
 - `docs/product/market-thesis.md` — founder intent ("give power back").
 
-Status: **Authored (design + options).** This blueprint **proposes**; it does **not** ratify. The replacement trigger and any edit to `constitution-governance.md` / `product-constitution.md` are **Article V quorum decisions** (§5) — see [Proposed DEC-068](#7-proposed-dec-068--pending-quorum-ratification), marked pending. Nothing here silently amends the constitution. **Renumbered from DEC-067 to DEC-068 (#2302):** DEC-067 was independently claimed the same week by the already-Decided `StoredPaymentMethod` entry in `docs/domain/decision-log.md` (PR #2297, one day after this blueprint's PR #2218) — DEC ids are hand-allocated by grepping for the next free number, and both PRs picked the same one. This side was unratified (still pending quorum), so it renumbers; the Decided payments DEC-067 stays untouched to avoid breaking its traceability.
+Status: **Ratified 2026-08-19 (Option C).** DEC-068 in `docs/domain/decision-log.md` is now
+`Status: Decided`; `constitution-governance.md` §Expansion row 1 and `product-constitution.md`
+Article III-B.2 were amended via Article V quorum in the same change (Amendment History 1.1). The
+trigger is **defined but cannot fire** until #1082's Open Core civic-org recipient entity exists —
+see §6. Thresholds (N, M, window) remain open, set by the ratifying quorum when first reviewed, not
+fixed by this ratification. **Renumbered from DEC-067 to DEC-068 (#2302):** DEC-067 was independently
+claimed the same week by the already-Decided `StoredPaymentMethod` entry in
+`docs/domain/decision-log.md` (PR #2297, one day after this blueprint's PR #2218) — DEC ids are
+hand-allocated by grepping for the next free number, and both PRs picked the same one. This side was
+unratified at the time, so it renumbered; the Decided payments DEC-067 stays untouched to avoid
+breaking its traceability.
 
 ---
 
@@ -121,34 +131,36 @@ than a mastery stage — folded into the same amendment.
 
 ## 6. Sequencing
 
-- **Now (this blueprint):** define the trigger model + recommend Option C; supply amendment text.
-- **Quorum step (owner):** ratify the replacement (Proposed DEC-068) and amend the two
+- **Done (this blueprint):** defined the trigger model, recommended Option C, supplied amendment text.
+- **Quorum step (owner) — done 2026-08-19:** ratified the replacement (DEC-068) and amended the two
   constitution gates via the Article V process.
-- **Deferred (blocked on #1082):** the trigger may be defined now but **cannot fire** until the
+- **Deferred (blocked on #1082):** the trigger is defined but **cannot fire** until the
   Open Core civic-org legal entity (the transfer recipient) exists — lawyer-gated, GAP-6. The CLA
   (#1308) is the contributor-side predicate.
 
 ---
 
-## 7. Proposed DEC-068 — *pending quorum ratification*
+## 7. DEC-068 — ratified 2026-08-19
 
-> **DEC-068 (Proposed — NOT yet ratified; requires Article V quorum):** Replace the void
+> **DEC-068 (Decided — ratified via Article V quorum, 2026-08-19):** Replace the void
 > "100 practitioners with Майстер щабель" governance-transfer trigger with a **dual-gate
 > non-seniority readiness signal that prompts a mandatory deliberative quorum** (Option C):
 > the signal fires when **both** the skeleton axis (N independent act-earned CODEOWNERS +
 > proven founder-independent delivery automation) **and** the flesh axis (M practitioners with
 > sustained Довіра constancy) cross owner-set thresholds; the signal **obliges the owners to
-> convene**, and the transfer itself is the deliberative quorum decision. Re-key the Article
+> convene**, and the transfer itself is the deliberative quorum decision. Re-keyed the Article
 > III-B.2 weight-parameter quorum off the same non-seniority participant base. Thresholds (N, M,
-> windows) are set by the ratifying quorum. Trigger may be defined now; it **cannot fire** until
-> the Open Core civic-org recipient entity exists (#1082).
+> windows) are **still open** — set by the ratifying quorum when first reviewed, not fixed at
+> ratification. Trigger is defined now; it **cannot fire** until the Open Core civic-org recipient
+> entity exists (#1082).
 >
 > - **Rationale:** the original trigger's predicate (Майстер щабель) was deleted by RES-007;
 >   Option C is the only replacement honoring both "return power / don't hoard" (needs a forcing
 >   prompt) and "trust = constancy, not a score" (transfer stays deliberative).
-> - **Impacted docs (on ratification):** `constitution-governance.md` §Expansion row 1;
->   `product-constitution.md` Article III-B.2. Both edited **only** via the Article V quorum.
-> - **Status:** Proposed by #1307. Ratification + constitution amendment pending quorum.
+> - **Impacted docs (edited in this ratification):** `constitution-governance.md` §Expansion row 1;
+>   `product-constitution.md` Article III-B.2. Both edited via the Article V quorum (Amendment
+>   History 1.1).
+> - **Status:** Proposed by #1307; ratified by owner 2026-08-19 (#4194).
 
-Once ratified, record DEC-068 as **Decided** in `docs/domain/decision-log.md` and perform the
-two constitution edits in the same quorum-approved change.
+**Ratified 2026-08-19.** DEC-068 is recorded as **Decided** in `docs/domain/decision-log.md`; the two
+constitution edits were performed in the same quorum-approved change (PR closing #4194).

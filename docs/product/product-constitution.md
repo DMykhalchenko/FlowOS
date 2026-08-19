@@ -3,9 +3,11 @@
 Trace ID: TRC-CONSTITUTION-001
 Related: TRC-MISSION-001, TRC-VISION-001, TRC-TRUST-ECONOMY-001
 
-Version: 1.0
+Version: 1.1
 Status: Active
 Adopted: 2026-06-05
+Amended: 2026-08-19 — see constitution-governance.md §Amendment History (Щаблі
+removal, DEC-068)
 
 This document is versioned in the repository. Every amendment is a matter of
 public record. Reverting or removing it is itself a public act visible to anyone
@@ -129,17 +131,20 @@ trust, not by the platform that benefits from operating it.
 **III-B.1** — All act weight parameters are published openly in a versioned,
 auditable configuration. No trust parameter is a hidden implementation detail.
 
-**III-B.2** — Changes to weight parameters require a quorum of actors who have
-reached Майстер щабель or above, using the same governance mechanism as
-constitutional amendments.
+**III-B.2** — Changes to weight parameters require a quorum drawn from the
+active Довіра-bearing participant base — actors with sustained trust constancy
+on the ledger — using the same governance mechanism as constitutional
+amendments. This is a **non-seniority** basis: no named stage or tier gates
+participation (see Amendment History 2026-08-19 — Щаблі removal, DEC-068).
 
 **III-B.3** — The platform retains veto only over proposals that would violate
 Articles I–II of this constitution (e.g. making Довіра purchasable, eliminating
 the non-negative floor, allowing system-emitted trust deltas).
 
-**III-B.4** — During the pre-community phase (before sufficient Майстер-level
-actors exist), the founding team proposes initial values openly and publishes
-them for community review before activation. No value is activated silently.
+**III-B.4** — During the pre-community phase (before a sufficient active
+Довіра-bearing participant base exists), the founding team proposes initial
+values openly and publishes them for community review before activation. No
+value is activated silently.
 
 ---
 
