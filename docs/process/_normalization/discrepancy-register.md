@@ -144,8 +144,80 @@ Scope: `trust-mechanism-spec.md`, `_archive/product/trust-mechanism-resolution-*
 
 ---
 
+## S3 (2026-08-19) — recorded in PR #4196, not yet merged as of this branch
+
+This branch (#4212, S4) was cut from `main` before PR #4196's follow-up commit
+(closing DISC-008 and recording S3 as DISC-013) merged. See PR #4196 for that
+session's full record instead of this file, until the two are reconciled by a
+future merge. Summary: role-as-activated-facet-ux-entry.md / role-spaces-ux.md
+had stale "open questions" that were actually already shipped (#4197/#4198).
+
+## S4 (2026-08-19) — Payment / place / onboarding
+
+Scope: `patterns/payment-patterns.md`, `domain/place-characteristics-schema.md`,
+`product/onboarding-spec.md`, `ui/blueprints/onboarding-first-run-blueprint.md`,
+`domain/intent-commitment-event-spec.md`.
+
+### DISC-014 (NEW) — Stale superseded-IA citations in two onboarding docs
+
+- **File(s):** `product/onboarding-spec.md`, `ui/blueprints/onboarding-first-run-blueprint.md`.
+- **Type:** Both cited `information-architecture.md` (TRC-UX-IA-001), superseded since
+  2026-07-08 (#1851); current-truth is `information-architecture-and-navigation.md`
+  (TRC-IA-NAV-001).
+- **Route:** Claude Code — SafeToApply.
+- **Status:** Executed (#4212).
+
+### DISC-015 (NEW) — Dead `/platform/onboarding` route claim
+
+- **File(s):** `ui/blueprints/onboarding-first-run-blueprint.md`.
+- **Type:** Route claim with no corresponding `@page` anywhere in `src/Web` (verified
+  2026-08-19 by grep). The rest of this blueprint's Phase 1/2/3 content already carries
+  a `⚠ SUPERSEDED` banner from its #2854 reconciliation; this specific claim (in the
+  "Domain grounding" section, before the banner) had been missed by that pass.
+- **Route:** Claude Code — SafeToApply (matches the doc's own established convention).
+- **Status:** Executed (#4212).
+
+### DISC-016 (NEW) — Suspected onboarding-spec.md / onboarding-first-run-blueprint.md duplication — NOT a duplicate
+
+- **Finding:** The plan's original S4 scope flagged these as a possible dupe.
+  Inspected: `onboarding-spec.md` covers general registration + facet choice (any
+  actor); the blueprint covers studio/host tenant setup specifically. Different
+  scope, no content overlap, already cross-referenced correctly. No action needed.
+- **Status:** Closed — false positive, ruled out.
+
+### DISC-017 (NEW) — Stale "Epic #452" routing pointers for still-genuinely-open authoring work
+
+- **File(s):** `domain/place-characteristics-schema.md`, `domain/intent-commitment-event-spec.md`.
+- **Type:** Both route their pending-authoring-work status through Epic #452, CLOSED
+  2026-06-05. Verified against code (2026-08-19) that the underlying substance is
+  still true: `PlaceCharacteristicsDto` has only `DisciplinesWelcomed`; no act-type
+  enum exists anywhere in `src/Modules`. So "pending" is accurate — only the routing
+  vehicle is stale.
+- **Route:** Claude Code — SafeToApply (pointer-only fix, substance unchanged).
+- **Status:** Executed (#4212).
+
+### DISC-018 (NEW) — `trust-economy.md` also cites the closed Epic #452 (lines ~114, ~459) — FLAGGED, NOT executed
+
+- **File(s):** `product/trust-economy.md`.
+- **Type:** Same stale-epic-pointer class as DISC-017, but `trust-economy.md` is a
+  CODEOWNERS quorum-gated constitutional file (`.github/CODEOWNERS` "Trust economy
+  mechanics" section) — per normalization principle 5, edits there need the same
+  quorum-aware care as the DEC-068 change (#4194/#4196), not a bundled citation-freshness
+  pass. `intent-commitment-event-spec.md`'s own Epic-#452 line 22 quotes
+  `trust-economy.md` verbatim ("to be authored as part of Epic #452") — left untouched
+  so the quote stays accurate to its source until `trust-economy.md` itself is fixed.
+- **Route:** Governance-adjacent (Claude Code could execute the citation fix, but
+  bundling it into a routine S4 pass would under-signal that it touches a
+  CODEOWNERS-gated file — flagging for a deliberate, separately-reviewed pass instead).
+- **Status:** Open, not executed.
+
+### Files read and found consistent (no findings)
+
+- `patterns/payment-patterns.md` — already correctly separates the money contour from
+  the trust contour ("payment presence/absence is never a source of a trust delta");
+  no GOV-FLAG-B-class drift found.
+
 ## Next slice
 
-S3 — Human-first / facet / spaces / authorization (per
-`documentation-review-normalization-plan.md`). **Not started** — this session stops
-here per the plan's own STOP discipline.
+S5 — Suspected duplicates / stale (per `documentation-review-normalization-plan.md`).
+**Not started** — this session stops here per the plan's own STOP discipline.

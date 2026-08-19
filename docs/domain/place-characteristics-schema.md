@@ -1,7 +1,12 @@
 # Place-Characteristics Schema
 
 Trace ID: TRC-PLACE-SCHEMA-001
-Status: Schema structure settled. Full field list = authoring work (Epic #452 or M5 task).
+Status: Schema structure settled; only `DisciplinesWelcomed` is implemented (#1235). The
+rest of the field list below (equipment, outdoor/public variant, time-based, pricing,
+privacy/recording) is still genuinely unauthored (verified against
+`PlaceCharacteristicsDto` 2026-08-19) — the substance of "pending" holds. The routing
+pointer is stale: Epic #452 (referenced below) is CLOSED (2026-06-05); this authoring
+work needs a live tracking issue, not that epic.
 Related:
 - human-first-model-spec.md (TRC-HUMAN-FIRST-SPEC-001) — §HF-5 (source)
 - personas-human-first.md (TRC-PERSONAS-HF-001) — Host and Teacher facets
@@ -63,7 +68,7 @@ for org contexts.
 
 ---
 
-## Open field list (authoring — Epic #452)
+## Open field list (authoring — needs a live tracking issue, not Epic #452 (CLOSED))
 
 The core properties above are settled. The following require authoring before implementation:
 

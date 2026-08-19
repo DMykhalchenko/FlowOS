@@ -1,7 +1,10 @@
 # Intent → Commitment → Occurrence → Trust-Signal Act — Domain Specification
 
 Trace ID: TRC-INTENT-EVENT-001
-Status: Model settled. Act-type taxonomy authoring pending (Epic #452).
+Status: Model settled. Act-type taxonomy authoring still genuinely pending (verified
+2026-08-19: no act-type enum exists in code yet; matches gap-map GAP-1 — TrustLedger
+implementation has not started). The routing pointer is stale: Epic #452 is CLOSED
+(2026-06-05); this authoring work needs a live tracking issue, not that epic.
 Related:
 - trust-economy.md (TRC-TRUST-ECONOMY-001) — acts, Довіра, weight model, invariants (source of truth)
 - human-first-model-spec.md (TRC-HUMAN-FIRST-SPEC-001) — §HF-4 (source of this spec)

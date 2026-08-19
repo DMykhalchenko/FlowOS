@@ -1,7 +1,9 @@
 # Documentation Review & Normalization Plan (Per-Session)
 
 Trace ID: TRC-DOCS-NORM-001
-Status: S1 complete (2026-06-14), S2 complete (2026-08-19). T6 executed (2026-06-15) — see
+Status: S1 complete (2026-06-14), S2 complete (2026-08-19), S4 complete (2026-08-19).
+S3 complete (2026-08-19) but recorded in PR #4196, not reflected here until that
+PR merges. T6 executed (2026-06-15) — see
 docs/process/_normalization/claude-code-cleanup-prompt.md and the T6 epic #1150
 (tasks #1151–#1156). Normalization artifacts committed into repo via PR. Continues the existing
 `docs-cleanup` effort (трейс-карта сгенерирована "docs-cleanup T3", skill-кандидаты —
@@ -163,7 +165,7 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
   устаревшей в facet-entry — это доменное решение об идентичности до UX. INV-AUTH-001
   (Critical) — ограничение для этого узла (см. DISC-007).
 
-### S4 — Payment / place / onboarding (сегодняшний рабочий узел)
+### S4 — Payment / place / onboarding (сегодняшний рабочий узел)  [ВЫПОЛНЕНО 2026-08-19]
 - **Scope:** `patterns/payment-patterns.md` (TRC-PATTERN-PAYMENT-001),
   `domain/place-characteristics-schema.md` (TRC-PLACE-SCHEMA-001),
   `product/onboarding-spec.md` (TRC-ONBOARDING-001),
@@ -172,6 +174,19 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
 - **Цель:** зафиксировать расчётный контур (деньги) как **отдельный** от trust; проверить
   гео-носитель (place-schema); разрешить, дублируются ли два onboarding-дока.
 - **Известное:** деньги⊥доверие (GOV-FLAG-B ниже); вклад ученика = присутствие, не платёж.
+- **Результат:** payment-patterns.md чист (уже верно разделяет деньги и trust). Дубль
+  onboarding-доков — **ложная тревога**, разный scope (общая регистрация vs studio/host
+  setup), уже верно перекрёстно сослан. Найдено и исполнено как SafeToApply (DISC-014..017,
+  #4212): устаревшие ссылки на superseded `information-architecture.md` в двух doc'ах →
+  current-truth `information-architecture-and-navigation.md`; мёртвый route-claim
+  `/platform/onboarding` (нет `@page` нигде в src/Web) получил тот же superseded-баннер,
+  что и остальной контент блюпринта после его #2854; устаревшие ссылки на закрытый
+  Epic #452 в place-characteristics-schema.md и intent-commitment-event-spec.md
+  переведены на «нужен живой issue» — суть «authoring pending» проверена и осталась
+  верной, менялся только routing pointer. **Флаг, не правка (DISC-018):**
+  trust-economy.md тоже цитирует закрытый Epic #452 (×2), но это CODEOWNERS
+  quorum-gated конституционный файл — правка отложена до отдельного, явно
+  анонсированного прохода, не бандлится в рутинную citation-freshness сессию.
 
 ### S5 — Подозреваемые дубли / устаревшее (нарушения «один источник»)
 - **Scope и гипотезы:**
@@ -279,11 +294,11 @@ Article V) — не править молча. См. DISC-001.
 
 ## Следующий шаг
 
-S1 и S2 выполнены (2026-06-14, 2026-08-19). Дальше — **S3** (Human-first / facet /
-spaces / authorization — «живая тема», см. очередь сессий выше). Эта сессия
-**останавливается перед S3** согласно собственной дисциплине STOP-точки плана: S3
-затрагивает доменные решения об идентичности/authorization, которые требуют
-чекпоинта с owner перед погружением, а не только с Claude Code.
+S1, S2 и S4 выполнены на этой ветке (2026-06-14, 2026-08-19, 2026-08-19). **S3 выполнена
+отдельно, в PR #4196 (ещё не смёржен на момент этой правки)** — этот файл не отражает её,
+пока #4196 не смёржен; после мёржа сверить и убрать это примечание. Дальше по очереди —
+**S5** (Подозреваемые дубли / устаревшее). Эта сессия **останавливается перед S5**
+согласно собственной дисциплине STOP-точки плана — один срез за раз.
 
 **Отдельно от очереди S1–S6:** корпус вырос с момента исходного снимка плана (448
 файлов `.md` под `docs/` на 2026-08-19 против ~120 на момент составления плана), и
