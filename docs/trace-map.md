@@ -362,10 +362,11 @@ happens to sit elsewhere on the same line.
 | `.claude/skills/critic-lenses/SKILL.md` | TRC-SKILL-CRITIC-LENSES-001 | TRC-CONSTITUTION-001, TRC-TRUST-ECONOMY-001, TRC-HUMAN-FIRST-SPEC-001, TRC-UX-FOUNDATION-001, TRC-FLOWLINE-001 | Review a proposed decision against FlowOS fixed standards before committing |
 | `.claude/skills/flowos-build/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | Build/test commands, build-stamp cache, verbose-output offload |
 | `.claude/skills/flowos-tooling/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | `flowos` CLI reference, daemon artifacts, config-files source-of-truth |
-| `.claude/skills/flowos-deploy/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001, TRC-ADR-0008 | Deployment runbook (podman/podman-compose, GHCR pull-based model, ADR-0008) |
 | `.claude/skills/frontend-ux/SKILL.md` | TRC-SKILL-FRONTEND-UX-001 | TRC-UX-FOUNDATION-001, TRC-FLOWLINE-001, TRC-UI-SYSTEM-001 | UX discipline before any `src/Web/**` UI work — placement rationale, mobile-first ergonomics, canon check |
+| `.claude/skills/verify/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | Dev-server startup, raw-CDP screenshot/claim-verification scripts, UI DoD gate |
 
 > Invariant: every `.claude/skills/*/SKILL.md` on disk has exactly one row above — the set registered here equals the set on disk. Add the row in the same change that adds the skill.
+> **Fixed 2026-08-19 (S6 normalization, #4216):** this table had drifted from that invariant — it listed `flowos-deploy/SKILL.md`, which moved to the `flowos-ops` repo (flowos-ops#909; see `AGENTS.md`/`CLAUDE.md` — the deployment runbook lives there now, not here), and was missing a row for `verify/SKILL.md`, which exists on disk and is load-bearing (dev-server startup, screenshot/claim-verification, UI DoD gate). Verified against the actual `.claude/skills/` listing before fixing, not assumed.
 
 ## T4 — Skill candidates (marked only, not created)
 

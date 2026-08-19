@@ -319,7 +319,35 @@ discovery ×3 (`product/search-discovery.md`, `ui/blueprints/public-storefront-d
 See DISC-020 above — this session's findings are almost entirely closures of
 speculative hypotheses from the plan's original S5 scope, not new drift.
 
+## S6 (2026-08-19) — Периферия по индексу
+
+Scope: остаточные находки реестра (проверены — единственная открытая, DISC-021,
+корректно оставлена governance-adjacent, не трогалась) + T4 skill-кандидаты.
+
+### DISC-023 (NEW) — trace-map.md Skills table violated its own stated invariant
+
+- **File(s):** `docs/trace-map.md` §Skills.
+- **Type:** The table's own header says "every `.claude/skills/*/SKILL.md` on disk
+  has exactly one row above — the set registered here equals the set on disk." It
+  did not: listed `flowos-deploy/SKILL.md` (moved to `flowos-ops` per flowos-ops#909,
+  per `AGENTS.md`/`CLAUDE.md`'s own note — the deploy runbook lives there now), and
+  was missing a row for `verify/SKILL.md` (exists on disk, load-bearing — dev-server
+  startup, screenshot/claim-verification harness, UI DoD gate).
+- **Route:** Claude Code — SafeToApply (matches the table's own stated rule; verified
+  against the actual `.claude/skills/` directory listing before fixing).
+- **Status:** Executed this session (#4216).
+
+### Files read and found consistent (no findings)
+
+- T4 skill-candidates note (`trust-economy-interpreter`, `context-index-builder`) —
+  re-verified against the current `.claude/skills/` listing: both still genuinely
+  unbuilt, note remains accurate. No change needed.
+- DISC-021 (trust-economy.md's own closed-Epic-#452 citations, flagged governance-
+  adjacent at S4) — re-confirmed still open, still correctly routed. Not executed
+  here; still needs its own deliberate, separately-reviewed pass.
+
 ## Next slice
 
-S6 — Периферия по индексу (per `documentation-review-normalization-plan.md`).
-**Not started** — this session stops here per the plan's own STOP discipline.
+S7 — Post-growth sweep (per `documentation-review-normalization-plan.md`, added
+2026-08-19). With S6 done, this is the last item in the plan's queue — the ~450-file
+corpus grown outside the original S1–S6 scope. **Not started.**
