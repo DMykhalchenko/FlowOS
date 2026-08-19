@@ -1,0 +1,42 @@
+# hadolint config — FlowOS (#4200).
+#
+# Committing this file is how a repo OPTS IN to the `lint` CI step: without it the step prints a skip
+# line and exits 0 (flowos-ops LintTools.HadolintCommand). So this file is also the record that this
+# repo's baseline was measured and triaged, rather than a step switched on over unread findings.
+#
+# Baseline measured 2026-08-19 by running the tool over the tracked dockerfiles — exactly two findings,
+# both below. `Containerfile` is the only one; the discovery walk also prunes nested worktrees, which
+# on a dev clone otherwise report the same file up to seven times.
+
+ignored:
+  # DL3008 — "pin versions in apt-get install".
+  #
+  # Ignored deliberately, not deferred, and for the same reason as flowos-ops. Debian's archive serves
+  # only the CURRENT point release of a package, so `apt-get install libgssapi-krb5-2=1.20.1-2` stops
+  # resolving the moment Debian moves, and the image then fails to build for a reason unrelated to any
+  # change we made. Honouring the rule properly needs snapshot.debian.org pinning — a real supply-chain
+  # decision with its own maintenance cost, not something to adopt as a side effect of enabling a linter.
+  #
+  # What the rule protects is already done here by hand: both base images are tag-pinned
+  # (sdk:10.0, aspnet:10.0), and the single apt install is one package from the base image's own suite
+  # (libgssapi-krb5-2 — required because the .NET Debian runtime omits Kerberos/GSSAPI and Npgsql
+  # P/Invokes it, see the comment above that line).
+  #
+  # Revisit if we ever adopt snapshot-based apt pinning; until then re-enabling it produces one
+  # unfixable finding on every run, which is how a linter teaches people to ignore it.
+  - DL3008
+
+  # DL3059 — "multiple consecutive RUN instructions".
+  #
+  # TEMPORARY, and tracked: #4218. Unlike DL3008 this is a REAL finding, and the rule as stated
+  # understates it. `RUN dotnet restore` and `RUN dotnet publish` are split, which is normally done for
+  # layer caching — but every source file is COPYed before the restore, so the cache benefit does not
+  # exist and the restore re-runs from scratch on every image build.
+  #
+  # Not fixed here because #4200's scope is adopting the tool, this file builds the PRODUCTION image of
+  # a live product, and the real fix (csproj-first COPY, then restore, then the rest of the source)
+  # rewrites these exact lines — so consolidating the two RUNs now would be churn that fix undoes.
+  #
+  # REMOVE THIS ENTRY IN #4218, in the same change that fixes the caching. An ignore that outlives its
+  # reason is precisely what the #4190 suppression audit was about.
+  - DL3059
