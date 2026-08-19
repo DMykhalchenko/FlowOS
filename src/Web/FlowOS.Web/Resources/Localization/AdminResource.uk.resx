@@ -221,7 +221,7 @@
     <value>Телефон (необов'язково)</value>
   </data>
   <data name="ClientDetail.SaveChanges" xml:space="preserve">
-    <value>Зберегти зміни</value>
+    <value>Зберегти</value>
   </data>
   <data name="ClientDetail.ProfileUpdated" xml:space="preserve">
     <value>Профіль оновлено.</value>
@@ -341,7 +341,7 @@
     <value>Згода на обробку даних (GDPR) реєструється від імені клієнта під час створення.</value>
   </data>
   <data name="CreateClient.CreateClient" xml:space="preserve">
-    <value>Створити клієнта</value>
+    <value>Створити</value>
   </data>
   <data name="CreateClient.Created" xml:space="preserve">
     <value>Клієнта {0} {1} створено.</value>
@@ -461,7 +461,7 @@
     <value>Цей слот заповнено. Клієнта можна додати до списку очікування.</value>
   </data>
   <data name="CreateBooking.CreateBooking" xml:space="preserve">
-    <value>Створити бронювання</value>
+    <value>Створити</value>
   </data>
   <data name="CreateBooking.Created" xml:space="preserve">
     <value>Бронювання {0} створено для {1} — {2}.</value>
@@ -602,7 +602,7 @@
     <value>12</value>
   </data>
   <data name="CreateSlot.CreateSlot" xml:space="preserve">
-    <value>Створити слот</value>
+    <value>Створити</value>
   </data>
   <data name="CreateSlot.Created" xml:space="preserve">
     <value>Слот "{0}" створено ({1}).</value>
@@ -707,7 +707,7 @@
     <value>Разова подія</value>
   </data>
   <data name="CreateSlot.CreateSeries" xml:space="preserve">
-    <value>Створити серію</value>
+    <value>Створити</value>
   </data>
   <data name="CreateSlot.Frequency" xml:space="preserve">
     <value>Періодичність</value>
@@ -752,7 +752,7 @@
     <value>Зберегти</value>
   </data>
   <data name="EditSlot.CancelEvent" xml:space="preserve">
-    <value>Скасувати подію</value>
+    <value>Скасувати</value>
   </data>
   <data name="EditSlot.CancelConfirm" xml:space="preserve">
     <value>Скасування цієї події сповістить записаних учасників і є незворотним. Продовжити?</value>
@@ -902,7 +902,7 @@
     <value>Зберегти</value>
   </data>
   <data name="EditProduct.Discontinue" xml:space="preserve">
-    <value>Прибрати товар</value>
+    <value>Прибрати</value>
   </data>
   <data name="EditProduct.DiscontinueConfirm" xml:space="preserve">
     <value>Прибрати цей товар з каталогу? Він більше не буде доступний для продажу.</value>
@@ -1001,7 +1001,7 @@
     <value>10</value>
   </data>
   <data name="CreateProduct.CreateProduct" xml:space="preserve">
-    <value>Створити товар</value>
+    <value>Створити</value>
   </data>
   <data name="CreateProduct.Created" xml:space="preserve">
     <value>Товар "{0}" створено.</value>
@@ -1052,7 +1052,7 @@
     <value>Ціна (грн)</value>
   </data>
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
-    <value>Створити тариф</value>
+    <value>Створити</value>
   </data>
   <data name="CreateMembershipPlan.Status" xml:space="preserve">
     <value>Статус</value>
@@ -1256,7 +1256,7 @@
     <value>Формування...</value>
   </data>
   <data name="Checkout.GenerateCheckout" xml:space="preserve">
-    <value>Сформувати оплату</value>
+    <value>Сформувати</value>
   </data>
   <data name="MembershipList.Title" xml:space="preserve">
     <value>Абонементи</value>
@@ -1334,7 +1334,7 @@
     <value>Відвідування</value>
   </data>
   <data name="MembershipList.ColValidUntil" xml:space="preserve">
-    <value>Дійсний до</value>
+    <value>Чинний до</value>
   </data>
   <data name="MembershipList.Suspend" xml:space="preserve">
     <value>Призупинити</value>
@@ -1406,7 +1406,7 @@
     <value>Дійсний з</value>
   </data>
   <data name="CreateMembership.ValidUntil" xml:space="preserve">
-    <value>Дійсний до</value>
+    <value>Чинний до</value>
   </data>
   <data name="CreateMembership.StudioTime" xml:space="preserve">
     <value>Час студії (UTC)</value>
@@ -1424,7 +1424,7 @@
     <value>Вибрати</value>
   </data>
   <data name="CreateMembership.CreateMembership" xml:space="preserve">
-    <value>Створити абонемент</value>
+    <value>Створити</value>
   </data>
   <data name="CreateMembership.Created" xml:space="preserve">
     <value>Абонемент створено для {0} {1}.</value>
@@ -1559,7 +1559,7 @@
     <value>Створення...</value>
   </data>
   <data name="CreateContent.CreatePage" xml:space="preserve">
-    <value>Створити сторінку</value>
+    <value>Створити</value>
   </data>
   <data name="CreateContent.Created" xml:space="preserve">
     <value>Сторінку «{0}» створено.</value>
@@ -2675,7 +2675,7 @@
     <value>Клієнт</value>
   </data>
   <data name="Payments.Record" xml:space="preserve">
-    <value>Записати платіж</value>
+    <value>Записати</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Підтвердити платіж</value>
@@ -2879,7 +2879,7 @@
     <value>Додайте простір до студії</value>
   </data>
   <data name="CreateHall.CreateHall" xml:space="preserve">
-    <value>Створити зал</value>
+    <value>Створити</value>
   </data>
   <data name="CreateHall.FormAria" xml:space="preserve">
     <value>Форма нового залу</value>
@@ -2930,7 +2930,7 @@
     <value>Викладач без облікового запису</value>
   </data>
   <data name="CreateInstructor.CreateInstructor" xml:space="preserve">
-    <value>Створити інструктора</value>
+    <value>Створити</value>
   </data>
   <data name="CreateInstructor.FormAria" xml:space="preserve">
     <value>Форма нового інструктора</value>
@@ -3017,7 +3017,7 @@
     <value>Робочий простір цієї студії недоступний для вашого облікового запису.</value>
   </data>
   <data name="ClientDetail.Invite" xml:space="preserve">
-    <value>Запросити як учня</value>
+    <value>Запросити</value>
   </data>
   <data name="ClientDetail.InviteCopied" xml:space="preserve">
     <value>Посилання скопійовано — надішліть його клієнту</value>

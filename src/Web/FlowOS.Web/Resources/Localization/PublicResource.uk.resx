@@ -1433,7 +1433,7 @@
     <value>Вийшов з черги</value>
   </data>
   <data name="Waitlist.Leave" xml:space="preserve">
-    <value>Прибрати з черги</value>
+    <value>Прибрати</value>
   </data>
   <data name="Waitlist.JoinedAt" xml:space="preserve">
     <value>Став у чергу</value>
@@ -1454,7 +1454,7 @@
     <value>{0} позицій</value>
   </data>
   <data name="Order.Cancel" xml:space="preserve">
-    <value>Скасувати замовлення</value>
+    <value>Скасувати</value>
   </data>
   <data name="Order.Items" xml:space="preserve">
     <value>Позиції</value>
@@ -1487,7 +1487,7 @@
     <value>Призупинити</value>
   </data>
   <data name="Membership.ValidUntil" xml:space="preserve">
-    <value>Дійсний до</value>
+    <value>Чинний до</value>
   </data>
   <data name="MembershipStatus.Active" xml:space="preserve">
     <value>Активний</value>
@@ -1520,10 +1520,10 @@
     <value>Скасовано</value>
   </data>
   <data name="Slot.OpenForBooking" xml:space="preserve">
-    <value>Відкрити запис</value>
+    <value>Відкрити</value>
   </data>
   <data name="Slot.Cancel" xml:space="preserve">
-    <value>Скасувати заняття</value>
+    <value>Скасувати</value>
   </data>
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Місць</value>
@@ -1538,7 +1538,7 @@
     <value>Нове бронювання</value>
   </data>
   <data name="Booking.Cancel" xml:space="preserve">
-    <value>Скасувати бронювання</value>
+    <value>Скасувати</value>
   </data>
   <data name="BookingStatus.Requested" xml:space="preserve">
     <value>Запитано</value>
@@ -1736,7 +1736,7 @@
     <value>Стежити</value>
   </data>
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
-    <value>Ви стежите</value>
+    <value>Відписатися</value>
   </data>
   <data name="Feed.GroupPractitioners" xml:space="preserve">
     <value>Практики</value>
@@ -1751,7 +1751,7 @@
     <value>Співпрацюєте</value>
   </data>
   <data name="Feed.Practitioner.Standing.Paused" xml:space="preserve">
-    <value>На паузі</value>
+    <value>Призупинено</value>
   </data>
   <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
     <value>Найближчих занять: {0}</value>
@@ -1986,13 +1986,13 @@
     <value>Оберіть хоча б одну дисципліну, щоб продовжити.</value>
   </data>
   <data name="Disciplines.Save" xml:space="preserve">
-    <value>Зберегти і продовжити</value>
+    <value>Зберегти</value>
   </data>
   <data name="Disciplines.TeacherSubtitle" xml:space="preserve">
     <value>Оберіть дисципліни, які ви викладаєте. Після збереження профіль буде активовано.</value>
   </data>
   <data name="Disciplines.SaveAndActivate" xml:space="preserve">
-    <value>Зберегти і активувати</value>
+    <value>Активувати</value>
   </data>
   <data name="Disciplines.HostSubtitle" xml:space="preserve">
     <value>Оберіть дисципліни, для яких підходить ваш простір.</value>
@@ -2037,7 +2037,7 @@
     <value>Скасувати</value>
   </data>
   <data name="Detail.Conduct" xml:space="preserve">
-    <value>Провести заняття</value>
+    <value>Провести</value>
   </data>
   <data name="Detail.JoinWaitlist" xml:space="preserve">
     <value>Долучитись</value>
@@ -2046,7 +2046,7 @@
     <value>Перенести</value>
   </data>
   <data name="Detail.RescheduleHere" xml:space="preserve">
-    <value>Перенести сюди</value>
+    <value>Перенести</value>
   </data>
   <data name="Detail.RescheduleStepAria" xml:space="preserve">
     <value>Оберіть новий час для перенесення бронювання</value>
@@ -2304,7 +2304,7 @@
     <value>Заняття завершено.</value>
   </data>
   <data name="Detail.FinishClass" xml:space="preserve">
-    <value>Завершити заняття</value>
+    <value>Завершити</value>
   </data>
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Закрити</value>
@@ -3006,7 +3006,7 @@
     <value>Оплата ще обробляється. Щойно банк підтвердить, абонемент з'явиться у ваших абонементах — сторінку можна закрити.</value>
   </data>
   <data name="Purchase.Cancelled" xml:space="preserve">
-    <value>Оплата не пройшла. Нічого не списано і абонемент не створено.</value>
+    <value>Оплата не пройшла. Нічого не списано й абонемент не створено.</value>
   </data>
   <data name="Purchase.ToSchedule" xml:space="preserve">
     <value>До розкладу</value>

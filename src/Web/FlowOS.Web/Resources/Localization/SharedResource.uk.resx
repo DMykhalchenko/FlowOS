@@ -590,7 +590,7 @@
     <value>Потрібен обліковий ключ.</value>
   </data>
   <data name="PaymentsSettings.ErrLiqPayCredentialInvalid" xml:space="preserve">
-    <value>Потрібні і приватний, і публічний ключ.</value>
+    <value>Потрібні й приватний, і публічний ключ.</value>
   </data>
   <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
     <value>Некоректні дані виплат.</value>
