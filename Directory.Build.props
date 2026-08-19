@@ -24,7 +24,14 @@
          build in Release — the config both the daemon CI (`dotnet build -c Release`, flowos-ops
          CiCommand) and the Containerfile publish use — so a warning regression turns flowos/ci red and
          cannot be merged. Only genuine warning-severity diagnostics are promoted; Roslynator/IDE
-         suggestion-severity hints are unaffected. Force either way with -p:FlowOsStrictWarnings=true|false. -->
+         suggestion-severity hints are unaffected. Force either way with -p:FlowOsStrictWarnings=true|false.
+
+         ONE EXCEPTION, measured 2026-08-19 (#4190): this does NOT hold for restore-origin NU* codes.
+         MSBuild promotes a NuGet warning only when the project is actually rebuilt; replayed from
+         project.assets.json for an up-to-date project it stays a warning. The CI node reuses its
+         worktree, so its build is the warm shape and NU1903 passed green there while the same command
+         exited 1 on a cold tree. Do not rely on this gate for a vulnerable-package advisory until
+         flowos-ops#1274 lands. -->
     <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' != ''">$(FlowOsStrictWarnings)</TreatWarningsAsErrors>
     <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' == '' and '$(Configuration)' == 'Release'">true</TreatWarningsAsErrors>
     <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' == '' and '$(Configuration)' != 'Release'">false</TreatWarningsAsErrors>
