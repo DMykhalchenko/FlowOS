@@ -346,8 +346,60 @@ Scope: остаточные находки реестра (проверены �
   adjacent at S4) — re-confirmed still open, still correctly routed. Not executed
   here; still needs its own deliberate, separately-reviewed pass.
 
+## S7 (2026-08-19) — Post-growth sweep (mechanical, not exhaustive)
+
+Scope decided at session start: the corpus grew to 450 `.md` files vs ~120 at the
+plan's original snapshot, 278 added since 2026-06-14 — far too many to read
+individually in one session (the plan's own S7 note already said so). Ran a
+**bounded, mechanical** pass instead: corpus-wide grep for the staleness markers
+that caught real drift in S1–S6, and a corpus-wide Trace ID collision check (the
+same mechanical check that caught the real mastery-map/discipline-taxonomy
+collision at S5). **This is not a per-file semantic review** — that remains
+separate, much larger future work, explicitly not attempted or claimed done here.
+
+### DISC-024 — Staleness-marker sweep: 3 candidates outside S1–S6 scope, zero fixable
+
+- **Method:** `grep -rlE "to reconcile|carries OLD|carry to next session" docs`
+  (tight set — the phrasing that actually found real drift in S3), scoped to files
+  not already covered by S1–S6.
+- **Findings, all verified by reading, none fixed:**
+  - `docs/operations/deploy-env-reference.md` §"Known drift to reconcile" — checked
+    against the actual code (`LiqPayCredential`, `IPaymentProviderCredentialResolver`):
+    still accurately describes the gap between the setup guides' aspirational env-var
+    names and what the code reads. Self-aware, current, not stale.
+  - `docs/ui/blueprints/scheduling-wizard-and-event-calendar-blueprint.md` — "exact
+    path to reconcile with `sitemap.md`" — checked `docs/ui/sitemap.md`: the wizard
+    route genuinely isn't documented there. This is open **design** work, not doc
+    drift; nothing to normalize.
+  - `docs/architecture/governance-operating-model.md` — false positive (the phrase
+    "TODO markers" appears describing `flowos preplan`'s own feature set, not an
+    actual stale marker in this doc).
+- **Status:** Closed — verified, no action needed.
+
+### DISC-025 — Corpus-wide Trace ID collision check: 10 pairs found, all legitimate
+
+- **Method:** extracted every `Trace ID:` declaration across all of `docs/`
+  (`grep -rhoP '^Trace ID:?\s*(TRC-[A-Z0-9-]+)'`), grouped, found every ID shared by
+  2+ files.
+- **Finding:** 10 Trace IDs are shared across 2–3 files each. Read every file in
+  every pair/triple. All 10 are **legitimate, explicitly self-labeled** relationships
+  — companion docs, addenda, or research snapshots sharing their parent's ID by
+  design, not undocumented duplicate ownership: e.g. `TRC-PRELAUNCH-001`
+  ("analysis companion to `pre-launch-groundwork.md`"), `TRC-DESIGN-CONCEPT-001`
+  ("(addendum)" / "Supersedes: prior... same Trace ID"), `TRC-DEPLOY-001`
+  ("(operations companion)"). None resemble the mastery-map case (no companion
+  language, wrong archive path, genuine two-owner claim) that DISC-019 fixed.
+- **Route:** N/A — verified clean, no SafeToApply work generated.
+- **Status:** Closed.
+
+### Net for S7
+
+Corpus-wide mechanical checks are clean. A full per-file semantic review of the 278
+files added since the plan's snapshot is **not** done and is **not** claimed done —
+it remains open, much-larger future work if ever undertaken, likely as its own
+multi-session effort rather than a single "S7".
+
 ## Next slice
 
-S7 — Post-growth sweep (per `documentation-review-normalization-plan.md`, added
-2026-08-19). With S6 done, this is the last item in the plan's queue — the ~450-file
-corpus grown outside the original S1–S6 scope. **Not started.**
+None from the original queue — S1–S7 (as scoped) are all closed. See the plan's
+Definition-of-Done re-check below for what this means for the plan's own status.
