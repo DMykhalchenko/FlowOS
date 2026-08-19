@@ -1027,7 +1027,10 @@ Submitted: {SubmittedAt}</value>
     <value>A seat freed up for you</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Body" xml:space="preserve">
-    <value>A place has opened in a class you were waiting for. It is yours for the next two hours — open FlowOS to take it.</value>
+    <value>A place has opened in a class you were waiting for. It is yours for a while — open FlowOS to take it.</value>
+  </data>
+  <data name="Email.telegram.waitlist.promoted.Body.Templated" xml:space="preserve">
+    <value>A place has opened in a class you were waiting for. It is yours until {DeadlineAt} — open FlowOS to take it.</value>
   </data>
   <data name="Subscription.LoadError" xml:space="preserve">
     <value>Couldn't load your subscription. Try again.</value>
@@ -1160,6 +1163,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Email.Fact.SubmittedAt" xml:space="preserve">
     <value>Submitted</value>
+  </data>
+  <data name="Email.Fact.DeadlineAt" xml:space="preserve">
+    <value>Held until</value>
   </data>
   <data name="Email.Footer.Reason.Transactional" xml:space="preserve">
     <value>This message was sent because it is part of an action taken on your FlowOS account. Transactional mail cannot be turned off.</value>

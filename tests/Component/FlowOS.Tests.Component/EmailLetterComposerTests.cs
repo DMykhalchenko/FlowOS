@@ -514,6 +514,35 @@ public sealed class EmailLetterComposerTests
         Assert.DoesNotContain("{", RowContaining(html, "Olena"), StringComparison.Ordinal);
     }
 
+    // #4143 — the ВІКНО mood's one exception (spec § The fact block / § The accent ink touches exactly two
+    // things): the deadline VALUE takes the mood's accent ink, not --sumi like every other fact value.
+    [Fact]
+    public void FactBlock_WaitlistPromoted_DeadlineValue_TakesTheAccentInk()
+    {
+        var html = Compose("telegram.waitlist.promoted", new Dictionary<string, string>
+        {
+            ["DeadlineAt"] = "19 August, 14:35",
+        });
+
+        var deadlineRow = RowContaining(html, "19 August, 14:35");
+
+        Assert.Contains($"color:{EmailLetterPalette.OuchreInkLight}", deadlineRow, StringComparison.Ordinal);
+        Assert.DoesNotContain($"color:{EmailLetterPalette.SumiLight}", deadlineRow, StringComparison.Ordinal);
+        Assert.DoesNotContain("font-variant-numeric", deadlineRow, StringComparison.Ordinal);
+    }
+
+    // The other two ВІКНО keys produce no parameter at all, so the block stays omitted rather than
+    // rendered empty — the same rule #4124 shipped, still true after #4143 gave the third key a row.
+    [Theory]
+    [InlineData("attendance.class.closed")]
+    [InlineData("collaboration.invited")]
+    public void FactBlock_WindowMood_OtherTwoKeys_StillRenderNoBlock(string templateKey)
+    {
+        var html = Compose(templateKey);
+
+        Assert.DoesNotContain("<th scope=\"row\"", html, StringComparison.Ordinal);
+    }
+
     // ── КЛЮЧ: the link becomes the button and stops being a raw URL ────────────────────────────────────
 
     [Theory]
@@ -785,7 +814,8 @@ public sealed class EmailLetterComposerTests
                 ["ClassName"] = "Morning practice",
                 [NotificationParameterKeys.TargetRoute] = "/practitioner/schedule",
             }, null);
-        yield return (EmailLetterMood.Window, "telegram.waitlist.promoted", null, null);
+        yield return (EmailLetterMood.Window, "telegram.waitlist.promoted",
+            new Dictionary<string, string> { ["DeadlineAt"] = "19 August, 14:35" }, null);
         yield return (EmailLetterMood.Queue, "privacy.export_requested", null, null);
         yield return (EmailLetterMood.Refusal, "privacy.export_rejected", null, null);
     }

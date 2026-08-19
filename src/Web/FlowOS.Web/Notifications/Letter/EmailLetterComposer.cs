@@ -344,7 +344,7 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
                 .Select(fact => new EmailLetterFactRow(
                     Localized($"Email.Fact.{fact.ParameterKey}"),
                     parameters[fact.ParameterKey],
-                    fact.Numeric)),
+                    fact.Kind)),
         ];
     }
 

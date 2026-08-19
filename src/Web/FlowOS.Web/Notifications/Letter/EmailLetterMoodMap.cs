@@ -66,21 +66,24 @@ internal static class EmailLetterMoodMap
     /// says, never a second lookup.
     /// </summary>
     /// <remarks>
-    /// ВІКНО's three keys are absent, and that is the one place this table cannot honour the spec: the mood
-    /// requires a fact block carrying a deadline, and NO template produces a deadline parameter —
-    /// `telegram.waitlist.promoted`'s two-hour window is hard-coded prose (spec §Discrepancies 4). The block
-    /// is omitted rather than filled with an invented row, and the accent-inked deadline value has no
-    /// renderer until a template supplies one.
+    /// ВІКНО's other two keys, `attendance.class.closed` and `collaboration.invited`, are absent for the
+    /// same reason: neither template produces any parameter at all, so there is nothing to tabulate. Only
+    /// `telegram.waitlist.promoted` has one, since #4143 gave it `{DeadlineAt}` — the accent-inked row the
+    /// spec names as the mood's one exception (§ The accent ink touches exactly two things).
     /// </remarks>
     private static readonly Dictionary<string, EmailLetterFact[]> Facts = new(StringComparer.Ordinal)
     {
-        ["payment.host_received"] = [new("Price", Numeric: true), new("Name")],
+        ["payment.host_received"] = [new("Price", Kind: EmailLetterFactKind.Numeric), new("Name")],
 
         // Their `.Body.Templated` reads as a SENTENCE — "Olena just booked a spot in Yoga." — so the rows
         // re-present the same facts in a form you can scan, which is what a fact block is for.
         ["booking.host_notified"] = [new("Name"), new("ClassName")],
         ["booking.host_cancelled"] = [new("Name"), new("ClassName")],
         ["booking.host_seat_released"] = [new("Name"), new("ClassName")],
+
+        // #4143 — the ВІКНО archetype. The value renders in the accent ink, the one sanctioned exception to
+        // "the accent touches only the rule and the eyebrow" (spec § The fact block).
+        ["telegram.waitlist.promoted"] = [new("DeadlineAt", Kind: EmailLetterFactKind.Deadline)],
 
         // `platform.conversion_lead_captured` is DELIBERATELY absent, though the spec names it "the only
         // five-row block" and its five parameters are right there.
@@ -133,9 +136,25 @@ internal static class EmailLetterMoodMap
 /// The notification parameter this row reads. A row whose parameter is absent is not rendered — the same
 /// direction `EmailTemplateResolver` takes when a required parameter is missing.
 /// </param>
-/// <param name="Numeric">
-/// Renders in the numeric face with `font-variant-numeric: tabular-nums`, so prices and timestamps align
-/// down the column. The webfont will not load in most clients; `tabular-nums` on the system face is the
-/// half that actually matters.
-/// </param>
-internal sealed record EmailLetterFact(string ParameterKey, bool Numeric = false);
+/// <param name="Kind">How the value renders — see <see cref="EmailLetterFactKind"/>.</param>
+internal sealed record EmailLetterFact(string ParameterKey, EmailLetterFactKind Kind = EmailLetterFactKind.Plain);
+
+/// <summary>How a fact row's VALUE renders. The label is never affected.</summary>
+internal enum EmailLetterFactKind
+{
+    /// <summary>The `--sumi` ink, `--sans` face — every fact row but the two below.</summary>
+    Plain,
+
+    /// <summary>
+    /// `font-variant-numeric: tabular-nums` in the numeric face, so prices and timestamps align down the
+    /// column. The webfont will not load in most clients; `tabular-nums` on the system face is the half
+    /// that actually matters.
+    /// </summary>
+    Numeric,
+
+    /// <summary>
+    /// The mood's accent ink (`--ouchre-ink`) rather than `--sumi` — the ВІКНО mood's one exception to the
+    /// rule that the accent touches only the rule and the eyebrow (spec § The fact block).
+    /// </summary>
+    Deadline,
+}
