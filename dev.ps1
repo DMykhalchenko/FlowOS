@@ -159,21 +159,23 @@ function Invoke-Lint {
         }
 
         $settingsPath = Join-Path $repoRoot "PSScriptAnalyzerSettings.psd1"
-        $scriptFiles = & git -C $repoRoot ls-files "*.ps1"
+        $absolutePaths = (& git -C $repoRoot ls-files "*.ps1") | ForEach-Object { Join-Path $repoRoot $_ }
+
+        # One pipelined call rather than a per-file loop (Zenbook, PR review) — Invoke-ScriptAnalyzer's
+        # -Path takes ValueFromPipeline, so piping the whole file list runs it once per file internally
+        # and returns one combined result set.
+        $findings = $absolutePaths | Invoke-ScriptAnalyzer -Settings $settingsPath
 
         $priorityFindings = @()
         $otherFindings = @()
-        foreach ($relativePath in $scriptFiles) {
-            $absolutePath = Join-Path $repoRoot $relativePath
-            $findings = Invoke-ScriptAnalyzer -Path $absolutePath -Settings $settingsPath
-            foreach ($finding in $findings) {
-                Write-Host "  ${relativePath}:$($finding.Line)  $($finding.RuleName)  $($finding.Message)" -ForegroundColor Yellow
-                if ($lintPriorityFiles -contains $relativePath) {
-                    $priorityFindings += $finding
-                }
-                else {
-                    $otherFindings += $finding
-                }
+        foreach ($finding in $findings) {
+            $relativePath = [System.IO.Path]::GetRelativePath($repoRoot, $finding.ScriptPath) -replace '\\', '/'
+            Write-Host "  ${relativePath}:$($finding.Line)  $($finding.RuleName)  $($finding.Message)" -ForegroundColor Yellow
+            if ($lintPriorityFiles -contains $relativePath) {
+                $priorityFindings += $finding
+            }
+            else {
+                $otherFindings += $finding
             }
         }
 

@@ -6,7 +6,7 @@
 ## rejection: a rule is excluded only when it conflicts with a real repo convention, never to silence
 ## a finding that is actually a defect.
 ##
-## Baseline measured 2026-08-19 against all 18 tracked .ps1 files (`git ls-files '*.ps1'`) with the
+## Baseline measured 2026-08-19 against all 19 tracked .ps1 files (`git ls-files '*.ps1'`) with the
 ## full default rule set: 206 findings. Four rules accounted for 195 of them and are excluded below,
 ## each for a stated reason. The remaining 11 real findings in dev.ps1 and .githooks/*.ps1 (the
 ## priority surface per FlowOS#4204) were fixed, not suppressed — see the PR for the diff.
