@@ -35,9 +35,14 @@ community representatives:
 
 | Milestone | Eligibility for constitution ownership |
 |---|---|
-| Platform reaches 100 active practitioners with Майстер щабель | One elected practitioner representative |
+| **Dual-gate readiness signal** (DEC-068, 2026-08-19): skeleton axis — N independent act-earned CODEOWNERS + proven founder-independent delivery automation; **and** flesh axis — M practitioners with sustained Довіра constancy over a window. Thresholds (N, M, window) are set by the ratifying quorum when first reviewed, not fixed here. A crossed signal **does not itself transfer ownership** — it obliges the owners to convene a deliberative Article V quorum session, which makes the actual transfer decision. Superseded the "100 practitioners with Майстер щабель" trigger (void since RES-007 removed Щаблі; see `docs/process/governance-transfer-trigger-blueprint.md` Option C). | One or more elected practitioner representatives, per the convened session's decision |
 | Platform reaches 10 studios with 12+ months Active collaboration | One elected studio representative |
 | First external open-source contributor with 5+ merged PRs | One contributor representative |
+
+**Timing (unchanged from the blueprint):** this trigger may be *defined* now but
+cannot *fire* — i.e. the dual-gate signal cannot be evaluated as met — until the
+Open Core civic-org legal entity (the transfer recipient) exists (epic #1082,
+lawyer-gated, GAP-6).
 
 Expansion is proposed via a PR to this file, requires approval from all existing
 owners, and is recorded as a versioned change in git history.
@@ -103,6 +108,7 @@ structurally harder.
 | Version | Date | Change | Rationale | Approved by |
 |---|---|---|---|---|
 | 1.0 | 2026-06-05 | Initial adoption | Platform founding | @DMykhalchenko |
+| 1.1 | 2026-08-19 | Щаблі removal (RES-007) left a void trigger in three places: `product-constitution.md` Article III-B.2 (weight-parameter quorum), this file's Expansion policy row 1, and `trust-economy.md` §"Trust Milestones — Щаблі" (described the removed mechanism as live). Ratifies **DEC-068**: re-key Article III-B.2 off the active Довіра-bearing participant base (non-seniority); replace the Expansion-policy trigger with the dual-gate skeleton/flesh readiness signal (Option C, `governance-transfer-trigger-blueprint.md`) that obliges a deliberative quorum rather than firing automatically; archive `trust-economy.md` §Щаблі (Option A, `governance-proposal-щаблі-removal.md`). GDPR-portability (DEC-026, orphaned by this removal) is deliberately deferred as a separate tracked post-MVP task, not silently dropped. | Owner ruling 2026-08-19: "Щаблі is a rudiment, remove it" — mastery is not relocated, only removed; two prior proposals for the same articles (`governance-proposal-щаблі-removal.md` T6-5, `governance-transfer-trigger-blueprint.md` #1307) disagreed on the Expansion-trigger replacement — owner selected the blueprint's Option C over the simpler retire-without-replacement text | @DMykhalchenko |
 
 ---
 

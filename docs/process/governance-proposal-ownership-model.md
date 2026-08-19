@@ -5,6 +5,15 @@ Status: DRAFT — owner input for the Article V governance session. NOT a consti
 edit. This records the owner's worked-through position on questions left open elsewhere,
 as structured input to quorum. Numbers, final wording, and the immutable-core list are for
 the quorum session, not for unilateral adoption.
+
+**Partially load-bearing as of 2026-08-19 (DEC-068):** Part 3's skeleton/flesh "healthy
+organism" model was the direct source for `governance-transfer-trigger-blueprint.md`'s
+Option C, which DEC-068 ratified for the Expansion-policy trigger and Article III-B.2 (see
+`constitution-governance.md` Amendment History 1.1). That ratification fixed the **trigger
+shape** (dual-gate, non-seniority) but deliberately left the **mechanics** (poll cadence,
+counterweight numbers, exact skeleton/flesh thresholds) open — Parts 2 and 4 of this
+document are still DRAFT, unratified, and not yet applied anywhere. Do not read the
+ratification as having adopted this whole document.
 Source: owner working session 2026-06-16 (stress-tested in dialogue).
 Related:
 - governance-proposal-щаблі-removal.md (TRC-DOCS-NORM-CLEANUP-001) — answers its open
