@@ -110,8 +110,9 @@ Every trust delta is produced by an act event. There are no other sources.
 | `SubstitutionHandledWithNotice` | Studio | +Довіра from students |
 | `PortfolioVerified` | Practitioner | +Довіра (platform-verified credential) |
 
-The complete act taxonomy and their delta weights are defined in the domain blueprint
-(to be authored as part of Epic #452).
+The complete act taxonomy and their delta weights are defined in the domain blueprint —
+authoring still pending. Epic #452, the former routing vehicle, is CLOSED (2026-06-05);
+this work needs a live tracking issue instead.
 
 ---
 
@@ -456,7 +457,7 @@ See `product/licensing-and-monetization.md` for the free/paid tier boundary.
 - `TRC-MISSION-001` — philosophical foundation (`product/mission.md`)
 - `TRC-TRUST-ECONOMY-001` — this document
 - `TRC-REPUTATION-001` — reputation event matrix (referenced in Epic #451)
-- `TRC-PRACTITIONER-FIRST-001` — practitioner domain model (Epic #452)
+- `TRC-PRACTITIONER-FIRST-001` — practitioner domain model (`architecture/domain/practitioner-first-blueprint.md`)
 
 ## Open Items
 

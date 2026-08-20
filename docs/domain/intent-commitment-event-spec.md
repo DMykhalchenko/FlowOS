@@ -19,7 +19,8 @@ against a settled model** — the weight model and constitutional invariants are
 ## Context
 
 `trust-economy.md` states: "The complete act taxonomy and their delta weights are defined
-in the domain blueprint (to be authored as part of Epic #452)."
+in the domain blueprint — authoring still pending. Epic #452, the former routing vehicle, is
+CLOSED (2026-06-05); this work needs a live tracking issue instead."
 
 This document authors the **Commitment / Occurrence / Trust-signal** portion of that taxonomy.
 It does not change any trust-economy invariant; it only specifies how these act-types fit

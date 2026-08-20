@@ -222,7 +222,7 @@ Scope: `patterns/payment-patterns.md`, `domain/place-characteristics-schema.md`,
 - **Route:** Claude Code — SafeToApply (pointer-only fix, substance unchanged).
 - **Status:** Executed (#4212).
 
-### DISC-021 (NEW) — `trust-economy.md` also cites the closed Epic #452 (lines ~114, ~459) — FLAGGED, NOT executed
+### DISC-021 — `trust-economy.md` also cites the closed Epic #452 (lines ~114, ~459) — CLOSED
 
 (Numbered DISC-021, not DISC-018 — 018 is already taken by the original S1-era IA-collision
 finding, still cited live in this plan's S5 section. Caught before merge: `grep -rhoE
@@ -235,13 +235,21 @@ register's full range — the same class of mistake DEC-067/068 already taught t
   CODEOWNERS quorum-gated constitutional file (`.github/CODEOWNERS` "Trust economy
   mechanics" section) — per normalization principle 5, edits there need the same
   quorum-aware care as the DEC-068 change (#4194/#4196), not a bundled citation-freshness
-  pass. `intent-commitment-event-spec.md`'s own Epic-#452 line 22 quotes
+  pass. `intent-commitment-event-spec.md`'s own Epic-#452 line 22 quoted
   `trust-economy.md` verbatim ("to be authored as part of Epic #452") — left untouched
-  so the quote stays accurate to its source until `trust-economy.md` itself is fixed.
+  at S4 so the quote stayed accurate to its source until `trust-economy.md` itself was fixed.
 - **Route:** Governance-adjacent (Claude Code could execute the citation fix, but
   bundling it into a routine S4 pass would under-signal that it touches a
   CODEOWNERS-gated file — flagging for a deliberate, separately-reviewed pass instead).
-- **Status:** Open, not executed.
+- **Status:** Closed (#4222). Line ~114 ("to be authored as part of Epic #452") replaced
+  with a pending-authoring statement that names Epic #452 as CLOSED and points to a live
+  tracking issue instead of a closed epic; line ~459's `TRC-PRACTITIONER-FIRST-001` Trace-ID
+  annotation replaced with a direct path to `architecture/domain/practitioner-first-blueprint.md`
+  (the settled document itself, matching the sibling Trace-ID lines' own doc-path convention,
+  so it cannot go stale the way an epic number can). `intent-commitment-event-spec.md`'s
+  verbatim quote updated in lockstep so it still matches its source. PR carried the
+  CODEOWNERS quorum-gated flag and the owner's explicit second review pass, per pattern
+  #4194/#4196.
 
 ### Files read and found consistent (no findings)
 
