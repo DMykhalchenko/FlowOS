@@ -154,7 +154,14 @@
     font-size: 13px; font-weight: 600; color: var(--sumi-3); background: none;
     box-shadow: inset 0 0 0 1px var(--line-1);
 }
-.tr-dk:focus-visible { color: var(--sumi); outline: none; }
+/* FlowOS#4274: scoping the dock buttons' `.tr-dk` rule under `.tr-dock` (below) stops the two
+   declarations from overriding each other — but that also stops this duo button's own outline:none
+   from being overridden back to a visible ring by the dock rule's `outline: 2px solid var(--take)`,
+   which is what gave these buttons a focus ring before the fix. Canon (component-canon.md §1) requires
+   focus-visible on every interactive element, so re-adding one explicitly here, matching the project's
+   established dock-key outline (.tr-dock .tr-dk:focus-visible below, .auth-dock .adk:focus-visible in
+   app.css) rather than leaving the accidental-then-removed ring unreplaced. */
+.tr-dk:focus-visible { color: var(--sumi); outline: 2px solid var(--take); outline-offset: -2px; }
 
 @media (hover: hover) {
     .tr-dk:hover { color: var(--sumi); outline: none; }
