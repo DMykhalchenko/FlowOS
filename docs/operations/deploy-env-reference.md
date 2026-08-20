@@ -15,6 +15,14 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 
 ## Consumed by the web container (forwarded by compose.staging/prod)
 
+> **A variable this table omits does not fail — it arrives EMPTY.** Compose substitutes the empty
+> string for anything nothing supplies, the container starts, and the feature that needed it is
+> simply off with nothing said at runtime. That is how `PlatformBilling__*` and `Meta__*` stayed
+> un-deployed for months under green deploys (flowos-ops#1123). `scripts/check-env-parity.py` in
+> flowos-ops compares a stand's compose against a template and fails on the gap; `${VAR:-}` counts
+> as no default there, because an empty default is the same silence with a colon in it — and worse
+> than unset, since a value present in the environment beats what `appsettings.json` would supply.
+
 | Env var | Kind | Read by | Notes |
 |---|---|---|---|
 | `POSTGRES_PASSWORD` | secret | db + connection strings | required; `POSTGRES_USER`/`POSTGRES_DB` default to `flowos` |
@@ -27,6 +35,11 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 | `Media__R2__ServiceUrl` / `__BucketName` / `__AccessKeyId` / `__SecretAccessKey` | secret | `Media:R2` | R2 media store (#1197); ServiceUrl = account endpoint, no bucket suffix |
 | `LiqPay__PrivateKey` | secret | `PaymentsInfrastructureExtensions` | LiqPay signing; empty ⇒ LiqPay unconfigured (liqpay-setup.md) |
 | `Monobank__Token` | secret | `PaymentsInfrastructureExtensions` | Monobank invoices; empty ⇒ unconfigured |
+| `PlatformBilling__LiqPayPublicKey` / `__LiqPayPrivateKey` | secret | `PlatformBillingOptions` (`PlatformBilling`) | The platform's **own** LiqPay merchant credential — the account studios pay their FlowOS Pro subscription INTO (#3180c). Distinct from `LiqPay__PrivateKey` above, which is the per-tenant client→studio Payments context; keeping platform billing separate from studio client payments is an `AGENTS.md` rule, not a preference. Empty is tolerated at bind time and throws a typed error only when a charge is attempted, so an unconfigured stand boots and fails at the charge rather than at start. Forwarded by both composes since flowos-ops#1123 — before that it appeared in no compose file, no `.env.example` and no secrets store, so the platform's own revenue path could not work in any deployed environment. |
+| `PlatformBilling__ServerCallbackUrl` | setting | `PlatformBillingOptions` | Absolute public URL LiqPay POSTs the **authoritative** charge result to — the app's `/platform/billing/callback`. Empty ⇒ LiqPay has nowhere to report the outcome, so a payment can be taken with the platform never learning it happened. Per-stand, hence deployed rather than defaulted. |
+| `PlatformBilling__AllowSandboxSuccess` | setting | `PlatformBillingOptions` | #3211 — may a LiqPay **sandbox** callback activate a real subscription? Staging defaults `true` so the flow can be exercised end-to-end. **Prod pins `false` in the compose file itself**, not as a default, so a host `.env` cannot turn it on. Spelled out in both places rather than left empty: it binds to a `bool`, and an empty string fails the bind at startup. |
+| `Meta__AppId` / `Meta__AppSecret` | secret | `MetaAppOptions` (`Meta`) | The one shared FlowOS Meta app (DEC-064), so these are platform-level and never per-tenant. Without them `MessengerPageConnectEndpoints` refuses the connect flow. `AppSecret` signs POST bodies (DEC-065). Forwarded by both composes since flowos-ops#1123. |
+| `Meta__WebhookVerifyToken` | secret | `MetaAppOptions` | The value FlowOS picks when configuring the webhook subscription; Meta echoes it back on the one-time GET handshake (`hub.verify_token`) before it will deliver any POST, so an empty value fails Meta's verify handshake and no inbound message ever arrives. It proves nothing about a delivered payload — that is `AppSecret`'s job. |
 | `Telegram__WebhookBaseUrl` | setting | `TelegramAdminEndpoints` | public base URL for webhook registration |
 | `GoogleMaps__BrowserApiKey` | secret | `GoogleMaps:BrowserApiKey` | Platform-owned **browser** key, HTTP-referrer-restricted to FlowOS domains (google-integrations-setup.md → *Maps Platform*). Drives the public studio map (#3518) and gates its `frame-src`; also required if — and only if — `Geo__SuggestionProvider=google`. Empty ⇒ the map does not render. Never use this key for Geocoding/Directions (server-side, IP-restricted — see the blueprint's key posture). |
 | `Geo__SuggestionProvider` | setting | `Geo:SuggestionProvider` | Address-suggestion backend in Studio Settings (#3529): `photon` (**default** — keyless, OpenStreetMap) or `google` (needs the key above). Any other value, including `none`, switches suggestions **off** rather than falling back. **Since #3537 the `photon` path runs SERVER-side** (`/geo/suggest`), so it opens **no** CSP host at all — the browser only ever calls us. `google` still runs in the browser (its SDK loads into our origin and cannot be proxied without a server-side Places key), so it alone opens `script-src` + `connect-src`. |
@@ -44,6 +57,11 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 | `ASPIRE_DASHBOARD_BROWSER_TOKEN` | secret | `aspire-dashboard` service | frontend login token (Dashboard:Frontend:AuthMode=BrowserToken); generate with e.g. `openssl rand -base64 32` |
 | `ASPIRE_DASHBOARD_OTLP_API_KEY` | secret | `aspire-dashboard` service | OTLP ingestion key (Dashboard:Otlp:AuthMode=ApiKey); must match `Observability__OtlpApiKey` above; generate with e.g. `openssl rand -base64 32` |
 | `CLOUDFLARE_TUNNEL_TOKEN` | secret | cloudflared service | the tunnel connector token |
+| `GRAFANA_ADMIN_PASSWORD` | secret | `grafana` service (**prod only**) | Written `${GRAFANA_ADMIN_PASSWORD:?…}` — prod's compose **refuses to start** without it. The only variable in either stand that cannot fail silently, and worth knowing as the pattern the rest could adopt (flowos-ops#1154). |
+| `GRAFANA_ADMIN_USER` / `GRAFANA_ROOT_URL` | setting | `grafana` service (**prod only**) | Both carry real defaults in the compose file; set them only to override. |
+| `GRAFANA_ANALYTICS_DB_PASSWORD` | secret | `grafana` service (**prod only**) | Read-only Postgres role behind the analytics dashboards. |
+| `FLOWOS_ALERT_TELEGRAM_BOT_TOKEN` / `__CHAT_ID` / `__THREAD_ID` | secret | alerting (**prod only**) | Where provisioned Grafana alert rules deliver (flowos-ops#1126/#1127). The chat and thread ids are internal identifiers — named here, valued in the host's own env, never in a tracked file. |
+| `Analytics__Gtm__ContainerId` | setting | GTM container (**prod only**) | Empty ⇒ no GTM snippet is emitted. |
 
 `DataProtection:KeyPath`, `Media:Filesystem:RootPath`, `Media:Upload`, `Security:AllowedOrigins`
 have working defaults in `appsettings.json` and need no env override (the key/media paths are
@@ -76,6 +94,12 @@ Media__R2__AccessKeyId=
 Media__R2__SecretAccessKey=
 LiqPay__PrivateKey=
 Monobank__Token=
+PlatformBilling__LiqPayPublicKey=
+PlatformBilling__LiqPayPrivateKey=
+PlatformBilling__ServerCallbackUrl=
+Meta__AppId=
+Meta__AppSecret=
+Meta__WebhookVerifyToken=
 Telegram__WebhookBaseUrl=
 Seo__BaseUrl=
 Observability__OtlpEndpoint=
@@ -102,7 +126,7 @@ R2_BACKUP_BUCKET=
 
 The setup guides predate the current wiring and suggest some key names the code does **not** read.
 Use the names in the table above; treat the guides' names as aspirational until reconciled:
-- LiqPay guide lists `LiqPay__PublicKey/Sandbox/CallbackUrl/ResultUrl/ApiVersion` — code reads only `LiqPay__PrivateKey` today (the checkout `public_key` is still a template placeholder).
+- LiqPay guide lists `LiqPay__PublicKey/Sandbox/CallbackUrl/ResultUrl/ApiVersion` — for the per-tenant client→studio context the code still reads only `LiqPay__PrivateKey` (the checkout `public_key` is a template placeholder). Do **not** read those guide names as the platform-billing ones: `PlatformBilling__LiqPayPublicKey/__LiqPayPrivateKey/__ServerCallbackUrl` are a different credential for a different payer, and the similarity is exactly why they were missed.
 - Telegram guide lists `Telegram__BotToken/Mode/WebhookUrl/WebhookSecret/BotUsername` — code reads `Telegram__WebhookBaseUrl`; bot tokens are per-studio (DB).
 - The guides' "GitHub Environments secrets" note is superseded by host `.env` / SOPS (#1229).
 
