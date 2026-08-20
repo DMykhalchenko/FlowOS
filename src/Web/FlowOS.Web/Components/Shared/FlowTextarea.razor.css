@@ -76,8 +76,17 @@
 
 /* Invalid state (inside an EditForm) — line/label/bar tone to --rose + a message line. */
 .lfa-invalid .lfa-input { border-bottom-color: var(--rose); }
+/* FlowOS#4238: `.lfa-invalid .lfa-label` is flagged against the higher-specificity `.lfa-input:focus ~
+   .lfa-label` above (L47/54) — both set `color`. This is accounted for, not accidental: the second
+   selector in THIS rule, `.lfa-invalid .lfa-input:focus ~ .lfa-label`, has higher specificity than
+   L54's rule and explicitly re-asserts rose-ink for the invalid+focused intersection — same pattern as
+   FlowLineField.razor.css. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lfa-invalid .lfa-label,
 .lfa-invalid .lfa-input:focus ~ .lfa-label { color: var(--rose-ink); }
+/* FlowOS#4238: flagged against the higher-specificity `.lfa-input:focus ~ .lfa-bar` above (L73) — no
+   cascade risk, that rule only sets transform, disjoint from background/box-shadow here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lfa-invalid .lfa-bar { background: var(--rose); box-shadow: none; }
 
 .lfa-msg {
