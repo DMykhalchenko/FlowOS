@@ -99,15 +99,28 @@
 
 /* Invalid state (inside an EditForm, #2192) — the resting line, floating label, and grow-bar tone to
    --rose; a message line sits below. Matches the StudioSettingsBody per-field inline validation. */
+/* FlowOS#4238: flagged against the higher-specificity `.lf-input:-webkit-autofill:focus` above (L39)
+   — no cascade risk, that rule only sets box-shadow/-webkit-text-fill-color/transition, disjoint from
+   border-bottom-color here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lf-invalid .lf-input {
     border-bottom-color: var(--rose);
 }
 
+/* FlowOS#4238: `.lf-invalid .lf-label` is flagged against the higher-specificity `.lf-input:focus ~
+   .lf-label` above (L70/L77) — both set `color`. This IS accounted for, not accidental: the second
+   selector in THIS rule, `.lf-invalid .lf-input:focus ~ .lf-label`, has higher specificity than L77's
+   `.lf-input:focus ~ .lf-label` and explicitly re-asserts rose-ink for the invalid+focused
+   intersection, so focus can never shadow the invalid colour back to take-ink. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lf-invalid .lf-label,
 .lf-invalid .lf-input:focus ~ .lf-label {
     color: var(--rose-ink);
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.lf-input:focus ~ .lf-bar` above (L96) — no
+   cascade risk, that rule only sets transform, disjoint from background/box-shadow here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lf-invalid .lf-bar {
     background: var(--rose);
     box-shadow: none;
@@ -152,6 +165,10 @@
 }
 
 /* Revealed state — reposition right padding when showing plain text */
+/* FlowOS#4238: flagged against the higher-specificity `.lf-input:-webkit-autofill:focus` above (L39)
+   — no cascade risk, that rule only sets box-shadow/-webkit-text-fill-color/transition, disjoint from
+   padding-right here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lf-revealed .lf-input {
     padding-right: 28px;
 }
