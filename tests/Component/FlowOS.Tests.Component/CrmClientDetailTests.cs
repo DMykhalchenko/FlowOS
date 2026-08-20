@@ -98,8 +98,20 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".cc-ak-prim"));
 
+        // A literal string pin (the original version of this test) only catches the exact bytes that
+        // were removed — a re-add with a different px value, or as `filter: drop-shadow(...)` (the
+        // form THIS SAME KEY carried before #4206 deleted its dead `:global(svg)` twin), would pass
+        // silently. Scoped to `.cc-ak-prim`'s own rule block, not the whole file — component-canon:249
+        // permits glow on icon accents elsewhere, so a file-wide ban would be a false positive there.
         var css = File.ReadAllText(FindCrmClientDetailCssPath());
-        Assert.DoesNotContain("text-shadow: 0 0 6px var(--take-glow)", css, StringComparison.Ordinal);
+        // `.cc-ak-prim` and any of its descendant selectors (`.cc-ak-prim span`, the exact shape of
+        // the removed rule) — every rule block whose selector list starts with this class, not just
+        // the first. `(?![\w-])` (not `\b`) so `.cc-ak-prim` doesn't also swallow a hypothetical
+        // `.cc-ak-prim-foo`.
+        var blocks = Regex.Matches(css, @"\.cc-ak-prim(?![\w-])[^{]*\{[^}]*\}", RegexOptions.Singleline);
+        Assert.True(blocks.Count > 0, "expected at least one .cc-ak-prim rule block in CrmClientDetail.razor.css");
+        foreach (Match block in blocks)
+            Assert.DoesNotMatch(new Regex(@"text-shadow|drop-shadow", RegexOptions.IgnoreCase), block.Value);
     }
 
     private static string FindCrmClientDetailCssPath()
