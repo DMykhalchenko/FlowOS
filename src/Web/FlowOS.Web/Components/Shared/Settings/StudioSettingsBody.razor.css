@@ -192,14 +192,18 @@
 .ssb-sel-value:focus ~ .ssb-sel-label { color: var(--take-ink); }
 
 .ssb-sel--err .ssb-sel-value { border-bottom-color: var(--rose); }
-/* FlowOS#4238: flagged against the higher-specificity `.ssb-sel-value:focus ~ .ssb-sel-label` above
-   (L187, color:take-ink) — and UNLIKE FlowLineField/FlowTextarea's equivalent .lf-invalid/.lfa-invalid
-   rules, this one carries no compound override for the invalid+focused intersection. That means the
-   real behaviour is: an invalid AND focused field currently shows take-ink here, not rose-ink — the
-   error colour IS masked while the field has focus. Left as-is rather than silently changed, since
-   which colour should win is a design call, not a lint fix; tracked in #4268. */
+/* FlowOS#4268: docs/ui/components/StudioSettingsBody/spec.md states unconditionally that "the erroring
+   line-field shows its line + floating label in --err" — no carve-out for focus, so rose winning the
+   invalid+focused intersection is what the canon already specifies, not a new design call. Matches
+   FlowLineField's .lf-invalid / FlowTextarea's .lfa-invalid pattern for the same intersection: the
+   second selector, `.ssb-sel--err .ssb-sel-value:focus ~ .ssb-sel-label`, has higher specificity than
+   L192's `.ssb-sel-value:focus ~ .ssb-sel-label` and re-asserts rose-ink so focus can never shadow the
+   error colour back to take-ink. */
 /* stylelint-disable-next-line no-descending-specificity */
-.ssb-sel--err .ssb-sel-label { color: var(--rose-ink); }
+.ssb-sel--err .ssb-sel-label,
+.ssb-sel--err .ssb-sel-value:focus ~ .ssb-sel-label {
+    color: var(--rose-ink);
+}
 
 /* click-outside catcher */
 .ssb-sel-backdrop {
