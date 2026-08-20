@@ -218,7 +218,7 @@ function Invoke-ShellLint {
             Write-Host "  [shell lint] No tracked .sh files." -ForegroundColor DarkGray
             return
         }
-        $absolutePaths = $shellFiles | ForEach-Object { Join-Path $repoRoot $_ }
+        $absolutePaths = @($shellFiles | ForEach-Object { Join-Path $repoRoot $_ })
 
         # Same reasoning as the PSScriptAnalyzer missing-module check above: a skip-and-return here
         # would report this step green on a host that checked nothing, which is a gate that decides
@@ -497,13 +497,13 @@ function Invoke-WebAssetLint {
             throw "stylelint/eslint not installed — run: npm ci  (they are pinned devDependencies in package.json; ./dev.ps1 setup installs them too)"
         }
 
-        $cssPaths = $cssFiles | ForEach-Object { Join-Path $repoRoot $_ }
+        $cssPaths = @($cssFiles | ForEach-Object { Join-Path $repoRoot $_ })
         & node $stylelintEntry @cssPaths
         if ($LASTEXITCODE -ne 0) {
             throw "stylelint found finding(s) in tracked .css files (see above) — always blocking. Suppress a specific line with a '/* stylelint-disable-next-line <rule> */' comment and a reason, never a blanket disable."
         }
 
-        $jsPaths = $jsFiles | ForEach-Object { Join-Path $repoRoot $_ }
+        $jsPaths = @($jsFiles | ForEach-Object { Join-Path $repoRoot $_ })
         # --config explicitly: ESLint 9 searches for eslint.config.js upward from the PROCESS cwd,
         # not from the files it is given, so `pwsh /path/to/FlowOS/dev.ps1 ci` run from elsewhere
         # would fail to find it and report that as a lint FINDING — a blocking failure naming the
