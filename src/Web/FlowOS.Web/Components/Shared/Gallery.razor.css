@@ -169,9 +169,14 @@
     transition: opacity .15s;
 }
 
+/* FlowOS#4238: `.gallery-default-chip:focus-visible` is flagged against `.gallery-cell:focus-within
+   .gallery-default-chip` — the FIRST selector in this SAME list, so both always apply the identical
+   `opacity: 1` together. No cascade risk. */
+/* stylelint-disable no-descending-specificity */
 .gallery-cell:focus-within .gallery-default-chip,
 .gallery-default-chip--on,
 .gallery-default-chip:focus-visible { opacity: 1; }
+/* stylelint-enable no-descending-specificity */
 
 @media (hover: hover) {
     .gallery-cell:hover .gallery-default-chip { opacity: 1; }
@@ -193,8 +198,17 @@
 @media (hover: hover) {
     .gallery-default-chip:hover:not(:disabled) { background: var(--paper-2, #f3ecdd); }
 }
+/* FlowOS#4238: flagged against the higher-specificity `.gallery-cell:focus-within .gallery-default-chip`
+   above (opacity:1) — both set `opacity`, but the chip and its only cell-sibling (`.gallery-remove-btn`)
+   share the same `disabled="@IsDrumBusy"` binding (Gallery.razor), so they are always disabled
+   together. A disabled element cannot receive focus, so `:focus-within` can never be true on a cell
+   whose chip is `:disabled` — no live conflict. */
+/* stylelint-disable-next-line no-descending-specificity */
 .gallery-default-chip:disabled { opacity: .6; cursor: not-allowed; }
 
+/* FlowOS#4238: flagged against the higher-specificity `.gallery-cell:focus-within .gallery-default-chip`
+   above (opacity:1) — no cascade risk, that rule only sets opacity, disjoint from outline here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .gallery-default-chip:focus-visible,
 .gallery-remove-btn:focus-visible {
     outline: 2px solid var(--take, #5e7a3f);
