@@ -266,9 +266,6 @@
     --line:   rgba(42,38,32,.10);
     --line-1: rgba(42,38,32,.18);
 
-    /* Button press feedback */
-    --key-press: rgba(42,38,32,.07);
-
     /* 竹 take — bamboo green — primary action */
     --take:      #5e7a3f;
     --take-hi:   #6e8c4a;
@@ -421,7 +418,7 @@
     --bottom-bar-h: max(var(--dock-h), var(--auth-dock-h));
 
     /* ── Added tokens (orphan triage 2026-06-27) — see docs/ui/design-tokens.md.
-       The deprecated --sp-*/--color-*/--radius-*/etc. bridge aliases were migrated to
+       The deprecated --sp-…, --color-… and --radius-… bridge aliases were migrated to
        washi at call sites and removed (#1731). These are the genuine additions. */
     --r-sm: 8px;  --r-md: 11px;  --r-lg: 14px;  --r-xl: 18px;  --r-pill: 100px;
     --space-7: 28px;
@@ -540,9 +537,6 @@ body:has(.flow-bottom-bar) {
        --rose-lo wash over the raised --paper-3, where #cf7d68 was 3.98:1. Worst 4.51:1. */
     --rose-ink: #d58c79;
     --paper-3: #302b22;
-
-    /* Button press feedback */
-    --key-press: rgba(0,0,0,.22);
 
     /* Bamboo lightens at night */
     --take:      #88a55f;

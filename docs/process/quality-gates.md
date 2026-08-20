@@ -57,9 +57,40 @@ FlowOS quality-tool chain roles:
     separate change, gated the same way — measure that rule's own baseline first.
   - `_archive/` (58 tracked `.md` files, retired history) is out of scope by directory layout and the
     config states that exclusion explicitly.
-  - a missing tool throws rather than skipping (same reasoning as PSScriptAnalyzer/shellcheck) —
-    `npm install -g markdownlint-cli2` once per node running `lint`/`ci`.
+  - pinned as an exact `devDependency` in `package.json` (`markdownlint-cli2`) and resolved from
+    `node_modules`, never a global `npm install -g` — a peer review caught the first version of this
+    recommending a global install, which drifts version-to-version per host, and worse: the newest
+    release (0.18.0+) requires Node >=20, so a global install on a Node 18 build node installs anyway
+    (npm treats `engines` as advisory) and then dies with a raw `SyntaxError` instead of a clear
+    message. Pinned to `0.17.2`, the newest release on the Node >=18 line; its two vulnerable
+    transitive deps at that version (`js-yaml`, `markdown-it`) are forced to patched releases via
+    `package.json`'s `overrides` rather than accepting the audit finding. `npm ci` (or
+    `./dev.ps1 setup`) provisions it; a missing `node` or `node_modules` throws rather than skipping.
   - yaml/workflow linting remains unadopted; advisory-to-blocking rollout based on stability when it is.
+- stylelint / eslint
+  - adopted (FlowOS#4206) over the Web static assets — 136 tracked `.css` (133 scoped `.razor.css`
+    plus `wwwroot/css/{app,radzen-theme}.css` and the Telegram Mini App sheet) and 32 `.js`. Configs:
+    `stylelint.config.js`, `eslint.config.js`; run via `./dev.ps1 lint`, wired into `./dev.ps1 ci`.
+  - unconditionally blocking, no advisory tier — the whole surface is shipped to a browser.
+  - pinned as exact `devDependencies` in `package.json` and resolved from `node_modules`, never from
+    `PATH`: the distro `eslint` on one build host is 6.4.0, four majors behind this config format, so
+    a `PATH` lookup lints with a different tool per machine. `npm ci` (or `./dev.ps1 setup`)
+    provisions them; a missing `node` or `node_modules` throws rather than skipping.
+  - **scope: form, never token values.** The canon (`docs/ui/component-canon.md`, `page-canon.md`)
+    and the docs/ui token-fidelity guards stay the authority on which token a surface may use and
+    what it is worth. stylelint's job stops at whether the file parses and the selector can match.
+    Sixteen rules are off — thirteen stylistic/notation, three real-but-deferred — each with its reason
+    stated in `stylelint.config.js`; `no-descending-specificity` is deferred to FlowOS#4238.
+  - the `.claude/skills/verify` CDP harness is scoped separately from `wwwroot` in `eslint.config.js`
+    because its runtime genuinely differs (node CommonJS, and it carries browser snippets inside
+    `pg.evaluate()` callbacks) — not to hold dev tooling to a lower standard: it runs the same rules.
+  - **not in CI yet.** The pipeline's `lint` step is hadolint over the `Containerfile` and nothing
+    else — pinned tool container images selected by the node binary (flowos-ops#1276), so a tool
+    added to `dev.ps1` does not reach `flowos/ci` by being added there. Measured on run `d94fdc57`
+    (main): the `lint` step's entire output is the hadolint image pull. Adding these two is
+    flowos-ops#1295, and it needs an image carrying this repo's devDependencies — a stock stylelint
+    image has no `stylelint-config-standard`, a stock eslint image no `@eslint/js`/`globals`.
+    Measured cost for that decision: stylelint 3.9s, eslint 1.4s over the full corpus.
 - local `dev.ps1` stages
   - developer-facing entrypoints for restore/build/test/coverage.
 - git hooks

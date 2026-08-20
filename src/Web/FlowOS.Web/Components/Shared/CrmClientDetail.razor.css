@@ -135,9 +135,13 @@
     color: var(--take-ink);
 }
 
-.cc-ak-prim :global(svg) {
-    filter: drop-shadow(0 0 5px var(--take-glow));
-}
+/* #4206 — a `drop-shadow(0 0 5px var(--take-glow))` on this key's icon was DELETED here, not
+   repaired. Written `.cc-ak-prim :global(svg)`, it had never applied, which is why nobody noticed
+   component-canon forbids it: a dock-plate key stands out by "take colour only (same weight as its
+   neighbours — no bold/glow)", explicitly superseding the earlier lit-key-with-glow rule. The
+   `text-shadow` on .cc-ak-prim span below is the SAME violation and does apply today — tracked
+   separately rather than changed here, because removing it is a visible change to a shipped
+   surface: FlowOS#4243. */
 
 .cc-ak-prim span { text-shadow: 0 0 6px var(--take-glow); }
 

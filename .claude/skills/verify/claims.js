@@ -1074,7 +1074,7 @@ const CLAIMS = [
 
         let m;
         try { m = JSON.parse(String(await ctx.evaluate(probe))); }
-        catch (e) { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
+        catch { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
 
         if (m.consent.why === 'missing')
           return { verdict: 'INCONCLUSIVE', evidence: 'The notice was on screen but rendered no accept key, so its own reachability could not be read.' };
@@ -1138,7 +1138,7 @@ const CLAIMS = [
 
         let m;
         try { m = JSON.parse(String(await ctx.evaluate(probe))); }
-        catch (e) { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
+        catch { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
 
         if (m.keyCount === 0)
           return { verdict: 'INCONCLUSIVE', evidence: 'The auth dock rendered no keys, so reachability could not be read.' };
@@ -1235,7 +1235,7 @@ const CLAIMS = [
 
         let m;
         try { m = JSON.parse(String(await ctx.evaluate(probe))); }
-        catch (e) { return { verdict: 'INCONCLUSIVE', evidence: `On ${route} the hit-test probe returned nothing readable, so no surface was measured.` }; }
+        catch { return { verdict: 'INCONCLUSIVE', evidence: `On ${route} the hit-test probe returned nothing readable, so no surface was measured.` }; }
 
         if (m.keyCount === 0)
           return { verdict: 'INCONCLUSIVE', evidence: `${route} rendered no language keys, so reachability could not be read.` };
