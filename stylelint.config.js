@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// stylelint over every tracked .css file (FlowOS#4206). 136 files today: 134 scoped .razor.css, plus
+// stylelint over every tracked .css file (FlowOS#4206). 136 files today: 133 scoped .razor.css, plus
 // wwwroot/css/{app,radzen-theme}.css and the Telegram Mini App's own sheet. All hand-written, none
 // vendored.
 //
@@ -10,9 +10,9 @@
 // disabled below carries the reason it is disabled — do not add a bare `null` here.
 //
 // Baseline measured 2026-08-20 on stylelint-config-standard: 1593 findings over 132 of 136 files.
-// 1584 came from the twelve stylistic/notation rules turned off below, each for a stated reason. The
-// remaining 9 were real and are FIXED, not suppressed — three of them shipped defects the linter found
-// on its first run:
+// 1584 came from the sixteen rules turned off below — thirteen stylistic/notation, three real-but-
+// deferred — each for a stated reason. The remaining 9 were real and are FIXED, not suppressed; two of
+// them were shipped defects the linter found on its first run:
 //   * radzen-theme.css:424 — a `*/` inside `--sp-*/` closed a comment early, and Chromium's error
 //     recovery then swallowed the declaration up to the next `;`, which was `--r-sm`. Measured in
 //     headless Chromium: `--r-sm` resolved to empty and `border-radius: var(--r-sm)` computed to 0px
@@ -22,7 +22,10 @@
 //     also walks obj/**, where every scoped sheet appears again as a build intermediate.)
 //   * two `:global(...)` selectors — a CSS-Modules construct Blazor does not implement. It is copied
 //     through into FlowOS.Web.styles.css verbatim, where no browser understands it, so both rules had
-//     never once applied. `::deep` is the Blazor mechanism and is what they now use.
+//     never once applied. Both were DELETED rather than repaired: being invisible is why nobody
+//     noticed component-canon forbids each of them (§2 "No `box-shadow` for depth"; a dock-plate key
+//     marked by "take colour only — no bold/glow"). A rule that never rendered cannot be assumed to be
+//     intent worth restoring — check what superseded it. See each file for the full note.
 //   * two duplicate `--key-press` declarations, one per theme block — invisible until the comment was
 //     closed, because the parse error had been hiding everything below it in that file. Fixing one
 //     finding is what surfaced the next, which is the argument for the gate over a one-off sweep.
@@ -46,11 +49,11 @@ module.exports = {
     // `camelCaseSvgKeywords` fixes those and then demands `color-mix(in srgb, …)` be spelled `sRGB`,
     // the SVG filter keyword, in 71 places where the CSS Color 4 colour space is meant — plus it
     // lowercases `Georgia` in a font stack, where the case belongs to the family's name.
+    'value-keyword-case': null,
 
     // ── Formatting. Disabled because the repo has no CSS formatter: `dotnet format` does not touch
     // .css, so these rules would be a standing manual chore over 132 files with nothing to apply them
     // mechanically, and blank-line placement is not a defect class.
-    'value-keyword-case': null,
     'comment-empty-line-before': null,
     'rule-empty-line-before': null,
     'at-rule-empty-line-before': null,

@@ -47,8 +47,8 @@ FlowOS quality-tool chain roles:
     missing-module check) — each node running `lint`/`ci` needs `shellcheck`/`shfmt` installed once
     (`apt-get install -y shellcheck shfmt` or platform equivalent).
 - stylelint / eslint
-  - adopted (FlowOS#4206) over the Web static assets — 136 tracked `.css` (134 scoped `.razor.css`
-    plus `wwwroot/css/{app,radzen-theme}.css` and the Telegram Mini App sheet) and 30 `.js`. Configs:
+  - adopted (FlowOS#4206) over the Web static assets — 136 tracked `.css` (133 scoped `.razor.css`
+    plus `wwwroot/css/{app,radzen-theme}.css` and the Telegram Mini App sheet) and 32 `.js`. Configs:
     `stylelint.config.js`, `eslint.config.js`; run via `./dev.ps1 lint`, wired into `./dev.ps1 ci`.
   - unconditionally blocking, no advisory tier — the whole surface is shipped to a browser.
   - pinned as exact `devDependencies` in `package.json` and resolved from `node_modules`, never from
@@ -58,7 +58,7 @@ FlowOS quality-tool chain roles:
   - **scope: form, never token values.** The canon (`docs/ui/component-canon.md`, `page-canon.md`)
     and the docs/ui token-fidelity guards stay the authority on which token a surface may use and
     what it is worth. stylelint's job stops at whether the file parses and the selector can match.
-    Ten of its stylistic/notation rules and two real-but-deferred ones are off, each with its reason
+    Sixteen rules are off — thirteen stylistic/notation, three real-but-deferred — each with its reason
     stated in `stylelint.config.js`; `no-descending-specificity` is deferred to FlowOS#4238.
   - the `.claude/skills/verify` CDP harness is scoped separately from `wwwroot` in `eslint.config.js`
     because its runtime genuinely differs (node CommonJS, and it carries browser snippets inside

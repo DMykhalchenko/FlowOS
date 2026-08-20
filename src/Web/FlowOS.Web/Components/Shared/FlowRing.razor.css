@@ -226,13 +226,12 @@
 .fr-track.fr-active--rn { animation: fr-rn .24s cubic-bezier(.4, 0, .2, 1) both; }
 .fr-track.fr-active--rp { animation: fr-rp .24s cubic-bezier(.4, 0, .2, 1) both; }
 
-/* Dark-theme elevation. Written as `:global(.t-dark) .fr` until #4206 and dead for TWO independent
-   reasons: `:global()` is a CSS-Modules construct Blazor copies through verbatim, and `.t-dark` is a
-   docs/ui MOCKUP class the app never sets — every surface here carries `[data-theme]`. stylelint
-   found the first; only reading the computed style on the live page found the second. */
-[data-theme="dark"] .fr {
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
-}
+/* #4206 — a dark-theme `box-shadow: 0 6px 18px` on .fr was DELETED here, not repaired. It was written
+   `:global(.t-dark) .fr` and had never once applied (`:global()` is a CSS-Modules construct Blazor
+   copies through verbatim; `.t-dark` is a docs/ui mockup class the app never sets), so nobody saw
+   that component-canon §2 forbids it outright — "No `box-shadow` for depth" — and that .fr's own
+   block already carries the standing ruling above: "No box-shadow (canon §2 / smith)". The rule was
+   superseded, not broken; reviving it would have re-introduced what smith rejected. */
 
 @media (prefers-reduced-motion: reduce) {
     .fr-peek { transition: none; }

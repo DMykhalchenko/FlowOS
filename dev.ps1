@@ -245,8 +245,10 @@ function Invoke-ShellLint {
     }
 }
 
-# stylelint + eslint over every tracked .css and .js file (FlowOS#4206). 136 CSS (134 scoped
-# .razor.css plus wwwroot/css/{app,radzen-theme}.css and the Mini App sheet) and 30 JS. The rule sets
+# stylelint + eslint over every tracked .css and .js file (FlowOS#4206). 136 CSS (133 scoped
+# .razor.css plus wwwroot/css/{app,radzen-theme}.css and the Mini App sheet) and 32 JS (17 in
+# wwwroot/js, the service worker, the Mini App bundle, 10 in the /verify CDP harness, lighthouserc.js,
+# and this gate's own two config files). The rule sets
 # and every disabled rule's reason live in stylelint.config.js / eslint.config.js — not repeated here.
 #
 # WHERE THIS RUNS. Locally and in `./dev.ps1 ci` only. The pipeline's own `lint` step is hadolint over
@@ -261,7 +263,7 @@ function Invoke-ShellLint {
 # is shipped to a browser, so both tools are unconditionally blocking.
 #
 # Baseline measured 2026-08-20: stylelint 1593 findings over 132 of 136 files, of which 1584 came from
-# twelve stylistic/notation rules turned off with stated reasons and 9 were real and fixed; eslint 21,
+# sixteen rules turned off with stated reasons and 9 were real and fixed; eslint 21,
 # all real, all fixed, no rule turned off. Both tools were then shown to REFUSE — a deliberately bad
 # .css and .js each drew three findings and a non-zero exit, because a linter that has only ever
 # reported "clean" has not yet demonstrated it can report anything else.
@@ -298,7 +300,13 @@ function Invoke-WebAssetLint {
         }
 
         $jsPaths = $jsFiles | ForEach-Object { Join-Path $repoRoot $_ }
-        & node $eslintEntry @jsPaths
+        # --config explicitly: ESLint 9 searches for eslint.config.js upward from the PROCESS cwd,
+        # not from the files it is given, so `pwsh /path/to/FlowOS/dev.ps1 ci` run from elsewhere
+        # would fail to find it and report that as a lint FINDING — a blocking failure naming the
+        # wrong cause. Every other step in this file is cwd-independent for the same reason.
+        # (stylelint needs no equivalent: its config search starts from each linted file.)
+        $eslintConfig = Join-Path $repoRoot 'eslint.config.js'
+        & node $eslintEntry --config $eslintConfig @jsPaths
         if ($LASTEXITCODE -ne 0) {
             throw "eslint found finding(s) in tracked .js files (see above) — always blocking. Suppress a specific line with an '// eslint-disable-next-line <rule>' comment and a reason, never a blanket disable."
         }
@@ -896,7 +904,10 @@ function Invoke-Setup {
             return
         }
 
-        & npm ci --no-audit --no-fund
+        # --prefix: without it this installs relative to the ambient cwd, so `./dev.ps1 setup` run from
+        # outside the repo root reports GREEN having provisioned nothing, and the next `./dev.ps1 ci`
+        # throws "stylelint/eslint not installed" with no clue why.
+        & npm ci --prefix $repoRoot --no-audit --no-fund
         if ($LASTEXITCODE -ne 0) {
             Write-Host "  npm ci failed. Install manually: npm ci" -ForegroundColor Yellow
         }

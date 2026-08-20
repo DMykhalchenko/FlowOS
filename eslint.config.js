@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// eslint over every tracked .js file (FlowOS#4206). 30 files today, in three populations that do not
+// eslint over every tracked .js file (FlowOS#4206). 32 files today, in three populations that do not
 // share a runtime — which is why this config is scoped by path rather than applied flat. Getting the
 // scope wrong is not a style question: `globals.browser` over a service worker hides a real
 // `no-undef`, and a module parsed as a script fails to parse at all.
