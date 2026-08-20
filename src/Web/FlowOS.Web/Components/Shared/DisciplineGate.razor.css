@@ -127,6 +127,10 @@
     box-shadow: 0 0 6px var(--take-glow);
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.fitem .lkic ::deep svg` above (L96) — both set
+   width/height, but `.fitem` (a list row) and `.fs` (the toolbar search field) are separate, never-
+   nested regions in the markup, so no svg can ever match both selectors. No cascade risk. */
+/* stylelint-disable-next-line no-descending-specificity */
 .fs ::deep svg {
     width: 17px;
     height: 17px;
