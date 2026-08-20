@@ -131,6 +131,12 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
             await create.ExecuteNonQueryAsync();
         }
 
+        // Added on BOTH branches above, not only the create path — this instance tracks every
+        // database it has ENSURED, not only what it created, so a future caller that ensures a
+        // STABLE (non-GUID) name will find it dropped at this instance's dispose even though it
+        // merely opened it rather than created it. Every caller today uses a fresh GUID, where the
+        // distinction is invisible; the first stable-name caller is where it stops being invisible
+        // (Zenbook, review of #4236).
         _createdDatabases.Add(databaseName);
     }
 
