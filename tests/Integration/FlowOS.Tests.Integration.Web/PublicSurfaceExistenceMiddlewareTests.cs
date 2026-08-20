@@ -11,6 +11,7 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using FlowOS.Tests.TestKit;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -19,7 +20,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -39,19 +39,22 @@ namespace FlowOS.Tests.Integration.Web;
     Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
 public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
-        .WithDatabase("flowos_public404_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    // #4236 — was its own dedicated PostgreSqlContainer ("flowos_public404_test"), held as a private
+    // field so xUnit re-created it for EACH of this class's [Fact]s. SharedPostgresContainer's
+    // .WithReuse(true) collapses this to the SAME physical container every other integration-test
+    // project asks for; a fresh GUID-suffixed database on it keeps every fact exactly as isolated as its
+    // own dedicated container was.
+    private readonly SharedPostgresContainer _postgres = new();
+    private readonly string _databaseName = "flowos_public404_test_" + Guid.NewGuid().ToString("N");
 
     private PublicSurfaceWebFactory _factory = default!;
     private HttpClient _client = default!;
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
-        var connectionString = _postgres.GetConnectionString();
+        await _postgres.InitializeAsync();
+        await _postgres.EnsureDatabaseAsync(_databaseName);
+        var connectionString = _postgres.GetConnectionString(_databaseName);
 
         await MigrateAsync(new PlatformDbContext(Options<PlatformDbContext>(connectionString)));
         await MigrateAsync(new PractitionerDbContext(Options<PractitionerDbContext>(connectionString)));

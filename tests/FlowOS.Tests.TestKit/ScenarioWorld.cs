@@ -8,7 +8,6 @@ using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.TestKit;
@@ -42,12 +41,12 @@ namespace FlowOS.Tests.TestKit;
 // the real system separates studios anyway — one database, many tenants (ADR-0002).
 public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
 {
-    private PostgreSqlContainer? _postgres;
+    private SharedPostgresContainer? _postgres;
 
     // xUnit constructs a class fixture with no arguments and then awaits InitializeAsync.
     public ScenarioWorld() { }
 
-    private ScenarioWorld(PostgreSqlContainer postgres, string connectionString, ScenarioClock clock)
+    private ScenarioWorld(SharedPostgresContainer postgres, string connectionString, ScenarioClock clock)
     {
         _postgres = postgres;
         ConnectionString = connectionString;
@@ -73,14 +72,16 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
 
     public static async Task<ScenarioWorld> StartAsync(DateTimeOffset? now = null, CancellationToken cancellationToken = default)
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine")
-            .WithDatabase("flowos_scenario")
-            .WithUsername("test")
-            .WithPassword("test")
-            .Build();
+        // #4236 — was its own dedicated PostgreSqlContainer ("flowos_scenario"), one of nine sites that
+        // each spun up a container. SharedPostgresContainer's .WithReuse(true) collapses this to the SAME
+        // physical container every other integration-test project asks for; a fresh GUID-suffixed
+        // database on it keeps this world exactly as isolated as its own dedicated container was.
+        var postgres = new SharedPostgresContainer();
+        await postgres.InitializeAsync().ConfigureAwait(false);
 
-        await postgres.StartAsync(cancellationToken).ConfigureAwait(false);
-        var connectionString = postgres.GetConnectionString();
+        var databaseName = "flowos_scenario_" + Guid.NewGuid().ToString("N");
+        await postgres.EnsureDatabaseAsync(databaseName).ConfigureAwait(false);
+        var connectionString = postgres.GetConnectionString(databaseName);
 
         await MigrateAsync<PlatformDbContext>(connectionString, o => new PlatformDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<PractitionerDbContext>(connectionString, o => new PractitionerDbContext(o), "public").ConfigureAwait(false);

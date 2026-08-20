@@ -6,7 +6,6 @@ using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Outbox;
@@ -28,17 +27,19 @@ namespace FlowOS.Tests.Integration.Outbox;
 // excluded from the fast/ci gates, and run via ./dev.ps1 integration.
 public sealed class OutboxFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
-        .WithDatabase("flowos_outbox_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    // #4236 — was its own dedicated PostgreSqlContainer ("flowos_outbox_test"), one of nine sites that
+    // each spun up a container. SharedPostgresContainer's .WithReuse(true) collapses this to the SAME
+    // physical container every other integration-test project asks for; a fresh GUID-suffixed database
+    // on it keeps this fixture exactly as isolated as its own dedicated container was.
+    private readonly SharedPostgresContainer _postgres = new();
+    private readonly string _databaseName = "flowos_outbox_test_" + Guid.NewGuid().ToString("N");
 
-    public string ConnectionString => _postgres.GetConnectionString();
+    public string ConnectionString => _postgres.GetConnectionString(_databaseName);
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await _postgres.InitializeAsync();
+        await _postgres.EnsureDatabaseAsync(_databaseName);
 
         // The outbox table is created by its owner, exactly as in production (PlatformDbContext holds
         // the migration; every other context maps the same table with ExcludeFromMigrations so that 16
@@ -94,6 +95,6 @@ public sealed class OutboxFixture : IAsyncLifetime
         await analytics.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public Task DisposeAsync() => _postgres.DisposeAsync();
 
 }
