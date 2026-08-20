@@ -86,6 +86,11 @@
     display: none;
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.flow-hact:active` above (L78) — no cascade
+   risk, that rule only sets background, disjoint from padding here. This is the deliberate split
+   `.flow-hact` re-declaration for #1973/#2609 already documented in stylelint.config.js's
+   no-duplicate-selectors comment. */
+/* stylelint-disable-next-line no-descending-specificity */
 .flow-hact {
     padding: 8px 9px;
 }
