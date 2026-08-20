@@ -65,15 +65,23 @@
 .seg:has(.seg-item:nth-of-type(3)):not(:has(.seg-item:nth-of-type(4))) .seg-line { width: 33.3333%; }
 .seg:has(.seg-item:nth-of-type(4)):not(:has(.seg-item:nth-of-type(5))) .seg-line { width: 25%; }
 .seg:has(.seg-item:nth-of-type(5)):not(:has(.seg-item:nth-of-type(6))) .seg-line { width: 20%; }
+/* FlowOS#4238: flagged against the higher-specificity 3-item rule above (both set `width`) — no cascade
+   risk: the :has()/:not() item-count conditions are mutually exclusive (a .seg with exactly 3 items
+   can never also match "has a 6th item"), so exactly one width rule ever applies to a given .seg. */
+/* stylelint-disable-next-line no-descending-specificity */
 .seg:has(.seg-item:nth-of-type(6)) .seg-line { width: 16.6667%; }
 
 /* Offset by active segment */
+/* FlowOS#4238: the six rules below are flagged against the 3-item width rule above — no cascade risk,
+   they set `transform`, disjoint from that rule's `width`. */
+/* stylelint-disable no-descending-specificity */
 .seg:has(.seg-item:nth-of-type(1).seg-on) .seg-line { transform: translateX(0%); }
 .seg:has(.seg-item:nth-of-type(2).seg-on) .seg-line { transform: translateX(100%); }
 .seg:has(.seg-item:nth-of-type(3).seg-on) .seg-line { transform: translateX(200%); }
 .seg:has(.seg-item:nth-of-type(4).seg-on) .seg-line { transform: translateX(300%); }
 .seg:has(.seg-item:nth-of-type(5).seg-on) .seg-line { transform: translateX(400%); }
 .seg:has(.seg-item:nth-of-type(6).seg-on) .seg-line { transform: translateX(500%); }
+/* stylelint-enable no-descending-specificity */
 
 /* Optional centred vertical hairline divider (Divided="true") */
 .seg-divided {
@@ -98,6 +106,9 @@
 .seg-divided .seg-item:last-of-type { grid-column: 3; grid-row: 1; }
 
 /* Divided layout: re-anchor .seg-line to first item, track by grid area */
+/* FlowOS#4238: flagged against the higher-specificity 3-item width rule (L65) — no cascade risk, that
+   rule sets `width`, disjoint from `grid-column` here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .seg-divided .seg-line {
     grid-column: 1 / -1;
 }
@@ -109,6 +120,9 @@
     flex-wrap: wrap;
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.seg-divided .seg-item:first-of-type` (L105) —
+   no cascade risk, that rule sets grid-column/grid-row, disjoint from the properties below. */
+/* stylelint-disable-next-line no-descending-specificity */
 .seg-filled .seg-item {
     flex: 0 0 auto;
     min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
