@@ -7,6 +7,7 @@ The decisive case below â€” a repo that is not the session's, standing on main â
 the one the previous design could not express at all, and the one that mattered:
 a commit reached this repo's main that way on 2026-07-19.
 """
+
 import importlib.util
 import os
 import pathlib
@@ -34,7 +35,10 @@ def check(name, condition):
 def make_repo(parent, name, branch):
     root = os.path.join(parent, name)
     os.makedirs(root, exist_ok=True)
-    run = lambda *a: subprocess.run(a, cwd=root, capture_output=True)
+
+    def run(*a):
+        return subprocess.run(a, cwd=root, capture_output=True)
+
     run("git", "init", "-q", "-b", branch, ".")
     run("git", "config", "user.email", "t@example.com")
     run("git", "config", "user.name", "t")

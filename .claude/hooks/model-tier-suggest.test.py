@@ -39,36 +39,55 @@ def check(name: str, cond: bool, detail: str = "") -> None:
 
 # --- classify: silent by default -------------------------------------------
 
+
 def test_reasoning_prompt_classified() -> None:
     p = "Should we add a new invariant to this aggregate? Thinking about the domain boundary."
-    check("reasoning prompt -> reasoning", mts.classify(p) == "reasoning", mts.classify(p))
+    check(
+        "reasoning prompt -> reasoning", mts.classify(p) == "reasoning", mts.classify(p)
+    )
 
 
 def test_mechanical_prompt_classified() -> None:
     p = "poll the CI checks, then merge the PR and push"
-    check("mechanical prompt -> mechanical", mts.classify(p) == "mechanical", mts.classify(p))
+    check(
+        "mechanical prompt -> mechanical",
+        mts.classify(p) == "mechanical",
+        mts.classify(p),
+    )
 
 
 def test_single_incidental_word_silent() -> None:
     p = "fix the format of this ADR paragraph, it reads awkwardly"
-    check("single mechanical word (format) alone -> silent", mts.classify(p) is None, mts.classify(p))
+    check(
+        "single mechanical word (format) alone -> silent",
+        mts.classify(p) is None,
+        mts.classify(p),
+    )
 
 
 def test_mixed_signal_silent() -> None:
     p = "merge and rebase this, but first decide on the architecture"
-    check("evenly mixed mechanical+reasoning (2 vs 2, no dominance) -> silent",
-          mts.classify(p) is None, mts.classify(p))
+    check(
+        "evenly mixed mechanical+reasoning (2 vs 2, no dominance) -> silent",
+        mts.classify(p) is None,
+        mts.classify(p),
+    )
 
 
 def test_dominant_reasoning_over_scaffolding_classified() -> None:
     # #936: a real issue's structured text (FlowOS#3554) carried 10 reasoning
     # hits against 4 mechanical-scaffolding hits — the old zero-opposite veto
     # went silent on this; dominance (>=2:1) must call it reasoning.
-    p = ("Why should this aggregate's invariant live in the domain, not the "
-         "handler? We need to decide the tenant boundary and review the "
-         "architecture design before touching build status or git.")
-    check("dominant reasoning over mechanical scaffolding -> reasoning",
-          mts.classify(p) == "reasoning", mts.classify(p))
+    p = (
+        "Why should this aggregate's invariant live in the domain, not the "
+        "handler? We need to decide the tenant boundary and review the "
+        "architecture design before touching build status or git."
+    )
+    check(
+        "dominant reasoning over mechanical scaffolding -> reasoning",
+        mts.classify(p) == "reasoning",
+        mts.classify(p),
+    )
 
 
 def test_generic_prompt_silent() -> None:
@@ -78,21 +97,36 @@ def test_generic_prompt_silent() -> None:
 
 def test_ukrainian_mechanical_prompt_classified() -> None:
     p = "запуши це, задеплой і подивись логи"
-    check("UK mechanical prompt -> mechanical", mts.classify(p) == "mechanical", mts.classify(p))
+    check(
+        "UK mechanical prompt -> mechanical",
+        mts.classify(p) == "mechanical",
+        mts.classify(p),
+    )
 
 
 def test_russian_reasoning_prompt_classified() -> None:
     p = "почему этот инвариант должен жить в домене, а не в хендлере"
-    check("RU reasoning prompt -> reasoning", mts.classify(p) == "reasoning", mts.classify(p))
+    check(
+        "RU reasoning prompt -> reasoning",
+        mts.classify(p) == "reasoning",
+        mts.classify(p),
+    )
 
 
 def test_injected_scaffolding_ignored() -> None:
-    p = ("<task-notification>run build monitor status logs deploy</task-notification>"
-         " what's the weather like")
-    check("harness scaffolding stripped before scoring", mts.classify(p) is None, mts.classify(p))
+    p = (
+        "<task-notification>run build monitor status logs deploy</task-notification>"
+        " what's the weather like"
+    )
+    check(
+        "harness scaffolding stripped before scoring",
+        mts.classify(p) is None,
+        mts.classify(p),
+    )
 
 
 # --- render: always conditional, never asserts the current model -----------
+
 
 def test_render_mechanical_is_conditional() -> None:
     r = mts.render("mechanical")
@@ -102,18 +136,23 @@ def test_render_mechanical_is_conditional() -> None:
 
 def test_render_reasoning_is_conditional() -> None:
     r = mts.render("reasoning")
-    check("reasoning render mentions Sonnet conditionally", "if you're on Sonnet" in r, r)
+    check(
+        "reasoning render mentions Sonnet conditionally", "if you're on Sonnet" in r, r
+    )
     check("reasoning render suggests opus", "/model opus" in r, r)
 
 
 # --- subprocess: fail-open + real entry point + dedupe ----------------------
+
 
 def _run(payload: dict, tmpdir: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(MODULE_PATH)],
         input=json.dumps(payload),
         env={"TMPDIR": tmpdir, "PATH": "/usr/bin:/bin"},
-        capture_output=True, text=True, timeout=30,
+        capture_output=True,
+        text=True,
+        timeout=30,
     )
 
 
@@ -121,33 +160,60 @@ def test_subprocess_silent_on_reasoning_first_time_mechanical_state() -> None:
     with tempfile.TemporaryDirectory() as d:
         r = _run({"prompt": "hey, how's it going", "session_id": "s1"}, d)
         check("subprocess exit 0 on generic prompt", r.returncode == 0, r.stderr)
-        check("subprocess silent on generic prompt", r.stdout.strip() == "", repr(r.stdout))
+        check(
+            "subprocess silent on generic prompt",
+            r.stdout.strip() == "",
+            repr(r.stdout),
+        )
 
 
 def test_subprocess_emits_on_mechanical_prompt() -> None:
     with tempfile.TemporaryDirectory() as d:
-        r = _run({"prompt": "poll CI checks, merge, push, rebase", "session_id": "s2"}, d)
+        r = _run(
+            {"prompt": "poll CI checks, merge, push, rebase", "session_id": "s2"}, d
+        )
         check("subprocess exit 0 on mechanical prompt", r.returncode == 0, r.stderr)
         check("subprocess suggests sonnet", "/model sonnet" in r.stdout, repr(r.stdout))
 
 
 def test_subprocess_dedupes_same_direction_same_session() -> None:
     with tempfile.TemporaryDirectory() as d:
-        r1 = _run({"prompt": "poll CI checks, merge, push, rebase", "session_id": "s3"}, d)
-        r2 = _run({"prompt": "run the build then bump the format lint", "session_id": "s3"}, d)
-        check("first mechanical prompt emits", "/model sonnet" in r1.stdout, repr(r1.stdout))
-        check("second mechanical prompt in a row is silent (no repeat nag)",
-              r2.stdout.strip() == "", repr(r2.stdout))
+        r1 = _run(
+            {"prompt": "poll CI checks, merge, push, rebase", "session_id": "s3"}, d
+        )
+        r2 = _run(
+            {"prompt": "run the build then bump the format lint", "session_id": "s3"}, d
+        )
+        check(
+            "first mechanical prompt emits",
+            "/model sonnet" in r1.stdout,
+            repr(r1.stdout),
+        )
+        check(
+            "second mechanical prompt in a row is silent (no repeat nag)",
+            r2.stdout.strip() == "",
+            repr(r2.stdout),
+        )
 
 
 def test_subprocess_resurfaces_on_direction_change() -> None:
     with tempfile.TemporaryDirectory() as d:
-        r1 = _run({"prompt": "poll CI checks, merge, push, rebase", "session_id": "s4"}, d)
-        r2 = _run({"prompt": "should we add a new invariant to this aggregate design",
-                    "session_id": "s4"}, d)
+        r1 = _run(
+            {"prompt": "poll CI checks, merge, push, rebase", "session_id": "s4"}, d
+        )
+        r2 = _run(
+            {
+                "prompt": "should we add a new invariant to this aggregate design",
+                "session_id": "s4",
+            },
+            d,
+        )
         check("mechanical prompt emits", "/model sonnet" in r1.stdout, repr(r1.stdout))
-        check("switch to reasoning re-emits (direction changed)",
-              "/model opus" in r2.stdout, repr(r2.stdout))
+        check(
+            "switch to reasoning re-emits (direction changed)",
+            "/model opus" in r2.stdout,
+            repr(r2.stdout),
+        )
 
 
 def _write_transcript(path: Path, records: list[dict]) -> None:
@@ -166,8 +232,14 @@ def _report(state_dir: str, projects_dir: str, session_id: str | None = None):
         argv.append(session_id)
     return subprocess.run(
         argv,
-        env={"TMPDIR": state_dir, "CLAUDE_PROJECTS_DIR": projects_dir, "PATH": "/usr/bin:/bin"},
-        capture_output=True, text=True, timeout=30,
+        env={
+            "TMPDIR": state_dir,
+            "CLAUDE_PROJECTS_DIR": projects_dir,
+            "PATH": "/usr/bin:/bin",
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
     )
 
 
@@ -175,17 +247,30 @@ def test_subprocess_report_nothing_emitted() -> None:
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as p:
         r = _report(d, p)
         check("report exit 0 on empty state", r.returncode == 0, r.stderr)
-        check("report says nothing emitted", "nothing emitted" in r.stdout, repr(r.stdout))
+        check(
+            "report says nothing emitted", "nothing emitted" in r.stdout, repr(r.stdout)
+        )
 
 
 def test_subprocess_report_adopted_suggestion() -> None:
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as p:
         sid = "sess-adopted"
-        r1 = _run({"prompt": "poll CI checks, merge, push, rebase",
-                   "session_id": sid, "timestamp": "2026-07-28T20:00:00Z"}, d)
-        check("mechanical suggestion emitted", "/model sonnet" in r1.stdout, repr(r1.stdout))
-        _write_transcript(Path(p) / f"{sid}.jsonl",
-                           [_asst("2026-07-28T20:01:00Z", "claude-sonnet-5")])
+        r1 = _run(
+            {
+                "prompt": "poll CI checks, merge, push, rebase",
+                "session_id": sid,
+                "timestamp": "2026-07-28T20:00:00Z",
+            },
+            d,
+        )
+        check(
+            "mechanical suggestion emitted",
+            "/model sonnet" in r1.stdout,
+            repr(r1.stdout),
+        )
+        _write_transcript(
+            Path(p) / f"{sid}.jsonl", [_asst("2026-07-28T20:01:00Z", "claude-sonnet-5")]
+        )
         r2 = _report(d, p, sid)
         check("report exit 0", r2.returncode == 0, r2.stderr)
         check("report shows adopted 1/1", "1/1" in r2.stdout, repr(r2.stdout))
@@ -194,26 +279,54 @@ def test_subprocess_report_adopted_suggestion() -> None:
 def test_subprocess_report_ignored_suggestion() -> None:
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as p:
         sid = "sess-ignored"
-        r1 = _run({"prompt": "poll CI checks, merge, push, rebase",
-                   "session_id": sid, "timestamp": "2026-07-28T20:00:00Z"}, d)
-        check("mechanical suggestion emitted", "/model sonnet" in r1.stdout, repr(r1.stdout))
-        _write_transcript(Path(p) / f"{sid}.jsonl",
-                           [_asst("2026-07-28T20:01:00Z", "claude-opus-4-8")])
+        r1 = _run(
+            {
+                "prompt": "poll CI checks, merge, push, rebase",
+                "session_id": sid,
+                "timestamp": "2026-07-28T20:00:00Z",
+            },
+            d,
+        )
+        check(
+            "mechanical suggestion emitted",
+            "/model sonnet" in r1.stdout,
+            repr(r1.stdout),
+        )
+        _write_transcript(
+            Path(p) / f"{sid}.jsonl", [_asst("2026-07-28T20:01:00Z", "claude-opus-4-8")]
+        )
         r2 = _report(d, p, sid)
         check("report exit 0", r2.returncode == 0, r2.stderr)
-        check("report shows adopted 0/1 (stayed on opus)", "0/1" in r2.stdout, repr(r2.stdout))
+        check(
+            "report shows adopted 0/1 (stayed on opus)",
+            "0/1" in r2.stdout,
+            repr(r2.stdout),
+        )
 
 
 def test_subprocess_report_unknown_transcript() -> None:
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as p:
         sid = "sess-no-transcript"
-        r1 = _run({"prompt": "poll CI checks, merge, push, rebase",
-                   "session_id": sid, "timestamp": "2026-07-28T20:00:00Z"}, d)
-        check("mechanical suggestion emitted", "/model sonnet" in r1.stdout, repr(r1.stdout))
+        r1 = _run(
+            {
+                "prompt": "poll CI checks, merge, push, rebase",
+                "session_id": sid,
+                "timestamp": "2026-07-28T20:00:00Z",
+            },
+            d,
+        )
+        check(
+            "mechanical suggestion emitted",
+            "/model sonnet" in r1.stdout,
+            repr(r1.stdout),
+        )
         r2 = _report(d, p, sid)  # no transcript written into p
         check("report exit 0", r2.returncode == 0, r2.stderr)
-        check("report says no locally readable transcript",
-              "no locally readable transcript" in r2.stdout, repr(r2.stdout))
+        check(
+            "report says no locally readable transcript",
+            "no locally readable transcript" in r2.stdout,
+            repr(r2.stdout),
+        )
 
 
 def test_subprocess_malformed_stdin_fails_open() -> None:
@@ -222,7 +335,9 @@ def test_subprocess_malformed_stdin_fails_open() -> None:
             [sys.executable, str(MODULE_PATH)],
             input="not json at all {{{",
             env={"TMPDIR": d, "PATH": "/usr/bin:/bin"},
-            capture_output=True, text=True, timeout=30,
+            capture_output=True,
+            text=True,
+            timeout=30,
         )
         check("malformed stdin -> exit 0", r.returncode == 0, r.stderr)
         check("malformed stdin -> silent", r.stdout.strip() == "", repr(r.stdout))

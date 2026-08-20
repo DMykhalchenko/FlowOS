@@ -11,6 +11,7 @@ Two layers:
 Cases marked `# review:` reproduce a defect found in the flowos-ops #2238 code review — they
 must stay green.
 """
+
 import importlib.util
 import json
 import pathlib
@@ -40,42 +41,71 @@ CASES = [
     ("gh pr create --title x", True),
     ("gh issue create --title x", True),
     # review false-negatives (leading env / wrapper / subshell / chaining)
-    ("GH_TOKEN=$T gh pr create --fill", True),        # review: env-prefix bypass
-    ("sudo gh pr create", True),                       # review: sudo bypass
-    ("(git commit --no-verify)", True),                # review: subshell bypass
-    ("echo hi && gh pr create --title x", True),       # review: chained command
-    ("grep -rn FLOWOS_GUARD_OFF=1 . && git commit --no-verify", True),  # review: override-in-data
+    ("GH_TOKEN=$T gh pr create --fill", True),  # review: env-prefix bypass
+    ("sudo gh pr create", True),  # review: sudo bypass
+    ("(git commit --no-verify)", True),  # review: subshell bypass
+    ("echo hi && gh pr create --title x", True),  # review: chained command
+    (
+        "grep -rn FLOWOS_GUARD_OFF=1 . && git commit --no-verify",
+        True,
+    ),  # review: override-in-data
     # CI status reads have a flowos-first equivalent (flowos pr checks / pipeline status)
     ("gh api repos/DMykhalchenko/FlowOS/commits/abc123/status", True),
-    ("gh api repos/Ligare-Method/flowos-ops/commits/abc/status --jq .state", True),  # not exempt for ops
+    (
+        "gh api repos/Ligare-Method/flowos-ops/commits/abc/status --jq .state",
+        True,
+    ),  # not exempt for ops
     ("gh pr view 441 --json statusCheckRollup", True),
     ("gh pr view 441 --repo Ligare-Method/flowos-ops --json statusCheckRollup", True),
     # #2354: raw merge bypasses the only CI gate there is (flowos pr merge)
     ("gh pr merge 2351 --squash", True),
     ("gh pr merge --squash --delete-branch", True),
-    ("gh pr merge 2351 --admin --squash", True),       # --admin waives protection: strictly worse
-    ("gh pr merge 472 --repo Ligare-Method/flowos-ops --squash", True),  # ops is NOT exempt
+    (
+        "gh pr merge 2351 --admin --squash",
+        True,
+    ),  # --admin waives protection: strictly worse
+    (
+        "gh pr merge 472 --repo Ligare-Method/flowos-ops --squash",
+        True,
+    ),  # ops is NOT exempt
     ("gh api -X PUT repos/DMykhalchenko/FlowOS/pulls/2351/merge", True),  # raw-API twin
-    ("GH_TOKEN=$T gh pr merge 2351", True),            # env-prefix bypass
-    ("git push && gh pr merge 2351 --squash", True),   # the exact #2351 shape, chained
+    ("GH_TOKEN=$T gh pr merge 2351", True),  # env-prefix bypass
+    ("git push && gh pr merge 2351 --squash", True),  # the exact #2351 shape, chained
     ("gh pr checks 441", True),
     ("FLOWOS_GUARD_OFF=1 gh pr view 441 --json statusCheckRollup", False),
     ("FLOWOS_GUARD_OFF=1 git commit --no-verify", True),  # --no-verify is absolute
-    ('gh pr create --title "update flowos-ops docs"', True),  # review: title mention ≠ exemption
+    (
+        'gh pr create --title "update flowos-ops docs"',
+        True,
+    ),  # review: title mention ≠ exemption
     # #938: a bare `gh pr review` submits as the PR's own author
     ("gh pr review 441 --approve", True),
     ('gh pr review 441 --request-changes --body "needs work"', True),
-    ("gh pr review 441 --repo Ligare-Method/flowos-ops --approve", True),  # ops is NOT exempt
+    (
+        "gh pr review 441 --repo Ligare-Method/flowos-ops --approve",
+        True,
+    ),  # ops is NOT exempt
     ("echo hi && gh pr review 441 --approve", True),  # chained command
     ("sudo gh pr review 441 --approve", True),  # wrapper bypass
-    ("gh pr review 441 --approve --help", True),  # still bare regardless of trailing flags
-
+    (
+        "gh pr review 441 --approve --help",
+        True,
+    ),  # still bare regardless of trailing flags
     # --- must ALLOW ---
-    ('git commit -m "refactor: gh pr create; gh issue create too"', False),  # review: quoted separators
-    ('git commit -m "do not use --no-verify ever"', False),   # review: quoted flag as data
-    ('gh pr create --repo "Ligare-Method/flowos-ops" --title x', False),  # review: quoted --repo exemption
+    (
+        'git commit -m "refactor: gh pr create; gh issue create too"',
+        False,
+    ),  # review: quoted separators
+    (
+        'git commit -m "do not use --no-verify ever"',
+        False,
+    ),  # review: quoted flag as data
+    (
+        'gh pr create --repo "Ligare-Method/flowos-ops" --title x',
+        False,
+    ),  # review: quoted --repo exemption
     ("gh issue create --repo Ligare-Method/flowos-ops -t x", False),
-    ("FLOWOS_GUARD_OFF=1 gh pr create --title x", False),      # override
+    ("FLOWOS_GUARD_OFF=1 gh pr create --title x", False),  # override
     ("flowos issue finish 2238", False),
     # a PR body/view that isn't a status read must still pass
     ("gh pr view 441 --json body,title", False),
@@ -84,14 +114,26 @@ CASES = [
     ("gh pr view 320", False),
     ("gh issue list --repo DMykhalchenko/FlowOS", False),
     # #2354: the merge rule must not swallow neighbouring verbs or quoted data
-    ("FLOWOS_GUARD_OFF=1 gh pr merge 2351 --squash", False),   # documented override
-    ("flowos pr merge 472", False),                            # the sanctioned path
+    ("FLOWOS_GUARD_OFF=1 gh pr merge 2351 --squash", False),  # documented override
+    ("flowos pr merge 472", False),  # the sanctioned path
     ('git commit -m "revert the gh pr merge that broke main"', False),  # quoted as data
-    ("gh pr list --search merge", False),                      # `merge` as a search term
-    ("gh api repos/DMykhalchenko/FlowOS/pulls/2351", False),   # reading a PR is not merging it
-    ("gh api repos/DMykhalchenko/FlowOS/pulls/2351/merge --method GET", False),  # mergeability probe
-    ("gh api graphql -f query='{ viewer { login } }'", False),  # review: read-only graphql allowed
-    ("git switch -c feat/cleanup-2024", False),               # review: year-suffixed branch not blocked
+    ("gh pr list --search merge", False),  # `merge` as a search term
+    (
+        "gh api repos/DMykhalchenko/FlowOS/pulls/2351",
+        False,
+    ),  # reading a PR is not merging it
+    (
+        "gh api repos/DMykhalchenko/FlowOS/pulls/2351/merge --method GET",
+        False,
+    ),  # mergeability probe
+    (
+        "gh api graphql -f query='{ viewer { login } }'",
+        False,
+    ),  # review: read-only graphql allowed
+    (
+        "git switch -c feat/cleanup-2024",
+        False,
+    ),  # review: year-suffixed branch not blocked
     ('git commit -m "fix: thing"', False),
     ("git push -u origin task/foo-2238", False),
     # #938: the correct, token-prefixed form must pass — the inverted-polarity rule
@@ -100,8 +142,14 @@ CASES = [
     ("FLOWOS_GUARD_OFF=1 gh pr review 441 --approve", False),  # documented override
     ("gh pr list --search review", False),  # `review` as a search term, not the verb
     # $(...) command substitution must not shred the token it's inside of
-    ("GH_TOKEN=`cat ~/.flowos/review-token` gh pr review 441 --approve", False),  # backtick form
-    ('git commit -m "$(git log -1 --format=%s)"', False),  # $(...) inside an unrelated quoted arg
+    (
+        "GH_TOKEN=`cat ~/.flowos/review-token` gh pr review 441 --approve",
+        False,
+    ),  # backtick form
+    (
+        'git commit -m "$(git log -1 --format=%s)"',
+        False,
+    ),  # $(...) inside an unrelated quoted arg
 ]
 
 
@@ -143,7 +191,9 @@ def run():
 
     # Malformed / empty stdin must never wedge a tool call (fail-open).
     for bad in ["not json at all", "", "{}", '{"tool_input": {}}']:
-        proc = subprocess.run([sys.executable, str(_HOOK)], input=bad, capture_output=True, text=True)
+        proc = subprocess.run(
+            [sys.executable, str(_HOOK)], input=bad, capture_output=True, text=True
+        )
         mark = "✓" if proc.returncode == 0 else "✗"
         print(f"  {mark} fail-open exit={proc.returncode}  stdin={bad!r}")
         if proc.returncode != 0:

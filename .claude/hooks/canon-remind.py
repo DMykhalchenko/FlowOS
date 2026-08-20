@@ -14,6 +14,7 @@ let it stay mute for months before #2545. It now names a concrete canon spec.md 
 firing (when one resolves) and records whether a later Read lands on it, using the same
 mechanism `context-surface` proved out (flowos-ops#3028) — see hook_readback.py.
 """
+
 import json
 import os
 import re
@@ -47,7 +48,9 @@ def resolve_canon(root, fp):
         canon_path = f"docs/ui/components/{stem}/spec.md"
         if not os.path.isfile(os.path.join(root, canon_path)):
             canon_path = None  # the component dir exists, but not (yet) its spec.md
-        canon = f"docs/ui/components/{stem}/ (spec.md + mockup.html + component-canon.md §)"
+        canon = (
+            f"docs/ui/components/{stem}/ (spec.md + mockup.html + component-canon.md §)"
+        )
         resolve = f"flowos canon {stem}"
     else:
         route = None
@@ -61,7 +64,9 @@ def resolve_canon(root, fp):
         if route:
             canon_path = f"docs/ui/pages{route}/spec.md"
             if not os.path.isfile(os.path.join(root, canon_path)):
-                canon_path = None  # route resolved, but no spec.md sits at the expected path
+                canon_path = (
+                    None  # route resolved, but no spec.md sits at the expected path
+                )
             canon = f"its page canon at docs/ui/pages/… for route {route}"
             resolve = f"flowos canon {route}"
         else:
@@ -99,10 +104,16 @@ def main(argv=None):
 
     if len(argv) > 1 and argv[1] == "--report":
         if len(argv) > 2:
-            state, scope = rb.load_state(rb.state_path(HOOK_NAME, argv[2])), f"session {argv[2]}"
+            state, scope = (
+                rb.load_state(rb.state_path(HOOK_NAME, argv[2])),
+                f"session {argv[2]}",
+            )
         else:
             states = rb.all_session_states(HOOK_NAME)
-            state, scope = rb.merge_states(states), f"all {len(states)} recorded session(s)"
+            state, scope = (
+                rb.merge_states(states),
+                f"all {len(states)} recorded session(s)",
+            )
         sys.stdout.write(rb.format_report(state, scope, "canon-remind") + "\n")
         return 0
 
@@ -118,13 +129,23 @@ def main(argv=None):
     if not message:
         return 0
 
-    stem = os.path.basename(fp.replace("\\", "/")).removesuffix(".css").removesuffix(".razor")
+    stem = (
+        os.path.basename(fp.replace("\\", "/"))
+        .removesuffix(".css")
+        .removesuffix(".razor")
+    )
 
     # Dedupe per session + surface so the reminder lands once per surface, not per keystroke.
     session = str(payload.get("session_id") or "s")
-    seen_file = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"flowos-canon-remind-{session}.seen")
+    seen_file = os.path.join(
+        os.environ.get("TMPDIR", "/tmp"), f"flowos-canon-remind-{session}.seen"
+    )
     try:
-        seen = set(open(seen_file, encoding="utf-8").read().split("\n")) if os.path.exists(seen_file) else set()
+        seen = (
+            set(open(seen_file, encoding="utf-8").read().split("\n"))
+            if os.path.exists(seen_file)
+            else set()
+        )
     except Exception:
         seen = set()
     if stem in seen:
@@ -140,14 +161,21 @@ def main(argv=None):
     if canon_path:
         rb.record_surfaced(rb_state, canon_path)
     else:
-        rb.record_untracked(rb_state, "no concrete spec.md resolved (route/component unresolved)")
+        rb.record_untracked(
+            rb_state, "no concrete spec.md resolved (route/component unresolved)"
+        )
     rb.save_state(rb_path, rb_state)
 
     # A PostToolUse hook's plain stdout does NOT reach the agent — it is shown to the user and
     # dropped (proved live, #2545: the hook printed correctly by hand and the agent received
     # nothing on the matching edit). The reminder only lands as JSON additionalContext.
     json.dump(
-        {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}},
+        {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": message,
+            }
+        },
         sys.stdout,
     )
     sys.stdout.write("\n")

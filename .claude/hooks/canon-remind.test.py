@@ -5,6 +5,7 @@ Builds a throwaway repo fixture (a component canon dir + a page with an @page ro
 asserts resolve_canon: component → concrete components path, page → route-based pointer,
 .razor.css → fires, non-UI / non-src-Web → None.
 """
+
 import importlib.util
 import os
 import pathlib
@@ -29,34 +30,66 @@ def run():
 
     with tempfile.TemporaryDirectory() as root:
         os.makedirs(os.path.join(root, "docs/ui/components/FlowThing"), exist_ok=True)
-        os.makedirs(os.path.join(root, "src/Web/FlowOS.Web/Components/Shared"), exist_ok=True)
-        os.makedirs(os.path.join(root, "src/Web/FlowOS.Web/Components/Pages"), exist_ok=True)
+        os.makedirs(
+            os.path.join(root, "src/Web/FlowOS.Web/Components/Shared"), exist_ok=True
+        )
+        os.makedirs(
+            os.path.join(root, "src/Web/FlowOS.Web/Components/Pages"), exist_ok=True
+        )
         comp = "src/Web/FlowOS.Web/Components/Shared/FlowThing.razor"
         page = "src/Web/FlowOS.Web/Components/Pages/CalPage.razor"
         pathlib.Path(root, comp).write_text("<div>thing</div>", encoding="utf-8")
-        pathlib.Path(root, page).write_text('@page "/calendar"\n<h1>Cal</h1>', encoding="utf-8")
+        pathlib.Path(root, page).write_text(
+            '@page "/calendar"\n<h1>Cal</h1>', encoding="utf-8"
+        )
         pathlib.Path(root, "docs/ui/components/FlowThing/spec.md").write_text(
-            "# FlowThing", encoding="utf-8")
+            "# FlowThing", encoding="utf-8"
+        )
 
         m, path = cr.resolve_canon(root, comp)
-        check("component → concrete components path", m and "docs/ui/components/FlowThing/" in m)
-        check("component → trackable spec.md path", path == "docs/ui/components/FlowThing/spec.md")
+        check(
+            "component → concrete components path",
+            m and "docs/ui/components/FlowThing/" in m,
+        )
+        check(
+            "component → trackable spec.md path",
+            path == "docs/ui/components/FlowThing/spec.md",
+        )
 
         m, path = cr.resolve_canon(root, page)
-        check("page → @page route pointer", m and "/calendar" in m and "flowos canon /calendar" in m)
-        check("page with no spec.md on disk → untrackable (None), not a guessed path", path is None)
+        check(
+            "page → @page route pointer",
+            m and "/calendar" in m and "flowos canon /calendar" in m,
+        )
+        check(
+            "page with no spec.md on disk → untrackable (None), not a guessed path",
+            path is None,
+        )
 
         os.makedirs(os.path.join(root, "docs/ui/pages/calendar"), exist_ok=True)
-        pathlib.Path(root, "docs/ui/pages/calendar/spec.md").write_text("# Calendar", encoding="utf-8")
+        pathlib.Path(root, "docs/ui/pages/calendar/spec.md").write_text(
+            "# Calendar", encoding="utf-8"
+        )
         m, path = cr.resolve_canon(root, page)
-        check("page → trackable spec.md path once one exists on disk",
-              path == "docs/ui/pages/calendar/spec.md")
+        check(
+            "page → trackable spec.md path once one exists on disk",
+            path == "docs/ui/pages/calendar/spec.md",
+        )
 
-        m, _ = cr.resolve_canon(root, "src/Web/FlowOS.Web/Components/Shared/FlowThing.razor.css")
+        m, _ = cr.resolve_canon(
+            root, "src/Web/FlowOS.Web/Components/Shared/FlowThing.razor.css"
+        )
         check(".razor.css → fires (component)", m and "FlowThing" in m)
 
-        check("non-UI .cs → None", cr.resolve_canon(root, "src/Modules/Booking/Domain/Class.cs") == (None, None))
-        check("non-src-Web .razor → None", cr.resolve_canon(root, "tests/UI/Foo.razor") == (None, None))
+        check(
+            "non-UI .cs → None",
+            cr.resolve_canon(root, "src/Modules/Booking/Domain/Class.cs")
+            == (None, None),
+        )
+        check(
+            "non-src-Web .razor → None",
+            cr.resolve_canon(root, "tests/UI/Foo.razor") == (None, None),
+        )
         m, path = cr.resolve_canon(root, page.replace("CalPage", "Missing"))
         check("page with no @page → best-effort pointer, not crash", m is not None)
         check("page with no @page → untrackable", path is None)
@@ -79,7 +112,10 @@ def run():
         os.makedirs(state_home, exist_ok=True)
         payload = {"session_id": "delivery-probe", "tool_input": {"file_path": comp}}
         buf, real_out, real_in = io.StringIO(), _sys.stdout, _sys.stdin
-        prev_tmp, prev_root = os.environ.get("TMPDIR"), os.environ.get("CLAUDE_PROJECT_DIR")
+        prev_tmp, prev_root = (
+            os.environ.get("TMPDIR"),
+            os.environ.get("CLAUDE_PROJECT_DIR"),
+        )
         _sys.stdout, _sys.stdin = buf, io.StringIO(json.dumps(payload))
         try:
             os.environ["CLAUDE_PROJECT_DIR"] = root
@@ -94,17 +130,26 @@ def run():
                     os.environ[key] = prev
 
         emitted = json.loads(buf.getvalue())
-        check("emits JSON, not bare stdout text",
-              emitted.get("hookSpecificOutput", {}).get("hookEventName") == "PostToolUse")
-        check("delivers the canon as additionalContext",
-              "FlowThing" in emitted["hookSpecificOutput"]["additionalContext"])
+        check(
+            "emits JSON, not bare stdout text",
+            emitted.get("hookSpecificOutput", {}).get("hookEventName") == "PostToolUse",
+        )
+        check(
+            "delivers the canon as additionalContext",
+            "FlowThing" in emitted["hookSpecificOutput"]["additionalContext"],
+        )
 
         # #3048: assert the containment directly, so a future change that writes to the
         # real /tmp again fails here instead of quietly making the suite non-idempotent.
-        check("hook state stays inside the fixture, not the real /tmp",
-              any(f.startswith("flowos-canon-remind-") for f in os.listdir(state_home))
-              and not os.path.exists(os.path.join(
-                  prev_tmp or "/tmp", "flowos-canon-remind-delivery-probe.seen")))
+        check(
+            "hook state stays inside the fixture, not the real /tmp",
+            any(f.startswith("flowos-canon-remind-") for f in os.listdir(state_home))
+            and not os.path.exists(
+                os.path.join(
+                    prev_tmp or "/tmp", "flowos-canon-remind-delivery-probe.seen"
+                )
+            ),
+        )
 
         # READ-BACK (flowos-ops#955), driven as real SUBPROCESSES so the fail-open guard inside
         # `if __name__ == "__main__"` is actually reached — importlib never executes that block
@@ -118,19 +163,33 @@ def run():
         def hook(payload, argv_extra=None):
             return subprocess.run(
                 [_sys2.executable, str(HOOK), *(argv_extra or [])],
-                input=json.dumps(payload), capture_output=True, text=True, env=env)
+                input=json.dumps(payload),
+                capture_output=True,
+                text=True,
+                env=env,
+            )
 
         # The probe above already fired the hook once (session "delivery-probe") and — per the
         # spec.md now on disk for FlowThing — recorded docs/ui/components/FlowThing/spec.md as
         # surfaced-but-unread. Mark it read.
-        r = hook({"session_id": "delivery-probe",
-                  "tool_input": {"file_path": os.path.join(root, "docs/ui/components/FlowThing/spec.md")}},
-                 ["--record-read"])
+        r = hook(
+            {
+                "session_id": "delivery-probe",
+                "tool_input": {
+                    "file_path": os.path.join(
+                        root, "docs/ui/components/FlowThing/spec.md"
+                    )
+                },
+            },
+            ["--record-read"],
+        )
         check("--record-read subprocess exits clean", r.returncode == 0)
 
         report = hook({}, ["--report", "delivery-probe"]).stdout
-        check("--report shows the surfaced path as READ",
-              "READ " in report and "docs/ui/components/FlowThing/spec.md" in report)
+        check(
+            "--report shows the surfaced path as READ",
+            "READ " in report and "docs/ui/components/FlowThing/spec.md" in report,
+        )
 
         # THE CONTROL (acceptance criterion: "removing the recording call and the test goes
         # red"). Prove the marker is load-bearing by NOT calling --record-read for a second,
@@ -138,23 +197,37 @@ def run():
         r2 = hook({"session_id": "unread-probe", "tool_input": {"file_path": comp}})
         check("second firing (no --record-read call) recorded", r2.returncode == 0)
         report2 = hook({}, ["--report", "unread-probe"]).stdout
-        check("without --record-read the path stays unread — proves the marker is load-bearing",
-              "READ " not in report2 and "docs/ui/components/FlowThing/spec.md" in report2)
+        check(
+            "without --record-read the path stays unread — proves the marker is load-bearing",
+            "READ " not in report2
+            and "docs/ui/components/FlowThing/spec.md" in report2,
+        )
 
         # diagram-remind's behaviour half has no file to name; canon-remind's equivalent is a
         # page whose route resolves but whose spec.md does not exist on disk (Missing.razor,
         # asserted above via resolve_canon) — that firing must be counted, not silently dropped
         # from the report.
         missing_page = "src/Web/FlowOS.Web/Components/Pages/Missing.razor"
-        pathlib.Path(root, missing_page).write_text('@page "/nowhere"\n<h1>?</h1>', encoding="utf-8")
-        hook({"session_id": "untracked-probe", "tool_input": {"file_path": missing_page}})
+        pathlib.Path(root, missing_page).write_text(
+            '@page "/nowhere"\n<h1>?</h1>', encoding="utf-8"
+        )
+        hook(
+            {"session_id": "untracked-probe", "tool_input": {"file_path": missing_page}}
+        )
         report3 = hook({}, ["--report", "untracked-probe"]).stdout
-        check("an unresolvable canon path is counted, not folded into the read ratio",
-              "firing(s) named no trackable file" in report3)
+        check(
+            "an unresolvable canon path is counted, not folded into the read ratio",
+            "firing(s) named no trackable file" in report3,
+        )
 
         # Fail-open, reached only via the real __main__ guard (importlib never executes it).
-        r4 = subprocess.run([_sys2.executable, str(HOOK), "--record-read"],
-                            input="{ not json", capture_output=True, text=True, env=env)
+        r4 = subprocess.run(
+            [_sys2.executable, str(HOOK), "--record-read"],
+            input="{ not json",
+            capture_output=True,
+            text=True,
+            env=env,
+        )
         check("fail-open: malformed --record-read payload → exit 0", r4.returncode == 0)
 
     print(f"\n{total[0] - len(failures)}/{total[0]} passed")
@@ -163,4 +236,5 @@ def run():
 
 if __name__ == "__main__":
     import sys
+
     sys.exit(run())

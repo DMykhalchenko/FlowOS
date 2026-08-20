@@ -35,13 +35,24 @@ Design choices:
 Known limitation: sub-commands separated by a bare newline (no `;`/`&&`/`|`) are not
 split apart; this only ever under-blocks, never false-blocks.
 """
+
 import json
 import re
 import shlex
 import sys
 
 _ENV_ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
-_WRAPPERS = {"sudo", "env", "command", "nohup", "time", "builtin", "exec", "setsid", "stdbuf"}
+_WRAPPERS = {
+    "sudo",
+    "env",
+    "command",
+    "nohup",
+    "time",
+    "builtin",
+    "exec",
+    "setsid",
+    "stdbuf",
+}
 _OPERATORS = {";", "&", "&&", "|", "||", "(", ")", "<", ">", ">>", "\n"}
 
 NO_VERIFY = """🚫 --no-verify is forbidden (AGENTS.md → Implementation Lifecycle).
@@ -105,7 +116,11 @@ Override for the documented peer-unavailable case: FLOWOS_GUARD_OFF=1 gh pr revi
 def _has_put_method(rest):
     """True if a `gh api` invocation names PUT — as `-X PUT`, `--method PUT`, or glued `-XPUT`."""
     for i, tok in enumerate(rest):
-        if tok in ("-X", "--method") and i + 1 < len(rest) and rest[i + 1].upper() == "PUT":
+        if (
+            tok in ("-X", "--method")
+            and i + 1 < len(rest)
+            and rest[i + 1].upper() == "PUT"
+        ):
             return True
         if tok.upper() in ("-XPUT", "--METHOD=PUT"):
             return True
@@ -126,7 +141,9 @@ def _is_raw_merge(name, rest):
     if rest[:2] == ["pr", "merge"]:
         return True
     if rest[:1] == ["api"] and _has_put_method(rest):
-        return any("/pulls/" in tok and tok.rstrip("/").endswith("/merge") for tok in rest)
+        return any(
+            "/pulls/" in tok and tok.rstrip("/").endswith("/merge") for tok in rest
+        )
     return False
 
 
@@ -149,7 +166,9 @@ def _repo_targets_ops(rest):
         if tok in ("--repo", "-R") and i + 1 < len(rest):
             if rest[i + 1].lower().endswith("/flowos-ops"):
                 return True
-        if tok.lower().startswith("--repo=") and tok.lower().rstrip("/").endswith("/flowos-ops"):
+        if tok.lower().startswith("--repo=") and tok.lower().rstrip("/").endswith(
+            "/flowos-ops"
+        ):
             return True
     return False
 
@@ -260,7 +279,7 @@ def _mask_command_substitutions(command):
                 j += 1
             if j < n:
                 key = f"__CMDSUB{counter}__"
-                placeholders[key] = command[i:j + 1]
+                placeholders[key] = command[i : j + 1]
                 counter += 1
                 out.append(key)
                 i = j + 1
@@ -269,7 +288,7 @@ def _mask_command_substitutions(command):
             j = command.find("`", i + 1)
             if j != -1:
                 key = f"__CMDSUB{counter}__"
-                placeholders[key] = command[i:j + 1]
+                placeholders[key] = command[i : j + 1]
                 counter += 1
                 out.append(key)
                 i = j + 1

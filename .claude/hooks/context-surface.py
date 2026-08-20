@@ -55,6 +55,7 @@ Diagram index: the local JSON currently holds only `kind: "doc"` entries; when t
 daemon surfaces diagram pointers in the same index (a `diagram` kind), they flow through
 this same scorer automatically — no code change needed here.
 """
+
 import json
 import math
 import os
@@ -75,8 +76,8 @@ MAX_HITS = 5
 # or a smaller multi-repo docs tree would produce a permanently mute hook. Since silence
 # is now the *designed* default, that failure would be indistinguishable from correct
 # operation, which is the exact invisible-failure class #2545 was about.
-MIN_SCORE_FRACTION = 0.735       # ≈4.5 at N=454
-MIN_TOKEN_IDF_FRACTION = 0.49    # ≈3.0 at N=454 (df ≲ N/20)
+MIN_SCORE_FRACTION = 0.735  # ≈4.5 at N=454
+MIN_TOKEN_IDF_FRACTION = 0.49  # ≈3.0 at N=454 (df ≲ N/20)
 REPEAT_WINDOW = 5  # suppress an entry surfaced in any of the last N *emitting* prompts
 RANK_BOOST = {1: 1.15, 2: 1.05}  # tie-breaker between comparable docs, not a promoter
 # An entry suppressed by the repetition cap is let through anyway once it scores this
@@ -94,10 +95,49 @@ STATE_DIR = os.path.join(os.environ.get("TMPDIR", "/tmp"), "flowos-context-surfa
 # words that recur in this project's prompts). IDF handles topical noise — this list only
 # removes words too common to be worth weighting at all.
 _STOP = {
-    "the", "and", "for", "you", "with", "this", "that", "from", "into", "have", "has",
-    "are", "was", "will", "can", "add", "fix", "use", "make", "need", "want", "should",
-    "please", "let", "lets", "давай", "нужно", "треба", "щоб", "але", "для", "как", "что",
-    "это", "или", "все", "так", "там", "тут", "его", "как", "код", "app",
+    "the",
+    "and",
+    "for",
+    "you",
+    "with",
+    "this",
+    "that",
+    "from",
+    "into",
+    "have",
+    "has",
+    "are",
+    "was",
+    "will",
+    "can",
+    "add",
+    "fix",
+    "use",
+    "make",
+    "need",
+    "want",
+    "should",
+    "please",
+    "let",
+    "lets",
+    "давай",
+    "нужно",
+    "треба",
+    "щоб",
+    "але",
+    "для",
+    "как",
+    "что",
+    "это",
+    "или",
+    "все",
+    "так",
+    "там",
+    "тут",
+    "его",
+    "как",
+    "код",
+    "app",
 }
 
 
@@ -134,7 +174,8 @@ def strip_injected(text):
 
 def tokenize(text):
     return {
-        w for w in re.findall(r"[a-zЀ-ӿ0-9]+", text.lower())
+        w
+        for w in re.findall(r"[a-zЀ-ӿ0-9]+", text.lower())
         if len(w) > 2 and w not in _STOP
     }
 
@@ -151,13 +192,22 @@ def split_camel(text):
 
 
 def entry_tokens(e):
-    return tokenize(split_camel(" ".join([
-        e.get("title", ""),
-        e.get("flowosArea", ""),
-        " ".join(e.get("relevantTo", []) or []),
-        " ".join(e.get("traceIds", []) or []),
-        e.get("path", "").replace("/", " ").replace("-", " ").replace(".", " "),
-    ])))
+    return tokenize(
+        split_camel(
+            " ".join(
+                [
+                    e.get("title", ""),
+                    e.get("flowosArea", ""),
+                    " ".join(e.get("relevantTo", []) or []),
+                    " ".join(e.get("traceIds", []) or []),
+                    e.get("path", "")
+                    .replace("/", " ")
+                    .replace("-", " ")
+                    .replace(".", " "),
+                ]
+            )
+        )
+    )
 
 
 def idf_weights(token_sets):
@@ -237,17 +287,24 @@ class _Ranked(list):
 
 
 def render(hits):
-    lines = ["📎 FlowOS context-index — likely-relevant sources for this task (load rank-1 first, ignore misfits):"]
+    lines = [
+        "📎 FlowOS context-index — likely-relevant sources for this task (load rank-1 first, ignore misfits):"
+    ]
     for _score, rank, e in hits[:MAX_HITS]:
-        lines.append(f"  [r{rank}·{e.get('flowosArea', '?')}] {e['path']} — {e['title']}")
+        lines.append(
+            f"  [r{rank}·{e.get('flowosArea', '?')}] {e['path']} — {e['title']}"
+        )
     held = getattr(hits, "held_back", 0)
     if held:
         lines.append(f"  (+{held} already surfaced earlier this session, not repeated)")
-    lines.append("(auto-surfaced by the context-surface hook, #2249; regenerated each commit)")
+    lines.append(
+        "(auto-surfaced by the context-surface hook, #2249; regenerated each commit)"
+    )
     return "\n".join(lines)
 
 
 # ── session state: repetition cap + hit-rate signal ──────────────────────────────────
+
 
 def _state_path(session_id):
     safe = re.sub(r"[^A-Za-z0-9_-]", "", session_id or "nosession")[:64] or "nosession"
@@ -267,8 +324,8 @@ def load_state(path):
         s = {}
     if not isinstance(s, dict):
         s = {}
-    recent = s.get("recent")       # list of per-emission dicts: path → score
-    surfaced = s.get("surfaced")   # path → {"shown": n, "read": bool}
+    recent = s.get("recent")  # list of per-emission dicts: path → score
+    surfaced = s.get("surfaced")  # path → {"shown": n, "read": bool}
 
     def clean_batch(b):
         if isinstance(b, dict):
@@ -280,9 +337,15 @@ def load_state(path):
     return {
         "recent": [clean_batch(b) for b in recent] if isinstance(recent, list) else [],
         "surfaced": {
-            k: {"shown": int(v.get("shown", 0) or 0), "read": bool(v.get("read", False))}
-            for k, v in surfaced.items() if isinstance(v, dict)
-        } if isinstance(surfaced, dict) else {},
+            k: {
+                "shown": int(v.get("shown", 0) or 0),
+                "read": bool(v.get("read", False)),
+            }
+            for k, v in surfaced.items()
+            if isinstance(v, dict)
+        }
+        if isinstance(surfaced, dict)
+        else {},
         # The task this session last SPOKE about. Each hook invocation is its own process, so a
         # repeat-load check has nowhere else to live.
         "last_task": s.get("last_task") if isinstance(s.get("last_task"), str) else "",
@@ -463,7 +526,9 @@ def _git_config_path(root):
     # <main>/.git/worktrees/<name> → the shared config two levels up. `commondir` names it when
     # present; the fixed relative path is the fallback for a layout that omits it.
     try:
-        with open(os.path.join(gitdir, "commondir"), encoding="utf-8", errors="replace") as fh:
+        with open(
+            os.path.join(gitdir, "commondir"), encoding="utf-8", errors="replace"
+        ) as fh:
             common = fh.read().strip()
         common = common if os.path.isabs(common) else os.path.join(gitdir, common)
     except Exception:
@@ -522,6 +587,7 @@ def _task_key(head, own=()):
     repo = _repo_of(head)
     return f"{'self' if not repo or repo in own else repo}#{m.group(1)}"
 
+
 # How much of the command's output to rank against. The issue body's opening carries the title,
 # labels and objective; the rest is comments and diffs, which drag in every token they mention.
 _OUTPUT_BUDGET = 4000
@@ -532,8 +598,11 @@ def _response_text(payload):
     if isinstance(tr, str):
         return tr
     if isinstance(tr, dict):
-        return "\n".join(v for k, v in tr.items()
-                         if k in ("stdout", "stderr", "output", "content") and isinstance(v, str))
+        return "\n".join(
+            v
+            for k, v in tr.items()
+            if k in ("stdout", "stderr", "output", "content") and isinstance(v, str)
+        )
     return ""
 
 
@@ -569,8 +638,15 @@ def _emit(text, post_tool):
     # it. Rehanging this hook onto PostToolUse without this branch would have made it mute in exactly
     # the way it was already failing — and its tests would have stayed green throughout.
     if post_tool:
-        json.dump({"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                          "additionalContext": text}}, sys.stdout)
+        json.dump(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PostToolUse",
+                    "additionalContext": text,
+                }
+            },
+            sys.stdout,
+        )
         sys.stdout.write("\n")
     else:
         sys.stdout.write(text + "\n")
@@ -606,7 +682,10 @@ def main(argv):
             state, scope = load_state(_state_path(argv[2])), f"session {argv[2]}"
         else:
             states = all_session_states()
-            state, scope = merge_states(states), f"all {len(states)} recorded session(s)"
+            state, scope = (
+                merge_states(states),
+                f"all {len(states)} recorded session(s)",
+            )
         sys.stdout.write(format_report(state, scope) + "\n")
         return 0
 
@@ -621,7 +700,9 @@ def main(argv):
         return 0
     prompt = query
 
-    index_path = os.path.join(root, ".tmp/flowos/context-index/flowos-context-index.json")
+    index_path = os.path.join(
+        root, ".tmp/flowos/context-index/flowos-context-index.json"
+    )
     try:
         with open(index_path, encoding="utf-8") as fh:
             index = json.load(fh)
@@ -636,7 +717,9 @@ def main(argv):
     # before ranking, because no score can rescue an index that does not cover the subject.
     task_key = ""
     if post_tool:
-        head = _first_command(str((payload.get("tool_input") or {}).get("command") or ""))
+        head = _first_command(
+            str((payload.get("tool_input") or {}).get("command") or "")
+        )
         own, remotes_read = own_repo_names(root, index.get("repositoryRoot") or "")
         repo = _repo_of(head)
         # Positive evidence only: a `--repo` that the READ remotes do not name. Without readable

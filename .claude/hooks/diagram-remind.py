@@ -52,6 +52,7 @@ file at all — that is not a gap to close, it is what the half IS (see the modu
 so it is counted as a firing and reported honestly as one, never folded into a ratio it cannot
 support. Same mechanism `context-surface` proved out (flowos-ops#3028) — see hook_readback.py.
 """
+
 import json
 import os
 import re
@@ -67,9 +68,9 @@ MODULE_RE = re.compile(r"src/Modules/([^/]+)/[^/]*\.Domain/")
 # a domain rule gets assumed instead of asked — and where the structural half above stays silent.
 WEB_ACTION_RE = re.compile(
     r"src/Web/[^/]+/.*?("
-    r"Detail\.razor"          # a detail sheet: the dock keys ARE the transitions you claim are legal
-    r"|Client\.cs"            # a Web client: it calls the handlers, so it decides which are offered
-    r"|FeedSource\.cs"        # a projection: its .Where() decides what the whole app can never see
+    r"Detail\.razor"  # a detail sheet: the dock keys ARE the transitions you claim are legal
+    r"|Client\.cs"  # a Web client: it calls the handlers, so it decides which are offered
+    r"|FeedSource\.cs"  # a projection: its .Where() decides what the whole app can never see
     r")$"
 )
 
@@ -99,7 +100,7 @@ def behaviour_message_for(surface):
         f"HAS a Cancel(); it cannot show that Cancel() REFUSES a Pending order. It shows a query "
         f"exists; it cannot show what the query filters away.\n"
         f"   Before you offer an action on a row: read the aggregate's own guards (`throw new "
-        f"InvalidOperationException(\"…\")`) and see which states REFUSE it. Before you trust a read: "
+        f'InvalidOperationException("…")`) and see which states REFUSE it. Before you trust a read: '
         f"read its `.Where(...)` and see what it hides from the entire app.\n"
         f"   Both scars are real: the row offered «Скасувати» on a Pending order that the domain "
         f"refuses (#2520 — I had copied the retired screen's rule), and `.Where(x => "
@@ -121,7 +122,9 @@ def diagram_path_if_exists(root, module):
 def message_for(root, module):
     rel = f".tmp/flowos/diagrams/modules/{module}.mmd"
     exists = os.path.exists(os.path.join(root, rel))
-    where = f"read {rel}" if exists else f"generate it: `flowos diagram generate {module}`"
+    where = (
+        f"read {rel}" if exists else f"generate it: `flowos diagram generate {module}`"
+    )
 
     return (
         f"📐 {module} domain touched — {where}\n"
@@ -142,7 +145,12 @@ def emit(message):
     """A PostToolUse hook's plain stdout does NOT reach the agent — the user sees it and it is
     dropped (proved live, #2545). Only JSON additionalContext lands in the agent's context."""
     json.dump(
-        {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}},
+        {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": message,
+            }
+        },
         sys.stdout,
     )
     sys.stdout.write("\n")
@@ -169,10 +177,16 @@ def main(argv=None):
 
     if len(argv) > 1 and argv[1] == "--report":
         if len(argv) > 2:
-            state, scope = rb.load_state(rb.state_path(HOOK_NAME, argv[2])), f"session {argv[2]}"
+            state, scope = (
+                rb.load_state(rb.state_path(HOOK_NAME, argv[2])),
+                f"session {argv[2]}",
+            )
         else:
             states = rb.all_session_states(HOOK_NAME)
-            state, scope = rb.merge_states(states), f"all {len(states)} recorded session(s)"
+            state, scope = (
+                rb.merge_states(states),
+                f"all {len(states)} recorded session(s)",
+            )
         sys.stdout.write(rb.format_report(state, scope, "diagram-remind") + "\n")
         return 0
 
@@ -195,9 +209,15 @@ def main(argv=None):
     # Dedupe per session: the structural point lands once per module, the behaviour point once per
     # surface — not on every field you add or every key you wire.
     session = str(payload.get("session_id") or "s")
-    seen_file = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"flowos-diagram-remind-{session}.seen")
+    seen_file = os.path.join(
+        os.environ.get("TMPDIR", "/tmp"), f"flowos-diagram-remind-{session}.seen"
+    )
     try:
-        seen = set(open(seen_file, encoding="utf-8").read().split("\n")) if os.path.exists(seen_file) else set()
+        seen = (
+            set(open(seen_file, encoding="utf-8").read().split("\n"))
+            if os.path.exists(seen_file)
+            else set()
+        )
     except Exception:
         seen = set()
     if key in seen:
@@ -215,9 +235,13 @@ def main(argv=None):
         if diagram_path:
             rb.record_surfaced(rb_state, diagram_path)
         else:
-            rb.record_untracked(rb_state, "structural half fired before the diagram was generated")
+            rb.record_untracked(
+                rb_state, "structural half fired before the diagram was generated"
+            )
     else:
-        rb.record_untracked(rb_state, "behaviour half (no file to name — see module docstring)")
+        rb.record_untracked(
+            rb_state, "behaviour half (no file to name — see module docstring)"
+        )
     rb.save_state(rb_path, rb_state)
 
     emit(message_for(root, module) if module else behaviour_message_for(surface))

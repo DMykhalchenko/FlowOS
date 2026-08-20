@@ -197,6 +197,7 @@ function Invoke-Lint {
     Invoke-ShellLint
     Invoke-MarkdownLint
     Invoke-YamlLint
+    Invoke-PythonLint
     Invoke-WebAssetLint
 }
 
@@ -379,6 +380,72 @@ function Invoke-YamlLint {
         }
 
         Write-Host "  [yaml lint] No yamllint findings ($($yamlFiles.Count) file(s))." -ForegroundColor Green
+    }
+}
+
+# ruff (lint + format) over every tracked .py file (FlowOS#4205) — the 31 files under
+# .claude/hooks/ that hold the ACTUAL logic of every guardrail; the .sh/.ps1 wrappers only forward
+# stdin to them. Rule set, formatter line-length, and every relaxation's reason are in .ruff.toml,
+# not repeated here. Like shell lint/yamllint above, no advisory/priority split — the whole tracked
+# `.py` surface IS the priority surface, unconditionally blocking.
+#
+# Two checks, not one: `ruff format --check` (deterministic formatting) THEN `ruff check` (lint),
+# same order and same reasoning as running shfmt before shellcheck — a file the formatter would
+# still rewrite is reported as a formatting finding, not folded into the lint output where the
+# fix isn't "run the formatter."
+#
+# Baseline measured 2026-08-20: formatting reached fixed-point in one pass (31 files reformatted,
+# 0 on the second run); lint found 5 real findings (a `lambda` assigned to a name instead of a
+# `def`, two imports placed mid-file for no functional reason, two files whose imports weren't
+# isort-ordered) — all fixed, none excluded. Every one of the 15 hook test suites with a `.test.py`
+# was run after both passes and stayed green — formatting/lint fixes here are style-only, not
+# behavioural, and this is how that was verified rather than assumed.
+#
+# `ruff` is a Python tool, installed system-wide via pipx (same reasoning and same mechanism as
+# yamllint below: a PEP 668 "externally managed" host refuses a bare `pip install --user` without
+# `--break-system-packages`), not pinned via a repo-local manifest — same as yamllint, there is no
+# Python `devDependency` equivalent here. `./dev.ps1 setup` provisions it; a missing tool throws
+# rather than skips, same reasoning as every other missing-tool check in this file.
+#
+# **not in CI yet** — same gap and same reason as yamllint/stylelint/eslint above: the pipeline's
+# `lint` step runs pinned tool container images chosen by the node binary (flowos-ops#1276), so a
+# tool added to `dev.ps1` does not reach `flowos/ci` by being added here. Wiring it into CI is
+# tracked alongside flowos-ops#1295.
+function Invoke-PythonLint {
+    Invoke-Step -Name "Lint (ruff)" -Action {
+        $pyFiles = @(& git -C $repoRoot ls-files "*.py")
+        if ($LASTEXITCODE -ne 0) {
+            throw "git ls-files failed (exit $LASTEXITCODE) — cannot enumerate tracked .py files."
+        }
+        if (-not $pyFiles) {
+            Write-Host "  [python lint] No tracked .py files." -ForegroundColor DarkGray
+            return
+        }
+
+        if (-not (Get-Command ruff -ErrorAction SilentlyContinue)) {
+            Write-Host "  [python lint] SKIPPED — ruff not installed." -ForegroundColor Yellow
+            throw "ruff not installed — cannot verify $($pyFiles.Count) tracked .py file(s). Install with: pipx install ruff (or: pip install ruff). ./dev.ps1 setup does this for you."
+        }
+
+        $configPath = Join-Path $repoRoot ".ruff.toml"
+        if (-not (Test-Path -LiteralPath $configPath)) {
+            throw "ruff config not found at $configPath — expected .ruff.toml at the repo root."
+        }
+        # @(...) is load-bearing, not decorative — same single-file splatting hazard yamllint's
+        # equivalent line documents above (1 path would otherwise iterate character by character).
+        $absolutePaths = @($pyFiles | ForEach-Object { Join-Path $repoRoot $_ })
+
+        & ruff format --config $configPath --check @absolutePaths
+        if ($LASTEXITCODE -ne 0) {
+            throw "ruff format found unformatted tracked .py file(s) (see above) — always blocking. Run: ruff format --config $configPath <file>"
+        }
+
+        & ruff check --config $configPath @absolutePaths
+        if ($LASTEXITCODE -ne 0) {
+            throw "ruff found finding(s) in tracked .py files (see above) — always blocking. Rule set and baseline are in .ruff.toml."
+        }
+
+        Write-Host "  [python lint] No ruff findings ($($pyFiles.Count) file(s))." -ForegroundColor Green
     }
 }
 
@@ -1096,6 +1163,28 @@ function Invoke-Setup {
         }
         else {
             Write-Host "  yamllint installed." -ForegroundColor Green
+        }
+    }
+
+    # Same reasoning as yamllint above: pipx over a bare `pip install --user`, isolated venv,
+    # exposes just the `ruff` binary on PATH.
+    Invoke-Step -Name "Install ruff (pipx)" -Action {
+        if (Get-Command ruff -ErrorAction SilentlyContinue) {
+            Write-Host "  ruff already installed." -ForegroundColor DarkGray
+            return
+        }
+
+        if (-not (Get-Command pipx -ErrorAction SilentlyContinue)) {
+            Write-Host "  pipx not found — install ruff manually: pipx install ruff (or: pip install ruff)" -ForegroundColor Yellow
+            return
+        }
+
+        & pipx install ruff
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  pipx install failed. Install manually: pipx install ruff" -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "  ruff installed." -ForegroundColor Green
         }
     }
 }

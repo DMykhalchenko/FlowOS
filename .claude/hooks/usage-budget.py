@@ -35,7 +35,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Base INPUT price per MILLION tokens (USD), verified against the claude-api
@@ -45,9 +45,9 @@ from pathlib import Path
 # when Anthropic reprices — see flowos-ops#827.
 #   input, output
 _PRICING = {
-    "opus":   (5.00, 25.00),
+    "opus": (5.00, 25.00),
     "sonnet": (3.00, 15.00),
-    "haiku":  (1.00,  5.00),
+    "haiku": (1.00, 5.00),
 }
 _CACHE_READ_MULT = 0.10
 _CACHE_WRITE_5M_MULT = 1.25
@@ -101,7 +101,9 @@ def _parse_ts(rec: dict) -> datetime | None:
         return None
 
 
-def compute(projects_dir: Path, now: datetime, time_budget: float) -> tuple[float, float] | None:
+def compute(
+    projects_dir: Path, now: datetime, time_budget: float
+) -> tuple[float, float] | None:
     """Return (today_usd, seven_day_usd), or None if nothing could be read."""
     if not projects_dir.is_dir():
         return None

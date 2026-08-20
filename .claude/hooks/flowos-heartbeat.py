@@ -17,6 +17,7 @@ single tool call would be a much worse regression than the bug it fixes) and rec
 Fail-open and silent: no `flowos`/`python3`, a failed spawn, or any other trouble here must never
 block, slow, or make noise about a tool call succeeding or failing for unrelated reasons.
 """
+
 import json
 import os
 import subprocess

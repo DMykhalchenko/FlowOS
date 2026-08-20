@@ -60,7 +60,11 @@ def classify(command: str, output: str) -> tuple[str, str] | None:
     num = num_m.group(1) if num_m else "?"
     if _FINISH_RE.search(command) and _FINISH_OK.search(output):
         return "issue finish", f"finish:{num}"
-    if _MERGE_RE.search(command) and _MERGE_OK.search(output) and not _MERGE_BAD.search(output):
+    if (
+        _MERGE_RE.search(command)
+        and _MERGE_OK.search(output)
+        and not _MERGE_BAD.search(output)
+    ):
         return "pr merge", f"merge:{num}"
     return None
 
@@ -86,9 +90,9 @@ _MESSAGE = (
 # The baseline is this session's OWN first turns, not a constant: a hardcoded "fresh costs
 # $0.13" rots the moment pricing or the bootstrap size changes, and a measured comparison
 # cannot be wrong about the thing it is comparing.
-_SAMPLE = 8                     # turns averaged at each end
-_READ_BUDGET_S = 1.0            # never delay a task-closing command
-_USAGE_HINT = '"usage"'         # cheap prefilter: skip json.loads on lines that cannot matter
+_SAMPLE = 8  # turns averaged at each end
+_READ_BUDGET_S = 1.0  # never delay a task-closing command
+_USAGE_HINT = '"usage"'  # cheap prefilter: skip json.loads on lines that cannot matter
 
 
 def _pricing_module():
@@ -115,7 +119,9 @@ def _session_log(projects_dir: Path, session_id: str) -> Path | None:
     return None
 
 
-def turn_costs(path: Path, pricing, now_fn=time.monotonic, budget_s: float = _READ_BUDGET_S):
+def turn_costs(
+    path: Path, pricing, now_fn=time.monotonic, budget_s: float = _READ_BUDGET_S
+):
     """(first_n, last_n) per-turn costs, or None if the file could not be read in budget.
 
     Returning None on a budget miss is deliberate: a partial read gives the HEAD of the session
@@ -170,7 +176,9 @@ def cost_sentence(sampled) -> str:
     if now <= 0:
         return ""
     # Same turns at both ends means a short session: report the rate, claim no trend.
-    early = sum(head) / len(head) if len(head) >= _SAMPLE and len(tail) >= _SAMPLE else None
+    early = (
+        sum(head) / len(head) if len(head) >= _SAMPLE and len(tail) >= _SAMPLE else None
+    )
     if early and early > 0 and now >= early * 1.5:
         return f" This session is at ~${now:.2f}/turn, up from ~${early:.2f} in its first turns."
     return f" This session is at ~${now:.2f}/turn."
@@ -185,8 +193,10 @@ def session_cost_sentence(session_id: str) -> str:
         pricing = _pricing_module()
         if pricing is None:
             return ""
-        projects = Path(os.environ.get("FLOWOS_USAGE_PROJECTS_DIR")
-                        or (Path.home() / ".claude" / "projects"))
+        projects = Path(
+            os.environ.get("FLOWOS_USAGE_PROJECTS_DIR")
+            or (Path.home() / ".claude" / "projects")
+        )
         log = _session_log(projects, session_id)
         if log is None:
             return ""
@@ -210,9 +220,15 @@ def main() -> int:
 
         # Dedupe per session + closing event so each distinct finish/merge nudges once.
         session = str(payload.get("session_id") or "s")
-        state = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"flowos-clear-remind-{session}.seen")
+        state = os.path.join(
+            os.environ.get("TMPDIR", "/tmp"), f"flowos-clear-remind-{session}.seen"
+        )
         try:
-            seen = set(open(state, encoding="utf-8").read().split("\n")) if os.path.exists(state) else set()
+            seen = (
+                set(open(state, encoding="utf-8").read().split("\n"))
+                if os.path.exists(state)
+                else set()
+            )
         except Exception:
             seen = set()
         if key in seen:
@@ -224,9 +240,14 @@ def main() -> int:
             pass
 
         json.dump(
-            {"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                    "additionalContext": _MESSAGE.format(
-                                        verb=verb, cost=session_cost_sentence(session))}},
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PostToolUse",
+                    "additionalContext": _MESSAGE.format(
+                        verb=verb, cost=session_cost_sentence(session)
+                    ),
+                }
+            },
             sys.stdout,
         )
         sys.stdout.write("\n")

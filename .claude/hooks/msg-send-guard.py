@@ -48,12 +48,23 @@ this exact bug can itself make the whole command unbalance-quote (an odd number 
 apostrophe is counted), command identification falls back to the words before the first quote
 character when `shlex.split` fails — the failure this guard exists to catch must not also blind it.
 """
+
 import json
 import re
 import sys
 
 _ENV_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-_WRAPPERS = {"sudo", "env", "command", "nohup", "time", "builtin", "exec", "setsid", "stdbuf"}
+_WRAPPERS = {
+    "sudo",
+    "env",
+    "command",
+    "nohup",
+    "time",
+    "builtin",
+    "exec",
+    "setsid",
+    "stdbuf",
+}
 _OPERATORS = ";&|\n"
 
 # Per-command file-based remedy line(s) shown in the block message. `flowos issue create` has NO
@@ -81,11 +92,13 @@ def _block_message(label):
         "",
         "Keep the text intact — pick one:",
         "  • single quotes:  '… `code` …'          (bash never touches backticks in '')",
-        "  • escape it:      \"… \\`code\\` and \\$(x) …\"   (backslash makes them literal)",
+        '  • escape it:      "… \\`code\\` and \\$(x) …"   (backslash makes them literal)',
     ]
     lines.extend(_FILE_REMEDY.get(label, []))
     lines.append("")
-    lines.append(f"Genuinely need the shell value substituted? FLOWOS_GUARD_OFF=1 {label} …")
+    lines.append(
+        f"Genuinely need the shell value substituted? FLOWOS_GUARD_OFF=1 {label} …"
+    )
     return "\n".join(lines)
 
 
@@ -98,11 +111,13 @@ def _apostrophe_block_message(label):
         "(flowos-ops#799, flowos-ops#834, flowos-ops#861).",
         "",
         "Keep the text intact — pick one:",
-        '  • escape the apostrophe:  \'it\'"\'"\'s fine\'   (close, quote one \', reopen)',
+        "  • escape the apostrophe:  'it'\"'\"'s fine'   (close, quote one ', reopen)",
     ]
     lines.extend(_FILE_REMEDY.get(label, []))
     lines.append("")
-    lines.append(f"Genuinely need the literal apostrophe unescaped? FLOWOS_GUARD_OFF=1 {label} …")
+    lines.append(
+        f"Genuinely need the literal apostrophe unescaped? FLOWOS_GUARD_OFF=1 {label} …"
+    )
     return "\n".join(lines)
 
 
@@ -131,7 +146,12 @@ def guarded_command(tokens):
             return "flowos msg send"
         if rest[1] == "issue" and len(rest) >= 3 and rest[2] == "create":
             return "flowos issue create"
-    if rest[0] == "gh" and len(rest) >= 3 and rest[1] in ("issue", "pr") and rest[2] == "create":
+    if (
+        rest[0] == "gh"
+        and len(rest) >= 3
+        and rest[1] in ("issue", "pr")
+        and rest[2] == "create"
+    ):
         return f"gh {rest[1]} create"
     return None
 
@@ -156,7 +176,7 @@ def has_unsafe_single_quote_concat(command):
     while i < n:
         c = command[i]
         if in_double:
-            if c == "\\" and i + 1 < n and command[i + 1] in "`$\"\\":
+            if c == "\\" and i + 1 < n and command[i + 1] in '`$"\\':
                 i += 2
                 continue
             if c == '"':
@@ -197,7 +217,7 @@ def has_substitution_in_double_quotes(command):
             continue
         if in_double:
             # In bash double quotes, a backslash escapes only ` $ " \ — an escaped ` or $ is literal.
-            if c == "\\" and i + 1 < n and command[i + 1] in "`$\"\\":
+            if c == "\\" and i + 1 < n and command[i + 1] in '`$"\\':
                 i += 2
                 continue
             if c == '"':
@@ -229,10 +249,14 @@ def main():
         return 0
 
     # Escape hatch (real leading assignment / explicit marker), same spirit as the sibling guards.
-    if command.lstrip().startswith("FLOWOS_GUARD_OFF=1") or "flowos-guard:allow" in command:
+    if (
+        command.lstrip().startswith("FLOWOS_GUARD_OFF=1")
+        or "flowos-guard:allow" in command
+    ):
         return 0
 
     import shlex
+
     try:
         tokens = shlex.split(command)
     except ValueError:

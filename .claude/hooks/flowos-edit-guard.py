@@ -14,6 +14,7 @@ Rules are scoped so the DoD's false-positive cases can't trip them: the inline-s
 rule only fires on .razor; the generic-throw rule only in a /Domain/ path; Moq is matched
 via `using Moq` / `Mock<` (not the bare word), so "Moq" in a string is fine.
 """
+
 import io
 import json
 import os
@@ -49,7 +50,8 @@ _PUBLIC_IPV4 = re.compile(
     r"(?<![/\w])"
     r"\b(?!127\.|10\.|192\.168\.|169\.254\.|0\.|255\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)"
     r"(?!172\.(?:1[6-9]|2\d|3[01])\.)"
-    r"(?:\d{1,3}\.){3}\d{1,3}\b(?<!\.0\.0)")
+    r"(?:\d{1,3}\.){3}\d{1,3}\b(?<!\.0\.0)"
+)
 # A literal chat id handed to the `reply` tool, rather than one resolved at runtime.
 _CHAT_ID = re.compile(r'chat_id\s*=\s*"?-?\d{6,}')
 
@@ -72,11 +74,15 @@ def _rules(fp, content):
     if is_razor and re.search(r'\bstyle\s*=\s*"[^"]*:[^"]*"', content):
         return STYLE
     if is_cs:
-        if re.search(r"(?m)^\s*using\s+Moq\b", content) or re.search(r"\bMock<", content):
+        if re.search(r"(?m)^\s*using\s+Moq\b", content) or re.search(
+            r"\bMock<", content
+        ):
             return MOQ
         # Any `throw new …Exception(` in domain except the sanctioned InvalidOperationException
         # (AGENTS.md wants a dot-namespaced InvalidOperationException for all domain errors).
-        if is_domain and re.search(r"\bthrow\s+new\s+(?!InvalidOperationException\b)\w*Exception\s*\(", content):
+        if is_domain and re.search(
+            r"\bthrow\s+new\s+(?!InvalidOperationException\b)\w*Exception\s*\(", content
+        ):
             return THROW
         # Scope the issue-ref check to the Skip value itself, so an unrelated #123 / hex
         # elsewhere in the edit can't satisfy it for a genuinely untracked skip.

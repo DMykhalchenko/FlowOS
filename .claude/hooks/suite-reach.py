@@ -16,6 +16,7 @@ Modelled on canon-remind, which works precisely because it reacts to the FILE TO
 what the agent typed. Same three properties: non-blocking, deduped per suite-set per session (a
 reminder repeated on every keystroke is wallpaper — flowos-ops#2328), fail-open.
 """
+
 import json
 import os
 import sys
@@ -23,22 +24,47 @@ import sys
 # Path fragment → (suite, why this file reaches it). Every matching rule contributes, because one
 # file can genuinely reach several; the first reason per suite wins.
 RULES = [
-    ("Extensions.cs", "Architecture",
-     "a DI registration is checked by OrphanedHandlerGuardTests — a handler registered with no "
-     "caller fails THERE, not in the suite you are editing (this is the #3026 round-trip)"),
-    ("DependencyInjection", "Architecture", "registration guards live in the architecture suite"),
-    ("/Modules/", "Architecture", "module boundaries are enforced by the architecture suite"),
+    (
+        "Extensions.cs",
+        "Architecture",
+        "a DI registration is checked by OrphanedHandlerGuardTests — a handler registered with no "
+        "caller fails THERE, not in the suite you are editing (this is the #3026 round-trip)",
+    ),
+    (
+        "DependencyInjection",
+        "Architecture",
+        "registration guards live in the architecture suite",
+    ),
+    (
+        "/Modules/",
+        "Architecture",
+        "module boundaries are enforced by the architecture suite",
+    ),
     ("/Domain/", "Unit", "domain invariants are unit-tested per module"),
     ("/Application/", "Unit", "application handlers are unit-tested"),
-    ("Migrations/", "Integration",
-     "the migration suite — CI runs it too when the build node has a reachable container runtime "
-     "(flowos-ops#1096: the `test` step's own filter is node-dependent, and it says which case it "
-     "took — read the step output, don't assume either way)"),
-    ("DbContext", "Integration", "mapping changes surface in the migration and integration suites"),
-    ("/Infrastructure/", "Integration", "infrastructure is covered by integration tests"),
-    (".razor", "Component",
-     "a new @inject on a broadly-rendered component must also be registered in FlowOSTestContext, "
-     "or every component test rendering it fails"),
+    (
+        "Migrations/",
+        "Integration",
+        "the migration suite — CI runs it too when the build node has a reachable container runtime "
+        "(flowos-ops#1096: the `test` step's own filter is node-dependent, and it says which case it "
+        "took — read the step output, don't assume either way)",
+    ),
+    (
+        "DbContext",
+        "Integration",
+        "mapping changes surface in the migration and integration suites",
+    ),
+    (
+        "/Infrastructure/",
+        "Integration",
+        "infrastructure is covered by integration tests",
+    ),
+    (
+        ".razor",
+        "Component",
+        "a new @inject on a broadly-rendered component must also be registered in FlowOSTestContext, "
+        "or every component test rendering it fails",
+    ),
     ("src/Web/", "Component", "Blazor surfaces are covered by the component suite"),
 ]
 
@@ -85,9 +111,15 @@ def main():
     # already removed twice.
     key = ",".join(s for s, _ in hits)
     session = str(payload.get("session_id") or "s")
-    state = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"flowos-suite-reach-{session}.seen")
+    state = os.path.join(
+        os.environ.get("TMPDIR", "/tmp"), f"flowos-suite-reach-{session}.seen"
+    )
     try:
-        seen = set(open(state, encoding="utf-8").read().split("\n")) if os.path.exists(state) else set()
+        seen = (
+            set(open(state, encoding="utf-8").read().split("\n"))
+            if os.path.exists(state)
+            else set()
+        )
     except Exception:
         seen = set()
     if key in seen:
@@ -101,7 +133,12 @@ def main():
     # A PostToolUse hook's plain stdout does NOT reach the agent — it is shown to the user and
     # dropped (proved live in #2545). The hint only lands as JSON additionalContext.
     json.dump(
-        {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message_for(fp, hits)}},
+        {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": message_for(fp, hits),
+            }
+        },
         sys.stdout,
     )
     sys.stdout.write("\n")

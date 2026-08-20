@@ -7,6 +7,7 @@ Two layers:
       code — the only way to exercise main() and the fail-open guard in `if __name__ == "__main__"`,
       which an import-only suite can never reach (the #2545 shape).
 """
+
 import importlib.util
 import json
 import pathlib
@@ -24,7 +25,11 @@ def blocks(command):
     substitution inside double quotes, OR an apostrophe closing a single-quoted argument early,
     blocks; anything else allows."""
     import shlex
-    if command.lstrip().startswith("FLOWOS_GUARD_OFF=1") or "flowos-guard:allow" in command:
+
+    if (
+        command.lstrip().startswith("FLOWOS_GUARD_OFF=1")
+        or "flowos-guard:allow" in command
+    ):
         return False
     try:
         tokens = shlex.split(command)
@@ -42,52 +47,83 @@ CASES = [
     # --- must BLOCK: backtick or $( inside DOUBLE quotes on a msg send ---
     ('flowos msg send "deploy done `git rev-parse HEAD`"', True),
     ('flowos msg send "status: $(flowos status)"', True),
-    ('flowos msg "shorthand with `date` in it"', True),                 # `flowos msg "…"` shorthand
-    ('flowos msg send -t ci "ran $(nproc) jobs"', True),                # a flag before the text
-    ('flowos msg send "single \'inside\' and `tick`"', True),          # '' are literal inside "" — still dangerous
-    ('FLOWOS_SESSION_NAME=zen flowos msg send "x `y`"', True),          # leading env assignment, still a msg send
-
+    ('flowos msg "shorthand with `date` in it"', True),  # `flowos msg "…"` shorthand
+    ('flowos msg send -t ci "ran $(nproc) jobs"', True),  # a flag before the text
+    (
+        "flowos msg send \"single 'inside' and `tick`\"",
+        True,
+    ),  # '' are literal inside "" — still dangerous
+    (
+        'FLOWOS_SESSION_NAME=zen flowos msg send "x `y`"',
+        True,
+    ),  # leading env assignment, still a msg send
     # THE Tesseract case: markdown backticks in SINGLE quotes PASS, identical in DOUBLE quotes FAIL.
     ("flowos msg send 'see `CiSteps.Default` and the `format` step'", False),
     ('flowos msg send "see `CiSteps.Default` and the `format` step"', True),
-
     # --- flowos issue create: the flowos-ops#834 live incident and its prose flags ---
-    ('flowos issue create "fix: tap `.fc-card` at INDEX 0"', True),        # backtick in the title
-    ('flowos issue create "t" --objective "tap `.fc-trust-label` then wait"', True),  # in --objective
-    ('flowos issue create "t" --actual "output was $(git rev-parse HEAD)"', True),    # in --actual
-    ("flowos issue create 'fix: tap `.fc-card`' --objective 'safe `sel`'", False),    # single-quoted, safe
-    ('flowos issue create "plain title" --priority P2 --type bug', False),            # no substitution
-
+    (
+        'flowos issue create "fix: tap `.fc-card` at INDEX 0"',
+        True,
+    ),  # backtick in the title
+    (
+        'flowos issue create "t" --objective "tap `.fc-trust-label` then wait"',
+        True,
+    ),  # in --objective
+    (
+        'flowos issue create "t" --actual "output was $(git rev-parse HEAD)"',
+        True,
+    ),  # in --actual
+    (
+        "flowos issue create 'fix: tap `.fc-card`' --objective 'safe `sel`'",
+        False,
+    ),  # single-quoted, safe
+    (
+        'flowos issue create "plain title" --priority P2 --type bug',
+        False,
+    ),  # no substitution
     # --- gh issue/pr create --body ---
     ('gh issue create --repo o/r --body "see `Foo.Bar` above"', True),
     ('gh pr create --title "t" --body "ran $(nproc) jobs"', True),
     ("gh issue create --body 'markdown `code` stays literal in single quotes'", False),
-    ("gh pr create --body-file body.md --title \"plain title\"", False),   # file form, no substitution
-    ("gh pr view 42", False),                                              # gh, but not a create
-
+    (
+        'gh pr create --body-file body.md --title "plain title"',
+        False,
+    ),  # file form, no substitution
+    ("gh pr view 42", False),  # gh, but not a create
     # --- must ALLOW ---
     ('flowos msg send "plain coordination message, no substitution"', False),
-    ("flowos msg send 'markdown `code` and $(literal) are safe in single quotes'", False),
+    (
+        "flowos msg send 'markdown `code` and $(literal) are safe in single quotes'",
+        False,
+    ),
     ("flowos msg send --file message.md", False),
     ("flowos msg send --stdin", False),
-    ('flowos msg send "escaped \\`tick\\` and \\$(paren) are literal"', False),  # backslash-escaped
-    ("FLOWOS_GUARD_OFF=1 flowos msg send \"override $(x)\"", False),    # escape hatch
-    ('flowos msg send "allow me" # flowos-guard:allow', False),         # marker
-    ('git commit -m "mentions `backticks` but is not msg send"', False),  # not a msg send
-    ('echo "a $(b)"', False),                                            # unrelated command
-    ("flowos msg watch", False),                                         # msg but not send-with-text
-    ("flowos issue get 42", False),                                      # not msg at all
-    ('flowos msg send "unbalanced quote', False),                        # unbalanced → fail open
-
+    (
+        'flowos msg send "escaped \\`tick\\` and \\$(paren) are literal"',
+        False,
+    ),  # backslash-escaped
+    ('FLOWOS_GUARD_OFF=1 flowos msg send "override $(x)"', False),  # escape hatch
+    ('flowos msg send "allow me" # flowos-guard:allow', False),  # marker
+    (
+        'git commit -m "mentions `backticks` but is not msg send"',
+        False,
+    ),  # not a msg send
+    ('echo "a $(b)"', False),  # unrelated command
+    ("flowos msg watch", False),  # msg but not send-with-text
+    ("flowos issue get 42", False),  # not msg at all
+    ('flowos msg send "unbalanced quote', False),  # unbalanced → fail open
     # --- flowos-ops#861: an apostrophe INSIDE a single-quoted argument closes it early ---
-    ("flowos msg send 'Пам'ятай про契約'", True),                          # apostrophe mid-word, live case
-    ("flowos msg send 'don'tforget'", True),                              # ASCII apostrophe, English
+    ("flowos msg send 'Пам'ятай про契約'", True),  # apostrophe mid-word, live case
+    ("flowos msg send 'don'tforget'", True),  # ASCII apostrophe, English
     ("flowos issue create 'fix: it'sbroken' --priority P2 --type bug", True),
     ("gh issue create --repo o/r --body 'it'sbroken'", True),
-    ("flowos msg send 'plain text'", False),                              # closed cleanly, no tail
-    ("flowos msg send 'a'\"'\"'b'", False),                               # deliberate safe concatenation
-    ("flowos msg send 'first' 'second'", False),                          # two clean single-quoted args
-    ("flowos msg send 'trailing space ' --priority high", False),         # close followed by whitespace
+    ("flowos msg send 'plain text'", False),  # closed cleanly, no tail
+    ("flowos msg send 'a'\"'\"'b'", False),  # deliberate safe concatenation
+    ("flowos msg send 'first' 'second'", False),  # two clean single-quoted args
+    (
+        "flowos msg send 'trailing space ' --priority high",
+        False,
+    ),  # close followed by whitespace
 ]
 
 
@@ -131,7 +167,9 @@ def run():
 
     # Malformed / empty stdin must never wedge a tool call.
     for bad in ["not json at all", "", "{}", '{"tool_input": {}}']:
-        proc = subprocess.run([sys.executable, str(_HOOK)], input=bad, capture_output=True, text=True)
+        proc = subprocess.run(
+            [sys.executable, str(_HOOK)], input=bad, capture_output=True, text=True
+        )
         mark = "✓" if proc.returncode == 0 else "✗"
         print(f"  {mark} fail-open exit={proc.returncode}  stdin={bad!r}")
         if proc.returncode != 0:

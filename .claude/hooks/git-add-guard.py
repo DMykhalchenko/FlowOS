@@ -22,6 +22,7 @@ Single source of truth; the .sh/.ps1 siblings just forward stdin. Fail-open: any
 parse trouble → run the original command unmodified, never block legitimate work.
 Escape hatch: FLOWOS_GUARD_OFF=1 as a real leading env assignment skips the rewrite.
 """
+
 import json
 import re
 import shlex
@@ -29,7 +30,19 @@ import sys
 
 _ENV_ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 _OPERATORS = {";", "&", "&&", "|", "||", "(", ")", "<", ">", ">>"}
-_NON_REWRITABLE_ARGS = {".", "-A", "--all", "-u", "--update", "-p", "--patch", "-i", "--interactive", "-e", "--edit"}
+_NON_REWRITABLE_ARGS = {
+    ".",
+    "-A",
+    "--all",
+    "-u",
+    "--update",
+    "-p",
+    "--patch",
+    "-i",
+    "--interactive",
+    "-e",
+    "--edit",
+}
 
 
 def build_rewrite(paths):
@@ -39,7 +52,7 @@ def build_rewrite(paths):
     for p in paths:
         q = shlex.quote(p)
         lines.append(
-            f"git add -- {q} || {{ echo \"GIT-ADD-GUARD: git add failed for: {q}\" >&2; _git_add_guard_fail=1; }}"
+            f'git add -- {q} || {{ echo "GIT-ADD-GUARD: git add failed for: {q}" >&2; _git_add_guard_fail=1; }}'
         )
     lines.append(
         'if [ "$_git_add_guard_fail" = 1 ]; then '
@@ -98,7 +111,9 @@ def rewritten_command(command):
         rewritten_lines = [_rewritten_statement(line) for line in lines]
         if not any(r is not None for r in rewritten_lines):
             return None
-        return "\n".join(r if r is not None else line for r, line in zip(rewritten_lines, lines))
+        return "\n".join(
+            r if r is not None else line for r, line in zip(rewritten_lines, lines)
+        )
 
     return _rewritten_statement(command)
 
@@ -119,13 +134,17 @@ def main():
     if not new_command:
         return 0
 
-    sys.stdout.write(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "allow",
-            "updatedInput": {"command": new_command},
-        }
-    }))
+    sys.stdout.write(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "allow",
+                    "updatedInput": {"command": new_command},
+                }
+            }
+        )
+    )
     return 0
 
 

@@ -21,6 +21,7 @@ being changed, not the one belonging to the directory the session happens to be
 rooted at. (For a *push* the right question is the cwd, which is what block-push-main
 uses; conflating the two is how one lookup came to serve both cases badly.)
 """
+
 import json
 import os
 import re
@@ -38,7 +39,9 @@ def repo_root_for(path):
     try:
         out = subprocess.run(
             ["git", "-C", start or ".", "rev-parse", "--show-toplevel"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         return out.stdout.strip() if out.returncode == 0 else ""
     except Exception:
@@ -49,7 +52,9 @@ def current_branch(repo_root):
     try:
         out = subprocess.run(
             ["git", "-C", repo_root, "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         return out.stdout.strip() if out.returncode == 0 else ""
     except Exception:
@@ -61,7 +66,8 @@ def is_ignored(repo_root, rel):
     try:
         out = subprocess.run(
             ["git", "-C", repo_root, "check-ignore", "-q", "--", rel],
-            capture_output=True, timeout=5,
+            capture_output=True,
+            timeout=5,
         )
         return out.returncode == 0
     except Exception:
@@ -87,7 +93,10 @@ def decide(path, cwd):
     branch = current_branch(repo_root)
     if branch in PROTECTED:
         if os.environ.get("FLOWOS_ALLOW_MAIN_EDIT") == "1":
-            return 0, f"FLOWOS_ALLOW_MAIN_EDIT=1 — allowing edit of '{rel}' on protected branch '{branch}'."
+            return (
+                0,
+                f"FLOWOS_ALLOW_MAIN_EDIT=1 — allowing edit of '{rel}' on protected branch '{branch}'.",
+            )
         return 2, (
             f"BLOCKED: refusing to edit '{rel}' on protected branch '{branch}'"
             f" (repo: {repo_root}).\n"
@@ -106,10 +115,14 @@ def decide(path, cwd):
     if issue:
         ctx = os.path.join(
             os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"),
-            "flowos-ops", "context.json",
+            "flowos-ops",
+            "context.json",
         )
         if not os.path.exists(ctx):
-            return 0, f"NOTE: no work context recorded ({ctx} missing). If you skipped 'flowos issue start', the commit/PR template may be unset."
+            return (
+                0,
+                f"NOTE: no work context recorded ({ctx} missing). If you skipped 'flowos issue start', the commit/PR template may be unset.",
+            )
         try:
             with open(ctx, encoding="utf-8") as fh:
                 ctx_issue = (json.load(fh) or {}).get("issueNumber")

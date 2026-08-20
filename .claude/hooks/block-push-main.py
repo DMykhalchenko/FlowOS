@@ -25,6 +25,7 @@ push. Reading that as a rejection is easy and wrong. This hook is therefore the 
 real barrier for an admin, which is why it now gets a tested Python core instead of
 duplicated shell logic — the pattern flowos-first-guard already established.
 """
+
 import json
 import os
 import re
@@ -80,7 +81,10 @@ def current_branch(cwd):
     try:
         out = subprocess.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-            cwd=cwd or ".", capture_output=True, text=True, timeout=5,
+            cwd=cwd or ".",
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         return out.stdout.strip() if out.returncode == 0 else ""
     except Exception:

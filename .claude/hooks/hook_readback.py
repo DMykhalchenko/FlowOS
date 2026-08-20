@@ -20,6 +20,7 @@ that could not be resolved to a concrete path) is counted separately, by REASON,
 folded into the read-rate ratio — a ratio that includes unmeasurable firings as permanent
 "unread" misrepresents them as failures of the signal they were never part of.
 """
+
 import json
 import os
 import re
@@ -51,13 +52,21 @@ def load_state(path):
     untracked = s.get("untracked")
     return {
         "surfaced": {
-            k: {"shown": int(v.get("shown", 0) or 0), "read": bool(v.get("read", False))}
-            for k, v in surfaced.items() if isinstance(v, dict)
-        } if isinstance(surfaced, dict) else {},
+            k: {
+                "shown": int(v.get("shown", 0) or 0),
+                "read": bool(v.get("read", False)),
+            }
+            for k, v in surfaced.items()
+            if isinstance(v, dict)
+        }
+        if isinstance(surfaced, dict)
+        else {},
         # reason → count, e.g. "behaviour half (no file to name)" → 3
         "untracked": {
             str(k): int(v) for k, v in untracked.items() if isinstance(v, (int, float))
-        } if isinstance(untracked, dict) else {},
+        }
+        if isinstance(untracked, dict)
+        else {},
     }
 
 
@@ -147,14 +156,17 @@ def format_report(state, scope, hook_label):
             f"({read * 100 // shown}%) — {scope}."
         )
         for p, e in sorted(surfaced.items(), key=lambda kv: (-kv[1]["read"], kv[0])):
-            lines.append(f"  {'READ ' if e['read'] else '     '} shown×{e['shown']}  {p}")
+            lines.append(
+                f"  {'READ ' if e['read'] else '     '} shown×{e['shown']}  {p}"
+            )
     else:
         lines.append(f"{hook_label}: no trackable path was ever named ({scope}).")
     total_untracked = sum(untracked.values())
     if total_untracked:
         lines.append(
             f"  + {total_untracked} firing(s) named no trackable file — counted, not folded into "
-            f"the ratio above, because they were never part of what it measures:")
+            f"the ratio above, because they were never part of what it measures:"
+        )
         for reason, n in sorted(untracked.items(), key=lambda kv: -kv[1]):
             lines.append(f"      {n}×  {reason}")
     return "\n".join(lines)
