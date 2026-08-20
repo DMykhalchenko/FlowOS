@@ -223,13 +223,31 @@ Current policy: see `docs/architecture/testing-strategy.md` — Coverage Thresho
 Coverage workflow baseline:
 
 - Local: `./dev.ps1 coverage` (build + tests + coverage collection).
-- CI: `dotnet test` with `XPlat Code Coverage` and `trx` logs.
-- Artifacts: coverage/test results uploaded from `artifacts/coverage`.
-- Retention: 14 days by default for CI coverage artifacts.
-- Visibility:
-  - solution-level summary in CI job summary;
-  - per-test-project cobertura files retained as artifacts;
-  - architecture and tenant-isolation test visibility included via their test projects.
+- CI: `dotnet test` with `XPlat Code Coverage` and `trx` logs, on the **default branch only** — one
+  data point per merge. Collecting it on every PR head roughly doubles a run and PR CI is the
+  throughput bottleneck, so a PR's coverage section is deliberately empty.
+
+### Where the numbers actually surface (FlowOS#4211)
+
+The three bullets that used to sit here described a world this repository does not have — "uploaded
+artifacts", "CI job summary", "14 days retention" are GitHub Actions vocabulary, and **there are no
+GitHub Actions here**: CI is the `flowos` daemon posting a `flowos/ci` commit status. Nobody could
+have followed those instructions, and for as long as they stood, nobody could find a coverage report
+either. What exists:
+
+| Surface | Where |
+|---|---|
+| Browsable per-file HTML report, per commit | `https://flowos-ops.mykhalchenko.org/coverage/DMykhalchenko/FlowOS/<sha>/` |
+| The same, newest measured commit | `…/coverage/DMykhalchenko/FlowOS/latest/` |
+| Scan-step verdicts of one run | `…/scan/<runId>` |
+| README badges | `…/badge/DMykhalchenko/FlowOS/<metric>.json`, rendered through shields.io |
+| A line per merge, with the number, the delta and the link | the `#ci` Telegram topic |
+
+Retention is `Coverage:RetentionDays` / `Coverage:KeepPerRepo` on the daemon (30 days / 8 reports per
+repo, whichever bites first; the newest is never dropped). A badge whose newest reading is older than
+48 hours reports `stale <age>` rather than the last known value — see the README's *Quality Signals*
+for what each badge measures and why grey is not a pass. The endpoint contract is
+[flowos-ops#1325](https://github.com/DMykhalchenko/flowos-ops/issues/1325).
 
 ## E2E Suite Gate (`Category=RequiresE2E`)
 

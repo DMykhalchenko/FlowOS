@@ -13,6 +13,47 @@ tools to build real relationships based on earned reputation, not lock-in.
 See [Product Constitution](docs/product/product-constitution.md) for the platform's
 public commitments and [Mission](docs/product/mission.md) for the philosophical foundation.
 
+## Quality Signals
+
+Every badge below measures **`main`** — not a pull request, not the staging deployment — and is
+recomputed from the pipeline run that the most recent merge triggered.
+
+[![ci](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Fci.json)](https://github.com/DMykhalchenko/FlowOS/commits/main)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Fcoverage.json)](https://flowos-ops.mykhalchenko.org/coverage/DMykhalchenko/FlowOS/latest/)
+[![lint](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Flint.json)](docs/process/quality-gates.md)
+[![secrets](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Fsecrets.json)](docs/process/quality-gates.md)
+[![audit](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Faudit.json)](docs/process/quality-gates.md)
+
+| Badge | What it measures on `main` |
+|---|---|
+| **ci** | The verdict of the whole pipeline run — restore, audit, format, lint, secrets, build, test. |
+| **coverage** | Line coverage of the full solution, from the `coverage` step. Links to the browsable per-file report for the newest measured commit. |
+| **lint** | The non-.NET checkers. Today that is Dockerfiles (`hadolint`) — the YAML, shell, Markdown and CSS/JS checkers of [#4199](https://github.com/DMykhalchenko/FlowOS/issues/4199) land into this same step as they ship, so the badge widens without the README changing. `dotnet format` is the separate `format` step and is covered by **ci**. |
+| **secrets** | A `gitleaks` scan of the tree, server-side. The pre-commit hook runs the same config; this is the half that cannot be skipped. |
+| **audit** | `dotnet restore` with NuGet auditing — a known-vulnerable dependency fails it. |
+
+**A grey badge is not a pass.** Three states are deliberately not green, and none of them shows a
+number:
+
+- `not measured` — no run on `main` carries that check. Never `0%`: an absent measurement is not a
+  measurement of zero.
+- `stale <age>` — the newest run that *does* carry it is more than 48 hours old. It reports the age
+  rather than the last known value, because a three-day-old `72.4%` is indistinguishable on sight
+  from today's.
+- a run that reached no verdict — abandoned, superseded, still running — is skipped rather than shown
+  as failing. It measured nothing about the commit.
+
+There is deliberately no `lint-ps1` badge. `PSScriptAnalyzer` runs on pull-request CI, but it is not
+one of the steps the default-branch health run dispatches — so its endpoint answers `not measured`,
+truthfully and permanently, and a badge that can only ever be grey teaches you to stop reading the
+row. It gets a badge when it runs on `main`.
+
+There are no GitHub Actions in this repository: CI is the `flowos` daemon posting a `flowos/ci`
+commit status, and these badges resolve against that daemon's published results rather than against a
+workflow-status endpoint. See [flowos-ops#1325](https://github.com/DMykhalchenko/flowos-ops/issues/1325)
+for the endpoint contract and [Quality Gates](docs/process/quality-gates.md) for what each gate
+enforces.
+
 ## Repository Status
 
 Implementation is underway — 17 bounded-context modules are live under `src/Modules/`
