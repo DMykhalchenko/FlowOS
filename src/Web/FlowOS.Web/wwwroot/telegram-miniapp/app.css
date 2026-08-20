@@ -195,6 +195,9 @@ body {
     filter: brightness(0.94);
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.ma-link:focus-visible` above (L189) — no
+   cascade risk, that rule only sets outline/outline-offset, disjoint from the properties below. */
+/* stylelint-disable-next-line no-descending-specificity */
 .ma-link {
     display: inline-block;
     margin-top: 18px;
