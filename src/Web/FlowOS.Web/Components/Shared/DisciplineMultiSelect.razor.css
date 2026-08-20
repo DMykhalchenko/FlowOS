@@ -47,6 +47,12 @@
     box-shadow: 0 1px 0 0 var(--take), 0 0 6px var(--take-glow);
 }
 
+/* FlowOS#4238: `::deep` (a Blazor CSS-isolation piercing combinator) counts as a pseudo-element for
+   CSS specificity, so within one comma-separated selector list the `::deep` variant outranks its
+   plain twin — flagging the plain one as "descending" against a selector that is part of the SAME
+   rule and always applies together with it. No cascade risk; this shape repeats below and across
+   other `::deep`-using .razor.css files in this repo. */
+/* stylelint-disable no-descending-specificity */
 .dms-trigger ::deep svg,
 .dms-trigger svg {
     width: 16px;
@@ -61,6 +67,7 @@
 .dms-trigger.dms-open svg {
     transform: rotate(180deg);
 }
+/* stylelint-enable no-descending-specificity */
 
 /* ── Panel — same catch/panel idiom as FlowAccountMenu ── */
 .dms-catch {
@@ -121,6 +128,11 @@
     color: var(--sumi-3);
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.dms-trigger[.dms-open] ::deep svg` rules above
+   (L50, L61). `.dms-search svg` shares width/height/stroke/stroke-width with L50's rule, but `.dms-search`
+   (inside `.dms-panel`) and `.dms-trigger` (the button that opens it) are sibling regions, never nested
+   — no svg can match both, so no cascade risk despite the property overlap. */
+/* stylelint-disable no-descending-specificity */
 .dms-search ::deep svg,
 .dms-search svg {
     position: absolute;
@@ -132,6 +144,7 @@
     fill: none;
     stroke-width: 1.7;
 }
+/* stylelint-enable no-descending-specificity */
 
 /* Select-all — the ONE native checkbox on this surface (§2 Checkbox rule): single --take accent,
    because it signals a control state (all/none/some), not a discipline. */
