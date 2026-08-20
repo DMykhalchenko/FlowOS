@@ -177,6 +177,9 @@
 .dk-act--danger { color: var(--ouchre-ink); }
 .dk-act--danger:disabled { color: var(--sumi-3); opacity: .5; }
 
+/* FlowOS#4238: flagged against the higher-specificity `.dk-key.is-on ::deep svg` above (L121) — no
+   cascade risk, that rule only sets stroke/color, disjoint from width/height here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .dk-act ::deep svg { width: 19px; height: 19px; }
 .dk-act--save:not(:disabled) ::deep svg { filter: drop-shadow(0 0 5px var(--take-glow)); }
 
