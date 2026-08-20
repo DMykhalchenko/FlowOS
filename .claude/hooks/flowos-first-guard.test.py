@@ -27,14 +27,17 @@ _spec.loader.exec_module(guard)
 def blocks(command):
     """True if the guard would block this command (any sub-command violates).
 
-    A command the tokeniser cannot read at all is NOT decided here — since flowos-ops#1323
-    that verdict lives in main() (`_unparseable_verdict`), because it depends on the raw
-    text rather than on any parsed argv. The subprocess layer below covers it.
+    A command the tokeniser cannot read is decided by `_unparseable_verdict`, exactly as
+    main() decides it. This helper used to `return False` there — which made every CASES
+    entry blind to a parse regression BY CONSTRUCTION: the here-string case sat in the list
+    below, went unparseable, and reported "allowed" while the real hook exited 2 (caught in
+    review of this change, after 101/101 stayed green through it). A test helper that answers
+    a question the hook does not answer is not a weaker test; it is a wrong one.
     """
     try:
         subcmds = guard.split_subcommands(command)
     except ValueError:
-        return False
+        return guard._unparseable_verdict(command) == 2
     return any(guard.check(argv) for argv in subcmds)
 
 
@@ -250,6 +253,17 @@ def run():
         ('FLOWOS_GUARD_OFF=1 git commit --no-verify -m "x"', 2),
         ("FLOWOS_GUARD_OFF=1 gh pr merge 2351", 0),  # control: the gh half still overrides
         ("python3 - <<'PY'\nprint('#')\nPY", 0),  # control: a `#` inside a stripped body
+        # A here-string is not a heredoc. The `<<<` exclusion fired only at the FIRST `<` and
+        # then advanced one char, so the loop re-entered at the second and read `<'…'` as a
+        # fresh heredoc — refusing a plain unguarded read. Subprocess layer, because this
+        # fails through the unparseable path, not through any rule.
+        ("gh api graphql -f query=@- <<<'{ viewer { login } }'", 0),
+        ('grep x <<<"$var"', 0),
+        ("cat <<< hello", 0),
+        ("gh pr merge 2351 <<< x", 2),  # …and a here-string does not hide a real violation
+        ("cat <<<'a'\ngh pr merge 2351", 2),
+        ("a <<<'x' <<'EOF'\nbody\nEOF\ngh pr merge 2351", 2),  # both forms, one line
+        ("sort < input.txt\ngh pr merge 2351", 2),  # a single `<` is a plain redirect
     ]
     for command, expected_code in sub_cases:
         code = _run_subprocess(command)

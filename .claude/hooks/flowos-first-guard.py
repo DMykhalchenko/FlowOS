@@ -373,19 +373,25 @@ def _scan_line_for_heredocs(line, in_single, in_double):
             in_single = not in_single
         elif ch == '"' and not in_single:
             in_double = not in_double
-        elif (
-            ch == "<"
-            and not in_single
-            and not in_double
-            and line[i + 1 : i + 2] == "<"
-            and line[i + 2 : i + 3] != "<"  # `<<<` is a here-STRING, one line, no body
-        ):
-            match = _HEREDOC_DELIM.match(line, i)
-            if match:
-                delim = match.group(1) or match.group(2) or match.group(3)
-                pending.append((delim, line[i + 2 : i + 3] == "-"))
-                i = match.end()
-                continue
+        elif ch == "<" and not in_single and not in_double:
+            # Consume the WHOLE run of `<` and decide once. Testing only `line[i+2] != "<"`
+            # excluded `<<<` at its first character and then advanced a single char, so the
+            # loop re-entered at the SECOND `<` — where the remaining `<'…'` reads as a
+            # perfectly good heredoc, hunts a terminator that never comes, and refuses a
+            # plain `gh api graphql -f query=@- <<<'…'` (found in review of this change).
+            run = 0
+            while line[i + run : i + run + 1] == "<":
+                run += 1
+            if run == 2:  # `<<` — a heredoc; `<` is a plain redirect, `<<<` a here-STRING
+                match = _HEREDOC_DELIM.match(line, i)
+                if match:
+                    delim = match.group(1) or match.group(2) or match.group(3)
+                    pending.append((delim, line[i + 2 : i + 3] == "-"))
+                    i = match.end()
+                    continue
+            out.append(line[i : i + run])
+            i += run
+            continue
         out.append(ch)
         i += 1
     return "".join(out), pending, in_single, in_double
