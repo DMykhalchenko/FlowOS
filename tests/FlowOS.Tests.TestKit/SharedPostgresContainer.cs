@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Npgsql;
 using Testcontainers.PostgreSql;
 using Xunit;
@@ -85,10 +86,31 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
     // project, disposed once at the very end) passed clean while TestKit/Outbox/Web — which construct
     // and dispose a SharedPostgresContainer per class or per [Fact] — failed nearly every test.
     // No caller can know whether it is the last one using the shared container, so none of them may
-    // stop it: this is intentionally a no-op. The container outlives the whole test run and is cleaned
-    // up externally (ordinary container GC on the node) — the same accepted trade-off the class remarks
-    // above already describe for reuse in general, just enforced here instead of assumed from the library.
-    public Task DisposeAsync() => Task.CompletedTask;
+    // stop it: the CONTAINER is intentionally never stopped here. The container outlives the whole
+    // test run and is cleaned up externally (ordinary container GC on the node) — the same accepted
+    // trade-off the class remarks above already describe for reuse in general.
+    //
+    // What is NOT accepted: the DATABASES this instance created on that container. A GUID-suffixed
+    // per-test/per-class database used to be free — the whole container, databases and all, was
+    // deleted on dispose. Once dispose stopped touching the container, nothing dropped them either,
+    // and they are pure accumulation: Zenbook measured 102 GUID databases / 820MB on one host after a
+    // 6h container uptime, growing forever since the running container is invisible to `podman prune`
+    // and Ryuk is disabled (flowos-ops#1065). Unlike the container, a database is safe to drop from
+    // ANY caller that created it — dropping one never affects a sibling's database on the same server,
+    // so each instance tracks and drops only what IT created, exactly like closing a file you opened
+    // rather than the process that opened it.
+    public async Task DisposeAsync()
+    {
+        foreach (var databaseName in _createdDatabases)
+            await DropDatabaseAsync(databaseName).ConfigureAwait(false);
+    }
+
+    // Every database name this instance has created via EnsureDatabaseAsync — dropped in DisposeAsync
+    // above. ConcurrentBag rather than a plain List: an ICollectionFixture instance (Migrations,
+    // Payments.Domain, ContentHub) is shared by every test class in its collection, and while xUnit
+    // runs classes within one collection sequentially by default, nothing here depends on that staying
+    // true.
+    private readonly ConcurrentBag<string> _createdDatabases = new();
 
     // Postgres has no `CREATE DATABASE IF NOT EXISTS`, so check first — defensive rather than load-
     // bearing today, since every caller names its database with a fresh GUID, but a name collision must
@@ -102,11 +124,29 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
         await using var check = conn.CreateCommand();
         check.CommandText = "SELECT 1 FROM pg_database WHERE datname = $1";
         check.Parameters.AddWithValue(databaseName);
-        if (await check.ExecuteScalarAsync() is not null) return;
+        if (await check.ExecuteScalarAsync() is null)
+        {
+            await using var create = conn.CreateCommand();
+            create.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+            await create.ExecuteNonQueryAsync();
+        }
 
-        await using var create = conn.CreateCommand();
-        create.CommandText = $"CREATE DATABASE \"{databaseName}\"";
-        await create.ExecuteNonQueryAsync();
+        _createdDatabases.Add(databaseName);
+    }
+
+    // WITH (FORCE) (Postgres 13+, and this fixture is pinned to postgres:16-alpine) disconnects any
+    // lingering session on the target database before dropping it, rather than failing outright —
+    // appropriate here because these are ephemeral test-only databases and a connection-pool straggler
+    // must not leave one stranded forever. IF EXISTS: a database this instance created but a caller's
+    // own test failure left half-migrated, or that a peer already dropped, is not a dispose-time error.
+    private async Task DropDatabaseAsync(string databaseName)
+    {
+        await using var conn = new NpgsqlConnection(_postgres.GetConnectionString());
+        await conn.OpenAsync();
+
+        await using var drop = conn.CreateCommand();
+        drop.CommandText = $"DROP DATABASE IF EXISTS \"{databaseName}\" WITH (FORCE)";
+        await drop.ExecuteNonQueryAsync();
     }
 
     public string GetConnectionString(string databaseName)
