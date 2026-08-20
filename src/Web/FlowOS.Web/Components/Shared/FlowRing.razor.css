@@ -171,6 +171,12 @@
     .fr-next:hover .fr-peek-label { color: var(--sumi); }
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.fr-prev:focus-visible .fr-peek-label` /
+   `.fr-next:focus-visible .fr-peek-label` above (L166) — both set `color`, but this is the intended
+   base+override cascade: the focused-arrow rule is SUPPOSED to win and brighten the label to --sumi,
+   and specificity decides that correctly regardless of source order; the muted --sumi-3 here is only
+   the resting state. */
+/* stylelint-disable-next-line no-descending-specificity */
 .fr-peek-label {
     font: 600 14px/1 var(--sans);
     color: var(--sumi-3);   /* the muted rung — recedes from the active take-ink, still clears AA (#3571) */
@@ -191,6 +197,9 @@
     color: var(--sumi-4);
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.fr-active .fr-check ::deep svg` above (L140)
+   — no cascade risk, that rule only sets filter, disjoint from width/height here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .fr-lkic ::deep svg {
     width: 13px;
     height: 13px;
