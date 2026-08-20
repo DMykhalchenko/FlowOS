@@ -47,6 +47,9 @@
 }
 
 /* Touch default: the native datetime-local input is canon; the desktop trigger/popup are hidden. */
+/* FlowOS#4238: flagged against the higher-specificity `.dtf-invalid .dtf-trigger` above (L31) — no
+   cascade risk, that rule only sets border-bottom-color, disjoint from display here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .dtf-trigger {
     display: none;
 }
