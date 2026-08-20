@@ -329,8 +329,11 @@ def _unmask(token, placeholders):
     return token
 
 
+# A heredoc delimiter is an ordinary shell word: `EOF`, but also `EOF.txt`, `EOF-1`, `PY`.
+# Restricting it to [A-Za-z0-9_] truncated the delimiter and then hunted for a terminator
+# that never arrives, which turns a benign body into "unterminated" (review finding 4).
 _HEREDOC_DELIM = re.compile(
-    r"<<-?[ \t]*(?:'([^']*)'|\"([^\"]*)\"|\\?([A-Za-z_][A-Za-z0-9_]*))"
+    r"<<-?[ \t]*(?:'([^']*)'|\"([^\"]*)\"|\\?([^\s;&|()<>'\"]+))"
 )
 
 
@@ -342,6 +345,13 @@ def _scan_line_for_heredocs(line, in_single, in_double):
     prose about redirection, not a redirection — is left alone: consuming lines for a
     delimiter that never terminates would swallow the rest of the command, which is the
     same silent fail-open this whole change exists to remove.
+
+    An unquoted `#` at a word boundary ends the line here, and `shlex.commenters` is turned
+    off downstream, because the two cannot both own comments once a newline is a separator:
+    shlex drops a comment with `readline()`, which eats the NEWLINE as well and welds the
+    next line onto this argv — re-opening this very bug behind `cmd # note` (review finding
+    1). Stripping the comment here also keeps a `#`-line's apostrophe or `<<` out of the
+    quote/heredoc state, where it corrupted detection in both directions (finding 2).
     """
     out, pending = [], []
     i, n = 0, len(line)
@@ -352,6 +362,13 @@ def _scan_line_for_heredocs(line, in_single, in_double):
             out.append(line[i + 1])
             i += 2
             continue
+        if (
+            ch == "#"
+            and not in_single
+            and not in_double
+            and (i == 0 or line[i - 1] in " \t;&|(")
+        ):
+            break  # comment — the rest of the line is not command text
         if ch == "'" and not in_double:
             in_single = not in_single
         elif ch == '"' and not in_single:
@@ -397,7 +414,12 @@ def strip_heredocs(command):
                     raise ValueError(f"unterminated heredoc <<{delim}")
                 body = lines[i]
                 i += 1
-                if (body.lstrip("\t") if allows_tabs else body).rstrip() == delim:
+                # Bash ends a heredoc only on a line matching the delimiter EXACTLY;
+                # `EOF ` with a trailing space does NOT terminate it. rstrip()ping ended it
+                # early and tokenised the remaining body as commands (review finding 3).
+                # Only a CR is tolerated, so a CRLF file behaves like its LF twin.
+                candidate = body.rstrip("\r")
+                if (candidate.lstrip("\t") if allows_tabs else candidate) == delim:
                     break
     return "\n".join(out)
 
@@ -408,6 +430,7 @@ def split_subcommands(command):
     lexer = shlex.shlex(masked, posix=True, punctuation_chars=_OPERATOR_CHARS)
     lexer.whitespace_split = True
     lexer.whitespace = " \t\r"  # a newline separates commands; it is not whitespace here
+    lexer.commenters = ""  # comments are already stripped; shlex would eat the separator too
     subcmds, cur = [], []
     for tok in lexer:  # raises ValueError on unbalanced quotes → caller decides
         if _is_operator(tok):
@@ -433,7 +456,10 @@ def _unparseable_verdict(command):
     "allowed" because the command was fine (flowos-ops#1323). The override still applies, so
     nothing wedges.
     """
-    if command.lstrip().startswith("FLOWOS_GUARD_OFF=1"):
+    # The override covers the `gh` rules only. `--no-verify` is absolute in check() and in
+    # this file's docstring, so honouring the override here would make an unbalanced quote
+    # the way to bypass the one rule that has none (review finding 5).
+    if "--no-verify" not in command and command.lstrip().startswith("FLOWOS_GUARD_OFF=1"):
         return 0
     if _GUARDED_TEXT.search(command):
         sys.stderr.write(GUARD_UNPARSEABLE.strip() + "\n")

@@ -227,6 +227,29 @@ def run():
         ('echo "unbalanced quote', 0),
         # …and the documented override still works, so nothing ever wedges.
         ("FLOWOS_GUARD_OFF=1 cat <<'EOF'\nx\ngh pr merge 2351", 0),
+        # --- code-review findings on the #1323 fix itself; each one reproduced through main() ---
+        # 1. A `#` comment re-opened the same hole: shlex drops a comment with readline(),
+        #    which eats the NEWLINE that had just become the sub-command separator.
+        ("cd /tmp # go there\ngh pr merge 2351", 2),
+        ("flowos status # health\ngit commit --no-verify -m x", 2),
+        ("gh pr merge 2351 # blocked anyway", 2),
+        ('echo "hash # inside quotes"\ngh pr merge 2351', 2),  # `#` in quotes is data
+        ("echo a#b", 0),  # `#` mid-word is not a comment
+        ("cat > f <<'EOF' # trailing note\nbody\nEOF\ngh pr merge 2351", 2),
+        # 2. A comment line corrupted quote/heredoc state in BOTH directions.
+        ("# don't\ncat <<'EOF'\ngh pr merge 2351\nEOF", 0),  # apostrophe: was a false BLOCK
+        ("# example: cat <<EOF\ngh pr merge 2351\nEOF", 2),  # `<<` in a comment: was a fail-OPEN
+        # 3. Bash ends a heredoc only on an EXACT match — `EOF ` does not terminate it.
+        ("cat > /tmp/b <<'EOF'\nEOF \ngh pr merge 2351\nEOF", 0),
+        # 4. A delimiter is an ordinary shell word, not just [A-Za-z0-9_].
+        ("cat > f <<EOF.txt\ngh pr merge 2351\nEOF.txt", 0),
+        ("cat > f <<EOF-1\ngh pr merge 2351\nEOF-1", 0),
+        # 5. The override covers the `gh` rules only — `--no-verify` is absolute, and an
+        #    unbalanced quote must not become the bypass that rule deliberately lacks.
+        ('FLOWOS_GUARD_OFF=1 git commit --no-verify -m "x', 2),
+        ('FLOWOS_GUARD_OFF=1 git commit --no-verify -m "x"', 2),
+        ("FLOWOS_GUARD_OFF=1 gh pr merge 2351", 0),  # control: the gh half still overrides
+        ("python3 - <<'PY'\nprint('#')\nPY", 0),  # control: a `#` inside a stripped body
     ]
     for command, expected_code in sub_cases:
         code = _run_subprocess(command)
