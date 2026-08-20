@@ -127,6 +127,11 @@
     gap: 2px;
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.prd-row:focus-visible .prd-row-title` above
+   (L108) — both set `color`, but this is the intended base+override cascade: the focused-row rule is
+   meant to win and tint the title take-ink, and specificity decides that correctly regardless of
+   source order. font-size, untouched by the override, still comes from this rule. */
+/* stylelint-disable-next-line no-descending-specificity */
 .prd-row-title { font-size: 14px; color: var(--sumi); }
 .prd-row-when { font-size: 12px; color: var(--sumi-3); }
 .prd-row-rt { font-family: var(--num); font-size: 13px; color: var(--sumi-2); white-space: nowrap; }
