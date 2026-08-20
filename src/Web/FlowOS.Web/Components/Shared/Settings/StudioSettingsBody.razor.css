@@ -163,11 +163,16 @@
     display: flex;
 }
 
+/* FlowOS#4238: `.ssb-sel-chev svg` is flagged against `::deep svg` — the FIRST selector in this SAME
+   list. `::deep` counts as a pseudo-element for specificity, so it outranks its plain twin in the same
+   rule; both always apply the identical declaration together. No cascade risk. */
+/* stylelint-disable no-descending-specificity */
 .ssb-sel-chev ::deep svg,
 .ssb-sel-chev svg {
     width: 16px;
     height: 16px;
 }
+/* stylelint-enable no-descending-specificity */
 
 .ssb-sel-bar {
     position: absolute;
@@ -187,6 +192,13 @@
 .ssb-sel-value:focus ~ .ssb-sel-label { color: var(--take-ink); }
 
 .ssb-sel--err .ssb-sel-value { border-bottom-color: var(--rose); }
+/* FlowOS#4238: flagged against the higher-specificity `.ssb-sel-value:focus ~ .ssb-sel-label` above
+   (L187, color:take-ink) — and UNLIKE FlowLineField/FlowTextarea's equivalent .lf-invalid/.lfa-invalid
+   rules, this one carries no compound override for the invalid+focused intersection. That means the
+   real behaviour is: an invalid AND focused field currently shows take-ink here, not rose-ink — the
+   error colour IS masked while the field has focus. Left as-is rather than silently changed, since
+   which colour should win is a design call, not a lint fix; tracked in #4268. */
+/* stylelint-disable-next-line no-descending-specificity */
 .ssb-sel--err .ssb-sel-label { color: var(--rose-ink); }
 
 /* click-outside catcher */
