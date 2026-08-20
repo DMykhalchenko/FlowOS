@@ -223,11 +223,10 @@ p { margin: 0; }
 }
 
 /* ── B3 — per-role value block ── */
+/* FlowOS#4238: the `.lp-b3 .lp-section-inner > h2` rule that used to sit here was byte-identical to
+   the general `.lp-section-inner > h2` rule below (L293) — same clamp() and font-weight values —
+   so it was pure dead weight and the source of a no-descending-specificity finding. Removed. */
 .lp-b3 { padding: 40px 0 52px; }
-.lp-b3 .lp-section-inner > h2 {
-    font-size: clamp(26px, 4vw, 34px);
-    font-weight: 700;
-}
 .lp-roles {
     display: grid;
     grid-template-columns: 1fr;
@@ -241,6 +240,9 @@ p { margin: 0; }
 }
 .lp-rc:first-child { border-top: 1px solid var(--line); }
 
+/* FlowOS#4238: flagged against the higher-specificity `.lp-rc:first-child` above — no cascade risk,
+   that rule only sets border-top, disjoint from the custom property here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lp-rc { --lp-rc-col: var(--sumi-3); }
 .lp-rc-fire  { --lp-rc-col: var(--fire); }
 .lp-rc-wood  { --lp-rc-col: var(--wood); }
@@ -294,6 +296,9 @@ p { margin: 0; }
     font-size: clamp(26px, 4vw, 34px);
     font-weight: 700;
 }
+/* FlowOS#4238: flagged against the higher-specificity `.lp-feed-head .lp-section-lede` (L137) — no
+   cascade risk, that rule only sets margin-left/margin-right, disjoint from the properties here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lp-section-lede {
     margin-top: 12px;
     max-width: 40rem;
@@ -325,6 +330,11 @@ p { margin: 0; }
     margin-bottom: 10px;
 }
 .lp-step h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 6px; }
+/* FlowOS#4238: flagged against the higher-specificity `.lp-instrument p:not(.lp-instrument-label)`
+   (L131) — both set `color`/`line-height`, but `.lp-step` (the Steps <ol>) and `.lp-instrument` (the
+   Barrier section's instrument cards) are separate, never-nested DOM subtrees, so no <p> can ever
+   match both selectors. No cascade risk. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lp-step p  { color: var(--sumi-2); line-height: 1.55; }
 
 /* ── Final CTA band ── */
