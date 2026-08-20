@@ -111,6 +111,10 @@
     color: var(--water-ink);
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.pd-clear:focus-visible` above (L70) — no
+   cascade risk, that rule only sets outline/outline-offset, disjoint from the properties below. Same
+   reasoning for `.pd-row`, `.pd-more`, `.pd-key` further down this file. */
+/* stylelint-disable-next-line no-descending-specificity */
 .pd-clear {
     min-height: 44px;
     background: none;
@@ -122,6 +126,7 @@
 }
 
 /* The whole row is the link: no hover-only affordance, and the touch target is the row. */
+/* stylelint-disable-next-line no-descending-specificity -- see .pd-clear above (L114) */
 .pd-row {
     display: block;
     text-decoration: none;
@@ -152,6 +157,7 @@
     font-size: var(--text-xs);
 }
 
+/* stylelint-disable no-descending-specificity -- see .pd-clear above (L114) */
 .pd-more,
 .pd-key {
     min-height: 44px;
@@ -167,6 +173,7 @@
     display: block;
     margin: 24px auto 0;
 }
+/* stylelint-enable no-descending-specificity */
 
 @media (hover: hover) {
     .pd-more:hover,
