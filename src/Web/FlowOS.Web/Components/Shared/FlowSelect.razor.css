@@ -108,6 +108,9 @@
 
 .fs-opt ::deep svg { color: var(--take-ink); flex: 0 0 auto; }
 
+/* FlowOS#4238: flagged against the higher-specificity `.fs-opt--sel .fs-opt-lb` above (L107) — no
+   cascade risk, that rule only sets font-weight, disjoint from the properties below. */
+/* stylelint-disable-next-line no-descending-specificity */
 .fs-opt-lb {
     white-space: nowrap;
     overflow: hidden;
