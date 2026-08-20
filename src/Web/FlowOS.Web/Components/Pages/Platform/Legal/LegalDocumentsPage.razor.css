@@ -94,6 +94,11 @@
     color: var(--sumi-2);
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.lg-row.past .lg-ver` above (L93) — both set
+   `color`, but this is the intended base+override cascade: the past-row rule is SUPPOSED to win and
+   de-emphasise the version to --sumi-2, and specificity decides that correctly regardless of source
+   order. font-family/weight/size/flex, untouched by the override, still come from this rule. */
+/* stylelint-disable-next-line no-descending-specificity */
 .lg-ver {
     font-family: var(--num);
     font-weight: 600;
