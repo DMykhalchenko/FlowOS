@@ -195,6 +195,7 @@ function Invoke-Lint {
     }
 
     Invoke-ShellLint
+    Invoke-MarkdownLint
     Invoke-WebAssetLint
 }
 
@@ -242,6 +243,63 @@ function Invoke-ShellLint {
         }
 
         Write-Host "  [shell lint] No shellcheck or shfmt findings ($($absolutePaths.Count) file(s))." -ForegroundColor Green
+    }
+}
+
+# markdownlint over docs/ plus AGENTS.md/CLAUDE.md/README.md/CONTRIBUTING.md (FlowOS#4202). docs/ is
+# 448 tracked .md files and the project's own source-of-truth tree (AGENTS.md ranks docs/architecture
+# and docs/domain above memory and assumptions), and until now nothing checked any of it.
+# .markdownlint-cli2.jsonc holds the rule set and its own baseline — deliberately five structural
+# rules that catch something actually BROKEN (a dead link, a missing anchor, a skipped heading level),
+# not the ~24,000-finding style backlog the default rule set would have dumped on day one. Like shell
+# lint above, no advisory/priority split: the whole surface in scope IS the priority surface,
+# unconditionally blocking. Baseline measured 2026-08-20: 0 findings across all five rules, all 454
+# files (docs/ + the four root docs, no _archive/) — the gate starts already green, not with a backlog
+# to clear.
+#
+# Pinned as an exact devDependency in package.json and resolved from node_modules, never a global
+# `npm install -g` — same reasoning as stylelint/eslint below (measured, not assumed: a peer review
+# caught the first version of this gate recommending a global install, which drifts version-to-version
+# per host and, worse here, silently produces a WRONG answer rather than a missing-tool error — the
+# newest markdownlint-cli2 (0.18.0+) requires Node >=20, and a global install on a Node 18 host (a
+# real registered build node) installs anyway since npm treats `engines` as advisory, then dies with a
+# raw SyntaxError instead of this function's clear throw). Pinned to 0.17.2, the newest release still
+# on the Node >=18 line — js-yaml/markdown-it, its two vulnerable transitive deps at that version, are
+# forced to patched releases via package.json's `overrides` rather than accepting the finding, so this
+# stays on the Node-18-compatible major without carrying a known CVE.
+function Invoke-MarkdownLint {
+    Invoke-Step -Name "Lint (markdownlint)" -Action {
+        # Same reasoning as the stylelint/eslint missing-tool check below: a skip-and-return here would
+        # report this step green on a host that checked nothing.
+        if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+            Write-Host "  [markdown lint] SKIPPED — node not installed." -ForegroundColor Yellow
+            throw "node not installed — cannot verify docs/. Install Node.js 18+ (https://nodejs.org), then run: npm ci"
+        }
+
+        $markdownlintEntry = Join-Path $repoRoot "node_modules/markdownlint-cli2/markdownlint-cli2-bin.mjs"
+        if (-not (Test-Path -LiteralPath $markdownlintEntry)) {
+            Write-Host "  [markdown lint] SKIPPED — markdownlint-cli2 not installed." -ForegroundColor Yellow
+            throw "markdownlint-cli2 not installed — run: npm ci  (it is a pinned devDependency in package.json; ./dev.ps1 setup installs it too)"
+        }
+
+        # Push-Location, not a --config flag: .markdownlint-cli2.jsonc carries globs/ignores as well as
+        # rule config (markdownlint-cli2's own --config only accepts the narrower rule-only shape), and
+        # its auto-discovery walks up from the process's CWD — cwd-independence here means running FROM
+        # repo root, the same goal eslint's --config flag serves below by a different mechanism.
+        Push-Location $repoRoot
+        try {
+            & node $markdownlintEntry
+            $exit = $LASTEXITCODE
+        }
+        finally {
+            Pop-Location
+        }
+
+        if ($exit -ne 0) {
+            throw "markdownlint found finding(s) in docs/ (see above) — always blocking. Rule set and baseline are in .markdownlint-cli2.jsonc."
+        }
+
+        Write-Host "  [markdown lint] No markdownlint findings." -ForegroundColor Green
     }
 }
 

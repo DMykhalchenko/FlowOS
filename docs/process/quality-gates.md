@@ -46,6 +46,31 @@ FlowOS quality-tool chain roles:
   - a missing tool on a build node throws rather than skipping (same reasoning as PSScriptAnalyzer's
     missing-module check) — each node running `lint`/`ci` needs `shellcheck`/`shfmt` installed once
     (`apt-get install -y shellcheck shfmt` or platform equivalent).
+- markdownlint
+  - adopted for `docs/` plus `AGENTS.md`/`CLAUDE.md`/`README.md`/`CONTRIBUTING.md` (FlowOS#4202) —
+    AGENTS.md declares itself the authoritative rule source, above everything under `docs/`, so
+    covering `docs/` while excluding it would check the subordinate tree and skip the one that
+    outranks it. Config + baseline: `.markdownlint-cli2.jsonc`; run via `./dev.ps1 lint`.
+  - unconditionally blocking, but deliberately narrow: 448 tracked `.md` files under `docs/` had zero
+    prior lint coverage, so the default rule set (every style/formatting rule) would have dumped
+    ~24,000 findings on day one — the config enables five rules only, chosen for catching something
+    actually broken (a dead link, a missing anchor, a skipped heading level) rather than a style
+    preference, and all five measured clean (454 files) before being turned on. Widening the rule set
+    is a separate change, gated the same way — measure that rule's own baseline first.
+  - `MD051` (link-fragments) is same-file only — `[x](other.md#section)` is not checked, even though
+    this repo leans heavily on cross-file `docs/…#section` links between pages.
+  - `_archive/` (58 tracked `.md` files, retired history) is out of scope by directory layout and the
+    config states that exclusion explicitly.
+  - pinned as an exact `devDependency` in `package.json` (`markdownlint-cli2`) and resolved from
+    `node_modules`, never a global `npm install -g` — a peer review caught the first version of this
+    recommending a global install, which drifts version-to-version per host, and worse: the newest
+    release (0.18.0+) requires Node >=20, so a global install on a Node 18 build node installs anyway
+    (npm treats `engines` as advisory) and then dies with a raw `SyntaxError` instead of a clear
+    message. Pinned to `0.17.2`, the newest release on the Node >=18 line; its two vulnerable
+    transitive deps at that version (`js-yaml`, `markdown-it`) are forced to patched releases via
+    `package.json`'s `overrides` rather than accepting the audit finding. `npm ci` (or
+    `./dev.ps1 setup`) provisions it; a missing `node` or `node_modules` throws rather than skipping.
+  - yaml/workflow linting remains unadopted; advisory-to-blocking rollout based on stability when it is.
 - stylelint / eslint
   - adopted (FlowOS#4206) over the Web static assets — 136 tracked `.css` (133 scoped `.razor.css`
     plus `wwwroot/css/{app,radzen-theme}.css` and the Telegram Mini App sheet) and 32 `.js`. Configs:
@@ -70,9 +95,6 @@ FlowOS quality-tool chain roles:
     flowos-ops#1295, and it needs an image carrying this repo's devDependencies — a stock stylelint
     image has no `stylelint-config-standard`, a stock eslint image no `@eslint/js`/`globals`.
     Measured cost for that decision: stylelint 3.9s, eslint 1.4s over the full corpus.
-- markdown/yaml/workflow linting
-  - enforce syntax/consistency for documentation and workflow files.
-  - advisory-to-blocking rollout based on stability.
 - local `dev.ps1` stages
   - developer-facing entrypoints for restore/build/test/coverage.
 - git hooks
