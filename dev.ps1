@@ -304,27 +304,43 @@ function Invoke-MarkdownLint {
     }
 }
 
-# yamllint over every tracked .yaml/.yml file (FlowOS#4201). Nine files carry real operational
+# yamllint over every tracked .yaml/.yml file (FlowOS#4201). Ten files carry real operational
 # meaning — compose.yaml (what a deploy reads), .sops.yaml, .hadolint.yaml, .github/dependabot.yml,
-# and the five GitHub issue-template forms (a malformed one degrades silently: GitHub just stops
-# offering the form) — and none was checked by anything before this. Rule set and its own baseline
-# are in .yamllint, not repeated here. Like shell lint and markdownlint above, no advisory/priority
-# split: the whole tracked YAML surface IS the priority surface, unconditionally blocking. Baseline
-# measured 2026-08-20: 0 findings across all 9 files once line-length/document-start were relaxed to
-# match the corpus's own established style (five ISSUE_TEMPLATE files' redundant trailing blank line
-# was a real finding, fixed rather than excluded).
+# the five GitHub issue-template forms (a malformed one degrades silently: GitHub just stops
+# offering the form), and .yamllint.yml itself — and none was checked by anything before this. Rule
+# set and its own baseline are in .yamllint.yml, not repeated here. Like shell lint and markdownlint
+# above, no advisory/priority split: the whole tracked YAML surface IS the priority surface,
+# unconditionally blocking. Baseline measured 2026-08-20: 0 findings across all 10 files once
+# line-length/document-start were relaxed to match the corpus's own established style (five
+# ISSUE_TEMPLATE files' redundant trailing blank line was a real finding, fixed rather than
+# excluded). Named `.yamllint.yml`, not the extension-less `.yamllint` yamllint also recognises, so
+# the config is itself tracked YAML and the glob below lints it rather than needing a stated
+# exclusion for it.
 #
 # actionlint is deliberately not part of this gate — this repo has no .github/workflows at all, by
 # design (deployment is command-driven, not GitHub Actions).
 #
-# yamllint is a Python tool, installed system-wide (apt/pip) rather than pinned via a repo-local
+# --strict (Zenbook, PR review #4246): without it, yamllint exits 0 on every WARNING-level default
+# rule (truthy, comments, comments-indentation, document-start) — only errors fail the process. So a
+# `privileged: yes` landing in compose.yaml would print a warning and this step would still report
+# green two lines under it, exactly the "gate that checks less than it says" shape #2545/flowos-ops
+# #916 are about. Measured: `--strict` over the current 10-file corpus still exits 0, so there is no
+# baseline to pay down turning it on.
+#
+# yamllint is a Python tool, installed system-wide (pipx/apt/pip) rather than pinned via a repo-local
 # manifest the way node-based markdownlint/stylelint/eslint are — there is no Python devDependency
-# equivalent in this repo today. A missing tool throws rather than skips, same reasoning as the
-# shellcheck/shfmt/PSScriptAnalyzer missing-tool checks above: a skip-and-return here would report
-# this step green on a host that checked nothing.
+# equivalent in this repo today; `Invoke-Setup` below provisions it via pipx. A missing tool throws
+# rather than skips, same reasoning as the shellcheck/shfmt/PSScriptAnalyzer missing-tool checks
+# above: a skip-and-return here would report this step green on a host that checked nothing.
 function Invoke-YamlLint {
     Invoke-Step -Name "Lint (yamllint)" -Action {
-        $yamlFiles = & git -C $repoRoot ls-files "*.yaml" "*.yml"
+        $yamlFiles = @(& git -C $repoRoot ls-files "*.yaml" "*.yml")
+        # Same reasoning as the missing-tool checks below: git failing (absent, corrupt index) must
+        # not read as "no YAML files" — that silently reports this step green having checked nothing
+        # (Zenbook, PR review #4246).
+        if ($LASTEXITCODE -ne 0) {
+            throw "git ls-files failed (exit $LASTEXITCODE) — cannot enumerate tracked .yaml/.yml files."
+        }
         if (-not $yamlFiles) {
             Write-Host "  [yaml lint] No tracked .yaml/.yml files." -ForegroundColor DarkGray
             return
@@ -332,15 +348,34 @@ function Invoke-YamlLint {
 
         if (-not (Get-Command yamllint -ErrorAction SilentlyContinue)) {
             Write-Host "  [yaml lint] SKIPPED — yamllint not installed." -ForegroundColor Yellow
-            throw "yamllint not installed — cannot verify $($yamlFiles.Count) tracked .yaml/.yml file(s). Install with: sudo apt-get install -y yamllint (or: pip install yamllint)"
+            throw "yamllint not installed — cannot verify $($yamlFiles.Count) tracked .yaml/.yml file(s). Install with: pipx install yamllint (or: sudo apt-get install -y yamllint / pip install yamllint). ./dev.ps1 setup does this for you."
         }
 
-        $configPath = Join-Path $repoRoot ".yamllint"
-        $absolutePaths = $yamlFiles | ForEach-Object { Join-Path $repoRoot $_ }
+        $configPath = Join-Path $repoRoot ".yamllint.yml"
+        # Checked explicitly rather than left for yamllint's own exit code to report (code-review
+        # follow-up to #4246): a missing/unreadable config exits 1 with a raw Python
+        # FileNotFoundError traceback, not 255 like a syntactically invalid one, so it would fall
+        # into the generic "finding(s) in tracked .yaml/.yml files" branch below and send the reader
+        # to inspect the linted files instead of noticing the config path itself is broken.
+        if (-not (Test-Path -LiteralPath $configPath)) {
+            throw "yamllint config not found at $configPath — expected .yamllint.yml at the repo root."
+        }
+        # @(...) here is load-bearing, not decorative (Zenbook, PR review #4246): with exactly one
+        # tracked YAML file, `$yamlFiles | ForEach-Object {...}` yields a bare string, and splatting a
+        # string with @absolutePaths below iterates it CHARACTER BY CHARACTER rather than passing one
+        # path argument — verified with a stub yamllint: 1 path produced 125 single-character args.
+        $absolutePaths = @($yamlFiles | ForEach-Object { Join-Path $repoRoot $_ })
 
-        & yamllint -c $configPath @absolutePaths
-        if ($LASTEXITCODE -ne 0) {
-            throw "yamllint found finding(s) in tracked .yaml/.yml files (see above) — always blocking. Rule set and baseline are in .yamllint."
+        & yamllint -c $configPath --strict @absolutePaths
+        $exit = $LASTEXITCODE
+        # yamllint exits 255 when the CONFIG itself is invalid (measured), which is a different fault
+        # than a finding in one of the linted files — reporting it as "found finding(s) in tracked
+        # .yaml/.yml files" would send the reader to fix the wrong thing (Zenbook, PR review #4246).
+        if ($exit -eq 255) {
+            throw "yamllint reported an invalid config (see above) — check .yamllint.yml itself, not the linted files."
+        }
+        if ($exit -ne 0) {
+            throw "yamllint found finding(s) in tracked .yaml/.yml files (see above) — always blocking. Rule set and baseline are in .yamllint.yml."
         }
 
         Write-Host "  [yaml lint] No yamllint findings ($($yamlFiles.Count) file(s))." -ForegroundColor Green
@@ -1036,6 +1071,32 @@ function Invoke-Setup {
 
     Invoke-Step -Name "Install gitleaks (secret scanner for the pre-commit hook)" -Action {
         Install-Gitleaks
+    }
+
+    # pipx over pip/apt (Zenbook, PR review #4246): a plain `pip install --user` fails outright on a
+    # PEP 668 "externally managed" host (Debian 12+/Ubuntu 23.10+, which both flowos-dev-host and
+    # zenbook are) unless the user passes --break-system-packages — not something a setup script
+    # should silently do to system Python. pipx installs into its own isolated venv and exposes just
+    # the `yamllint` binary on PATH, so it needs no such flag and cannot collide with any other
+    # Python tool on the host. apt-get would work too but needs sudo, which this script never assumes.
+    Invoke-Step -Name "Install yamllint (pipx)" -Action {
+        if (Get-Command yamllint -ErrorAction SilentlyContinue) {
+            Write-Host "  yamllint already installed." -ForegroundColor DarkGray
+            return
+        }
+
+        if (-not (Get-Command pipx -ErrorAction SilentlyContinue)) {
+            Write-Host "  pipx not found — install yamllint manually: pipx install yamllint (or: sudo apt-get install -y yamllint / pip install yamllint)" -ForegroundColor Yellow
+            return
+        }
+
+        & pipx install yamllint
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  pipx install failed. Install manually: pipx install yamllint" -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "  yamllint installed." -ForegroundColor Green
+        }
     }
 }
 
