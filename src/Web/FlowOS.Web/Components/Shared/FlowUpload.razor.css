@@ -312,6 +312,10 @@
 
 /* The confirm key is a button, not a label, so it needs the trigger's clothes restated — and it stays a
    canon primary: glowing take text, never a filled plate. */
+/* FlowOS#4238: flagged against the higher-specificity `.fu-crop-acts .fu-trigger:focus-visible` above
+   (L308) — no cascade risk, that rule only sets outline/outline-offset, disjoint from the properties
+   below. */
+/* stylelint-disable-next-line no-descending-specificity */
 .fu-crop-acts .fu-trigger {
     border: 0;
     background: transparent;
