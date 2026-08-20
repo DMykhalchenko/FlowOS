@@ -103,7 +103,13 @@ public sealed class MigrationSmokeTests(SharedPostgresContainer postgres)
         // the ID to public.__EFMigrationsHistory first; Attendance and Notifications then
         // skip their InitialSchema, leaving attendance.attendance_records and
         // notifications.notification_requests uncreated (Npgsql 42P01 at runtime).
-        var cs = postgres.GetConnectionString($"flowos_migrations_shared_test_{Guid.NewGuid():N}");
+        //
+        // EnsureDatabaseAsync first (#4236) even though MigrateAsync would create it anyway —
+        // creating it OUTSIDE that tracking is exactly how this GUID-suffixed database escaped
+        // dispose-time cleanup and accumulated unboundedly on the shared container.
+        var dbName = $"flowos_migrations_shared_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(dbName);
+        var cs = postgres.GetConnectionString(dbName);
 
         var crmOptions = new DbContextOptionsBuilder<CrmDbContext>()
             .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm"))
@@ -139,7 +145,12 @@ public sealed class MigrationSmokeTests(SharedPostgresContainer postgres)
         // existing tables (42P07 on startup). MigrationHistoryBackfill.RunAsync (called from
         // Program.cs before MigrateAsync) fixes this by copying each module's rows from
         // public into its per-schema table before MigrateAsync runs.
-        var cs = postgres.GetConnectionString($"upgrade1101_{Guid.NewGuid():N}");
+        //
+        // EnsureDatabaseAsync first (#4236) — see SharedDatabase_CrmAttendanceNotifications_
+        // AllTablesMigrated above for why.
+        var dbName = $"upgrade1101_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(dbName);
+        var cs = postgres.GetConnectionString(dbName);
 
         var crmOpts = new DbContextOptionsBuilder<CrmDbContext>()
             .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm"))

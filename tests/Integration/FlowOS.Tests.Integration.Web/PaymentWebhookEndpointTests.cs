@@ -18,7 +18,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -37,11 +36,13 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
 {
     private const string LiqPayPrivateKey = "test_liqpay_private_key";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
-        .WithDatabase("flowos_pay_webhook_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    // #4236 — was its own dedicated PostgreSqlContainer ("flowos_pay_webhook_test"), held as a private
+    // field so xUnit re-created it for EACH of this class's [Fact]s. SharedPostgresContainer's
+    // .WithReuse(true) collapses this to the SAME physical container every other integration-test
+    // project asks for; a fresh GUID-suffixed database on it keeps every fact exactly as isolated as its
+    // own dedicated container was.
+    private readonly SharedPostgresContainer _postgres = new();
+    private readonly string _databaseName = "flowos_pay_webhook_test_" + Guid.NewGuid().ToString("N");
 
     // The key the REAL MonobankSignatureService will verify against (via the stubbed cache). A valid
     // X-Sign is this key's signature; a forged one is signed with a throwaway key.
@@ -51,14 +52,16 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await _postgres.InitializeAsync();
+        await _postgres.EnsureDatabaseAsync(_databaseName);
+        var connectionString = _postgres.GetConnectionString(_databaseName);
 
         // A Payment raises domain events, and since #2550 the outbox interceptor writes them into
         // flowos.outbox_messages inside the SAME SaveChanges — so a database with the payments schema
         // and no outbox table cannot persist a payment at all (#2579). Production has the table because
         // PlatformDbContext's migration owns it; migrating one module's context builds half of that.
         var options = new DbContextOptionsBuilder<PaymentsDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString()).Options;
+            .UseNpgsql(connectionString).Options;
         await using (var ctx = new PaymentsDbContext(options))
             await ctx.Database.MigrateAsync();
 
@@ -66,10 +69,10 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         // Platform, so nothing has created the table and OutboxSchema builds it from the owner's model.
         // The call used to have to come FIRST, and that ordering is what broke the moment a wider world
         // included Platform, whose own migration then found the table already there.
-        await OutboxSchema.EnsureCreatedAsync(_postgres.GetConnectionString());
+        await OutboxSchema.EnsureCreatedAsync(connectionString);
 
         _factory = new PaymentWebhookWebFactory(
-            _postgres.GetConnectionString(), _monoKey.ExportSubjectPublicKeyInfoPem(), LiqPayPrivateKey);
+            connectionString, _monoKey.ExportSubjectPublicKeyInfoPem(), LiqPayPrivateKey);
     }
 
     public async Task DisposeAsync()

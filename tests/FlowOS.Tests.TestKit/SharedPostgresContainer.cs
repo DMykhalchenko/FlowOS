@@ -1,0 +1,165 @@
+using System.Collections.Concurrent;
+using Npgsql;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace FlowOS.Tests.TestKit;
+
+// #4236 — the ONE Postgres container fixture every integration-test project builds on, instead of each
+// rolling its own PostgreSqlBuilder call. Before this, nine call sites created a container each: three
+// were copies of this exact class (Migrations, Payments.Domain, ContentHub — one project's schema-drift
+// risk apart), three held a PostgreSqlContainer as a private field so xUnit re-created one per [Fact]
+// (ScheduleCreateEndpointTests, PaymentWebhookEndpointTests, PublicSurfaceExistenceMiddlewareTests), and
+// three more (ScenarioWorld, OutboxFixture, RespawnHelperIntegrationTests) each stood up their own.
+// Measured live while CI was running: 3-6 containers simultaneously, at 1-3s and 50-100MB each — and
+// since Ryuk is disabled here (flowos-ops#1065), a run that gets KILLED strands whatever it had open.
+//
+// `.WithReuse(true)` is what turns "nine call sites" into "one container": Testcontainers hashes the
+// container's own CREATE parameters (image, env, ports) and, if a running container already carries a
+// matching hash label, attaches to it instead of starting a new one — across PROCESSES, which is what
+// integration tests actually are (`dotnet test` on the solution runs each test project as its own
+// testhost). That only works if every caller builds with IDENTICAL parameters, which is the other reason
+// this is ONE class instead of nine near-identical ones: a caller that changed so much as the database
+// name would hash differently and defeat the whole point silently.
+//
+// What a reused container means for disposal: see this class's own DisposeAsync — Testcontainers'
+// reuse does NOT make dispose a no-op on its own, so this fixture enforces that itself. The physical
+// container outlives any one caller (class, test project, or run) and is picked up by the next one that
+// asks for this exact hash; it still gets torn down eventually by ordinary container GC on the node.
+// This fixture makes that GC's job "at most one stray container" instead of "at most six".
+public sealed class SharedPostgresContainer : IAsyncLifetime
+{
+    // #4236 live finding: `.WithReuse(true)` matches on a label Testcontainers attaches AFTER it
+    // creates the container — it does not itself make "does one already exist?" and "create it" one
+    // atomic step. When several test PROJECTS (separate processes) call StartAsync at close to the same
+    // moment, every one of them can see "no matching container yet" and each creates its own, all
+    // carrying the identical reuse-hash label. The NEXT reuse lookup — by any process, including an
+    // unrelated one started afterwards — then finds more than one match and Testcontainers throws
+    // (`DockerContainer.UnsafeCreateAsync` calls `.SingleOrDefault()` on the match set), which is
+    // exactly what a full-solution `dotnet test --filter Category=RequiresContainer` run reproduced:
+    // peak container count dropped from 5 to 3, but every RequiresContainer suite failed with
+    // "Sequence contains more than one element" instead of running.
+    //
+    // A file lock held only around the StartAsync call serialises "check, then create" ACROSS
+    // processes the same way it would across threads — the second process to arrive blocks until the
+    // first has finished, and by then Testcontainers' own lookup sees the one container the first
+    // process already created (or reused). FileShare.None is enforced via the OS's advisory file lock
+    // on both Windows and Linux, so this needs no named-mutex platform handling.
+    private static readonly string LockPath = Path.Combine(Path.GetTempPath(), "flowos-shared-postgres-container.lock");
+
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
+        .WithDatabase("flowos_shared_test")
+        .WithUsername("test")
+        .WithPassword("test")
+        .WithReuse(true)
+        .Build();
+
+    public async Task InitializeAsync()
+    {
+        await using var lockStream = await AcquireCrossProcessLockAsync().ConfigureAwait(false);
+        await _postgres.StartAsync().ConfigureAwait(false);
+    }
+
+    private static async Task<FileStream> AcquireCrossProcessLockAsync()
+    {
+        while (true)
+        {
+            try
+            {
+                return new FileStream(LockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException)
+            {
+                await Task.Delay(200).ConfigureAwait(false);
+            }
+        }
+    }
+
+    // #4236 live finding: `.WithReuse(true)` does NOT make Testcontainers' own DisposeAsync a no-op —
+    // measured directly (`podman ps -a` showed the shared container `Exited` seconds after one caller's
+    // dispose ran). Reuse only suppresses removal, not stop. Since this container is shared by every
+    // OTHER caller currently mid-test — other classes in this same process, and other test PROJECTS
+    // entirely — one caller's normal dispose was stopping it out from under everyone else: the first
+    // full-solution run after this fixture shipped turned "Sequence contains more than one element"
+    // (the earlier race, fixed by the lock above) straight into "Connection refused" once the race was
+    // fixed, because Migrations/Payments.Domain/ContentHub (one fixture instance for their WHOLE
+    // project, disposed once at the very end) passed clean while TestKit/Outbox/Web — which construct
+    // and dispose a SharedPostgresContainer per class or per [Fact] — failed nearly every test.
+    // No caller can know whether it is the last one using the shared container, so none of them may
+    // stop it: the CONTAINER is intentionally never stopped here. The container outlives the whole
+    // test run and is cleaned up externally (ordinary container GC on the node) — the same accepted
+    // trade-off the class remarks above already describe for reuse in general.
+    //
+    // What is NOT accepted: the DATABASES this instance created on that container. A GUID-suffixed
+    // per-test/per-class database used to be free — the whole container, databases and all, was
+    // deleted on dispose. Once dispose stopped touching the container, nothing dropped them either,
+    // and they are pure accumulation: Zenbook measured 102 GUID databases / 820MB on one host after a
+    // 6h container uptime, growing forever since the running container is invisible to `podman prune`
+    // and Ryuk is disabled (flowos-ops#1065). Unlike the container, a database is safe to drop from
+    // ANY caller that created it — dropping one never affects a sibling's database on the same server,
+    // so each instance tracks and drops only what IT created, exactly like closing a file you opened
+    // rather than the process that opened it.
+    public async Task DisposeAsync()
+    {
+        foreach (var databaseName in _createdDatabases)
+            await DropDatabaseAsync(databaseName).ConfigureAwait(false);
+    }
+
+    // Every database name this instance has created via EnsureDatabaseAsync — dropped in DisposeAsync
+    // above. ConcurrentBag rather than a plain List: an ICollectionFixture instance (Migrations,
+    // Payments.Domain, ContentHub) is shared by every test class in its collection, and while xUnit
+    // runs classes within one collection sequentially by default, nothing here depends on that staying
+    // true.
+    private readonly ConcurrentBag<string> _createdDatabases = new();
+
+    // Postgres has no `CREATE DATABASE IF NOT EXISTS`, so check first — defensive rather than load-
+    // bearing today, since every caller names its database with a fresh GUID, but a name collision must
+    // fail loudly (a stale duplicate database silently reusing another test's data) rather than silently
+    // reusing whatever is there.
+    public async Task EnsureDatabaseAsync(string databaseName)
+    {
+        await using var conn = new NpgsqlConnection(_postgres.GetConnectionString());
+        await conn.OpenAsync();
+
+        await using var check = conn.CreateCommand();
+        check.CommandText = "SELECT 1 FROM pg_database WHERE datname = $1";
+        check.Parameters.AddWithValue(databaseName);
+        if (await check.ExecuteScalarAsync() is null)
+        {
+            await using var create = conn.CreateCommand();
+            create.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+            await create.ExecuteNonQueryAsync();
+        }
+
+        // Added on BOTH branches above, not only the create path — this instance tracks every
+        // database it has ENSURED, not only what it created, so a future caller that ensures a
+        // STABLE (non-GUID) name will find it dropped at this instance's dispose even though it
+        // merely opened it rather than created it. Every caller today uses a fresh GUID, where the
+        // distinction is invisible; the first stable-name caller is where it stops being invisible
+        // (Zenbook, review of #4236).
+        _createdDatabases.Add(databaseName);
+    }
+
+    // WITH (FORCE) (Postgres 13+, and this fixture is pinned to postgres:16-alpine) disconnects any
+    // lingering session on the target database before dropping it, rather than failing outright —
+    // appropriate here because these are ephemeral test-only databases and a connection-pool straggler
+    // must not leave one stranded forever. IF EXISTS: a database this instance created but a caller's
+    // own test failure left half-migrated, or that a peer already dropped, is not a dispose-time error.
+    private async Task DropDatabaseAsync(string databaseName)
+    {
+        await using var conn = new NpgsqlConnection(_postgres.GetConnectionString());
+        await conn.OpenAsync();
+
+        await using var drop = conn.CreateCommand();
+        drop.CommandText = $"DROP DATABASE IF EXISTS \"{databaseName}\" WITH (FORCE)";
+        await drop.ExecuteNonQueryAsync();
+    }
+
+    public string GetConnectionString(string databaseName)
+        => new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { Database = databaseName }.ConnectionString;
+
+    // Base connection string is the plain server-level string handed to Testcontainers' own admin
+    // database — used only where a caller needs to build several database-scoped strings itself rather
+    // than going through GetConnectionString one at a time (see MigrationSmokeTests).
+    public string BaseConnectionString => _postgres.GetConnectionString();
+}

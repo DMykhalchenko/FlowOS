@@ -1,6 +1,5 @@
 using FlowOS.Tests.TestKit;
 using Npgsql;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.TestKit;
@@ -8,17 +7,25 @@ namespace FlowOS.Tests.Integration.TestKit;
 [Trait("Category", "RequiresContainer")]
 public sealed class RespawnHelperIntegrationTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
-        .Build();
+    // #4236 — was its own dedicated PostgreSqlContainer, one of nine sites that each spun up a
+    // container. SharedPostgresContainer's .WithReuse(true) collapses this to the SAME physical
+    // container every other integration-test project asks for; a fresh GUID-suffixed database on it
+    // keeps this test exactly as isolated as its own dedicated container was.
+    private readonly SharedPostgresContainer _postgres = new();
+    private readonly string _databaseName = "flowos_respawn_test_" + Guid.NewGuid().ToString("N");
 
-    public Task InitializeAsync() => _postgres.StartAsync();
+    public async Task InitializeAsync()
+    {
+        await _postgres.InitializeAsync();
+        await _postgres.EnsureDatabaseAsync(_databaseName);
+    }
 
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public Task DisposeAsync() => _postgres.DisposeAsync();
 
     [Fact]
     public async Task ResetAsync_TruncatesFlowOsSchemaData_KeepsMigrationsHistory()
     {
-        var cs = _postgres.GetConnectionString();
+        var cs = _postgres.GetConnectionString(_databaseName);
 
         await Exec(cs, """
             CREATE SCHEMA content_hub;
