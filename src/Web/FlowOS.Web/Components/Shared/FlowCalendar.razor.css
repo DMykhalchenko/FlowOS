@@ -320,6 +320,11 @@
         margin: 8px auto 2px;
     }
 
+    /* FlowOS#4238: flagged against the higher-specificity `.fcal-shell--has-panel:not(.fcal-shell--
+       panel-default) .fcal-panel` above (L300) — no cascade risk on two counts: that rule doesn't set
+       `display` at all, and the `:not(.fcal-shell--panel-default)` in its own selector makes the two
+       ancestor classes mutually exclusive, so no `.fcal-panel` can ever match both. */
+    /* stylelint-disable-next-line no-descending-specificity */
     .fcal-shell--panel-default .fcal-panel { display: none; }
 }
 
@@ -592,6 +597,13 @@
 
 .fcal-week-day--today .fcal-week-dayname { color: var(--take-ink); }
 
+/* FlowOS#4238: flagged against the higher-specificity `.fcal-week-dayhdr--sel .fcal-week-daynum`
+   above (L574) — both set `color`/`font-weight`, but this is the standard base+override cascade, not
+   an accident: the selected-day rule is SUPPOSED to win on those two properties (take-ink/700 over
+   sumi-2/600), and specificity always decides per-property regardless of source order, so it does —
+   while font-family/font-size, which the override doesn't touch, still come from this rule either
+   way. Correct as written. */
+/* stylelint-disable-next-line no-descending-specificity */
 .fcal-week-daynum {
     font-family: var(--num, var(--sans));
     font-size: 13px;
