@@ -19,7 +19,7 @@
         try {
             var raw = localStorage.getItem(STORAGE_KEY);
             return raw ? JSON.parse(raw) : null;
-        } catch (e) {
+        } catch {
             return null;
         }
     }
@@ -31,7 +31,7 @@
             // Ignore same-origin referrers (in-app navigation is not an acquisition channel).
             if (referrerUrl.host === window.location.host) return null;
             return referrerUrl.host;
-        } catch (e) {
+        } catch {
             return null;
         }
     }
@@ -54,7 +54,7 @@
     function persist(value) {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
-        } catch (e) {
+        } catch {
             // Storage unavailable (private mode / quota) — fall through to the cookie mirror only.
         }
         document.cookie = COOKIE_NAME + '=' + encodeURIComponent(JSON.stringify(value)) +

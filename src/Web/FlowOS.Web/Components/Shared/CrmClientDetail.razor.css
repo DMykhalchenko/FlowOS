@@ -135,7 +135,7 @@
     color: var(--take-ink);
 }
 
-.cc-ak-prim :global(svg) {
+.cc-ak-prim ::deep svg {
     filter: drop-shadow(0 0 5px var(--take-glow));
 }
 

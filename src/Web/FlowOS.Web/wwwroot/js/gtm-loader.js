@@ -106,7 +106,7 @@
             window.flowosAnalytics.track(evt);
             url.searchParams.delete('fos_evt');
             window.history.replaceState(window.history.state, '', url.toString());
-        } catch (e) { /* URL/history unsupported — skip */ }
+        } catch { /* URL/history unsupported — skip */ }
     }
 
     function init() {
