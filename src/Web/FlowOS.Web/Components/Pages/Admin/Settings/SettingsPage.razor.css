@@ -1,9 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 
-@media (prefers-reduced-motion: reduce) {
-}
-
 /* Pre-init loading (#2453) — the shell is held back until the hard-gate resolve completes, so the page
    needs a loading state of its own (page-canon §8). Same max-width and rhythm as the settings body it
    replaces, so nothing shifts when the real shell arrives. */

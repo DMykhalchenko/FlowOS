@@ -281,7 +281,7 @@ window.flowosCrop = (function () {
 window.flowosResolvedTimeZone = function () {
     try {
         return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    } catch (e) {
+    } catch {
         return 'UTC';
     }
 };

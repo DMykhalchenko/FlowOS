@@ -46,7 +46,7 @@
             persistInstalled();
             return true;
         }
-        try { return localStorage.getItem(INSTALLED_KEY) === 'true'; } catch (e) { return false; }
+        try { return localStorage.getItem(INSTALLED_KEY) === 'true'; } catch { return false; }
     }
 
     function dismissedRecently() {
@@ -55,7 +55,7 @@
             if (!raw) return false;
             var at = parseInt(raw, 10);
             return !isNaN(at) && (Date.now() - at) < DISMISS_FLOOR_MS;
-        } catch (e) {
+        } catch {
             return false;
         }
     }
@@ -67,17 +67,17 @@
     function consentDecided() {
         try {
             return !!(window.flowosConsent && window.flowosConsent.get().decided);
-        } catch (e) {
+        } catch {
             return false;
         }
     }
 
     function persistDismissed() {
-        try { localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch { /* ignore */ }
     }
 
     function persistInstalled() {
-        try { localStorage.setItem(INSTALLED_KEY, 'true'); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(INSTALLED_KEY, 'true'); } catch { /* ignore */ }
     }
 
     function maybeShow() {

@@ -195,6 +195,7 @@ function Invoke-Lint {
     }
 
     Invoke-ShellLint
+    Invoke-WebAssetLint
 }
 
 # shellcheck + shfmt over every tracked .sh file (FlowOS#4203). All 19 today are the .claude/hooks/
@@ -241,6 +242,76 @@ function Invoke-ShellLint {
         }
 
         Write-Host "  [shell lint] No shellcheck or shfmt findings ($($absolutePaths.Count) file(s))." -ForegroundColor Green
+    }
+}
+
+# stylelint + eslint over every tracked .css and .js file (FlowOS#4206). 136 CSS (133 scoped
+# .razor.css plus wwwroot/css/{app,radzen-theme}.css and the Mini App sheet) and 32 JS (17 in
+# wwwroot/js, the service worker, the Mini App bundle, 10 in the /verify CDP harness, lighthouserc.js,
+# and this gate's own two config files). The rule sets
+# and every disabled rule's reason live in stylelint.config.js / eslint.config.js — not repeated here.
+#
+# WHERE THIS RUNS. Locally and in `./dev.ps1 ci` only. The pipeline's own `lint` step is hadolint over
+# the Containerfile and nothing else: it runs pinned tool CONTAINER IMAGES chosen by the node binary
+# (flowos-ops#1276), so a tool added here does not reach CI by being added here. Measured, not assumed
+# — run d94fdc57 on main, `lint` step, 3994ms, whose entire output is the hadolint image pull. Adding
+# the two to the pipeline is flowos-ops#1295, and it is not a config edit there: a stock stylelint
+# image carries no stylelint-config-standard and a stock eslint image no @eslint/js or globals, so the
+# CI half needs an image that has this repo's devDependencies in it.
+#
+# Unlike PSScriptAnalyzer above there is no advisory/priority split — the whole tracked CSS/JS surface
+# is shipped to a browser, so both tools are unconditionally blocking.
+#
+# Baseline measured 2026-08-20: stylelint 1593 findings over 132 of 136 files, of which 1584 came from
+# sixteen rules turned off with stated reasons and 9 were real and fixed; eslint 21,
+# all real, all fixed, no rule turned off. Both tools were then shown to REFUSE — a deliberately bad
+# .css and .js each drew three findings and a non-zero exit, because a linter that has only ever
+# reported "clean" has not yet demonstrated it can report anything else.
+function Invoke-WebAssetLint {
+    Invoke-Step -Name "Lint (stylelint + eslint)" -Action {
+        $cssFiles = & git -C $repoRoot ls-files "*.css"
+        $jsFiles = & git -C $repoRoot ls-files "*.js"
+        if (-not $cssFiles -and -not $jsFiles) {
+            Write-Host "  [web lint] No tracked .css or .js files." -ForegroundColor DarkGray
+            return
+        }
+
+        # Same reasoning as the two missing-tool checks above: a skip-and-return here would report this
+        # step green on a host that checked nothing. Both linters are pinned to an exact version in
+        # package.json and run from node_modules rather than from whatever is on PATH — this host's
+        # global eslint is 6.4.0 from the distro, four majors behind the config format used here, so a
+        # PATH lookup would have silently linted with a different tool on every machine.
+        if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+            Write-Host "  [web lint] SKIPPED — node not installed." -ForegroundColor Yellow
+            throw "node not installed — cannot verify $($cssFiles.Count) .css and $($jsFiles.Count) .js file(s). Install Node.js 18+ (https://nodejs.org), then run: npm ci"
+        }
+
+        $stylelintEntry = Join-Path $repoRoot "node_modules/stylelint/bin/stylelint.mjs"
+        $eslintEntry = Join-Path $repoRoot "node_modules/eslint/bin/eslint.js"
+        if (-not (Test-Path -LiteralPath $stylelintEntry) -or -not (Test-Path -LiteralPath $eslintEntry)) {
+            Write-Host "  [web lint] SKIPPED — linters not installed." -ForegroundColor Yellow
+            throw "stylelint/eslint not installed — run: npm ci  (they are pinned devDependencies in package.json; ./dev.ps1 setup installs them too)"
+        }
+
+        $cssPaths = $cssFiles | ForEach-Object { Join-Path $repoRoot $_ }
+        & node $stylelintEntry @cssPaths
+        if ($LASTEXITCODE -ne 0) {
+            throw "stylelint found finding(s) in tracked .css files (see above) — always blocking. Suppress a specific line with a '/* stylelint-disable-next-line <rule> */' comment and a reason, never a blanket disable."
+        }
+
+        $jsPaths = $jsFiles | ForEach-Object { Join-Path $repoRoot $_ }
+        # --config explicitly: ESLint 9 searches for eslint.config.js upward from the PROCESS cwd,
+        # not from the files it is given, so `pwsh /path/to/FlowOS/dev.ps1 ci` run from elsewhere
+        # would fail to find it and report that as a lint FINDING — a blocking failure naming the
+        # wrong cause. Every other step in this file is cwd-independent for the same reason.
+        # (stylelint needs no equivalent: its config search starts from each linted file.)
+        $eslintConfig = Join-Path $repoRoot 'eslint.config.js'
+        & node $eslintEntry --config $eslintConfig @jsPaths
+        if ($LASTEXITCODE -ne 0) {
+            throw "eslint found finding(s) in tracked .js files (see above) — always blocking. Suppress a specific line with an '// eslint-disable-next-line <rule>' comment and a reason, never a blanket disable."
+        }
+
+        Write-Host "  [web lint] No stylelint or eslint findings ($($cssFiles.Count) .css, $($jsFiles.Count) .js)." -ForegroundColor Green
     }
 }
 
@@ -823,6 +894,26 @@ function Invoke-Setup {
         }
 
         Write-Host "Configured git hooks path: .githooks"
+    }
+
+    Invoke-Step -Name "Install stylelint + eslint (npm devDependencies)" -Action {
+        # Pinned in package.json and resolved from node_modules, never from PATH — see the note on
+        # Invoke-WebAssetLint for why a PATH lookup would lint with a different tool per machine.
+        if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+            Write-Host "  npm not found — install Node.js 18+ (https://nodejs.org), then run: npm ci" -ForegroundColor Yellow
+            return
+        }
+
+        # --prefix: without it this installs relative to the ambient cwd, so `./dev.ps1 setup` run from
+        # outside the repo root reports GREEN having provisioned nothing, and the next `./dev.ps1 ci`
+        # throws "stylelint/eslint not installed" with no clue why.
+        & npm ci --prefix $repoRoot --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  npm ci failed. Install manually: npm ci" -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "  stylelint and eslint installed into node_modules." -ForegroundColor Green
+        }
     }
 
     Invoke-Step -Name "Install reportgenerator (global dotnet tool)" -Action {

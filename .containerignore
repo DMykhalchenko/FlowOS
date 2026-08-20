@@ -21,6 +21,9 @@
 .claude
 .tools
 .flowos-worktrees
+# npm devDependencies for the stylelint/eslint gate (#4206) — 31 MB, and the image never needs
+# them: the Containerfile COPYs src/ only. Same reasoning as .claude above (#4218).
+node_modules
 .flowos-node-workspace
 _archive
 secrets
