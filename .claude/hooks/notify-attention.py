@@ -21,6 +21,7 @@ filtered to leave peer dispatches/collision flags/alerts unobscured, per this ta
 Fail-open by design: any failure path exits 0 and posts nothing — a notifier must never
 break or stall the session.
 """
+
 import hashlib
 import json
 import os
@@ -88,6 +89,7 @@ def session_label(session_id: str) -> str:
 def _hostname() -> str:
     try:
         import socket
+
         return socket.gethostname()
     except Exception:
         return "session"
@@ -95,7 +97,9 @@ def _hostname() -> str:
 
 def state_path(session_id: str) -> str:
     tmpdir = os.environ.get("TMPDIR", "/tmp")
-    return os.path.join(tmpdir, f"flowos-notify-attention-{session_id or 'nosid'}.state")
+    return os.path.join(
+        tmpdir, f"flowos-notify-attention-{session_id or 'nosid'}.state"
+    )
 
 
 def message_key(message: str) -> str:
@@ -210,8 +214,11 @@ def main() -> int:
     # "needs attention" is a claim about the session, and for an idle one it was false: a session
     # between turns is not waiting on anyone. Say what is actually true, so a reader can tell an
     # actionable prompt from a session with nothing to do (FlowOS#3039).
-    text = (f"⌨️ {label} needs attention: {msg}" if kind == PERMISSION
-            else f"💤 {label} is idle: {msg}")
+    text = (
+        f"⌨️ {label} needs attention: {msg}"
+        if kind == PERMISSION
+        else f"💤 {label} is idle: {msg}"
+    )
     # Write the dedupe slot only after a successful send, so a failed send doesn't
     # suppress a retry.
     if send_telegram(text):

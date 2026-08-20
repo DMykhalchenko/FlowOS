@@ -54,6 +54,7 @@ hook exists to be honest about: does anyone act on it.
 Fail-open throughout: any parse/IO problem prints nothing and exits 0 — a
 tiering nudge must never fail a prompt.
 """
+
 import json
 import os
 import re
@@ -79,28 +80,108 @@ MIN_REASONING_HITS = 1
 DOMINANCE_RATIO = 2.0
 
 MECHANICAL_KEYWORDS = [
-    "run", "rerun", "re-run", "merge", "rebase", "deploy", "poll", "polling",
-    "ci", "checks", "file issue", "format", "rename", "bump", "lint",
-    "screenshot", "read logs", "read the log", "git", "push", "status",
-    "watch", "logs", "restart", "retry", "monitor", "build", "install",
-    "grep", "search for", "commit",
+    "run",
+    "rerun",
+    "re-run",
+    "merge",
+    "rebase",
+    "deploy",
+    "poll",
+    "polling",
+    "ci",
+    "checks",
+    "file issue",
+    "format",
+    "rename",
+    "bump",
+    "lint",
+    "screenshot",
+    "read logs",
+    "read the log",
+    "git",
+    "push",
+    "status",
+    "watch",
+    "logs",
+    "restart",
+    "retry",
+    "monitor",
+    "build",
+    "install",
+    "grep",
+    "search for",
+    "commit",
     # RU/UK: run / merge / rebase / deploy / poll / push / format / restart / build / logs / status
-    "запусти", "запусти", "змерджи", "замерджи", "змерж", "ребейз", "задеплой",
-    "задеплой", "поллінг", "поллинг", "запуш", "запуши", "формат", "форматуй",
-    "перезапусти", "перезапусти", "збілди", "збілдити", "сбилди", "логи",
-    "статус", "перейменуй", "перейменуй", "переименуй", "встанови", "установи",
+    "запусти",
+    "запусти",
+    "змерджи",
+    "замерджи",
+    "змерж",
+    "ребейз",
+    "задеплой",
+    "задеплой",
+    "поллінг",
+    "поллинг",
+    "запуш",
+    "запуши",
+    "формат",
+    "форматуй",
+    "перезапусти",
+    "перезапусти",
+    "збілди",
+    "збілдити",
+    "сбилди",
+    "логи",
+    "статус",
+    "перейменуй",
+    "перейменуй",
+    "переименуй",
+    "встанови",
+    "установи",
 ]
 
 REASONING_KEYWORDS = [
-    "design", "aggregate", "invariant", "canon", "architecture", "boundary",
-    "why", "should we", "security", "domain", "tenant", "threat", "tradeoff",
-    "trade-off", "review", "decide", "decision", "plan", "rationale",
-    "invariants", "bounded context",
+    "design",
+    "aggregate",
+    "invariant",
+    "canon",
+    "architecture",
+    "boundary",
+    "why",
+    "should we",
+    "security",
+    "domain",
+    "tenant",
+    "threat",
+    "tradeoff",
+    "trade-off",
+    "review",
+    "decide",
+    "decision",
+    "plan",
+    "rationale",
+    "invariants",
+    "bounded context",
     # RU/UK: design / invariant / canon / architecture / boundary / why /
     # security / domain / decision / rationale
-    "дизайн", "інваріант", "инвариант", "канон", "архітектура", "архитектура",
-    "межа", "межі", "границ", "чому", "почему", "безпека", "безопасность",
-    "домен", "рішення", "решение", "обґрунтування", "обгрунтування",
+    "дизайн",
+    "інваріант",
+    "инвариант",
+    "канон",
+    "архітектура",
+    "архитектура",
+    "межа",
+    "межі",
+    "границ",
+    "чому",
+    "почему",
+    "безпека",
+    "безопасность",
+    "домен",
+    "рішення",
+    "решение",
+    "обґрунтування",
+    "обгрунтування",
     "обоснование",
 ]
 
@@ -124,7 +205,11 @@ def strip_injected(text):
 
 
 def _count_hits(text, keywords):
-    return sum(1 for kw in keywords if re.search(r"\b" + re.escape(kw) + r"\b", text, re.UNICODE))
+    return sum(
+        1
+        for kw in keywords
+        if re.search(r"\b" + re.escape(kw) + r"\b", text, re.UNICODE)
+    )
 
 
 def classify(prompt):
@@ -134,19 +219,25 @@ def classify(prompt):
     reason = _count_hits(text, REASONING_KEYWORDS)
     if reason >= MIN_REASONING_HITS and (mech == 0 or reason >= mech * DOMINANCE_RATIO):
         return "reasoning"
-    if mech >= MIN_MECHANICAL_HITS and (reason == 0 or mech >= reason * DOMINANCE_RATIO):
+    if mech >= MIN_MECHANICAL_HITS and (
+        reason == 0 or mech >= reason * DOMINANCE_RATIO
+    ):
         return "mechanical"
     return None
 
 
 def render(direction):
     if direction == "mechanical":
-        return ("⚙️ This looks mechanical (run/merge/rebase/deploy/poll/format/…) "
-                "— if you're on Opus, consider `/model sonnet` for this task "
-                "(flowos-ops#846).")
-    return ("\U0001f9e0 This looks reasoning-heavy (design/architecture/invariant/security/…) "
-            "— if you're on Sonnet, consider `/model opus` for this task "
-            "(flowos-ops#846).")
+        return (
+            "⚙️ This looks mechanical (run/merge/rebase/deploy/poll/format/…) "
+            "— if you're on Opus, consider `/model sonnet` for this task "
+            "(flowos-ops#846)."
+        )
+    return (
+        "\U0001f9e0 This looks reasoning-heavy (design/architecture/invariant/security/…) "
+        "— if you're on Sonnet, consider `/model opus` for this task "
+        "(flowos-ops#846)."
+    )
 
 
 # direction -> the model tier the suggestion points at, for --report matching.
@@ -169,7 +260,13 @@ def load_state(path):
     emissions = s.get("emissions")
     if not isinstance(emissions, list):
         emissions = []
-    return {"emissions": [e for e in emissions if isinstance(e, dict) and "direction" in e and "ts" in e]}
+    return {
+        "emissions": [
+            e
+            for e in emissions
+            if isinstance(e, dict) and "direction" in e and "ts" in e
+        ]
+    }
 
 
 def save_state(path, state):
@@ -189,13 +286,18 @@ def last_direction(state):
 
 
 def record_emission(state, direction, ts):
-    state["emissions"] = (state["emissions"] + [{"direction": direction, "ts": ts}])[-REPORT_WINDOW:]
+    state["emissions"] = (state["emissions"] + [{"direction": direction, "ts": ts}])[
+        -REPORT_WINDOW:
+    ]
 
 
 # ── --report: did anyone act on the suggestion? ──────────────────────────────
 
+
 def _find_transcript(session_id):
-    root = Path(os.environ.get("CLAUDE_PROJECTS_DIR", os.path.expanduser("~/.claude/projects")))
+    root = Path(
+        os.environ.get("CLAUDE_PROJECTS_DIR", os.path.expanduser("~/.claude/projects"))
+    )
     try:
         return next(root.rglob(f"{session_id}.jsonl"), None)
     except Exception:
@@ -217,7 +319,11 @@ def _assistant_models(transcript_path):
                     continue
                 msg = rec.get("message")
                 ts = rec.get("timestamp")
-                if isinstance(msg, dict) and msg.get("role") == "assistant" and isinstance(ts, str):
+                if (
+                    isinstance(msg, dict)
+                    and msg.get("role") == "assistant"
+                    and isinstance(ts, str)
+                ):
                     model = msg.get("model")
                     if isinstance(model, str):
                         out.append((ts, model))
@@ -272,8 +378,10 @@ def format_report(session_id):
         adopted, total = res
         if total == 0:
             return f"model-tier-suggest: nothing emitted (session {session_id})."
-        return (f"model-tier-suggest hit rate: {adopted}/{total} suggestions were followed "
-                f"by a matching model switch ({adopted * 100 // total}%), session {session_id}.")
+        return (
+            f"model-tier-suggest hit rate: {adopted}/{total} suggestions were followed "
+            f"by a matching model switch ({adopted * 100 // total}%), session {session_id}."
+        )
 
     ids = _all_session_ids()
     if not ids:
@@ -287,14 +395,24 @@ def format_report(session_id):
         a, t = res
         total_adopted += a
         total_emitted += t
-    lines = [f"model-tier-suggest hit rate across {len(ids)} recorded session(s): "
-             + (f"{total_adopted}/{total_emitted} suggestions followed by a matching switch "
-                f"({total_adopted * 100 // total_emitted}%)" if total_emitted else "nothing emitted")]
+    lines = [
+        f"model-tier-suggest hit rate across {len(ids)} recorded session(s): "
+        + (
+            f"{total_adopted}/{total_emitted} suggestions followed by a matching switch "
+            f"({total_adopted * 100 // total_emitted}%)"
+            if total_emitted
+            else "nothing emitted"
+        )
+    ]
     if unknown:
-        lines.append(f"  ({unknown} session(s) had emissions but no locally readable transcript)")
-    lines.append("Note: bilingual keyword coverage is partial (English + a small RU/UK set) — "
-                 "prompts in other languages, or ones that don't use these exact words, "
-                 "under-report by construction, same caveat as context-surface's index.")
+        lines.append(
+            f"  ({unknown} session(s) had emissions but no locally readable transcript)"
+        )
+    lines.append(
+        "Note: bilingual keyword coverage is partial (English + a small RU/UK set) — "
+        "prompts in other languages, or ones that don't use these exact words, "
+        "under-report by construction, same caveat as context-surface's index."
+    )
     return "\n".join(lines)
 
 

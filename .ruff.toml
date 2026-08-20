@@ -1,0 +1,45 @@
+# ruff over the 31 tracked .py files under .claude/hooks/ (FlowOS#4205) — the Python cores that
+# hold the ACTUAL logic of every guardrail; the .sh/.ps1 wrappers only forward stdin to them, so
+# there is one source of truth and no parity drift. Fifteen already carry their own
+# subprocess-driven test suites; ruff is the missing static layer, chosen because it covers lint
+# and formatting in one fast tool for a corpus this size — same reasoning as the yamllint/
+# markdownlint/shellcheck adoptions (FlowOS#4201/#4202/#4203).
+#
+# Named `.ruff.toml` rather than a `[tool.ruff]` table in a `pyproject.toml` — this repo has no
+# Python package, so there is no natural home for a `pyproject.toml`, and inventing one purely to
+# hold lint config would imply a packaging surface that does not exist.
+#
+# FORMATTER line-length is ruff's own default (88, stated explicitly here rather than left
+# implicit, so a future ruff release changing its default cannot silently change this gate).
+# `ruff format` only rewraps CODE tokens, never comment or docstring text, so 88 reformats every
+# `subprocess.run(...)` call onto one-arg-per-line without touching a single explanatory comment —
+# verified on the corpus: applying it at 88 produces exactly that (multi-line call splits, no
+# comment touched), where the same run at a looser 230 (tried first) instead let long-comment-style
+# calls collapse onto one giant unreadable line, undoing the multi-line breaks the original authors
+# chose on purpose. 88 is the value that behaves the way "formatting settled one way" is supposed
+# to mean here.
+line-length = 88
+
+[lint]
+# The flake8-equivalent core (pycodestyle `E`/`W`, pyflakes `F`) plus isort (`I`) — deterministic,
+# low-noise, and every one of the 5 findings the baseline turned up was real (a `lambda` assigned
+# to a name instead of `def`, two imports placed mid-file for no functional reason, two files whose
+# imports weren't isort-ordered), fixed rather than excluded. No opinionated extras (`B`, `PL*`,
+# `TRY*`, ...): `BLE001` (no bare `except Exception`) was measured and rejected specifically — most
+# of these hooks catch broad `Exception` ON PURPOSE to fail open (AGENTS.md → Guardrail Hooks: "a
+# usage line must never block or noise up session start"), so flagging that would ask 15+ files to
+# either suppress a rule or abandon the fail-open design the hooks exist to have. Same reasoning as
+# yamllint's "relax to match the corpus's own established style, don't rewrite the corpus" — same
+# choice PSScriptAnalyzer/shellcheck/markdownlint/stylelint all documented per rule.
+select = ["E", "F", "W", "I"]
+
+[lint.pycodestyle]
+# E501 (line-too-long) stays selected, but at the corpus's own measured max (230, the longest
+# tracked line, in a prose comment) rather than the formatter's 88 — same split, and same
+# reasoning, as yamllint's line-length relaxation (FlowOS#4201): a comment line is never rewrapped
+# by `ruff format` (see line-length above), so holding E501 at 88 would flag ~870 lines of
+# deliberately long explanatory comment prose that formatting this gate adopted can never fix,
+# leaving only a same-value rewrite-the-comments option this task does not need. Every other
+# pycodestyle default stays on; E501 at the code's own 88 is enforced indirectly, by the formatter
+# gate below rather than this rule, since code lines are reformatted to 88 before lint ever runs.
+max-line-length = 230

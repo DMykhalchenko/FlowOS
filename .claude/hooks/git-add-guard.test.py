@@ -5,6 +5,7 @@ Two layers: (1) matcher cases assert whether a command gets rewritten at all, an
 (2) a functional case actually runs the rewritten command in a scratch git repo to
 prove a bad pathspec among good ones no longer swallows the good ones.
 """
+
 import importlib.util
 import pathlib
 import subprocess
@@ -28,22 +29,27 @@ CASES = [
     ("git add a.txt b.txt", True),
     ("git add a.txt b.txt c.txt", True),
     ("git add docs/a.md docs/b.md", True),
-
     # --- must NOT rewrite ---
-    ("git add file.txt", False),                       # single path — no partial-failure risk
-    ("git add .", False),                               # wildcard form
+    ("git add file.txt", False),  # single path — no partial-failure risk
+    ("git add .", False),  # wildcard form
     ("git add -A", False),
     ("git add --all", False),
     ("git add -u", False),
-    ("git add -p", False),                              # interactive — never rewrite
-    ("git add -f a.txt b.txt", False),                  # a flag present — conservative, skip
-    ("git add a.txt b.txt && git commit -m x", False),  # chained — unsafe to rewrite a sub-part
-    ("git add a.txt b.txt | cat", False),                # piped
-    ("git add a.txt b.txt; echo done", False),           # sequenced
-    ("FLOWOS_GUARD_OFF=1 git add a.txt b.txt", False),   # escape hatch
-    ("git add", False),                                  # no paths at all
-    ("git status", False),                               # not git add
-    ("git commit -m 'git add a.txt b.txt'", False),      # quoted mention, not a real invocation
+    ("git add -p", False),  # interactive — never rewrite
+    ("git add -f a.txt b.txt", False),  # a flag present — conservative, skip
+    (
+        "git add a.txt b.txt && git commit -m x",
+        False,
+    ),  # chained — unsafe to rewrite a sub-part
+    ("git add a.txt b.txt | cat", False),  # piped
+    ("git add a.txt b.txt; echo done", False),  # sequenced
+    ("FLOWOS_GUARD_OFF=1 git add a.txt b.txt", False),  # escape hatch
+    ("git add", False),  # no paths at all
+    ("git status", False),  # not git add
+    (
+        "git commit -m 'git add a.txt b.txt'",
+        False,
+    ),  # quoted mention, not a real invocation
 ]
 
 # (command, expect_rewrite, unrelated_lines_that_must_survive_verbatim) — multi-line tool calls (#2572)
@@ -54,11 +60,11 @@ MULTILINE_CASES = [
         ['flowos commit "fix(web): thing (#2454)"'],
     ),
     (
-        'echo start\ngit add a.txt b.txt\necho done',
+        "echo start\ngit add a.txt b.txt\necho done",
         True,
-        ['echo start', 'echo done'],
+        ["echo start", "echo done"],
     ),
-    ('echo hello\necho world', False, []),  # no risky line at all — no rewrite
+    ("echo hello\necho world", False, []),  # no risky line at all — no rewrite
 ]
 
 
@@ -91,7 +97,9 @@ def run_multiline_cases():
             surviving = rewritten.split("\n")
             for line in unrelated_lines:
                 if line not in surviving:
-                    print(f"  ✗ unrelated line was altered/lost: {line!r} not in {rewritten!r}")
+                    print(
+                        f"  ✗ unrelated line was altered/lost: {line!r} not in {rewritten!r}"
+                    )
                     failures.append((command, "unrelated line preserved", "altered"))
     return failures
 
@@ -100,7 +108,9 @@ def run_functional_case():
     """A bad pathspec among good ones should still stage the good ones and exit non-zero."""
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
-        subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=tmp, check=True)
+        subprocess.run(
+            ["git", "config", "user.email", "t@example.com"], cwd=tmp, check=True
+        )
         subprocess.run(["git", "config", "user.name", "t"], cwd=tmp, check=True)
         (pathlib.Path(tmp) / "good1.txt").write_text("1")
         (pathlib.Path(tmp) / "good2.txt").write_text("2")
@@ -109,9 +119,14 @@ def run_functional_case():
         rewritten = guard.rewritten_command("git add good1.txt good2.txt missing.txt")
         assert rewritten is not None, "expected a rewrite for this shape"
 
-        result = subprocess.run(["bash", "-c", rewritten], cwd=tmp, capture_output=True, text=True)
+        result = subprocess.run(
+            ["bash", "-c", rewritten], cwd=tmp, capture_output=True, text=True
+        )
         staged = subprocess.run(
-            ["git", "diff", "--cached", "--name-only"], cwd=tmp, capture_output=True, text=True
+            ["git", "diff", "--cached", "--name-only"],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
         ).stdout.split()
 
         ok = True
@@ -125,7 +140,9 @@ def run_functional_case():
             print("  ✗ expected a GIT-ADD-GUARD marker in stderr")
             ok = False
         if ok:
-            print("  ✓ [functional] bad pathspec among good ones: good ones staged, exit != 0, marker printed")
+            print(
+                "  ✓ [functional] bad pathspec among good ones: good ones staged, exit != 0, marker printed"
+            )
         return [] if ok else [("functional", True, False)]
 
 

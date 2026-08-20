@@ -13,6 +13,7 @@ with the case that matters — the same defect #708 part 2 removed from the DoR 
 from the attention pings. A hint that becomes wallpaper is worse than no hint, because it occupies
 the slot where a real one would be read.
 """
+
 import atexit
 import json
 import os
@@ -36,9 +37,15 @@ atexit.register(shutil.rmtree, _TMP, True)
 
 
 def run(file_path, session="test-session"):
-    payload = json.dumps({"tool_input": {"file_path": file_path}, "session_id": session})
+    payload = json.dumps(
+        {"tool_input": {"file_path": file_path}, "session_id": session}
+    )
     out = subprocess.run(
-        [sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, timeout=15,
+        [sys.executable, str(HOOK)],
+        input=payload,
+        capture_output=True,
+        text=True,
+        timeout=15,
         env=_ENV,
     )
     assert out.returncode == 0, f"hook must never block: exit {out.returncode}"
@@ -48,10 +55,15 @@ def run(file_path, session="test-session"):
 
 
 def test_the_3026_case_is_named():
-    msg = run("src/Modules/Integrations/Infrastructure/IntegrationsInfrastructureExtensions.cs", "s1")
+    msg = run(
+        "src/Modules/Integrations/Infrastructure/IntegrationsInfrastructureExtensions.cs",
+        "s1",
+    )
     assert msg is not None
     assert "Architecture" in msg
-    assert "OrphanedHandlerGuardTests" in msg, "the hint must name the guard that actually fails"
+    assert "OrphanedHandlerGuardTests" in msg, (
+        "the hint must name the guard that actually fails"
+    )
 
 
 def test_a_razor_edit_names_the_component_suite_and_the_testcontext_trap():
@@ -64,9 +76,13 @@ def test_a_migration_names_ci_as_node_dependent_not_absolute():
     # flowos-ops#1096: CI runs the RequiresContainer suites on any build node with a reachable
     # container runtime — the old wording claimed CI never runs them, which was false on
     # flowos-dev-host and every other node with a podman/docker socket.
-    msg = run("src/Modules/Booking/Infrastructure/Migrations/20260101_AddThing.cs", "s3")
+    msg = run(
+        "src/Modules/Booking/Infrastructure/Migrations/20260101_AddThing.cs", "s3"
+    )
     assert msg is not None and "Integration" in msg
-    assert "NO container tests" not in msg, "the false absolute this issue fixed must not come back"
+    assert "NO container tests" not in msg, (
+        "the false absolute this issue fixed must not come back"
+    )
     assert "node" in msg.lower() and "1096" in msg
 
 
@@ -102,15 +118,23 @@ def test_the_suite_leaves_no_state_outside_its_own_tmpdir():
     directly, so a future change that reintroduces a real-/tmp write fails here rather
     than silently making the suite non-idempotent again."""
     run("src/Modules/Booking/Domain/Slot.cs", "containment-probe")
-    assert any(f.startswith("flowos-suite-reach-") for f in os.listdir(_TMP)), \
+    assert any(f.startswith("flowos-suite-reach-") for f in os.listdir(_TMP)), (
         "the hook should have written its state inside the test's own TMPDIR"
-    stray = Path(os.environ.get("TMPDIR", "/tmp")) / "flowos-suite-reach-containment-probe.seen"
+    )
+    stray = (
+        Path(os.environ.get("TMPDIR", "/tmp"))
+        / "flowos-suite-reach-containment-probe.seen"
+    )
     assert not stray.exists(), f"state escaped into the real tmp dir: {stray}"
 
 
 def test_malformed_input_fails_open():
     out = subprocess.run(
-        [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True, timeout=15,
+        [sys.executable, str(HOOK)],
+        input="not json",
+        capture_output=True,
+        text=True,
+        timeout=15,
         env=_ENV,
     )
     assert out.returncode == 0

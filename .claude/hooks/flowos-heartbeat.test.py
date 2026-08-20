@@ -6,6 +6,7 @@ at/after the window). (2) a functional case drives main() end to end with a fake
 to prove a burst of tool calls inside one throttle window spawns exactly one heartbeat,
 and a call after the window spawns a second.
 """
+
 import importlib.util
 import io
 import json
@@ -40,9 +41,24 @@ def run_should_send_cases():
                 failures.append(label)
 
         window_cases = [
-            ("within the window — suppressed", 1000, 1000 + hook.HEARTBEAT_INTERVAL_SECONDS - 1, False),
-            ("exactly at the window — sends", 1000, 1000 + hook.HEARTBEAT_INTERVAL_SECONDS, True),
-            ("well past the window — sends", 1000, 1000 + hook.HEARTBEAT_INTERVAL_SECONDS + 500, True),
+            (
+                "within the window — suppressed",
+                1000,
+                1000 + hook.HEARTBEAT_INTERVAL_SECONDS - 1,
+                False,
+            ),
+            (
+                "exactly at the window — sends",
+                1000,
+                1000 + hook.HEARTBEAT_INTERVAL_SECONDS,
+                True,
+            ),
+            (
+                "well past the window — sends",
+                1000,
+                1000 + hook.HEARTBEAT_INTERVAL_SECONDS + 500,
+                True,
+            ),
         ]
         for label, prior, now, expected in window_cases:
             path = os.path.join(tmp, f"{label.replace(' ', '_')}.state")
@@ -85,16 +101,22 @@ def run_functional_case():
 
         ok = True
         if len(spawned) != 1:
-            print(f"  ✗ expected exactly 1 spawn for 3 calls inside one window, got {len(spawned)}")
+            print(
+                f"  ✗ expected exactly 1 spawn for 3 calls inside one window, got {len(spawned)}"
+            )
             ok = False
         else:
-            print("  ✓ [functional] 3 tool calls inside one throttle window -> 1 heartbeat spawn")
+            print(
+                "  ✓ [functional] 3 tool calls inside one throttle window -> 1 heartbeat spawn"
+            )
 
         fake_now[0] += hook.HEARTBEAT_INTERVAL_SECONDS
         invoke()
 
         if len(spawned) != 2:
-            print(f"  ✗ expected a 2nd spawn once the window elapsed, got {len(spawned)}")
+            print(
+                f"  ✗ expected a 2nd spawn once the window elapsed, got {len(spawned)}"
+            )
             ok = False
         else:
             print("  ✓ [functional] a call after the window elapsed -> a 2nd spawn")

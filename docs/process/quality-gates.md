@@ -104,6 +104,41 @@ FlowOS quality-tool chain roles:
     step runs pinned tool container images chosen by the node binary (flowos-ops#1276), so a tool
     added to `dev.ps1` does not reach `flowos/ci` by being added there. Wiring it into CI is tracked
     alongside flowos-ops#1295.
+- ruff (lint + format)
+  - adopted (FlowOS#4205) over every tracked `.py` file — 31 today, all under `.claude/hooks/`, the
+    Python cores that hold the actual logic of every guardrail (the `.sh`/`.ps1` wrappers only
+    forward stdin to them, deliberately, so there is one source of truth). Fifteen already carry
+    their own subprocess-driven test suites; this is the missing static layer. Config + baseline:
+    `.ruff.toml`; run via `./dev.ps1 lint`.
+  - unconditionally blocking, no advisory tier — same reasoning as shellcheck/shfmt/yamllint: the
+    whole tracked `.py` surface IS the priority surface, and a quoting/logic bug in a guard fails
+    open silently, the worst failure mode a guard has. Two checks, in order: `ruff format --check`
+    (deterministic formatting) then `ruff check` (lint) — a file the formatter would still rewrite
+    is reported as a formatting finding, not folded into the lint output where the fix isn't "run
+    the formatter."
+  - rule selection is the flake8-equivalent core (`E`/`W` pycodestyle, `F` pyflakes) plus `I`
+    (isort) — deterministic, low-noise, every finding in the baseline was real. No opinionated
+    extras (`B`, `PL*`, `TRY*`, ...): `BLE001` (no bare `except Exception`) was measured and
+    rejected specifically, because most of these hooks catch broad `Exception` on purpose to fail
+    open (`CLAUDE.md` → *Guardrail Hooks*), so flagging it would ask 15+ files to abandon the
+    fail-open design the hooks exist to have.
+  - the formatter's line-length is ruff's own default (88); `E501` (line-too-long) is held at the
+    corpus's own measured max (230, a prose comment) rather than 88 — same split as yamllint's
+    line-length relaxation, because `ruff format` never rewraps comment text, so holding `E501` at
+    88 would flag ~870 lines of deliberately long explanatory comments the formatter can never fix.
+    Full reasoning for both numbers is in `.ruff.toml`.
+  - baseline measured 2026-08-20: formatting reached fixed-point in one pass (31 files
+    reformatted); lint found 5 real findings (a `lambda` assigned to a name instead of a `def`, two
+    imports placed mid-file for no functional reason, two files whose imports weren't
+    isort-ordered) — all fixed, none excluded. All 15 `.test.py` suites re-run and green after both
+    passes, verifying the fixes are style-only, not behavioural.
+  - installed via `pipx install ruff`, not pinned via a repo-local manifest — same reasoning as
+    yamllint: no Python `devDependency` equivalent here. `./dev.ps1 setup` provisions it; a missing
+    tool throws rather than skipping.
+  - **not in CI yet** — same gap and same reason as yamllint/stylelint/eslint: the pipeline's
+    `lint` step runs pinned tool container images chosen by the node binary (flowos-ops#1276), so a
+    tool added to `dev.ps1` does not reach `flowos/ci` by being added there. Wiring it into CI is
+    tracked alongside flowos-ops#1295.
 - stylelint / eslint
   - adopted (FlowOS#4206) over the Web static assets — 136 tracked `.css` (133 scoped `.razor.css`
     plus `wwwroot/css/{app,radzen-theme}.css` and the Telegram Mini App sheet) and 32 `.js`. Configs:

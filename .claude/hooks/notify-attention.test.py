@@ -7,6 +7,7 @@ drives main() end to end with a fake send_telegram to prove the DoD's two behavi
 repeated identical notifications within a blocked state produce one send; a state change
 produces a new send.
 """
+
 import importlib.util
 import io
 import json
@@ -25,14 +26,70 @@ _spec.loader.exec_module(hook)
 # (label, state, key, now, expected_send, expected_count)
 CASES = [
     ("first notification ever (no state)", None, "abc", 1000, True, 1),
-    ("repeat within 60s — suppressed", {"key": "abc", "last_sent": 1000, "count": 1}, "abc", 1030, False, 1),
-    ("repeat at exactly 60s — sends 2nd", {"key": "abc", "last_sent": 1000, "count": 1}, "abc", 1060, True, 2),
-    ("3rd send needs 5m, not yet", {"key": "abc", "last_sent": 1000, "count": 2}, "abc", 1000 + 299, False, 2),
-    ("3rd send at exactly 5m", {"key": "abc", "last_sent": 1000, "count": 2}, "abc", 1000 + 300, True, 3),
-    ("4th+ needs 30m, not yet", {"key": "abc", "last_sent": 1000, "count": 3}, "abc", 1000 + 1799, False, 3),
-    ("4th send at exactly 30m", {"key": "abc", "last_sent": 1000, "count": 3}, "abc", 1000 + 1800, True, 4),
-    ("cap holds even after many sends", {"key": "abc", "last_sent": 1000, "count": 9}, "abc", 1000 + 1800, True, 10),
-    ("state change — sends immediately, same instant", {"key": "abc", "last_sent": 1000, "count": 3}, "different", 1000, True, 1),
+    (
+        "repeat within 60s — suppressed",
+        {"key": "abc", "last_sent": 1000, "count": 1},
+        "abc",
+        1030,
+        False,
+        1,
+    ),
+    (
+        "repeat at exactly 60s — sends 2nd",
+        {"key": "abc", "last_sent": 1000, "count": 1},
+        "abc",
+        1060,
+        True,
+        2,
+    ),
+    (
+        "3rd send needs 5m, not yet",
+        {"key": "abc", "last_sent": 1000, "count": 2},
+        "abc",
+        1000 + 299,
+        False,
+        2,
+    ),
+    (
+        "3rd send at exactly 5m",
+        {"key": "abc", "last_sent": 1000, "count": 2},
+        "abc",
+        1000 + 300,
+        True,
+        3,
+    ),
+    (
+        "4th+ needs 30m, not yet",
+        {"key": "abc", "last_sent": 1000, "count": 3},
+        "abc",
+        1000 + 1799,
+        False,
+        3,
+    ),
+    (
+        "4th send at exactly 30m",
+        {"key": "abc", "last_sent": 1000, "count": 3},
+        "abc",
+        1000 + 1800,
+        True,
+        4,
+    ),
+    (
+        "cap holds even after many sends",
+        {"key": "abc", "last_sent": 1000, "count": 9},
+        "abc",
+        1000 + 1800,
+        True,
+        10,
+    ),
+    (
+        "state change — sends immediately, same instant",
+        {"key": "abc", "last_sent": 1000, "count": 3},
+        "different",
+        1000,
+        True,
+        1,
+    ),
 ]
 
 
@@ -42,7 +99,9 @@ def run_should_send_cases():
         send, count = hook.should_send(state, key, now)
         ok = send == expected_send and count == expected_count
         mark = "✓" if ok else "✗"
-        print(f"  {mark} [{label}] -> send={send} count={count} (expected send={expected_send} count={expected_count})")
+        print(
+            f"  {mark} [{label}] -> send={send} count={count} (expected send={expected_send} count={expected_count})"
+        )
         if not ok:
             failures.append(label)
     return failures
@@ -51,7 +110,11 @@ def run_should_send_cases():
 def run_extract_cases():
     failures = []
     extract_cases = [
-        ("well-formed payload", '{"message": "Claude is waiting for your input", "session_id": "abcd1234efgh"}', "Claude is waiting for your input"),
+        (
+            "well-formed payload",
+            '{"message": "Claude is waiting for your input", "session_id": "abcd1234efgh"}',
+            "Claude is waiting for your input",
+        ),
         ("missing message key", "{}", ""),
         ("not json at all", "not json", ""),
         ("message is whitespace-only", '{"message": "   "}', ""),
@@ -60,7 +123,9 @@ def run_extract_cases():
         actual = hook.extract_message(payload)
         ok = actual == expected
         mark = "✓" if ok else "✗"
-        print(f"  {mark} [extract_message: {label}] -> {actual!r} (expected {expected!r})")
+        print(
+            f"  {mark} [extract_message: {label}] -> {actual!r} (expected {expected!r})"
+        )
         if not ok:
             failures.append(label)
     return failures
@@ -93,7 +158,9 @@ def run_functional_case():
 
         ok = True
         if len(sent) != 1:
-            print(f"  ✗ expected exactly 1 send for 3 identical notifications, got {len(sent)}: {sent}")
+            print(
+                f"  ✗ expected exactly 1 send for 3 identical notifications, got {len(sent)}: {sent}"
+            )
             ok = False
         else:
             print("  ✓ [functional] 3 identical notifications in a row -> 1 send")
@@ -102,10 +169,14 @@ def run_functional_case():
         # backoff — the session is genuinely blocked on all 3 calls, even though only 1
         # produced a Telegram send.
         if len(heartbeats) != 3:
-            print(f"  ✗ expected a blocked heartbeat on all 3 notifications (independent of chat backoff), got {len(heartbeats)}")
+            print(
+                f"  ✗ expected a blocked heartbeat on all 3 notifications (independent of chat backoff), got {len(heartbeats)}"
+            )
             ok = False
         else:
-            print("  ✓ [functional] blocked heartbeat fires on every notification, independent of chat backoff")
+            print(
+                "  ✓ [functional] blocked heartbeat fires on every notification, independent of chat backoff"
+            )
 
         # FlowOS#3039. The issue's premise — that "needs your permission" and "is waiting for your
         # input" are one state worded two ways — is WRONG, and writing this test is what showed it:
@@ -115,7 +186,9 @@ def run_functional_case():
         invoke("Approval required to run Write")
 
         if len(sent) != 1:
-            print(f"  ✗ a second WORDING of the same state must not send again, got {len(sent)}: {sent}")
+            print(
+                f"  ✗ a second WORDING of the same state must not send again, got {len(sent)}: {sent}"
+            )
             ok = False
         else:
             print("  ✓ [functional] same state, different wording -> still 1 send")
@@ -125,13 +198,19 @@ def run_functional_case():
         invoke("Claude is waiting for your input")
 
         if len(sent) != 2:
-            print(f"  ✗ expected a send when the STATE changed (permission -> idle), got {len(sent)}: {sent}")
+            print(
+                f"  ✗ expected a send when the STATE changed (permission -> idle), got {len(sent)}: {sent}"
+            )
             ok = False
         elif "needs attention" in sent[1]:
-            print(f"  ✗ an idle session must not be announced as needing attention: {sent[1]!r}")
+            print(
+                f"  ✗ an idle session must not be announced as needing attention: {sent[1]!r}"
+            )
             ok = False
         else:
-            print("  ✓ [functional] real state change -> a new send, announced as idle not attention")
+            print(
+                "  ✓ [functional] real state change -> a new send, announced as idle not attention"
+            )
 
         return [] if ok else [("functional", True, False)]
 
@@ -141,23 +220,37 @@ def run_classify_cases():
     next wording Claude Code invents would otherwise reopen the exact hole this issue is about."""
     failures = []
     cases = [
-        ("permission wording", "Claude needs your permission to use Bash", hook.PERMISSION),
+        (
+            "permission wording",
+            "Claude needs your permission to use Bash",
+            hook.PERMISSION,
+        ),
         ("approval wording", "Waiting for your approval", hook.PERMISSION),
         ("idle wording", "Claude is waiting for your input", hook.IDLE),
-        ("unknown wording falls back to idle", "Something nobody has written yet", hook.IDLE),
+        (
+            "unknown wording falls back to idle",
+            "Something nobody has written yet",
+            hook.IDLE,
+        ),
         ("empty", "", hook.IDLE),
     ]
     for label, message, expected in cases:
         actual = hook.classify(message)
         ok = actual == expected
-        print(f"  {'✓' if ok else '✗'} [classify: {label}] -> {actual} (expected {expected})")
+        print(
+            f"  {'✓' if ok else '✗'} [classify: {label}] -> {actual} (expected {expected})"
+        )
         if not ok:
             failures.append(label)
 
     # The two wordings that caused the incident must map to different classes only when they ARE
     # different states — and the same class must produce the same dedupe key.
-    same = hook.message_key("Claude needs your permission to use Bash") == hook.message_key("permission required")
-    print(f"  {'✓' if same else '✗'} [classify: two permission wordings share one dedupe key]")
+    same = hook.message_key(
+        "Claude needs your permission to use Bash"
+    ) == hook.message_key("permission required")
+    print(
+        f"  {'✓' if same else '✗'} [classify: two permission wordings share one dedupe key]"
+    )
     if not same:
         failures.append("shared key")
     return failures

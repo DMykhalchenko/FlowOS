@@ -8,6 +8,7 @@ first finding: a guard nobody exercises is a guard nobody knows the shape of.
 Every case below is either the exact command that escaped, or a form close enough
 that the next author would reasonably type it.
 """
+
 import importlib.util
 import pathlib
 import sys
@@ -48,34 +49,58 @@ print("the command that actually escaped (#3040)")
 check("git push -u origin HEAD on main is blocked", blocked("git push -u origin HEAD"))
 check("git push origin HEAD on main is blocked", blocked("git push origin HEAD"))
 check("git push -f origin HEAD on main is blocked", blocked("git push -f origin HEAD"))
-check("git push --force-with-lease origin HEAD on main is blocked",
-      blocked("git push --force-with-lease origin HEAD"))
+check(
+    "git push --force-with-lease origin HEAD on main is blocked",
+    blocked("git push --force-with-lease origin HEAD"),
+)
 
 print("\nforms the old guard did catch — must keep working")
 check("bare git push on main is blocked", blocked("git push"))
 check("git push origin on main is blocked", blocked("git push origin"))
-check("explicit origin main is blocked regardless of branch",
-      blocked("git push origin main", on_feature))
-check("HEAD:main refspec is blocked regardless of branch",
-      blocked("git push origin HEAD:main", on_feature))
-check("+HEAD:master force refspec is blocked", blocked("git push origin +HEAD:master", on_feature))
+check(
+    "explicit origin main is blocked regardless of branch",
+    blocked("git push origin main", on_feature),
+)
+check(
+    "HEAD:main refspec is blocked regardless of branch",
+    blocked("git push origin HEAD:main", on_feature),
+)
+check(
+    "+HEAD:master force refspec is blocked",
+    blocked("git push origin +HEAD:master", on_feature),
+)
 
 print("\nmust NOT block legitimate work (a guard that over-blocks gets bypassed)")
-check("push of a feature branch is allowed", not blocked("git push -u origin HEAD", on_feature))
-check("push naming a feature branch is allowed",
-      not blocked("git push origin fix/thing-1", on_feature))
-check("pushing a feature branch while standing on main is allowed",
-      not blocked("git push origin fix/thing-1"))
-check("a commit message mentioning the words is not a push",
-      not blocked('git commit -m "see git push origin main in the docs"'))
+check(
+    "push of a feature branch is allowed",
+    not blocked("git push -u origin HEAD", on_feature),
+)
+check(
+    "push naming a feature branch is allowed",
+    not blocked("git push origin fix/thing-1", on_feature),
+)
+check(
+    "pushing a feature branch while standing on main is allowed",
+    not blocked("git push origin fix/thing-1"),
+)
+check(
+    "a commit message mentioning the words is not a push",
+    not blocked('git commit -m "see git push origin main in the docs"'),
+)
 check("git status is untouched", not blocked("git status"))
 
 print("\nchained commands: each segment judged on its own")
-check("chained push to main is blocked", blocked("git add -A && git push -u origin HEAD"))
-check("chained push of a feature branch is allowed",
-      not blocked("git add -A && git push -u origin HEAD", on_feature))
+check(
+    "chained push to main is blocked", blocked("git add -A && git push -u origin HEAD")
+)
+check(
+    "chained push of a feature branch is allowed",
+    not blocked("git add -A && git push -u origin HEAD", on_feature),
+)
 
-print("\n#3040 defect 2: the branch comes from the pushed repo, not the session project")
+print(
+    "\n#3040 defect 2: the branch comes from the pushed repo, not the session project"
+)
 # The old guard read $CLAUDE_PROJECT_DIR, so a push run in flowos-ops was judged
 # against FlowOS's branch. Here the lookup receives the cwd it was given, and the
 # decision follows THAT repo's branch.
@@ -88,7 +113,9 @@ def recording_lookup(cwd):
 
 
 guard.decide("git push -u origin HEAD", "/repos/flowos-ops", recording_lookup)
-check("branch is resolved from the command's cwd", seen.get("cwd") == "/repos/flowos-ops")
+check(
+    "branch is resolved from the command's cwd", seen.get("cwd") == "/repos/flowos-ops"
+)
 
 print("\nfail-open on a malformed payload")
 check("empty command decides nothing", not blocked(""))
