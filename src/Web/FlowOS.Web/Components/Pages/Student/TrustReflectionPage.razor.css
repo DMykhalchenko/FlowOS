@@ -163,8 +163,14 @@
    app.css) rather than leaving the accidental-then-removed ring unreplaced. */
 .tr-dk:focus-visible { color: var(--sumi); outline: 2px solid var(--take); outline-offset: -2px; }
 
+/* FlowOS#4274: this rule and L164's `:focus-visible` are the same (0,2,0) specificity, so source order
+   decides a focus+hover intersection — this one sits BELOW focus-visible and used to win, silently
+   clearing the just-restored outline the moment the pointer entered a focused button (found in review,
+   Zenbook). Hover's job here is the colour change only; the `outline: none` was copied from the
+   .tr-ya/.tr-na pattern, where dropping the ring is deliberate and compensated by a text-shadow — no
+   such compensation exists here, so removing it is what canon's focus-visible requirement (§1) needs. */
 @media (hover: hover) {
-    .tr-dk:hover { color: var(--sumi); outline: none; }
+    .tr-dk:hover { color: var(--sumi); }
 }
 .tr-dk--up.tr-dk--on { background: var(--take-lo); color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take); }
 .tr-dk--dn.tr-dk--on { background: var(--ouchre-lo); color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre); }
