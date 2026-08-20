@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
@@ -81,6 +82,47 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
 
         Assert.Equal(first, card.ActiveMembership);
         Assert.Null(MakeCard("Active", isErased: false, memberships: []).ActiveMembership);
+    }
+
+    // FlowOS#4243 — the primary quick-action key was distinguished from its neighbours by a take-glow
+    // `text-shadow` on its label, which component-canon forbids (§ Primary/confirm: take colour alone,
+    // NO glow — same rule the dock-plate key entry repeats). The rule rendered (unlike its dead sibling
+    // deleted in #4206), so it was a live, visible violation. Pins both halves: the key still renders
+    // when `OnMessageClick` is wired, and the CSS carries no glow declaration for it.
+    [Fact]
+    public void PrimaryQuickActionKey_HasNoGlow()
+    {
+        var cut = Render<CrmClientDetail>(p => p
+            .Add(c => c.Card, MakeCard(status: "Active", isErased: false))
+            .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { })));
+
+        Assert.Single(cut.FindAll(".cc-ak-prim"));
+
+        // A literal string pin (the original version of this test) only catches the exact bytes that
+        // were removed — a re-add with a different px value, or as `filter: drop-shadow(...)` (the
+        // form THIS SAME KEY carried before #4206 deleted its dead `:global(svg)` twin), would pass
+        // silently. Scoped to `.cc-ak-prim`'s own rule block, not the whole file — component-canon:249
+        // permits glow on icon accents elsewhere, so a file-wide ban would be a false positive there.
+        var css = File.ReadAllText(FindCrmClientDetailCssPath());
+        // `.cc-ak-prim` and any of its descendant selectors (`.cc-ak-prim span`, the exact shape of
+        // the removed rule) — every rule block whose selector list starts with this class, not just
+        // the first. `(?![\w-])` (not `\b`) so `.cc-ak-prim` doesn't also swallow a hypothetical
+        // `.cc-ak-prim-foo`.
+        var blocks = Regex.Matches(css, @"\.cc-ak-prim(?![\w-])[^{]*\{[^}]*\}", RegexOptions.Singleline);
+        Assert.True(blocks.Count > 0, "expected at least one .cc-ak-prim rule block in CrmClientDetail.razor.css");
+        foreach (Match block in blocks)
+            Assert.DoesNotMatch(new Regex(@"text-shadow|drop-shadow", RegexOptions.IgnoreCase), block.Value);
+    }
+
+    private static string FindCrmClientDetailCssPath()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
+            dir = dir.Parent;
+
+        return dir is null
+            ? throw new InvalidOperationException("Could not locate the repository root (no FlowOS.sln above the test assembly).")
+            : Path.Combine(dir.FullName, "src", "Web", "FlowOS.Web", "Components", "Shared", "CrmClientDetail.razor.css");
     }
 
     private static MembershipDto Membership(string planName, int remainingVisits, DateTimeOffset validUntil) => new(
