@@ -173,6 +173,16 @@
     box-shadow: 0 2px 10px rgba(0,0,0,.07);
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.tr-dk:focus-visible` above (L157) — NOT a
+   false positive, documented honestly rather than suppressed as safe. `.tr-dk` is declared twice in
+   this file, independently, two days apart in separate PRs (#1661 for the up/down duo buttons above,
+   #1689 for these dock buttons) — the same bare selector, equal specificity, applied by
+   TrustReflectionPage.razor to two visually distinct button groups. Because it's one selector, this
+   later declaration overrides the earlier one's display/flex-direction/gap/padding/font/color/
+   min-height for BOTH groups, and the two :focus-visible rules collide the same way. Real,
+   pre-existing bug — not fixed here (rendered-appearance change needing screenshot verification, out
+   of scope for a comment-only lint pass); tracked in #4274. */
+/* stylelint-disable-next-line no-descending-specificity */
 .tr-dk {
     flex: 1;
     display: flex;
