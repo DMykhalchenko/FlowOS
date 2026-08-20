@@ -32,8 +32,13 @@ Design choices:
     A title/body that merely mentions the repo does NOT exempt. The CI-status,
     merge, and review rules are never exempt — see each rule's own comment.
 
-Known limitation: sub-commands separated by a bare newline (no `;`/`&&`/`|`) are not
-split apart; this only ever under-blocks, never false-blocks.
+A newline separates sub-commands, and heredoc bodies are removed before tokenising —
+both halves of flowos-ops#1323. `cat > f <<'EOF' … EOF` followed by `gh pr merge` used to
+tokenise into one run-on argv whose head was `cat`, so EVERY rule in this file silently
+failed open behind the most ordinary shape there is (write a long body to a file, then run
+the command). Stripping the body without splitting on newlines would still hide the `gh`;
+splitting on newlines without stripping the body would falsely block a body that merely
+QUOTES a guarded command — a PR body describing this very rule. Both are needed.
 """
 
 import json
@@ -54,11 +59,30 @@ _WRAPPERS = {
     "stdbuf",
 }
 _OPERATORS = {";", "&", "&&", "|", "||", "(", ")", "<", ">", ">>", "\n"}
+_OPERATOR_CHARS = ";&|()<>\n"
+
+
+def _is_operator(token):
+    """True for a token made up entirely of shell operator characters.
+
+    `punctuation_chars` makes shlex emit RUNS of them, so a `;` immediately followed by a
+    newline arrives as the single token `";\n"` — which a set-membership test against
+    _OPERATORS misses, gluing two commands into one argv.
+    """
+    return bool(token) and all(ch in _OPERATOR_CHARS for ch in token)
+
 
 NO_VERIFY = """🚫 --no-verify is forbidden (AGENTS.md → Implementation Lifecycle).
 Commit/push gates are NON-BLOCKING by default — the pre-commit hook only runs a fast
 gitleaks scan + whitespace format; build/tests run on push via the daemon pipeline.
 Just commit/push normally, no bypass needed."""
+
+GUARD_UNPARSEABLE = """🚫 flowos-first-guard could not parse this command, and the raw text
+contains a `gh`/`--no-verify` invocation this guard is responsible for gating.
+A guard that cannot read its input must not answer "allowed" (flowos-ops#1323): `flowos pr merge`
+is the only merge path that gates on CI, so a silent fail-open here is an ungated merge.
+Run the guarded command on its own — write any long body to a file in a SEPARATE call — or
+override deliberately: FLOWOS_GUARD_OFF=1 <cmd>"""
 
 GH_PR_CREATE = """🚫 Don't run `gh pr create` for FlowOS. Open PRs the flowos-first way:
   • flowos issue finish <N>   → pushes the branch AND opens the PR
@@ -305,14 +329,88 @@ def _unmask(token, placeholders):
     return token
 
 
+_HEREDOC_DELIM = re.compile(
+    r"<<-?[ \t]*(?:'([^']*)'|\"([^\"]*)\"|\\?([A-Za-z_][A-Za-z0-9_]*))"
+)
+
+
+def _scan_line_for_heredocs(line, in_single, in_double):
+    """Strip `<<DELIM` redirections from one line, quote-aware.
+
+    Returns (cleaned_line, [(delim, allows_leading_tabs), …], in_single, in_double).
+    The quote state is carried across lines so a `<<` sitting inside a quoted string —
+    prose about redirection, not a redirection — is left alone: consuming lines for a
+    delimiter that never terminates would swallow the rest of the command, which is the
+    same silent fail-open this whole change exists to remove.
+    """
+    out, pending = [], []
+    i, n = 0, len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "\\" and not in_single and i + 1 < n:
+            out.append(ch)
+            out.append(line[i + 1])
+            i += 2
+            continue
+        if ch == "'" and not in_double:
+            in_single = not in_single
+        elif ch == '"' and not in_single:
+            in_double = not in_double
+        elif (
+            ch == "<"
+            and not in_single
+            and not in_double
+            and line[i + 1 : i + 2] == "<"
+            and line[i + 2 : i + 3] != "<"  # `<<<` is a here-STRING, one line, no body
+        ):
+            match = _HEREDOC_DELIM.match(line, i)
+            if match:
+                delim = match.group(1) or match.group(2) or match.group(3)
+                pending.append((delim, line[i + 2 : i + 3] == "-"))
+                i = match.end()
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out), pending, in_single, in_double
+
+
+def strip_heredocs(command):
+    """Remove heredoc bodies (and their `<<DELIM` operators) before tokenising.
+
+    A heredoc body is DATA, not commands: tokenising it produced the run-on argv of
+    flowos-ops#1323, and splitting it on newlines instead would falsely block a body that
+    merely quotes `gh pr merge`. Raises ValueError on an unterminated heredoc — the caller
+    turns that into a refusal, not into silence.
+    """
+    lines = command.split("\n")
+    out, i = [], 0
+    in_single = in_double = False
+    while i < len(lines):
+        cleaned, pending, in_single, in_double = _scan_line_for_heredocs(
+            lines[i], in_single, in_double
+        )
+        out.append(cleaned)
+        i += 1
+        for delim, allows_tabs in pending:
+            while True:
+                if i >= len(lines):
+                    raise ValueError(f"unterminated heredoc <<{delim}")
+                body = lines[i]
+                i += 1
+                if (body.lstrip("\t") if allows_tabs else body).rstrip() == delim:
+                    break
+    return "\n".join(out)
+
+
 def split_subcommands(command):
     """Tokenise with shlex and split into sub-commands on shell operators."""
-    masked, placeholders = _mask_command_substitutions(command)
-    lexer = shlex.shlex(masked, posix=True, punctuation_chars=";&|()<>")
+    masked, placeholders = _mask_command_substitutions(strip_heredocs(command))
+    lexer = shlex.shlex(masked, posix=True, punctuation_chars=_OPERATOR_CHARS)
     lexer.whitespace_split = True
+    lexer.whitespace = " \t\r"  # a newline separates commands; it is not whitespace here
     subcmds, cur = [], []
-    for tok in lexer:  # raises ValueError on unbalanced quotes → caller fails open
-        if tok in _OPERATORS:
+    for tok in lexer:  # raises ValueError on unbalanced quotes → caller decides
+        if _is_operator(tok):
             if cur:
                 subcmds.append(cur)
                 cur = []
@@ -321,6 +419,26 @@ def split_subcommands(command):
     if cur:
         subcmds.append(cur)
     return subcmds
+
+
+_GUARDED_TEXT = re.compile(r"(?:^|[\s;&|(])gh\s+(?:pr|issue|api)\b|--no-verify\b")
+
+
+def _unparseable_verdict(command):
+    """Exit code for a command the tokeniser could not read.
+
+    Fail-open stays the default for anything this guard has no business gating — but not for
+    text that carries a guarded verb. `gh pr merge` is the only merge path that does NOT gate
+    on CI, so answering "allowed" because the parse failed is indistinguishable from answering
+    "allowed" because the command was fine (flowos-ops#1323). The override still applies, so
+    nothing wedges.
+    """
+    if command.lstrip().startswith("FLOWOS_GUARD_OFF=1"):
+        return 0
+    if _GUARDED_TEXT.search(command):
+        sys.stderr.write(GUARD_UNPARSEABLE.strip() + "\n")
+        return 2
+    return 0
 
 
 def main():
@@ -335,7 +453,7 @@ def main():
     try:
         subcmds = split_subcommands(command)
     except ValueError:
-        return 0  # can't parse safely — never block on ambiguity
+        return _unparseable_verdict(command)
 
     for argv in subcmds:
         message = check(argv)

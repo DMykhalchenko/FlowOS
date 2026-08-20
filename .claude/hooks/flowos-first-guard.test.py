@@ -25,11 +25,16 @@ _spec.loader.exec_module(guard)
 
 
 def blocks(command):
-    """True if the guard would block this command (any sub-command violates)."""
+    """True if the guard would block this command (any sub-command violates).
+
+    A command the tokeniser cannot read at all is NOT decided here — since flowos-ops#1323
+    that verdict lives in main() (`_unparseable_verdict`), because it depends on the raw
+    text rather than on any parsed argv. The subprocess layer below covers it.
+    """
     try:
         subcmds = guard.split_subcommands(command)
     except ValueError:
-        return False  # fail-open
+        return False
     return any(guard.check(argv) for argv in subcmds)
 
 
@@ -150,6 +155,33 @@ CASES = [
         'git commit -m "$(git log -1 --format=%s)"',
         False,
     ),  # $(...) inside an unrelated quoted arg
+    # flowos-ops#1323: a heredoc anywhere in the invocation used to suppress EVERY rule —
+    # the body tokenised into the same argv, so the guarded verb was never a command head.
+    (
+        "cat > /tmp/body.md <<'EOF'\nbody text\nEOF\ngh pr merge 2351 --squash",
+        True,
+    ),
+    (
+        "cat > /tmp/body.md <<'EOF'\nbody text\nEOF\ngh pr create --title x",
+        True,
+    ),
+    ("cat > /tmp/b <<'EOF'\nx\nEOF\ngh pr checks 4276", True),
+    ("cat > /tmp/b <<EOF\nx\nEOF\ngit commit --no-verify", True),  # unquoted delimiter
+    ("cat <<-EOF\n\tx\n\tEOF\ngh issue create --title x", True),  # tab-stripping form
+    ("echo one\ngh pr merge 5", True),  # a bare newline separates commands
+    ("echo one;\ngh pr merge 5", True),  # `;\n` arrives as ONE punctuation token
+    # …and the other half: a heredoc BODY is data, so a body quoting a guarded command
+    # must NOT be blocked — otherwise writing this issue's own PR body would be refused.
+    (
+        "cat > /tmp/pr.md <<'EOF'\nNever run gh pr merge by hand; use flowos pr merge.\nEOF",
+        False,
+    ),
+    (
+        "cat > /tmp/pr.md <<'EOF'\ngit commit --no-verify is forbidden\nEOF\necho ok",
+        False,
+    ),
+    ("echo 'a << b'\necho done", False),  # `<<` inside quotes is not a heredoc
+    ("gh api graphql -f query=@- <<<'{ viewer { login } }'", False),  # here-STRING
 ]
 
 
@@ -181,6 +213,20 @@ def run():
         ("gh pr merge 2351 --squash", 2),
         ("flowos pr merge 472", 0),
         ('git commit --no-verify -m "x"', 2),
+        # flowos-ops#1323, end to end through main(): the heredoc shape blocks…
+        ("cat > /tmp/b.md <<'EOF'\nbody\nEOF\ngh pr merge 2351 --squash", 2),
+        ("cat > /tmp/b.md <<'EOF'\nbody\nEOF\ngh pr create --title x", 2),
+        # …a body that merely quotes the verb does not…
+        ("cat > /tmp/b.md <<'EOF'\nnever gh pr merge by hand\nEOF", 0),
+        # …and a command the tokeniser cannot read is a REFUSAL, not silence, when the raw
+        # text carries a guarded verb — a guard that cannot parse must not answer "allowed".
+        ("cat <<'EOF'\nunterminated\ngh pr merge 2351", 2),
+        ('echo "unbalanced && gh pr merge 2351', 2),
+        # …but only then: an unparseable command with nothing to gate still fails open…
+        ("cat <<'EOF'\nunterminated body, no guarded verb", 0),
+        ('echo "unbalanced quote', 0),
+        # …and the documented override still works, so nothing ever wedges.
+        ("FLOWOS_GUARD_OFF=1 cat <<'EOF'\nx\ngh pr merge 2351", 0),
     ]
     for command, expected_code in sub_cases:
         code = _run_subprocess(command)
