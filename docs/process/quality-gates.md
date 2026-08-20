@@ -70,7 +70,40 @@ FlowOS quality-tool chain roles:
     transitive deps at that version (`js-yaml`, `markdown-it`) are forced to patched releases via
     `package.json`'s `overrides` rather than accepting the audit finding. `npm ci` (or
     `./dev.ps1 setup`) provisions it; a missing `node` or `node_modules` throws rather than skipping.
-  - yaml/workflow linting remains unadopted; advisory-to-blocking rollout based on stability when it is.
+- yamllint
+  - adopted (FlowOS#4201) over every tracked `.yaml`/`.yml` file — 10 today: `compose.yaml` (what a
+    deploy reads), `.sops.yaml`, `.hadolint.yaml` (FlowOS#4200), `.github/dependabot.yml`, the five
+    GitHub issue-template forms, and `.yamllint.yml` itself, none checked by anything before this.
+    Config + baseline: `.yamllint.yml`; run via `./dev.ps1 lint`.
+  - unconditionally blocking, no advisory tier — same reasoning as shellcheck/shfmt: the whole
+    tracked surface IS the priority surface. Run with `--strict` (Zenbook, PR review #4246): without
+    it yamllint exits 0 on every warning-level default rule (`truthy`, `comments`,
+    `comments-indentation`, `document-start`), so a real finding would print and the step would still
+    report green two lines under it — measured to cost nothing, `--strict` over the current 10-file
+    corpus still exits 0.
+  - two of yamllint's defaults are relaxed to match the corpus's own established style rather than
+    rewriting it: `line-length` (default max 80, raised to 220 — the longest tracked line is 213,
+    a single-scalar GitHub issue-form string that cannot be wrapped without breaking the rendered
+    form) and `document-start` (none of the 10 files opens with `---`, and none needs one — each is a
+    single-document file read by one tool, not a multi-document stream; this exclusion was never
+    load-bearing for the exit code on its own, since document-start is warning-level — `--strict` is
+    what makes it matter, and it stays off to keep the step's own output free of a convention this
+    corpus never uses). Every other default rule stays on; `empty-lines` caught a real defect (a
+    redundant trailing blank line in five of the nine non-config files), fixed rather than excluded.
+  - `actionlint` is deliberately out of scope — this repo has no `.github/workflows` at all, by
+    design (deployment is command-driven, not GitHub Actions).
+  - installed via `pipx install yamllint` (also works via `apt-get install -y yamllint` / `pip
+    install yamllint`), not pinned via a repo-local manifest — there is no Python `devDependency`
+    equivalent here the way `package.json` pins the Node-based linters. pipx over a bare `pip
+    install --user` because the latter refuses outright on a PEP 668 "externally managed" host
+    (Debian 12+/Ubuntu 23.10+, both `flowos-dev-host` and `zenbook`) without `--break-system-packages`
+    — not a flag a setup script should pass on a user's behalf. `./dev.ps1 setup` provisions it (the
+    one Python tool in that step, alongside the npm/dotnet-tool/gitleaks provisioning already there);
+    a missing tool throws rather than skipping, same as shellcheck/shfmt/PSScriptAnalyzer above.
+  - **not in CI yet** — same gap and same reason as stylelint/eslint below: the pipeline's `lint`
+    step runs pinned tool container images chosen by the node binary (flowos-ops#1276), so a tool
+    added to `dev.ps1` does not reach `flowos/ci` by being added there. Wiring it into CI is tracked
+    alongside flowos-ops#1295.
 - stylelint / eslint
   - adopted (FlowOS#4206) over the Web static assets — 136 tracked `.css` (133 scoped `.razor.css`
     plus `wwwroot/css/{app,radzen-theme}.css` and the Telegram Mini App sheet) and 32 `.js`. Configs:

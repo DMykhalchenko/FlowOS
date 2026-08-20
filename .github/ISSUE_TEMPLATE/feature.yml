@@ -112,4 +112,3 @@ body:
       description: Reference docs/domain/events.md. Enter N/A for infrastructure, UI-only, or "Define X" features that do not raise or consume domain events.
     validations:
       required: false
-

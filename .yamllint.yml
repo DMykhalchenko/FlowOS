@@ -1,0 +1,45 @@
+# yamllint over every tracked .yaml/.yml file (FlowOS#4201). Ten files carry real operational
+# meaning and none was validated by anything before this: compose.yaml (what a deploy reads),
+# .sops.yaml (secrets-encryption policy), .hadolint.yaml (the Containerfile lint config, #4200),
+# .github/dependabot.yml, the five GitHub issue-template forms — a malformed template degrades
+# silently, since GitHub just stops offering the form rather than erroring — and this file itself,
+# named `.yamllint.yml` rather than the extension-less `.yamllint` yamllint also recognises so that
+# it is tracked YAML the gate's own glob picks up, with no exclusion needed. actionlint is
+# deliberately out of scope: this repo has no .github/workflows at all, by design (deployment is
+# command-driven, not GitHub Actions — AGENTS.md → Tooling, Build & Deploy).
+#
+# Baseline measured 2026-08-20 at yamllint's own defaults (1.38.0): 0 real defects, all findings
+# from two rules fighting conventions the repo already has on purpose, so both are relaxed here
+# rather than the files rewritten to fit an arbitrary default — same reasoning as
+# .markdownlint-cli2.jsonc's five-rule allowlist.
+#
+#   line-length (default max 80) — the longest tracked line is 213 chars, in the GitHub issue-form
+#   YAML the templates are written in: a `render:`/`description:`/`placeholder:` value is one long
+#   scalar string, and wrapping it would either break the rendered form text or require YAML's
+#   folded-scalar syntax purely to satisfy a linter with no reader on the other end. Raised to 220 —
+#   comfortably past the measured max, not raised open-endedly — so a genuinely oversized future line
+#   still fails.
+#
+#   document-start (missing "---") — none of the 10 files opens with a document-start marker, and
+#   none needs one: it exists for multi-document streams / tooling that has to detect a YAML
+#   document mid-file, and every file here is a single, self-contained document consumed by a single
+#   reader (GitHub's issue-form parser, sops, hadolint, Docker Compose, Dependabot, yamllint itself)
+#   that does not require it. Turning this off matches the file corpus's own established style rather
+#   than asking ten files to gain a line none of them has ever needed. Note (Zenbook, PR review
+#   #4246): document-start is a WARNING-level default rule, so this exclusion was never load-bearing
+#   for the step's exit code — `--strict` is what makes a warning-level finding actually block; this
+#   stays disabled to keep the step's own output free of noise for a convention the corpus never uses.
+#
+# Every other default-enabled rule stays ON, including empty-lines (max-end 0) — it found a real,
+# harmless-looking defect: five of the nine ISSUE_TEMPLATE files carried a redundant blank line
+# before EOF, fixed in this same change rather than excluded. The gate runs with `--strict` (dev.ps1)
+# so a WARNING-level finding — truthy, comments, comments-indentation, this file's own
+# document-start — fails the step exactly like an error-level one; without it yamllint exits 0 on
+# every warning and the step reports green over output it just contradicted (Zenbook, PR review
+# #4246).
+extends: default
+
+rules:
+  line-length:
+    max: 220
+  document-start: disable
