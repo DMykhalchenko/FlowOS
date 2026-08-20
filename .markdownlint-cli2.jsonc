@@ -1,0 +1,55 @@
+{
+  // FlowOS#4202 — markdownlint over docs/, the largest previously-unchecked corpus in the repo (448
+  // tracked .md files) and the project's own source-of-truth tree (AGENTS.md ranks docs/architecture
+  // and docs/domain above memory and assumptions).
+  //
+  // Baseline measured 2026-08-20, every default rule enabled, docs/**/*.md (450 files matched):
+  //   15824 MD013 line-length            4923 MD060 table-column-style     1678 MD032 blanks-around-lists
+  //     985 MD022 blanks-around-headings  282 MD024 no-duplicate-heading     96 MD040 fenced-code-language
+  //      55 MD025 single-title             52 MD012 no-multiple-blanks       41 MD034 no-bare-urls
+  //      25 MD033 no-inline-html           24 MD049 emphasis-style           23 MD018 no-missing-space-atx
+  //      18 MD029 ol-prefix                15 MD031 blanks-around-fences     12 MD028 no-blanks-blockquote
+  //      10 MD055 table-pipe-style          9 MD007 ul-indent                 8 MD036 no-emphasis-as-heading
+  //       7 MD056 table-column-count        5 MD058 blanks-around-tables      4 MD037/MD035/MD004 (1 each)
+  //       2 MD038 no-space-in-code          1 MD047 single-trailing-newline
+  // (full command: `markdownlint-cli2 "docs/**/*.md"` with every rule at its default, full per-rule
+  // breakdown in FlowOS#4202). Every one of those is a STYLE finding — line width, blank-line spacing,
+  // table formatting, heading-blank conventions — accumulated across 448 files with no prior convention
+  // enforcing any of it. Turning the default rule set on here would dump ~24,000 findings on day one,
+  // which is exactly the failure mode the issue was filed to avoid: a gate nobody can act on gets
+  // switched off within a day, and the repo is back to zero coverage having taught everyone that this
+  // gate doesn't mean anything.
+  //
+  // So this enables five rules only, chosen for one property: each one catches something actually
+  // BROKEN — a link, an anchor, a heading level — never a formatting preference. All five already pass
+  // clean across every file in scope (0 findings, verified 2026-08-20), so turning them on fixes
+  // nothing and blocks nothing; the gate is `docs/ already meets this bar, and a new PR that regresses
+  // it will find out immediately` rather than `here is a backlog to clear before this means anything`.
+  //   MD001 heading-increment      — a heading level skip (## straight to ####) breaks the document's
+  //                                  own outline/TOC, not just its look
+  //   MD011 no-reversed-links      — (text)[url] instead of [text](url) never renders as a link at all
+  //   MD042 no-empty-links         — a link with no destination ([text]() or [text](<>)) is dead on click
+  //   MD051 link-fragments         — an in-page #anchor pointing at a heading that doesn't exist
+  //   MD052 reference-links-images — a [text][ref] or ![alt][ref] whose [ref]: definition is missing
+  //                                  renders as literal bracket text, not a link or image
+  // Every other default-enabled rule (style: line length, blank-line conventions, table formatting, …)
+  // is explicitly OFF below, not merely unlisted — "default": false makes that a stated exclusion, not
+  // an oversight one rule at a time. Widening this set is a separate, deliberate change: measure the
+  // new rule's own baseline first (same shape as this file's own comment), and only enable it once
+  // docs/ already passes, exactly as these five do.
+  "config": {
+    "default": false,
+    "MD001": true,
+    "MD011": true,
+    "MD042": true,
+    "MD051": true,
+    "MD052": true
+  },
+  "globs": ["docs/**/*.md"],
+  // _archive/ (58 tracked .md files) sits outside docs/ entirely, so the glob above never reaches it —
+  // this entry states that exclusion on purpose rather than leaving it as an accident of directory
+  // layout. It is retired history, not live documentation: AGENTS.md's source-of-truth hierarchy and
+  // the docs/ context-index never point into it, and a broken link inside a superseded page is not a
+  // regression anyone needs to hear about.
+  "ignores": ["_archive/**"]
+}

@@ -46,9 +46,20 @@ FlowOS quality-tool chain roles:
   - a missing tool on a build node throws rather than skipping (same reasoning as PSScriptAnalyzer's
     missing-module check) — each node running `lint`/`ci` needs `shellcheck`/`shfmt` installed once
     (`apt-get install -y shellcheck shfmt` or platform equivalent).
-- markdown/yaml/workflow linting
-  - enforce syntax/consistency for documentation and workflow files.
-  - advisory-to-blocking rollout based on stability.
+- markdownlint
+  - adopted for `docs/` (FlowOS#4202). Config + baseline: `.markdownlint-cli2.jsonc`; run via
+    `./dev.ps1 lint`.
+  - unconditionally blocking, but deliberately narrow: 448 tracked `.md` files under `docs/` had zero
+    prior lint coverage, so the default rule set (every style/formatting rule) would have dumped
+    ~24,000 findings on day one — the config enables five rules only, chosen for catching something
+    actually broken (a dead link, a missing anchor, a skipped heading level) rather than a style
+    preference, and all five measured clean before being turned on. Widening the rule set is a
+    separate change, gated the same way — measure that rule's own baseline first.
+  - `_archive/` (58 tracked `.md` files, retired history) is out of scope by directory layout and the
+    config states that exclusion explicitly.
+  - a missing tool throws rather than skipping (same reasoning as PSScriptAnalyzer/shellcheck) —
+    `npm install -g markdownlint-cli2` once per node running `lint`/`ci`.
+  - yaml/workflow linting remains unadopted; advisory-to-blocking rollout based on stability when it is.
 - local `dev.ps1` stages
   - developer-facing entrypoints for restore/build/test/coverage.
 - git hooks

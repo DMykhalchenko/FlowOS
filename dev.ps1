@@ -195,6 +195,7 @@ function Invoke-Lint {
     }
 
     Invoke-ShellLint
+    Invoke-MarkdownLint
 }
 
 # shellcheck + shfmt over every tracked .sh file (FlowOS#4203). All 19 today are the .claude/hooks/
@@ -241,6 +242,41 @@ function Invoke-ShellLint {
         }
 
         Write-Host "  [shell lint] No shellcheck or shfmt findings ($($absolutePaths.Count) file(s))." -ForegroundColor Green
+    }
+}
+
+# markdownlint over docs/ (FlowOS#4202). docs/ is 448 tracked .md files and the project's own
+# source-of-truth tree (AGENTS.md ranks docs/architecture and docs/domain above memory and
+# assumptions), and until now nothing checked any of it. .markdownlint-cli2.jsonc holds the rule set
+# and its own baseline — deliberately five structural rules that catch something actually BROKEN (a
+# dead link, a missing anchor, a skipped heading level), not the ~24,000-finding style backlog the
+# default rule set would have dumped on day one. Like shell lint above, no advisory/priority split:
+# the whole docs/ surface in scope IS the priority surface, unconditionally blocking. Baseline measured
+# 2026-08-20: 0 findings across all five rules, all 450 files (docs/ + no _archive/) — the gate starts
+# already green, not with a backlog to clear.
+function Invoke-MarkdownLint {
+    Invoke-Step -Name "Lint (markdownlint)" -Action {
+        # Same reasoning as the PSScriptAnalyzer/shellcheck missing-tool checks above: a skip-and-return
+        # here would report this step green on a host that checked nothing.
+        if (-not (Get-Command markdownlint-cli2 -ErrorAction SilentlyContinue)) {
+            Write-Host "  [markdown lint] SKIPPED — markdownlint-cli2 not installed." -ForegroundColor Yellow
+            throw "markdownlint-cli2 not installed — cannot verify docs/. Install with: npm install -g markdownlint-cli2"
+        }
+
+        Push-Location $repoRoot
+        try {
+            & markdownlint-cli2
+            $exit = $LASTEXITCODE
+        }
+        finally {
+            Pop-Location
+        }
+
+        if ($exit -ne 0) {
+            throw "markdownlint found finding(s) in docs/ (see above) — always blocking. Rule set and baseline are in .markdownlint-cli2.jsonc."
+        }
+
+        Write-Host "  [markdown lint] No markdownlint findings." -ForegroundColor Green
     }
 }
 
