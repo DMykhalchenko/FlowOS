@@ -321,6 +321,9 @@
         font-weight: 600;
     }
 
+    /* FlowOS#4238: flagged against the higher-specificity `.cls-card-footer .cls-book-btn` above (L289)
+       — no cascade risk, that rule only sets margin-left, disjoint from the properties below. */
+    /* stylelint-disable-next-line no-descending-specificity */
     .cls-book-btn {
         display: inline-flex;
         align-items: center;
@@ -532,6 +535,10 @@
             color: var(--sumi-2, #574f43);
         }
 
+        /* FlowOS#4238: flagged against the higher-specificity `.cls-week-row--cancelled .cls-week-title`
+           above (L522) — no cascade risk, that rule only sets text-decoration/-thickness, disjoint from
+           the font/color properties below. */
+        /* stylelint-disable-next-line no-descending-specificity */
         .cls-week-title {
             font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
             font-size: 12px;
