@@ -82,6 +82,55 @@ const CRASH_BANNER_SELECTOR = 'main.flow-content section.flow-page-empty[role="a
 // #2717 — the walk to a bookable event, structural at every hop. A fresh student's DEFAULT feed group
 // (Favorites) is EMPTY, so any claim entering through it observes nothing and reports INCONCLUSIVE
 // forever. Discover is the group that has rows.
+// flowos-ops#1118. A `reaches()` probe reports two different things through one `ok: false`: the
+// control was hit-tested and something else was on top of it (a real finding), or the control was
+// never there to hit-test (nothing measured). Six surfaces across three consent claims branched
+// straight from `!ok` to FAIL, and exactly one of them — the consent key in
+// `consent-banner-does-not-capture-the-save-dock` — checked `why` first.
+//
+// So a run where the save dock simply never rendered returned:
+//
+//   FAIL · "the consent notice is capturing the primary action of every create form" ·
+//          dock rect undefined, dock/banner overlap null% of the save key
+//
+// A confident mechanism, named in a sentence, from a run that measured no overlap at all. `undefined`
+// and `null` are right there in its own evidence.
+//
+// This is the harness committing, about its own precondition, the error it exists to catch in the
+// product: SKILL.md → *an absence assertion needs its positive half in the SAME run*. "The click did
+// not land on the dock" passes for every reason it could fail to land, including the dock not
+// existing. And it is load-bearing rather than cosmetic — FAIL is what the runner exits non-zero on,
+// so this is the difference between a gate that blocks and a gate that reports.
+//
+// One helper, checked before any FAIL branch, so the guard cannot survive in one claim and go missing
+// from its five siblings again.
+function unmeasured(surfaces) {
+  for (const [label, s] of Object.entries(surfaces)) {
+    for (const probe of Array.isArray(s) ? s : [s]) {
+      if (!probe || probe.ok || !probe.why) continue;
+      // `missing` — no element. `zero-rect` — an element with no area, which cannot be hit-tested
+      // either: elementFromPoint at the centre of a 0x0 box says nothing about occlusion.
+      if (probe.why === 'missing' || probe.why === 'zero-rect')
+        return { label, why: probe.why, name: probe.label };
+    }
+  }
+  return null;
+}
+
+// The verdict for that case, phrased so the reader learns what was NOT measured rather than being
+// told a mechanism. Deliberately never mentions occlusion, the consent notice, or a defect number:
+// this run has no evidence about any of them.
+function unmeasuredVerdict(gap, route) {
+  const where = route ? `on ${route}` : 'on this route/state';
+  const which = gap.name ? `${gap.label} ("${gap.name}")` : gap.label;
+  return {
+    verdict: 'INCONCLUSIVE',
+    evidence: gap.why === 'missing'
+      ? `The ${which} surface was not present ${where}, so occlusion could not be measured. This is a precondition failure, not a finding about the consent notice.`
+      : `The ${which} surface was present ${where} but had a zero rect, so a hit test at its centre measures nothing. Precondition failure, not a finding.`,
+  };
+}
+
 async function openBookableEvent(ctx) {
   // Wait for the rows to EXIST before tapping. A tap dispatched into a list that is still rendering lands
   // on nothing, the sheet never opens, and the claim then blames the app for a race it caused itself.
@@ -1076,8 +1125,10 @@ const CLAIMS = [
         try { m = JSON.parse(String(await ctx.evaluate(probe))); }
         catch { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
 
-        if (m.consent.why === 'missing')
-          return { verdict: 'INCONCLUSIVE', evidence: 'The notice was on screen but rendered no accept key, so its own reachability could not be read.' };
+        // #1118: both surfaces, not just the consent key. The dock side reached FAIL with
+        // `dock rect undefined` in its own evidence.
+        const gap = unmeasured({ 'save dock': m.dock, 'consent accept key': m.consent });
+        if (gap) return unmeasuredVerdict(gap, '/admin/schedule/new');
 
         const where = `dock rect ${JSON.stringify(m.dock.rect)}, consent rect ${JSON.stringify(m.consent.rect)}, dock/banner overlap ${m.overlapPct}% of the save key`;
         if (!m.dock.ok)
@@ -1142,6 +1193,11 @@ const CLAIMS = [
 
         if (m.keyCount === 0)
           return { verdict: 'INCONCLUSIVE', evidence: 'The auth dock rendered no keys, so reachability could not be read.' };
+
+        // #1118: a key that is present-but-covered and a key that never rendered both arrive here as
+        // `ok: false`. Only the first is this claim's subject.
+        const gap = unmeasured({ 'auth dock key': m.keys, 'consent accept key': m.consent });
+        if (gap) return unmeasuredVerdict(gap, '/account/sign-in');
 
         const dead = m.keys.filter(k => !k.ok);
         const where = `keys ${JSON.stringify(m.keys)}`;
@@ -1239,6 +1295,12 @@ const CLAIMS = [
 
         if (m.keyCount === 0)
           return { verdict: 'INCONCLUSIVE', evidence: `${route} rendered no language keys, so reachability could not be read.` };
+
+        // #1118: same guard, and this claim needs it most — it measures three surface groups across
+        // four routes, so a control missing on one route alone would have produced a FAIL naming a
+        // notice that never covered anything.
+        const gap = unmeasured({ 'language key': m.keys, 'auth dock key': m.dock, 'consent accept key': m.consent });
+        if (gap) return unmeasuredVerdict(gap, route);
 
         const where = `${route}: band=${m.band || '(unset)'} keys ${JSON.stringify(m.keys)} dock ${JSON.stringify(m.dock)}`;
         const dead = m.keys.filter(k => !k.ok);
