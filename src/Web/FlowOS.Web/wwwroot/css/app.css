@@ -217,6 +217,9 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     outline-offset: 2px;
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `button:not(:disabled):active` above (L108) —
+   no cascade risk, the two rules set disjoint properties (press background/translate vs typography). */
+/* stylelint-disable-next-line no-descending-specificity */
 input, textarea, button, select, p, span, h1, h2, h3, h4 {
     line-height: 1.35;
     letter-spacing: -0.01em;
@@ -677,6 +680,9 @@ a {
 /* Reserve space so resting content clears everything the shell paints over the bottom of the page —
    the dock pill AND the fade's roll-off ramp above it (--dock-fade-h, #3315). Reserving the pill
    alone left the last row of every scrolled-to-end surface under the fade's tone. */
+/* FlowOS#4238: flagged against the higher-specificity `.flow-content:has(.me-feed)` above (L65) —
+   no cascade risk, that rule only sets scrollbar-width, disjoint from the padding/overflow here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .flow-content {
     padding: var(--space-6);
     padding-bottom: calc(var(--space-6) + var(--dock-fade-h));
@@ -956,6 +962,9 @@ a {
     cursor: not-allowed;
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.flow-checkbox input[type="checkbox"]:focus-visible`
+   above (L949) — no cascade risk, that rule only sets outline, disjoint from the cursor here. */
+/* stylelint-disable-next-line no-descending-specificity */
 .flow-checkbox-disabled input[type="checkbox"] {
     cursor: not-allowed;
 }
@@ -1733,11 +1742,15 @@ a {
 }
 
 /* Kill Radzen's per-cell vertical rules so the table reads as hairline rows, not a grid of boxes. */
+/* FlowOS#4238: flagged against higher-specificity `th`/`td` rules above (thead th, tbody td) — no
+   cascade risk, none of those set border-left/border-right, only this reset does. */
+/* stylelint-disable no-descending-specificity */
 .flow-data-grid th,
 .flow-data-grid td {
     border-left: none;
     border-right: none;
 }
+/* stylelint-enable no-descending-specificity */
 
 
 @media (hover: hover) {
@@ -1804,6 +1817,11 @@ a {
 }
 
 /* Strip the native disclosure triangle so the summary reads as a clean button. */
+/* FlowOS#4238: flagged against the higher-specificity `.auth-method:focus-visible` above (L1812) — no
+   cascade risk either way: that rule sets outline/border-color/box-shadow, disjoint from list-style
+   here. `.auth-method` and its siblings (`.auth-email`, `.signin-btn-*`) are unreferenced by any
+   .razor markup in this repo — a retired email/social sign-in pattern; tracked for removal in #4255. */
+/* stylelint-disable-next-line no-descending-specificity */
 .auth-method {
     list-style: none;
 }
@@ -1826,6 +1844,11 @@ a {
     }
 }
 
+/* FlowOS#4238: flagged against the higher-specificity `.auth-dock .adk svg` (L392) — width/height DO
+   overlap there, which would be a real cascade risk if the two ever shared a DOM subtree. They can't:
+   `.auth-method` and `.auth-dock` are separate components (FlowCreatePanel.razor / AuthDock.razor) and
+   `.auth-method`'s whole family is unreferenced dead code besides — tracked for removal in #4255. */
+/* stylelint-disable no-descending-specificity */
 .signin-google-icon,
 .signin-facebook-icon,
 .auth-method svg {
@@ -1833,8 +1856,13 @@ a {
     height: 18px;
     flex-shrink: 0;
 }
+/* stylelint-enable no-descending-specificity */
 
 /* ── Native HTML tables — washi styling (list/detail pages that don't use RadzenDataGrid) ── */
+/* FlowOS#4238: `.flow-table` and its descendants below are unreferenced by any .razor markup in this
+   repo — a retired native-table pattern, superseded by `.flow-data-grid`. Tracked for removal in
+   #4255. Left in place with disable comments rather than deleted here: that's a separate decision
+   needing its own verification. */
 .flow-table {
     width: 100%;
     border-collapse: collapse;
@@ -1857,6 +1885,8 @@ a {
     white-space: nowrap;
 }
 
+/* stylelint-disable-next-line no-descending-specificity -- flagged against the higher-specificity
+   `.flow-data-grid tbody tr:last-child` (L1726); dead code (see block header above), no live conflict */
 .flow-table tbody tr {
     background: var(--paper-1, #eee5d3);
     border-bottom: 1px solid var(--line, rgba(42,38,32,.10));
@@ -1878,11 +1908,15 @@ a {
     vertical-align: middle;
 }
 
+/* flagged against higher-specificity `th`/`td` rules above (thead th, tbody td); dead code
+   (see block header above), no live conflict */
+/* stylelint-disable no-descending-specificity */
 .flow-table th,
 .flow-table td {
     border-left: none;
     border-right: none;
 }
+/* stylelint-enable no-descending-specificity */
 
 /* Action column: pinned to minimum width, buttons stay on one line. */
 .flow-table .flow-action-cell {
