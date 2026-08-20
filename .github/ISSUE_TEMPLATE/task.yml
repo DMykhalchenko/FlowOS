@@ -82,4 +82,3 @@ body:
       description: Reference docs/domain/commands-and-queries.md
     validations:
       required: true
-

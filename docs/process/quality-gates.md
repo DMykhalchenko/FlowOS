@@ -70,7 +70,30 @@ FlowOS quality-tool chain roles:
     transitive deps at that version (`js-yaml`, `markdown-it`) are forced to patched releases via
     `package.json`'s `overrides` rather than accepting the audit finding. `npm ci` (or
     `./dev.ps1 setup`) provisions it; a missing `node` or `node_modules` throws rather than skipping.
-  - yaml/workflow linting remains unadopted; advisory-to-blocking rollout based on stability when it is.
+- yamllint
+  - adopted (FlowOS#4201) over every tracked `.yaml`/`.yml` file — 9 today: `compose.yaml` (what a
+    deploy reads), `.sops.yaml`, `.hadolint.yaml` (FlowOS#4200), `.github/dependabot.yml`, and the
+    five GitHub issue-template forms, none checked by anything before this. Config + baseline:
+    `.yamllint`; run via `./dev.ps1 lint`.
+  - unconditionally blocking, no advisory tier — same reasoning as shellcheck/shfmt: the whole
+    tracked surface IS the priority surface.
+  - two of yamllint's defaults are relaxed to match the corpus's own established style rather than
+    rewriting it: `line-length` (default max 80, raised to 220 — the longest tracked line is 213,
+    a single-scalar GitHub issue-form string that cannot be wrapped without breaking the rendered
+    form) and `document-start` (none of the 9 files opens with `---`, and none needs one — each is a
+    single-document file read by one tool, not a multi-document stream). Every other default rule
+    stays on; `empty-lines` caught a real defect (a redundant trailing blank line in all five
+    issue-template files), fixed rather than excluded.
+  - `actionlint` is deliberately out of scope — this repo has no `.github/workflows` at all, by
+    design (deployment is command-driven, not GitHub Actions).
+  - installed system-wide (`apt-get install -y yamllint` / `pip install yamllint`), not pinned via a
+    repo-local manifest — there is no Python `devDependency` equivalent here the way `package.json`
+    pins the Node-based linters. A missing tool throws rather than skipping, same as
+    shellcheck/shfmt/PSScriptAnalyzer above.
+  - **not in CI yet** — same gap and same reason as stylelint/eslint below: the pipeline's `lint`
+    step runs pinned tool container images chosen by the node binary (flowos-ops#1276), so a tool
+    added to `dev.ps1` does not reach `flowos/ci` by being added there. Wiring it into CI is tracked
+    alongside flowos-ops#1295.
 - stylelint / eslint
   - adopted (FlowOS#4206) over the Web static assets — 136 tracked `.css` (133 scoped `.razor.css`
     plus `wwwroot/css/{app,radzen-theme}.css` and the Telegram Mini App sheet) and 32 `.js`. Configs:

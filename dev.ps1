@@ -196,6 +196,7 @@ function Invoke-Lint {
 
     Invoke-ShellLint
     Invoke-MarkdownLint
+    Invoke-YamlLint
     Invoke-WebAssetLint
 }
 
@@ -300,6 +301,49 @@ function Invoke-MarkdownLint {
         }
 
         Write-Host "  [markdown lint] No markdownlint findings." -ForegroundColor Green
+    }
+}
+
+# yamllint over every tracked .yaml/.yml file (FlowOS#4201). Nine files carry real operational
+# meaning — compose.yaml (what a deploy reads), .sops.yaml, .hadolint.yaml, .github/dependabot.yml,
+# and the five GitHub issue-template forms (a malformed one degrades silently: GitHub just stops
+# offering the form) — and none was checked by anything before this. Rule set and its own baseline
+# are in .yamllint, not repeated here. Like shell lint and markdownlint above, no advisory/priority
+# split: the whole tracked YAML surface IS the priority surface, unconditionally blocking. Baseline
+# measured 2026-08-20: 0 findings across all 9 files once line-length/document-start were relaxed to
+# match the corpus's own established style (five ISSUE_TEMPLATE files' redundant trailing blank line
+# was a real finding, fixed rather than excluded).
+#
+# actionlint is deliberately not part of this gate — this repo has no .github/workflows at all, by
+# design (deployment is command-driven, not GitHub Actions).
+#
+# yamllint is a Python tool, installed system-wide (apt/pip) rather than pinned via a repo-local
+# manifest the way node-based markdownlint/stylelint/eslint are — there is no Python devDependency
+# equivalent in this repo today. A missing tool throws rather than skips, same reasoning as the
+# shellcheck/shfmt/PSScriptAnalyzer missing-tool checks above: a skip-and-return here would report
+# this step green on a host that checked nothing.
+function Invoke-YamlLint {
+    Invoke-Step -Name "Lint (yamllint)" -Action {
+        $yamlFiles = & git -C $repoRoot ls-files "*.yaml" "*.yml"
+        if (-not $yamlFiles) {
+            Write-Host "  [yaml lint] No tracked .yaml/.yml files." -ForegroundColor DarkGray
+            return
+        }
+
+        if (-not (Get-Command yamllint -ErrorAction SilentlyContinue)) {
+            Write-Host "  [yaml lint] SKIPPED — yamllint not installed." -ForegroundColor Yellow
+            throw "yamllint not installed — cannot verify $($yamlFiles.Count) tracked .yaml/.yml file(s). Install with: sudo apt-get install -y yamllint (or: pip install yamllint)"
+        }
+
+        $configPath = Join-Path $repoRoot ".yamllint"
+        $absolutePaths = $yamlFiles | ForEach-Object { Join-Path $repoRoot $_ }
+
+        & yamllint -c $configPath @absolutePaths
+        if ($LASTEXITCODE -ne 0) {
+            throw "yamllint found finding(s) in tracked .yaml/.yml files (see above) — always blocking. Rule set and baseline are in .yamllint."
+        }
+
+        Write-Host "  [yaml lint] No yamllint findings ($($yamlFiles.Count) file(s))." -ForegroundColor Green
     }
 }
 
