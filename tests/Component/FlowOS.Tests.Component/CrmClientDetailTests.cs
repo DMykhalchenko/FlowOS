@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
@@ -81,6 +82,35 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
 
         Assert.Equal(first, card.ActiveMembership);
         Assert.Null(MakeCard("Active", isErased: false, memberships: []).ActiveMembership);
+    }
+
+    // FlowOS#4243 — the primary quick-action key was distinguished from its neighbours by a take-glow
+    // `text-shadow` on its label, which component-canon forbids (§ Primary/confirm: take colour alone,
+    // NO glow — same rule the dock-plate key entry repeats). The rule rendered (unlike its dead sibling
+    // deleted in #4206), so it was a live, visible violation. Pins both halves: the key still renders
+    // when `OnMessageClick` is wired, and the CSS carries no glow declaration for it.
+    [Fact]
+    public void PrimaryQuickActionKey_HasNoGlow()
+    {
+        var cut = Render<CrmClientDetail>(p => p
+            .Add(c => c.Card, MakeCard(status: "Active", isErased: false))
+            .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { })));
+
+        Assert.Single(cut.FindAll(".cc-ak-prim"));
+
+        var css = File.ReadAllText(FindCrmClientDetailCssPath());
+        Assert.DoesNotContain("text-shadow: 0 0 6px var(--take-glow)", css, StringComparison.Ordinal);
+    }
+
+    private static string FindCrmClientDetailCssPath()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
+            dir = dir.Parent;
+
+        return dir is null
+            ? throw new InvalidOperationException("Could not locate the repository root (no FlowOS.sln above the test assembly).")
+            : Path.Combine(dir.FullName, "src", "Web", "FlowOS.Web", "Components", "Shared", "CrmClientDetail.razor.css");
     }
 
     private static MembershipDto Membership(string planName, int remainingVisits, DateTimeOffset validUntil) => new(
