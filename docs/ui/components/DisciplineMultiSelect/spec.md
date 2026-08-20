@@ -9,7 +9,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done — replaces `DisciplineChips` (settings/gate) and `.ob-disc-row` (onboarding), FlowOS#4104 |
 
-The single discipline-selection component for every surface that lets someone pick disciplines: settings (Practitioner/Student/Admin `DisciplinesSettingsPage`, `PracticeSettingsBody`, `AdminDisciplinesSettingsBody`), `DisciplineGate`, and onboarding (`/onboarding/host` step 3). **Closes the deferred path-B unification** (owner ruling 2026-07-16 deferred it; #2815/#2889 shipped onboarding-only path A) — one component, two render `Mode`s, not two implementations.
+The single discipline-selection component for every surface that lets someone pick disciplines: settings (`Practitioner/SettingsPage`, `Student/SettingsPage`, `StudioSettingsBody`, `AdminDisciplinesSettingsBody` — not `PracticeSettingsBody`, a sibling section on the same page with no discipline picker of its own), `DisciplineGate`, and onboarding (`/onboarding/host` step 3). **Closes the deferred path-B unification** (owner ruling 2026-07-16 deferred it; #2815/#2889 shipped onboarding-only path A) — one component, two render `Mode`s, not two implementations.
 
 Owner reference for the *interaction* shape (dropdown trigger, "select all" affordance, scrollable checkbox-style list): https://mdbootstrap.com/docs/standard/extended/multiselect/. The *visual chrome* of that reference — a bordered box input with floating label — is **not** adopted: it conflicts with this system's flat, no-box law (§0; see also the retired `.flow-panel` boxed-root fix). The trigger instead reuses the canon **Select** shape (§2: line + chevron, small label above, no box).
 
@@ -40,9 +40,10 @@ Owner reference for the *interaction* shape (dropdown trigger, "select all" affo
 ## Composition
 
 - **Composes:** `FlowLineField`-equivalent search markup (inline, mirrors `DisciplineChips`'s toolbar), the canon Select trigger shape, `FlowCheckbox` (select-all and, since FlowOS#4118, every discipline row).
-- **Composed by:** `DisciplineGate`, the three role `DisciplinesSettingsPage`s, `PracticeSettingsBody`, `AdminDisciplinesSettingsBody`, `HostOnboardingPage` step 3, and — since FlowOS#4118 — `PractitionerDirectoryPage`'s discipline filter (`Dropdown` mode, reversing #4110's earlier defer-not-migrate ruling).
+- **Composed by, `Inline` mode:** `DisciplineGate`, `AdminDisciplinesSettingsBody`, `Practitioner/SettingsPage` and `Student/SettingsPage` (both role settings pages), `HostOnboardingPage` step 3.
+- **Composed by, `Dropdown` mode:** `StudioSettingsBody`, and — since FlowOS#4118 — `PractitionerDirectoryPage`'s discipline filter (reversing #4110's earlier defer-not-migrate ruling).
 - **Supersedes:** `DisciplineChips` (spec retained, marked superseded — see [`../DisciplineChips/spec.md`](../DisciplineChips/spec.md)) and the onboarding-only `.ob-disc-row` markup (folded into this component's `Inline` mode, no longer a separate code path).
 
 ## Discrepancies / backlog
 
-- **The "Composed by" `Dropdown`/`Inline` split above doesn't match the shipped code.** Only `StudioSettingsBody` and (since #4118) `PractitionerDirectoryPage` actually use `Dropdown` — `DisciplineGate`, `AdminDisciplinesSettingsBody`, and both role `SettingsPage`s all pass `Mode="Inline"`. Found during #4118's research; not fixed here — flag for a future doc-accuracy pass.
+None open — the previous entry (the "Composed by" list not naming each consumer's `Mode`, found during #4118's research) is resolved above, verified against the shipped `Mode="…"` attributes in each `.razor` file (FlowOS#4103).
