@@ -2,13 +2,18 @@
   "name": "flowos-web-assets-lint",
   "version": "0.0.0",
   "private": true,
-  "description": "Lint toolchain for the FlowOS Web static assets (CSS/JS). Not a build system — the app is built by dotnet; see docs/process/quality-gates.md.",
+  "description": "Lint toolchain for FlowOS non-.NET assets — Web static CSS/JS and docs/ markdown. Not a build system — the app is built by dotnet; see docs/process/quality-gates.md.",
   "license": "Apache-2.0",
   "devDependencies": {
     "@eslint/js": "9.13.0",
     "eslint": "9.13.0",
     "globals": "15.11.0",
+    "markdownlint-cli2": "0.17.2",
     "stylelint": "16.10.0",
     "stylelint-config-standard": "36.0.1"
+  },
+  "overrides": {
+    "js-yaml": "4.3.1",
+    "markdown-it": "14.2.0"
   }
 }

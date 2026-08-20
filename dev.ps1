@@ -246,15 +246,16 @@ function Invoke-ShellLint {
     }
 }
 
-# markdownlint over docs/ (FlowOS#4202). docs/ is 448 tracked .md files and the project's own
-# source-of-truth tree (AGENTS.md ranks docs/architecture and docs/domain above memory and
-# assumptions), and until now nothing checked any of it. .markdownlint-cli2.jsonc holds the rule set
-# and its own baseline — deliberately five structural rules that catch something actually BROKEN (a
-# dead link, a missing anchor, a skipped heading level), not the ~24,000-finding style backlog the
-# default rule set would have dumped on day one. Like shell lint above, no advisory/priority split:
-# the whole docs/ surface in scope IS the priority surface, unconditionally blocking. Baseline measured
-# 2026-08-20: 0 findings across all five rules, all 450 files (docs/ + no _archive/) — the gate starts
-# already green, not with a backlog to clear.
+# markdownlint over docs/ plus AGENTS.md/CLAUDE.md/README.md/CONTRIBUTING.md (FlowOS#4202). docs/ is
+# 448 tracked .md files and the project's own source-of-truth tree (AGENTS.md ranks docs/architecture
+# and docs/domain above memory and assumptions), and until now nothing checked any of it.
+# .markdownlint-cli2.jsonc holds the rule set and its own baseline — deliberately five structural
+# rules that catch something actually BROKEN (a dead link, a missing anchor, a skipped heading level),
+# not the ~24,000-finding style backlog the default rule set would have dumped on day one. Like shell
+# lint above, no advisory/priority split: the whole surface in scope IS the priority surface,
+# unconditionally blocking. Baseline measured 2026-08-20: 0 findings across all five rules, all 454
+# files (docs/ + the four root docs, no _archive/) — the gate starts already green, not with a backlog
+# to clear.
 #
 # Pinned as an exact devDependency in package.json and resolved from node_modules, never a global
 # `npm install -g` — same reasoning as stylelint/eslint below (measured, not assumed: a peer review

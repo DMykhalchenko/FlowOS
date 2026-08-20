@@ -47,14 +47,18 @@ FlowOS quality-tool chain roles:
     missing-module check) — each node running `lint`/`ci` needs `shellcheck`/`shfmt` installed once
     (`apt-get install -y shellcheck shfmt` or platform equivalent).
 - markdownlint
-  - adopted for `docs/` (FlowOS#4202). Config + baseline: `.markdownlint-cli2.jsonc`; run via
-    `./dev.ps1 lint`.
+  - adopted for `docs/` plus `AGENTS.md`/`CLAUDE.md`/`README.md`/`CONTRIBUTING.md` (FlowOS#4202) —
+    AGENTS.md declares itself the authoritative rule source, above everything under `docs/`, so
+    covering `docs/` while excluding it would check the subordinate tree and skip the one that
+    outranks it. Config + baseline: `.markdownlint-cli2.jsonc`; run via `./dev.ps1 lint`.
   - unconditionally blocking, but deliberately narrow: 448 tracked `.md` files under `docs/` had zero
     prior lint coverage, so the default rule set (every style/formatting rule) would have dumped
     ~24,000 findings on day one — the config enables five rules only, chosen for catching something
     actually broken (a dead link, a missing anchor, a skipped heading level) rather than a style
-    preference, and all five measured clean before being turned on. Widening the rule set is a
-    separate change, gated the same way — measure that rule's own baseline first.
+    preference, and all five measured clean (454 files) before being turned on. Widening the rule set
+    is a separate change, gated the same way — measure that rule's own baseline first.
+  - `MD051` (link-fragments) is same-file only — `[x](other.md#section)` is not checked, even though
+    this repo leans heavily on cross-file `docs/…#section` links between pages.
   - `_archive/` (58 tracked `.md` files, retired history) is out of scope by directory layout and the
     config states that exclusion explicitly.
   - pinned as an exact `devDependency` in `package.json` (`markdownlint-cli2`) and resolved from
