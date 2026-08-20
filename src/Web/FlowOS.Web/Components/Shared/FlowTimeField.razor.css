@@ -71,6 +71,10 @@
 /* Empty — a dash rather than 00:00, so "not set" stays distinguishable from midnight. The dash is
    real text in an ENABLED control, so it takes --sumi-3, the muted-text token: --sumi-4 measures
    1.78:1 on paper and the ink-contrast guard rejects it as a text colour (#3571). */
+/* FlowOS#4238: flagged against the higher-specificity `.ftf-sel select:focus-visible` above (L62) —
+   no cascade risk, that rule only sets border-bottom-color, disjoint from the properties below. Same
+   reasoning for `.ftf-dis select` further down. */
+/* stylelint-disable-next-line no-descending-specificity */
 .ftf-empty select {
     color: var(--sumi-3);
 }
@@ -79,6 +83,7 @@
     opacity: .45;
 }
 
+/* stylelint-disable-next-line no-descending-specificity -- see .ftf-empty above */
 .ftf-dis select {
     cursor: default;
 }
