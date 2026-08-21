@@ -135,10 +135,25 @@ FlowOS quality-tool chain roles:
   - installed via `pipx install ruff`, not pinned via a repo-local manifest — same reasoning as
     yamllint: no Python `devDependency` equivalent here. `./dev.ps1 setup` provisions it; a missing
     tool throws rather than skipping.
-  - **not in CI yet** — same gap and same reason as yamllint/stylelint/eslint: the pipeline's
-    `lint` step runs pinned tool container images chosen by the node binary (flowos-ops#1276), so a
-    tool added to `dev.ps1` does not reach `flowos/ci` by being added there. Wiring it into CI is
-    tracked alongside flowos-ops#1295.
+  - **local stays unpinned while CI pins, deliberately** (FlowOS#4307). The two could disagree, and
+    a CI red a developer's local run never shows is the failure that teaches everyone lint reds are
+    noise — so this is a stated trade, not an oversight: there is no manifest here to hold the pin,
+    and a second copy of the version in `dev.ps1` would drift from the CI constant silently. What
+    makes it tolerable today is a measurement, not optimism — 0.16.2, 0.16.3 and 0.16.4 return
+    identical verdicts on this corpus. Revisit at the first disagreement, by pinning
+    `pipx install ruff==<the CI version>`; the CI pin is the version of record either way.
+  - **runs in CI** as its own `lint-py` step (flowos-ops#1366), `python:3.12-alpine` + a pinned
+    `ruff==0.16.4`, opting in on `.ruff.toml` being committed. **Optional**, so it reports without
+    failing the run, and here that is for two reasons rather than one: the fleet-update window every
+    new step has, *and* the baseline below. Its `find` prunes `.claude/worktrees` **by path** while
+    keeping `.claude/hooks` — the earlier tools' prune list drops `.claude` wholesale, which on this
+    corpus would lint zero files and exit 0.
+  - **the baseline drifted once, and only CI would have caught it** (FlowOS#4307): two files were
+    left unformatted by flowos-ops#1323 on 2026-08-21, one day after the pass that reported a fixed
+    point, because `./dev.ps1 lint` runs only when somebody remembers to run it. Every one of the 9
+    sites was code well under 88 with a *trailing comment* pushing the line over. Widening
+    `line-length` is not the cheap fix it looks like — measured, `--line-length 100` reformats 26 of
+    31 files — so the comments moved onto their own lines instead. Full numbers in `.ruff.toml`.
 - stylelint / eslint
   - adopted (FlowOS#4206) over the Web static assets — 136 tracked `.css` (133 scoped `.razor.css`
     plus `wwwroot/css/{app,radzen-theme}.css` and the Telegram Mini App sheet) and 32 `.js`. Configs:

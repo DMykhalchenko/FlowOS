@@ -382,7 +382,8 @@ def _scan_line_for_heredocs(line, in_single, in_double):
             run = 0
             while line[i + run : i + run + 1] == "<":
                 run += 1
-            if run == 2:  # `<<` — a heredoc; `<` is a plain redirect, `<<<` a here-STRING
+            # `<<` is a heredoc; `<` is a plain redirect and `<<<` a here-STRING.
+            if run == 2:
                 match = _HEREDOC_DELIM.match(line, i)
                 if match:
                     delim = match.group(1) or match.group(2) or match.group(3)
@@ -435,8 +436,10 @@ def split_subcommands(command):
     masked, placeholders = _mask_command_substitutions(strip_heredocs(command))
     lexer = shlex.shlex(masked, posix=True, punctuation_chars=_OPERATOR_CHARS)
     lexer.whitespace_split = True
-    lexer.whitespace = " \t\r"  # a newline separates commands; it is not whitespace here
-    lexer.commenters = ""  # comments are already stripped; shlex would eat the separator too
+    # A newline separates commands here; it is not whitespace.
+    lexer.whitespace = " \t\r"
+    # Comments are already stripped, and shlex would eat the separator along with them.
+    lexer.commenters = ""
     subcmds, cur = [], []
     for tok in lexer:  # raises ValueError on unbalanced quotes → caller decides
         if _is_operator(tok):
@@ -465,7 +468,9 @@ def _unparseable_verdict(command):
     # The override covers the `gh` rules only. `--no-verify` is absolute in check() and in
     # this file's docstring, so honouring the override here would make an unbalanced quote
     # the way to bypass the one rule that has none (review finding 5).
-    if "--no-verify" not in command and command.lstrip().startswith("FLOWOS_GUARD_OFF=1"):
+    if "--no-verify" not in command and command.lstrip().startswith(
+        "FLOWOS_GUARD_OFF=1"
+    ):
         return 0
     if _GUARDED_TEXT.search(command):
         sys.stderr.write(GUARD_UNPARSEABLE.strip() + "\n")

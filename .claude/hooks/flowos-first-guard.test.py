@@ -240,8 +240,10 @@ def run():
         ("echo a#b", 0),  # `#` mid-word is not a comment
         ("cat > f <<'EOF' # trailing note\nbody\nEOF\ngh pr merge 2351", 2),
         # 2. A comment line corrupted quote/heredoc state in BOTH directions.
-        ("# don't\ncat <<'EOF'\ngh pr merge 2351\nEOF", 0),  # apostrophe: was a false BLOCK
-        ("# example: cat <<EOF\ngh pr merge 2351\nEOF", 2),  # `<<` in a comment: was a fail-OPEN
+        # apostrophe: was a false BLOCK
+        ("# don't\ncat <<'EOF'\ngh pr merge 2351\nEOF", 0),
+        # `<<` in a comment: was a fail-OPEN
+        ("# example: cat <<EOF\ngh pr merge 2351\nEOF", 2),
         # 3. Bash ends a heredoc only on an EXACT match — `EOF ` does not terminate it.
         ("cat > /tmp/b <<'EOF'\nEOF \ngh pr merge 2351\nEOF", 0),
         # 4. A delimiter is an ordinary shell word, not just [A-Za-z0-9_].
@@ -251,8 +253,10 @@ def run():
         #    unbalanced quote must not become the bypass that rule deliberately lacks.
         ('FLOWOS_GUARD_OFF=1 git commit --no-verify -m "x', 2),
         ('FLOWOS_GUARD_OFF=1 git commit --no-verify -m "x"', 2),
-        ("FLOWOS_GUARD_OFF=1 gh pr merge 2351", 0),  # control: the gh half still overrides
-        ("python3 - <<'PY'\nprint('#')\nPY", 0),  # control: a `#` inside a stripped body
+        # control: the gh half still overrides
+        ("FLOWOS_GUARD_OFF=1 gh pr merge 2351", 0),
+        # control: a `#` inside a stripped body
+        ("python3 - <<'PY'\nprint('#')\nPY", 0),
         # A here-string is not a heredoc. The `<<<` exclusion fired only at the FIRST `<` and
         # then advanced one char, so the loop re-entered at the second and read `<'…'` as a
         # fresh heredoc — refusing a plain unguarded read. Subprocess layer, because this
@@ -260,7 +264,8 @@ def run():
         ("gh api graphql -f query=@- <<<'{ viewer { login } }'", 0),
         ('grep x <<<"$var"', 0),
         ("cat <<< hello", 0),
-        ("gh pr merge 2351 <<< x", 2),  # …and a here-string does not hide a real violation
+        # …and a here-string does not hide a real violation
+        ("gh pr merge 2351 <<< x", 2),
         ("cat <<<'a'\ngh pr merge 2351", 2),
         ("a <<<'x' <<'EOF'\nbody\nEOF\ngh pr merge 2351", 2),  # both forms, one line
         ("sort < input.txt\ngh pr merge 2351", 2),  # a single `<` is a plain redirect
