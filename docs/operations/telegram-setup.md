@@ -126,9 +126,10 @@ exactly one app-level Telegram setting:
 ```
 Telegram__WebhookBaseUrl = https://staging.mykhalchenko.org   # per stage; public base for webhook URLs
 ```
-- Delivery: host `.env` → compose `${Telegram__WebhookBaseUrl}` passthrough, or the
-  SOPS-encrypted `secrets/<env>.sops.env` decrypted at `deploy run` (see
-  `deployment.md`). Never in workflow YAML — this project has no GitHub Actions.
+- Delivery: host `.env` → compose `${Telegram__WebhookBaseUrl}` passthrough, recorded in the
+  SOPS-encrypted `secrets/<stand>.sops.env` in the private `flowos-ops` repo (not this one — see
+  `deploy-env-reference.md`), decrypted at `deploy run`. Never in workflow YAML — this project has
+  no GitHub Actions.
 - If unset, the app derives the base from the inbound request host (works, but pin
   it explicitly for staging/prod).
 
