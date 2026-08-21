@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -37,6 +38,11 @@ internal static class StudioProvisioning
     // spaceName/spaceCapacity default to the anonymous space every other door still gets (registration,
     // Google/Facebook sign-up, the demo seed). Only the host onboarding wizard (#2564) passes the real
     // values the host typed for their first space, instead of them discovering "Простір студії" later.
+    //
+    // #4299 — creatorEmail seeds BillingContactEmail so a fiscal receipt has somewhere to go without the
+    // host visiting settings first. A sensible default, not an invariant: an email Identity accepted but
+    // Email.TryCreate rejects (rare shape mismatch) just leaves the field null, same as any studio that
+    // never sets one (Tenant.cs's own comment on the field — absent is a legitimate, common state).
     internal static async Task CreateStudioAsync(
         ITenantRepository tenants,
         CreateHallHandler halls,
@@ -45,9 +51,14 @@ internal static class StudioProvisioning
         string slug,
         CancellationToken cancellationToken,
         string? spaceName = null,
-        int? spaceCapacity = null)
+        int? spaceCapacity = null,
+        string? creatorEmail = null)
     {
-        await tenants.AddAsync(Tenant.Create(tenantId, studioName, slug), cancellationToken).ConfigureAwait(false);
+        var tenant = Tenant.Create(tenantId, studioName, slug);
+        if (Email.TryCreate(creatorEmail, out var billingContactEmail))
+            tenant.SetBillingContactEmail(billingContactEmail.Value);
+
+        await tenants.AddAsync(tenant, cancellationToken).ConfigureAwait(false);
         await tenants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         await halls.HandleAsync(
