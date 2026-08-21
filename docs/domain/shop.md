@@ -121,3 +121,102 @@ is itself sold for money and must fiscalize at that point, independent of redemp
 same accountant confirmation `docs/process/pre-launch-groundwork.md` §A7 already calls for on РРО/ПРРО
 applicability generally, and is out of scope for whoever builds either checkout path above until
 answered.
+
+## Fiscal register connection — the settings surface #4294 needs (#4295)
+
+**No new aggregate for the LiqPay path.** SCR Kasa fiscalizes off the studio's already-`Connected`
+`PaymentProviderConnection` for LiqPay — nothing new is stored, read, or resolved for this branch. A
+tenant on this path needs no settings screen beyond the LiqPay connection it already manages.
+
+**New aggregate for the external-provider path: `FiscalRegisterConnection`, in the Payments module
+(DEC-085)** — mirroring `PaymentProviderConnection` field-for-field, because a fiscal-register credential
+is the same shape as a payment-provider credential: a per-tenant secret the platform stores encrypted and
+never falls back from.
+
+```
+FiscalRegisterConnection : ITenantOwned, IHasDomainEvents
+  Id: FiscalRegisterConnectionId
+  TenantId: TenantId
+  Provider: FiscalRegisterProvider (Checkbox = 1, VchasnoKasa = 2)
+  Status: FiscalRegisterConnectionStatus (Connected | Disconnected)
+  CredentialRef: FiscalRegisterCredential (CipherText: string — same shape as ProviderCredential)
+  CredentialVersion: int
+  CashierRef: CashierIdentity (ExternalCashierId: string, DisplayName: string?)
+  ShiftState: FiscalShiftState (Closed | Open) — an in-aggregate mirror of the provider's own shift,
+    not authoritative over it
+  CurrentShiftOpenedAt: DateTimeOffset?
+  ConnectedByUserId: Guid
+  ConnectedAt / UpdatedAt / DisconnectedAt / LastVerifiedAt: DateTimeOffset(?)
+```
+
+One row per `(TenantId, Provider)`, same reuse-on-reconnect and unique-index shape as
+`PaymentProviderConnection` (INV-PAY-009's pattern). Invariants, `fiscal.*` namespace mirroring `payment.*`:
+
+- `fiscal.register_already_connected` — Reconnect refuses an already-`Connected` row.
+- `fiscal.credential_required` — empty ciphertext rejected on Connect/Reconnect/RotateCredential.
+- `fiscal.register_not_connected` — RotateCredential/OpenShift/CloseShift/IssueReceipt all require
+  `Connected`.
+- `fiscal.shift_already_open` / `fiscal.shift_not_open` — shift-state guards on `OpenShift`/`CloseShift`.
+- `fiscal.shift_required_for_receipt` — a receipt cannot be issued without an open shift, matching how a
+  physical PRRO gates fiscal-document issuance.
+- Every credential-replacing transition (Reconnect, RotateCredential, Disconnect) clears `LastVerifiedAt`,
+  the same rule `PaymentProviderConnection.MarkVerified` already states explicitly.
+
+Domain events: `FiscalRegisterConnected`, `FiscalRegisterCredentialRotated`, `FiscalRegisterDisconnected`,
+`FiscalShiftOpened`, `FiscalShiftClosed`, `FiscalReceiptIssued(TenantId, OrderId, ReceiptUrl?, IssuedAt)`
+— the last is the hook a future Shop checkout consumes via an `IOutboxEventHandler` to trigger buyer
+delivery, never a direct cross-module call.
+
+**No-platform-fallback rule — harder than Payments', not a mirror with an escape hatch.**
+`FiscalRegisterCredentialResolver` mirrors `PaymentProviderCredentialResolver.ResolveAsync`'s refusal
+behavior: no connection row, or a `Disconnected` one, throws `fiscal.register_not_connected` in Staging
+and Production. Unlike Payments, there is no legitimate non-merchant fallback case here at all — a
+tenant that chose the external-provider path always needs a real credential, in every environment that
+is not Development/Demo/a test host. Issuing a receipt through a platform-wide key would be actively
+false: it would name the platform, not the studio, as the fiscal issuer of record, which is precisely the
+"half-fiscalized" outcome this task's DoD warns against.
+
+**Settings UI must state who is responsible, for both paths.** A "Фіскалізація" group in
+`PaymentsSettingsBody.razor` (or a sibling body reusing its layout), shown once the tenant's Shop
+card-checkout path is decided: for the external-provider path, plainly and unconditionally — not a
+tooltip — that **the studio, not FlowOS, is the fiscal issuer of record and carries the legal PRRO
+obligation**; for the LiqPay path, the mirror fact — SCR Kasa fiscalizes automatically through the
+existing LiqPay connection, no separate credential needed, same responsible party. Data isolation is
+identical to `PaymentProviderConnection`: every read is `TenantId`-scoped, no cross-tenant fallback path
+exists structurally.
+
+**Receipt delivery to the buyer is already coverable for how Shop places orders today — narrower than
+first stated here, corrected in review (caught by `flowos-devops`/Zenbook on this PR).** `Order.ClientId`
+is a `ShopClientId(Guid)`, and every order today is placed by staff picking an existing client on
+`PlaceOrderPage.razor` (`_selectedClient.Id` → `ShopClient.PlaceOrderAsync`) — that `Guid` is CRM's own
+`Client.Id`, confirmed by tracing `ClientDto.From(Client c)`
+(`src/Modules/CRM/FlowOS.Modules.CRM.Application/Queries/ClientDto.cs:24-25`), which already carries a
+required `Email` and optional `Phone`. There is no public/guest checkout page anywhere in the repo today
+(`src/Web/FlowOS.Web/Components/Pages/Public` has none for Shop) — every `ShopClientId` in flight
+resolves to a real CRM client, so an `IOutboxEventHandler` consuming `FiscalReceiptIssued` can already
+resolve a delivery address via a CRM read composed in the Web layer, the ordinary shape for that
+composition (matching how `Booking.ClientId` is used elsewhere).
+
+**The real prerequisite is narrower: a `BuyerContact` field on `Order` is needed only if a guest/anonymous
+checkout — one that does not require an existing CRM `Client` record — is ever built.** No such flow
+exists today and none is decided; if #4294's checkout implementation stays admin-placed-order-only (or
+any customer-facing checkout still requires the buyer to have or create a CRM client first), the CRM
+`Client.Email`/`Phone` already covers receipt delivery and no new `Order` field is needed at all. This is
+distinct from `Tenant.BillingContactEmail` (#4304): that field is the *tenant's own* billing contact, not
+the *buyer's* delivery address for a receipt of their own purchase.
+
+**Open questions left for the implementing feature, not this design:**
+
+1. Whether a guest/anonymous Shop checkout (no existing CRM client) is ever built — if it is, `Order`
+   needs the `BuyerContact` value object described above; if Shop checkout stays CRM-client-scoped, it
+   does not.
+2. Whether Checkbox/Vchasno.Kasa/LiqPay SCR Kasa APIs push a receipt URL/PDF synchronously on issuance or
+   require a follow-up poll — not verifiable without provider API docs/sandbox access.
+3. Whether `OpenFiscalShift`/`CloseFiscalShift` should be a manual studio-staff action (mirroring a
+   physical cash register) or automatic (opened on first Shop sale of the day, closed on a schedule) —
+   affects whether `FiscalShiftState` needs a background trigger.
+
+Design sources reviewed for this section: `PaymentProviderConnection` and
+`PaymentProviderCredentialResolver` (Payments module, read in full); `Order` aggregate and
+`PlaceOrderPage.razor` (Shop module, confirmed every order resolves an existing CRM `Client`); `ClientDto`
+(CRM module, confirmed it already carries `Email`/`Phone`); `PaymentsSettingsBody.razor`; DEC-084 above.
