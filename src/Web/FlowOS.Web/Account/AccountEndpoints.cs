@@ -316,7 +316,7 @@ public static class AccountEndpoints
         // (#2564) let the host onboarding wizard's own first-space step pass real values through this
         // same shared path instead of duplicating provisioning logic.
         await StudioProvisioning.CreateStudioAsync(
-            tenantRepository, halls, tenantId, studioName, slug, cancellationToken, spaceName, spaceCapacity);
+            tenantRepository, halls, tenantId, studioName, slug, cancellationToken, spaceName, spaceCapacity, email);
 
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host));
