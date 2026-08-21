@@ -2901,6 +2901,72 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-084
+- Title: A Shop card checkout picks its fiscalization path per tenant, at connection time — not a single
+  platform-wide mechanism
+- Status: Decided
+- Priority: P2
+- Owner: Danylo — chosen 2026-08-21 via an `AskUserQuestion` prompt (Claude Code's interactive
+  multiple-choice mechanism) in the session (`Tesseract`) that implemented #4294, offering exactly
+  (a) LiqPay-built-in-PRRO-only, (b) external-provider-only, (c) tenant-supplied-PRRO-connection,
+  (d) leave-open — Danylo selected (c). **Not recorded on the GitHub issue itself** — #4294's own
+  comments are unrelated (a pricing-page note and a PR notification) and carry no such prompt/answer;
+  this decision-log entry is the only durable record of the exchange, which is why the mechanism is
+  named explicitly rather than left as an unverifiable "in the session": the transcript of that
+  `AskUserQuestion` call is what a reader would need to check, and naming it says exactly what to look
+  for. Caught in review of PR #4297 by `flowos-devops` (Zenbook) — the first version of this line
+  claimed "recorded on #4294," which nothing on that issue supports (the DEC-083 attribution lesson
+  applies here verbatim: a decision log is trusted precisely because it says who decided and where, and
+  a citation that does not resolve is worse than none). A second pass corrected this same paragraph's own
+  reviewer identity, misattributed to `flowos-engineering` — the token this session uses for reviewing a
+  *peer's* PR, not the one Zenbook's own reviews post under (`gh api
+  repos/DMykhalchenko/FlowOS/pulls/4297/reviews` settles it; verify by API, not by which name feels
+  right, per `AGENTS.md` → *Evidence*)
+- Decision Deadline: before any Shop card checkout (#3911's payments-to-shop direction) is implemented —
+  the settings surface and credential model this implies must exist before the checkout PR, not be
+  retrofitted after
+- Context: #4294 established that Shop sells goods, not services, so the RRO/PRRO exemption every other
+  FlowOS payment relies on (p.14 art.9, Law 265/95-VR — remote-banking-settled services only) does not
+  reach it, and the studio (seller of record, own merchant account via `PaymentProviderConnection`)
+  would carry the fiscal penalty of shipping a card checkout with no fiscal register behind it. Three
+  fiscalization shapes exist and #4294's DoD required naming one before a checkout PR could be
+  considered unblocked.
+- Options:
+  - A: LiqPay built-in PRRO (SCR Kasa) only. No new tenant credential, no extra cost on LiqPay's tariff,
+    smallest implementation. Rejected as the *only* path: a studio that already runs Checkbox or
+    Vchasno.Kasa for its in-person sales would be forced onto a second, disconnected fiscal system for
+    Shop specifically.
+  - B: External provider (Checkbox, Vchasno.Kasa) only. Provider-agnostic and reuses a studio's existing
+    fiscal infrastructure where one exists. Rejected as the *only* path: forces every tenant through a
+    credential, cashier and shift-handling setup even when LiqPay's built-in option would cost them
+    nothing and need no new integration.
+  - C: Tenant picks at connection time — both paths ship, selected per tenant. (Selected.)
+  - D: Leave the choice open, undecided, pending further research. Rejected: #4294's DoD explicitly
+    requires naming the approach, and leaving it open blocks #4295 from having anything concrete to
+    design a settings surface against.
+- Decision (variant C): a studio chooses its Shop fiscalization mechanism when it connects payments,
+  mirroring the existing precedent that `PaymentProviderConnection` already lets a tenant pick its own
+  merchant account rather than FlowOS choosing one for all tenants. LiqPay built-in PRRO (SCR Kasa) is
+  the mechanism for a studio with no existing fiscal setup; an external provider (Checkbox, Vchasno.Kasa)
+  is the mechanism for a studio that already runs one and does not want a second, disconnected fiscal
+  system for Shop sales specifically. Neither is a platform default; both are first-class.
+- Consequences:
+  - #4295 (the tenant-supplied fiscal register settings surface) is now designing for the general case,
+    not a hypothetical one — both mechanisms need a place in the connection UI, and the UI must be
+    unambiguous about which one is active and who (the tenant) is responsible for it, per #4295's own
+    written concern about half-fiscalization looking covered when it is not.
+  - A Shop card checkout PR is blocked (`docs/domain/shop.md` → *Card checkout constraint*) until at
+    least one of the two paths is wired for the checkout's target tenant, or an owner risk-acceptance is
+    recorded here superseding this entry.
+  - Whether gift certificates/internal credits are goods or services for this purpose remains open,
+    tracked in `docs/domain/shop.md`, and is unaffected by which fiscalization mechanism a tenant picks.
+  - This decision does not itself require accountant sign-off (it chooses *which mechanisms exist*, not
+    *whether fiscalization law applies*) — but implementation of either mechanism should still confirm
+    provider-specific setup requirements (e.g. LiqPay SCR Kasa registration steps) before shipping,
+    per the general `docs/process/pre-launch-groundwork.md` §A7 caution on РРО/ПРРО applicability.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
