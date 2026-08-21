@@ -58,11 +58,23 @@ FlowOS quality-tool chain roles:
   - a missing tool on a build node throws rather than skipping (same reasoning as PSScriptAnalyzer's
     missing-module check) — each node running `lint`/`ci` needs `shellcheck`/`shfmt` installed once
     (`apt-get install -y shellcheck shfmt` or platform equivalent).
-  - **not in CI yet** — one of the three tools of flowos-ops#1360 still gating locally only, which
-    matters more here than elsewhere: all 19 tracked `.sh` files are the guardrail layer, so the
-    check that protects the guards is the one that runs only when someone remembers to run it. Note
-    it needs two binaries, so it is not a copy of the `lint-yaml` shape without a decision about
-    where `shfmt` comes from.
+  - **shellcheck runs in CI** as its own `lint-sh` step (flowos-ops#1376), from a pinned
+    `koalaman/shellcheck-alpine:v0.10.0`, opting in on `.shellcheckrc` being committed here. Its `find`
+    prunes `.claude/worktrees` **by path** while keeping `.claude/hooks` — pruning `.claude` by name, as
+    the older tool steps do, would lint zero files and exit 0 on this corpus, since every tracked `.sh`
+    lives there. Discovery equals `git ls-files '*.sh'` exactly, 19 = 19, and an opted-in repo that
+    yields no files is refused rather than reported clean.
+  - **`.shellcheckrc` sets no options, deliberately.** The defaults produce a clean baseline here
+    (measured 2026-08-21 with 0.10.0: 19 files, exit 0), so relaxing anything would only widen what can
+    pass. The file says "this repo is checked"; it does not negotiate. Suppress at the site with
+    `# shellcheck disable=SCxxxx` **and a reason**, never repo-wide — a blanket disable is invisible from
+    the file it silences.
+  - **shfmt deliberately does NOT run in CI** (flowos-ops#1375), and the reason is two measurements
+    rather than a preference: `mvdan/shfmt` carries **no shell**, so it can neither run an opt-in check
+    nor prune; and its own file walk returns **165 files against the 19 tracked**, sweeping in
+    `.claude/worktrees/`, `node_modules` and every generated root. Both halves of the shape the other
+    tool steps use are missing, so it needs its own answer — a pinned binary fetch, a purpose-built
+    image, or the honest decision that a formatter's findings can stay a local-and-reviewer concern.
 - markdownlint
   - adopted for `docs/` plus `AGENTS.md`/`CLAUDE.md`/`README.md`/`CONTRIBUTING.md` (FlowOS#4202) —
     AGENTS.md declares itself the authoritative rule source, above everything under `docs/`, so
@@ -87,9 +99,18 @@ FlowOS quality-tool chain roles:
     transitive deps at that version (`js-yaml`, `markdown-it`) are forced to patched releases via
     `package.json`'s `overrides` rather than accepting the audit finding. `npm ci` (or
     `./dev.ps1 setup`) provisions it; a missing `node` or `node_modules` throws rather than skipping.
-  - **not in CI yet** (flowos-ops#1360). Whoever wires it must pin the CI image to the same
-    `markdownlint-cli2` version `package.json` pins, or local and CI disagree about the rule set —
-    which is worse than no CI check, because it teaches everyone that lint reds are noise.
+  - **runs in CI** as its own `lint-md` step (flowos-ops#1373), from
+    `davidanson/markdownlint-cli2:v0.17.2` — the same `0.17.2` `package.json` pins, so the two cannot
+    disagree about the rule set by construction rather than by somebody keeping two numbers in step.
+  - it is the only tool step with **no prune list**, because `.markdownlint-cli2.jsonc` carries its own
+    `globs`/`ignores` and is auto-discovered from the working directory: one corpus definition, shared
+    with the local run. That is a MOVE, not a cure — markdownlint does not ignore `node_modules/`,
+    `obj/` or `.claude/worktrees/` by default, so a config widened to `globs: ["**/*.md"]` would lint
+    all of them. The narrow globs above are what keeps it safe.
+  - three ways it could report green having checked nothing are refused rather than documented: a config
+    the CI step accepts but the command cannot use (no `globs` → usage banner, exit 2), globs that stop
+    matching (`Linting: 0 file(s)`, exit 0), and a repo that opted in under one of the six other config
+    names the tool discovers.
 - yamllint
   - adopted (FlowOS#4201) over every tracked `.yaml`/`.yml` file — 10 today: `compose.yaml` (what a
     deploy reads), `.sops.yaml`, `.hadolint.yaml` (FlowOS#4200), `.github/dependabot.yml`, the five
