@@ -2965,6 +2965,42 @@ code-anchor) and are removed from that file as they are formalized.
     provider-specific setup requirements (e.g. LiqPay SCR Kasa registration steps) before shipping,
     per the general `docs/process/pre-launch-groundwork.md` §A7 caution on РРО/ПРРО applicability.
 
+## DEC-085
+- Title: `FiscalRegisterConnection` (the external-provider fiscal-register credential DEC-084 requires)
+  lives in the Payments module, not a new Fiscalization module
+- Status: Decided
+- Priority: P3
+- Owner: Danylo — chosen 2026-08-21 via an `AskUserQuestion` prompt in the session (`Tesseract`) that
+  designed #4295, offering exactly (a) Payments module, (b) a new Fiscalization module, (c) leave open.
+  Danylo selected (a).
+- Decision Deadline: before the external-provider fiscalization path (DEC-084 option B) is implemented —
+  the module a new aggregate lands in is expensive to move after infrastructure/migrations exist for it.
+- Context: #4295 designed the settings surface DEC-084 requires. The external-provider path (Checkbox,
+  Vchasno.Kasa) needs a new per-tenant credential aggregate mirroring `PaymentProviderConnection`
+  field-for-field — same encryption service, same settings-page pattern, same no-fallback discipline —
+  and nothing about it is Shop-specific; the LiqPay path needs no new aggregate at all. The only open
+  question was which bounded context should hold it.
+- Options:
+  - A: Payments module. Reuses `ICredentialEncryptionService`, the existing settings-page shape
+    (`PaymentsSettingsBody.razor`), and the "tenant picks its own provider connection" precedent
+    directly — zero new plumbing for a single aggregate that is a payments-adjacent concern in
+    everything but name. (Selected.)
+  - B: New Fiscalization module. Cleaner conceptual separation between "money movement" and "fiscal
+    compliance," but duplicates Payments' credential/encryption/settings machinery for one aggregate,
+    and buys that separation before there is a second fiscal-domain concern to justify a whole module.
+    Rejected as premature.
+  - C: Leave open, defer to whoever implements the checkout feature. Rejected: the module a new aggregate
+    lands in is exactly the kind of decision that gets expensive to reverse once EF migrations and
+    project references exist for it — better decided at design time than discovered mid-implementation.
+- Decision (variant A): `FiscalRegisterConnection`, its value objects, and `FiscalRegisterCredentialResolver`
+  are added to `src/Modules/Payments/**`, alongside `PaymentProviderConnection`.
+- Consequences:
+  - `docs/domain/shop.md` → *Fiscal register connection* records the aggregate shape against this module.
+  - The Shop module gains no new aggregate for fiscalization; it only consumes `FiscalReceiptIssued`
+    via an `IOutboxEventHandler` once a checkout feature exists, per that section.
+  - The buyer-contact-field gap (`Order` has no email/phone today) and the provider-receipt-delivery
+    mechanism remain open, tracked in `docs/domain/shop.md`, and are unaffected by this module choice.
+
 ---
 
 ## Operating Rules
