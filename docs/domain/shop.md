@@ -185,23 +185,38 @@ existing LiqPay connection, no separate credential needed, same responsible part
 identical to `PaymentProviderConnection`: every read is `TenantId`-scoped, no cross-tenant fallback path
 exists structurally.
 
-**Receipt delivery to the buyer is not yet coverable — this is a real domain gap, not a guess.**
-`Order` (`src/Modules/Shop/FlowOS.Modules.Shop.Domain/Aggregates/Order.cs`) carries `ClientId` only; Shop
-has no buyer email/phone field anywhere today. Whichever feature implements #4294's checkout must add a
-`BuyerContact` value object (email and/or phone, captured at checkout) to `Order`/`PlaceOrderCommand`
-before `FiscalReceiptIssued` has anywhere to deliver to — this design does not add it now (out of scope
-for a design-only task) but names it as a hard prerequisite, not an afterthought, of the receipt-delivery
-DoD item. This is distinct from `Tenant.BillingContactEmail` (#4304): that field is the *tenant's own*
-billing contact, not the *buyer's* delivery address for a receipt of their own purchase.
+**Receipt delivery to the buyer is already coverable for how Shop places orders today — narrower than
+first stated here, corrected in review (caught by `flowos-devops`/Zenbook on this PR).** `Order.ClientId`
+is a `ShopClientId(Guid)`, and every order today is placed by staff picking an existing client on
+`PlaceOrderPage.razor` (`_selectedClient.Id` → `ShopClient.PlaceOrderAsync`) — that `Guid` is CRM's own
+`Client.Id`, confirmed by tracing `ClientDto.From(Client c)`
+(`src/Modules/CRM/FlowOS.Modules.CRM.Application/Queries/ClientDto.cs:24-25`), which already carries a
+required `Email` and optional `Phone`. There is no public/guest checkout page anywhere in the repo today
+(`src/Web/FlowOS.Web/Components/Pages/Public` has none for Shop) — every `ShopClientId` in flight
+resolves to a real CRM client, so an `IOutboxEventHandler` consuming `FiscalReceiptIssued` can already
+resolve a delivery address via a CRM read composed in the Web layer, the ordinary shape for that
+composition (matching how `Booking.ClientId` is used elsewhere).
+
+**The real prerequisite is narrower: a `BuyerContact` field on `Order` is needed only if a guest/anonymous
+checkout — one that does not require an existing CRM `Client` record — is ever built.** No such flow
+exists today and none is decided; if #4294's checkout implementation stays admin-placed-order-only (or
+any customer-facing checkout still requires the buyer to have or create a CRM client first), the CRM
+`Client.Email`/`Phone` already covers receipt delivery and no new `Order` field is needed at all. This is
+distinct from `Tenant.BillingContactEmail` (#4304): that field is the *tenant's own* billing contact, not
+the *buyer's* delivery address for a receipt of their own purchase.
 
 **Open questions left for the implementing feature, not this design:**
 
-1. Whether Checkbox/Vchasno.Kasa/LiqPay SCR Kasa APIs push a receipt URL/PDF synchronously on issuance or
+1. Whether a guest/anonymous Shop checkout (no existing CRM client) is ever built — if it is, `Order`
+   needs the `BuyerContact` value object described above; if Shop checkout stays CRM-client-scoped, it
+   does not.
+2. Whether Checkbox/Vchasno.Kasa/LiqPay SCR Kasa APIs push a receipt URL/PDF synchronously on issuance or
    require a follow-up poll — not verifiable without provider API docs/sandbox access.
-2. Whether `OpenFiscalShift`/`CloseFiscalShift` should be a manual studio-staff action (mirroring a
+3. Whether `OpenFiscalShift`/`CloseFiscalShift` should be a manual studio-staff action (mirroring a
    physical cash register) or automatic (opened on first Shop sale of the day, closed on a schedule) —
    affects whether `FiscalShiftState` needs a background trigger.
 
 Design sources reviewed for this section: `PaymentProviderConnection` and
-`PaymentProviderCredentialResolver` (Payments module, read in full); `Order` aggregate (Shop module,
-confirmed no buyer-contact field); `PaymentsSettingsBody.razor`; DEC-084 above.
+`PaymentProviderCredentialResolver` (Payments module, read in full); `Order` aggregate and
+`PlaceOrderPage.razor` (Shop module, confirmed every order resolves an existing CRM `Client`); `ClientDto`
+(CRM module, confirmed it already carries `Email`/`Phone`); `PaymentsSettingsBody.razor`; DEC-084 above.
