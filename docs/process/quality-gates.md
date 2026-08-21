@@ -43,8 +43,11 @@ FlowOS quality-tool chain roles:
     never run, and from the outside that is indistinguishable from a tool that runs and finds nothing.
     The step is `Optional` **because this repo's PSScriptAnalyzer baseline is not zero repo-wide** — the
     5 findings outside the priority surface above — so promoting it to blocking is a triage question,
-    not a rollout one; expect its sub-check to report red once it starts running, without failing the
-    run. A repo without `PSScriptAnalyzerSettings.psd1` is skipped out loud.
+    not a rollout one. The prediction written here first — "expect its sub-check to report red once it
+    starts running" — did **not** hold: on the first PR heads where it actually ran (2026-08-21) it
+    passed, in 10.2s. The advisory findings above are outside what the CI step itself covers, so the
+    baseline that is not zero locally is not the one CI measures. A repo without
+    `PSScriptAnalyzerSettings.psd1` is skipped out loud.
 - shellcheck / shfmt
   - adopted (FlowOS#4203). Formatting convention recorded in `.editorconfig` (`[*.sh]`, 2-space —
     shfmt reads it natively, no separate shfmt config file); run via `./dev.ps1 lint`.
@@ -117,12 +120,18 @@ FlowOS quality-tool chain roles:
     — not a flag a setup script should pass on a user's behalf. `./dev.ps1 setup` provisions it (the
     one Python tool in that step, alongside the npm/dotnet-tool/gitleaks provisioning already there);
     a missing tool throws rather than skipping, same as shellcheck/shfmt/PSScriptAnalyzer above.
-  - **has a CI step** — `lint-yaml`, its own, since flowos-ops#1361 — the first of the five tools that
-    gated locally only (flowos-ops#1360 measures that gap). Read "has a step", not "is enforced": it
-    starts actually running once flowos-ops#1364 ships (until that fix, an optional step was wired into
-    both executors and dispatched by nobody, which is how `lint-ps1` ran on zero pull requests for two
-    days) and, per node, once that node's binary declares the name — an older one reports it `skipped`. It runs `yamllint -c .yamllint.yml
-    --strict`, the same rule set as the local run, from `python:3.12-alpine` with a pinned
+  - **runs in CI** as its own `lint-yaml` step (flowos-ops#1361) — the first of the five tools that
+    gated locally only (flowos-ops#1360 measures that gap). "Has a step" was not the same as "runs",
+    and the gap between them lasted two days: until flowos-ops#1364, an optional step was wired into
+    both executors, declared by every node, and **dispatched by nobody**, which is how `lint-ps1` ran
+    on zero pull requests. Observed running 2026-08-21 on two PR heads, once both CI nodes updated.
+  - **an out-of-date node does NOT skip an unknown optional step — it fails the job** (flowos-ops#1369,
+    measured: run `f5d9d898`, `unknown step 'lint-yaml'`, exit 1, every later step `unreported`). The
+    exemption meant to cover this asks the *node's own binary* whether a step is optional, so a step
+    added after that binary was built is unknown and unclassifiable. Until that is fixed, adding a step
+    means the fleet must update first, and "it will just be skipped" is not true.
+  - it runs `yamllint -c .yamllint.yml --strict`, the same rule set as the local run, from
+    `python:3.12-alpine` with a pinned
     `pip install yamllint==1.33.0`: 1.33.0 is the version this baseline was measured with, and the
     one community image publishes `latest` only, which would let CI gain rules on a Tuesday and
     disagree with a developer's green.
