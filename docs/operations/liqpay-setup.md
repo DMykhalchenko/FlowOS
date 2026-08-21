@@ -15,7 +15,7 @@ either as "the" LiqPay config:**
    the configuration a fresh stand actually needs to charge subscriptions.
 2. **Per-tenant studio connections** — a studio connects its own LiqPay merchant
    through a `PaymentProviderConnection` row created in the UI (Settings),
-   encrypted in the database. `LiqPay:PrivateKey` / `LiqPay:PublicKey` config
+   encrypted in the database. `LiqPay__PrivateKey` / `LiqPay__PublicKey` config
    keys exist only as the **Development/Demo fallback** used when no such row
    exists yet — see the warning in Step 3.
 
@@ -156,15 +156,15 @@ read by `PaymentProviderCredentialResolver` when a tenant has no connection row
 yet:
 
 ```
-LiqPay:PrivateKey   = <sandbox private_key>   # SECRET, Development/Demo only
-LiqPay:PublicKey    = <sandbox public_key>    # Development/Demo only
+LiqPay__PrivateKey   = <sandbox private_key>   # SECRET, Development/Demo only
+LiqPay__PublicKey    = <sandbox public_key>    # Development/Demo only
 ```
 
 **`PaymentProviderCredentialResolver` refuses this fallback outright on
 Staging and Production** (throws `payment.provider_not_connected` before the
 config is even consulted, regardless of what these keys hold) — a studio on
 those stands must connect through the UI. Putting a stand credential into
-`LiqPay:PrivateKey`/`LiqPay:PublicKey` on staging or prod does nothing: it
+`LiqPay__PrivateKey`/`LiqPay__PublicKey` on staging or prod does nothing: it
 will never be read. This has already happened once — a LiqPay sandbox private
 key was placed there on both stands, where it sat inert while making the
 stand look wired for payments (#4303).
@@ -235,7 +235,7 @@ decision any more — see the top of this guide):
 Model 1 is **platform billing** (`PlatformBilling__*`, Step 3 above) — one
 FlowOS-owned company, config-bound. Model 2 is the **per-tenant studio
 connection**, created in the UI and stored encrypted per tenant; the
-`LiqPay:PrivateKey`/`LiqPay:PublicKey` config keys are only its
+`LiqPay__PrivateKey`/`LiqPay__PublicKey` config keys are only its
 Development/Demo fallback, never its production path.
 
 ---
@@ -246,7 +246,7 @@ Development/Demo fallback, never its production path.
 2. API tab → copy the `sandbox_` **public** and **private** keys.
 3. For platform billing (subscriptions): put them in local `.env` as
    `PlatformBilling__LiqPayPublicKey` / `PlatformBilling__LiqPayPrivateKey`.
-   For the per-tenant Payments fallback: `LiqPay:PublicKey` / `LiqPay:PrivateKey`
+   For the per-tenant Payments fallback: `LiqPay__PublicKey` / `LiqPay__PrivateKey`
    (Development/Demo only — see Step 3).
 4. For callbacks in dev, run a tunnel to expose `localhost`, set
    `PlatformBilling__ServerCallbackUrl` to the tunnel URL + `/platform/billing/callback`;
