@@ -10,12 +10,16 @@
 
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Application.Registry
 @using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Payments
 @inject IPaymentProviderConnectionsClient PaymentsClient
 @inject IPaymentProviderRegistry ProviderRegistry
+@inject IStudioSettingsClient StudioSettings
 @inject IStringLocalizer<SharedResource> Shared
 
 @if (_loading)
@@ -172,11 +176,52 @@ else
                         Click="OnTrialChangedAsync" />
         </div>
     </section>
+
+    @* #4304 — studio instance only (Tenant param set): where FlowOS's own platform-subscription fiscal
+       receipt (LiqPay rro_info.delivery_emails) is mailed. Placed here, not on the read-only «Підписка»
+       tab (docs/ui/pages/admin/settings/spec.md §Фіскальні чеки). *@
+    @if (Tenant is not null)
+    {
+        <section class="ps-grp" aria-label="@Shared["PaymentsSettings.BillingEmailHeading"]">
+            <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.BillingEmailHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+            <p class="ps-intro">@Shared["PaymentsSettings.BillingEmailIntro"]</p>
+            @if (!string.IsNullOrWhiteSpace(_billingEmailMessage))
+            {
+                <p class="flow-inline-message flow-inline-message-success" role="status">@_billingEmailMessage</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(_billingEmailError))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_billingEmailError</p>
+            }
+            <FlowLineField Label="@Shared["PaymentsSettings.BillingEmailLabel"].Value"
+                           Name="billing-contact-email"
+                           Type="email"
+                           Value="@_billingEmailInput"
+                           OnValueChange="@(e => { _billingEmailInput = e.Value?.ToString() ?? string.Empty; _billingEmailMessage = null; })" />
+            <div class="ps-actions">
+                <FlowButton Text="@(_billingEmailBusy ? Shared["PaymentsSettings.BillingEmailSaving"] : Shared["PaymentsSettings.BillingEmailSave"])"
+                            Disabled="@_billingEmailBusy"
+                            Click="SaveBillingEmailAsync" />
+            </div>
+        </section>
+    }
 }
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // #4304 — set by the Studio host (/admin/settings) only, same convention as `SubscriptionSettingsBody`'s
+    // own `Tenant` param: null on the practitioner instance (/practitioner/settings), which never renders
+    // the billing-email group (BillingReceiptEmailResolver reads an independent practitioner's own account
+    // email directly, so there is no separate address for that subject to set).
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    private string _billingEmailInput = string.Empty;
+    private bool _billingEmailBusy;
+    private string? _billingEmailMessage;
+    private string? _billingEmailError;
 
     // #2874 — the provider list is no longer hardcoded here; it comes from IPaymentProviderRegistry (a
     // Singleton over the payment feature flags), resolved once in OnInitializedAsync. Enabling/disabling a
@@ -257,7 +302,40 @@ else
         if (trial.Mode == TrialPricingMode.Discounted && trial.DiscountedPriceKopecks is { } priceKopecks)
             _trialPriceText = Money.FromKopecks(priceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
 
+        if (Tenant is { } tenant)
+        {
+            var settings = await StudioSettings.GetAsync(tenant, CancellationToken.None);
+            _billingEmailInput = settings?.BillingContactEmail ?? string.Empty;
+        }
+
         _loading = false;
+    }
+
+    private async Task SaveBillingEmailAsync()
+    {
+        if (Tenant is not { } tenant || _billingEmailBusy) return;
+
+        _billingEmailBusy = true;
+        _billingEmailMessage = null;
+        _billingEmailError = null;
+        StateHasChanged();
+
+        try
+        {
+            var rejection = await DomainAction.TryAsync(() => StudioSettings.SetBillingContactEmailAsync(
+                tenant,
+                string.IsNullOrWhiteSpace(_billingEmailInput) ? null : _billingEmailInput,
+                CancellationToken.None));
+
+            if (rejection is null)
+                _billingEmailMessage = Shared["PaymentsSettings.BillingEmailSaved"].Value;
+            else
+                _billingEmailError = rejection.IsKnown ? rejection.Message : Shared["PaymentsSettings.ErrGeneric"].Value;
+        }
+        finally
+        {
+            _billingEmailBusy = false;
+        }
     }
 
     private async Task OnTimingChangedAsync()

@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Admin;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Payments;
 using Microsoft.AspNetCore.Components;
@@ -229,13 +231,66 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         Assert.Equal(15000, client.TrialPrice);
     }
 
+    // #4304 — practitioner instance (no Tenant param): the billing-contact-email group does not render.
+    [Fact]
+    public void NoTenant_DoesNotRenderBillingEmailGroup()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section.ps-grp")));
+        Assert.DoesNotContain("billing-contact-email", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Tenant_RendersBillingEmailGroup_PrefilledFromSettings()
+    {
+        var studioSettings = new FakeStudioSettingsClient { BillingContactEmail = "owner@studio.com" };
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]), TenantId.New(), studioSettings);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("owner@studio.com", cut.Find("input[name='billing-contact-email']").GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task Tenant_SaveBillingEmail_Success_ShowsConfirmation()
+    {
+        var studioSettings = new FakeStudioSettingsClient();
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]), TenantId.New(), studioSettings);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='billing-contact-email']")));
+        await cut.InvokeAsync(() => cut.Find("input[name='billing-contact-email']").Change("owner@studio.com"));
+
+        var billingGroup = cut.FindAll("section.ps-grp").Single(s => s.QuerySelector("input[name='billing-contact-email']") is not null);
+        await cut.InvokeAsync(() => billingGroup.QuerySelector("button")!.Click());
+
+        cut.WaitForAssertion(() => Assert.True(studioSettings.SetBillingContactEmailCalled));
+        Assert.Equal("owner@studio.com", studioSettings.LastSetBillingContactEmail);
+    }
+
+    [Fact]
+    public async Task Tenant_SaveBillingEmail_Invalid_ShowsInlineDomainError()
+    {
+        var studioSettings = new FakeStudioSettingsClient { SetBillingContactEmailThrows = "tenant.invalid_billing_contact_email" };
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]), TenantId.New(), studioSettings);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='billing-contact-email']")));
+        await cut.InvokeAsync(() => cut.Find("input[name='billing-contact-email']").Change("not-an-email"));
+
+        var billingGroup = cut.FindAll("section.ps-grp").Single(s => s.QuerySelector("input[name='billing-contact-email']") is not null);
+        await cut.InvokeAsync(() => billingGroup.QuerySelector("button")!.Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("tenant.invalid_billing_contact_email", cut.Markup, StringComparison.Ordinal);
+    }
+
     private static async Task ClickTrialSaveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         var saveButton = cut.FindAll("button").First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
         await cut.InvokeAsync(() => saveButton.Click());
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(FakePaymentProviderConnectionsClient client)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
+        FakePaymentProviderConnectionsClient client, TenantId? tenant = null, FakeStudioSettingsClient? studioSettings = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -246,10 +301,50 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var authState = Task.FromResult(new AuthenticationState(user));
 
         Services.AddSingleton<IPaymentProviderConnectionsClient>(client);
+        Services.AddSingleton<IStudioSettingsClient>(studioSettings ?? new FakeStudioSettingsClient());
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<PaymentsSettingsBody>());
+            .AddChildContent<PaymentsSettingsBody>(child =>
+            {
+                if (tenant is { } t)
+                    child.Add(p => p.Tenant, t);
+            }));
+    }
+
+    // #4304 — the «Фіскальні чеки» group only renders for the studio instance (Tenant set); the
+    // practitioner instance never passes it, matching `SubscriptionSettingsBody`'s own convention.
+    private sealed class FakeStudioSettingsClient : IStudioSettingsClient
+    {
+        public string? BillingContactEmail { get; set; }
+        public string? LastSetBillingContactEmail { get; private set; }
+        public bool SetBillingContactEmailCalled { get; private set; }
+        public string? SetBillingContactEmailThrows { get; set; }
+
+        public Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<StudioSettingsDto?>(new StudioSettingsDto(
+                "Studio", null, null, null, null, "UTC",
+                IsGoogleSignInEnabled: true, IsFacebookSignInEnabled: true,
+                BillingContactEmail: BillingContactEmail));
+
+        public Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken cancellationToken)
+        {
+            SetBillingContactEmailCalled = true;
+            LastSetBillingContactEmail = email;
+            if (SetBillingContactEmailThrows is not null)
+                throw new InvalidOperationException(SetBillingContactEmailThrows);
+            BillingContactEmail = email;
+            return Task.CompletedTask;
+        }
+
+        public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakePaymentProviderConnectionsClient(IReadOnlyList<PaymentProviderConnectionDto> connections) : IPaymentProviderConnectionsClient

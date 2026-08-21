@@ -472,6 +472,24 @@
   <data name="PaymentsSettings.TimingSaved" xml:space="preserve">
     <value>Payment timing saved.</value>
   </data>
+  <data name="PaymentsSettings.BillingEmailHeading" xml:space="preserve">
+    <value>Fiscal receipts</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailIntro" xml:space="preserve">
+    <value>Your FlowOS subscription's fiscal receipt is emailed to this address.</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailLabel" xml:space="preserve">
+    <value>Receipt email</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailSaving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailSaved" xml:space="preserve">
+    <value>Receipt email saved.</value>
+  </data>
   <data name="PaymentsSettings.TrialHeading" xml:space="preserve">
     <value>Trial class for newcomers</value>
   </data>

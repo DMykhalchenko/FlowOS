@@ -896,6 +896,13 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
                 Settings = Settings with { LogoRef = logoRef };
             return Task.CompletedTask;
         }
+
+        public Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken cancellationToken)
+        {
+            if (Settings is not null)
+                Settings = Settings with { BillingContactEmail = email };
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeDisciplineTaxonomyReader : IDisciplineTaxonomyReader
