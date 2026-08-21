@@ -191,13 +191,13 @@ else
             }
             @if (!string.IsNullOrWhiteSpace(_billingEmailError))
             {
-                <p class="flow-inline-message flow-inline-message-error" role="status">@_billingEmailError</p>
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_billingEmailError</p>
             }
             <FlowLineField Label="@Shared["PaymentsSettings.BillingEmailLabel"].Value"
                            Name="billing-contact-email"
                            Type="email"
                            Value="@_billingEmailInput"
-                           OnValueChange="@(e => _billingEmailInput = e.Value?.ToString() ?? string.Empty)" />
+                           OnValueChange="@(e => { _billingEmailInput = e.Value?.ToString() ?? string.Empty; _billingEmailMessage = null; })" />
             <div class="ps-actions">
                 <FlowButton Text="@(_billingEmailBusy ? Shared["PaymentsSettings.BillingEmailSaving"] : Shared["PaymentsSettings.BillingEmailSave"])"
                             Disabled="@_billingEmailBusy"
