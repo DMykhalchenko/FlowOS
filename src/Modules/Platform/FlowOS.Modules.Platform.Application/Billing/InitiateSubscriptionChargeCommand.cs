@@ -68,13 +68,19 @@ public sealed class InitiateSubscriptionChargeHandler
         var now = DateTimeOffset.UtcNow;
         var orderId = BillingOrderReference.New(chargePurpose, command.Subject).ToOrderId();
 
+        // Resolved BEFORE the in-flight marker is armed and persisted: this is a DB read, and a failure here
+        // must leave the subscription untouched so the next sweep tick retries cleanly. Doing it after
+        // BeginCharge+SaveChanges would arm-and-persist first and only then risk throwing — stranding the
+        // subscription in-flight forever, since the sweep skips an already-armed one and the stuck-charge
+        // recovery queries LiqPay for an order_id LiqPay was never told about (no POST ever went out).
+        var receiptEmail = await _receiptEmails.ResolveAsync(command.Subject, cancellationToken).ConfigureAwait(false);
+
         // Arm and PERSIST the in-flight marker BEFORE the POST — this is the crash-safety seam: a crash after
         // the charge lands finds the same order_id and never mints a second one. BeginCharge's own guards
         // (card present, chargeable state, not already in flight) backstop the sweep query.
         subscription.BeginCharge(orderId, chargePurpose, now);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        var receiptEmail = await _receiptEmails.ResolveAsync(command.Subject, cancellationToken).ConfigureAwait(false);
         var context = new BillingChargeContext(
             Amount: _options.MonthlyPrice,
             Description: _options.Description,

@@ -81,8 +81,10 @@ public sealed class BillingProviderTests
 
         Assert.Equal("FlowOS Pro", item.GetProperty("id").GetString()); // the plan being bought
         Assert.Equal(1, item.GetProperty("amount").GetInt32());         // quantity, always 1 for a subscription
-        Assert.Equal("500.00", item.GetProperty("price").GetString());
-        Assert.Equal("500.00", item.GetProperty("cost").GetString());
+        // JSON numbers, not the "F2" string the top-level checkout `amount` uses — rro_info is LiqPay's
+        // stricter fiscalization schema (#4296, review PR #4298).
+        Assert.Equal(500.00m, item.GetProperty("price").GetDecimal());
+        Assert.Equal(500.00m, item.GetProperty("cost").GetDecimal());
         Assert.Equal("owner@studio.example", rroInfo.GetProperty("delivery_emails")[0].GetString());
     }
 
@@ -107,8 +109,8 @@ public sealed class BillingProviderTests
         // request.Data is base64 and "500.00" does not appear literally in it). If rro_info were not
         // part of the signed payload, the tampered data would still verify — it must not.
         var json = Encoding.UTF8.GetString(Convert.FromBase64String(request.Data));
-        Assert.Contains("\"cost\":\"500.00\"", json);
-        var tamperedJson = json.Replace("\"cost\":\"500.00\"", "\"cost\":\"999.00\"");
+        Assert.Contains("\"cost\":500.00", json);
+        var tamperedJson = json.Replace("\"cost\":500.00", "\"cost\":999.00");
         var tampered = Convert.ToBase64String(Encoding.UTF8.GetBytes(tamperedJson));
 
         Assert.False(LiqPayBillingSignature.Verify(tampered, request.Signature, Priv));
@@ -137,8 +139,8 @@ public sealed class BillingProviderTests
         var item = rroInfo.GetProperty("items")[0];
 
         Assert.Equal(1, item.GetProperty("amount").GetInt32());
-        Assert.Equal("500.00", item.GetProperty("price").GetString());
-        Assert.Equal("500.00", item.GetProperty("cost").GetString());
+        Assert.Equal(500.00m, item.GetProperty("price").GetDecimal());
+        Assert.Equal(500.00m, item.GetProperty("cost").GetDecimal());
         Assert.Equal("owner@studio.example", rroInfo.GetProperty("delivery_emails")[0].GetString());
     }
 
