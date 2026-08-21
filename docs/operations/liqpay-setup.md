@@ -5,6 +5,23 @@ Related: deployment.md, cd-spec.md (secret handling per stage), payments module
 Status: Actionable. Grounded in LiqPay docs (liqpay.ua/doc) as of 2026-06.
 Verify the portal wording against the live site when you register — UIs drift.
 
+**Two separate configurations exist, and this guide covers both — do not treat
+either as "the" LiqPay config:**
+
+1. **Platform billing** (`PlatformBilling__LiqPayPublicKey` /
+   `__LiqPayPrivateKey` / `__ServerCallbackUrl`) — the platform's **own** LiqPay
+   merchant, the account studios/practitioners pay their FlowOS Pro subscription
+   INTO. Bound from `PlatformBillingOptions`, section `PlatformBilling`. This is
+   the configuration a fresh stand actually needs to charge subscriptions.
+2. **Per-tenant studio connections** — a studio connects its own LiqPay merchant
+   through a `PaymentProviderConnection` row created in the UI (Settings),
+   encrypted in the database. `LiqPay:PrivateKey` / `LiqPay:PublicKey` config
+   keys exist only as the **Development/Demo fallback** used when no such row
+   exists yet — see the warning in Step 3.
+
+`docs/operations/deploy-env-reference.md` is the authoritative key-name
+reference; where this guide and that file disagree, the reference wins.
+
 ---
 
 ## What LiqPay gives you
@@ -46,6 +63,15 @@ config, not hard-coded**. Whichever option you use, the rule is: the *code* read
 keys + a `sandbox` boolean from configuration; the *environment* decides the
 values. That way dev/staging force sandbox and only production runs live, with no
 code change. (See stage table below.)
+
+**How platform billing actually enforces this (#3211):** the mechanism isn't a
+`sandbox` config bit read by the app — it's `PlatformBilling__AllowSandboxSuccess`,
+a bool gating whether a LiqPay callback reporting a `sandbox` status is allowed
+to activate a real subscription. Staging defaults it `true` so the flow can be
+exercised end-to-end with sandbox keys; **production pins it `false` in the
+compose file itself**, not merely as a default, so a host `.env` cannot turn it
+on. This is what actually makes a sandbox key pair on prod harmless — it can
+never complete a purchase, regardless of what keys are configured.
 
 ---
 
@@ -100,33 +126,58 @@ Guidance:
 
 ## Step 3 — Required configuration keys (names for the app)
 
-Define these settings; supply values per stage from the secret store, never the
-repo. Suggested names:
+**These are the two configurations from the top of this guide. Every key below
+is one the code actually reads — verified against `src` on 2026-08-21, not
+just against this guide's own prose.**
+
+### Platform billing (`PlatformBillingOptions`, section `PlatformBilling`)
+
+This is what a fresh stand needs so FlowOS Pro subscriptions can be charged at
+all:
 
 ```
-LiqPay__PublicKey        = <public_key for this stage>
-LiqPay__PrivateKey       = <private_key for this stage>   # SECRET
-LiqPay__Sandbox          = true|false                     # true for dev/staging
-LiqPay__CallbackUrl      = https://.../api/payments/liqpay/callback
-LiqPay__ResultUrl        = https://.../<return page after payment>
-LiqPay__ApiVersion       = 3
+PlatformBilling__LiqPayPublicKey    = <public_key for the platform's own LiqPay company>
+PlatformBilling__LiqPayPrivateKey   = <private_key>                                # SECRET
+PlatformBilling__ServerCallbackUrl  = https://<domain>/platform/billing/callback
 ```
+
+`PlatformBilling__AllowSandboxSuccess` is also read from this section — see the
+sandbox rule below. Empty `LiqPayPublicKey`/`LiqPayPrivateKey` are tolerated at
+bind time (the app boots unconfigured) and throw a typed error only when a
+charge is actually attempted — see `docs/operations/deploy-env-reference.md`
+for the full row.
+
+### Per-tenant studio connections — Development/Demo fallback only
+
+A studio's own LiqPay merchant is normally connected through the UI (Settings)
+and stored encrypted as a `PaymentProviderConnection` row, never through
+config. Two config keys exist solely as a **Development and Demo fallback**,
+read by `PaymentProviderCredentialResolver` when a tenant has no connection row
+yet:
+
+```
+LiqPay:PrivateKey   = <sandbox private_key>   # SECRET, Development/Demo only
+LiqPay:PublicKey    = <sandbox public_key>    # Development/Demo only
+```
+
+**`PaymentProviderCredentialResolver` refuses this fallback outright on
+Staging and Production** (throws `payment.provider_not_connected` before the
+config is even consulted, regardless of what these keys hold) — a studio on
+those stands must connect through the UI. Putting a stand credential into
+`LiqPay:PrivateKey`/`LiqPay:PublicKey` on staging or prod does nothing: it
+will never be read. This has already happened once — a LiqPay sandbox private
+key was placed there on both stands, where it sat inert while making the
+stand look wired for payments (#4303).
+
+**No other `LiqPay:*` / `LiqPay__*` key is read anywhere in `src`.** Earlier
+revisions of this guide also named `LiqPay__Sandbox`, `LiqPay__CallbackUrl`,
+`LiqPay__ResultUrl` and `LiqPay__ApiVersion` — none of those are consulted by
+any code path today; do not provision them.
 
 Per-stage secret storage (aligns with cd-spec.md):
-- **Local:** gitignored `.env` / user-secrets. Document required names in a
-  committed `.env.example` (names only, no values).
-- **Staging/Production (cloud, Phase 2):** GitHub Environments secrets per env,
-  or the server's secret store — injected at deploy, never in workflow YAML.
-
-`.env.example` additions:
-```
-LiqPay__PublicKey=
-LiqPay__PrivateKey=
-LiqPay__Sandbox=true
-LiqPay__CallbackUrl=
-LiqPay__ResultUrl=
-LiqPay__ApiVersion=3
-```
+- **Local:** gitignored `.env` / user-secrets.
+- **Staging/Production:** the server's SOPS secret store — injected at deploy,
+  never in workflow YAML or the repo.
 
 ---
 
@@ -165,9 +216,10 @@ LiqPay__ApiVersion=3
 
 ---
 
-## Tenancy model — decide before going live (OPEN)
+## Tenancy model — both shipped
 
-LiqPay keys are per company/shop. Two models:
+LiqPay keys are per company/shop. Two models, both implemented (not an open
+decision any more — see the top of this guide):
 
 1. **Platform merchant (simplest, suggested for MVP):** one FlowOS-owned LiqPay
    company. The platform receives payments; settlement to studios/practitioners
@@ -180,10 +232,11 @@ LiqPay keys are per company/shop. Two models:
    flow, and possibly LiqPay's agent/partner scheme (`agent_shop_create` API
    exists for programmatically creating sub-merchants under a partner group).
 
-This guide's stage/key mechanics apply to both; model 2 multiplies "one key pair"
-into "one pair per tenant" and adds encrypted per-tenant storage + an onboarding
-UI. **Pick the model with the payments domain owner before production keys are
-provisioned** — it changes where keys live and the verification/trust boundary.
+Model 1 is **platform billing** (`PlatformBilling__*`, Step 3 above) — one
+FlowOS-owned company, config-bound. Model 2 is the **per-tenant studio
+connection**, created in the UI and stored encrypted per tenant; the
+`LiqPay:PrivateKey`/`LiqPay:PublicKey` config keys are only its
+Development/Demo fallback, never its production path.
 
 ---
 
@@ -191,11 +244,13 @@ provisioned** — it changes where keys live and the verification/trust boundary
 
 1. Register at liqpay.ua, create a company, enable **test mode**.
 2. API tab → copy the `sandbox_` **public** and **private** keys.
-3. Put them in local `.env` as `LiqPay__PublicKey` / `LiqPay__PrivateKey`,
-   set `LiqPay__Sandbox=true`.
+3. For platform billing (subscriptions): put them in local `.env` as
+   `PlatformBilling__LiqPayPublicKey` / `PlatformBilling__LiqPayPrivateKey`.
+   For the per-tenant Payments fallback: `LiqPay:PublicKey` / `LiqPay:PrivateKey`
+   (Development/Demo only — see Step 3).
 4. For callbacks in dev, run a tunnel to expose `localhost`, set
-   `LiqPay__CallbackUrl` to the tunnel URL; or skip server callback and poll
-   status for now.
+   `PlatformBilling__ServerCallbackUrl` to the tunnel URL + `/platform/billing/callback`;
+   or skip the server callback and poll status for now.
 5. Use a LiqPay sandbox test card (from their testing docs) to exercise checkout.
 6. Confirm your callback handler **verifies the signature** before trusting status.
 
