@@ -19,12 +19,13 @@ public sealed class BillingProviderTests
     private static LiqPayBillingProvider Provider() =>
         new(Options.Create(new PlatformBillingOptions { LiqPayPublicKey = Pub, LiqPayPrivateKey = Priv }));
 
-    private static BillingChargeContext Context() => new(
+    private static BillingChargeContext Context(string? receiptEmail = null) => new(
         Amount: Money.FromKopecks(50_000), // 500.00 UAH
         Description: "FlowOS Pro",
         OrderId: "sub:studio:abc",
         ServerCallbackUrl: "https://flowos/platform/billing/callback",
-        ResultUrl: "https://flowos/admin/settings/billing");
+        ResultUrl: "https://flowos/admin/settings/billing",
+        ReceiptEmail: receiptEmail);
 
     private static JsonElement Decode(string data) =>
         JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(data))).RootElement;
@@ -68,6 +69,54 @@ public sealed class BillingProviderTests
         Assert.True(LiqPayBillingSignature.Verify(request.Data, request.Signature, Priv));
     }
 
+    // --- rro_info (#4296) — both request builders must fiscalize; LiqPay ПРРО (Каса) was measured to
+    // require rro_info to produce a receipt at all, so its absence is not a degraded receipt, it is none.
+
+    [Fact]
+    public void HostedCapture_EmitsRroInfo_OneLine_QuantityOne_PriceAndCostEqualTheCharge()
+    {
+        var request = Provider().BuildHostedCaptureRequest(Context(receiptEmail: "owner@studio.example"));
+        var rroInfo = Decode(request.Data).GetProperty("rro_info");
+        var item = rroInfo.GetProperty("items")[0];
+
+        Assert.Equal("FlowOS Pro", item.GetProperty("id").GetString()); // the plan being bought
+        Assert.Equal(1, item.GetProperty("amount").GetInt32());         // quantity, always 1 for a subscription
+        // JSON numbers, not the "F2" string the top-level checkout `amount` uses — rro_info is LiqPay's
+        // stricter fiscalization schema (#4296, review PR #4298).
+        Assert.Equal(500.00m, item.GetProperty("price").GetDecimal());
+        Assert.Equal(500.00m, item.GetProperty("cost").GetDecimal());
+        Assert.Equal("owner@studio.example", rroInfo.GetProperty("delivery_emails")[0].GetString());
+    }
+
+    [Fact]
+    public void HostedCapture_WithNoReceiptEmail_StillEmitsRroInfo_WithEmptyDeliveryEmails()
+    {
+        var request = Provider().BuildHostedCaptureRequest(Context(receiptEmail: null));
+        var rroInfo = Decode(request.Data).GetProperty("rro_info");
+
+        // Absent rro_info produces NO receipt at all (measured) — so items must always be sent, even
+        // when there is nobody yet to email it to.
+        Assert.Equal(1, rroInfo.GetProperty("items").GetArrayLength());
+        Assert.Equal(0, rroInfo.GetProperty("delivery_emails").GetArrayLength());
+    }
+
+    [Fact]
+    public void HostedCapture_RroInfo_IsPartOfTheSignedData_TamperingBreaksVerification()
+    {
+        var request = Provider().BuildHostedCaptureRequest(Context(receiptEmail: "owner@studio.example"));
+
+        // Flip one digit inside rro_info's item cost (decode -> edit the JSON text -> re-encode, since
+        // request.Data is base64 and "500.00" does not appear literally in it). If rro_info were not
+        // part of the signed payload, the tampered data would still verify — it must not.
+        var json = Encoding.UTF8.GetString(Convert.FromBase64String(request.Data));
+        Assert.Contains("\"cost\":500.00", json);
+        var tamperedJson = json.Replace("\"cost\":500.00", "\"cost\":999.00");
+        var tampered = Convert.ToBase64String(Encoding.UTF8.GetBytes(tamperedJson));
+
+        Assert.False(LiqPayBillingSignature.Verify(tampered, request.Signature, Priv));
+        Assert.True(LiqPayBillingSignature.Verify(request.Data, request.Signature, Priv)); // control: untouched still verifies
+    }
+
     // --- server-side token charge (renewal) ---
 
     [Fact]
@@ -80,6 +129,19 @@ public sealed class BillingProviderTests
         Assert.Equal("tok_abc", payload.GetProperty("card_token").GetString());
         Assert.False(payload.TryGetProperty("result_url", out _)); // no browser return on a server charge
         Assert.True(LiqPayBillingSignature.Verify(request.Data, request.Signature, Priv));
+    }
+
+    [Fact]
+    public void TokenCharge_EmitsRroInfo_ARenewalNeedsAReceiptExactlyAsMuchAsTheFirstCharge()
+    {
+        var request = Provider().BuildTokenChargeRequest(new RecurringToken("tok_abc"), Context(receiptEmail: "owner@studio.example"));
+        var rroInfo = Decode(request.Data).GetProperty("rro_info");
+        var item = rroInfo.GetProperty("items")[0];
+
+        Assert.Equal(1, item.GetProperty("amount").GetInt32());
+        Assert.Equal(500.00m, item.GetProperty("price").GetDecimal());
+        Assert.Equal(500.00m, item.GetProperty("cost").GetDecimal());
+        Assert.Equal("owner@studio.example", rroInfo.GetProperty("delivery_emails")[0].GetString());
     }
 
     [Fact]

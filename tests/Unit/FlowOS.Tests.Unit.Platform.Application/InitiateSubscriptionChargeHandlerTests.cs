@@ -84,6 +84,26 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         Assert.Null(sub.ChargeInitiatedAt); // BeginCharge never ran
     }
 
+    // A failed email resolution (e.g. the DB read throws) must leave the subscription untouched: the
+    // sweep retries an un-armed subscription cleanly, whereas an already-armed one would be stranded
+    // in-flight forever (the sweep skips it, and stuck-charge recovery queries LiqPay for an order_id
+    // LiqPay was never told about, since no POST went out). Review finding, PR #4298.
+    [Fact]
+    public async Task AFailedReceiptEmailResolution_LeavesTheSubscriptionUnarmed()
+    {
+        var (sub, method) = ActiveWithCard();
+        var subs = new FakeSubscriptionRepository(sub);
+        var transport = new RecordingTransport(BillingTransportOutcome.Delivered, subs, sub);
+        var handler = new InitiateSubscriptionChargeHandler(
+            subs, new FakeMethodRepository(method), new StubProvider(), transport, new ThrowingReceiptEmailResolver(), Options);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None));
+
+        Assert.Null(sub.ChargeInitiatedAt); // BeginCharge never ran
+        Assert.Equal(0, subs.SaveCount);    // nothing persisted
+    }
+
     [Fact]
     public async Task ARevokedCard_IsSkipped()
     {
@@ -126,7 +146,7 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         var subs = new FakeSubscriptionRepository(sub);
         var transport = new RecordingTransport(outcome, subs, sub);
         var handler = new InitiateSubscriptionChargeHandler(
-            subs, new FakeMethodRepository(method), new StubProvider(), transport, Options);
+            subs, new FakeMethodRepository(method), new StubProvider(), transport, new StubReceiptEmailResolver(), Options);
         return new TestEnv(handler, transport);
     }
 
@@ -145,6 +165,18 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("data", "sig");
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
         public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
+    }
+
+    private sealed class StubReceiptEmailResolver : IBillingReceiptEmailResolver
+    {
+        public Task<string?> ResolveAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+    }
+
+    private sealed class ThrowingReceiptEmailResolver : IBillingReceiptEmailResolver
+    {
+        public Task<string?> ResolveAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("db unavailable");
     }
 
     // Captures the state at POST time so the test can prove the marker was persisted BEFORE the outbound call.

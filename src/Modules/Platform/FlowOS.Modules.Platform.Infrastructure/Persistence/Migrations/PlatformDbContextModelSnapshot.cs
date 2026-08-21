@@ -500,6 +500,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("address_locality");
 
+                    b.Property<string>("BillingContactEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("billing_contact_email");
+
                     b.Property<DateTimeOffset?>("BookingOpensAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("booking_opens_at_utc");

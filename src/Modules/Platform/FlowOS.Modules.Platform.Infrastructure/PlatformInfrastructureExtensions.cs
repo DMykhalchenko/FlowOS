@@ -183,6 +183,8 @@ public static class PlatformInfrastructureExtensions
             client.BaseAddress = new Uri(baseUrl);
             client.Timeout = TimeSpan.FromSeconds(30);
         });
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IBillingReceiptEmailResolver,
+            FlowOS.Modules.Platform.Infrastructure.Billing.BillingReceiptEmailResolver>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.InitiateSubscriptionChargeHandler>();
         // #3216 (3180g) — the stuck-in-flight recovery handler the scheduler's status-recheck sweep drives.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ResolveStuckChargeHandler>();
