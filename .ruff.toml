@@ -18,6 +18,17 @@
 # calls collapse onto one giant unreadable line, undoing the multi-line breaks the original authors
 # chose on purpose. 88 is the value that behaves the way "formatting settled one way" is supposed
 # to mean here.
+#
+# RAISING IT IS NOT A CHEAP FIX, MEASURED 2026-08-21 (#4307). When two files drifted out of the
+# fixed point, the natural-looking answer was to widen the limit rather than accept ruff exploding
+# a `if run == 2:  # <comment>` into three lines. It is not local: the corpus is already formatted
+# AT 88, so a wider limit collapses previously-split calls back onto one line everywhere —
+# `--line-length 100` reformats **26 of 31 files**, 110 and 120 reformat 27. The 2-file drift was
+# real; a 26-file rewrite of the whole corpus to avoid it is not the smaller change.
+#
+# What the drift actually was: every one of those 9 sites had CODE well under 88 and a TRAILING
+# COMMENT pushing the line over, so ruff split the code to make room for prose. Moving the comment
+# onto its own line above fixes all 9 and leaves the formatter's decisions alone.
 line-length = 88
 
 [lint]
