@@ -2914,10 +2914,14 @@ code-anchor) and are removed from that file as they are formalized.
   this decision-log entry is the only durable record of the exchange, which is why the mechanism is
   named explicitly rather than left as an unverifiable "in the session": the transcript of that
   `AskUserQuestion` call is what a reader would need to check, and naming it says exactly what to look
-  for. Caught in review of PR #4297 by `flowos-engineering` (Zenbook) — the first version of this line
+  for. Caught in review of PR #4297 by `flowos-devops` (Zenbook) — the first version of this line
   claimed "recorded on #4294," which nothing on that issue supports (the DEC-083 attribution lesson
-  applies here verbatim: a decision log is trusted precisely because it says who decided and where, and a citation
-  that does not resolve is worse than none)
+  applies here verbatim: a decision log is trusted precisely because it says who decided and where, and
+  a citation that does not resolve is worse than none). A second pass corrected this same paragraph's own
+  reviewer identity, misattributed to `flowos-engineering` — the token this session uses for reviewing a
+  *peer's* PR, not the one Zenbook's own reviews post under (`gh api
+  repos/DMykhalchenko/FlowOS/pulls/4297/reviews` settles it; verify by API, not by which name feels
+  right, per `AGENTS.md` → *Evidence*)
 - Decision Deadline: before any Shop card checkout (#3911's payments-to-shop direction) is implemented —
   the settings surface and credential model this implies must exist before the checkout PR, not be
   retrofitted after
