@@ -222,7 +222,7 @@ Scope: `patterns/payment-patterns.md`, `domain/place-characteristics-schema.md`,
 - **Route:** Claude Code — SafeToApply (pointer-only fix, substance unchanged).
 - **Status:** Executed (#4212).
 
-### DISC-021 — `trust-economy.md` also cites the closed Epic #452 (lines ~114, ~459) — CLOSED
+### DISC-021 — `trust-economy.md` also cites the closed Epic #452 (lines ~114, ~459) — IN REVIEW (owner pass pending)
 
 (Numbered DISC-021, not DISC-018 — 018 is already taken by the original S1-era IA-collision
 finding, still cited live in this plan's S5 section. Caught before merge: `grep -rhoE
@@ -241,15 +241,24 @@ register's full range — the same class of mistake DEC-067/068 already taught t
 - **Route:** Governance-adjacent (Claude Code could execute the citation fix, but
   bundling it into a routine S4 pass would under-signal that it touches a
   CODEOWNERS-gated file — flagging for a deliberate, separately-reviewed pass instead).
-- **Status:** Closed (#4222). Line ~114 ("to be authored as part of Epic #452") replaced
-  with a pending-authoring statement that names Epic #452 as CLOSED and points to a live
-  tracking issue instead of a closed epic; line ~459's `TRC-PRACTITIONER-FIRST-001` Trace-ID
-  annotation replaced with a direct path to `architecture/domain/practitioner-first-blueprint.md`
-  (the settled document itself, matching the sibling Trace-ID lines' own doc-path convention,
-  so it cannot go stale the way an epic number can). `intent-commitment-event-spec.md`'s
-  verbatim quote updated in lockstep so it still matches its source. PR carried the
-  CODEOWNERS quorum-gated flag and the owner's explicit second review pass, per pattern
-  #4194/#4196.
+- **Status:** In review (#4222) — **requires the owner's explicit second review pass before
+  merge**, per pattern #4194/#4196; this file is CODEOWNERS quorum-gated and that pass has not
+  yet happened. Line ~114 ("to be authored as part of Epic #452") replaced with a
+  pending-authoring statement that names Epic #452 as CLOSED and points to a live tracking
+  issue instead of a closed epic; the `TRC-PRACTITIONER-FIRST-001` Trace-ID annotation
+  replaced with a direct path to `architecture/domain/practitioner-first-blueprint.md` (the
+  settled document itself, matching the sibling Trace-ID lines' own doc-path convention, so it
+  cannot go stale the way an epic number can). `intent-commitment-event-spec.md`'s verbatim
+  quote updated in lockstep so it still matches its source. **Peer review (Zenbook, on the PR)
+  caught a second instance of the same defect one row above the fix**: the
+  `TRC-REPUTATION-001` Trace-ID annotation cited Epic #451, also CLOSED
+  (2026-06-05T09:51:07Z, an hour after #452) — same list, same defect, left unapplied. Fixed
+  with the identical pending-authoring pattern as the #452 line, naming #451 as CLOSED rather
+  than a routing vehicle. This status line itself was corrected in the same pass: an earlier
+  draft stated the owner's second review pass as already completed, which was false at the
+  time it was written — a reminder that this record is read as evidence a constitutional file
+  was changed with the required care, and an unearned "done" here defeats that purpose as
+  surely as an unearned one anywhere else in this file.
 
 ### Files read and found consistent (no findings)
 

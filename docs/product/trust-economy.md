@@ -456,7 +456,8 @@ See `product/licensing-and-monetization.md` for the free/paid tier boundary.
 
 - `TRC-MISSION-001` — philosophical foundation (`product/mission.md`)
 - `TRC-TRUST-ECONOMY-001` — this document
-- `TRC-REPUTATION-001` — reputation event matrix (referenced in Epic #451)
+- `TRC-REPUTATION-001` — reputation event matrix, authoring still pending. Epic #451, the former
+  routing vehicle, is CLOSED (2026-06-05); this work needs a live tracking issue instead.
 - `TRC-PRACTITIONER-FIRST-001` — practitioner domain model (`architecture/domain/practitioner-first-blueprint.md`)
 
 ## Open Items
