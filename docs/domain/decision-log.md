@@ -2907,8 +2907,14 @@ code-anchor) and are removed from that file as they are formalized.
 - Status: Decided
 - Priority: P2
 - Owner: Danylo — chosen 2026-08-21 in answer to an explicit (a) LiqPay-built-in-PRRO-only vs
-  (b) external-provider-only vs (c) tenant-supplied-PRRO-connection vs (d) leave-open prompt, recorded on
-  #4294
+  (b) external-provider-only vs (c) tenant-supplied-PRRO-connection vs (d) leave-open prompt, put to him
+  in the Claude Code session (`Tesseract`) that implemented #4294. **Not recorded on the GitHub issue
+  itself** — #4294's own comments are unrelated (a pricing-page note and a PR notification) and carry no
+  such prompt/answer; this decision-log entry is the only durable record of the exchange. Caught in
+  review of PR #4297 by `flowos-engineering` (Zenbook) — the first version of this line claimed
+  "recorded on #4294," which nothing on that issue supports (the DEC-083 attribution lesson applies here
+  verbatim: a decision log is trusted precisely because it says who decided and where, and a citation
+  that does not resolve is worse than none)
 - Decision Deadline: before any Shop card checkout (#3911's payments-to-shop direction) is implemented —
   the settings surface and credential model this implies must exist before the checkout PR, not be
   retrofitted after
