@@ -11,6 +11,9 @@ public sealed record SetGoogleSignInEnabledCommand(TenantId TenantId, string Act
 public sealed record SetFacebookSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);
 public sealed record SetTenantBookingGateCommand(TenantId TenantId, DateTimeOffset? BookingOpensAtUtc);
 
+// #4304 — blank clears (same convention as Tenant.SetBillingContactEmail itself).
+public sealed record SetBillingContactEmailCommand(TenantId TenantId, string? Email);
+
 // #4086 — a null LogoRef CLEARS the studio's mark. One command for both directions because they are one
 // decision made in one control ("this is our logo" / "it is not any more"), and splitting them would put
 // the choice of verb on every caller for no invariant's sake.

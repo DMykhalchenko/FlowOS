@@ -382,6 +382,50 @@ public sealed class TenantTests
         Assert.Null(tenant.LogoRef);
     }
 
+    [Fact]
+    public void BillingContactEmail_IsNullOnACreatedTenant()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        Assert.Null(tenant.BillingContactEmail);
+    }
+
+    [Fact]
+    public void SetBillingContactEmail_StoresTheAddress()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        tenant.SetBillingContactEmail("owner@studio.com");
+
+        Assert.Equal("owner@studio.com", tenant.BillingContactEmail?.Value);
+    }
+
+    [Fact]
+    public void SetBillingContactEmail_Invalid_Throws_AndLeavesTheExistingAddressAlone()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetBillingContactEmail("owner@studio.com");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.SetBillingContactEmail("not-an-email"));
+
+        Assert.Equal("tenant.invalid_billing_contact_email", ex.Message);
+        Assert.Equal("owner@studio.com", tenant.BillingContactEmail?.Value);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetBillingContactEmail_Blank_ClearsTheAddress(string? blank)
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetBillingContactEmail("owner@studio.com");
+
+        tenant.SetBillingContactEmail(blank);
+
+        Assert.Null(tenant.BillingContactEmail);
+    }
+
     // The mark is settled by its own verb, so a studio-settings save must not disturb it — the two rows
     // commit independently (page-canon §5a) and a text edit that silently dropped the logo would be
     // invisible until someone looked at the public page.

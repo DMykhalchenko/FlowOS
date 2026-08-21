@@ -19,6 +19,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.InvalidTelephone] = "Номер телефону студії недійсний.",
         [DomainErrorCodes.Tenant.BookingNotOpen] = "Запис на заняття ще не відкрито.",
         [DomainErrorCodes.Tenant.LogoRefRequired] = "Не вдалося зберегти логотип студії.",
+        [DomainErrorCodes.Tenant.InvalidBillingContactEmail] = "Ця email-адреса недійсна.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "Один із напрямів більше не існує. Зніміть його й збережіть ще раз.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
@@ -164,6 +165,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.InvalidTelephone] = "Studio phone number is not valid.",
         [DomainErrorCodes.Tenant.BookingNotOpen] = "Booking is not open yet.",
         [DomainErrorCodes.Tenant.LogoRefRequired] = "The studio logo could not be saved.",
+        [DomainErrorCodes.Tenant.InvalidBillingContactEmail] = "That email address is not valid.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "One of these disciplines no longer exists. Remove it and save again.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",

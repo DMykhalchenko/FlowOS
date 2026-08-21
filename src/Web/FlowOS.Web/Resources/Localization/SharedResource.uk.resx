@@ -472,6 +472,24 @@
   <data name="PaymentsSettings.TimingSaved" xml:space="preserve">
     <value>Час оплати збережено.</value>
   </data>
+  <data name="PaymentsSettings.BillingEmailHeading" xml:space="preserve">
+    <value>Фіскальні чеки</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailIntro" xml:space="preserve">
+    <value>На цю адресу надсилатиметься фіскальний чек за передплату FlowOS.</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailLabel" xml:space="preserve">
+    <value>Email для чеків</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailSaving" xml:space="preserve">
+    <value>Збереження…</value>
+  </data>
+  <data name="PaymentsSettings.BillingEmailSaved" xml:space="preserve">
+    <value>Адресу для чеків збережено.</value>
+  </data>
   <data name="PaymentsSettings.TrialHeading" xml:space="preserve">
     <value>Пробне заняття для новачків</value>
   </data>

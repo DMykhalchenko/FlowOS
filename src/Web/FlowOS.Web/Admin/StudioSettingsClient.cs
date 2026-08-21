@@ -24,7 +24,10 @@ public sealed record StudioSettingsDto(
     double? Longitude = null,
     // #4086 — the studio's brand mark, as the opaque media ref the aggregate stores. The surface composes
     // `/media/{ref}` itself; keeping the raw ref here means this DTO says exactly what the domain says.
-    string? LogoRef = null);
+    string? LogoRef = null,
+    // #4304 — where FlowOS's own platform-subscription fiscal receipt is mailed (LiqPay rro_info
+    // delivery_emails). Null is the common, legitimate "no receipt emailed yet" state.
+    string? BillingContactEmail = null);
 
 public interface IStudioSettingsClient
 {
@@ -45,6 +48,9 @@ public interface IStudioSettingsClient
     // for an upload that failed before any tenant state changed. A null ref CLEARS the logo.
     Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken cancellationToken);
     Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken cancellationToken);
+
+    // #4304 — null (or blank) clears, same convention as SetLogoAsync's null ref.
+    Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -78,7 +84,15 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.IsFacebookSignInEnabled,
             tenant.Coordinates?.Latitude,
             tenant.Coordinates?.Longitude,
-            tenant.LogoRef);
+            tenant.LogoRef,
+            tenant.BillingContactEmail?.Value);
+    }
+
+    public async Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetBillingContactEmailHandler>();
+        await handler.HandleAsync(new SetBillingContactEmailCommand(tenantId, email), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken cancellationToken)
