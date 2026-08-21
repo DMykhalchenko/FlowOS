@@ -5,9 +5,15 @@ Status: Canonical inventory of the environment variables the deployed stack cons
 **Source of truth = the code** (what the web app actually reads) and the compose files (what is
 forwarded into the container). The per-integration setup guides below describe how to obtain each
 value; where their suggested key names differ from what the code reads, **this table wins** (drift
-noted). **Secrets never go in the repo** — set them in the host `.env` or the SOPS-encrypted
-`secrets/<env>.sops.env` (#1229), decrypted with `sops -d` before `podman-compose up`. GitHub/Cloudflare secret
-managers do **not** fit (Actions-only / Workers-only).
+noted). **Secrets never go in THIS repo** — it ships verbatim on the open-core release
+(#1080). A stand's values live on the host in `.env`, recorded in the SOPS-encrypted
+`secrets/<stand>.sops.env` (#1229) — which lives in the **private `flowos-ops` repo**
+(`secrets/{prod,staging}.sops.env`, flowos-ops#1332), not here; `.gitignore` blocks `secrets/` in
+this checkout, so a store cannot be tracked here even by accident. Decrypted with `sops -d` before
+`podman-compose up`. GitHub/Cloudflare secret managers do **not** fit (Actions-only / Workers-only).
+The store is a **record**, not an apply path: placing a value on a host is still a manual edit —
+flowos-ops#1358 is the verb that will replace it. Runbook: flowos-ops
+`docs/runbooks/deploy-and-secrets.md`.
 
 Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt__SigningKey` ⇄ `Auth:Jwt:SigningKey`).
 
@@ -45,7 +51,7 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 | `Geo__SuggestionProvider` | setting | `Geo:SuggestionProvider` | Address-suggestion backend in Studio Settings (#3529): `photon` (**default** — keyless, OpenStreetMap) or `google` (needs the key above). Any other value, including `none`, switches suggestions **off** rather than falling back. **Since #3537 the `photon` path runs SERVER-side** (`/geo/suggest`), so it opens **no** CSP host at all — the browser only ever calls us. `google` still runs in the browser (its SDK loads into our origin and cannot be proxied without a server-side Places key), so it alone opens `script-src` + `connect-src`. |
 | `Geo__Photon__BaseUrl` | setting | `Geo:Photon:BaseUrl` | Photon endpoint, default `https://photon.komoot.io`. The public instance is **fair-use with no SLA** — point this at a self-hosted or paid instance for production volume. Since #3537 this is read **server-side only** and never reaches the browser or the CSP; a path in the value is used as given. Repeated identical queries are served from an in-process cache (6 h), so the fair-use budget is ours to spend rather than each browser's. |
 | `Platform__Admins__0`, `__1`, … | setting | `PlatformAdminSeeder` (`Platform:Admins`) | Email addresses granted `PlatformAdmin` — the `platform.admin` policy behind `/platform/legal`, where the Privacy Policy and Terms are amended (#3567). Read on **every boot**, deliberately outside the migration block, so a restart with `FLOWOS_APPLY_MIGRATIONS=false` still grants. **Grants only — it never revokes**: removing an address here does not take the role away (a config file has no audit trail, and an unmounted secret would otherwise silently demote every administrator). An address that matches no account yet is logged and skipped, and granted on a later boot once that person registers. Empty/unset ⇒ nobody can amend a legal document without a deploy. |
-| `Email__Host` | setting | `EmailOptions` (`SmtpEmailSender`) | SMTP host. **Empty ⇒ the entire email channel is off**, and off is silent by design in one direction only: the notification dispatcher deliberately leaves its queue pending rather than burning retries on a config that has not arrived (`EmailNotificationDispatchWorker`), while password reset logs at **Error** and reports failure to its caller (#3640). Every transactional message the product sends — password reset, and every `NotificationChannel.Email` notification, which is the ONLY channel that can reach a practitioner at all (Telegram delivery refuses a non-client recipient, #2671) — depends on this one value. **Staging (#3676, 2026-08-10): set, via Brevo** (`smtp-relay.brevo.com`) — domain `mykhalchenko.org` authenticated with Brevo (SPF/DKIM/DMARC in Cloudflare). Values live in `FlowOS/secrets/staging.sops.env` (**not** the flowos-ops store — that repo's `secrets/` holds daemon/CI secrets only), applied to the VPS via the manual-deploy recipe below. |
+| `Email__Host` | setting | `EmailOptions` (`SmtpEmailSender`) | SMTP host. **Empty ⇒ the entire email channel is off**, and off is silent by design in one direction only: the notification dispatcher deliberately leaves its queue pending rather than burning retries on a config that has not arrived (`EmailNotificationDispatchWorker`), while password reset logs at **Error** and reports failure to its caller (#3640). Every transactional message the product sends — password reset, and every `NotificationChannel.Email` notification, which is the ONLY channel that can reach a practitioner at all (Telegram delivery refuses a non-client recipient, #2671) — depends on this one value. **Staging (#3676, 2026-08-10): set, via Brevo** (`smtp-relay.brevo.com`) — domain `mykhalchenko.org` authenticated with Brevo (SPF/DKIM/DMARC in Cloudflare). Values live in `flowos-ops` `secrets/staging.sops.env` — the sentence here said the opposite until FlowOS#4300, and it was the FlowOS-side half of two repos contradicting each other; both stand stores moved to that repo in flowos-ops#1357 because this one goes public (#1080). Applied to the VPS via the manual-deploy recipe below. |
 | `Email__Port` / `Email__UseSsl` | setting | `EmailOptions` | default `587` / `true` |
 | `Email__User` / `Email__Password` | secret | `EmailOptions` | omit both for an unauthenticated relay; `User` empty ⇒ no credentials are sent |
 | `Email__FromAddress` / `Email__FromName` | setting | `EmailOptions` | default `no-reply@flowos.ua` / `FlowOS`. The from-address must be one the SMTP provider accepts as a sender, or every message is rejected at the door with a valid-looking config. |
@@ -72,11 +78,11 @@ have working defaults in `appsettings.json` and need no env override (the key/me
 | Env var | Kind | Used by |
 |---|---|---|
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BACKUP_BUCKET` | secret | Nightly `pg_dump` → R2 cron (see `deployment.md`). Separate from `Media__R2__*`. |
-| `SOPS_AGE_KEY_FILE` | secret path | `sops -d secrets/<env>.sops.env` decrypt + `sops` edit. Points at the age private key; host-only. |
+| `SOPS_AGE_KEY_FILE` | secret path | `sops -d secrets/<stand>.sops.env` decrypt + `sops` edit, run from a `flowos-ops` checkout. Points at the age private key; host-only. |
 | `FLOWOS_IMAGE_TAG` / `FLOWOS_APPLY_MIGRATIONS` | runtime | pass via env override at deploy time — `FLOWOS_IMAGE_TAG=... FLOWOS_APPLY_MIGRATIONS=true podman-compose up -d` |
 | `DevSeed__StudioOwner__Email` / `__Password` | dev secret | local/demo seed only — never staging/production |
 
-## Ready-to-use dotenv (for `secrets/<env>.sops.env` or host `.env`)
+## Ready-to-use dotenv (for the host `.env`, or `flowos-ops` `secrets/<stand>.sops.env`)
 
 ```dotenv
 POSTGRES_PASSWORD=
