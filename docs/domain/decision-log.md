@@ -2906,14 +2906,17 @@ code-anchor) and are removed from that file as they are formalized.
   platform-wide mechanism
 - Status: Decided
 - Priority: P2
-- Owner: Danylo — chosen 2026-08-21 in answer to an explicit (a) LiqPay-built-in-PRRO-only vs
-  (b) external-provider-only vs (c) tenant-supplied-PRRO-connection vs (d) leave-open prompt, put to him
-  in the Claude Code session (`Tesseract`) that implemented #4294. **Not recorded on the GitHub issue
-  itself** — #4294's own comments are unrelated (a pricing-page note and a PR notification) and carry no
-  such prompt/answer; this decision-log entry is the only durable record of the exchange. Caught in
-  review of PR #4297 by `flowos-engineering` (Zenbook) — the first version of this line claimed
-  "recorded on #4294," which nothing on that issue supports (the DEC-083 attribution lesson applies here
-  verbatim: a decision log is trusted precisely because it says who decided and where, and a citation
+- Owner: Danylo — chosen 2026-08-21 via an `AskUserQuestion` prompt (Claude Code's interactive
+  multiple-choice mechanism) in the session (`Tesseract`) that implemented #4294, offering exactly
+  (a) LiqPay-built-in-PRRO-only, (b) external-provider-only, (c) tenant-supplied-PRRO-connection,
+  (d) leave-open — Danylo selected (c). **Not recorded on the GitHub issue itself** — #4294's own
+  comments are unrelated (a pricing-page note and a PR notification) and carry no such prompt/answer;
+  this decision-log entry is the only durable record of the exchange, which is why the mechanism is
+  named explicitly rather than left as an unverifiable "in the session": the transcript of that
+  `AskUserQuestion` call is what a reader would need to check, and naming it says exactly what to look
+  for. Caught in review of PR #4297 by `flowos-engineering` (Zenbook) — the first version of this line
+  claimed "recorded on #4294," which nothing on that issue supports (the DEC-083 attribution lesson
+  applies here verbatim: a decision log is trusted precisely because it says who decided and where, and a citation
   that does not resolve is worse than none)
 - Decision Deadline: before any Shop card checkout (#3911's payments-to-shop direction) is implemented —
   the settings surface and credential model this implies must exist before the checkout PR, not be
