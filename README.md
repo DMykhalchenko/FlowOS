@@ -28,7 +28,7 @@ recomputed from the pipeline run that the most recent merge triggered.
 |---|---|
 | **ci** | The verdict of the whole pipeline run — restore, audit, format, lint, secrets, build, test. |
 | **coverage** | Line coverage of the full solution, from the `coverage` step. Links to the browsable per-file report for the newest measured commit. |
-| **lint** | The non-.NET checkers. Today that is Dockerfiles (`hadolint`) — the YAML, shell, Markdown and CSS/JS checkers of [#4199](https://github.com/DMykhalchenko/FlowOS/issues/4199) land into this same step as they ship, so the badge widens without the README changing. `dotnet format` is the separate `format` step and is covered by **ci**. |
+| **lint** | Dockerfiles (`hadolint`). The other non-.NET checkers of [#4199](https://github.com/DMykhalchenko/FlowOS/issues/4199) do **not** widen this step — each lands as its own named step instead (`lint-ps1` for PowerShell, `lint-yaml` for YAML), so a red says which tool found it. `dotnet format` is the separate `format` step and is covered by **ci**. |
 | **secrets** | A `gitleaks` scan of the tree, server-side. The pre-commit hook runs the same config; this is the half that cannot be skipped. |
 | **audit** | `dotnet restore` with NuGet auditing — a known-vulnerable dependency fails it. |
 
@@ -43,10 +43,11 @@ number:
 - a run that reached no verdict — abandoned, superseded, still running — is skipped rather than shown
   as failing. It measured nothing about the commit.
 
-There is deliberately no `lint-ps1` badge. `PSScriptAnalyzer` runs on pull-request CI, but it is not
-one of the steps the default-branch health run dispatches — so its endpoint answers `not measured`,
+There is deliberately no `lint-ps1` or `lint-yaml` badge. Both are pull-request steps, and neither is
+among the steps the default-branch health run dispatches — so their endpoints answer `not measured`,
 truthfully and permanently, and a badge that can only ever be grey teaches you to stop reading the
-row. It gets a badge when it runs on `main`.
+row. Each gets a badge when it runs on `main`, which for `lint-yaml` is the same event as its
+promotion out of optional ([flowos-ops#1363](https://github.com/DMykhalchenko/flowos-ops/issues/1363)).
 
 There are no GitHub Actions in this repository: CI is the `flowos` daemon posting a `flowos/ci`
 commit status, and these badges resolve against that daemon's published results rather than against a

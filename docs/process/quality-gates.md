@@ -34,8 +34,17 @@ FlowOS quality-tool chain roles:
   - blocking on the priority surface (`dev.ps1`, `.githooks/*.ps1`) unconditionally, wired into
     `./dev.ps1 ci`; advisory elsewhere (`scripts/tooling/`, `tests/Scripts/`) until that gap is
     triaged (`FLOWOS_HOOK_LINT=1` to enforce everywhere locally).
-  - the daemon-side `flowos/ci` `lint` step wiring is tracked separately in `flowos-ops` (the
-    execution surface for that stage lives in that repo, per flowos-ops#1276/#1277).
+  - **has a CI step** — `lint-ps1`, its own, since flowos-ops#1285 — not folded into `lint`; the
+    execution surface for every lint stage lives in `flowos-ops` (flowos-ops#1276/#1277), which is
+    why a tool added to `dev.ps1` does not reach `flowos/ci` by being added here. It **ran on no pull
+    request at all between 2026-08-19 and flowos-ops#1364** — wired into both executors, declared by
+    every node, and dispatched by nobody, because being optional meant being left out of the list a CI
+    job carries. Worth remembering as a shape: a step can be complete, supported everywhere, and still
+    never run, and from the outside that is indistinguishable from a tool that runs and finds nothing.
+    The step is `Optional` **because this repo's PSScriptAnalyzer baseline is not zero repo-wide** — the
+    5 findings outside the priority surface above — so promoting it to blocking is a triage question,
+    not a rollout one; expect its sub-check to report red once it starts running, without failing the
+    run. A repo without `PSScriptAnalyzerSettings.psd1` is skipped out loud.
 - shellcheck / shfmt
   - adopted (FlowOS#4203). Formatting convention recorded in `.editorconfig` (`[*.sh]`, 2-space —
     shfmt reads it natively, no separate shfmt config file); run via `./dev.ps1 lint`.
@@ -46,6 +55,11 @@ FlowOS quality-tool chain roles:
   - a missing tool on a build node throws rather than skipping (same reasoning as PSScriptAnalyzer's
     missing-module check) — each node running `lint`/`ci` needs `shellcheck`/`shfmt` installed once
     (`apt-get install -y shellcheck shfmt` or platform equivalent).
+  - **not in CI yet** — one of the three tools of flowos-ops#1360 still gating locally only, which
+    matters more here than elsewhere: all 19 tracked `.sh` files are the guardrail layer, so the
+    check that protects the guards is the one that runs only when someone remembers to run it. Note
+    it needs two binaries, so it is not a copy of the `lint-yaml` shape without a decision about
+    where `shfmt` comes from.
 - markdownlint
   - adopted for `docs/` plus `AGENTS.md`/`CLAUDE.md`/`README.md`/`CONTRIBUTING.md` (FlowOS#4202) —
     AGENTS.md declares itself the authoritative rule source, above everything under `docs/`, so
@@ -70,6 +84,9 @@ FlowOS quality-tool chain roles:
     transitive deps at that version (`js-yaml`, `markdown-it`) are forced to patched releases via
     `package.json`'s `overrides` rather than accepting the audit finding. `npm ci` (or
     `./dev.ps1 setup`) provisions it; a missing `node` or `node_modules` throws rather than skipping.
+  - **not in CI yet** (flowos-ops#1360). Whoever wires it must pin the CI image to the same
+    `markdownlint-cli2` version `package.json` pins, or local and CI disagree about the rule set —
+    which is worse than no CI check, because it teaches everyone that lint reds are noise.
 - yamllint
   - adopted (FlowOS#4201) over every tracked `.yaml`/`.yml` file — 10 today: `compose.yaml` (what a
     deploy reads), `.sops.yaml`, `.hadolint.yaml` (FlowOS#4200), `.github/dependabot.yml`, the five
@@ -100,10 +117,25 @@ FlowOS quality-tool chain roles:
     — not a flag a setup script should pass on a user's behalf. `./dev.ps1 setup` provisions it (the
     one Python tool in that step, alongside the npm/dotnet-tool/gitleaks provisioning already there);
     a missing tool throws rather than skipping, same as shellcheck/shfmt/PSScriptAnalyzer above.
-  - **not in CI yet** — same gap and same reason as stylelint/eslint below: the pipeline's `lint`
-    step runs pinned tool container images chosen by the node binary (flowos-ops#1276), so a tool
-    added to `dev.ps1` does not reach `flowos/ci` by being added there. Wiring it into CI is tracked
-    alongside flowos-ops#1295.
+  - **has a CI step** — `lint-yaml`, its own, since flowos-ops#1361 — the first of the five tools that
+    gated locally only (flowos-ops#1360 measures that gap). Read "has a step", not "is enforced": it
+    starts actually running once flowos-ops#1364 ships (until that fix, an optional step was wired into
+    both executors and dispatched by nobody, which is how `lint-ps1` ran on zero pull requests for two
+    days) and, per node, once that node's binary declares the name — an older one reports it `skipped`. It runs `yamllint -c .yamllint.yml
+    --strict`, the same rule set as the local run, from `python:3.12-alpine` with a pinned
+    `pip install yamllint==1.33.0`: 1.33.0 is the version this baseline was measured with, and the
+    one community image publishes `latest` only, which would let CI gain rules on a Tuesday and
+    disagree with a developer's green.
+  - `.yamllint.yml` **is** the opt-in — a repo without one is skipped out loud, the same mechanism
+    `.hadolint.yaml` gives `lint`. The CI step's file discovery is a pruned `find`, not
+    `git ls-files` (no git in the tool image), and its denylist carries `.flowos-tooling`/`.tmp`/
+    `bin`/`obj` on top of the usual ones **because `lint` runs after `restore`**: measured on a
+    checkout, `git ls-files` finds 10 YAML files and an unpruned walk finds 12, the extra two being a
+    vendored Playwright `protocol.yml` in the NuGet cache.
+  - the CI step is `Optional` for now, and for a different reason than `lint-ps1` above: this
+    baseline **is** zero, so it is a rollout stage only — a required step whose name a build node's
+    binary does not yet declare leaves runs queued and unclaimed rather than red. Promotion is
+    flowos-ops#1363, whose precondition is an updated node fleet, not a triage.
 - ruff (lint + format)
   - adopted (FlowOS#4205) over every tracked `.py` file — 31 today, all under `.claude/hooks/`, the
     Python cores that hold the actual logic of every guardrail (the `.sh`/`.ps1` wrappers only
@@ -171,10 +203,12 @@ FlowOS quality-tool chain roles:
   - the `.claude/skills/verify` CDP harness is scoped separately from `wwwroot` in `eslint.config.js`
     because its runtime genuinely differs (node CommonJS, and it carries browser snippets inside
     `pg.evaluate()` callbacks) — not to hold dev tooling to a lower standard: it runs the same rules.
-  - **not in CI yet.** The pipeline's `lint` step is hadolint over the `Containerfile` and nothing
-    else — pinned tool container images selected by the node binary (flowos-ops#1276), so a tool
-    added to `dev.ps1` does not reach `flowos/ci` by being added there. Measured on run `d94fdc57`
-    (main): the `lint` step's entire output is the hadolint image pull. Adding these two is
+  - **not in CI yet.** The `lint` step itself is still hadolint over the `Containerfile` and
+    nothing else — measured on run `d94fdc57` (main), its entire output is the hadolint image pull —
+    and the other server-side checkers are their own steps beside it (`lint-ps1`, `lint-yaml`), not
+    additions to that one. Either way the tools are pinned container images selected by the node
+    binary (flowos-ops#1276), so a tool added to `dev.ps1` does not reach `flowos/ci` by being added
+    there. Adding these two is
     flowos-ops#1295, and it needs an image carrying this repo's devDependencies — a stock stylelint
     image has no `stylelint-config-standard`, a stock eslint image no `@eslint/js`/`globals`.
     Measured cost for that decision: stylelint 3.9s, eslint 1.4s over the full corpus.
