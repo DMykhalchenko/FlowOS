@@ -112,6 +112,13 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // FlowOSUser.AvatarRef above: the store owns how it is served (`/media/{ref}`), so the row
             // survives the storage moving. Same 512 length for the same opaque-key shape.
             b.Property(t => t.LogoRef).HasColumnName("logo_ref").HasMaxLength(512);
+            // Nullable Email VO, same conversion shape as FeedbackSubmission.Email above.
+            b.Property(t => t.BillingContactEmail)
+             .HasConversion(
+                 email => email == null ? null : email.Value.Value,
+                 raw => string.IsNullOrEmpty(raw) ? (Email?)null : Email.Create(raw))
+             .HasColumnName("billing_contact_email")
+             .HasMaxLength(320);
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });

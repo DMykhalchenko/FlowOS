@@ -25,6 +25,7 @@ public sealed class InitiateSubscriptionChargeHandler
     private readonly IBillingPaymentMethodRepository _paymentMethods;
     private readonly IBillingProvider _provider;
     private readonly IBillingHttpTransport _transport;
+    private readonly IBillingReceiptEmailResolver _receiptEmails;
     private readonly SubscriptionChargeOptions _options;
 
     public InitiateSubscriptionChargeHandler(
@@ -32,12 +33,14 @@ public sealed class InitiateSubscriptionChargeHandler
         IBillingPaymentMethodRepository paymentMethods,
         IBillingProvider provider,
         IBillingHttpTransport transport,
+        IBillingReceiptEmailResolver receiptEmails,
         SubscriptionChargeOptions options)
     {
         _subscriptions = subscriptions;
         _paymentMethods = paymentMethods;
         _provider = provider;
         _transport = transport;
+        _receiptEmails = receiptEmails;
         _options = options;
     }
 
@@ -71,11 +74,13 @@ public sealed class InitiateSubscriptionChargeHandler
         subscription.BeginCharge(orderId, chargePurpose, now);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        var receiptEmail = await _receiptEmails.ResolveAsync(command.Subject, cancellationToken).ConfigureAwait(false);
         var context = new BillingChargeContext(
             Amount: _options.MonthlyPrice,
             Description: _options.Description,
             OrderId: orderId,
-            ServerCallbackUrl: _options.ServerCallbackUrl);
+            ServerCallbackUrl: _options.ServerCallbackUrl,
+            ReceiptEmail: receiptEmail);
         var request = _provider.BuildTokenChargeRequest(method.Token, context);
 
         var result = await _transport.PostAsync(request, cancellationToken).ConfigureAwait(false);

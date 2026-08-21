@@ -126,7 +126,7 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         var subs = new FakeSubscriptionRepository(sub);
         var transport = new RecordingTransport(outcome, subs, sub);
         var handler = new InitiateSubscriptionChargeHandler(
-            subs, new FakeMethodRepository(method), new StubProvider(), transport, Options);
+            subs, new FakeMethodRepository(method), new StubProvider(), transport, new StubReceiptEmailResolver(), Options);
         return new TestEnv(handler, transport);
     }
 
@@ -145,6 +145,12 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("data", "sig");
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
         public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
+    }
+
+    private sealed class StubReceiptEmailResolver : IBillingReceiptEmailResolver
+    {
+        public Task<string?> ResolveAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
     }
 
     // Captures the state at POST time so the test can prove the marker was persisted BEFORE the outbound call.

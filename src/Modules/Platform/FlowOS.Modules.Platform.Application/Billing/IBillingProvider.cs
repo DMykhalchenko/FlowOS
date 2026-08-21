@@ -36,9 +36,16 @@ public readonly record struct BillingProviderRequest(string Data, string Signatu
 // Everything the provider needs to form one request. OrderId encodes the subject so the async callback can
 // correlate (built by the caller). ResultUrl is where the browser returns after a hosted capture (null for
 // a server-side token charge); ServerCallbackUrl is where the provider POSTs the authoritative result.
+//
+// ReceiptEmail (#4296) — where the fiscal receipt is emailed, expressed provider-agnostically ("where the
+// receipt goes") rather than as a LiqPay rro_info field, matching this contract's own rule that the
+// Subscription aggregate never mentions LiqPay. Null is a legitimate, expected state (no billing contact
+// resolved for the subject yet) — the provider still fiscalizes the charge, it just cannot email anyone
+// the receipt, so callers must not block a charge on this being absent.
 public sealed record BillingChargeContext(
     Money Amount,
     string Description,
     string OrderId,
     string ServerCallbackUrl,
-    string? ResultUrl = null);
+    string? ResultUrl = null,
+    string? ReceiptEmail = null);

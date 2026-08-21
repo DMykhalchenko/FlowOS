@@ -35,6 +35,7 @@ public sealed class LiqPayBillingProvider : IBillingProvider
             order_id = context.OrderId,
             server_url = context.ServerCallbackUrl,
             result_url = context.ResultUrl,
+            rro_info = RroInfo(context),
         };
 
         return Sign(payload);
@@ -57,6 +58,7 @@ public sealed class LiqPayBillingProvider : IBillingProvider
             description = context.Description,
             order_id = context.OrderId,
             server_url = context.ServerCallbackUrl,
+            rro_info = RroInfo(context),
         };
 
         return Sign(payload);
@@ -82,6 +84,32 @@ public sealed class LiqPayBillingProvider : IBillingProvider
 
     private static string Amount(BillingChargeContext context)
         => context.Amount.Uah.ToString("F2", CultureInfo.InvariantCulture);
+
+    // #4296 — п.14 ст.9's remote-banking exemption covers what this provider charges TODAY (a service:
+    // the platform subscription itself), so this is not gated behind the exemption the way Shop's goods
+    // checkout is (docs/domain/shop.md — "Card checkout constraint"). It ships now because a LiqPay ПРРО
+    // (SCR Каса) switch-on was measured to require rro_info to fiscalize at all — an empty/absent payload
+    // produces no receipt, not a plain one — so this has to be in place before that switch, not after.
+    //
+    // One line per charge: a subscription has no basket, so quantity is always 1 and price == cost == the
+    // charged amount. `id` reuses context.Description (already "the plan being bought", per the caller) —
+    // adding a second field for the same fact would let the two drift.
+    private static object RroInfo(BillingChargeContext context)
+    {
+        var amount = Amount(context);
+        return new
+        {
+            items = new[]
+            {
+                new { id = context.Description, amount = 1, price = amount, cost = amount },
+            },
+            // Empty, never omitted, when no receipt destination resolved (#4296 — BillingChargeContext.
+            // ReceiptEmail) — the charge still fiscalizes; it just cannot be emailed to anyone yet.
+            delivery_emails = context.ReceiptEmail is { Length: > 0 } email
+                ? new[] { email }
+                : Array.Empty<string>(),
+        };
+    }
 
     private BillingProviderRequest Sign(object payload)
     {

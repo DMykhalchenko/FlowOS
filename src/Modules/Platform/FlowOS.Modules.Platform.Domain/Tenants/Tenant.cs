@@ -25,6 +25,13 @@ public sealed class Tenant : IHasDomainEvents
     public bool IsGoogleSignInEnabled { get; private set; } = true;
     public bool IsFacebookSignInEnabled { get; private set; } = true;
 
+    // #4296 — where the studio's platform-subscription fiscal receipt is sent (LiqPay rro_info
+    // delivery_emails). Deliberately separate from Telephone/GoogleBusinessProfileUrl in
+    // UpdateStudioSettings: this is a billing concern, not a storefront-facing detail, and null is a
+    // legitimate, common state — a studio that has never set one simply gets no emailed receipt yet
+    // (InitiateSubscriptionChargeHandler sends rro_info with empty delivery_emails, not no rro_info).
+    public Email? BillingContactEmail { get; private set; }
+
     // #4086 — the studio's own brand mark: an opaque media REF, not a URL, matching this module's own
     // sibling (`FlowOSUser.AvatarRef`) and ADR-0011's addressing model, where a key is explicitly "not a
     // filesystem path, not a URL". The Web layer composes `/media/{ref}` at the render boundary, as it
@@ -157,6 +164,22 @@ public sealed class Tenant : IHasDomainEvents
         TimeZoneId = timeZoneId;
 
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
+    }
+
+    // Blank clears it (same convention as ChangeSlug's siblings that accept optional text): a studio
+    // that stops using a billing contact goes back to "no emailed receipt yet", not an invalid state.
+    public void SetBillingContactEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            BillingContactEmail = null;
+            return;
+        }
+
+        if (!Email.TryCreate(email, out var parsed))
+            throw new InvalidOperationException("tenant.invalid_billing_contact_email");
+
+        BillingContactEmail = parsed;
     }
 
     public void SetGoogleSignInEnabled(bool enabled)
