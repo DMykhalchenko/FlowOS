@@ -58,7 +58,9 @@ FlowOS quality-tool chain roles:
   - a missing tool on a build node throws rather than skipping (same reasoning as PSScriptAnalyzer's
     missing-module check) — each node running `lint`/`ci` needs `shellcheck`/`shfmt` installed once
     (`apt-get install -y shellcheck shfmt` or platform equivalent).
-  - **shellcheck runs in CI** as its own `lint-sh` step (flowos-ops#1376), from a pinned
+  - **shellcheck runs in CI** as its own `lint-sh` step (flowos-ops#1376 — true from the merge of
+    flowos-ops PR #1378, which this change is ordered behind; the `.shellcheckrc` below is what makes
+    that step gate rather than skip), from a pinned
     `koalaman/shellcheck-alpine:v0.10.0`, opting in on `.shellcheckrc` being committed here. Its `find`
     prunes `.claude/worktrees` **by path** while keeping `.claude/hooks` — pruning `.claude` by name, as
     the older tool steps do, would lint zero files and exit 0 on this corpus, since every tracked `.sh`
@@ -99,7 +101,8 @@ FlowOS quality-tool chain roles:
     transitive deps at that version (`js-yaml`, `markdown-it`) are forced to patched releases via
     `package.json`'s `overrides` rather than accepting the audit finding. `npm ci` (or
     `./dev.ps1 setup`) provisions it; a missing `node` or `node_modules` throws rather than skipping.
-  - **runs in CI** as its own `lint-md` step (flowos-ops#1373), from
+  - **runs in CI** as its own `lint-md` step (flowos-ops#1373 — this line is true from the merge of
+    flowos-ops PR #1374, which this change is ordered behind), from
     `davidanson/markdownlint-cli2:v0.17.2` — the same `0.17.2` `package.json` pins, so the two cannot
     disagree about the rule set by construction rather than by somebody keeping two numbers in step.
   - it is the only tool step with **no prune list**, because `.markdownlint-cli2.jsonc` carries its own
