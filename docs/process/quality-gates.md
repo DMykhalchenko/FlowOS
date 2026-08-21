@@ -34,12 +34,17 @@ FlowOS quality-tool chain roles:
   - blocking on the priority surface (`dev.ps1`, `.githooks/*.ps1`) unconditionally, wired into
     `./dev.ps1 ci`; advisory elsewhere (`scripts/tooling/`, `tests/Scripts/`) until that gap is
     triaged (`FLOWOS_HOOK_LINT=1` to enforce everywhere locally).
-  - **in CI** as its own `lint-ps1` step since flowos-ops#1285 — not folded into `lint`; the
+  - **has a CI step** — `lint-ps1`, its own, since flowos-ops#1285 — not folded into `lint`; the
     execution surface for every lint stage lives in `flowos-ops` (flowos-ops#1276/#1277), which is
-    why a tool added to `dev.ps1` does not reach `flowos/ci` by being added here. The step is
-    `Optional` there **because this repo's PSScriptAnalyzer baseline is not zero repo-wide** — the 5
-    findings outside the priority surface above — so promoting it to blocking is a triage question,
-    not a rollout one. A repo without `PSScriptAnalyzerSettings.psd1` is skipped out loud.
+    why a tool added to `dev.ps1` does not reach `flowos/ci` by being added here. It **ran on no pull
+    request at all between 2026-08-19 and flowos-ops#1364** — wired into both executors, declared by
+    every node, and dispatched by nobody, because being optional meant being left out of the list a CI
+    job carries. Worth remembering as a shape: a step can be complete, supported everywhere, and still
+    never run, and from the outside that is indistinguishable from a tool that runs and finds nothing.
+    The step is `Optional` **because this repo's PSScriptAnalyzer baseline is not zero repo-wide** — the
+    5 findings outside the priority surface above — so promoting it to blocking is a triage question,
+    not a rollout one; expect its sub-check to report red once it starts running, without failing the
+    run. A repo without `PSScriptAnalyzerSettings.psd1` is skipped out loud.
 - shellcheck / shfmt
   - adopted (FlowOS#4203). Formatting convention recorded in `.editorconfig` (`[*.sh]`, 2-space —
     shfmt reads it natively, no separate shfmt config file); run via `./dev.ps1 lint`.
@@ -112,8 +117,11 @@ FlowOS quality-tool chain roles:
     — not a flag a setup script should pass on a user's behalf. `./dev.ps1 setup` provisions it (the
     one Python tool in that step, alongside the npm/dotnet-tool/gitleaks provisioning already there);
     a missing tool throws rather than skipping, same as shellcheck/shfmt/PSScriptAnalyzer above.
-  - **in CI** as its own `lint-yaml` step since flowos-ops#1361 — the first of the five tools that
-    gated locally only (flowos-ops#1360 measures that gap). It runs `yamllint -c .yamllint.yml
+  - **has a CI step** — `lint-yaml`, its own, since flowos-ops#1361 — the first of the five tools that
+    gated locally only (flowos-ops#1360 measures that gap). Read "has a step", not "is enforced": it
+    starts actually running once flowos-ops#1364 ships (until that fix, an optional step was wired into
+    both executors and dispatched by nobody, which is how `lint-ps1` ran on zero pull requests for two
+    days) and, per node, once that node's binary declares the name — an older one reports it `skipped`. It runs `yamllint -c .yamllint.yml
     --strict`, the same rule set as the local run, from `python:3.12-alpine` with a pinned
     `pip install yamllint==1.33.0`: 1.33.0 is the version this baseline was measured with, and the
     one community image publishes `latest` only, which would let CI gain rules on a Tuesday and

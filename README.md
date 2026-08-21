@@ -43,7 +43,7 @@ number:
 - a run that reached no verdict — abandoned, superseded, still running — is skipped rather than shown
   as failing. It measured nothing about the commit.
 
-There is deliberately no `lint-ps1` or `lint-yaml` badge. Both run on pull-request CI, but neither is
+There is deliberately no `lint-ps1` or `lint-yaml` badge. Both are pull-request steps, and neither is
 among the steps the default-branch health run dispatches — so their endpoints answer `not measured`,
 truthfully and permanently, and a badge that can only ever be grey teaches you to stop reading the
 row. Each gets a badge when it runs on `main`, which for `lint-yaml` is the same event as its
