@@ -56,7 +56,7 @@ recognised and stay silent, which is why production (which sets nothing) cannot 
 
 ```sh
 # local stack with demo data
-FLOWOS_SEED_PROFILE=demo ./dev.ps1 local-up
+FLOWOS_SEED_PROFILE=demo pwsh ./dev.ps1 local-up
 # or via compose: set FLOWOS_SEED_PROFILE in the host .env (staging runs `reference`, not `demo`)
 ```
 

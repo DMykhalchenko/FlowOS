@@ -85,7 +85,9 @@ Exit code 0 = required sections present. Exit code 2 = missing sections — do n
 - [ ] `ITenantOwned` implemented on all new entities/aggregates.
 - [ ] Domain errors use `InvalidOperationException` with dot-namespaced key.
 - [ ] Documentation updated if behaviour, contracts, or policies changed.
-- [ ] Build/test evidence present or explicitly stated why not run — `./dev.ps1 fast` alone is build-only (per `flowos-build` skill, it never runs tests); accept it for build evidence, but require `./dev.ps1 test`/`ci`/`coverage` output or the daemon's `flowos/ci` PR check for actual test evidence.
+- [ ] `Design sources reviewed:` names what was actually read before the code was written (module class diagram for `domain:*`, canon spec for `domain:ui`) — or `N/A` with a reason. A required field whose honest answer is almost always `N/A` is a signal to name the artifact the work actually has, not to skip the field.
+- [ ] For any task that changes behaviour: verified against a live database with the actual action taken (a real click, a real API call) — not a screenshot. Accept an explicit `Manual Verification Required` (with a stated reason) in its place; it is not itself a FAIL.
+- [ ] Build/test evidence present or explicitly stated why not run — `pwsh ./dev.ps1 fast` alone is build-only (per `flowos-build` skill, it never runs tests); accept it for build evidence, but require `pwsh ./dev.ps1 test`/`ci`/`coverage` output or the daemon's `flowos/ci` PR check for actual test evidence.
 - [ ] For `src/Web/**` changes: canon target resolved and `flowos ui canon-check` evidence present (or findings explained) — N/A if no UI files changed.
 - [ ] For `src/Web/**` changes: rationale block, screenshots (2 widths × 2 themes), and self-review checklist present per the `frontend-ux` skill's output contract — N/A if no UI files changed. Accept an explicit `Manual Verification Required` (with a stated reason — e.g. screenshot tooling unavailable on the host, per AGENTS.md's daemon-unavailable-style fallback pattern) in place of screenshots; it is not itself a FAIL.
 
