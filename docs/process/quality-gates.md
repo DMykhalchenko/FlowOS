@@ -258,15 +258,34 @@ FlowOS quality-tool chain roles:
     `coverage` on the default branch only. Every non-.NET linter FlowOS#4199 adopted runs **ahead of
     `build`**, which is the whole point of the ordering: a yaml or shell drift must not cost a full
     build+test first.
-  - **`lint-sh` is dispatched and does not run** — on that same run it reported `skipped`, 0 ms, on a
-    sha that carries `.shellcheckrc`. The container's own opt-in guard exits 0 and would report
-    `passed`; 0 ms means the runner never invoked it. Measured cause: `lint-sh` landed in ops at
-    `4f98e1b` (2026-08-21 23:43) and both CI nodes run CLI `6ecd5f4` (23:18), which is not its
-    ancestor — so neither node declares the step and the daemon skips it as optional. **A step
-    reaches `flowos/ci` from the node binary, not from this repo**: committing the config opts in,
-    and the fleet has to be updated before the gate is real (flowos-ops#1369's lesson, one step
-    later). Until a node carrying it has been seen to go red on a planted violation, treat this row
-    as unproven rather than green.
+  - **committing the config opts in; the FLEET is what makes the step run** (measured 2026-08-22,
+    FlowOS#4199). `lint-sh` reported `skipped` at 0 ms on a sha that carries `.shellcheckrc` — the
+    container's own opt-in guard exits 0 and would report `passed`, so 0 ms meant the runner never
+    invoked it. Cause: the step landed in ops at `4f98e1b` (23:43) while both CI nodes ran CLI
+    `6ecd5f4` (23:18), so neither declared it and the daemon skipped it as optional. One commit,
+    three executors, varying only the binary:
+
+    | commit | node binary | `lint-sh` | run |
+    |---|---|---|---|
+    | `d6962bb8` (clean) | updated | `passed` 2965 ms | green |
+    | `8f273d12` (planted SC2164+SC2086) | old `6ecd5f4` | `skipped` 0 ms | **green** |
+    | `8f273d12` | updated | `failed` exit 123, both lines named | green — see below |
+
+    The middle row is the one to keep: a green `flowos/ci` on a commit the gate should refuse. A step
+    reaches `flowos/ci` from the **node binary**, not from this repo, so a config merge and a fleet
+    update are two separate events and only the second one arms the gate (flowos-ops#1369, one step
+    on).
+  - **every `lint-*` step is ADVISORY in CI today, including `lint-sh`** — all of `lint-ps1`,
+    `lint-yaml`, `lint-py`, `lint-md`, `lint-sh` sit in `PipelineSteps.Optional`, so a non-zero exit
+    is *reported and does not fail the run*. That is not a theory either: on run `fd1e7e25` the step
+    exited 123 and named both violating lines, the run reported `passed`, and the chat posted a green
+    tick. The "unconditionally blocking, no advisory tier" wording on the tool bullets above
+    describes the **local** `./dev.ps1 lint` gate; in CI the red is visible and merges anyway.
+    Optional is the deliberate rollout state — a *required* step a node's binary does not declare
+    leaves runs queued and unclaimed — and each has a named promotion condition (flowos-ops#1285,
+    #1361, #1366): promote out of `Optional` once every node declares the name and the repo's
+    baseline is genuinely zero. Until then, read a green `flowos/ci` as "no `lint-*` step blocked
+    it", never as "every linter passed".
   - **there is deliberately NO `analyze` stage**, though flowos-ops#1276 planned one for the
     after-build checks, and neither of its two intended tenants stayed under it once measured.
     `audit` (FlowOS#4209) is decided by `restore` — a NuGet advisory needs no build — so it sits
