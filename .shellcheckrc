@@ -1,0 +1,16 @@
+# shellcheck configuration — and, since flowos-ops#1376, this repo's OPT-IN to the `lint-sh` CI step.
+#
+# Every one of the 19 tracked `.sh` files is a `.claude/hooks/*` guardrail: the layer that blocks process
+# violations at author time. A quoting bug in one of them fails OPEN, silently, which is the worst failure
+# mode a guard has — `canon-remind` was mute for months (FlowOS#2545) and every check said it was fine.
+# So there is no advisory tier here the way PSScriptAnalyzer has one: the whole tracked surface IS the
+# priority surface, and every finding is blocking, locally and in CI alike.
+#
+# NO OPTIONS ARE SET, deliberately, and the empty-looking file is the point rather than an oversight:
+# shellcheck's defaults produce a clean baseline on this corpus (measured 2026-08-21 with 0.10.0: 19
+# files, exit 0), so relaxing anything would only widen what can pass. This file exists to say "this repo
+# is checked", not to negotiate.
+#
+# Suppress a specific line with a `# shellcheck disable=SCxxxx` comment AND a reason, at the site. Never a
+# blanket disable here — a repo-wide suppression is invisible from the file it silences, which is how a
+# gate quietly stops meaning anything.
