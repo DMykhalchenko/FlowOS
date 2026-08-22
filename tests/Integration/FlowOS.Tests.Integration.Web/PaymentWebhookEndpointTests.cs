@@ -122,6 +122,34 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         Assert.Empty(await GetStoredMethodsAsync(tenant, clientId));
     }
 
+    // #4318 — both callbacks parse an unauthenticated caller's payload BEFORE the signature check that
+    // would refuse it, so a malformed payload used to throw and answer 500, writing an Error line into
+    // the prod journal that pages the incidents topic. These assert the exact status, not merely
+    // !IsSuccessStatusCode: a 500 is also unsuccessful, which is precisely the bug, so the loose
+    // assertion the forged-signature tests above can afford would pass against the defect.
+    [Theory]
+    [InlineData("not base64 at all !!")]                                   // FormatException, observed on prod
+    [InlineData("bm90IGpzb24=")]                                           // valid base64, not JSON
+    [InlineData("NQ==")]                                                   // valid base64, JSON scalar 5
+    [InlineData("eyJzdGF0dXMiOiJzdWNjZXNzIn0=")]                           // JSON object, no order_id
+    public async Task LiqPayCallback_MalformedData_Answers400(string data)
+    {
+        var response = await PostLiqPayAsync(TenantId.New(), data, signature: "irrelevant");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("not json at all")]
+    [InlineData("5")]
+    [InlineData("[]")]
+    public async Task MonobankCallback_BodyThatIsNotAJsonObject_Answers400(string body)
+    {
+        var response = await PostMonobankAsync(body, xSign: "irrelevant");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
     public async Task MonobankCallback_RedeliveredValidWebhook_IsIdempotent()
     {

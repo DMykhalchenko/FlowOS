@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -47,6 +48,31 @@ public sealed class MetaDataDeletionCallbackTests
         // answering "accepted" while nothing was recorded, which is the failure the caller cannot see.
         Assert.True(Guid.TryParse(code, out var requestId));
         Assert.True(await HasOpenDeletionRequestAsync(factory, userId, requestId));
+    }
+
+    /// <summary>
+    /// #4318 — Meta posts this form-encoded, but the endpoint is anonymous and internet-facing, so a body
+    /// with any other Content-Type is ordinary traffic. ReadFormAsync THREW on it and answered 500 (prod,
+    /// 2026-08-22T05:43Z), and every Error line prod writes pages the incidents topic. The status is
+    /// asserted exactly rather than as "not success", since a 500 is what the defect produced.
+    /// </summary>
+    [Theory]
+    // Not a form type at all — HasFormContentType is false, the observed prod case.
+    [InlineData("application/json")]
+    // A form type that HasFormContentType ACCEPTS and ReadFormAsync still refuses: multipart with no
+    // boundary. Caught in review — the content-type check alone left the same 500 one header away.
+    [InlineData("multipart/form-data")]
+    public async Task ARequestBodyThatIsNotAReadableForm_IsRefused_WithoutThrowing(string contentType)
+    {
+        using var factory = new MetaDeletionWebFactory();
+        using var client = factory.CreateClient();
+
+        using var content = new StringContent("signed_request=whatever");
+        content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+        var response = await client.PostAsync("/account/facebook-data-deletion", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     /// <summary>

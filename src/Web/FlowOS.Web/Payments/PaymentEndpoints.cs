@@ -79,21 +79,25 @@ internal static class PaymentEndpoints
 
             // TenantId is passed as a query param in the callback URL generated at checkout.
             var tenant = new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(tenantId);
-            var decoded = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(data));
-            using var doc = System.Text.Json.JsonDocument.Parse(decoded);
-            var root = doc.RootElement;
-            var orderId = root.GetProperty("order_id").GetString() ?? string.Empty;
-            var status = root.GetProperty("status").GetString() ?? string.Empty;
-            var failureCode = root.TryGetProperty("err_code", out var err) ? err.GetString() : null;
 
-            // Present only on an action:pay + recurringbytoken:1 checkout's callback (#2296/DEC-067) —
-            // LiqPay's reusable-token fields for a saved card.
-            var cardToken = root.TryGetProperty("token", out var tok) ? tok.GetString() : null;
-            var cardMask = root.TryGetProperty("sender_card_mask2", out var mask) ? mask.GetString() : null;
-            var cardBrand = root.TryGetProperty("sender_card_type", out var type) ? type.GetString() : null;
+            // #4318 — decoding happens BEFORE the signature is checked (verification lives inside the
+            // handler, which needs the order id to find the payment), so every parse here runs on input
+            // from an unauthenticated caller. Unguarded, a `data` field that was not base64 threw
+            // FormatException and answered 500 — observed on prod 2026-08-17T15:13Z, and each such Error
+            // line pages the incidents topic through FlowOSProdAppErrors. A malformed payload is refused
+            // the same way a forged signature is: 400, nothing read, nothing mutated.
+            if (!TryReadLiqPayCallback(data, out var payload))
+            {
+                logger.LogWarning(
+                    "LiqPay callback for tenant {TenantId} rejected: data is not base64-encoded JSON "
+                    + "carrying order_id and status.", tenantId);
+                return Results.BadRequest(new { error = "payment.invalid_payload" });
+            }
 
             var result = await handler.HandleAsync(
-                new ProcessLiqPayCallbackCommand(tenant, data, signature, orderId, status, failureCode, cardToken, cardMask, cardBrand), ct);
+                new ProcessLiqPayCallbackCommand(
+                    tenant, data, signature, payload.OrderId, payload.Status, payload.FailureCode,
+                    payload.CardToken, payload.CardMask, payload.CardBrand), ct);
             return Results.Ok(result);
         }).DisableAntiforgery();
         // Server-to-server webhook: LiqPay POSTs form fields (data/signature) with no antiforgery token,
@@ -122,7 +126,9 @@ internal static class PaymentEndpoints
         });
 
         // monobank webhook callback — no auth, signature-validated internally.
-        // Always returns HTTP 200 after successful signature check to prevent monobank IP ban.
+        // Always returns HTTP 200 after successful signature check to prevent monobank IP ban. The one
+        // pre-signature exception is #4318's 400 on a body that is not a JSON object: monobank never
+        // sends one, so refusing it cannot cost us a delivery, and parsing it would throw a 500 instead.
         app.MapPost("/payments/mono/callback", async (
             HttpRequest httpRequest,
             ProcessMonobankCallbackHandler handler,
@@ -140,7 +146,16 @@ internal static class PaymentEndpoints
             var xSign = httpRequest.Headers["X-Sign"].FirstOrDefault() ?? string.Empty;
             var body = await new StreamReader(httpRequest.Body).ReadToEndAsync(ct);
 
-            using var doc = System.Text.Json.JsonDocument.Parse(body);
+            // #4318 — the LiqPay hazard's twin, fixed with it rather than left for the next scanner: this
+            // endpoint is anonymous too, and JsonDocument.Parse throws on a body that is not JSON, before
+            // the X-Sign check downstream can refuse it.
+            if (!TryParseJsonObject(body, out var monoDoc))
+            {
+                logger.LogWarning("monobank callback rejected: request body was not a JSON object.");
+                return Results.BadRequest(new { error = "payment.invalid_payload" });
+            }
+
+            using var doc = monoDoc;
             var root = doc.RootElement;
             var invoiceId = root.TryGetProperty("invoiceId", out var inv) ? inv.GetString() ?? string.Empty : string.Empty;
             var status = root.TryGetProperty("status", out var st) ? st.GetString() ?? string.Empty : string.Empty;
@@ -164,6 +179,83 @@ internal static class PaymentEndpoints
         });
 
         return app;
+    }
+
+    /// <summary>
+    /// #4318 — LiqPay's <c>data</c> field: base64 of a JSON object. Returns false for anything else,
+    /// so the caller answers 400 instead of throwing. <c>order_id</c> and <c>status</c> are required —
+    /// a payload missing either cannot identify a payment, and reading them as empty strings would send
+    /// the handler looking for an order that was never named.
+    /// </summary>
+    private static bool TryReadLiqPayCallback(string data, out LiqPayCallbackPayload payload)
+    {
+        payload = LiqPayCallbackPayload.Empty;
+
+        var buffer = new byte[data.Length];
+        if (!Convert.TryFromBase64String(data, buffer, out var written))
+            return false;
+
+        if (!TryParseJsonObject(System.Text.Encoding.UTF8.GetString(buffer, 0, written), out var document))
+            return false;
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (!root.TryGetProperty("order_id", out var order) || order.ValueKind != System.Text.Json.JsonValueKind.String
+                || !root.TryGetProperty("status", out var status) || status.ValueKind != System.Text.Json.JsonValueKind.String)
+                return false;
+
+            payload = new LiqPayCallbackPayload(
+                order.GetString() ?? string.Empty,
+                status.GetString() ?? string.Empty,
+                ReadString(root, "err_code"),
+                // Present only on an action:pay + recurringbytoken:1 checkout's callback (#2296/DEC-067) —
+                // LiqPay's reusable-token fields for a saved card.
+                ReadString(root, "token"),
+                ReadString(root, "sender_card_mask2"),
+                ReadString(root, "sender_card_type"));
+            return true;
+        }
+
+        static string? ReadString(System.Text.Json.JsonElement root, string name) =>
+            root.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String
+                ? value.GetString()
+                : null;
+    }
+
+    /// <summary>
+    /// Parses <paramref name="json"/> as a JSON OBJECT. A well-formed scalar (<c>5</c>, <c>"x"</c>) parses
+    /// fine and then throws on the first property read, so the object check belongs here rather than at
+    /// each call site.
+    /// </summary>
+    private static bool TryParseJsonObject(string json, out System.Text.Json.JsonDocument document)
+    {
+        document = null!;
+
+        try
+        {
+            var parsed = System.Text.Json.JsonDocument.Parse(json);
+            if (parsed.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
+            {
+                parsed.Dispose();
+                return false;
+            }
+
+            document = parsed;
+            return true;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
+    }
+
+    private sealed record LiqPayCallbackPayload(
+        string OrderId, string Status, string? FailureCode,
+        string? CardToken, string? CardMask, string? CardBrand)
+    {
+        internal static readonly LiqPayCallbackPayload Empty =
+            new(string.Empty, string.Empty, null, null, null, null);
     }
 
     private sealed class PaymentEndpointsMarker;

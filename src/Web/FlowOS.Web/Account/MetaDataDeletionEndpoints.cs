@@ -40,7 +40,34 @@ public static class MetaDataDeletionEndpoints
     {
         var logger = loggerFactory.CreateLogger(typeof(MetaDataDeletionEndpoints));
 
-        var form = await ctx.Request.ReadFormAsync(cancellationToken).ConfigureAwait(false);
+        // #4318 — the endpoint is anonymous and internet-facing, so a request that is not form-encoded is
+        // ordinary traffic, not an incident. ReadFormAsync THROWS on a foreign Content-Type, which answered
+        // 500 and wrote an Error line into the prod journal (2026-08-22T05:43Z), and every such line pages
+        // the incidents topic via FlowOSProdAppErrors. The refusal body is the same one every other
+        // rejection returns, so this cannot become an oracle for which check failed.
+        if (!ctx.Request.HasFormContentType)
+        {
+            logger.LogWarning("Meta data-deletion callback rejected: request body was not form-encoded.");
+            return Results.BadRequest(new { error = "invalid_signed_request" });
+        }
+
+        // HasFormContentType above is necessary but NOT sufficient: it accepts any multipart/form-data
+        // media type without checking that a boundary is present, and ReadFormAsync then throws
+        // InvalidDataException — as it also does when a urlencoded body exceeds the FormOptions limits.
+        // Nothing catches that (DomainProblemDetailsMiddleware only handles dot-namespaced
+        // InvalidOperationException), so a header of `multipart/form-data` with no boundary would have
+        // answered 500 exactly like the Content-Type case this guard was added for.
+        IFormCollection form;
+        try
+        {
+            form = await ctx.Request.ReadFormAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidDataException)
+        {
+            logger.LogWarning("Meta data-deletion callback rejected: form body could not be read.");
+            return Results.BadRequest(new { error = "invalid_signed_request" });
+        }
+
         var payload = MetaSignedRequest.Verify(
             form["signed_request"].ToString(),
             configuration["Auth:Social:Facebook:AppSecret"]);
