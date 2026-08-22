@@ -3001,6 +3001,56 @@ code-anchor) and are removed from that file as they are formalized.
   - The buyer-contact-field gap (`Order` has no email/phone today) and the provider-receipt-delivery
     mechanism remain open, tracked in `docs/domain/shop.md`, and are unaffected by this module choice.
 
+## DEC-086
+- Title: Platform income stays flat-fee-only, permanently — no percentage of any future
+  automated split (RES-S4-4), reaffirming constitution II.3
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, recorded closing pre-launch-analysis.md finding G1 / #4321)
+- Decision Deadline: before #1411's ToS/Payment Policy drafting locks in the platform-income
+  clause
+- Context: `pre-launch-analysis.md` (2026-06-17) flagged a BLOCKER — a scratch working file,
+  `docs/process/_normalization/settlement-and-entitlement-resolutions.md`, described the
+  post-MVP automated split (RES-S4-4) as distributing "teacher share, host rent share,
+  **possibly platform share**," which would contradict constitution II.3 ("the platform will
+  never extract a percentage of practitioner revenue... permanently"). Re-checked against the
+  current tree before writing this decision (second measurement, not a re-read of the analysis
+  doc): that scratch file was already deleted in #1681 (2026-06-26, a bulk cleanup of
+  `_normalization`/`_archive` working drafts), and the canonical `payment-patterns.md` RES-S4-4
+  section — which absorbed that file's content during the same T6 normalization pass
+  (339f3093, 2026-06-15, two days *before* the analysis was written) — never carried the
+  "possibly platform share" clause at all. So the contradictory text the analysis warned about
+  does not exist in any tracked doc today. What was actually missing was a citable decision
+  record — the constraint held by omission, not by an explicit, findable ruling — which left
+  it one edit away from silent reintroduction the next time someone drafts the split feature.
+- Options:
+  - A: Record nothing further — the offending phrase is already gone, treat G1 as resolved by
+    inspection. Rejected: an absence that nobody decided is not durable; the next person to
+    design RES-S4-4 has no explicit ruling to check against and could reintroduce a platform
+    cut in good faith.
+  - B: Record an explicit DEC reaffirming flat-fee-only platform income for any future split,
+    and add a short citation in `payment-patterns.md` RES-S4-4 pointing back at it. (Selected.)
+- Decision (variant B): When RES-S4-4's automated split is eventually built, it may allocate
+  **teacher share and host share only**. Platform income is, and remains, flat-rate access to
+  organisational tools — never a percentage of session or practitioner revenue, matching
+  constitution II.3 without exception. `payment-patterns.md` now cites this DEC directly so the
+  constraint is explicit rather than implicit-by-omission.
+- Impacted Docs: `docs/patterns/payment-patterns.md` (RES-S4-4 section — citation added),
+  `docs/process/pre-launch-analysis.md` (G1 marked resolved, with the dating caveat below),
+  `docs/product/product-constitution.md` II.3 (reaffirmed, not changed)
+- Risks if Delayed: none further — the doc-language risk this DEC exists to close no longer
+  has a live instance; the residual risk (silent drift back in) is what recording this DEC
+  forecloses.
+- Next Action: #1411 (legal/financial consult, ToS/Privacy/GDPR item) cites this DEC when
+  drafting the Payment Policy's split/income clause, closed.
+
+**Note on G5 (trust-mechanism-spec.md K4) while here:** online sessions have no physical Host
+anchor and proof-of-participation for them is deferred (K4, still `Deferred` — unchanged by
+this DEC). ToS/Payment Policy drafting (#1411) must not imply online sessions carry the same
+trust/proof/settlement guarantees as physical ones; scope such language to the physical-presence
+baseline or state the online limitation explicitly. This is a scoping note for drafting, not a
+new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved by this entry.
+
 ---
 
 ## Operating Rules

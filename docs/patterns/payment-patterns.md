@@ -24,6 +24,13 @@ as a FACT; no funds are moved or held by the platform. Settlement status is stat
 relevant domain edge or entity. The system never acts as a custodian or money transmitter
 (PRINCIPLE-001: the system surfaces ordinary settlement, does not execute or hold it).
 
+**Settlement vs. trust/proof scope — online sessions:** the settlement contour supports
+online payments regardless of session mode, but the trust contour does not: online sessions
+have no physical Host anchor, and proof-of-participation for them is deferred
+(`trust-mechanism-spec.md` K4, open). ToS/Payment Policy language must not imply an online
+session carries the same trust/proof guarantees as a physical one — scope such language to
+the physical-presence baseline or state the online limitation explicitly (DEC-086 note).
+
 ## Domain Separation Rules
 
 - Separate student-to-host (session fees) from host-to-platform (platform billing subscription).
@@ -86,6 +93,11 @@ share) is deferred post-MVP. When built:
   provider, not the platform (avoids money-transmitter classification).
 - Split applies to online payments only; offline (cash) stays manual/recorded-fact.
 - Pre-agreed terms are an attribute of the teacher↔host relationship (rent lives on that edge).
+- **The split allocates teacher share and host share only — never a platform share.** Platform
+  income is flat-rate tool access, never a percentage of session or practitioner revenue, per
+  constitution II.3 and DEC-086 (decision-log.md). This is stated explicitly here, not left
+  implicit by omission, so a future implementer of this POST-MVP feature has a citable
+  constraint to design against.
 
 ## State Pattern
 
