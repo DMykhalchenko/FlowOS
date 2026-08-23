@@ -3110,6 +3110,16 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
     capability** (one Vchasno connection, many document types/purposes it can send), not as a
     single-purpose "onboarding agreement sender." Do not let the first caller's shape become an
     implicit single-document assumption baked into the aggregate.
+  - **Those further purposes are Pro-tier (owner note, 2026-08-23):** the named example is
+    reporting/filing submission (e.g. tax or regulatory reporting through Vchasno's document
+    flow) for a studio, which is a Pro capability, not core. The onboarding-agreement use in this
+    DEC is platform↔tenant (core, everyone) and stays that way; a *studio's own* document filing
+    through the same Vchasno connection would be a `pro/**`-licensed feature per the open-core
+    boundary (`docs/architecture/domain/open-core-boundary-blueprint.md`, `LicenseRef-FlowOS-Pro`
+    per DEC-083's SPDX rule). Whoever scopes that future work must draw the kernel/Pro line at
+    design time — which document-flow operations are core platform administration versus
+    tenant-facing Pro functionality — not discover it mid-implementation the way DEC-085's own
+    options analysis warns against.
 - Consequences:
   - **Blocked, not skipped:** the DoD items "a Vchasno account exists … agreement uploaded/ready
     to send" and "the UI/process states plainly whether a tenant has a signed agreement" cannot be
