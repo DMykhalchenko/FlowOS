@@ -136,8 +136,17 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
                 (excludeSlotId == null || s.Id != excludeSlotId))
             .ToList());
 
+    /// #4338 — opt-in storage-failure hook, given the 1-based ordinal of the Add. Returns the exception
+    /// to throw, or null to let the Add through. It exists so a test can reach the failure shape a domain
+    /// double cannot produce: something that is NOT an InvalidOperationException.
+    public Func<int, Exception?>? AddFailure { get; set; }
+
+    private int _adds;
+
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
+        if (AddFailure?.Invoke(++_adds) is { } failure) throw failure;
+
         _store.Add(slot);
         return Task.CompletedTask;
     }

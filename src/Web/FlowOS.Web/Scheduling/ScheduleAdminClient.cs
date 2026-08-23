@@ -35,6 +35,11 @@ public interface IScheduleAdminClient
     // IHostCalendarClient.UploadHallPhotoAsync) and returns the media URL to carry into
     // CreateSlotAsync/UpdateSlotAsync/CreateSlotSeriesAsync.
     Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken);
+
+    // #4338 — the paste/CSV schedule import (/admin/schedule/import). Parse reads the host's pasted table
+    // into a per-row result set; confirm creates the rows the host accepted, each independently.
+    Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -118,6 +123,23 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
             MediaScope.ForPublicTenant(tenantId),
             cancellationToken).ConfigureAwait(false);
         return $"/media/{mediaRef}";
+    }
+
+    public async Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ParseScheduleImportHandler>();
+        return await handler.HandleAsync(new ParseScheduleImportCommand(tenantId, rawInput), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The rows already carry a fully-built CreateScheduleSlotCommand each (tenant included), so this
+    // takes no TenantId of its own — inventing a second one here would let the two disagree.
+    public async Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(
+        IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ConfirmScheduleImportHandler>();
+        return await handler.HandleAsync(new ConfirmScheduleImportCommand(rows), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(

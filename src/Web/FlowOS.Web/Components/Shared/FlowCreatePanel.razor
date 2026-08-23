@@ -66,6 +66,7 @@
     private bool _entered;
     private bool _lastCanSave;
     private bool _lastHasDelete;
+    private string? _lastSaveLabel;
 
     private string CancelLabelResolved => string.IsNullOrWhiteSpace(CancelLabel) ? Shared["Common.Cancel"] : CancelLabel;
 
@@ -74,11 +75,19 @@
         if (OnSave is null) return;
 
         // Re-sync the dock only when something the keys depend on changed, to avoid render churn.
-        if (!_entered || _lastCanSave != CanSave || _lastHasDelete != (OnDelete is not null))
+        // #4338 — SaveLabel is in this list because a form may CHANGE what its confirm key says: the
+        // schedule import's key reads «Розпізнати», then «Створити 12», then «Створити 13» as rows are
+        // filled in. Without it the dock kept the label it was entered with, and the key silently
+        // understated what pressing it would do — the one thing that label exists to make honest.
+        if (!_entered
+            || _lastCanSave != CanSave
+            || _lastHasDelete != (OnDelete is not null)
+            || _lastSaveLabel != SaveLabel)
         {
             _entered = true;
             _lastCanSave = CanSave;
             _lastHasDelete = OnDelete is not null;
+            _lastSaveLabel = SaveLabel;
             SyncDock();
         }
     }

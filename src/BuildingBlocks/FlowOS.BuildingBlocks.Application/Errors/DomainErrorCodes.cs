@@ -44,6 +44,24 @@ public static class DomainErrorCodes
         public const string RecurrenceUntilBeforeStart = "schedule.recurrence_until_before_start";
         public const string HallUnavailable = "schedule.hall_unavailable";
         public const string InstructorUnavailable = "schedule.instructor_unavailable";
+
+        // #4338 — the paste/CSV schedule import. These are PARSE rejections of one input line, not
+        // aggregate invariants, but they reach a person through the same review surface as a domain
+        // rejection does, so they carry the same dot-namespaced shape and the same localizer entries:
+        // without one, DomainErrorLocalizer.Localize renders «Error: schedule.import.…» at the host.
+        public const string ImportRowTooFewColumns = "schedule.import.row_too_few_columns";
+        public const string ImportTitleRequired = "schedule.import.title_required";
+        public const string ImportDateUnparseable = "schedule.import.date_unparseable";
+        public const string ImportStartTimeUnparseable = "schedule.import.start_time_unparseable";
+        public const string ImportEndTimeUnparseable = "schedule.import.end_time_unparseable";
+        public const string ImportTimeRangeInvalid = "schedule.import.time_range_invalid";
+        public const string ImportCapacityInvalid = "schedule.import.capacity_invalid";
+        public const string ImportDisciplineRequired = "schedule.import.discipline_required";
+        public const string ImportDisciplineUnknown = "schedule.import.discipline_unknown";
+        public const string ImportPriceUnparseable = "schedule.import.price_unparseable";
+        // A row that failed to be CREATED for a reason the domain did not name (a storage failure,
+        // e.g.). The row is reported, not the batch — see ConfirmScheduleImportHandler.
+        public const string ImportRowNotCreated = "schedule.import.row_not_created";
     }
 
     public static class Booking

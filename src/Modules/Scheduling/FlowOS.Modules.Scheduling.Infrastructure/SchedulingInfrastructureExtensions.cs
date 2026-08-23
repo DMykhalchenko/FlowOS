@@ -35,6 +35,8 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<OpenSlotForBookingHandler>();
         services.AddScoped<CancelSlotHandler>();
         services.AddScoped<UpdateScheduleSlotHandler>();
+        services.AddScoped<ParseScheduleImportHandler>();
+        services.AddScoped<ConfirmScheduleImportHandler>();
         services.AddScoped<GetSlotForEditHandler>();
         services.AddScoped<GetStudioInstructorsHandler>();
         services.AddScoped<CreateStudioInstructorHandler>();

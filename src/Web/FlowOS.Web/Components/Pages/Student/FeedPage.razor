@@ -666,6 +666,14 @@
                    are dock keys there. *@
                 <div class="fd-ct">
                     <AssistRow Icon="plus" Title="@Localizer["Feed.SlotsNew"]" Href="/admin/schedule/new" />
+                    @* #4338 — the bulk alternative, next to the one-at-a-time create. A studio onboarding
+                       already has its schedule in a spreadsheet or a Telegram message; retyping it class by
+                       class is the largest cost of the first day (#4335). It lives here because this cell is
+                       where a host already goes to see and add classes. *@
+                    <AssistRow Icon="content"
+                               Title="@Localizer["Feed.SlotsImport"]"
+                               Detail="@Localizer["Feed.SlotsImportHint"]"
+                               Href="/admin/schedule/import" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">

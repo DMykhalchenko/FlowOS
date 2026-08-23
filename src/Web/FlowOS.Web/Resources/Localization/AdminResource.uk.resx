@@ -3310,4 +3310,136 @@
   <data name="StudioSettings.LogoUploadFailed" xml:space="preserve">
     <value>Не вдалося завантажити логотип. Спробуйте ще раз.</value>
   </data>
+  <data name="ImportSchedule.PageTitle" xml:space="preserve">
+    <value>Імпорт розкладу</value>
+  </data>
+  <data name="ImportSchedule.Title" xml:space="preserve">
+    <value>Імпорт розкладу</value>
+  </data>
+  <data name="ImportSchedule.Subtitle" xml:space="preserve">
+    <value>Вставте таблицю з Excel, Google Таблиць або Telegram</value>
+  </data>
+  <data name="ImportSchedule.Parent" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="ImportSchedule.ForbiddenBody" xml:space="preserve">
+    <value>Не вдалося визначити студію, тому розклад імпортувати неможливо.</value>
+  </data>
+  <data name="ImportSchedule.FormatLead" xml:space="preserve">
+    <value>Порядок колонок:</value>
+  </data>
+  <data name="ImportSchedule.FormatRequired" xml:space="preserve">
+    <value>Назва · Дата · Початок · Кінець · Місткість · Напрям</value>
+  </data>
+  <data name="ImportSchedule.FormatThen" xml:space="preserve">
+    <value>, далі необов'язкові</value>
+  </data>
+  <data name="ImportSchedule.FormatOptional" xml:space="preserve">
+    <value>Зал · Викладач · Ціна · Опис</value>
+  </data>
+  <data name="ImportSchedule.FormatDelimiters" xml:space="preserve">
+    <value>. Табуляція, крапка з комою або кома — байдуже, казати не треба.</value>
+  </data>
+  <data name="ImportSchedule.FormatExample" xml:space="preserve">
+    <value>Хатха ранкова · 02.09.2026 · 08:00 · 09:30 · 12 · hatha · Сакура · Марго · 350</value>
+  </data>
+  <data name="ImportSchedule.RawLabel" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="ImportSchedule.UploadCsv" xml:space="preserve">
+    <value>Завантажити .csv</value>
+  </data>
+  <data name="ImportSchedule.FileTooLarge" xml:space="preserve">
+    <value>Файл більший за 1 МБ. Вставте рядки текстом або розділіть файл.</value>
+  </data>
+  <data name="ImportSchedule.PasteRequired" xml:space="preserve">
+    <value>Спочатку вставте розклад — читати поки нічого.</value>
+  </data>
+  <data name="ImportSchedule.Parse" xml:space="preserve">
+    <value>Розпізнати</value>
+  </data>
+  <data name="ImportSchedule.ReviewTitle" xml:space="preserve">
+    <value>Огляд · {0} рядків</value>
+  </data>
+  <data name="ImportSchedule.ReviewSubtitle" xml:space="preserve">
+    <value>Розпізнано {0} · не вдалося {1} · заголовок {2}</value>
+  </data>
+  <data name="ImportSchedule.ResultTitle" xml:space="preserve">
+    <value>Створено {0} з {1}</value>
+  </data>
+  <data name="ImportSchedule.ResultSubtitle" xml:space="preserve">
+    <value>Заняття одразу відкриті для запису</value>
+  </data>
+  <data name="ImportSchedule.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="ImportSchedule.DefaultHall" xml:space="preserve">
+    <value>Зал за замовчуванням</value>
+  </data>
+  <data name="ImportSchedule.DefaultInstructor" xml:space="preserve">
+    <value>Викладач за замовчуванням</value>
+  </data>
+  <data name="ImportSchedule.Choose" xml:space="preserve">
+    <value>Оберіть</value>
+  </data>
+  <data name="ImportSchedule.ChooseHall" xml:space="preserve">
+    <value>Оберіть зал</value>
+  </data>
+  <data name="ImportSchedule.ChooseInstructor" xml:space="preserve">
+    <value>Оберіть викладача</value>
+  </data>
+  <data name="ImportSchedule.BackToText" xml:space="preserve">
+    <value>Назад до тексту</value>
+  </data>
+  <data name="ImportSchedule.RowsSection" xml:space="preserve">
+    <value>Рядки</value>
+  </data>
+  <data name="ImportSchedule.NothingParsed" xml:space="preserve">
+    <value>З цього тексту нічого не вдалося прочитати. Перевірте порядок колонок вище і спробуйте ще раз.</value>
+  </data>
+  <data name="ImportSchedule.RowN" xml:space="preserve">
+    <value>Рядок {0}</value>
+  </data>
+  <data name="ImportSchedule.SkippedHeader" xml:space="preserve">
+    <value>Прийнято за назви колонок — не імпортуємо. Якщо це дані, поверніться і додайте рядок із назвами колонок вище.</value>
+  </data>
+  <data name="ImportSchedule.RowCreated" xml:space="preserve">
+    <value>створено</value>
+  </data>
+  <data name="ImportSchedule.HallNotFound" xml:space="preserve">
+    <value>Зал не знайдено: «{0}»</value>
+  </data>
+  <data name="ImportSchedule.InstructorNotFound" xml:space="preserve">
+    <value>Викладача не знайдено: «{0}»</value>
+  </data>
+  <data name="ImportSchedule.AttentionNote" xml:space="preserve">
+    <value>{0} з {1} рядків не буде створено — потребують уваги або не прочитані</value>
+  </data>
+  <data name="ImportSchedule.NothingToCreate" xml:space="preserve">
+    <value>Жоден рядок ще не готовий — кожному потрібні зал і викладач.</value>
+  </data>
+  <data name="ImportSchedule.Summary" xml:space="preserve">
+    <value>Створено {0} з {1}.</value>
+  </data>
+  <data name="ImportSchedule.CreateN" xml:space="preserve">
+    <value>Створити {0}</value>
+  </data>
+  <data name="ImportSchedule.Seats" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="ImportSchedule.Price" xml:space="preserve">
+    <value>{0} ₴</value>
+  </data>
+  <data name="ImportSchedule.SummaryRetry" xml:space="preserve">
+    <value>Виправте таблицю й повторіть — уже створені заняття не дублюються.</value>
+  </data>
+  <data name="ImportSchedule.ResultSubtitleNone" xml:space="preserve">
+    <value>Нічого не створено — причина по кожному рядку нижче</value>
+  </data>
+  <data name="ImportSchedule.FileNotUtf8" xml:space="preserve">
+    <value>Цей файл не у кодуванні UTF-8. Збережіть його як CSV UTF-8 або скопіюйте рядки і вставте вище.</value>
+  </data>
+  <data name="ImportSchedule.FileUnreadable" xml:space="preserve">
+    <value>Не вдалося прочитати файл. Спробуйте ще раз або вставте рядки вище.</value>
+  </data>
 </root>

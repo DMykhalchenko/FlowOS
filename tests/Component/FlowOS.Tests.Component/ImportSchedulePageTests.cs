@@ -1,0 +1,485 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Media;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Scheduling;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Scheduling;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// #4338 — the paste/CSV schedule import wizard. Canon: docs/ui/pages/admin/schedule/import/spec.md.
+/// The assertions here are the spec's load-bearing promises, not its rendering: every input line reaches
+/// the screen, a named-but-unmatched hall is never guessed at, a row with no instructor is never created,
+/// and the wall-clock the parser emits becomes a true instant exactly once.
+/// </summary>
+public sealed class ImportSchedulePageTests : FlowOSTestContext
+{
+    private static readonly Guid TenantGuid = Guid.NewGuid();
+    private static readonly Guid DefaultHallId = Guid.NewGuid();
+    private static readonly Guid OtherHallId = Guid.NewGuid();
+    private static readonly Guid InstructorId = Guid.NewGuid();
+
+    private readonly FakeScheduleImportClient _schedule = new();
+    private readonly FakeInstructorClient _instructors = new();
+
+    public ImportSchedulePageTests()
+    {
+        var practitioners = Substitute.For<IPractitionerClient>();
+        practitioners.GetDisciplineTaxonomy().Returns([new DisciplineTaxonomyEntry("hatha", "Fire")]);
+
+        Services.AddSingleton<IScheduleAdminClient>(_schedule);
+        Services.AddSingleton<IStudioInstructorClient>(_instructors);
+        Services.AddSingleton(practitioners);
+    }
+
+    [Fact]
+    public void PasteStep_StatesTheColumnOrder_BecauseTheParserNeverAsksForIt()
+    {
+        var cut = RenderPage();
+
+        // Without this the surface is unusable: the parser has a fixed v1 column order and no
+        // header-mapping UI, so the order is not discoverable from anywhere else on the page.
+        Assert.Contains("Title · Date · Start · End · Capacity · Discipline", cut.Markup);
+        Assert.NotNull(cut.Find("textarea[name=import-raw]"));
+    }
+
+    [Fact]
+    public void Review_RendersARowForEveryInputLine_IncludingTheOnesThatDidNotParse()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.SkippedHeader(new ScheduleImportRow(1, "Title\tDate")),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "ok"), Draft()),
+            ScheduleImportRowResult.Failure(new ScheduleImportRow(3, "broken row"), "schedule.import.date_unparseable"),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        // Three lines in, three rows out. A row that vanishes between paste and review is the defect
+        // the parser's own design exists to prevent; this surface is where it would be reintroduced.
+        Assert.Equal(3, cut.FindAll(".imp-row").Count);
+    }
+
+    [Fact]
+    public void Review_SkippedHeaderRow_IsShownWithItsRemedy_NotSilentlyDropped()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.SkippedHeader(new ScheduleImportRow(1, "Title\tDate"))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        // Peer review on #4339: the heuristic can be wrong about a genuinely malformed FIRST data row.
+        // Rendering it as absent — or as an ordinary failure — puts that row back out of sight.
+        Assert.Single(cut.FindAll(".imp-row-skipped"));
+        Assert.Contains("go back and add a row of column names", cut.Markup);
+    }
+
+    [Fact]
+    public void Review_FailedRow_ShowsASentence_NeverTheRawErrorCode()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Failure(new ScheduleImportRow(1, "x"), "schedule.import.date_unparseable")]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        Assert.Contains("Could not read the date", cut.Markup);
+        Assert.DoesNotContain("schedule.import.date_unparseable", cut.Markup);
+    }
+
+    [Fact]
+    public void Review_HallNamedButUnmatched_IsNeverDefaulted_AndTheRowIsNotConfirmable()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(unmatchedHall: "Bamboo", instructor: InstructorId))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        // The parser refused to guess which room the host meant; the UI must not undo that refusal by
+        // quietly substituting the studio's first hall.
+        Assert.Contains("Hall not found: «Bamboo»", cut.Markup);
+        Assert.Equal("Create 0", DockSaveLabel(cut));
+    }
+
+    [Fact]
+    public void Review_NoHallNamedAtAll_TakesTheStudiosDefaultSpace_AndSaysWhichOne()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        // Same courtesy the manual create form extends (#2825) — and it is visible, not implicit.
+        Assert.Contains("Sakura", cut.Markup);
+        Assert.Equal("Create 1", DockSaveLabel(cut));
+    }
+
+    [Fact]
+    public void Review_RowWithNoInstructor_IsNotCreated_BecauseATeacherlessClassIsInvisibleInTheApp()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft())]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        // «Студія» and «Розклад» both filter on InstructorId.HasValue, so importing a teacherless class
+        // creates a class nobody can see — a successful-looking silent failure (#2532).
+        Assert.Equal("Create 0", DockSaveLabel(cut));
+        Assert.Contains("1 of 1 rows will not be created", cut.Markup);
+    }
+
+    [Fact]
+    public void Review_DefaultInstructor_FillsOnlyTheRowsThatHaveNone()
+    {
+        var alreadyResolved = Guid.NewGuid();
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "a"), Draft()),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft(instructor: alreadyResolved)),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        ChooseDefaultInstructor(cut);
+
+        Assert.Equal("Create 2", DockSaveLabel(cut));
+
+        Confirm(cut);
+
+        // The row the parser already resolved keeps ITS instructor — a batch default fills gaps, it does
+        // not overwrite what was read from the table.
+        Assert.Equal(
+            [InstructorId, alreadyResolved],
+            _schedule.Confirmed.Select(r => r.Command.InstructorId!.Value.Value).ToArray());
+    }
+
+    [Fact]
+    public void Confirm_ConvertsTheParsersWallClockToATrueInstant_Once()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        Confirm(cut);
+
+        // 2026-09-02 08:00 Kyiv is 05:00Z (summer, +3). The Application layer never resolves a zone — if
+        // this page forgets to, every imported class lands hours off, and #3058/#3750 are back in bulk.
+        var command = Assert.Single(_schedule.Confirmed).Command;
+        Assert.Equal(new DateTimeOffset(2026, 9, 2, 5, 0, 0, TimeSpan.Zero), command.StartUtc);
+        Assert.Equal(new DateTimeOffset(2026, 9, 2, 6, 30, 0, TimeSpan.Zero), command.EndUtc);
+    }
+
+    [Fact]
+    public void Confirm_CreatesClassesOpenForBooking_NotDrafts()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        Confirm(cut);
+
+        // #3659 — an import that produced a batch of hidden drafts would repeat, thirty times over, the
+        // defect that ruling fixed for the single-class form.
+        Assert.True(Assert.Single(_schedule.Confirmed).Command.OpenForBooking);
+    }
+
+    [Fact]
+    public void Result_ReportsPerRow_WhenOneRowFailsAtConfirmTime()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "a"), Draft(instructor: InstructorId)),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft(instructor: InstructorId)),
+        ]);
+        _schedule.FailRowNumber = 2;
+
+        var cut = RenderPage();
+        Parse(cut);
+        Confirm(cut);
+
+        Assert.Contains("Created 1 of 2.", cut.Markup);
+        Assert.Contains("Fix the table and run it again", cut.Markup);
+        Assert.Contains("This hall is already booked by another class at that time", cut.Markup);
+    }
+
+    // ── the four defects a code review found after the first live run (#4338) ─────────────────────────
+
+    [Fact]
+    public void Review_DefaultHall_ActuallyFillsTheRowsThatNamedNoHall()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        // Seeded with the studio's first space, visibly, as the manual create form preselects it (#2825).
+        Assert.Equal(DefaultHallId.ToString(), cut.Find("select[name=import-default-hall]").GetAttribute("value"));
+
+        cut.Find("select[name=import-default-hall]").Change(OtherHallId.ToString());
+        Confirm(cut);
+
+        // …and CHANGING it moves the rows. The first version assigned _halls[0] inside ToView instead, so
+        // every unnamed row was already non-null, the default control matched nothing and was dead for the
+        // common case (the hall column is optional) — while the rows it silently pinned had no visible cause.
+        Assert.Equal(OtherHallId, Assert.Single(_schedule.Confirmed).Command.HallId!.Value.Value);
+    }
+
+    [Fact]
+    public void Review_DefaultHall_DoesNotMoveARowTheHostSetByHand()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "a"), Draft(instructor: InstructorId)),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft(instructor: InstructorId)),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        cut.FindAll(".imp-row select")[0].Change(OtherHallId.ToString());          // row 1, by hand
+        cut.Find("select[name=import-default-hall]").Change(DefaultHallId.ToString());
+
+        Confirm(cut);
+
+        // The default moves the row that is only holding a previous default, and leaves the deliberate
+        // choice alone. Without the provenance flag one of those two is always wrong.
+        Assert.Equal(
+            [OtherHallId, DefaultHallId],
+            _schedule.Confirmed.Select(r => r.Command.HallId!.Value.Value).ToArray());
+    }
+
+    [Fact]
+    public void Review_DefaultHall_NeverTouchesARowWhoseTableNamedAHallWeCouldNotMatch()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(unmatchedHall: "Bamboo", instructor: InstructorId))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        // A batch default applied here would be the guess the parser deliberately refused to make.
+        Assert.Equal("Create 0", DockSaveLabel(cut));
+    }
+
+    [Fact]
+    public void Review_ARowAlreadyFilled_CanStillBeCorrected()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        // The selects used to disappear the moment a row was filled, so a wrong batch default — or a fuzzy
+        // match that landed on the wrong room — could never be undone: re-picking the default is a no-op
+        // once no row is empty, and the row's own control was gone.
+        var rowSelects = cut.FindAll(".imp-row select");
+        Assert.Equal(2, rowSelects.Count);
+
+        rowSelects[0].Change(OtherHallId.ToString());
+        Confirm(cut);
+
+        Assert.Equal(OtherHallId, Assert.Single(_schedule.Confirmed).Command.HallId!.Value.Value);
+    }
+
+    [Fact]
+    public void Result_CountsAgainstEveryParsedRow_NotOnlyTheOnesItAttempted()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "a"), Draft(instructor: InstructorId)),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft()),   // no instructor — never sent
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        Confirm(cut);
+
+        // «Created 1 of 1» would be a true sentence about the wrong denominator, and it reads as a clean
+        // import while a row the host pasted was silently dropped.
+        Assert.Contains("Created 1 of 2.", cut.Markup);
+        Assert.Contains("Fix the table and run it again", cut.Markup);
+    }
+
+    [Fact]
+    public void Forbidden_PublishesNoDockKey_RatherThanOneThatDoesNothing()
+    {
+        var cut = RenderPageWithoutTenant();
+
+        // A live «Розпізнати» over an access-denied body called a method that returned silently.
+        Assert.Null(cut.Services.GetRequiredService<ShellDockState>().Current);
+    }
+
+    private static ScheduleImportDraftSlot Draft(
+        Guid? hall = null, string? unmatchedHall = null, Guid? instructor = null, string? unmatchedInstructor = null)
+        => new(
+            "Morning hatha",
+            new DateOnly(2026, 9, 2),
+            new TimeOnly(8, 0),
+            new TimeOnly(9, 30),
+            12,
+            "hatha",
+            hall is { } h ? new HallId(h) : null,
+            unmatchedHall,
+            instructor is { } i ? new StudioInstructorId(i) : null,
+            unmatchedInstructor,
+            null,
+            null);
+
+    private static void Parse(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.Find("textarea[name=import-raw]").Change("anything — the fake parser ignores it");
+        PressDockConfirm(cut);
+    }
+
+    private static void Confirm(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => PressDockConfirm(cut);
+
+    // The confirm key lives on the shell dock, outside this page's own markup, so it is invoked through
+    // the dock state the panel entered — the same route CreateSlotPageTests takes for save.
+    private static void PressDockConfirm(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => cut.InvokeAsync(async () =>
+        {
+            var dock = cut.Services.GetRequiredService<ShellDockState>();
+            await dock.Current!.OnSave();
+        }).GetAwaiter().GetResult();
+
+    // FlowSelect renders a native <select> for touch alongside its desktop listbox; driving that is the
+    // stable route in a component test (the listbox needs a click on a popup this suite has no layout for).
+    private static void ChooseDefaultInstructor(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => cut.Find("select[name=import-default-instructor]").Change(InstructorId.ToString());
+
+    // The confirm key's LABEL is rendered by FlowDock, outside this page's render tree, so it is never in
+    // cut.Markup. Read what the panel actually published to the dock — that is the thing under test.
+    private static string DockSaveLabel(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => cut.Services.GetRequiredService<ShellDockState>().Current!.SaveLabel;
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    {
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Admin"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim("tenant_id", TenantGuid.ToString())
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<ImportSchedulePage>());
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithoutTenant()
+    {
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "Admin"), new Claim(ClaimTypes.Role, FlowOSRoles.Host)], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<ImportSchedulePage>());
+    }
+
+    private sealed class FakeInstructorClient : IStudioInstructorClient
+    {
+        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
+            => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
+
+        public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudioInstructorDto>>([new StudioInstructorDto(InstructorId, "Margo", null)]);
+
+        public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => Task.FromResult("/media/fake-avatar");
+    }
+
+    private sealed class FakeScheduleImportClient : IScheduleAdminClient
+    {
+        public ScheduleImportResult ParseResult { get; set; } = new([]);
+        public int? FailRowNumber { get; set; }
+        public List<ScheduleImportConfirmRow> Confirmed { get; } = [];
+
+        public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
+            => Task.FromResult(ParseResult);
+
+        public Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(
+            IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken)
+        {
+            Confirmed.AddRange(rows);
+            return Task.FromResult<IReadOnlyList<ScheduleImportConfirmRowResult>>(
+            [
+                .. rows.Select(r => r.RowNumber == FailRowNumber
+                    ? ScheduleImportConfirmRowResult.Failure(r.RowNumber, "schedule.hall_unavailable")
+                    : ScheduleImportConfirmRowResult.Success(r.RowNumber, SlotDto(r)))
+            ]);
+        }
+
+        private static ScheduleSlotDto SlotDto(ScheduleImportConfirmRow row) => new(
+            Guid.NewGuid(), row.Command.Title, row.Command.StartUtc, row.Command.EndUtc,
+            row.Command.Capacity, nameof(ScheduleSlotStatus.BookingOpen));
+
+        public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HallDto>>(
+            [
+                new HallDto(DefaultHallId, "Sakura", 20, null, null, []),
+                new HallDto(OtherHallId, "Bamboo hall", 12, null, null, []),
+            ]);
+
+        public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new PagedResult<ScheduleSlotDto>([], 0, page, pageSize));
+
+        public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([]);
+
+        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true)
+            => throw new NotSupportedException();
+
+        public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<SlotEditDto?>(null);
+
+        public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true)
+            => throw new NotSupportedException();
+
+        public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<ClassAvailabilityDto?>(null);
+
+        public Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => Task.FromResult("/media/fake");
+    }
+}
