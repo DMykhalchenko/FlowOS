@@ -3053,6 +3053,111 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 
 ---
 
+## DEC-087
+- Title: Tenant onboarding agreement e-signature — start operational via Vchasno's web UI,
+  defer API integration; platform-level credential shape recorded for when it's built
+- Status: Decided (integration shape) / Blocked (account + document — see Consequences)
+- Priority: P2
+- Owner: Danylo (recorded from the issue's own 2026-08-23 research, #4330, Track C3 follow-up)
+- Decision Deadline: before any tenant onboarding step is built that would need to gate on a
+  signed agreement
+- Context: `pre-launch-groundwork.md` Track C3 names Terms of Service / a user agreement as a
+  legal deliverable but names no signing mechanism, and no tenant onboarding step today produces
+  a signed agreement — a studio just starts using the product. Two candidate e-signature paths
+  were researched: **Дія.Підпис** does not fit — it signs as a citizen using a personal КЕП
+  inside the Diia app, integration needs a separate cooperation agreement with
+  Мінцифри/ДП «Дія» with no stated approval timeline, and a FOP's signature through it is
+  legally a person's signature, not an unambiguous business one. **Vchasno (Вчасно.ЕДО /
+  Вчасно.КЕП)** is the standard commercial path other Ukrainian B2B products use for exactly
+  this case — FOP/legal-entity counterparties, a documented API, volume-based pricing. This is a
+  different Vchasno product line from **Vchasno.Kasa** (DEC-085, `docs/domain/shop.md` §Fiscal
+  register connection) — Kasa is a per-tenant fiscal-register credential a studio may already
+  run; ЕДО/КЕП is document e-signature and has no connection to Kasa beyond the vendor name.
+- Options:
+  - A: Build the API integration now (platform-level Vchasno credential, onboarding triggers a
+    document sent for signature automatically). Rejected for now: there is no document to send
+    yet — Track C3 has not produced ToS/agreement text (still lawyer-pending) — and there is no
+    onboarding volume today to justify the integration effort (single-studio-first).
+  - B: Operational step through Vchasno's own web UI — upload/send the agreement for signature
+    by hand once Track C3 produces text — independent of any API work, so a tenant can sign
+    something before the integration ships. (Selected.)
+  - C: Do nothing until both Track C3 and the API integration are ready simultaneously. Rejected:
+    this is the status quo the issue exists to end — it lets onboarding continue indefinitely
+    with no signed agreement on file for any tenant, silently.
+- Decision (variant B): The Vchasno integration is **operational, not API-driven, for now**. When
+  Track C3 produces the actual onboarding agreement text, it is uploaded to a Vchasno account and
+  sent for signature through Vchasno's web UI — no code required for that path. API-driven
+  onboarding (automatic send + signed-outcome recording) is deferred until there is real
+  onboarding volume to justify it, and is re-scoped as its own issue at that time.
+  - Forward design note for that future API-driven work (not implemented now, no domain module
+    applies today — `domain:project-management` maps to no `src/Modules/**` module): the
+    credential is **platform-level**, one Vchasno account/API credential for FlowOS as a whole —
+    not per-tenant, because the platform (not the tenant) is the party whose agreement gets
+    signed. This mirrors the *shape* of `PaymentProviderConnection`/`FiscalRegisterConnection`
+    (per-tenant credential, DEC-085) only in that it is a connection aggregate; it is **not**
+    tenant-scoped like those two, since there is exactly one counterparty (the platform) sending
+    the same agreement to every tenant. The signed outcome (signed-or-not, timestamp, document
+    reference) would need to be recorded **against the tenant** — e.g. a field or small record on
+    the tenant's onboarding state — so a UI/process step can plainly show whether a given tenant
+    has a signed agreement on file. That field does not exist yet; it is scoped to whichever issue
+    eventually wires the API integration or the onboarding-gate UI, together with real ToS text
+    to point it at.
+  - **The credential is scoped platform-wide on purpose, not to this one document** (owner note,
+    2026-08-23, recorded verbatim in
+    [#4330](https://github.com/DMykhalchenko/FlowOS/issues/4330#issuecomment-5385433687) —
+    said directly in the session that produced this DEC, not in the issue body itself): further
+    Vchasno.ЕДО integration beyond the onboarding agreement is anticipated
+    — e.g. other platform↔tenant or platform↔counterparty documents needing e-signature, not only
+    the onboarding agreement this issue is about. So when the API-driven work is eventually
+    scoped, design the platform-level credential/connection as a **general document-e-signature
+    capability** (one Vchasno connection, many document types/purposes it can send), not as a
+    single-purpose "onboarding agreement sender." Do not let the first caller's shape become an
+    implicit single-document assumption baked into the aggregate.
+  - **Those further purposes are Pro-tier** (owner note, 2026-08-23, same
+    [#4330 comment](https://github.com/DMykhalchenko/FlowOS/issues/4330#issuecomment-5385433687)
+    as above): the named example is
+    reporting/filing submission (e.g. tax or regulatory reporting through Vchasno's document
+    flow) for a studio, which is a Pro capability, not core. The onboarding-agreement use in this
+    DEC is platform↔tenant (core, everyone) and stays that way; a *studio's own* document filing
+    through the same Vchasno connection would be a `pro/**`-licensed feature per the open-core
+    boundary (`docs/architecture/domain/open-core-boundary-blueprint.md`, `LicenseRef-FlowOS-Pro`
+    per DEC-083's SPDX rule). Whoever scopes that future work must draw the kernel/Pro line at
+    design time — which document-flow operations are core platform administration versus
+    tenant-facing Pro functionality — not discover it mid-implementation the way DEC-085's own
+    options analysis warns against.
+  - **Vchasno is the first e-signature provider, not necessarily the only one** (owner note,
+    2026-08-23, same
+    [#4330 comment](https://github.com/DMykhalchenko/FlowOS/issues/4330#issuecomment-5385433687)
+    as above): other Ukrainian ЕЦП providers may be integrated later. `FiscalRegisterProvider`
+    (`docs/domain/shop.md`, `Checkbox = 1, VchasnoKasa = 2`) is the precedent for this shape —
+    a provider **enum** on the connection aggregate, not a type baked into the aggregate's name
+    or shape. When the API-driven work is scoped, design the platform-level connection the same
+    way (a provider discriminator over an e-signature-provider abstraction), so a second provider
+    is an enum case and a resolver branch, not a rewrite. Vchasno stays the only integration built
+    until a second provider is actually needed — this is a shape constraint for that future work,
+    not a decision to build multi-provider support now.
+- Consequences:
+  - **Blocked, not skipped:** the DoD items "a Vchasno account exists … agreement uploaded/ready
+    to send" and "the UI/process states plainly whether a tenant has a signed agreement" cannot be
+    closed by this (documentation-only) change. Both need a prerequisite this task cannot produce:
+    a Vchasno account needs a registered legal entity to sign up as (Track A — ФОП vs ТОВ, still
+    `OPEN` per `pre-launch-analysis.md` Part 3, item A1), and there is no agreement text to upload
+    until Track C3's lawyer-drafted ToS exists. Recorded here so the gap stays visible rather than
+    reading as done once the integration-shape decision lands.
+  - `pre-launch-groundwork.md` Track C3 now cites this DEC.
+  - `pre-launch-analysis.md` Part 3 gets a new row for this item, `OPEN` on the two blocking
+    prerequisites above, mapped to this DEC for the integration-shape half.
+- Risks if Delayed: none beyond the status quo — no tenant onboarding today produces a signed
+  agreement either way, so recording "operational, not API, for now" changes no current behaviour;
+  it only forecloses silently building the wrong (API-first) shape before there is a document or
+  volume to justify it.
+- Next Action: when Track A (business registration) and Track C3 (ToS text) both land, register
+  the Vchasno account and send the agreement operationally (DoD items 3–4 of #4330, tracked
+  there as blocked, not closed by this DEC). Scope the API-driven work as its own issue only once
+  onboarding volume justifies it.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
