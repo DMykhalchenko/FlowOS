@@ -73,6 +73,7 @@ between documented strategy and wired code. Everything else is advisory hygiene 
 | **B2 — rights assignment/licensing + golden-share equivalent** | B | OPEN | funding-thesis **OQ2**; funding-options-research (корпоративний договір ст.7 + безвідклична довіреність ст.8 + charter veto; Dutch STAK overlay) | Specialist lawyer drafts the inter-contour licence + steward control mechanism. |
 | **G6 — bound rights not yet legally binding** | B | OPEN (structural) | constitution V.3; funding-thesis precondition | Largest structural gap: until B1+B2 land, "bound rights" is design-only. Sequence per OQ3. |
 | **D1 — G0 empirical validation** | D | OPEN | market-thesis G0 gate | Pass G0 (real conversations) before heavy irreversible legal-structure spend. |
+| **C3 — e-signature path for the onboarding agreement** | C | **DECIDED (shape) / OPEN (account+doc)** | `decision-log.md` **DEC-087** (#4330) | Integration shape decided: Vchasno.ЕДО, operational via web UI now, API deferred. Blocked on A1 (business registration, so a Vchasno account can be opened) and on C3's ToS text existing to upload. |
 
 ---
 

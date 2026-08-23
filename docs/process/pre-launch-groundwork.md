@@ -135,6 +135,12 @@ existing decisions — but listed here so it is not forgotten.
   privacy implications the Privacy Policy must reflect.
 - Data processing: the platform holds personal data (contacts, bookings) → GDPR + Ukrainian
   data-protection compliance. → Lawyer.
+- **Signing:** no tenant onboarding step today produces a *signed* agreement — a studio just
+  starts using the product. `decision-log.md` DEC-087 records the e-signature path: Vchasno
+  (Вчасно.ЕДО/КЕП), operational via Vchasno's own web UI for now (upload/send by hand once this
+  item produces text), API integration deferred until there's onboarding volume to justify it.
+  Diia (Дія.Підпис) does not fit — see DEC-087 for why. Vchasno account creation itself needs
+  Track A (business registration) done first, so it is not yet actionable.
 
 ### C4. Payment + refund + cancellation policy
 - The settlement contour (online/offline), entitlement (state not money, non-transferable),
