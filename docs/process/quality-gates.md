@@ -41,9 +41,11 @@ FlowOS quality-tool chain roles:
     every node, and dispatched by nobody, because being optional meant being left out of the list a CI
     job carries. Worth remembering as a shape: a step can be complete, supported everywhere, and still
     never run, and from the outside that is indistinguishable from a tool that runs and finds nothing.
-    The step is `Optional` **because this repo's PSScriptAnalyzer baseline is not zero repo-wide** — the
-    5 findings outside the priority surface above — so promoting it to blocking is a triage question,
-    not a rollout one. The prediction written here first — "expect its sub-check to report red once it
+    The step was `Optional` **because this repo's PSScriptAnalyzer baseline was not zero repo-wide** —
+    the 5 findings outside the priority surface above — so its promotion was a triage question rather
+    than a rollout one. It is blocking since flowos-ops#1394; what settled it is the sentence below,
+    not a triage pass: the findings CI measures and the findings `./dev.ps1 lint` reports are not the
+    same set. The prediction written here first — "expect its sub-check to report red once it
     starts running" — did **not** hold: on the first PR heads where it actually ran (2026-08-21) it
     passed, in 10.2s. The advisory findings above are outside what the CI step itself covers, so the
     baseline that is not zero locally is not the one CI measures. A repo without
@@ -149,11 +151,18 @@ FlowOS quality-tool chain roles:
     and the gap between them lasted two days: until flowos-ops#1364, an optional step was wired into
     both executors, declared by every node, and **dispatched by nobody**, which is how `lint-ps1` ran
     on zero pull requests. Observed running 2026-08-21 on two PR heads, once both CI nodes updated.
-  - **an out-of-date node does NOT skip an unknown optional step — it fails the job** (flowos-ops#1369,
-    measured: run `f5d9d898`, `unknown step 'lint-yaml'`, exit 1, every later step `unreported`). The
-    exemption meant to cover this asks the *node's own binary* whether a step is optional, so a step
-    added after that binary was built is unknown and unclassifiable. Until that is fixed, adding a step
-    means the fleet must update first, and "it will just be skipped" is not true.
+  - **an out-of-date node did NOT skip an unknown optional step — it failed the job** (measured: run
+    `f5d9d898`, `unknown step 'lint-yaml'`, exit 1, every later step `unreported`). The exemption meant
+    to cover this asked the *node's own binary* whether a step was optional, so a step added after that
+    binary was built was unknown and unclassifiable. flowos-ops#1369 fixed it by putting the optional
+    set on the JOB, and the fix lives in the NODE's binary — so it applied only once the fleet itself
+    carried #1369, which cost one more update than it looked (measured again on `lint-md`, run
+    `c151ccc8`, which took `secrets`, `build` and `test` down with it).
+
+    Read that exemption narrowly now: it only ever covered an *optional* step, and since
+    flowos-ops#1394 no `lint-*` step is optional. Adding a **required** step still means updating the
+    fleet first — an undeclared required step makes a node ineligible and leaves runs queued and
+    unclaimed rather than red.
   - it runs `yamllint -c .yamllint.yml --strict`, the same rule set as the local run, from
     `python:3.12-alpine` with a pinned
     `pip install yamllint==1.33.0`: 1.33.0 is the version this baseline was measured with, and the
@@ -165,10 +174,9 @@ FlowOS quality-tool chain roles:
     `bin`/`obj` on top of the usual ones **because `lint` runs after `restore`**: measured on a
     checkout, `git ls-files` finds 10 YAML files and an unpruned walk finds 12, the extra two being a
     vendored Playwright `protocol.yml` in the NuGet cache.
-  - the CI step is `Optional` for now, and for a different reason than `lint-ps1` above: this
-    baseline **is** zero, so it is a rollout stage only — a required step whose name a build node's
-    binary does not yet declare leaves runs queued and unclaimed rather than red. Promotion is
-    flowos-ops#1363, whose precondition is an updated node fleet, not a triage.
+  - the CI step was `Optional` as a rollout stage only, for a different reason than `lint-ps1` above:
+    this baseline **is** zero. Its precondition was an updated node fleet, not a triage, and it is
+    blocking since flowos-ops#1394.
 - ruff (lint + format)
   - adopted (FlowOS#4205) over every tracked `.py` file — 31 today, all under `.claude/hooks/`, the
     Python cores that hold the actual logic of every guardrail (the `.sh`/`.ps1` wrappers only
@@ -208,9 +216,9 @@ FlowOS quality-tool chain roles:
     identical verdicts on this corpus. Revisit at the first disagreement, by pinning
     `pipx install ruff==<the CI version>`; the CI pin is the version of record either way.
   - **runs in CI** as its own `lint-py` step (flowos-ops#1366), `python:3.12-alpine` + a pinned
-    `ruff==0.16.4`, opting in on `.ruff.toml` being committed. **Optional**, so it reports without
-    failing the run, and here that is for two reasons rather than one: the fleet-update window every
-    new step has, *and* the baseline below. Its `find` prunes `.claude/worktrees` **by path** while
+    `ruff==0.16.4`, opting in on `.ruff.toml` being committed. It shipped **Optional** for two reasons
+    rather than one — the fleet-update window every new step has, *and* the baseline below — and both
+    are settled: it is blocking since flowos-ops#1394. Its `find` prunes `.claude/worktrees` **by path** while
     keeping `.claude/hooks` — the earlier tools' prune list drops `.claude` wholesale, which on this
     corpus would lint zero files and exit 0.
   - **the baseline drifted once, and only CI would have caught it** (FlowOS#4307): two files were
@@ -275,17 +283,31 @@ FlowOS quality-tool chain roles:
     reaches `flowos/ci` from the **node binary**, not from this repo, so a config merge and a fleet
     update are two separate events and only the second one arms the gate (flowos-ops#1369, one step
     on).
-  - **every `lint-*` step is ADVISORY in CI today, including `lint-sh`** — all of `lint-ps1`,
-    `lint-yaml`, `lint-py`, `lint-md`, `lint-sh` sit in `PipelineSteps.Optional`, so a non-zero exit
-    is *reported and does not fail the run*. That is not a theory either: on run `fd1e7e25` the step
-    exited 123 and named both violating lines, the run reported `passed`, and the chat posted a green
-    tick. The "unconditionally blocking, no advisory tier" wording on the tool bullets above
-    describes the **local** `./dev.ps1 lint` gate; in CI the red is visible and merges anyway.
-    Optional is the deliberate rollout state — a *required* step a node's binary does not declare
-    leaves runs queued and unclaimed — and each has a named promotion condition (flowos-ops#1285,
-    #1361, #1366): promote out of `Optional` once every node declares the name and the repo's
-    baseline is genuinely zero. Until then, read a green `flowos/ci` as "no `lint-*` step blocked
-    it", never as "every linter passed".
+  - **every `lint-*` step BLOCKS in CI** since flowos-ops#1394 — `lint-ps1`, `lint-yaml`, `lint-py`,
+    `lint-md` and `lint-sh` are in `CiSteps.Default`, so a non-zero exit fails the run and the merge
+    gate refuses it. A green `flowos/ci` now means the linters passed.
+
+    **It did not, for the first days each of them existed, and the difference was invisible.** All
+    five shipped in `PipelineSteps.Optional`, where a non-zero exit is *reported and does not fail
+    the run* — measured, not theorised: on run `fd1e7e25` `lint-sh` exited 123 and named both
+    violating lines, the run reported `passed`, and the chat posted a green tick. So a green
+    `flowos/ci` from before that promotion means "no `lint-*` step blocked it", which is a weaker
+    claim than it looks, and the "unconditionally blocking, no advisory tier" wording on the tool
+    bullets above described only the **local** `./dev.ps1 lint` gate.
+
+    Optional was the deliberate rollout state, and each step carried a written promotion condition
+    (flowos-ops#1285, #1361, #1366, #1373, #1376) rather than a someday: *promote once every node
+    declares the name and the repo's baseline is genuinely zero.* Both were measured met on
+    2026-08-22 — every CI-serving node declares all five, and FlowOS run `4d4b5e93` (head
+    `163bf660`) took all five to exit 0 against real corpora. `flowos-ops` itself commits none of the
+    five opt-in config files, so the same promotion leaves that repo's steps skipping out loud rather
+    than turning its PRs red; opting it in is a separate decision per tool (flowos-ops#1377 for
+    `.shellcheckrc` there).
+
+    **A required step raises the fleet cost that Optional was dodging** — a required step whose name
+    a node's binary does not declare makes that node ineligible, and runs sit QUEUED AND UNCLAIMED
+    rather than red. That is the failure mode to recognise now: an unclaimed run after a node
+    rollback or a fresh node is a step-declaration problem, not a CI problem.
   - **there is deliberately NO `analyze` stage**, though flowos-ops#1276 planned one for the
     after-build checks, and neither of its two intended tenants stayed under it once measured.
     `audit` (FlowOS#4209) is decided by `restore` — a NuGet advisory needs no build — so it sits

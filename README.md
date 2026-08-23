@@ -26,7 +26,7 @@ recomputed from the pipeline run that the most recent merge triggered.
 
 | Badge | What it measures on `main` |
 |---|---|
-| **ci** | The verdict of the whole pipeline run — restore, audit, format, lint, secrets, build, test. |
+| **ci** | The verdict of the whole pipeline run — restore, audit, format, lint, `lint-ps1`/`lint-yaml`/`lint-py`/`lint-md`/`lint-sh`, secrets, build, test. The five per-tool linters count toward that verdict since [flowos-ops#1394](https://github.com/DMykhalchenko/flowos-ops/issues/1394); before it they reported beside a green tick without blocking. |
 | **coverage** | Line coverage of the full solution, from the `coverage` step. Links to the browsable per-file report for the newest measured commit. |
 | **lint** | Dockerfiles (`hadolint`). The other non-.NET checkers of [#4199](https://github.com/DMykhalchenko/FlowOS/issues/4199) do **not** widen this step — each lands as its own named step instead (`lint-ps1` for PowerShell, `lint-yaml` for YAML), so a red says which tool found it. `dotnet format` is the separate `format` step and is covered by **ci**. |
 | **secrets** | A `gitleaks` scan of the tree, server-side. The pre-commit hook runs the same config; this is the half that cannot be skipped. |
@@ -43,11 +43,16 @@ number:
 - a run that reached no verdict — abandoned, superseded, still running — is skipped rather than shown
   as failing. It measured nothing about the commit.
 
-There is deliberately no `lint-ps1` or `lint-yaml` badge. Both are pull-request steps, and neither is
-among the steps the default-branch health run dispatches — so their endpoints answer `not measured`,
-truthfully and permanently, and a badge that can only ever be grey teaches you to stop reading the
-row. Each gets a badge when it runs on `main`, which for `lint-yaml` is the same event as its
-promotion out of optional ([flowos-ops#1363](https://github.com/DMykhalchenko/flowos-ops/issues/1363)).
+There is no `lint-ps1`/`lint-yaml`/`lint-py`/`lint-md`/`lint-sh` badge, **and the reason this
+paragraph used to give was wrong.** It said both were pull-request steps that the default-branch
+health run does not dispatch, so their endpoints could only ever answer `not measured`. Measured
+2026-08-22, neither half holds: run `7466a0bb` on `main` (`bd1b0372`) carries all five, and every one
+of the five badge endpoints answers `passing` today — with a bogus step name returning nothing at
+all, so the endpoint can say "no" and these are real measurements, not a default.
+
+So the missing badges are an unmade decision, not a truthful silence, and adding them is its own
+change rather than a consequence of this one — the argument the paragraph was making ("a badge that
+can only ever be grey teaches you to stop reading the row") is sound and simply did not apply here.
 
 There are no GitHub Actions in this repository: CI is the `flowos` daemon posting a `flowos/ci`
 commit status, and these badges resolve against that daemon's published results rather than against a
