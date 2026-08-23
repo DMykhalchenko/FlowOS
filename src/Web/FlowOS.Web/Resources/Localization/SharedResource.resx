@@ -616,6 +616,18 @@
   <data name="PaymentsSettings.ErrPendingPayments" xml:space="preserve">
     <value>Can't be changed while a payment is in progress. Try again once it's resolved.</value>
   </data>
+  <data name="PaymentsSettings.ProLockedTitle" xml:space="preserve">
+    <value>Unlock Pro</value>
+  </data>
+  <data name="PaymentsSettings.ProLockedDetail" xml:space="preserve">
+    <value>Online payments are Pro</value>
+  </data>
+  <data name="PaymentsSettings.ErrProRequired" xml:space="preserve">
+    <value>Accepting payments online is part of Pro. Upgrade the plan to connect this provider.</value>
+  </data>
+  <data name="PaymentsSettings.ProLockedDisconnectFinal" xml:space="preserve">
+    <value>On the Free plan this is final — reconnecting an online provider needs Pro.</value>
+  </data>
   <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
     <value>Something went wrong. Try again.</value>
   </data>

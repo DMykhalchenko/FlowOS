@@ -8,9 +8,9 @@ using Npgsql;
 
 namespace FlowOS.Web;
 
-// One-time Pro cutover backfill (#3185, owner ruling 2026-07-21: time-boxed auto-trial). Shop (#3181) and
-// Gamification (#3182) are now Pro-gated, so a studio that was already using either — but has no Pro
-// subscription — is locked out of the surfaces it was using. This grants every such studio a Pro TRIAL so
+// One-time Pro cutover backfill (#3185, owner ruling 2026-07-21: time-boxed auto-trial). Shop (#3181),
+// Gamification (#3182) and — since #4337 — connecting a payment provider are Pro-gated, so a studio that was
+// already using any of them, but has no Pro subscription, is locked out of the surfaces it was using. This grants every such studio a Pro TRIAL so
 // none is silently cut off; no Shop/Gamification data is ever touched, and a later downgrade only lapses
 // the trial (access off, data preserved), per the owner ruling.
 //
@@ -34,7 +34,16 @@ internal static class ProCutoverGrandfatherBackfill
 
     // (schema, table) pairs where the mere existence of a tenant_id row means that studio uses the feature.
     // Every one is genuine adoption, not default-seeded: Shop products/orders and Gamification
-    // achievements/points/rewards/grants are all created only by real host or client activity.
+    // achievements/points/rewards/grants are all created only by real host or client activity, and a payment
+    // provider connection is a host typing a live merchant credential.
+    //
+    // #4337 added the payments row, and a new Pro gate MUST add its own: this list is what keeps a gate from
+    // silently cutting off the studios already using the thing it now charges for. Without it a studio with a
+    // live LiqPay/Monobank connection stays Free, so it cannot add a second provider — and, because Disconnect
+    // writes a Disconnected row rather than restoring the connect form, cannot reconnect the one it has, with
+    // no in-app path to Pro (PlanComparisonPage is a scaffold with no checkout, by design until #3184c).
+    // The demo seed profile connects providers too, but that is dev-only; the reference profile that runs on
+    // staging and production seeds no payment connection, so a row there is a real studio's own credential.
     private static readonly (string Schema, string Table)[] UsageTables =
     [
         ("shop", "products"),
@@ -43,6 +52,7 @@ internal static class ProCutoverGrandfatherBackfill
         ("gamification", "point_transactions"),
         ("gamification", "rewards"),
         ("gamification", "reward_grants"),
+        ("payments", "payment_provider_connections"),
     ];
 
     internal static async Task RunAsync(
