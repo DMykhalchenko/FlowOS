@@ -3120,6 +3120,15 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
     design time — which document-flow operations are core platform administration versus
     tenant-facing Pro functionality — not discover it mid-implementation the way DEC-085's own
     options analysis warns against.
+  - **Vchasno is the first e-signature provider, not necessarily the only one (owner note,
+    2026-08-23):** other Ukrainian ЕЦП providers may be integrated later. `FiscalRegisterProvider`
+    (`docs/domain/shop.md`, `Checkbox = 1, VchasnoKasa = 2`) is the precedent for this shape —
+    a provider **enum** on the connection aggregate, not a type baked into the aggregate's name
+    or shape. When the API-driven work is scoped, design the platform-level connection the same
+    way (a provider discriminator over an e-signature-provider abstraction), so a second provider
+    is an enum case and a resolver branch, not a rewrite. Vchasno stays the only integration built
+    until a second provider is actually needed — this is a shape constraint for that future work,
+    not a decision to build multi-provider support now.
 - Consequences:
   - **Blocked, not skipped:** the DoD items "a Vchasno account exists … agreement uploaded/ready
     to send" and "the UI/process states plainly whether a tenant has a signed agreement" cannot be
