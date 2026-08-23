@@ -148,6 +148,12 @@ public sealed class OrphanedHandlerGuardTests
         // this query is the admin/support-tooling and future-report surface the DoD asks for, waiting on
         // that caller.
         ["GetOverSettledOrdersQueryHandler"] = "#3782 — admin/support report surface, its intended caller not yet built",
+
+        // #4335 — the parse/confirm handlers for the schedule-import wizard. This PR ships the
+        // Application layer only (fully unit-tested); the Web wizard needs its own canon spec
+        // authored spec-first before any Razor code (AGENTS.md hard gate), which is #4338's scope.
+        ["ParseScheduleImportHandler"] = "#4338 — the paste/CSV review-table wizard is its intended caller",
+        ["ConfirmScheduleImportHandler"] = "#4338 — the paste/CSV review-table wizard is its intended caller",
     };
 
     [Fact]
