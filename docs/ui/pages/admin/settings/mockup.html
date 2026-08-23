@@ -215,7 +215,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
      2026-08-23, #4333); «Оплата в студії» stays available on Free, so this is a locked capability,
      not a missing one. Each NOT-CONNECTED provider group keeps its header + intro (the capability
      stays visible — packaging-pricing-entitlement-ux.md's locked row: never a dead 403) and replaces
-     the credential fields + Під'єднати with ONE AssistRow → /admin/settings/billing/plans. The masked
+     the credential fields + Під'єднати with ONE AssistRow → /admin/settings/billing/plans. Only the ONLINE
+     rails lock — PrivatBank's «Термінал» keeps its fields, since paying at the desk is what Free already
+     offers (owner ruling 2026-08-23). The masked
      credential inputs are ABSENT rather than disabled: a disabled password field invites pasting a
      live merchant secret into a control that cannot save it. An ALREADY-CONNECTED provider (Monobank
      here) is untouched on Free — existing data stays readable and Від'єднати must always work. -->
@@ -253,23 +255,28 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
         <span class="asr-av" aria-hidden="true">🔓</span>
         <span class="asr-body">
           <span class="asr-title">Розблокувати Pro</span>
-          <span class="asr-detail">Приймання оплат — на Pro</span>
+          <span class="asr-detail">Онлайн-оплата — на Pro</span>
         </span>
         <span class="asr-chev" aria-hidden="true">›</span>
       </a>
     </div>
 
+    <!-- NOT gated (owner ruling 2026-08-23): the Terminal is a card handed over at the desk — «Оплата в
+         студії» in plastic rather than cash — so it keeps its two credential fields on Free. -->
     <div class="grp">
       <div class="grp-head"><span class="lbl">Термінал ПриватБанку</span><span class="rule"></span></div>
       <p class="grp-intro">Оплата карткою на місці, у застосунку «Термінал» — merchant ID (clid) і ключ підпису.</p>
-      <a class="asr" href="#">
-        <span class="asr-av" aria-hidden="true">🔓</span>
-        <span class="asr-body">
-          <span class="asr-title">Розблокувати Pro</span>
-          <span class="asr-detail">Приймання оплат — на Pro</span>
-        </span>
-        <span class="asr-chev" aria-hidden="true">›</span>
-      </a>
+      <div class="lf">
+        <input class="lf-input" type="password" placeholder=" " />
+        <label class="lf-label">ID мерчанта (clid)</label>
+        <div class="lf-bar"></div>
+      </div>
+      <div class="lf">
+        <input class="lf-input" type="password" placeholder=" " />
+        <label class="lf-label">Ключ підпису</label>
+        <div class="lf-bar"></div>
+      </div>
+      <div class="grp-actions"><button class="row-action">Під'єднати</button></div>
     </div>
   </div>
 </div>

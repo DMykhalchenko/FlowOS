@@ -151,7 +151,13 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         // deliberately NOT gated: they act on a connection a Pro tenant already made, and a downgraded studio
         // must always be able to rotate a leaked secret and to disconnect (packaging-pricing-entitlement-ux.md
         // — a downgrade never destroys existing data and never traps the tenant).
-        if (!await IsProAsync(scope, subject, cancellationToken).ConfigureAwait(false))
+        //
+        // ONLINE rails only (owner ruling 2026-08-23, on this PR): what Pro prices is accepting money from a
+        // payer who is not in the room. PrivatBank's «Термінал» is a card handed over at the desk — the same
+        // «Оплата в студії» the free plan already offers, in plastic instead of cash — so gating it would
+        // charge for the thing the free plan is defined by.
+        if (provider.IsOnline()
+            && !await IsProAsync(scope, subject, cancellationToken).ConfigureAwait(false))
             return PaymentsAdminResult.Fail("platform.pro_required");
 
         var handler = scope.ServiceProvider.GetRequiredService<ConnectPaymentProviderHandler>();

@@ -96,7 +96,7 @@ else
                     </div>
                 }
 
-                @if (!_isPro)
+                @if (!_isPro && provider.IsOnline())
                 {
                     @* #4337 — a connection made while Pro keeps working after a downgrade, and Від'єднати stays
                        enabled (a studio must never be trapped in a provider). But on Free it is a ONE-WAY door:
@@ -110,11 +110,12 @@ else
                     <button class="ps-row-action destructive" disabled="@row.IsBusy" @onclick="() => DisconnectAsync(provider)">@(row.IsBusy ? Shared["PaymentsSettings.Disconnecting"] : Shared["PaymentsSettings.Disconnect"])</button>
                 </div>
             }
-            else if (!_isPro)
+            else if (!_isPro && provider.IsOnline())
             {
-                @* #4337 — Free tenant: the capability stays VISIBLE (header + intro), its connect action is
-                   locked behind Pro (owner decision 2026-08-23, #4333 — «Оплата в студії» stays available on
-                   Free). One AssistRow on the shared row-law (component-canon §6a), the same affordance and
+                @* #4337 — Free subject, ONLINE provider: the capability stays VISIBLE (header + intro), its
+                   connect action is locked behind Pro (owner decision 2026-08-23, #4333 — «Оплата в студії»
+                   stays available on Free, and PrivatBank's «Термінал» IS paying at the studio, so that
+                   provider is not gated at all — owner ruling on the PR). One AssistRow on the shared row-law (component-canon §6a), the same affordance and
                    the same destination SubscriptionSettingsBody's own Free state uses in this ring — not a
                    second upgrade pattern. The masked credential fields are ABSENT rather than rendered
                    disabled: a dead password input invites pasting a live merchant secret into a control that

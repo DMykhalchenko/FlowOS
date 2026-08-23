@@ -30,6 +30,22 @@ public sealed class PaymentProviderConnectProGateTests
         Assert.Equal("platform.pro_required", result.ErrorCode);
     }
 
+    // The owner's ruling narrows the gate to ONLINE rails: PrivatBank's «Термінал» is a card handed over at
+    // the desk, which is the «Оплата в студії» the free plan is defined by. A non-Pro subject must therefore
+    // get PAST the gate for that provider — proved the same way as the Pro leg: the fixture registers no
+    // ConnectPaymentProviderHandler, so reaching its resolution is the evidence the gate did not refuse.
+    [Fact]
+    public async Task ConnectAsync_NonProSubject_ConnectingTheInPersonTerminal_IsNotGated()
+    {
+        var client = ClientWith(isPro: false);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConnectAsync(
+            Guid.NewGuid(), PaymentProvider.PrivatBankTerminal, "credential", Guid.NewGuid(),
+            Subject(practitionerSubject: false), CancellationToken.None));
+
+        Assert.Contains("ConnectPaymentProviderHandler", ex.Message, StringComparison.Ordinal);
+    }
+
     // The subject is not decoration: an INDEPENDENT practitioner's Pro lives on the practitioner subject, so
     // asking the tenant would refuse someone who is paying for it. The stub answers Pro for exactly one
     // subject kind, so each leg proves the client asked about the kind it was handed.

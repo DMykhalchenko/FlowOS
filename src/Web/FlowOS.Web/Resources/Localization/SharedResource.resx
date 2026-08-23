@@ -620,13 +620,13 @@
     <value>Unlock Pro</value>
   </data>
   <data name="PaymentsSettings.ProLockedDetail" xml:space="preserve">
-    <value>Taking payments is Pro</value>
+    <value>Online payments are Pro</value>
   </data>
   <data name="PaymentsSettings.ErrProRequired" xml:space="preserve">
-    <value>Taking payments is part of Pro. Upgrade the plan to connect a provider.</value>
+    <value>Accepting payments online is part of Pro. Upgrade the plan to connect this provider.</value>
   </data>
   <data name="PaymentsSettings.ProLockedDisconnectFinal" xml:space="preserve">
-    <value>On the Free plan this is final — reconnecting a provider needs Pro.</value>
+    <value>On the Free plan this is final — reconnecting an online provider needs Pro.</value>
   </data>
   <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
     <value>Something went wrong. Try again.</value>

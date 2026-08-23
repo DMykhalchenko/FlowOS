@@ -44,6 +44,24 @@ const connectionCount = () => Number(psql(
     console.log(`[0] url=${await evaluate(send, 'location.pathname + location.search')}` +
       ` locks=${await evaluate(send, `document.querySelectorAll('.ps-grp a.asr').length`)}` +
       ` groups=${await evaluate(send, `document.querySelectorAll('section.ps-grp').length`)}`);
+    // The rail split, read from the live DOM while the subject is NOT Pro: the two online rails lock, the
+    // in-person Terminal keeps its two credential fields (owner ruling 2026-08-23). Measured BEFORE the Pro
+    // leg below, since that is the state a Free studio is actually in.
+    setStatus(3);
+    await nav(send, `${baseUrl}/admin/settings?active=payments`, 4000);
+    const free = {
+      locks: await evaluate(send, `document.querySelectorAll('section.ps-grp a.asr').length`),
+      terminalFields: await evaluate(send, `document.querySelectorAll(".ps-grp .lf input.lf-input[name^='connect-PrivatBankTerminal']").length`),
+      onlineFields: await evaluate(send, `document.querySelectorAll(".ps-grp .lf input.lf-input[name^='connect-LiqPay'], .ps-grp .lf input.lf-input[name^='connect-Monobank']").length`),
+    };
+    console.log(`[0b] Free: locks=${free.locks} terminalFields=${free.terminalFields} onlineFields=${free.onlineFields}`);
+    if (free.locks !== 2) fail.push(`expected 2 locked online rails on Free, saw ${free.locks}`);
+    if (free.terminalFields !== 2) fail.push(`the in-person Terminal must NOT be gated — saw ${free.terminalFields} of its fields`);
+    if (free.onlineFields !== 0) fail.push(`an online rail still offered ${free.onlineFields} credential field(s) on Free`);
+
+    setStatus(1);
+    await nav(send, `${baseUrl}/admin/settings?active=payments`, 4000);
+
     const fields = await evaluate(send, `document.querySelectorAll('.ps-grp .lf input.lf-input').length`);
     console.log(`[1] Pro: credential fields rendered = ${fields}`);
     if (!fields) fail.push('precondition: no credential fields rendered while Pro — nothing to click');

@@ -320,7 +320,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
     // the credential fields + Connect with ONE AssistRow to the plan-comparison page. The masked credential
     // inputs must be ABSENT, not disabled — a dead password field invites pasting a live merchant secret.
     [Fact]
-    public void FreeTenant_NoConnections_LocksEveryProvider_NoCredentialFields()
+    public void FreeTenant_NoConnections_LocksTheOnlineProviders_NotTheInPersonTerminal()
     {
         // The STUDIO instance (Tenant set) — its upgrade destination is the admin plan page, which only a
         // Host can open. The practitioner instance is a separate test, with a separate destination.
@@ -333,13 +333,18 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             // (#4304) — none of which is gated: a Free studio still runs «Оплата в студії», still offers a
             // trial class, and still gets its own platform receipt.
             Assert.Equal(6, cut.FindAll("section.ps-grp").Count);
-            // Only the CONNECT fields must be gone. `.lf input.lf-input` alone would also catch the
-            // billing-email field of the ungated #4304 group and pass for the wrong reason.
-            Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-']"));
+            // Only the ONLINE rails' connect fields must be gone. `.lf input.lf-input` alone would also
+            // catch the billing-email field of the ungated #4304 group and pass for the wrong reason.
+            Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-Monobank']"));
+            Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-LiqPay']"));
 
+            // Two locks, not three: Monobank and LiqPay are online rails; PrivatBank Terminal is a card
+            // handed over at the desk — the «Оплата в студії» the free plan is defined by (owner ruling
+            // 2026-08-23 on #4340) — so it keeps its two credential fields.
             var locks = cut.FindAll("section.ps-grp a.asr");
-            Assert.Equal(3, locks.Count);
+            Assert.Equal(2, locks.Count);
             Assert.All(locks, a => Assert.Equal("/admin/settings/billing/plans", a.GetAttribute("href")));
+            Assert.Equal(2, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-PrivatBankTerminal']").Count);
         });
     }
 
@@ -373,9 +378,10 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         {
             Assert.NotEmpty(cut.FindAll(".ps-rows .ps-row"));
             Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Disconnect", StringComparison.Ordinal));
-            // LiqPay + PrivatBank Terminal are still unconnected, so those two lock.
-            Assert.Equal(2, cut.FindAll("section.ps-grp a.asr").Count);
-            Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-']"));
+            // LiqPay is still unconnected and online, so it locks. PrivatBank Terminal is not gated at all.
+            Assert.Single(cut.FindAll("section.ps-grp a.asr"));
+            Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-LiqPay']"));
+            Assert.Equal(2, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-PrivatBankTerminal']").Count);
         });
     }
 
@@ -423,7 +429,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var locks = cut.FindAll("section.ps-grp a.asr");
-            Assert.NotEmpty(locks);
+            Assert.Equal(2, locks.Count);
             Assert.All(locks, a => Assert.Equal("/pricing", a.GetAttribute("href")));
         });
     }
