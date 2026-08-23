@@ -77,6 +77,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .grp-intro { margin:2px 0 10px; font-size:12px; color:var(--sumi-3); line-height:1.5; }
 .grp-actions { display:flex; padding:12px 0 4px; }
 
+/* #4337 — the Free-tier locked affordance: the SHARED AssistRow row-law (component-canon §6a),
+   mirrored here from src .asr/.asr-av/.asr-body — icon avatar · take-colour title · detail · chevron.
+   Not a new pattern: SubscriptionSettingsBody's own Free state renders this row in this same ring. */
+.asr { display:flex; align-items:center; gap:12px; width:100%; padding:12px 4px; border:none; background:none;
+  text-align:left; text-decoration:none; color:inherit; cursor:pointer; }
+.asr-av { flex:0 0 auto; display:grid; place-items:center; width:34px; height:34px; border-radius:50%;
+  background:var(--paper-1); color:var(--sumi-3); font-size:15px; }
+.asr-body { flex:1; min-width:0; }
+.asr-title { display:block; font-size:14px; color:var(--take); }
+.asr-detail { display:block; font-size:12px; color:var(--sumi-3); margin-top:2px; }
+.asr-chev { flex:0 0 auto; color:var(--sumi-4); font-size:14px; }
+
 /* FlowLineField — mirrors src .lf/.lf-input/.lf-label/.lf-bar (bottom line, floating label) */
 .lf { position:relative; padding-top:18px; margin-bottom:6px; }
 .lf-input { width:100%; border:none; border-bottom:1.5px solid var(--line); border-radius:0; background:transparent; outline:none;
@@ -100,6 +112,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="studio" aria-pressed="true" onclick="showState('studio')">Ready — Студія</button>
   <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready (empty) — Сповіщення (#2143)</button>
   <button data-state="payments" aria-pressed="false" onclick="showState('payments')">Ready — Платіжна система</button>
+  <button data-state="payments-free" aria-pressed="false" onclick="showState('payments-free')">Free (locked) — Платіжна система (#4337)</button>
   <button data-state="privacy" aria-pressed="false" onclick="showState('privacy')">Ready — Приватність (#2144)</button>
   <button data-state="subscription" aria-pressed="false" onclick="showState('subscription')">Honest stub — Підписка (#2142)</button>
   <button data-state="outcome" aria-pressed="false" onclick="showState('outcome')">Hard gate + connect outcome (#3978)</button>
@@ -194,6 +207,69 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="grp-actions">
         <button class="row-action">Зберегти</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- #4337 — Free tenant (no Pro entitlement). Accepting money online is Pro (owner decision
+     2026-08-23, #4333); «Оплата в студії» stays available on Free, so this is a locked capability,
+     not a missing one. Each NOT-CONNECTED provider group keeps its header + intro (the capability
+     stays visible — packaging-pricing-entitlement-ux.md's locked row: never a dead 403) and replaces
+     the credential fields + Під'єднати with ONE AssistRow → /admin/settings/billing/plans. The masked
+     credential inputs are ABSENT rather than disabled: a disabled password field invites pasting a
+     live merchant secret into a control that cannot save it. An ALREADY-CONNECTED provider (Monobank
+     here) is untouched on Free — existing data stays readable and Від'єднати must always work. -->
+<div class="state-panel" data-state="payments-free">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Студія</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Telegram</div>
+      <div class="rtab" aria-selected="true">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
+      <div class="rtab">Приватність</div>
+    </div>
+
+    <!-- Connected BEFORE the downgrade — untouched: status rows, payout, rotate, disconnect. -->
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Monobank</span><span class="rule"></span></div>
+      <div class="row"><div class="row-body"><div class="row-title">Стан</div><div class="row-sub">Під'єднано</div></div></div>
+      <div class="row"><div class="row-body"><div class="row-title">Виплати</div><div class="row-sub">IBAN •• 4821 · ФОП Іванов І.І.</div></div><button class="row-action">Змінити</button></div>
+      <div class="grp-actions" style="gap:16px;">
+        <button class="row-action">Оновити токен</button>
+        <button class="row-action destructive">Від'єднати</button>
+      </div>
+    </div>
+
+    <!-- Not connected on Free — locked. -->
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">LiqPay</span><span class="rule"></span></div>
+      <p class="grp-intro">Приватний ключ мерчанта LiqPay. Ключ шифрується — після збереження показується лише статус з'єднання.</p>
+      <a class="asr" href="#">
+        <span class="asr-av" aria-hidden="true">🔓</span>
+        <span class="asr-body">
+          <span class="asr-title">Розблокувати Pro</span>
+          <span class="asr-detail">Приймання оплат — на Pro</span>
+        </span>
+        <span class="asr-chev" aria-hidden="true">›</span>
+      </a>
+    </div>
+
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Термінал ПриватБанку</span><span class="rule"></span></div>
+      <p class="grp-intro">Оплата карткою на місці, у застосунку «Термінал» — merchant ID (clid) і ключ підпису.</p>
+      <a class="asr" href="#">
+        <span class="asr-av" aria-hidden="true">🔓</span>
+        <span class="asr-body">
+          <span class="asr-title">Розблокувати Pro</span>
+          <span class="asr-detail">Приймання оплат — на Pro</span>
+        </span>
+        <span class="asr-chev" aria-hidden="true">›</span>
+      </a>
     </div>
   </div>
 </div>

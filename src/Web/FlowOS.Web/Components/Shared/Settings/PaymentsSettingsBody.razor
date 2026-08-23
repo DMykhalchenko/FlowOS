@@ -96,10 +96,34 @@ else
                     </div>
                 }
 
+                @if (!_isPro)
+                {
+                    @* #4337 — a connection made while Pro keeps working after a downgrade, and Від'єднати stays
+                       enabled (a studio must never be trapped in a provider). But on Free it is a ONE-WAY door:
+                       reconnecting IS connecting, which is the thing this plan cannot do — so the row says so
+                       before the click rather than after it. *@
+                    <p class="ps-intro">@Shared["PaymentsSettings.ProLockedDisconnectFinal"]</p>
+                }
+
                 <div class="ps-actions ps-actions-gap">
                     <button class="ps-row-action" disabled="@row.IsBusy" @onclick="() => ToggleRotateField(provider)">@Shared["PaymentsSettings.Rotate"]</button>
                     <button class="ps-row-action destructive" disabled="@row.IsBusy" @onclick="() => DisconnectAsync(provider)">@(row.IsBusy ? Shared["PaymentsSettings.Disconnecting"] : Shared["PaymentsSettings.Disconnect"])</button>
                 </div>
+            }
+            else if (!_isPro)
+            {
+                @* #4337 — Free tenant: the capability stays VISIBLE (header + intro), its connect action is
+                   locked behind Pro (owner decision 2026-08-23, #4333 — «Оплата в студії» stays available on
+                   Free). One AssistRow on the shared row-law (component-canon §6a), the same affordance and
+                   the same destination SubscriptionSettingsBody's own Free state uses in this ring — not a
+                   second upgrade pattern. The masked credential fields are ABSENT rather than rendered
+                   disabled: a dead password input invites pasting a live merchant secret into a control that
+                   cannot save it. The real refusal lives in PaymentProviderConnectionsClient.ConnectAsync. *@
+                <p class="ps-intro">@ConnectIntro(provider)</p>
+                <AssistRow Icon="lock_open"
+                           Title="@Shared["PaymentsSettings.ProLockedTitle"]"
+                           Detail="@Shared["PaymentsSettings.ProLockedDetail"]"
+                           Href="@UpgradeHref" />
             }
             else
             {
@@ -230,6 +254,14 @@ else
 
     private Dictionary<PaymentProvider, RowState> _rows = [];
     private bool _loading = true;
+
+    // #4337 — the SUBJECT's Pro entitlement, read once per render of this body. Which subject is not a
+    // detail: the Studio instance (`Tenant` set) asks about the tenant, and `/practitioner/settings` — which
+    // offers this tab only to an INDEPENDENT practitioner — asks about the actor, the same split
+    // `SubscriptionSettingsBody` makes for the «Підписка» tab beside it. Defaults to FALSE so a body that
+    // resolves no subject shows the locked state rather than the connect controls: the refusal side is the
+    // safe side of an unknown.
+    private bool _isPro;
     private Guid _tenantId;
     private Guid _actorId;
 
@@ -265,6 +297,16 @@ else
         new(TrialDiscounted, Shared["PaymentsSettings.TrialDiscounted"]),
     ];
 
+    private PaymentsEntitlementSubject EntitlementSubject => Tenant is { } tenant
+        ? PaymentsEntitlementSubject.Studio(tenant.Value)
+        : PaymentsEntitlementSubject.Practitioner(_actorId);
+
+    // The upgrade destination has to be one the viewer can actually OPEN, or the locked row is the dead 403
+    // the packaging blueprint forbids: /admin/settings/billing/plans inherits the admin area's StudioStaff
+    // (Host) policy, and an independent practitioner holds Teacher. The public /pricing page is the plan
+    // comparison they can reach.
+    private string UpgradeHref => Tenant is null ? "/pricing" : "/admin/settings/billing/plans";
+
     private bool TrialPriceValid =>
         decimal.TryParse(_trialPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var uah) && uah > 0;
 
@@ -288,6 +330,8 @@ else
             _loading = false;
             return;
         }
+
+        _isPro = await PaymentsClient.IsProAsync(EntitlementSubject, CancellationToken.None);
 
         var connections = await PaymentsClient.GetConnectionsAsync(_tenantId, CancellationToken.None);
         foreach (var connection in connections)
@@ -398,7 +442,8 @@ else
 
         try
         {
-            var result = await PaymentsClient.ConnectAsync(_tenantId, provider, EncodeCredential(provider, row), _actorId, CancellationToken.None);
+            var result = await PaymentsClient.ConnectAsync(
+                _tenantId, provider, EncodeCredential(provider, row), _actorId, EntitlementSubject, CancellationToken.None);
             if (result.Success)
             {
                 row.CredentialInput = string.Empty;
@@ -577,6 +622,10 @@ else
 
     private string MapError(string? errorCode) => errorCode switch
     {
+        // #4337 — the client's own Pro refusal. Reachable only if the entitlement changed between the render
+        // and the click (or if a caller reached the client past this body), so it is an honest inline error
+        // rather than a state the UI is expected to show.
+        "platform.pro_required" => Shared["PaymentsSettings.ErrProRequired"],
         "payment.provider_already_connected" => Shared["PaymentsSettings.ErrAlreadyConnected"],
         "payment.provider_not_connected" => Shared["PaymentsSettings.ErrNotConnected"],
         "payment.credential_required" => Shared["PaymentsSettings.ErrCredentialRequired"],

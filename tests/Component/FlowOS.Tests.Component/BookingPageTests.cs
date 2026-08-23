@@ -410,6 +410,10 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     private sealed class ConnectedOptionalPayments : IPaymentProviderConnectionsClient
     {
+        // #4337 — the connect-time Pro gate is about the SETTINGS surface; this fixture is a studio that
+        // already has a live LiqPay connection, so it is Pro.
+        public Task<bool> IsProAsync(PaymentsEntitlementSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+
         public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([
                 new PaymentProviderConnectionDto(
@@ -420,7 +424,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult(PaymentTimingPolicy.Optional);
 
-        public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+        public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, PaymentsEntitlementSubject subject, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<PaymentsAdminResult> RotateAsync(Guid tenantId, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
             => throw new NotSupportedException();

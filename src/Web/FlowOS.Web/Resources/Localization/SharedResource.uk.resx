@@ -616,6 +616,18 @@
   <data name="PaymentsSettings.ErrPendingPayments" xml:space="preserve">
     <value>Не можна змінити, поки триває оплата. Спробуйте пізніше.</value>
   </data>
+  <data name="PaymentsSettings.ProLockedTitle" xml:space="preserve">
+    <value>Розблокувати Pro</value>
+  </data>
+  <data name="PaymentsSettings.ProLockedDetail" xml:space="preserve">
+    <value>Приймання оплат — на Pro</value>
+  </data>
+  <data name="PaymentsSettings.ErrProRequired" xml:space="preserve">
+    <value>Приймання оплат — на Pro. Оновіть план, щоб під'єднати провайдера.</value>
+  </data>
+  <data name="PaymentsSettings.ProLockedDisconnectFinal" xml:space="preserve">
+    <value>На плані Free це незворотно — під'єднати провайдера знову можна лише на Pro.</value>
+  </data>
   <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -7,12 +9,35 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Payments;
 
+// #4337 — WHOSE Pro entitlement governs a payment connection. This is NOT always the tenant, and that is the
+// whole reason the type exists: `PaymentsSettingsBody` is shared verbatim between `/admin/settings` (a studio,
+// SubscriptionSubject.Studio) and `/practitioner/settings`, which offers the tab only to an INDEPENDENT
+// practitioner — whose subscription lives on SubscriptionSubject.Practitioner, exactly as the «Підписка» tab
+// beside it reads it (SubscriptionSettingsBody → GetForPractitionerAsync). Asking the tenant subject on that
+// page would tell a practitioner who is PAYING for Pro that they must upgrade, and refuse their connect.
+//
+// Deliberately not "Pro if either subject is Pro": a studio Host who personally holds practitioner Pro would
+// then unlock the STUDIO's payment acceptance, which is a different subject's entitlement.
+public readonly record struct PaymentsEntitlementSubject(bool IsPractitioner, Guid Id)
+{
+    public static PaymentsEntitlementSubject Studio(Guid tenantId) => new(false, tenantId);
+
+    public static PaymentsEntitlementSubject Practitioner(Guid actorId) => new(true, actorId);
+}
+
 public interface IPaymentProviderConnectionsClient
 {
     Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken);
 
+    // #4337 — taking money is a Pro capability (owner decision 2026-08-23, recorded on #4333). The settings
+    // body asks this before rendering a provider's connect controls, so a Free subject sees the locked
+    // «Розблокувати Pro» affordance instead. Routed through the client, like ShopAdminClient.IsProAsync
+    // (#3181), so the entitlement read runs in a fresh child scope and never on the circuit DbContext (ADR-0014).
+    Task<bool> IsProAsync(PaymentsEntitlementSubject subject, CancellationToken cancellationToken);
+
     Task<PaymentsAdminResult> ConnectAsync(
-        Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken);
+        Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId,
+        PaymentsEntitlementSubject subject, CancellationToken cancellationToken);
 
     Task<PaymentsAdminResult> RotateAsync(
         Guid tenantId, PaymentProvider provider, string newCredential, CancellationToken cancellationToken);
@@ -91,6 +116,21 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         }
     }
 
+    public async Task<bool> IsProAsync(PaymentsEntitlementSubject subject, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await IsProAsync(scope, subject, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Task<bool> IsProAsync(
+        AsyncServiceScope scope, PaymentsEntitlementSubject subject, CancellationToken cancellationToken)
+    {
+        var entitlements = scope.ServiceProvider.GetRequiredService<IProEntitlementQuery>();
+        return subject.IsPractitioner
+            ? entitlements.IsProAsync(new PlatformActorId(subject.Id), cancellationToken)
+            : entitlements.IsProAsync(new TenantId(subject.Id), cancellationToken);
+    }
+
     public async Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -99,9 +139,21 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     }
 
     public async Task<PaymentsAdminResult> ConnectAsync(
-        Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+        Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId,
+        PaymentsEntitlementSubject subject, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+
+        // #4337 — THE boundary for this rule, not the markup. PaymentsSettingsBody drives this client over
+        // the Blazor circuit and no HTTP endpoint connects a provider, so there is no request pipeline to
+        // hang a ProEntitlementEndpointFilter on; this method is the one choke point every UI path crosses.
+        // Same error code as that filter, so the two gates answer with one vocabulary. Rotate/Disconnect are
+        // deliberately NOT gated: they act on a connection a Pro tenant already made, and a downgraded studio
+        // must always be able to rotate a leaked secret and to disconnect (packaging-pricing-entitlement-ux.md
+        // — a downgrade never destroys existing data and never traps the tenant).
+        if (!await IsProAsync(scope, subject, cancellationToken).ConfigureAwait(false))
+            return PaymentsAdminResult.Fail("platform.pro_required");
+
         var handler = scope.ServiceProvider.GetRequiredService<ConnectPaymentProviderHandler>();
         try
         {
