@@ -11,7 +11,7 @@ The `flowos` CLI routes through the local `flowos-ops` gRPC daemon. Verify the d
 
 Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Setup* for the bootstrap procedure. That doc still starts the daemon with a `start` subcommand of `deploy`, which does not exist — `deploy` has no `start`/`stop`/`restart`/`status`/`logs` for the daemon itself (file a gap on the flowos-ops board per AGENTS.md → *Fix the process at its source* if you hit it). Once the daemon is running, inspect it with `flowos daemon health|watch|reload|sessions` below — these read status only, they do not start or stop the daemon process.
 
-**`flowos deploy web` exists, and is ADMIN-GATED — which is why it may be missing from *your* `flowos --help` (flowos-ops#1235).** `CliCommandTree` adds the `deploy` group only for a confirmed admin, so a non-admin CLI has no `deploy` at all, and until flowos-ops#1241 `flowos deploy --help` answered that by printing the *root* help page and exiting **0** — which reads exactly like a verb that exists. An issue was filed against this line on that reading, proposing to delete a true sentence. Since flowos-ops#1241 it says `Not available here: … exists but is gated` and exits non-zero, as does a genuinely unknown verb. The command itself is a shortcut for a local *app-container* rebuild+recreate (`--no-build`/`--pull`/`--tag`), unrelated to the daemon's own lifecycle and to the `flowos-deploy` skill (that skill covers the remote staging/prod runbook only).
+**`flowos deploy web` exists, and is ADMIN-GATED — which is why it may be missing from *your* `flowos --help` (flowos-ops#1235).** `CliCommandTree` adds the `deploy` group only for a confirmed admin, so a non-admin CLI has no `deploy` at all, and until flowos-ops#1241 `flowos deploy --help` answered that by printing the *root* help page and exiting **0** — which reads exactly like a verb that exists. An issue was filed against this line on that reading, proposing to delete a true sentence. Since flowos-ops#1241 it says `Not available here: … exists but is gated` and exits non-zero, as does a genuinely unknown verb. The command itself is a shortcut for a local *app-container* rebuild+recreate (`--no-build`/`--pull`/`--tag`), unrelated to the daemon's own lifecycle and to the `flowos-deploy` skill (that skill covers the remote staging/prod runbook only, lives in the `flowos-ops` repo — moved by flowos-ops#909 — and cannot be invoked from a FlowOS session).
 
 **When a `--help` disagrees with this file, `--help` wins — but read what it actually says.** The three answers are distinguishable as of flowos-ops#1241 (in `flowos-ops` `main`; it reaches your CLI on the next `flowos update`): a real verb prints its own page and exits 0; an unknown one says `Unknown command` and exits 1; a gated one says it is gated and exits 1. Before that, all three exited 0 and the last two printed the *root* help.
 
@@ -88,7 +88,7 @@ The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `no
 | Invalidate daemon in-memory caches (doc index) | `flowos daemon reload` |
 | List active CLI sessions connected to the daemon | `flowos daemon sessions` |
 | Deployed stack status | `podman ps` |
-| Container logs | `podman-compose -f compose.<env>.yaml logs -f web` (per `flowos-deploy` skill's compose files) |
+| Container logs | `podman-compose -f compose.<env>.yaml logs -f web` (per `flowos-deploy` skill's compose files — that skill lives in the `flowos-ops` repo, not this one) |
 | Register / list build nodes | `flowos node register` · `flowos node list` |
 | Run as a build node (claim dispatched jobs) | `flowos node serve` · `flowos node service` (systemd user service) |
 | Bootstrap a node in one command | `flowos connect --tunnel <ssh-alias[:remote-port]> [--local-port <n>] [--serve] [--label <l>]` — idempotent: SSH tunnel + CLI init, and with `--serve` it registers and runs as a build node too |
@@ -246,9 +246,12 @@ PR requirements (enforced by `flowos pr validate <N>`): required body sections `
 
 ## Config files — source of truth for automation
 
+Removed: `scripts/github/backlog-map.flowos.json` — the one-time bootstrap seed was retired in the
+flowos-ops migration (`docs/process/context-routing.md` records it); `scripts/github/` no longer
+exists in this repo. Native GitHub parent/child relations are canonical.
+
 | Artifact | Owner | Purpose |
 |----------|-------|---------|
-| `scripts/github/backlog-map.flowos.json` | Bootstrap seed only | One-time parent/child hierarchy seed; native relations canonical after seeding |
 | `.github/pull_request_template.md` | Repo config | PR body contract |
 | `.github/ISSUE_TEMPLATE/*.yml` | Repo config | Required fields per issue type |
 | `compose/config/appsettings.local.json` (flowos-ops deploy) | Daemon | Per-repo `Repositories[]` config — `DocsRoot`, working dirs, `SyncEnabled`/`CiEnabled`/`DeployEnabled` |

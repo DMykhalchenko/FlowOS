@@ -140,7 +140,7 @@ Context priorities by Owner Role. Load only what the role needs for the current 
 
 ### Owner Role → subagent
 
-Once an issue's `Owner Role` is set (inferred from its `domain:*` label — see the note below the table), delegate substantive, well-scoped work to the matching Claude Code subagent in `.claude/agents/` (catalog in `AGENTS.md` → [Subagents](../../AGENTS.md#subagents)). `—` means no dedicated subagent: do the work directly or use the general-purpose agent.
+Once an issue's `Owner Role` is set (inferred from its `domain:*` label — see the note below the table), delegate substantive, well-scoped work to the matching Claude Code subagent in `.claude/agents/` (full catalog table in `CLAUDE.md` → Subagents). `—` means no dedicated subagent: do the work directly or use the general-purpose agent.
 
 | Owner Role | Primary subagent | Also |
 |------------|------------------|------|
