@@ -148,13 +148,8 @@ public sealed class FeedGroupPolicyTests
         Assert.Empty(FeedGroupPolicy.Resolve([]));
     }
 
-    // #4325 — the set FeedPage's ?group= redirect fallback checks to tell "Pro-gated" from "unknown id".
-    // Exactly the three cells DefaultActiveFeedStore.GetGroupsAsync binds only when isProSubject.
-    [Fact]
-    public void ProGatedIds_NamesExactlyTheThreeStoreGatedCells()
-    {
-        Assert.Equal(
-            new HashSet<string> { FeedGroupPolicy.ProductsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.AchievementsId },
-            FeedGroupPolicy.ProGatedIds);
-    }
+    // #4325/#4329 — ProGatedIds' consistency with DefaultActiveFeedStore's isProSubject gate is asserted by
+    // FeedGroupPolicyProGatedIdsGuardTests (tests/Architecture), which reads the store's source instead of
+    // repeating the same literal set here. A copy of that literal in this file would be a tautology against
+    // ProGatedIds itself, not a check against the store — exactly the gap #4329's review caught.
 }
