@@ -52,6 +52,12 @@ internal static class SyntezStudioFacts
     // constant. Every name must exist in the discipline taxonomy or SetDisciplinesWelcomedHandler drops it
     // silently and the admin gate comes straight back.
     internal static readonly string[] HallDisciplinesWelcomed = ["Hatha"];
+
+    // What the founder herself teaches, on her practitioner profile — the same name, but a different
+    // question from what the hall or the studio WELCOMES, so it is its own constant rather than an index
+    // into one of the lists above.
+    internal const string PractitionerDiscipline = "Hatha";
+    internal const string PractitionerDisciplineCategory = "Yoga";
     internal static readonly string[] StudioDisciplinesWelcomed = ["Hatha", "Hot Yoga", "Meditation"];
 
     // #3745 — the owner ruling of 2026-08-06: the storefront shows the schedule from 15.08, booking

@@ -725,7 +725,22 @@ if (applyMigrations)
 // runner throws in Production and the guard is correct — this writes one real studio, not synthetic data.
 {
     await using var syntezScope = app.Services.CreateAsyncScope();
-    await FlowOS.Web.Studios.SyntezProductionProvisioner.RunAsync(syntezScope.ServiceProvider, CancellationToken.None);
+    try
+    {
+        await FlowOS.Web.Studios.SyntezProductionProvisioner.RunAsync(syntezScope.ServiceProvider, CancellationToken.None);
+    }
+    catch (Exception ex)
+    {
+        // NEVER takes the site down, exactly like the legal-document seed below. The flag stays set until
+        // a separate owner action removes it, so every restart in that window re-runs the whole sequence —
+        // one transient database or media failure would otherwise become a crash-loop on flowos.in.ua, and
+        // an unprovisioned studio is a far smaller failure than an unreachable platform. Logged at Error so
+        // it is visible in Loki; the studio is verified by its EFFECT (/s/syntez, /practitioners), never by
+        // the absence of this line.
+        syntezScope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("SyntezProductionProvisioner")
+            .LogError(ex, "Syntez provisioning failed; the platform started without it.");
+    }
 }
 
 // Legal documents (#3540) — deliberately OUTSIDE the applyMigrations block. An environment that
