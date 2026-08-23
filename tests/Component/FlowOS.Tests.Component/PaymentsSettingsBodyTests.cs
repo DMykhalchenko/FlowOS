@@ -18,6 +18,9 @@ namespace FlowOS.Tests.Component;
 // DTO the body reads from has no field for either.
 public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 {
+    // #4337 — fixed so a test can assert WHICH subject the entitlement gate was asked about.
+    private static readonly Guid ActorId = Guid.Parse("00000000-0000-0000-0000-000000004337");
+
     [Fact]
     public void NoConnections_RendersConnectFieldsForBothProviders_NoStatusRows()
     {
@@ -296,7 +299,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         [
             new Claim(ClaimTypes.Name, "Owner"),
             new Claim("tenant_id", Guid.NewGuid().ToString()),
-            new Claim("platform_actor_id", Guid.NewGuid().ToString()),
+            new Claim("platform_actor_id", ActorId.ToString()),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
@@ -310,6 +313,125 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
                 if (tenant is { } t)
                     child.Add(p => p.Tenant, t);
             }));
+    }
+
+    // #4337 — accepting money online is Pro (owner decision 2026-08-23, #4333). A Free studio's
+    // NOT-CONNECTED provider groups keep their header and intro (the capability stays visible) and replace
+    // the credential fields + Connect with ONE AssistRow to the plan-comparison page. The masked credential
+    // inputs must be ABSENT, not disabled — a dead password field invites pasting a live merchant secret.
+    [Fact]
+    public void FreeTenant_NoConnections_LocksTheOnlineProviders_NotTheInPersonTerminal()
+    {
+        // The STUDIO instance (Tenant set) — its upgrade destination is the admin plan page, which only a
+        // Host can open. The practitioner instance is a separate test, with a separate destination.
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]) { IsPro = false }, tenant: new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            // The groups are still there — locked, not absent. Six `ps-grp` sections: the three provider
+            // groups plus payment-timing (#2949), trial (#3262) and the studio-only billing-email group
+            // (#4304) — none of which is gated: a Free studio still runs «Оплата в студії», still offers a
+            // trial class, and still gets its own platform receipt.
+            Assert.Equal(6, cut.FindAll("section.ps-grp").Count);
+            // Only the ONLINE rails' connect fields must be gone. `.lf input.lf-input` alone would also
+            // catch the billing-email field of the ungated #4304 group and pass for the wrong reason.
+            Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-Monobank']"));
+            Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-LiqPay']"));
+
+            // Two locks, not three: Monobank and LiqPay are online rails; PrivatBank Terminal is a card
+            // handed over at the desk — the «Оплата в студії» the free plan is defined by (owner ruling
+            // 2026-08-23 on #4340) — so it keeps its two credential fields.
+            var locks = cut.FindAll("section.ps-grp a.asr");
+            Assert.Equal(2, locks.Count);
+            Assert.All(locks, a => Assert.Equal("/admin/settings/billing/plans", a.GetAttribute("href")));
+            Assert.Equal(2, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-PrivatBankTerminal']").Count);
+        });
+    }
+
+    // The control for the test above: the SAME body, same fixture, Pro — the fields come back. Without it a
+    // locked assertion passes for any reason the fields could be missing (a failed load, a thrown render).
+    [Fact]
+    public void ProTenant_NoConnections_RendersCredentialFields_NoLock()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]) { IsPro = true });
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-']").Count);
+            Assert.Empty(cut.FindAll("section.ps-grp a.asr"));
+        });
+    }
+
+    // A DOWNGRADE must not destroy or trap: a connection made while Pro keeps its status rows, its payout
+    // editor and — the one that matters — its Від'єднати. Only the still-unconnected providers lock.
+    [Fact]
+    public void FreeTenant_AlreadyConnectedProvider_KeepsItsRowsAndDisconnect()
+    {
+        var connection = new PaymentProviderConnectionDto(
+            Guid.NewGuid(), "Monobank", "Connected", 1,
+            "IBAN •• 4821", "ФОП Іванов",
+            Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null);
+
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([connection]) { IsPro = false });
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ps-rows .ps-row"));
+            Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Disconnect", StringComparison.Ordinal));
+            // LiqPay is still unconnected and online, so it locks. PrivatBank Terminal is not gated at all.
+            Assert.Single(cut.FindAll("section.ps-grp a.asr"));
+            Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-LiqPay']"));
+            Assert.Equal(2, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-PrivatBankTerminal']").Count);
+        });
+    }
+
+    // #4337 — WHICH subject the gate asks about. `/practitioner/settings` offers this tab only to an
+    // INDEPENDENT practitioner, whose subscription lives on the practitioner subject — the same one the
+    // «Підписка» tab beside it reads. Asking the tenant would tell a practitioner who is PAYING for Pro to
+    // upgrade, and refuse their connect. The studio instance (Tenant set) must still ask about the tenant.
+    [Fact]
+    public void PractitionerInstance_AsksAboutTheActor_NotTheTenant()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client, tenant: null);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(client.LastSubject);
+            Assert.True(client.LastSubject!.Value.IsPractitioner);
+            Assert.Equal(ActorId, client.LastSubject!.Value.Id);
+        });
+    }
+
+    [Fact]
+    public void StudioInstance_AsksAboutTheTenant()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var tenant = new TenantId(Guid.NewGuid());
+        var cut = RenderWith(client, tenant: tenant);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(client.LastSubject);
+            Assert.False(client.LastSubject!.Value.IsPractitioner);
+            Assert.Equal(tenant.Value, client.LastSubject!.Value.Id);
+        });
+    }
+
+    // The locked row must lead somewhere the viewer can actually OPEN, or it is the dead 403 the packaging
+    // blueprint forbids: /admin/settings/billing/plans inherits the admin area's Host-only policy, and an
+    // independent practitioner holds Teacher.
+    [Fact]
+    public void FreePractitioner_UpgradeRowPointsAtAReachablePage()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]) { IsPro = false }, tenant: null);
+
+        cut.WaitForAssertion(() =>
+        {
+            var locks = cut.FindAll("section.ps-grp a.asr");
+            Assert.Equal(2, locks.Count);
+            Assert.All(locks, a => Assert.Equal("/pricing", a.GetAttribute("href")));
+        });
     }
 
     // #4304 — the «Фіскальні чеки» group only renders for the studio instance (Tenant set); the
@@ -351,6 +473,18 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
     {
         private List<PaymentProviderConnectionDto> _connections = connections.ToList();
 
+        // #4337 — Pro by default so every pre-existing test still exercises the connect controls; the
+        // locked-state tests opt out explicitly.
+        public bool IsPro { get; set; } = true;
+
+        public PaymentsEntitlementSubject? LastSubject { get; private set; }
+
+        public Task<bool> IsProAsync(PaymentsEntitlementSubject subject, CancellationToken ct)
+        {
+            LastSubject = subject;
+            return Task.FromResult(IsPro);
+        }
+
         public bool ConnectCalled { get; private set; }
         public bool RotateCalled { get; private set; }
         public PaymentProvider? LastProvider { get; private set; }
@@ -387,8 +521,9 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             return Task.FromResult(PaymentsAdminResult.Ok());
         }
 
-        public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken ct)
+        public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, PaymentsEntitlementSubject subject, CancellationToken ct)
         {
+            LastSubject = subject;
             ConnectCalled = true;
             LastProvider = provider;
             LastCredential = credential;
