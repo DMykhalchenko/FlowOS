@@ -41,8 +41,30 @@ public sealed class ScheduleImportHandlerTests
 
         var result = await handler.HandleAsync(new ParseScheduleImportCommand(Tenant, input), CancellationToken.None);
 
-        Assert.Single(result.Rows);
+        // Peer review, #4335 PR #4339 — the header row must still appear in Rows (never dropped from
+        // the result set), just excluded from Parsed/Failed counts.
+        Assert.Equal(2, result.Rows.Count);
+        Assert.True(result.Rows[0].IsSkippedHeader);
         Assert.Equal(1, result.ParsedCount);
+        Assert.Equal(0, result.FailedCount);
+    }
+
+    // Peer review, #4335 PR #4339 — the header heuristic (row 1, unparseable time AND capacity) can
+    // misfire on a genuinely malformed first DATA row. It must never vanish: it stays visible as a
+    // skipped-header entry the host can still see and correct, rather than disappearing untracked.
+    [Fact]
+    public async Task Parse_FirstDataRowLooksLikeHeader_StaysVisibleRatherThanVanishing()
+    {
+        var handler = new ParseScheduleImportHandler(new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakeDisciplineTaxonomyReader());
+        // A real class row with typos in BOTH the time and capacity columns — matches LooksLikeHeader's
+        // "row 1, time unparseable AND capacity unparseable" test.
+        var input = $"Morning Flow\t{FutureDate:yyyy-MM-dd}\tnot-a-time\t20:00\tnot-a-number\tHatha";
+
+        var result = await handler.HandleAsync(new ParseScheduleImportCommand(Tenant, input), CancellationToken.None);
+
+        var row = Assert.Single(result.Rows);
+        Assert.True(row.IsSkippedHeader);
+        Assert.Equal("Morning Flow\t" + FutureDate.ToString("yyyy-MM-dd") + "\tnot-a-time\t20:00\tnot-a-number\tHatha", row.Row.RawText);
     }
 
     [Fact]
@@ -173,6 +195,33 @@ public sealed class ScheduleImportHandlerTests
         var result = await handler.HandleAsync(new ParseScheduleImportCommand(Tenant, input), CancellationToken.None);
 
         Assert.Equal(25000, Assert.Single(result.Rows).Draft?.PriceKopecks);
+    }
+
+    // Peer review, #4335 PR #4339 — "350,00" (comma decimal separator, the ordinary way a price gets
+    // typed here) must mean 350.00 UAH = 35000 kopecks, NOT 35000 UAH = 3,500,000 kopecks.
+    // NumberStyles.Number's AllowThousands previously read the comma as a thousands separator (.NET
+    // does not validate group sizes), silently multiplying the price by 100 — and a bare "250" (used
+    // above) can never expose this, since both interpretations agree on it.
+    [Fact]
+    public async Task Parse_PriceWithCommaDecimalSeparator_MeansTheDecimalValueNotThousands()
+    {
+        var handler = new ParseScheduleImportHandler(new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakeDisciplineTaxonomyReader());
+        var input = $"Morning Flow\t{FutureDate:yyyy-MM-dd}\t19:00\t20:00\t10\tHatha\t\t\t350,00";
+
+        var result = await handler.HandleAsync(new ParseScheduleImportCommand(Tenant, input), CancellationToken.None);
+
+        Assert.Equal(35000, Assert.Single(result.Rows).Draft?.PriceKopecks);
+    }
+
+    [Fact]
+    public async Task Parse_PriceWithAmbiguousMultipleSeparators_FailsRowRatherThanGuessing()
+    {
+        var handler = new ParseScheduleImportHandler(new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakeDisciplineTaxonomyReader());
+        var input = $"Morning Flow\t{FutureDate:yyyy-MM-dd}\t19:00\t20:00\t10\tHatha\t\t\t1,500.00";
+
+        var result = await handler.HandleAsync(new ParseScheduleImportCommand(Tenant, input), CancellationToken.None);
+
+        Assert.Equal("schedule.import.price_unparseable", Assert.Single(result.Rows).ParseError);
     }
 
     // ── ConfirmScheduleImportHandler ─────────────────────────────────────

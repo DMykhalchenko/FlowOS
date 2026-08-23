@@ -49,6 +49,14 @@ public sealed record ScheduleImportRowResult
 
     public static ScheduleImportRowResult Failure(ScheduleImportRow row, string errorKey) =>
         new() { Row = row, ParseError = errorKey };
+
+    // A row skipped because it looked like a header — Draft and ParseError both stay null, but the
+    // row is still in the result set (peer review, #4335 PR #4339): the heuristic can be wrong about
+    // an actual data row, and that must stay visible for the host to catch, not vanish silently.
+    public bool IsSkippedHeader { get; private init; }
+
+    public static ScheduleImportRowResult SkippedHeader(ScheduleImportRow row) =>
+        new() { Row = row, IsSkippedHeader = true };
 }
 
 public sealed record ScheduleImportResult(IReadOnlyList<ScheduleImportRowResult> Rows)
@@ -104,13 +112,17 @@ public sealed class ParseScheduleImportHandler
         {
             rowNumber++;
             var fields = SplitFields(line);
-
-            // A header row is not a parse failure — it is simply not data, so it is skipped without
-            // being counted or reported as a failed row.
-            if (rowNumber == 1 && LooksLikeHeader(fields))
-                continue;
-
             var row = new ScheduleImportRow(rowNumber, line);
+
+            // A header row is not a parse failure — it is simply not data — but the heuristic can be
+            // wrong about a genuinely malformed FIRST data row (e.g. a typo in both time and
+            // capacity), so it is still recorded (never dropped from Rows), just not counted as
+            // parsed or failed.
+            if (rowNumber == 1 && LooksLikeHeader(fields))
+            {
+                results.Add(ScheduleImportRowResult.SkippedHeader(row));
+                continue;
+            }
 
             if (fields.Length < MinColumns)
             {
@@ -182,7 +194,7 @@ public sealed class ParseScheduleImportHandler
         long? priceKopecks = null;
         if (fields.Length > 8 && !string.IsNullOrWhiteSpace(fields[8]))
         {
-            if (!decimal.TryParse(fields[8], NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah < 0)
+            if (!TryParsePriceUah(fields[8], out var priceUah) || priceUah < 0)
                 return (null, "schedule.import.price_unparseable");
 
             priceKopecks = (long)Math.Round(priceUah * 100m, MidpointRounding.AwayFromZero);
@@ -237,6 +249,20 @@ public sealed class ParseScheduleImportHandler
     private static bool TryParseTime(string text, out TimeOnly time) =>
         TimeOnly.TryParseExact(text, TimeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out time)
         || TimeOnly.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
+
+    // Peer review, #4335 PR #4339 — NumberStyles.Number allows a thousands separator and .NET does
+    // not validate group sizes, so "350,00" (a Ukrainian host's ordinary comma-decimal price) parsed
+    // as 35000, not 350: a silent 100x price corruption that a bare price like "250" can never expose
+    // (both interpretations agree on an integer with no separator). A comma is normalized to a decimal
+    // point rather than accepted as a thousands separator: it is the far more common way a price gets
+    // typed here, and an ambiguous input with more than one separator now fails the row loudly
+    // (schedule.import.price_unparseable) instead of silently multiplying it.
+    private static bool TryParsePriceUah(string text, out decimal value) =>
+        decimal.TryParse(
+            text.Replace(',', '.'),
+            NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
+            CultureInfo.InvariantCulture,
+            out value);
 
     private static bool TryParseCapacity(string text, out int capacity)
     {
