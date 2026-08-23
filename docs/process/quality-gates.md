@@ -257,7 +257,7 @@ FlowOS quality-tool chain roles:
   - developer-facing entrypoints for restore/build/test/coverage.
 - git hooks
   - fast local feedback (pre-commit/pre-push) with same environment model as `dev.ps1`.
-  - context index is maintained by the `flowos` daemon (`flowos sync`); hooks no longer rebuild it.
+  - context index is maintained by the `flowos` daemon (`flowos sync`) AND rebuilt on every commit by the pre-commit hook (`.githooks/pre-commit.ps1` calls `flowos context rebuild`).
   - network-dependent issue/PR metadata checks run through `flowos audit` / `flowos pr validate` only when explicitly opted in.
 - `flowos-ops` daemon pipeline
   - authoritative merge gate and reporting surface — reports the `flowos/ci` status check; there is no GitHub Actions build/CI workflow in this repo.

@@ -178,16 +178,20 @@ Additional defaults:
 
 ## Git Hook Tool Actions
 
-Hooks are orchestration wrappers only. FlowOS process logic stays in `flowos` CLI and `dev.ps1`. The daemon maintains the context index via `flowos sync` — hooks no longer rebuild it.
+Hooks are orchestration wrappers only. FlowOS process logic stays in `flowos` CLI and `dev.ps1`. `.githooks/pre-commit.ps1` calls `flowos context rebuild` on every commit — it is not left to `flowos sync` alone.
+
+Gates are **non-blocking by default** (see `AGENTS.md` → *Implementation Lifecycle*): build and tests never block `commit`/`push` unless explicitly opted in. Pre-commit runs only fast checks; pre-push skips local CI entirely.
 
 Pre-commit runs:
 - optional read-only GitHub metadata check when explicitly enabled (`flowos audit <N>` / `flowos pr validate <N>`)
 - staged C# formatting
-- `./dev.ps1 fast`
+- `flowos context rebuild`
+- `flowos diagram check` / `flowos ui canon-check --staged` when relevant files are staged
+- `pwsh ./dev.ps1 fast` only when `FLOWOS_HOOK_BUILD=1` is set
 
 Pre-push runs:
 - optional read-only GitHub metadata check when explicitly enabled
-- `./dev.ps1 ci`
+- `pwsh ./dev.ps1 ci` only when `FLOWOS_HOOK_CI=1` is set — otherwise local CI is skipped and the daemon pipeline is the gate
 
 Hook switches:
 - `FLOWOS_HOOK_GITHUB_CHECKS=1` opts in to network-dependent GitHub checks.

@@ -95,7 +95,7 @@ Layering: Domain → Application → Infrastructure → UI.
 - `src/Web/` — composition root and host. No business logic.
 - Domain layer has zero infrastructure dependencies. Application orchestrates; domain decides.
 - **Aggregate roots raise domain events via a `DomainEvents` collection, and a transactional outbox now DELIVERS them (#2544 / ADR-0015, shipped — the earlier "no dispatcher exists" claim is retired).** `DomainEventOutboxInterceptor` (an `ISaveChangesInterceptor`) drains every tracked aggregate's events into an outbox table INSIDE the same `SaveChanges` transaction — so an event exists iff its aggregate's commit did (atomic, no lost or phantom events) — and `OutboxDrainWorker` → `OutboxDrainer` then dispatches each row to any `IOutboxEventHandler` registered for that event type. **It is universal, not per-module:** the interceptor is registered open-generic (`IDbContextOptionsConfiguration<>` → `OutboxOptionsConfiguration<>`), so EVERY `DbContext` has it and a new one is covered the moment it exists. **`b.Ignore(x => x.DomainEvents)` is NOT an opt-out** — it is required EF mapping hygiene (a `List<object>` cannot be a column); the interceptor reads events off the aggregate INSTANCE via `IHasDomainEvents` at runtime, so a context that `Ignore`s the collection still publishes every event through it. (Do not read `Ignore(DomainEvents)` as "this module is disconnected" — that is a common and wrong inference.)
-- **The real gap now is CONSUMERS, not delivery.** Every module's events are raised, drained, and dispatched — but only a handful of event types have an `IOutboxEventHandler` today. **Do not trust a count written here — enumerate them**, because this sentence has already been wrong once: it said *"six consumers, five event types, `payments → booking` not once, `PaymentExpired` reaches nobody"* while `ReleaseSeatOnPaymentExpiryHandler` was in `Program.cs` consuming exactly that event. Measured 2026-08-11 (#3883): **33 consumers over 21 event types**, all in `src/Web/FlowOS.Web/**` — against **14 over 11** measured on 2026-08-10, one day earlier. A number here does not decay slowly; it more than doubled overnight while #3847 wired the payment outcomes, so **re-run the census rather than reading this figure**. The one-line census, which cannot go stale the way a prose list does:
+- **The real gap now is CONSUMERS, not delivery.** Every module's events are raised, drained, and dispatched — but only a handful of event types have an `IOutboxEventHandler` today. **Do not trust a count written here — enumerate them**, because this sentence has already been wrong once: it said *"six consumers, five event types, `payments → booking` not once, `PaymentExpired` reaches nobody"* while `ReleaseSeatOnPaymentExpiryHandler` was in `Program.cs` consuming exactly that event. Measured 2026-08-11 (#3883): **33 consumers over 21 event types**, all in `src/Web/FlowOS.Web/**` — against **14 over 11** measured on 2026-08-10, one day earlier. A number here does not decay slowly; it more than doubled overnight while #3847 wired the payment outcomes. Re-measured 2026-08-22 (flowos-ops#1237): **41 consumers over 25 event types** — still climbing, so **re-run the census rather than reading this figure**. The one-line census, which cannot go stale the way a prose list does:
 
   ```bash
   # Start from the REGISTRATIONS, not from the files: an abstract base (MembershipPurchaseCancellationHandler)
@@ -399,7 +399,7 @@ GitHub is the **canonical source of truth** for issue state, hierarchy, and proj
 
 Before creating, updating, reviewing, or planning any Epic/Feature/Task/Bug/PR: inspect `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, and recent issues/PRs of the same type, then follow the current format exactly.
 
-**Issue requirements:** every issue needs a `type:*` label, `priority:P*` label, milestone, and (Feature/Task/Bug) a parent relation. Per-type extras — Epic: `Trace Scope:`/`Coverage Goal:`; Feature: `Trace IDs:`/`Invariants Covered:`/`Events Affected:`; Task: `Trace IDs:`/`Command/Query Scope:`; Bug: `severity:S*` + `Regression Test Needed:`. **Task vs Bug:** choose `Task` for planned engineering/process/tooling work with no user-visible incorrect behavior (prevention, standardization, governance); choose `Bug` when behavior is wrong today, is reproducible, and needs severity triage. A CI failure caused by a real defect in code/config is a `Bug`; a planned CI/tooling hardening change is a `Task`. **PR requirements** (enforced by `flowos pr validate <N>`): body sections `## Summary`, `## Related Issues`, `## Scope / Impact`, `## Validation`, `## Traceability`, `## Notes`; a `Trace IDs:` line, a `Commands run / reason not run:` line, and a `Closes #N` / `Related: #N` reference — `flowos issue finish` / `flowos pr open` generate this. The full per-type field tables and the config-files source-of-truth are in the `flowos-tooling` skill.
+**Issue requirements:** every issue needs a `type:*` label, `priority:P*` label, milestone, and (Feature/Task only — a Bug needs no parent relation, matching `.github/ISSUE_TEMPLATE/bug.yml`) a parent relation. Per-type extras — Epic: `Trace Scope:`/`Coverage Goal:`; Feature: `Trace IDs:`/`Invariants Covered:`/`Events Affected:`; Task: `Trace IDs:`/`Command/Query Scope:`; Bug: `severity:S*` + `Regression Test Needed:`. **Task vs Bug:** choose `Task` for planned engineering/process/tooling work with no user-visible incorrect behavior (prevention, standardization, governance); choose `Bug` when behavior is wrong today, is reproducible, and needs severity triage. A CI failure caused by a real defect in code/config is a `Bug`; a planned CI/tooling hardening change is a `Task`. **PR requirements** (enforced by `flowos pr validate <N>`): body sections `## Summary`, `## Related Issues`, `## Scope / Impact`, `## Validation`, `## Traceability`, `## Notes`; a `Trace IDs:` line, a `Commands run / reason not run:` line, and a `Closes #N` / `Related: #N` reference — `flowos issue finish` / `flowos pr open` generate this. The full per-type field tables and the config-files source-of-truth are in the `flowos-tooling` skill.
 
 ### Mutation safety rules
 
@@ -413,13 +413,21 @@ Every CLI finding is classified `SafeToApply` (deterministic, reversible — aut
 
 ## Definition of Done
 
-Source of truth: `docs/process/definition-of-done.md`. Minimum gate:
+Source of truth: `docs/process/definition-of-done.md` (ten items — read it, this is not a
+substitute). Minimum gate:
 
 1. Build passes, or the reason is stated.
 2. Relevant tests added/updated and run, or the reason is stated.
 3. Tenant/module boundaries respected.
-4. Security-sensitive behaviour not weakened.
-5. Related docs updated when architecture, behaviour, contracts, or policies change.
+4. The design source was read **before** the code was written, and named in `Design sources
+   reviewed:` on the issue and the PR — the module class diagram for `domain:*` work, the canon
+   spec for `domain:ui` work — or `N/A` with a reason (→ *Architecture Rules*).
+5. Security-sensitive behaviour not weakened.
+6. Related docs updated when architecture, behaviour, contracts, or policies change.
+7. **For any task that changes behaviour: verified against a live database with the actual action
+   taken (a real click, a real API call) — not a screenshot.** A screenshot proves a key *exists*,
+   never that it *works* (→ *Runtime diagnosis* in `CLAUDE.md`, and `diagram-remind`'s behaviour
+   half above).
 
 ## Forbidden Without Explicit Approval
 

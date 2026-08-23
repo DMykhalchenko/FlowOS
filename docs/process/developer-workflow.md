@@ -27,11 +27,14 @@ Define the expected day-to-day FlowOS implementation workflow with testing and q
 
 ## Local Quality Gate
 
-Before push, run local CI entrypoint and confirm:
+**Gates are non-blocking by default** (see `AGENTS.md` → *Implementation Lifecycle*): the pre-push
+hook skips local CI, and build + tests run on push via the daemon pipeline, which reports the
+`flowos/ci` check on the PR. Opt in to a synchronous local run with `FLOWOS_HOOK_CI=1` (pre-push
+`pwsh ./dev.ps1 ci`) or run it by hand before pushing:
 
 - build succeeds;
 - relevant tests pass;
-- coverage collection runs for non-trivial changes (`./dev.ps1 coverage`);
+- coverage collection runs for non-trivial changes (`pwsh ./dev.ps1 coverage`);
 - warnings/errors are reviewed;
 - no documentation drift for changed behavior/policy.
 
