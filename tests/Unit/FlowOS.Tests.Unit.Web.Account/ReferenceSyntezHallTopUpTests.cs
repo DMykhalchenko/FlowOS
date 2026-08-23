@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Seeding;
+using FlowOS.Web.Studios;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Account;
@@ -20,7 +21,7 @@ public class ReferenceSyntezHallTopUpTests
     [Fact]
     public void TopUp_AFreshHall_CarriesEveryFieldTheSeedOwns()
     {
-        var command = ReferenceSyntezScenario.HallTopUpFor(NewHall(), SeededPhoto);
+        var command = SyntezStudioFacts.HallTopUpFor(NewHall(), SeededPhoto);
 
         Assert.NotNull(command);
         Assert.Equal(SeededEquipment, command.Equipment);
@@ -33,7 +34,7 @@ public class ReferenceSyntezHallTopUpTests
     {
         var hall = NewHall(equipment: SeededEquipment, photoUrl: null, disciplinesWelcomed: ["Hatha"]);
 
-        var command = ReferenceSyntezScenario.HallTopUpFor(hall, SeededPhoto);
+        var command = SyntezStudioFacts.HallTopUpFor(hall, SeededPhoto);
 
         Assert.NotNull(command);
         Assert.Equal(SeededPhoto, command.PhotoUrl);
@@ -46,7 +47,7 @@ public class ReferenceSyntezHallTopUpTests
         var hostsEquipment = "Блоки, ремені, пледи";
         var hall = NewHall(equipment: hostsEquipment, photoUrl: SeededPhoto, disciplinesWelcomed: ["Hatha"]);
 
-        var command = ReferenceSyntezScenario.HallTopUpFor(hall, SeededPhoto);
+        var command = SyntezStudioFacts.HallTopUpFor(hall, SeededPhoto);
 
         Assert.Null(command);
     }
@@ -56,7 +57,7 @@ public class ReferenceSyntezHallTopUpTests
     {
         var hall = NewHall(equipment: SeededEquipment, photoUrl: SeededPhoto, disciplinesWelcomed: ["Vinyasa", "Yin"]);
 
-        var command = ReferenceSyntezScenario.HallTopUpFor(hall, SeededPhoto);
+        var command = SyntezStudioFacts.HallTopUpFor(hall, SeededPhoto);
 
         Assert.Null(command);
     }
@@ -66,7 +67,7 @@ public class ReferenceSyntezHallTopUpTests
     {
         var hall = NewHall(equipment: SeededEquipment, photoUrl: SeededPhoto, disciplinesWelcomed: ["Hatha"]);
 
-        Assert.Null(ReferenceSyntezScenario.HallTopUpFor(hall, SeededPhoto));
+        Assert.Null(SyntezStudioFacts.HallTopUpFor(hall, SeededPhoto));
     }
 
     // No seeded photo could be uploaded (e.g. the asset is absent) and the hall has none either — top-up
@@ -76,7 +77,7 @@ public class ReferenceSyntezHallTopUpTests
     {
         var hall = NewHall(equipment: SeededEquipment, photoUrl: null, disciplinesWelcomed: ["Hatha"]);
 
-        var command = ReferenceSyntezScenario.HallTopUpFor(hall, hallPhotoIfMissing: null);
+        var command = SyntezStudioFacts.HallTopUpFor(hall, photoUrlIfMissing: null);
 
         Assert.Null(command);
     }
@@ -88,7 +89,7 @@ public class ReferenceSyntezHallTopUpTests
     {
         var hall = Hall.Create(TenantId.New(), "Головний зал", 20, SeededEquipment, null, ["Hatha"]);
 
-        var command = ReferenceSyntezScenario.HallTopUpFor(hall, SeededPhoto);
+        var command = SyntezStudioFacts.HallTopUpFor(hall, SeededPhoto);
 
         Assert.NotNull(command);
         Assert.Equal(20, command.Capacity);

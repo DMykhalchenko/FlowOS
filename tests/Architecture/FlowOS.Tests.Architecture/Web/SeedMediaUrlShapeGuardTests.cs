@@ -27,8 +27,17 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class SeedMediaUrlShapeGuardTests
 {
-    private static readonly string SeedingRoot =
-        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Seeding");
+    // #4328 — TWO roots, not one. The «Синтез» provisioning that both staging and production share moved
+    // out of Seeding/ into Studios/, and a guard scoped to the folder the code used to live in is a guard
+    // that stops watching the moment the code moves — silently, and looking exactly as green as before.
+    private static readonly string[] Roots =
+    [
+        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Seeding"),
+        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Studios"),
+    ];
+
+    private static IEnumerable<string> SourceFiles() =>
+        Roots.SelectMany(root => Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories));
 
     // A media upload whose result is assigned to something named like an image URL. The name is the whole
     // signal: `*Ref` is deliberately NOT matched, because a bare key is the correct value there.
@@ -41,7 +50,7 @@ public sealed class SeedMediaUrlShapeGuardTests
     {
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(SeedingRoot, "*.cs", SearchOption.AllDirectories))
+        foreach (var file in SourceFiles())
         {
             var text = File.ReadAllText(file);
             foreach (Match match in ImageUrlFromUpload.Matches(text))
@@ -65,8 +74,7 @@ public sealed class SeedMediaUrlShapeGuardTests
     [Fact]
     public void TheGuard_StillMatchesTheRealSeederUploads()
     {
-        var matches = Directory.EnumerateFiles(SeedingRoot, "*.cs", SearchOption.AllDirectories)
-            .Sum(f => ImageUrlFromUpload.Matches(File.ReadAllText(f)).Count);
+        var matches = SourceFiles().Sum(f => ImageUrlFromUpload.Matches(File.ReadAllText(f)).Count);
 
         Assert.True(matches >= 2,
             $"Expected the seeders' hall-photo uploads to be matched by this guard, found {matches}. "

@@ -717,6 +717,32 @@ if (applyMigrations)
     await PlatformAdminSeeder.SeedAsync(adminScope.ServiceProvider, builder.Configuration);
 }
 
+// «Синтез» production provisioning (#4328) — OUTSIDE the applyMigrations block, for the same reason as
+// the platform-administrator grant above: `applyMigrations` defaults to FALSE in staging and production,
+// so inside the block this would silently skip on any restart or recreate outside the daemon's deploy
+// path. No-ops unless FLOWOS_PROVISION_SYNTEZ is explicitly on, and it is idempotent, so the flag can be
+// left on for exactly one deploy and taken away again. Deliberately NOT routed through SeedRunner: that
+// runner throws in Production and the guard is correct — this writes one real studio, not synthetic data.
+{
+    await using var syntezScope = app.Services.CreateAsyncScope();
+    try
+    {
+        await FlowOS.Web.Studios.SyntezProductionProvisioner.RunAsync(syntezScope.ServiceProvider, CancellationToken.None);
+    }
+    catch (Exception ex)
+    {
+        // NEVER takes the site down, exactly like the legal-document seed below. The flag stays set until
+        // a separate owner action removes it, so every restart in that window re-runs the whole sequence —
+        // one transient database or media failure would otherwise become a crash-loop on flowos.in.ua, and
+        // an unprovisioned studio is a far smaller failure than an unreachable platform. Logged at Error so
+        // it is visible in Loki; the studio is verified by its EFFECT (/s/syntez, /practitioners), never by
+        // the absence of this line.
+        syntezScope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("SyntezProductionProvisioner")
+            .LogError(ex, "Syntez provisioning failed; the platform started without it.");
+    }
+}
+
 // Legal documents (#3540) — deliberately OUTSIDE the applyMigrations block. An environment that
 // applies its migrations by some other route would otherwise serve a consent line linking to a policy
 // that was never seeded: the sentence would look remediated while the document stayed unreadable,
