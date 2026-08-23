@@ -1,4 +1,7 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using Xunit;
@@ -225,6 +228,55 @@ public sealed class ScheduleImportHandlerTests
     }
 
     // ── ConfirmScheduleImportHandler ─────────────────────────────────────
+
+    // #4338 — per-row independence has to hold for EVERY failure, not only InvalidOperationException.
+    // The loop used to catch that one type, so a storage failure on row 2 of 3 escaped the handler with
+    // row 1 already committed and NO record of which rows those were: the caller could report only a
+    // generic failure, and re-running hit the overlap guard on the rows that had silently succeeded.
+    [Fact]
+    public async Task Confirm_ARowThatFailsForANonDomainReason_DoesNotStopItsSiblings()
+    {
+        // Not an InvalidOperationException on purpose: a storage failure is exactly the shape the old
+        // catch could not see. Never a domain error dressed up as one.
+        var repo = new FakeScheduleSlotRepository { AddFailure = n => n == 2 ? new TimeoutException("storage timed out") : null };
+        var handler = new ConfirmScheduleImportHandler(
+            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader()));
+
+        var now = DateTimeOffset.UtcNow.AddDays(30);
+        var rows = new[]
+        {
+            new ScheduleImportConfirmRow(1, new CreateScheduleSlotCommand(Tenant, "A", now, now.AddHours(1), 10, "Hatha")),
+            new ScheduleImportConfirmRow(2, new CreateScheduleSlotCommand(Tenant, "B", now.AddDays(1), now.AddDays(1).AddHours(1), 10, "Hatha")),
+            new ScheduleImportConfirmRow(3, new CreateScheduleSlotCommand(Tenant, "C", now.AddDays(2), now.AddDays(2).AddHours(1), 10, "Hatha")),
+        };
+
+        var results = await handler.HandleAsync(new ConfirmScheduleImportCommand(rows), CancellationToken.None);
+
+        Assert.Equal(3, results.Count);
+        Assert.NotNull(results[0].Created);
+        Assert.Equal(DomainErrorCodes.Schedule.ImportRowNotCreated, results[1].Error);
+        Assert.NotNull(results[2].Created);
+    }
+
+    // Cancellation is the CALLER giving up, not a row failing — it must still propagate, or a cancelled
+    // import quietly reports every remaining row as a per-row failure and looks like a data problem.
+    [Fact]
+    public async Task Confirm_Cancellation_IsNotSwallowedAsARowFailure()
+    {
+        var repo = new FakeScheduleSlotRepository { AddFailure = n => n == 2 ? new OperationCanceledException() : null };
+        var handler = new ConfirmScheduleImportHandler(
+            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader()));
+
+        var now = DateTimeOffset.UtcNow.AddDays(30);
+        var rows = new[]
+        {
+            new ScheduleImportConfirmRow(1, new CreateScheduleSlotCommand(Tenant, "A", now, now.AddHours(1), 10, "Hatha")),
+            new ScheduleImportConfirmRow(2, new CreateScheduleSlotCommand(Tenant, "B", now.AddDays(1), now.AddDays(1).AddHours(1), 10, "Hatha")),
+        };
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => handler.HandleAsync(new ConfirmScheduleImportCommand(rows), CancellationToken.None));
+    }
 
     [Fact]
     public async Task Confirm_ValidRows_CreatesEachSlot()

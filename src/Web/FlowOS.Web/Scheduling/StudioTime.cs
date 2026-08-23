@@ -110,9 +110,18 @@ public sealed class StudioTime
     /// appears. A wrong boundary looks like missing data, not like a wrong time, which is why display and
     /// query have to move together (#3058, found by Zenbook).
     /// </summary>
-    public DateTimeOffset StartOfDay(DateTime studioDate)
+    public DateTimeOffset StartOfDay(DateTime studioDate) => FromWallClock(studioDate.Date);
+
+    /// <summary>
+    /// A wall-clock date+time in the studio's zone, as a true instant. The same conversion
+    /// <see cref="TryParseWallClock"/> performs, for a caller that already holds the parts rather than
+    /// the text — the schedule import, whose parser deliberately never resolves a zone and hands the
+    /// Web layer a <c>DateOnly</c>/<c>TimeOnly</c> pair (#4338). Kyiv is +2 or +3 depending on the DATE,
+    /// so the offset is read at that wall time and never taken as a constant.
+    /// </summary>
+    public DateTimeOffset FromWallClock(DateTime wallClock)
     {
-        var wall = DateTime.SpecifyKind(studioDate.Date, DateTimeKind.Unspecified);
+        var wall = DateTime.SpecifyKind(wallClock, DateTimeKind.Unspecified);
         return new DateTimeOffset(wall, _zone.GetUtcOffset(wall)).ToUniversalTime();
     }
 

@@ -1,0 +1,196 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #4338 — the schedule import surface. Canon: docs/ui/pages/admin/schedule/import/spec.md.
+   Everything here is specific to this one surface and stays scoped: the review row deliberately does
+   NOT become a shared component until a second surface needs it. */
+
+.imp-msg {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ouchre-ink);
+    margin: 0 0 12px;
+}
+
+/* The fixed v1 column order is not discoverable from the surface, so it is stated. A remark, not a
+   warning (page-canon §6c C): the tone of a note beside the field. */
+.imp-help {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--sumi-3);
+    margin: 0 0 var(--space-4);
+}
+
+.imp-help b {
+    color: var(--sumi-2);
+    font-weight: 700;
+}
+
+.imp-help-ex {
+    display: block;
+    margin-top: 6px;
+    color: var(--sumi-3);
+}
+
+/* The .csv trigger: a plain link-style label over a visually-hidden input, the same shape as the
+   Venues photo control and the cover-image field on the sibling create form. `inline-block` with real
+   padding is load-bearing (#3659): under `display:inline` the padding paints while the hit target
+   stays at the line box. */
+.imp-file {
+    margin: var(--space-4) 0 0;
+}
+
+/* The two batch defaults — a two-up row above the rows, collapsing on a phone: two full select
+   triggers with their labels do not fit side by side at 390px. */
+.imp-defaults {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+@media (min-width: 640px) {
+    .imp-defaults {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-4);
+    }
+}
+
+/* One grid cell per select. FlowSelect emits two sibling roots, so without this wrapper the grid
+   counts four items and splits every field's label from its own control. */
+.imp-default {
+    min-width: 0;
+}
+
+/* The row's two picks sit side by side once there is room; stacked on a phone, where two select
+   triggers on one line leave neither of them readable. */
+.imp-picks {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+    margin-top: 6px;
+}
+
+@media (min-width: 640px) {
+    .imp-picks {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-3);
+    }
+}
+
+.imp-back {
+    display: inline-block;
+    padding: 10px 0;
+}
+
+/* Section label — §4a's «Учасники · N» idiom. */
+.imp-sec {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    padding: var(--space-4) 0 var(--space-1);
+}
+
+/* One row per input line — the §4a participant-row idiom (marker · body), stacked so it reads at
+   390px. Deliberately not a table: see the spec's «Why not FlowDataGrid». */
+.imp-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.imp-row-skipped {
+    opacity: 0.62;
+}
+
+.imp-mark {
+    flex: 0 0 auto;
+    width: 20px;
+    display: grid;
+    place-items: center;
+    margin-top: 3px;
+}
+
+.imp-mark-ok { color: var(--take-ink); }
+.imp-mark-bad { color: var(--ouchre-ink); }
+.imp-mark-muted { color: var(--sumi-3); }
+
+.imp-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.imp-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.imp-row-skipped .imp-title,
+.imp-row-done .imp-title {
+    font-weight: 400;
+    color: var(--sumi-3);
+}
+
+.imp-detail {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--sumi-3);
+}
+
+/* A failed row shows the text it could not read — the whole line, wrapped, because the part that
+   broke is as likely to be at the end as at the start. */
+/* `pre-wrap` keeps the tabs and the EMPTY columns: HTML collapsed «Медитація\t07.10.2026\t07:00\t\t8»
+   into one run of spaces, hiding the blank end-time cell that is the whole reason the row failed. */
+.imp-raw {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--sumi-3);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The -ink twin, never the base tone (#3590): --ouchre measures 2.82:1 on --paper, so a message
+   painted in it is unreadable exactly when someone is stuck. */
+.imp-warn {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ouchre-ink);
+}
+
+.imp-note {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ouchre-ink);
+    margin: var(--space-3) 0 0;
+}
+
+.imp-summary-retry {
+    margin-left: 0.35em;
+}
+
+.imp-summary {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    margin: var(--space-3) 0 0;
+}
+
+.imp-empty {
+    padding: var(--space-4) 0;
+}
+
+.imp-empty-msg {
+    font-size: 13px;
+    color: var(--sumi-3);
+    margin: 0;
+}

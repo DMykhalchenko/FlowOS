@@ -166,6 +166,7 @@ Every `list`/detail route below is `admin-op` per page-canon §6's explicit `/ad
 | `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | `admin-op` | gate / auth |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
+| `/admin/schedule/import` | `Scheduling/ImportSchedulePage.razor` | `drill-in` | gate / auth — a §4a **form** (batch create), not a list: see `pages/admin/schedule/import/spec.md`. Entry point is an assist row in the «Заняття» feed cell. |
 | `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | `admin-op` | gate / auth |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
 | `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | `admin-op` | gate / auth |

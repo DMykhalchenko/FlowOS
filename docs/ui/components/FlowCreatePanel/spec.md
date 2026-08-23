@@ -31,6 +31,7 @@ The **create/edit shell** — ONE ratified form pattern (smith 2026-07-07) for e
 - **Context-prefill** — from the calendar → Дата prefilled, highlighted (`--take-lo` + ✓) with a «з календаря» badge; from CRM → the client prefilled in Учасники with a «з CRM» badge, date left to pick.
 - **Primitives** — segmented toggle (`.seg`/`.o.on`) for binary choices; chips (`.chip`/`.chip.on`) for multi-select; the two-up numeric row. All from §2 / §4a.
 - **Validation** inline per-field (`--ouchre`); a consequential edit surfaces an «N учнів записані — зміна сповістить» hint / confirmation bottom-sheet, never a silent accept.
+- **The dock re-syncs when the confirm key's LABEL changes, not only its enabled state (#4338).** The panel keeps the dock in step by comparing what it last published; `SaveLabel` was missing from that comparison, so a form whose key is computed — the schedule import's «Розпізнати» → «Створити 12» → «Створити 13» — kept whatever label it entered with, and the key silently understated what pressing it would do. A static label (every other consumer today) is unaffected: the comparison simply never fires.
 
 ## Composition
 

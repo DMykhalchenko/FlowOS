@@ -1,0 +1,711 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/schedule/import"
+@using System.Globalization
+@using System.Text
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Scheduling.Application.Commands
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Scheduling.Domain.Entities
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IScheduleAdminClient ScheduleClient
+@inject IStudioInstructorClient InstructorClient
+@inject IPractitionerClient PractitionerClient
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<ImportSchedulePage> Logger
+
+<PageTitle>@Localizer["ImportSchedule.PageTitle"] - FlowOS</PageTitle>
+
+@* #4338 — the paste/CSV schedule import. Canon: docs/ui/pages/admin/schedule/import/spec.md.
+   It is a §4a FORM, not an admin list: nothing here exists yet, so there is nothing to project into a
+   feed cell (page-canon §6 — «a form is not a list; it has nothing to project»). Deliberately NOT
+   FlowDataGrid, which canon slates for withdrawal (#2473) and which cannot be read at 390px; the review
+   rows reuse the §4a participant-row idiom instead.
+   One surface, three steps — the dock's confirm key is what changes. Going back from Review keeps the
+   pasted text verbatim, which is load-bearing: it is the escape hatch for a first data row that the
+   parser's header heuristic misread. *@
+@* OnSave is null in the forbidden state, so the panel publishes NO dock key: it used to show a live
+   «Розпізнати» over an access-denied body, and pressing it called a method that returned silently. An
+   affordance that does nothing is a promise the surface cannot keep.
+
+   This comment sits ABOVE the tag on purpose. A Razor comment placed among a tag's ATTRIBUTES is not a
+   comment — Razor reads it as an attribute NAME, and the page throws on every render while compiling
+   perfectly clean. The sibling create form documents the same trap twice; it was re-derived here anyway,
+   and only a rendering test said so. *@
+<FlowCreatePanel Title="@PanelTitle"
+                 Subtitle="@PanelSubtitle"
+                 ParentLabel="@Localizer["ImportSchedule.Parent"]"
+                 ParentHref="@SlotsFeedHref"
+                 OnSave="@(_forbidden ? null : ConfirmStepAsync)"
+                 SaveLabel="@SaveLabel"
+                 CanSave="@(!_isBusy)">
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["ImportSchedule.ForbiddenBody"]</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="imp-msg" role="status">@_message</p>
+        }
+
+        @if (_step == ImportStep.Paste)
+        {
+            @* The parser has a fixed v1 column order and no header-mapping UI, so the order is not
+               discoverable from the surface — it has to be STATED or the feature is unusable. *@
+            @* The fragments run together on one line ON PURPOSE: Razor renders the newline between two
+               expressions as a space, and the punctuation that opens FormatThen/FormatDelimiters then
+               reads as « Напрям , далі» — a space before a comma, in both languages. *@
+            <p class="imp-help">
+                @Localizer["ImportSchedule.FormatLead"] <b>@Localizer["ImportSchedule.FormatRequired"]</b>@Localizer["ImportSchedule.FormatThen"] <b>@Localizer["ImportSchedule.FormatOptional"]</b>@Localizer["ImportSchedule.FormatDelimiters"]
+                <span class="imp-help-ex">@Localizer["ImportSchedule.FormatExample"]</span>
+            </p>
+
+            <FlowTextarea Label="@Localizer["ImportSchedule.RawLabel"]"
+                          Name="import-raw"
+                          Rows="6"
+                          Value="@_rawInput"
+                          OnValueChange="OnRawChanged"
+                          @key="_rawRevision" />
+
+            @* The file only FILLS the textarea — the host then sees and can edit exactly what will be
+               parsed. One source of truth, no hidden second input. FlowUpload rather than a raw InputFile:
+               it is THE upload control, and a hand-rolled one re-derives #2487's disabled trap and #2658's
+               literal-parameter trap every time (#2662). *@
+            <div class="imp-file">
+                <FlowUpload Label="@Localizer["ImportSchedule.UploadCsv"]"
+                            Accept=".csv,text/csv"
+                            MaxBytes="MaxCsvBytes"
+                            Disabled="_isBusy"
+                            OnUpload="OnCsvPickedAsync"
+                            OnTooLarge="OnCsvTooLarge" />
+            </div>
+        }
+        else
+        {
+            @if (_step == ImportStep.Review)
+            {
+                @* Each select is wrapped in its own cell: FlowSelect emits TWO sibling roots (its
+                   `.fs-label` span and its `.fs` div), so a bare two-column grid over both controls
+                   receives four items and lays the labels into column 1 and the controls into column 2. *@
+                <div class="imp-defaults">
+                    <div class="imp-default">
+                    <FlowSelect Label="@Localizer["ImportSchedule.DefaultHall"]"
+                                Options="@_hallOptions"
+                                Placeholder="@Localizer["ImportSchedule.Choose"]"
+                                Name="import-default-hall"
+                                Value="@_defaultHallId"
+                                ValueChanged="ApplyDefaultHall"
+                                ValueExpression="@(() => _defaultHallId)" />
+                    </div>
+                    <div class="imp-default">
+                    <FlowSelect Label="@Localizer["ImportSchedule.DefaultInstructor"]"
+                                Options="@_instructorOptions"
+                                Placeholder="@Localizer["ImportSchedule.Choose"]"
+                                Name="import-default-instructor"
+                                Value="@_defaultInstructorId"
+                                ValueChanged="ApplyDefaultInstructor"
+                                ValueExpression="@(() => _defaultInstructorId)" />
+                    </div>
+                </div>
+
+                @* Back to the pasted text. It is a body link, not a dock key: §4a's dock is
+                   «cancel · confirm», and cancel LEAVES the surface — a back key there would mean two
+                   different things in the same slot on two steps. *@
+                <button type="button" class="flow-btn-link imp-back" @onclick="BackToPaste">
+                    @Localizer["ImportSchedule.BackToText"]
+                </button>
+            }
+
+            <div class="imp-sec">@Localizer["ImportSchedule.RowsSection"]</div>
+
+            @if (_rows.Count == 0)
+            {
+                <div class="imp-empty">
+                    <p class="imp-empty-msg">@Localizer["ImportSchedule.NothingParsed"]</p>
+                </div>
+            }
+
+            @foreach (var row in _rows)
+            {
+                <div class="imp-row @RowClass(row)" @key="row.RowNumber">
+                    <span class="imp-mark @MarkClass(row)"><FlowIcon Name="@MarkIcon(row)" Size="16" /></span>
+                    <span class="imp-body">
+                        @if (row.Draft is { } draft)
+                        {
+                            <span class="imp-title">
+                                @if (ElementOf(draft.Discipline) is { } element)
+                                {
+                                    <span class="flow-el-dot flow-el-@element"></span>
+                                }
+                                @draft.Title
+                            </span>
+                            <span class="imp-detail">@DetailOf(row)</span>
+                        }
+                        else
+                        {
+                            <span class="imp-title">@Localizer["ImportSchedule.RowN", row.RowNumber]</span>
+                            @if (row.SkippedHeader)
+                            {
+                                @* The heuristic can be wrong about a genuinely malformed FIRST data row, so
+                                   the row is shown rather than dropped (the peer-review finding on #4339,
+                                   one layer up from where it was fixed) — and it names its own remedy. *@
+                                <span class="imp-detail">@Localizer["ImportSchedule.SkippedHeader"]</span>
+                            }
+                            else
+                            {
+                                <span class="imp-raw">@row.RawText</span>
+                            }
+                        }
+
+                        @if (row.OutcomeError is { } outcomeError)
+                        {
+                            <span class="imp-warn">@outcomeError</span>
+                        }
+                        else if (row.Created)
+                        {
+                            <span class="imp-detail">@Localizer["ImportSchedule.RowCreated"]</span>
+                        }
+                        else if (row.ParseError is { } parseError)
+                        {
+                            <span class="imp-warn">@Localize(parseError)</span>
+                        }
+
+                        @if (_step == ImportStep.Review && row.Draft is not null)
+                        {
+                            @* Once the host has picked, the note stops being a warning and becomes a record
+                               of what the table said — same words, resolved tone. Leaving it in --ouchre-ink
+                               after the row is ready reports an open problem that is closed. *@
+                            @if (row.UnmatchedHallName is { } unmatchedHall)
+                            {
+                                <span class="@(row.HallId is null ? "imp-warn" : "imp-detail")">@Localizer["ImportSchedule.HallNotFound", unmatchedHall]</span>
+                            }
+                            @if (row.UnmatchedInstructorName is { } unmatchedInstructor)
+                            {
+                                <span class="@(row.InstructorId is null ? "imp-warn" : "imp-detail")">@Localizer["ImportSchedule.InstructorNotFound", unmatchedInstructor]</span>
+                            }
+
+                            @* Both selects render on EVERY parsed row, filled or not. Hiding a select once
+                               its row was filled meant a wrong pick — a mis-chosen batch default, a fuzzy
+                               match that landed on the wrong room — could never be corrected: re-picking the
+                               default is a no-op once no row is empty, and the row's own control was gone. *@
+                            <div class="imp-picks">
+                                <FlowSelect Options="@_hallOptions"
+                                            Placeholder="@Localizer["ImportSchedule.ChooseHall"]"
+                                            Value="@(row.HallId?.ToString())"
+                                            ValueChanged="@(v => SetRowHall(row, v))"
+                                            ValueExpression="@(() => _defaultHallId)" />
+                                <FlowSelect Options="@_instructorOptions"
+                                            Placeholder="@Localizer["ImportSchedule.ChooseInstructor"]"
+                                            Value="@(row.InstructorId?.ToString())"
+                                            ValueChanged="@(v => SetRowInstructor(row, v))"
+                                            ValueExpression="@(() => _defaultInstructorId)" />
+                            </div>
+                        }
+                    </span>
+                </div>
+            }
+
+            @if (_step == ImportStep.Review && AttentionCount > 0)
+            {
+                <p class="imp-note" role="status">@Localizer["ImportSchedule.AttentionNote", AttentionCount, _rows.Count]</p>
+            }
+
+            @if (_step == ImportStep.Result)
+            {
+                <p class="imp-summary" role="status">
+                    @Localizer["ImportSchedule.Summary", _createdCount, _confirmedCount]
+                    @if (_createdCount < _confirmedCount)
+                    {
+                        @* Only when a row actually failed. «Fix the table and run it again» after a clean
+                           import tells the host to repair something that is not broken. The gap is a CSS
+                           margin, not a literal space: Razor collapses whitespace between expressions, and
+                           the first attempt shipped «Створено 0 з 4.Виправте…». *@
+                        <span class="imp-summary-retry">@Localizer["ImportSchedule.SummaryRetry"]</span>
+                    }
+                </p>
+            }
+        }
+    }
+</FlowCreatePanel>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private const string SlotsFeedHref = "/me/feed?group=slots";
+    private const long MaxCsvBytes = 1 * 1024 * 1024;
+
+    private enum ImportStep { Paste, Review, Result }
+
+    private ImportStep _step = ImportStep.Paste;
+    private TenantId? _tenantId;
+    private bool _forbidden;
+    private bool _isBusy;
+    private bool _loaded;
+    private string? _message;
+
+    private string? _rawInput;
+    private int _rawRevision;
+    private readonly List<ImportRowView> _rows = [];
+
+    private IReadOnlyList<HallDto> _halls = [];
+    private IReadOnlyList<FlowSelectOption> _hallOptions = [];
+    private IReadOnlyList<FlowSelectOption> _instructorOptions = [];
+    private IReadOnlyDictionary<string, string> _elementBySlug = new Dictionary<string, string>();
+
+    private string? _defaultHallId;
+    private string? _defaultInstructorId;
+
+    private int _createdCount;
+    private int _confirmedCount;
+
+    private string PanelTitle => _step switch
+    {
+        ImportStep.Review => Localizer["ImportSchedule.ReviewTitle", _rows.Count],
+        ImportStep.Result => Localizer["ImportSchedule.ResultTitle", _createdCount, _confirmedCount],
+        _ => Localizer["ImportSchedule.Title"]
+    };
+
+    private string PanelSubtitle => _step switch
+    {
+        ImportStep.Review => Localizer["ImportSchedule.ReviewSubtitle", ParsedCount, FailedCount, SkippedCount],
+        // «The classes are open for booking straight away» is a claim about classes that exist. With
+        // nothing created it asserts a fact about an empty set, which reads as though something shipped.
+        ImportStep.Result => _createdCount > 0
+            ? Localizer["ImportSchedule.ResultSubtitle"]
+            : Localizer["ImportSchedule.ResultSubtitleNone"],
+        _ => Localizer["ImportSchedule.Subtitle"]
+    };
+
+    // The key carries the literal count, so pressing it can never mean more than it says. It is never
+    // disabled for unmet rows — only while a save is in flight (#3650).
+    private string SaveLabel => _step switch
+    {
+        ImportStep.Review => Localizer["ImportSchedule.CreateN", ConfirmableCount],
+        ImportStep.Result => Localizer["ImportSchedule.Done"],
+        _ => Localizer["ImportSchedule.Parse"]
+    };
+
+    private int ParsedCount => _rows.Count(r => r.Draft is not null);
+    private int FailedCount => _rows.Count(r => r.ParseError is not null);
+    private int SkippedCount => _rows.Count(r => r.SkippedHeader);
+    private int ConfirmableCount => _rows.Count(IsConfirmable);
+    private int AttentionCount => _rows.Count(r => r.Draft is not null && !IsConfirmable(r)) + FailedCount;
+
+    private static bool IsConfirmable(ImportRowView row)
+        => row is { Draft: not null, Created: false, HallId: not null, InstructorId: not null };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded) return;
+        _loaded = true;
+
+        _tenantId = await ResolveTenantAsync();
+        if (_tenantId is null)
+        {
+            _forbidden = true;
+            return;
+        }
+
+        // Halls and instructors are needed to DRAW the review step's selects, so they load here rather
+        // than after first render (#3261's reasoning: a required select that arrives late would let the
+        // surface render in a state its own rule forbids).
+        _halls = await ScheduleClient.GetHallsAsync(_tenantId.Value, CancellationToken.None);
+        _hallOptions = _halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)).ToList();
+
+        // The studio's own first space, offered as the default rather than imposed — the host sees it in
+        // the control and can change it before anything is created (#2825's courtesy, made visible).
+        _defaultHallId = _halls.Count > 0 ? _halls[0].Id.ToString() : null;
+
+        var instructors = await InstructorClient.GetInstructorsAsync(_tenantId.Value, CancellationToken.None);
+        _instructorOptions = instructors.Select(i => new FlowSelectOption(i.Id.ToString(), i.DisplayName)).ToList();
+
+        _elementBySlug = PractitionerClient.GetDisciplineTaxonomy()
+            .GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Element.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private void OnRawChanged(ChangeEventArgs e)
+    {
+        _rawInput = e.Value?.ToString();
+        _message = null;
+    }
+
+    // FlowUpload reports the FACT (the file is over MaxBytes); the surface owns the wording.
+    private void OnCsvTooLarge(long size)
+        => _message = Localizer["ImportSchedule.FileTooLarge"];
+
+    private async Task OnCsvPickedAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null) return;
+
+        try
+        {
+            // A throwing UTF-8 decoder, deliberately. A .csv exported from Excel on a Ukrainian Windows
+            // machine is commonly CP1251 with no BOM, and the permissive decoder turns every Cyrillic
+            // title into replacement characters — which then fail as «discipline_unknown» and point the
+            // host at the wrong problem entirely. Refusing the file names the real one. (Decoding CP1251
+            // would need System.Text.Encoding.CodePages; saying so honestly needs nothing.)
+            using var reader = new StreamReader(
+                file.OpenReadStream(MaxCsvBytes),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
+                detectEncodingFromByteOrderMarks: true);
+
+            _rawInput = await reader.ReadToEndAsync();
+
+            // FlowTextarea renders its value as the textarea's CHILD TEXT, and once the host has typed
+            // into it the element is dirty: a later child-text update changes only `defaultValue`, so the
+            // typed text stays on screen while _rawInput holds the file. Re-keying forces Blazor to
+            // replace the element, which is the only way the two stay the one source of truth this
+            // control claims to be.
+            _rawRevision++;
+            _message = null;
+        }
+        catch (DecoderFallbackException)
+        {
+            _message = Localizer["ImportSchedule.FileNotUtf8"];
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            // An aborted or multi-file pick. Unhandled, this escapes the EventCallback and takes the
+            // circuit down — the whole page, for a bad file.
+            Logger.LogWarning(ex, "Schedule import: could not read the picked .csv");
+            _message = Localizer["ImportSchedule.FileUnreadable"];
+        }
+    }
+
+    // The dock's single confirm key, whose meaning follows the step.
+    //
+    // #4090 — this is invoked from FlowDock (ShellDockState.Current.OnSave), a component OUTSIDE this
+    // page's render tree, so every field it sets (_step, _rows, _message) changes on an instance nothing
+    // is subscribed to: the step advanced and nothing painted it. Explicit StateHasChanged(), the same
+    // fix the sibling create form needed for exactly the same reason.
+    private async Task ConfirmStepAsync()
+    {
+        switch (_step)
+        {
+            case ImportStep.Paste:
+                await ParseAsync();
+                break;
+            case ImportStep.Review:
+                await CreateAsync();
+                break;
+            default:
+                Navigation.NavigateTo(SlotsFeedHref);
+                break;
+        }
+
+        StateHasChanged();
+    }
+
+    // #4090 again, from the other side: the key is rendered by FlowDock, so `CanSave` only reaches it
+    // when THIS page re-renders and re-runs FlowCreatePanel's parameter comparison. Setting the flag
+    // before an await without painting left the key live for the whole call — and a second press starts
+    // a concurrent confirm over the same rows, whose #3352 overlap guard then fails them against the
+    // first pass's own writes. The guard below is the belt; this paint is the braces.
+    private void SetBusy(bool busy)
+    {
+        _isBusy = busy;
+        if (busy) _message = null;
+        StateHasChanged();
+    }
+
+    private async Task ParseAsync()
+    {
+        if (_tenantId is null || _isBusy) return;
+
+        if (string.IsNullOrWhiteSpace(_rawInput))
+        {
+            _message = Localizer["ImportSchedule.PasteRequired"];
+            return;
+        }
+
+        SetBusy(true);
+        try
+        {
+            var result = await ScheduleClient.ParseImportAsync(_tenantId.Value, _rawInput, CancellationToken.None);
+            _rows.Clear();
+            _rows.AddRange(result.Rows.Select(ToView));
+            ApplyDefaultHall(_defaultHallId);
+            ApplyDefaultInstructor(_defaultInstructorId);
+            _step = ImportStep.Review;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Schedule import parse failed for tenant {TenantId}", _tenantId.Value.Value);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    // A named-but-unmatched hall keeps an EMPTY pick — the parser refused to guess which room the host
+    // meant, and the UI must not undo that refusal.
+    //
+    // A row that named NOTHING is filled by the batch default instead of here (ApplyDefaultHall, below),
+    // which is the same outcome the manual create form's preselected space gives (#2825) and one the host
+    // can actually see and change. Assigning `_halls[0]` directly in this method looked equivalent and was
+    // not: it left every unnamed row non-null, so the «Зал за замовчуванням» control matched nothing and
+    // did nothing — dead for the common case (the hall column is optional), while the rows it silently
+    // pinned had no visible cause.
+    private ImportRowView ToView(ScheduleImportRowResult result)
+    {
+        var draft = result.Draft;
+
+        return new ImportRowView
+        {
+            RowNumber = result.Row.RowNumber,
+            RawText = result.Row.RawText,
+            Draft = draft,
+            ParseError = result.ParseError,
+            SkippedHeader = result.IsSkippedHeader,
+            HallId = draft?.HallId?.Value,
+            InstructorId = draft?.InstructorId?.Value,
+            UnmatchedHallName = draft?.UnmatchedHallName,
+            UnmatchedInstructorName = draft?.UnmatchedInstructorName
+        };
+    }
+
+    private void BackToPaste()
+    {
+        _step = ImportStep.Paste;
+        _message = null;
+    }
+
+    // A batch default fills every row that does not have that field yet, and NEVER overwrites one the
+    // parser resolved or the host set by hand. Most first imports are one teacher's schedule; without
+    // this the surface asks the same question thirty times.
+    // A default fills a row that has nothing, AND moves a row that is only holding a previous default —
+    // changing «Зал за замовчуванням» after the fact has to reach the rows that took it, or the control
+    // is a one-shot that looks like a setting. What it never touches: a value the parser resolved from
+    // the table, and a value the host set on the row by hand. That is what the provenance flag is for;
+    // without it the two cases are indistinguishable, and every version of this is wrong for one of them.
+    private void ApplyDefaultHall(string? value)
+    {
+        _defaultHallId = value;
+        if (!Guid.TryParse(value, out var hallId)) return;
+
+        // Never a row whose table NAMED a hall we could not match: the parser declined to guess which
+        // room that was, and a batch default is a guess wearing a different hat. Those rows carry their
+        // own select instead.
+        foreach (var row in _rows.Where(r => r is { Draft: not null, UnmatchedHallName: null }
+                                             && (r.HallId is null || r.HallFromDefault)))
+        {
+            row.HallId = hallId;
+            row.HallFromDefault = true;
+        }
+    }
+
+    private void ApplyDefaultInstructor(string? value)
+    {
+        _defaultInstructorId = value;
+        if (!Guid.TryParse(value, out var instructorId)) return;
+
+        foreach (var row in _rows.Where(r => r is { Draft: not null, UnmatchedInstructorName: null }
+                                             && (r.InstructorId is null || r.InstructorFromDefault)))
+        {
+            row.InstructorId = instructorId;
+            row.InstructorFromDefault = true;
+        }
+    }
+
+    private static void SetRowHall(ImportRowView row, string? value)
+    {
+        if (!Guid.TryParse(value, out var hallId)) return;
+
+        row.HallId = hallId;
+        row.HallFromDefault = false;   // the host chose this row's hall; a later default must not move it
+    }
+
+    private static void SetRowInstructor(ImportRowView row, string? value)
+    {
+        if (!Guid.TryParse(value, out var instructorId)) return;
+
+        row.InstructorId = instructorId;
+        row.InstructorFromDefault = false;
+    }
+
+    private async Task CreateAsync()
+    {
+        if (_tenantId is null || _isBusy) return;
+
+        var confirmable = _rows.Where(IsConfirmable).ToList();
+        if (confirmable.Count == 0)
+        {
+            _message = Localizer["ImportSchedule.NothingToCreate"];
+            return;
+        }
+
+        SetBusy(true);
+        try
+        {
+            var commands = confirmable.Select(row => new ScheduleImportConfirmRow(row.RowNumber, ToCommand(_tenantId.Value, row))).ToList();
+            var results = await ScheduleClient.ConfirmImportAsync(commands, CancellationToken.None);
+
+            foreach (var result in results)
+            {
+                var row = _rows.FirstOrDefault(r => r.RowNumber == result.RowNumber);
+                if (row is null) continue;
+
+                row.Created = result.Created is not null;
+                row.OutcomeError = result.Error is null ? null : Localize(result.Error);
+            }
+
+            // Against ParsedCount, not confirmable.Count. «Створено 4 з 4» after skipping six rows that
+            // never had an instructor is a true sentence about the wrong denominator, and it reads as a
+            // clean import — the silent-success shape #3659 exists to stop, in bulk.
+            _confirmedCount = ParsedCount;
+            _createdCount = results.Count(r => r.Created is not null);
+            _step = ImportStep.Result;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Schedule import confirm failed for tenant {TenantId}", _tenantId.Value.Value);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    // The draft's Date/StartTime/EndTime are studio WALL-CLOCK — the Application layer never resolves a
+    // zone, by design — so they become true instants here, the same conversion CreateSlotPage performs on
+    // a typed time (#3058 → #3750). OpenForBooking stays the create default (#3659): an import that
+    // produced a batch of invisible drafts would repeat, in bulk, the defect that ruling fixed.
+    private CreateScheduleSlotCommand ToCommand(TenantId tenantId, ImportRowView row)
+    {
+        var draft = row.Draft!;
+        var startUtc = StudioTime.FromWallClock(draft.Date.ToDateTime(draft.StartTime));
+        var endUtc = StudioTime.FromWallClock(draft.Date.ToDateTime(draft.EndTime));
+
+        return new CreateScheduleSlotCommand(
+            tenantId,
+            draft.Title,
+            startUtc,
+            endUtc,
+            draft.Capacity,
+            draft.Discipline,
+            HallId: row.HallId is { } hallId ? new HallId(hallId) : null,
+            InstructorId: row.InstructorId is { } instructorId ? new StudioInstructorId(instructorId) : null,
+            PriceKopecks: draft.PriceKopecks,
+            Description: draft.Description,
+            EventType: ScheduleEventType.Class,
+            OpenForBooking: true);
+    }
+
+    // Never a raw error code in front of a person (AGENTS.md): an unmapped code falls back to the generic
+    // sentence rather than «Error: schedule.import.…».
+    private string Localize(string errorCode)
+        => DomainErrorLocalizer.TryLocalize(errorCode, out var message) ? message : Shared["Common.UnexpectedError"];
+
+    private string? ElementOf(string discipline)
+        => _elementBySlug.TryGetValue(discipline, out var element) ? element : null;
+
+    private string DetailOf(ImportRowView row)
+    {
+        var draft = row.Draft!;
+        var parts = new List<string>(5)
+        {
+            draft.Date.ToString("d MMM", CultureInfo.CurrentUICulture),
+            $"{draft.StartTime:HH:mm}–{draft.EndTime:HH:mm}"
+        };
+
+        // Hall and instructor are NOT repeated here on the review step — the row's own two selects carry
+        // them, and a value printed twice invites the two to disagree. On the result step the selects are
+        // gone, so the detail line is the only place left to say where the class landed.
+        if (_step != ImportStep.Review)
+        {
+            if (HallName(row.HallId) is { } hallName) parts.Add(hallName);
+            if (InstructorName(row.InstructorId) is { } instructorName) parts.Add(instructorName);
+        }
+
+        parts.Add(Localizer["ImportSchedule.Seats", draft.Capacity]);
+
+        if (draft.PriceKopecks is { } price)
+            parts.Add(Localizer["ImportSchedule.Price", (price / 100m).ToString("0.##", CultureInfo.CurrentUICulture)]);
+
+        return string.Join(" · ", parts);
+    }
+
+    private string? HallName(Guid? hallId)
+        => hallId is { } id ? _hallOptions.FirstOrDefault(o => o.Value == id.ToString())?.Label : null;
+
+    private string? InstructorName(Guid? instructorId)
+        => instructorId is { } id ? _instructorOptions.FirstOrDefault(o => o.Value == id.ToString())?.Label : null;
+
+    private static string RowClass(ImportRowView row) => row switch
+    {
+        { SkippedHeader: true } => "imp-row-skipped",
+        { Created: true } => "imp-row-done",
+        _ => string.Empty
+    };
+
+    // Status is carried by an icon AND text, never by colour alone.
+    private static string MarkIcon(ImportRowView row) => row switch
+    {
+        { SkippedHeader: true } => "content",
+        { Created: true } => "check",
+        { ParseError: not null } or { OutcomeError: not null } => "warning-triangle",
+        _ when IsConfirmable(row) => "check",
+        { Draft: not null } => "warning-triangle",
+        _ => "content"
+    };
+
+    private static string MarkClass(ImportRowView row) => row switch
+    {
+        { SkippedHeader: true } => "imp-mark-muted",
+        { Created: true } => "imp-mark-ok",
+        { ParseError: not null } or { OutcomeError: not null } => "imp-mark-bad",
+        _ when IsConfirmable(row) => "imp-mark-ok",
+        { Draft: not null } => "imp-mark-bad",
+        _ => "imp-mark-muted"
+    };
+
+    // One input line and everything the surface knows about it — the parse outcome, the host's picks, and
+    // the confirm outcome. There is a view row for EVERY line the parser returned, which is the parser's
+    // central promise and this surface's job to keep.
+    private sealed class ImportRowView
+    {
+        public required int RowNumber { get; init; }
+        public required string RawText { get; init; }
+        public ScheduleImportDraftSlot? Draft { get; init; }
+        public string? ParseError { get; init; }
+        public bool SkippedHeader { get; init; }
+        public string? UnmatchedHallName { get; init; }
+        public string? UnmatchedInstructorName { get; init; }
+
+        public Guid? HallId { get; set; }
+        public Guid? InstructorId { get; set; }
+
+        /// True while the value is only the batch default's — so a later default moves it, and a value
+        /// the parser read or the host picked does not.
+        public bool HallFromDefault { get; set; }
+        public bool InstructorFromDefault { get; set; }
+        public bool Created { get; set; }
+        public string? OutcomeError { get; set; }
+    }
+}

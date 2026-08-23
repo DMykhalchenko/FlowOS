@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Scheduling.Application.Queries;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
@@ -55,6 +56,16 @@ public sealed class ConfirmScheduleImportHandler
             catch (InvalidOperationException ex)
             {
                 results.Add(ScheduleImportConfirmRowResult.Failure(row.RowNumber, ex.Message));
+            }
+            // #4338 — per-row independence has to hold for EVERY failure, not only the domain's own. Each
+            // row commits its own SaveChanges, so a DbUpdateException on row 7 of 30 used to propagate out
+            // of this loop with the first six already written and NO record of which those were: the caller
+            // could only report a generic failure, and re-running hit the overlap guard on the rows that
+            // had silently succeeded. Cancellation is deliberately NOT swallowed — that is the caller
+            // giving up, not a row failing.
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                results.Add(ScheduleImportConfirmRowResult.Failure(row.RowNumber, DomainErrorCodes.Schedule.ImportRowNotCreated));
             }
         }
 

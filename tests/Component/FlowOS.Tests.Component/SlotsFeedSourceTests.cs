@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -86,6 +87,15 @@ public sealed class SlotsFeedSourceTests
 
     private sealed class FakeScheduleAdminClient : IScheduleAdminClient
     {
+
+        // #4338 — the import wizard has its own component tests with their own fake; these two exist so
+        // this fake still satisfies the interface, and are never exercised from this page.
+        public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
+            => Task.FromResult(new ScheduleImportResult([]));
+
+        public Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(
+            IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ScheduleImportConfirmRowResult>>([]);
         private readonly IReadOnlyList<ScheduleSlotDto> _slots;
         public FakeScheduleAdminClient(IReadOnlyList<ScheduleSlotDto> slots) => _slots = slots;
 

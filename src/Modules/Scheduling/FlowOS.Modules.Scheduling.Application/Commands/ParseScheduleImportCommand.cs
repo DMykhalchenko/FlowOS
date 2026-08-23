@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -126,7 +127,7 @@ public sealed class ParseScheduleImportHandler
 
             if (fields.Length < MinColumns)
             {
-                results.Add(ScheduleImportRowResult.Failure(row, "schedule.import.row_too_few_columns"));
+                results.Add(ScheduleImportRowResult.Failure(row, DomainErrorCodes.Schedule.ImportRowTooFewColumns));
                 continue;
             }
 
@@ -161,32 +162,32 @@ public sealed class ParseScheduleImportHandler
     {
         var title = fields[0];
         if (string.IsNullOrWhiteSpace(title))
-            return (null, "schedule.import.title_required");
+            return (null, DomainErrorCodes.Schedule.ImportTitleRequired);
 
         if (!TryParseDate(fields[1], out var date))
-            return (null, "schedule.import.date_unparseable");
+            return (null, DomainErrorCodes.Schedule.ImportDateUnparseable);
 
         if (!TryParseTime(fields[2], out var startTime))
-            return (null, "schedule.import.start_time_unparseable");
+            return (null, DomainErrorCodes.Schedule.ImportStartTimeUnparseable);
 
         if (!TryParseTime(fields[3], out var endTime))
-            return (null, "schedule.import.end_time_unparseable");
+            return (null, DomainErrorCodes.Schedule.ImportEndTimeUnparseable);
 
         if (endTime <= startTime)
-            return (null, "schedule.import.time_range_invalid");
+            return (null, DomainErrorCodes.Schedule.ImportTimeRangeInvalid);
 
         if (!TryParseCapacity(fields[4], out var capacity))
-            return (null, "schedule.import.capacity_invalid");
+            return (null, DomainErrorCodes.Schedule.ImportCapacityInvalid);
 
         var discipline = fields[5];
         if (string.IsNullOrWhiteSpace(discipline))
-            return (null, "schedule.import.discipline_required");
+            return (null, DomainErrorCodes.Schedule.ImportDisciplineRequired);
 
         // Caught here rather than left to surface only at confirm time, so an unknown discipline
         // shows up in the review table next to the row it came from, not after the host has already
         // accepted the batch.
         if (!taxonomy.TryGetElement(discipline, out _))
-            return (null, "schedule.import.discipline_unknown");
+            return (null, DomainErrorCodes.Schedule.ImportDisciplineUnknown);
 
         var hallName = fields.Length > 6 ? fields[6] : null;
         var instructorName = fields.Length > 7 ? fields[7] : null;
@@ -195,7 +196,7 @@ public sealed class ParseScheduleImportHandler
         if (fields.Length > 8 && !string.IsNullOrWhiteSpace(fields[8]))
         {
             if (!TryParsePriceUah(fields[8], out var priceUah) || priceUah < 0)
-                return (null, "schedule.import.price_unparseable");
+                return (null, DomainErrorCodes.Schedule.ImportPriceUnparseable);
 
             priceKopecks = (long)Math.Round(priceUah * 100m, MidpointRounding.AwayFromZero);
         }

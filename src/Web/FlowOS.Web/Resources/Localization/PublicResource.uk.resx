@@ -3212,4 +3212,10 @@
   <data name="Contacts.NoData" xml:space="preserve">
     <value>Контактні дані ще не опубліковані. Реквізити з'являться тут, щойно власник додасть їх у конфігурацію.</value>
   </data>
+  <data name="Feed.SlotsImport" xml:space="preserve">
+    <value>Імпортувати розклад</value>
+  </data>
+  <data name="Feed.SlotsImportHint" xml:space="preserve">
+    <value>Вставте таблицю з таблиць або Telegram</value>
+  </data>
 </root>

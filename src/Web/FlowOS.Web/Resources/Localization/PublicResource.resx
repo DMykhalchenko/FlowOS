@@ -3212,4 +3212,10 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Contacts.NoData" xml:space="preserve">
     <value>Contact details have not been published yet. Requisites will appear here once the owner adds them to configuration.</value>
   </data>
+  <data name="Feed.SlotsImport" xml:space="preserve">
+    <value>Import a schedule</value>
+  </data>
+  <data name="Feed.SlotsImportHint" xml:space="preserve">
+    <value>Paste a table from a spreadsheet or Telegram</value>
+  </data>
 </root>

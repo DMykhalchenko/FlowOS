@@ -9,6 +9,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -1500,6 +1501,15 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     private sealed class FakeScheduleAdminClient : IScheduleAdminClient
     {
+
+        // #4338 — the import wizard has its own component tests with their own fake; these two exist so
+        // this fake still satisfies the interface, and are never exercised from this page.
+        public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
+            => Task.FromResult(new ScheduleImportResult([]));
+
+        public Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(
+            IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ScheduleImportConfirmRowResult>>([]);
         public bool ThrowOnCreate { get; set; }
 
         // #2763 — a Teacher with no onboarded space yet must be gated to CreateHallPage first.

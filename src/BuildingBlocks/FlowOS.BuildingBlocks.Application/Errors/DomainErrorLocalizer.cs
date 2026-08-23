@@ -39,6 +39,19 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.HallUnavailable] = "Цей зал вже зайнято іншим заняттям у цей час.",
         [DomainErrorCodes.Schedule.InstructorUnavailable] = "Цей викладач вже веде інше заняття у цей час.",
 
+
+        [DomainErrorCodes.Schedule.ImportRowTooFewColumns] = "У рядку замало колонок — потрібні щонайменше назва, дата, початок, кінець, місткість і напрям.",
+        [DomainErrorCodes.Schedule.ImportTitleRequired] = "Немає назви заняття.",
+        [DomainErrorCodes.Schedule.ImportDateUnparseable] = "Не вдалося прочитати дату.",
+        [DomainErrorCodes.Schedule.ImportStartTimeUnparseable] = "Не вдалося прочитати час початку.",
+        [DomainErrorCodes.Schedule.ImportEndTimeUnparseable] = "Не вдалося прочитати час завершення.",
+        [DomainErrorCodes.Schedule.ImportTimeRangeInvalid] = "Час завершення не пізніший за час початку.",
+        [DomainErrorCodes.Schedule.ImportCapacityInvalid] = "Місткість має бути цілим числом більше нуля.",
+        [DomainErrorCodes.Schedule.ImportDisciplineRequired] = "Немає напряму.",
+        [DomainErrorCodes.Schedule.ImportDisciplineUnknown] = "Такого напряму немає в довіднику.",
+        [DomainErrorCodes.Schedule.ImportPriceUnparseable] = "Не вдалося прочитати ціну.",
+        [DomainErrorCodes.Schedule.ImportRowNotCreated] = "Не вдалося створити це заняття. Спробуйте ще раз — решту рядків це не зачепило.",
+
         [DomainErrorCodes.Booking.ClassIsFull] = "На це заняття більше немає вільних місць.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "У вас вже є активне бронювання на це заняття.",
         [DomainErrorCodes.Booking.InvalidTransition] = "Неприпустимий стан бронювання для цієї операції.",
@@ -184,6 +197,18 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart] = "The series end date cannot be before the first occurrence.",
         [DomainErrorCodes.Schedule.HallUnavailable] = "This hall is already booked by another class at that time.",
         [DomainErrorCodes.Schedule.InstructorUnavailable] = "This instructor already leads another class at that time.",
+
+        [DomainErrorCodes.Schedule.ImportRowTooFewColumns] = "This row has too few columns — title, date, start, end, capacity and discipline are the minimum.",
+        [DomainErrorCodes.Schedule.ImportTitleRequired] = "This row has no class title.",
+        [DomainErrorCodes.Schedule.ImportDateUnparseable] = "Could not read the date.",
+        [DomainErrorCodes.Schedule.ImportStartTimeUnparseable] = "Could not read the start time.",
+        [DomainErrorCodes.Schedule.ImportEndTimeUnparseable] = "Could not read the end time.",
+        [DomainErrorCodes.Schedule.ImportTimeRangeInvalid] = "The end time is not later than the start time.",
+        [DomainErrorCodes.Schedule.ImportCapacityInvalid] = "Capacity must be a whole number greater than zero.",
+        [DomainErrorCodes.Schedule.ImportDisciplineRequired] = "This row has no discipline.",
+        [DomainErrorCodes.Schedule.ImportDisciplineUnknown] = "That discipline is not in the taxonomy.",
+        [DomainErrorCodes.Schedule.ImportPriceUnparseable] = "Could not read the price.",
+        [DomainErrorCodes.Schedule.ImportRowNotCreated] = "This class could not be created. Try again — the other rows are unaffected.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "The class is full.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "You already have an active booking for this class.",
