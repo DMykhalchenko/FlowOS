@@ -3102,15 +3102,20 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
     has a signed agreement on file. That field does not exist yet; it is scoped to whichever issue
     eventually wires the API integration or the onboarding-gate UI, together with real ToS text
     to point it at.
-  - **The credential is scoped platform-wide on purpose, not to this one document (owner note,
-    2026-08-23):** further Vchasno.ЕДО integration beyond the onboarding agreement is anticipated
+  - **The credential is scoped platform-wide on purpose, not to this one document** (owner note,
+    2026-08-23, recorded verbatim in
+    [#4330](https://github.com/DMykhalchenko/FlowOS/issues/4330#issuecomment-5385433687) —
+    said directly in the session that produced this DEC, not in the issue body itself): further
+    Vchasno.ЕДО integration beyond the onboarding agreement is anticipated
     — e.g. other platform↔tenant or platform↔counterparty documents needing e-signature, not only
     the onboarding agreement this issue is about. So when the API-driven work is eventually
     scoped, design the platform-level credential/connection as a **general document-e-signature
     capability** (one Vchasno connection, many document types/purposes it can send), not as a
     single-purpose "onboarding agreement sender." Do not let the first caller's shape become an
     implicit single-document assumption baked into the aggregate.
-  - **Those further purposes are Pro-tier (owner note, 2026-08-23):** the named example is
+  - **Those further purposes are Pro-tier** (owner note, 2026-08-23, same
+    [#4330 comment](https://github.com/DMykhalchenko/FlowOS/issues/4330#issuecomment-5385433687)
+    as above): the named example is
     reporting/filing submission (e.g. tax or regulatory reporting through Vchasno's document
     flow) for a studio, which is a Pro capability, not core. The onboarding-agreement use in this
     DEC is platform↔tenant (core, everyone) and stays that way; a *studio's own* document filing
@@ -3120,8 +3125,10 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
     design time — which document-flow operations are core platform administration versus
     tenant-facing Pro functionality — not discover it mid-implementation the way DEC-085's own
     options analysis warns against.
-  - **Vchasno is the first e-signature provider, not necessarily the only one (owner note,
-    2026-08-23):** other Ukrainian ЕЦП providers may be integrated later. `FiscalRegisterProvider`
+  - **Vchasno is the first e-signature provider, not necessarily the only one** (owner note,
+    2026-08-23, same
+    [#4330 comment](https://github.com/DMykhalchenko/FlowOS/issues/4330#issuecomment-5385433687)
+    as above): other Ukrainian ЕЦП providers may be integrated later. `FiscalRegisterProvider`
     (`docs/domain/shop.md`, `Checkbox = 1, VchasnoKasa = 2`) is the precedent for this shape —
     a provider **enum** on the connection aggregate, not a type baked into the aggregate's name
     or shape. When the API-driven work is scoped, design the platform-level connection the same
