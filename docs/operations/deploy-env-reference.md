@@ -68,6 +68,18 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 | `GRAFANA_ANALYTICS_DB_PASSWORD` | secret | `grafana` service (**prod only**) | Read-only Postgres role behind the analytics dashboards. |
 | `FLOWOS_ALERT_TELEGRAM_BOT_TOKEN` / `__CHAT_ID` / `__THREAD_ID` | secret | alerting (**prod only**) | Where provisioned Grafana alert rules deliver (flowos-ops#1126/#1127). The chat and thread ids are internal identifiers — named here, valued in the host's own env, never in a tracked file. |
 | `Analytics__Gtm__ContainerId` | setting | GTM container (**prod only**) | Empty ⇒ no GTM snippet is emitted. |
+| `FLOWOS_PROVISION_SYNTEZ` | one-shot | `SyntezProductionProvisioner` (**prod**) | Off unless set to `1`/`true`/`yes`; anything else — including a typo — is off, because the safe answer to "write to production?" is no (#4328). Set it for ONE deploy, then take it away. |
+| `FLOWOS_PROVISION_SYNTEZ_HOST_EMAIL` | setting | `SyntezProductionProvisioner` (**prod**) | The account the studio is provisioned onto. It must ALREADY exist, registered through `/account/register` — the provisioner never creates an account and no password is written in this repo. On with no email set, the boot throws rather than provisioning nothing quietly. |
+
+**`FLOWOS_PROVISION_SYNTEZ` is not seeding, and it is not `FLOWOS_SEED_PROFILE`** (#4328). Seeding is
+hard-blocked in Production and that guard is right — synthetic data must never reach real tenants. This
+writes ONE real studio, «Синтез», because the product has no door for three facts its launch needs: a
+studio's name and slug are derived from the account's email at registration with no rename, and the
+booking gate (`Tenant.BookingOpensAtUtc`) has no admin surface at all. The run is idempotent — a restart
+tops up rather than duplicating — but leave the flag on and every boot re-runs it, so take it off at the
+next `flowos stand apply` (which owns the prod `.env`, flowos-ops#1332). Applying a compose/env change to
+prod is the owner's call and does not ride the merge: auto-deploy syncs the image only, not the env
+(flowos-ops#1082).
 
 `DataProtection:KeyPath`, `Media:Filesystem:RootPath`, `Media:Upload`, `Security:AllowedOrigins`
 have working defaults in `appsettings.json` and need no env override (the key/media paths are

@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Seeding;
+using FlowOS.Web.Studios;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Account;
@@ -17,7 +18,7 @@ namespace FlowOS.Tests.Unit.Web.Account;
 public class ReferenceSyntezStudioSettingsTopUpTests
 {
     private const string SeededTelephone = "+380633401101";
-    private const string SeededStreet = "вул. Юрківська, 28";
+    private const string SeededStreet = "Юрківська вулиця, 28";
     private const string SeededLocality = "Київ";
     private const string SeededTimeZone = "Europe/Kyiv";
 
@@ -36,7 +37,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
     [Fact]
     public void TopUp_AFreshTenant_CarriesEveryFieldTheSeedOwns()
     {
-        var command = ReferenceSyntezScenario.StudioSettingsTopUpFor(NewTenant());
+        var command = SyntezStudioFacts.StudioSettingsTopUpFor(NewTenant());
 
         Assert.NotNull(command);
         Assert.Equal(SeededTelephone, command.Telephone);
@@ -49,7 +50,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
     [Fact]
     public void TopUp_AnExistingTenantMissingOnlyThePhone_FillsIt()
     {
-        var command = ReferenceSyntezScenario.StudioSettingsTopUpFor(TenantWith(telephone: null));
+        var command = SyntezStudioFacts.StudioSettingsTopUpFor(TenantWith(telephone: null));
 
         Assert.NotNull(command);
         Assert.Equal(SeededTelephone, command.Telephone);
@@ -68,7 +69,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
     {
         var owners = "+380441234567";
 
-        var command = ReferenceSyntezScenario.StudioSettingsTopUpFor(TenantWith(telephone: owners));
+        var command = SyntezStudioFacts.StudioSettingsTopUpFor(TenantWith(telephone: owners));
 
         Assert.Null(command);
     }
@@ -81,7 +82,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
         var owners = "+380441234567";
         var tenant = TenantWith(telephone: owners, street: null);
 
-        var command = ReferenceSyntezScenario.StudioSettingsTopUpFor(tenant);
+        var command = SyntezStudioFacts.StudioSettingsTopUpFor(tenant);
 
         Assert.NotNull(command);
         Assert.Equal(owners, command.Telephone);
@@ -90,7 +91,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
 
     [Fact]
     public void TopUp_ATenantThatNeedsNothing_WritesNothing()
-        => Assert.Null(ReferenceSyntezScenario.StudioSettingsTopUpFor(TenantWith(telephone: SeededTelephone)));
+        => Assert.Null(SyntezStudioFacts.StudioSettingsTopUpFor(TenantWith(telephone: SeededTelephone)));
 
     // UpdateStudioSettings sets every field at once, so a top-up that omitted one would WIPE it (#3519).
     // These two are the ones the seed has no opinion about and the owner does.
@@ -101,7 +102,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
         var tenant = TenantWith(
             telephone: null, gbpUrl: "https://maps.google.com/?cid=123", coordinates: coordinates);
 
-        var command = ReferenceSyntezScenario.StudioSettingsTopUpFor(tenant);
+        var command = SyntezStudioFacts.StudioSettingsTopUpFor(tenant);
 
         Assert.NotNull(command);
         Assert.Equal("https://maps.google.com/?cid=123", command.GoogleBusinessProfileUrl);
@@ -112,7 +113,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
     [Fact]
     public void TopUp_ATenantStillOnTheDefaultTimeZone_MovesToTheStudioZone()
     {
-        var command = ReferenceSyntezScenario.StudioSettingsTopUpFor(
+        var command = SyntezStudioFacts.StudioSettingsTopUpFor(
             TenantWith(telephone: SeededTelephone, timeZoneId: Tenant.DefaultTimeZoneId));
 
         Assert.NotNull(command);
@@ -122,7 +123,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
     [Fact]
     public void TopUp_ATimeZoneTheOwnerChose_IsNeverOverwritten()
     {
-        var command = ReferenceSyntezScenario.StudioSettingsTopUpFor(
+        var command = SyntezStudioFacts.StudioSettingsTopUpFor(
             TenantWith(telephone: SeededTelephone, timeZoneId: "Europe/Warsaw"));
 
         Assert.Null(command);

@@ -717,6 +717,17 @@ if (applyMigrations)
     await PlatformAdminSeeder.SeedAsync(adminScope.ServiceProvider, builder.Configuration);
 }
 
+// «Синтез» production provisioning (#4328) — OUTSIDE the applyMigrations block, for the same reason as
+// the platform-administrator grant above: `applyMigrations` defaults to FALSE in staging and production,
+// so inside the block this would silently skip on any restart or recreate outside the daemon's deploy
+// path. No-ops unless FLOWOS_PROVISION_SYNTEZ is explicitly on, and it is idempotent, so the flag can be
+// left on for exactly one deploy and taken away again. Deliberately NOT routed through SeedRunner: that
+// runner throws in Production and the guard is correct — this writes one real studio, not synthetic data.
+{
+    await using var syntezScope = app.Services.CreateAsyncScope();
+    await FlowOS.Web.Studios.SyntezProductionProvisioner.RunAsync(syntezScope.ServiceProvider, CancellationToken.None);
+}
+
 // Legal documents (#3540) — deliberately OUTSIDE the applyMigrations block. An environment that
 // applies its migrations by some other route would otherwise serve a consent line linking to a policy
 // that was never seeded: the sentence would look remediated while the document stayed unreadable,

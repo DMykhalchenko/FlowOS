@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Seeding;
+using FlowOS.Web.Studios;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Account;
@@ -25,7 +26,7 @@ public class ReferenceSyntezBookingGateTopUpTests
     [Fact]
     public void TopUp_ATenantWithNoGate_SetsTheLaunchDate()
     {
-        var command = ReferenceSyntezScenario.BookingGateTopUpFor(NewTenant());
+        var command = SyntezStudioFacts.BookingGateTopUpFor(NewTenant());
 
         Assert.NotNull(command);
         Assert.NotNull(command.BookingOpensAtUtc);
@@ -39,7 +40,7 @@ public class ReferenceSyntezBookingGateTopUpTests
         var tenant = NewTenant();
         tenant.SetBookingOpensAt(DateTimeOffset.UtcNow.AddDays(3));
 
-        Assert.Null(ReferenceSyntezScenario.BookingGateTopUpFor(tenant));
+        Assert.Null(SyntezStudioFacts.BookingGateTopUpFor(tenant));
     }
 
     // Known limitation, pinned rather than hidden: fill-if-missing reads `null` as "never gated" —
@@ -55,7 +56,7 @@ public class ReferenceSyntezBookingGateTopUpTests
         tenant.SetBookingOpensAt(DateTimeOffset.UtcNow.AddDays(3));
         tenant.SetBookingOpensAt(null);
 
-        var command = ReferenceSyntezScenario.BookingGateTopUpFor(tenant);
+        var command = SyntezStudioFacts.BookingGateTopUpFor(tenant);
 
         Assert.NotNull(command);
     }
@@ -63,8 +64,8 @@ public class ReferenceSyntezBookingGateTopUpTests
     [Fact]
     public void TopUp_UsesTheStudioTimeZone_NotAHardcodedOne()
     {
-        var kyivCommand = ReferenceSyntezScenario.BookingGateTopUpFor(NewTenant("Europe/Kyiv"));
-        var nyCommand = ReferenceSyntezScenario.BookingGateTopUpFor(NewTenant("America/New_York"));
+        var kyivCommand = SyntezStudioFacts.BookingGateTopUpFor(NewTenant("Europe/Kyiv"));
+        var nyCommand = SyntezStudioFacts.BookingGateTopUpFor(NewTenant("America/New_York"));
 
         Assert.NotEqual(kyivCommand!.BookingOpensAtUtc, nyCommand!.BookingOpensAtUtc);
     }
@@ -74,8 +75,8 @@ public class ReferenceSyntezBookingGateTopUpTests
     [Fact]
     public void TopUp_ATenantStillOnTheDefaultTimeZone_UsesTheSeedsStudioZone()
     {
-        var kyivCommand = ReferenceSyntezScenario.BookingGateTopUpFor(NewTenant("Europe/Kyiv"));
-        var defaultCommand = ReferenceSyntezScenario.BookingGateTopUpFor(NewTenant(Tenant.DefaultTimeZoneId));
+        var kyivCommand = SyntezStudioFacts.BookingGateTopUpFor(NewTenant("Europe/Kyiv"));
+        var defaultCommand = SyntezStudioFacts.BookingGateTopUpFor(NewTenant(Tenant.DefaultTimeZoneId));
 
         Assert.Equal(kyivCommand!.BookingOpensAtUtc, defaultCommand!.BookingOpensAtUtc);
     }
