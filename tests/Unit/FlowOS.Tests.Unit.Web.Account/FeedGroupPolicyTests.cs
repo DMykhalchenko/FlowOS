@@ -147,4 +147,9 @@ public sealed class FeedGroupPolicyTests
     {
         Assert.Empty(FeedGroupPolicy.Resolve([]));
     }
+
+    // #4325/#4329 — ProGatedIds' consistency with DefaultActiveFeedStore's isProSubject gate is asserted by
+    // FeedGroupPolicyProGatedIdsGuardTests (tests/Architecture), which reads the store's source instead of
+    // repeating the same literal set here. A copy of that literal in this file would be a tautology against
+    // ProGatedIds itself, not a check against the store — exactly the gap #4329's review caught.
 }
