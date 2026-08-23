@@ -38,6 +38,13 @@ public static class FeedGroupPolicy
     public const string ClientsId = "clients";
     public const string ProUpgradeId = "pro-upgrade";
 
+    // The Pro-gated cell ids (#3181/#3182) — DefaultActiveFeedStore.GetGroupsAsync only binds these when
+    // the tenant isProSubject, so on a non-Pro tenant they are simply absent from the resolved ring. Named
+    // here, once, so a `?group=` deep link that names one of THESE (rather than an arbitrary unknown id)
+    // can tell "gated" from "garbage" and fall back to the #3183 «Розблокувати Pro» cell instead of the
+    // ring's default (#4325) — the next fold of a Pro-gated cell inherits the fallback by adding its id here.
+    public static readonly IReadOnlySet<string> ProGatedIds = new HashSet<string> { ProductsId, OrdersId, AchievementsId };
+
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
         var groups = new List<FeedGroupDescriptor>();

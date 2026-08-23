@@ -1128,8 +1128,16 @@
         // query pre-activates a specific group so a folded-route redirect lands with that cell already open
         // (#1986/#2479). A role switch always resets to this default (honorRequestedGroup: false).
         var defaultGroup = _groups.FirstOrDefault(g => g.Id == FeedGroupPolicy.ActualId) ?? _groups.FirstOrDefault();
+        // A requested cell absent because it is Pro-gated (#3181/#3182) is not the same silence as an
+        // unknown/stale group id — the ?group=<garbage> case a live check needs as its control (#4325).
+        // FeedGroupPolicy.ProGatedIds names only the former, so a folded legacy route to a gated cell lands
+        // on the #3183 «Розблокувати Pro» explanation instead of silently falling to «Актуальне», while an
+        // actually-unknown id still falls through to the ordinary default below.
+        var proUpgradeFallback = honorRequestedGroup && RequestedGroup is not null && FeedGroupPolicy.ProGatedIds.Contains(RequestedGroup)
+            ? _groups.FirstOrDefault(g => g.Id == FeedGroupPolicy.ProUpgradeId)
+            : null;
         _active = _groups.Count > 0
-            ? (honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? defaultGroup : defaultGroup)
+            ? (honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? proUpgradeFallback ?? defaultGroup : defaultGroup)
             : null;
         _activeId = _active?.Id;
         _query = string.Empty;

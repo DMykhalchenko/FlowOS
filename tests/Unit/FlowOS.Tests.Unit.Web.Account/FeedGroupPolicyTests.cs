@@ -147,4 +147,14 @@ public sealed class FeedGroupPolicyTests
     {
         Assert.Empty(FeedGroupPolicy.Resolve([]));
     }
+
+    // #4325 — the set FeedPage's ?group= redirect fallback checks to tell "Pro-gated" from "unknown id".
+    // Exactly the three cells DefaultActiveFeedStore.GetGroupsAsync binds only when isProSubject.
+    [Fact]
+    public void ProGatedIds_NamesExactlyTheThreeStoreGatedCells()
+    {
+        Assert.Equal(
+            new HashSet<string> { FeedGroupPolicy.ProductsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.AchievementsId },
+            FeedGroupPolicy.ProGatedIds);
+    }
 }
