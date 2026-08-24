@@ -1918,7 +1918,9 @@ code-anchor) and are removed from that file as they are formalized.
   `docs/product/trust-economy.md` §"Trust Milestones — Щаблі" archived to
   `_archive/product/trust-milestones-щаблі.md` in the same ratification (Option A, T6-5's proposal — the two
   proposals agreed on this part). The orphaned GDPR-portability capability (DEC-026, tied to Щаблі stages)
-  is deliberately deferred as a separate tracked post-MVP task, not silently dropped — tracked in #4195.
+  is deliberately deferred as a separate tracked post-MVP task, not silently dropped — tracked in #4195,
+  resolved 2026-08-24 as DEC-089 (non-stage `TrustHistoryExport` rollup, designed now rather than deferred
+  again).
 
 ---
 
@@ -3251,6 +3253,54 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   surface remain **undeveloped features** — this decision places them in the tier matrix for when they
   are built; it does not itself add a Business-tier entitlement check anywhere, since none of those
   capabilities exist in code yet to gate.
+
+---
+
+## DEC-089
+- Title: Portable trust-history export — non-stage replacement for the Щаблі-tied GDPR Art. 20 design (DEC-026), orphaned by DEC-068
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (owner input 2026-08-24, #4195)
+- Decision Deadline: —
+- Context: DEC-026 designed GDPR Art. 20 portability (an actor exporting proof of their trust history on
+  leaving the platform) as W3C Verifiable Credentials tied to named Щаблі stages. DEC-068 removed Щаблі
+  entirely without relocating this capability, orphaning it — flagged explicitly in
+  `governance-proposal-щаблі-removal.md` open question 4 as "load-bearing, not procedural" and tracked in
+  #4195. Deferring a second time was considered and rejected: the 2026-08-19 ratification already deferred
+  this once (into #4195, "a separate tracked post-MVP task"); a second deferral with no new content would
+  just restate that decision rather than add one, and the `TrustLedger` blueprint already supplies
+  everything a portability export needs (opaque actor IDs, forward-only `WeightVersion`, derived
+  non-persisted balance) without depending on the still-open Щаблі-adjacent unknowns.
+- Options: (a) design a non-stage portable artefact now; (b) defer again with no design work. Owner
+  selected (a), plus filing separate implementation and signing-infrastructure tasks rather than folding
+  everything into one.
+- Current Direction: `TrustHistoryExport` — an actor-initiated, platform-signed JSON rollup (not a raw
+  entry dump, not a named tier or credential level — RES-007/DEC-068 killed the stage semantics, not the
+  portability requirement, and this design must not smuggle stage-like semantics back in). Contents:
+  `actorRef` (opaque `TrustSubjectRef`, same identity contract as the ledger), `exportedAt`, `entryCount`,
+  `signedSum`, `balance`, and rollups `byActType` / `byWeightVersion` / `byDiscipline?` — never raw entries,
+  since a raw entry carries a second, non-consenting actor's `TrustSubjectRef` (invariant 2, shared-act
+  model). Survives GDPR Art. 17 erasure because the ledger is already near-PII-free by construction
+  (`PlatformActorId`/`TrustSubjectRef` are opaque UUIDs; PII lives in the sibling `PractitionerProfile`/
+  Identity aggregate) — erasure severs the actor-identity → opaque-ID linkage elsewhere, not the ledger
+  numbers, so the export must be issued as a self-service step at/before that severing, not recoverable
+  after. On Open Q1 (DEC-022, identity vs. a derived-per-ledger pseudonym): owner directs the export
+  contract be designed toward the **derived-pseudonym** direction as the more extensible shape, even
+  though the ledger has not migrated off `TrustSubjectRef.Opaque == PlatformActorId.Value` yet — the export
+  format should not assume the two stay permanently identical. The anonymised issuance log (a
+  digest+timestamp record with no PII, to answer "was an export of this digest ever issued") is explicitly
+  **deferred** — the platform signature is sufficient on its own; the log adds nothing the signature
+  doesn't already prove and is one more thing to keep PII-free forever.
+- Impacted Docs: `docs/architecture/domain/trust-ledger-blueprint.md` (export contract, once implemented);
+  `docs/product/trust-economy.md` (portability note, currently silent since the Щаблі section's archival).
+- Risks if Delayed: none further — this DEC itself is the "not delayed again" decision; the risk it
+  forecloses is GDPR Art. 20 staying unimplemented past M6 go-live with no tracked path.
+- Next Action: two child Tasks filed under existing milestones (owner: attach to existing milestones,
+  add epic only if needed — no new epic filed, both attached to #1082's existing carrier):
+  implementation of the `TrustHistoryExport` rollup query/export (depends on `TrustLedger`, M6 - Довіра
+  Foundation), and the platform export-signing infrastructure (keypair custody/rotation/verify endpoint,
+  scoped separately per owner input, M6 - Довіра Foundation). Both block on `TrustLedger` shipping; neither
+  blocks on Open Q1 resolving, since the export format is designed to tolerate either identity scheme.
 
 ---
 
