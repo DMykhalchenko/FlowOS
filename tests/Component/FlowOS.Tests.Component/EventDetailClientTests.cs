@@ -101,6 +101,31 @@ public sealed class EventDetailClientTests
         Assert.Empty(notifications.Added);
     }
 
+    // #4353 — fast-follow on #4343/#4349: that fix added SlotStatusIsBookingOpen and proved it at the
+    // DOMAIN level (BookingTests), but every RegisterAsync fixture here was patched with .OpenBooking(),
+    // so no component test exercised RegisterAsync itself against a real Cancelled slot. This does.
+    [Fact]
+    public async Task RegisterAsync_SlotCancelled_ReturnsFailed_NoBookingCreated()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slot = SeedSlot(tenantId, slotId);
+        slot.Cancel("studio_closed", DateTimeOffset.UtcNow);
+        var slots = new FakeScheduleSlotRepository(slot);
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Failed, outcome);
+        Assert.Empty(bookings.Added);
+        Assert.Empty(notifications.Added);
+    }
+
     // #3745 — caught in review on PR #3759 (Yoda): this path is reachable from /calendar, /me/event/{id},
     // /me/feed — every one [Authorize] only, none scoped to the public storefront — so it reaches
     // CreateBookingCommand independently of the storefront's own refusal and must carry the same gate.
