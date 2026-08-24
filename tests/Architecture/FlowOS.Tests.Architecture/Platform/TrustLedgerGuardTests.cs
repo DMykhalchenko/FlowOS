@@ -128,6 +128,12 @@ public sealed class TrustLedgerGuardTests
         var sanctionedProduction = new HashSet<string>
         {
             "FlowOS.Web.Student.TrustReflectionClient",
+            // #4370 (DEC-020, reconciled #4369) — GrantPorukaHandler appends the endorsing studio's own
+            // ledger entry synchronously inside the same Application-layer handler a studio's
+            // GrantPorukaCommand invokes; it is reachable only from that command, never from a
+            // background/outbox path (an outbox consumer was rejected for exactly this invariant — see
+            // the handler's own comment).
+            "FlowOS.Modules.Practitioner.Application.Commands.GrantPorukaHandler",
         };
 
         // Seed fixtures. DEC-080 ruled these OUT OF SCOPE for inv 3 rather than exempt from it: a seeder
