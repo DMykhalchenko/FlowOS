@@ -30,6 +30,7 @@ using FlowOS.Modules.Notifications.Infrastructure;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.BuildingBlocks.Infrastructure.Analytics;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.BuildingBlocks.Infrastructure.Signing;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Infrastructure;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -338,6 +339,9 @@ builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
 // are written in the aggregate's own transaction and can no longer be silently discarded.
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<DomainEventOutboxInterceptor>();
+
+// #4361 (DEC-089) — platform export-signing infrastructure (keypair custody/rotation/verify).
+builder.Services.AddPlatformSigning(builder.Configuration);
 builder.Services.AddScoped(typeof(IDbContextOptionsConfiguration<>), typeof(OutboxOptionsConfiguration<>));
 
 // The drain (#2550): reads the log and hands each event to whoever subscribes to it.
@@ -846,6 +850,7 @@ app.MapGdprEndpoints();
 app.MapPractitionerEndpoints();
 app.MapPractitionerDiscoveryEndpoints();
 app.MapTrustLedgerEndpoints();
+app.MapExportSignatureVerificationEndpoints();
 app.MapCollaborationEndpoints();
 app.MapPractitionerScheduleEndpoints();
 app.MapSitemapEndpoints();
