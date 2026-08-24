@@ -3304,7 +3304,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 
 ---
 
-## DEC-090
+## DEC-091
 - Title: Vchasno document-signing/tax-filing integration — domain design pass (aggregate shape,
   module placement, tenant/Pro boundary); signer-identity split for tax filing flagged OPEN
 - Status: Decided (aggregate shape, module placement) / Open (signer-identity ratification —
