@@ -77,9 +77,13 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // only a caller that resolves the tenant's booking-acceptance gate (Platform.Tenant.IsBookingOpen —
     // WaitlistEntry cannot reference Platform) passes the real fact; a host/staff caller managing the
     // queue by hand keeps working unchanged.
+    // #4350 — `slotStatusIsBookingOpen` is REQUIRED, no default, mirroring #4343's identical parameter on
+    // Booking.Create: this is the same STATUS half of IsBookableAt, one aggregate over. A default would let
+    // an unupdated caller compile unchanged and silently queue entries against a Cancelled or Draft slot —
+    // the same hole #4343 closed for booking creation.
     public static WaitlistEntry Join(
         TenantId tenantId, ClientId clientId, SlotId slotId,
-        bool slotAtCapacity, bool duplicateWaitlistEntry, int nextPosition,
+        bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false)
     {
         if (tenantBookingClosed)
@@ -90,6 +94,10 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
 
         if (duplicateWaitlistEntry)
             throw new InvalidOperationException("booking.duplicate_waitlist_entry");
+
+        // #4350 — the STATUS half of IsBookableAt, mirroring Booking.Create's #4343 guard.
+        if (!slotStatusIsBookingOpen)
+            throw new InvalidOperationException("booking.slot_not_open_for_booking");
 
         if (nowUtc >= slotStartUtc)
             throw new InvalidOperationException("booking.class_already_started");
