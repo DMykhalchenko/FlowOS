@@ -14,7 +14,7 @@
 //     "routes": [ { "path": "/me/feed", "account": "student", "label": "Feed" }, … ] }
 
 const fs = require('fs');
-const { connect, setup, nav, sleep, clickSelector, fillAndSubmitLogin, isDisciplinesGateActive, setDeviceMetrics } = require('./_cdp');
+const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics } = require('./_cdp');
 
 const [port, base, outDir, manifestPath] = process.argv.slice(2);
 if (!port || !base || !outDir) {
@@ -65,18 +65,18 @@ async function main() {
     await nav(send, base + '/me/feed'); await sleep(1200);
     await fillAndSubmitLogin(send, acct.email, acct.password);
     await sleep(3200);
-    // Disciplines hard-gate (#3287) — see _cdp.js's passDisciplinesGate for the structural (not
-    // text) selector and why it verifies the gate actually cleared.
-    if (await isDisciplinesGateActive(send)) {
-      await clickSelector(send, '.disc-gate .chips .chip:not(.chip--on)', 0); await sleep(1200);
-      await clickSelector(send, '.disc-gate .chips .chip:not(.chip--on)', 0); await sleep(1200); // re-query: the first click re-renders the list
-      await clickSelector(send, '.dk-act--save'); await sleep(3000);
-      // A pass that cannot be seen to fail is worse than none: the contact sheet is the artifact people
-      // SKIM, so twelve photographs of the same gate would read as "these pages are fine".
-      if (await isDisciplinesGateActive(send)) {
-        gateStuck.add(acct.email);
-        console.error(`WARNING: disciplines gate-pass did not clear for ${acct.email} — every shot below is the GATE, not the page. Use an account whose disciplines are already set (see SKILL.md).`);
-      }
+    // Disciplines hard-gate (#3287) — routed through _cdp.js's shared passDisciplinesGate, not a
+    // second inline copy of its selector. #4347 — this file used to carry its OWN copy of the
+    // gate-pass click sequence, and _cdp.js's own header on that helper explains why that shape is
+    // exactly what let a shared fix land in one shooter and miss the other: FlowOS#4104 retired the
+    // `.chips .chip` selector this copy still clicked, so the gate silently never cleared here while
+    // cdpshot.js (which calls the shared helper) kept working.
+    //
+    // A pass that cannot be seen to fail is worse than none: the contact sheet is the artifact people
+    // SKIM, so twelve photographs of the same gate would read as "these pages are fine".
+    if (!(await passDisciplinesGate(send))) {
+      gateStuck.add(acct.email);
+      console.error(`WARNING: disciplines gate-pass did not clear for ${acct.email} — every shot below is the GATE, not the page. Use an account whose disciplines are already set (see SKILL.md).`);
     }
   }
 

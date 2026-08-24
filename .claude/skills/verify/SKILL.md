@@ -291,7 +291,7 @@ Login sets `input[name="Email"]` / `input[name="Password"]` and clicks `button.a
 - Populated: restart the dev server with `FLOWOS_SEED_PROFILE=demo` for demo studios/teachers/schedules. Accounts: `sN.student@demo.flowos.ua` / `sN.teacher@demo.flowos.ua`; `s6.teacher@demo.flowos.ua` / `Demo!S6#2026`; studios `Demo!Studio#2026`.
 - **The trust surfaces** (#2599): the S5 scenario conducts and SEALS one class that ended an hour ago — host + teacher + both students present. So `s5.student1@demo.flowos.ua` / `s5.student2@demo.flowos.ua` (`Demo!S5#2026`) each have a **real reflection form** at `/me/reflection/{OccurrenceId}` for the 24h after the seed ran, with two live edges (teacher · space). Get the id from the DB: `select id from attendance.act_occurrences where status = 1;`. Nothing in the app links to that route yet (#2601) — navigate to it directly. Before this, `attendance.act_occurrences` was empty and neither trust surface existed for anyone exploring the demo.
 
-> **Disciplines hard-gate.** Every account with `disciplines.Count == 0` lands in the disciplines onboarding gate (`ShellGateState.HardGateActive`), so `/me/feed` etc. redirect to it. `cdpshot.js` attempts to pass it (real CDP `Input.dispatchMouseEvent` on two chips + Save, selected by structure — `.disc-gate .chips .chip`/`.dk-act--save`, not discipline-name text, so it survives localization and discipline-list changes), and now **verifies `.disc-gate` is actually gone afterward** — if the gate-pass fails, it prints a loud `WARNING` instead of silently screenshotting the still-gated page. **Prefer a pre-seeded demo account over relying on the gate-pass** for real populated-page shots: `FLOWOS_SEED_PROFILE=demo` accounts (below) already have disciplines set and skip the gate entirely — deterministic, no synthetic-click dependency at all. The old Playwright [`screenshot.js`](screenshot.js) is retained only as a historical reference — it does not run on this host.
+> **Disciplines hard-gate.** Every account with `disciplines.Count == 0` lands in the disciplines onboarding gate (`ShellGateState.HardGateActive`), so `/me/feed` etc. redirect to it. `cdpshot.js` attempts to pass it (real CDP `Input.dispatchMouseEvent` on two rows + Save, selected by structure — `.disc-gate .dms-rows .dms-row input[type="checkbox"]`/`.dk-act--save`, not discipline-name text, so it survives localization and discipline-list changes — #4347: was `.disc-gate .chips .chip`, FlowOS#4104's DisciplineMultiSelect replaced the chip grid this used to target), and now **verifies `.disc-gate` is actually gone afterward** — if the gate-pass fails, it prints a loud `WARNING` instead of silently screenshotting the still-gated page. **Prefer a pre-seeded demo account over relying on the gate-pass** for real populated-page shots: `FLOWOS_SEED_PROFILE=demo` accounts (below) already have disciplines set and skip the gate entirely — deterministic, no synthetic-click dependency at all. The old Playwright [`screenshot.js`](screenshot.js) is retained only as a historical reference — it does not run on this host.
 
 ## Sweep every page — `shot-all.js` (contact sheet)
 
@@ -312,7 +312,7 @@ Pass a JSON manifest as a 4th arg to override the routes/accounts/viewports:
 
 > **Admin routes now sweep cleanly (#3115) — and the caveat that used to sit here was wrong about why.** It read: *"`s7.host` lands on the admin/studio disciplines hard-gate, so `/admin/*` shots capture the gate, not the page (synthetic clicks don't stick on Blazor Server). Seed that account's disciplines first."* The blame was misplaced. Clicking was never the problem: the admin gate reads **tenant-level** `place_characteristics`, no demo scenario wrote that row, and **no demo host could open a single `/admin/*` route**. No amount of clicking satisfies a fixture that does not exist — so every host contact sheet taken from the demo profile was photographing the gate, while this note explained the symptom away as a shooter quirk. #3115 seeds the row; `s7.host` and `s2.student` both sweep cleanly now.
 >
-> Two things worth keeping from that mistake. **A caveat that explains a failure plausibly stops anyone looking for the real cause** — this one held for a year and made the tooling look like the culprit. And `cdpshot.js`'s gate-pass targets `.disc-gate .chips .chip`, which is the **student** onboarding gate; the admin gate is the settings drum at `/admin/settings/disciplines` and those selectors never matched it. The gate-pass was silently a no-op for every host account, which is exactly the shape the shooter's own `WARNING` check exists to prevent.
+> Two things worth keeping from that mistake. **A caveat that explains a failure plausibly stops anyone looking for the real cause** — this one held for a year and made the tooling look like the culprit. And `cdpshot.js`'s gate-pass targets `.disc-gate .dms-rows .dms-row input[type="checkbox"]`, which is the **student** onboarding gate; the admin gate is the settings drum at `/admin/settings/disciplines` and those selectors never matched it. The gate-pass was silently a no-op for every host account, which is exactly the shape the shooter's own `WARNING` check exists to prevent.
 
 ### A feed screenshot photographs the top of the drum, NOT the feed — `captureBeyondViewport` cannot reach an inner scroll container (#3285)
 
@@ -393,8 +393,10 @@ Two claim shapes, both driven over the same raw-CDP transport as `cdpshot.js`:
   `.ev-shell` within 4s (the #2423-class lie a canon sweep can otherwise assert without checking).
 - **`theme-contrast`** — the comparison IS the claim: measure a computed style value once per
   theme (same route/viewport), then compare. Catches exactly the #2458 shape (a value that reads
-  as "styled" in one theme and never changes) — instantiated for a selected discipline chip's
-  `background-color` and for `FlowPlate`'s themed background token.
+  as "styled" in one theme and never changes) — instantiated for a selected discipline row's
+  identity-dot `background-color` (`.dms-dot`, #4347: was the chip's own background before
+  FlowOS#4104/#4118 moved the per-element colour onto a small dot) and for `FlowPlate`'s themed
+  background token.
 
 **Honest INCONCLUSIVE.** A claim that cannot observe its precondition (no rows, no selected
 chip, empty feed) returns `INCONCLUSIVE`, never `PASS` — silence is not evidence, and an
@@ -422,6 +424,33 @@ trusting it**; a probe that has not been seen to fail is not evidence.
 **This is now part of the UI Definition-of-Done** — before calling UI work verified, run
 `claims.js` (or the specific claims relevant to the surface touched) in addition to, not instead
 of, `cdpshot.js`/`shot-all.js` screenshots for visual review.
+
+## Catching drift in these scripts themselves — `check-drift.js` (#4347)
+
+The selectors and paths `_cdp.js`/`claims.js`/`shot-all.js` and `.claude/hooks/*.sh` assert against
+are ordinary strings — nothing stops the component or route they name from being renamed or removed
+out from under them, silently, the way FlowOS#4104 stranded `passDisciplinesGate`'s `.chips .chip`
+selector for weeks before #4346/#4347 found it by hand. `node .claude/skills/verify/check-drift.js`
+statically sweeps every selector/path literal in this folder's `*.js` and the hooks' `*.sh`, and
+fails (exit 2) if a selector's class/id token is no longer reachable from the component it names, or
+a path no longer exists on disk.
+
+**It is not a whole-repo grep — that was tried and it lies.** A component can be *unwired* (no
+longer referenced by anything) without being *deleted*: `DisciplineChips.razor(.css)` — the exact
+component FlowOS#4104 replaced — still has real, live `.chip`/`.chips` CSS rules on disk, so a plain
+"does this string exist anywhere in src/Web" search reports the retired selector as fine. `check-
+drift.js` instead resolves the selector's first class token to the component that renders it, then
+walks that component's own `<ChildComponent>` references (a few hops) and checks the REST of the
+selector's tokens only within that reachable subtree — the same question a human asks when reading
+the component's own markup, not "does this string appear somewhere in a million lines of CSS."
+
+Run `node check-drift.js --self-test` before trusting a change to the checker itself (the probe rule
+above, applied to a static tool): it replays the actual `.disc-gate .chips .chip:not(.chip--on)`
+regression this task was filed over through the same functions the real sweep uses, alongside a
+seeded bogus selector/path, and fails if either is not correctly reported missing. Run
+`node check-drift.js` (no args) to sweep for real; it is not yet wired into a pre-commit/CI gate
+(scoped out of #4347 — the mechanism existing and having proven it can say NO was the DoD, not
+enforcement placement, which is its own decision about blocking vs. advisory).
 
 ## Checking the server LAN IP
 
