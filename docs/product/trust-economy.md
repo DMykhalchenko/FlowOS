@@ -159,10 +159,13 @@ a declared context that participants consistently experience as misrepresented.
 The deception multiplier is the system's only mechanism for distinguishing
 low-quality actors from genuinely malicious ones. It is correspondingly weighted.
 
-### Порука — endorsement with the same multiplier logic (deferred post-MVP)
+### Порука — endorsement with the same multiplier logic (multiplier deferred post-MVP)
 
-> **Деferred.** Порука is co-signed risk, not balance transfer. See gap-map GAP-4.
-> The mechanics below describe the designed model; implementation is post-MVP.
+> **The base endorsement is shipped; the multiplier logic below is deferred.**
+> `StudioCollaboration.GrantPoruka()` records the endorsement and prices it neutral
+> (DEC-020, corrected #4369) — Порука is co-signed risk, not balance transfer, and
+> the multiplicative amplification this section describes is forced neutral pre-community
+> like every other multiplier (DEC-027). See gap-map GAP-4.
 
 Порука (studio endorsement of a practitioner) is subject to the same multiplicative
 model. A studio that endorses an emerging practitioner — someone with low Довіра,
@@ -310,9 +313,13 @@ There is no administrative reset or shortcut. Recovery is earned.
 
 ## Tenant-Level Порука (Endorsement)
 
-> **Designed; deferred post-MVP.** Порука is a designed mechanism, not a currently active
-> feature. It is co-signed risk (the endorser binds their own standing to the outcome), NOT
-> a transfer of Довіра balance. See gap-map GAP-4 for scope status.
+> **Base endorsement shipped; magnitude/visibility mechanics deferred post-MVP** (corrected
+> #4369 — this previously read "not a currently active feature", which was stale).
+> `StudioCollaboration.GrantPoruka()` is live and records the endorsement below. It is
+> co-signed risk (the endorser binds their own standing to the outcome), NOT a transfer of
+> Довіра balance. What remains deferred: the accountability leg is tracked as #4370; the
+> tenant-local visibility boost described below has no discovery/ranking mechanism to attach
+> to yet. See gap-map GAP-4 for scope status.
 
 **Порука** is a trust delegation mechanism that operates at the **tenant level**,
 not the platform level.
