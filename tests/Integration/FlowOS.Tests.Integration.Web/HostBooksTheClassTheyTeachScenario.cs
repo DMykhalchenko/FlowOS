@@ -128,6 +128,7 @@ public sealed class HostBooksTheClassTheyTeachScenario
                 tenant, new ClientId(crmClientId.Value), new SlotId(slotId),
                 SlotCapacity: 12, TenantSuspended: false,
                 BookerIsSlotInstructor: bookerIsSlotInstructor,
+                SlotStatusIsBookingOpen: true,
                 SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
 
         return booking.Id;

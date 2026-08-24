@@ -147,6 +147,9 @@ public sealed class RescheduleClient : IRescheduleClient
                     new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(newSlotId), detail.Capacity, TenantSuspended: false,
                         BookerIsSlotInstructor: detail.InstructorActorId == actor.Value,
                         SlotStartUtc: detail.StartUtc,
+                        // #4343 — the status half of IsBookableAt for the reschedule TARGET slot: a student
+                        // must not be able to "move" onto a class that is Cancelled or still a Draft.
+                        SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
                         MembershipId: membershipId),
                     cancellationToken)
                 .ConfigureAwait(false);

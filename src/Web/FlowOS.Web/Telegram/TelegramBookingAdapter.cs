@@ -11,6 +11,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Ports;
 using Microsoft.AspNetCore.Identity;
@@ -105,6 +106,9 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                 // so a teacher tapping «book» on their own class arrives exactly here.
                 new CreateBookingCommand(tenantId, new ClientId(client.Value), new SlotId(slotId), slot.Capacity, TenantSuspended: false,
                     BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slot.TimeRange.StartUtc,
+                    // #4343 — this path already refuses via IsBookableAt above (status half included); the
+                    // aggregate guard is a second lock on a door this caller had bolted, same as #3067.
+                    SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
                     MembershipId: membershipId),
                 cancellationToken);
             return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, dto.Id);

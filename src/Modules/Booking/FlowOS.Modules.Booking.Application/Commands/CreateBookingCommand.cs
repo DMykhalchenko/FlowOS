@@ -21,6 +21,12 @@ public sealed record CreateBookingCommand(
     // class has begun. A default here would let every existing caller compile unchanged and silently opt
     // out — which is exactly how ScheduleSlot.IsBookableAt ended up guarding 3 of 7 entry points.
     DateTimeOffset SlotStartUtc,
+    // #4343 — REQUIRED, no default, same reasoning as SlotStartUtc above: this is the STATUS half of
+    // `ScheduleSlot.IsBookableAt` (Status == BookingOpen). The time half above was closed by #3067; the
+    // status half stayed a predicate every caller had to remember to ask, and the in-app EventDetail path
+    // asked nothing — a booking was created AND confirmed on a Cancelled or Draft slot. A default would
+    // repeat exactly that hole for the next caller that forgets.
+    bool SlotStatusIsBookingOpen,
     Guid? MembershipId = null,
     AttributionInfo? Attribution = null,
     // Trial-class facts, reported by the Web caller and decided by the domain (#3257, Feature A #3238):
@@ -73,7 +79,7 @@ public sealed class CreateBookingHandler
         // #3106 — the membership travels the last step. It was validated above and then dropped; the
         // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
         // same one rather than resolving a second time against a later state of the data.
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted);
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);

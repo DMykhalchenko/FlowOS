@@ -37,7 +37,7 @@ public sealed class TelegramBookingAdapterTests
             new BookingClientId(Guid.NewGuid()),
             new BookingSlotId(Guid.NewGuid()),
             tenantSuspended: false,
-            bookerIsSlotInstructor: false,
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: DateTimeOffset.UtcNow,
             nowUtc: DateTimeOffset.UtcNow.AddHours(-1));
 

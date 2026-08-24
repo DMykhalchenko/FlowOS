@@ -116,7 +116,10 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
             .HandleAsync(
                 new CreateBookingCommand(
                     tenantId, new ClientId(returningClientId.Value), new SlotId(priorSlot.Id), 8,
-                    TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: priorSlot.StartUtc),
+                    TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: priorSlot.StartUtc,
+                    // #4343 — true, stated rather than defaulted: CreatePricedSlotAsync (below) always
+                    // calls OpenSlotForBookingHandler, so this slot is BookingOpen by construction.
+                    SlotStatusIsBookingOpen: true),
                 cancellationToken)
             .ConfigureAwait(false);
 

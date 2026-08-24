@@ -319,13 +319,17 @@ public sealed class RescheduleClientTests
         var slot = ScheduleSlot.CreateHistoricalFixture(
             tenantId, "Vinyasa Flow", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New(),
             priceKopecks: priceKopecks);
+        // #4343 — CreateHistoricalFixture, like Create, starts a slot at Draft; RescheduleClient now reads
+        // the real status, so every fixture here (including the already-started ones, refused on TIME, not
+        // status) must be BookingOpen to keep testing what each test's own name says it tests.
+        slot.OpenBooking();
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
         return slot;
     }
 
     private static Booking SeedConfirmed(TenantId tenantId, BookingId bookingId, ScheduleSlotId slotId)
     {
-        var booking = Booking.Create(tenantId, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var booking = Booking.Create(tenantId, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
         typeof(Booking).GetProperty(nameof(Booking.Id))!.SetValue(booking, bookingId);
         booking.ClearDomainEvents();

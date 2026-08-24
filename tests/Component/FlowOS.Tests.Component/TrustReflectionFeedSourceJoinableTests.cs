@@ -54,7 +54,7 @@ public sealed class TrustReflectionFeedSourceJoinableTests
         var client = Client.CreateLinked(tenant, actor, "booker@example.com");
         var booking = Booking.Create(
             tenant, new BookingClientId(client.Id.Value), new BookingSlotId(slotGuid),
-            tenantSuspended: false, bookerIsSlotInstructor: false,
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
         return (client, booking);
@@ -118,7 +118,7 @@ public sealed class TrustReflectionFeedSourceJoinableTests
         var client = Client.CreateLinked(tenant, actor, "booker@example.com");
         var requested = Booking.Create(
             tenant, new BookingClientId(client.Id.Value), new BookingSlotId(slot),
-            tenantSuspended: false, bookerIsSlotInstructor: false,
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow); // never Confirmed
         var occ = ASealedClassWithoutAPartFor(tenant, slot, DateTimeOffset.UtcNow, TrustSubjectRef.From(PlatformActorId.New()));
 

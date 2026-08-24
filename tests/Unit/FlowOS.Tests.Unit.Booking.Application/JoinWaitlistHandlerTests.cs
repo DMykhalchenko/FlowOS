@@ -56,7 +56,7 @@ public sealed class JoinWaitlistHandlerTests
         {
             var booking = BookingAggregate.Create(
                 Tenant, new ClientId(Guid.NewGuid()), Slot,
-                tenantSuspended: false, bookerIsSlotInstructor: false,
+                tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
                 slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
             booking.Confirm(remainingCapacity: confirmedForSlot, duplicateActiveBooking: false);
             bookings.AddAsync(booking, CancellationToken.None).GetAwaiter().GetResult();

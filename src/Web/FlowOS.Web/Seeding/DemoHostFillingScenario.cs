@@ -176,6 +176,9 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
                     // would otherwise look like this guard's first casualty.
                     new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(demoSlot.Id), d.Capacity, TenantSuspended: false,
                         BookerIsSlotInstructor: false, SlotStartUtc: now.AddDays(d.DayOffset),
+                        // #4343 — true, stated rather than defaulted: openBooking.HandleAsync ran above, so
+                        // this slot is BookingOpen by construction.
+                        SlotStatusIsBookingOpen: true,
                         // #3096 — stated, not omitted: the seed holds no memberships, so it books pay-per-class.
                         MembershipId: null),
                     cancellationToken).ConfigureAwait(false);
