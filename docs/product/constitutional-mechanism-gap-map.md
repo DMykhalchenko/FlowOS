@@ -108,12 +108,18 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
   per the spec; first implementation is mutual human confirmation.
 
 ### GAP-4 — Порука (guarantor endorsement)
-- **Mechanism: NONE — removed from active design.**
-  Порука is a standalone mechanism that holds nothing else up. The system is complete
-  without it. Marked **possible future, not MVP** — not carried as an open node.
-- **Load-bearing: LOW** (removed from dependency chain).
-- **Irreversible: LOW** (nothing built on it yet).
-- Next action: none for current phase.
+- **Mechanism: PARTIALLY SHIPPED (corrected #4369, 2026-08-24 — this section previously
+  read "removed from active design", which was stale against the code).**
+  `StudioCollaboration.GrantPoruka()` is live: it records the tenant-scoped endorsement
+  and raises a `PorukaGranted` domain event, priced neutral in the TrustLedger's act
+  weight config (DEC-020). What remains genuinely absent, and is why "standalone,
+  holds nothing else up" is still true: the accountability leg (event → ledger, #4370)
+  and the visibility-boost leg (no tenant discovery/ranking mechanism exists to attach
+  to yet) — see DEC-020.
+- **Load-bearing: LOW** (nothing else depends on the missing legs).
+- **Irreversible: LOW.**
+- Next action: #4370 (accountability leg); visibility-boost leg stays deferred, no
+  task filed — it has no discovery/ranking mechanism to attach to yet.
 
 ### GAP-5 — Щаблі (tiers / tier ladder) — REMOVED
 - **Mechanism: NONE — and the concept has been removed (trust ≠ mastery).**
