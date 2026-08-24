@@ -1736,6 +1736,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
+        // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
+        // fixture keep its cancel key and hide the gate this suite is meant to exercise.
+        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+
         public List<(Guid ClientId, Guid SlotId, int SlotCapacity)> Bookings { get; } = [];
 
         // ClientIds that should fail booking (e.g. duplicate / class full) — the slot must survive.

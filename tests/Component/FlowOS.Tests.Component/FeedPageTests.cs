@@ -898,6 +898,10 @@ public sealed class FeedPageTests : FlowOSTestContext
     // #2004 — EventDetail (rendered in the drill-in slot) needs these; free, non-booked state.
     private sealed class FakeEventDetailClient : FlowOS.Web.Scheduling.IEventDetailClient
     {
+        // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
+        // fixture keep its cancel key and hide the gate this suite is meant to exercise.
+        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+
         public Task<FlowOS.Web.Scheduling.EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Scheduling.EventDetailViewModel?>(new FlowOS.Web.Scheduling.EventDetailViewModel(
                 slotId, "Vinyasa", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),

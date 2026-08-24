@@ -64,6 +64,19 @@
 
     private bool IsCancelled => Booking.Status == nameof(BookingStatus.Cancelled);
 
+    // #4344 — the same window gate EventDetail applies, using the ClassStartUtc this sheet already renders
+    // in its hero and the window this sheet's own client passes to CancelBookingCommand.
+    //
+    // An UNKNOWN class start (null) keeps the key, and that is the one place this sheet deliberately
+    // differs from EventDetail's: an unknown is not a closed window, and answering it as one would remove a
+    // legitimate operator action on evidence nobody has. Booking.Cancel still decides, and CancelAsync
+    // below already renders its refusal legibly — which is why an unknown can be left to it here and could
+    // not be left to it on the student surface, where the refusal costs a typed reason first.
+    private bool CanCancel =>
+        !IsCancelled
+        && (Booking.ClassStartUtc is not { } start
+            || DateTimeOffset.UtcNow < start - BookingClient.CancellationWindow);
+
     protected override void OnParametersSet()
     {
         if (Booking.BookingId == _loadedId)
@@ -81,7 +94,7 @@
     {
         var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
 
-        if (!IsCancelled)
+        if (CanCancel)
         {
             keys.Add(_askingReason
                 ? new DockKey(Shared["Common.Confirm"].Value, "check", CancelAsync, DockKeyKind.Danger,
@@ -108,7 +121,7 @@
 
     private async Task CancelAsync()
     {
-        if (_busy || IsCancelled || string.IsNullOrWhiteSpace(_reasonCode))
+        if (_busy || !CanCancel || string.IsNullOrWhiteSpace(_reasonCode))
             return;
 
         _busy = true;

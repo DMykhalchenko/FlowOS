@@ -2177,6 +2177,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.Cancelled" xml:space="preserve">
     <value>Booking cancelled.</value>
   </data>
+  <data name="Detail.CancelWindowNotice" xml:space="preserve">
+    <value>Cancellation closes {0} hours before the class starts.</value>
+  </data>
   <data name="Detail.CancelWindowClosed" xml:space="preserve">
     <value>The cancellation window is closed.</value>
   </data>

@@ -135,6 +135,15 @@ public interface IEventDetailClient
     // CRM client, and false for a booking the actor does not own.
     Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken);
     Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
+
+    // #4344 — the studio's cancellation window, exposed so a SURFACE can decide whether to offer the key
+    // by asking the value CancelAsync will actually pass to CancelBookingCommand, instead of re-typing
+    // "24 hours" a fourth time. The offer and the command then cannot drift: change this one constant and
+    // every gate moves with it. It is deliberately a value and not a CanCancel(...) predicate — the same
+    // reasoning as ScheduleSlot.IsBookableAt's comment, one layer along: a predicate is something each
+    // caller must remember to invoke, and #4344 exists because a caller did not. What makes the rule hold
+    // is still Booking.Cancel; this only stops the surface from offering what the aggregate refuses.
+    TimeSpan CancellationWindow { get; }
     // #3259 — is this slot a FREE TRIAL for this viewer (an eligible newcomer)? Read-only: never mints a CRM
     // client just to show a badge (mirrors HasUsableMembershipAsync). False when the class is not priced, has
     // no discipline, the studio's trial policy is off, or the viewer already has a confirmed booking in the
@@ -164,7 +173,9 @@ public sealed class EventDetailClient : IEventDetailClient
     // so a resolve→membership→create sequence still shares a single DbContext within the call.
     private readonly IServiceScopeFactory _scopeFactory;
 
-    private static readonly TimeSpan CancellationWindow = TimeSpan.FromHours(24);
+    private static readonly TimeSpan BookingCancellationWindow = TimeSpan.FromHours(24);
+
+    public TimeSpan CancellationWindow => BookingCancellationWindow;
 
     public EventDetailClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
@@ -466,7 +477,7 @@ public sealed class EventDetailClient : IEventDetailClient
                     new TenantId(detail.TenantId),
                     new BookingId(bookingId),
                     detail.StartUtc,
-                    CancellationWindow,
+                    BookingCancellationWindow,
                     reasonCode),
                 cancellationToken).ConfigureAwait(false);
             return CancelOutcome.Cancelled;

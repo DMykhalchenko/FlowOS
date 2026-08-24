@@ -48,6 +48,12 @@ public interface IBookingAdminClient
     // safe path above was written for the admin form and the dangerous one stayed reachable beside it.
     Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
 
+    // #4344 — the window this client passes to CancelBookingCommand, exposed so BookingDetail can withhold
+    // the key when Booking.Cancel would refuse it, by asking this value rather than re-typing 24h. That the
+    // AGGREGATE owns the deadline (#2536, above) is why the operator no longer TYPES it — it was never a
+    // reason for the sheet to offer the key regardless of it.
+    TimeSpan CancellationWindow { get; }
+
     Task<PagedResult<BookingDto>> GetClientBookingsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken);
     Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
@@ -168,6 +174,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
     // It belongs in studio settings; that it is a constant repeated in two places is an OPEN QUESTION
     // (#2536), recorded rather than multiplied.
     private static readonly TimeSpan DefaultCancellationWindow = TimeSpan.FromHours(24);
+
+    public TimeSpan CancellationWindow => DefaultCancellationWindow;
 
     public async Task<BookingDto> CancelBookingWithReasonAsync(
         TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)

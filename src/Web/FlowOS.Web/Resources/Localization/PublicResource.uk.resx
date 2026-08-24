@@ -2177,6 +2177,9 @@
   <data name="Detail.Cancelled" xml:space="preserve">
     <value>Запис скасовано.</value>
   </data>
+  <data name="Detail.CancelWindowNotice" xml:space="preserve">
+    <value>Скасувати можна не пізніше ніж за {0} год до початку заняття.</value>
+  </data>
   <data name="Detail.CancelWindowClosed" xml:space="preserve">
     <value>Вікно скасування зачинене.</value>
   </data>
