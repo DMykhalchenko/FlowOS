@@ -247,4 +247,4 @@ Scope (plan):
 
 ## Next Milestones
 
-Milestones drift — never hardcode or assume which milestone is active or how many exist. Always resolve the live set via `gh api 'repos/:owner/:repo/milestones?state=all'` or `flowos preplan` (see AGENTS.md "Current Roadmap"). The historical M0–M4 planning docs that used to live here are archived: `_archive/general/milestones-roadmap.md`, `_archive/general/github-bootstrap-m0-m1.md`.
+Milestones drift — never hardcode or assume which milestone is active or how many exist. Always resolve the live set via `gh api 'repos/:owner/:repo/milestones?state=all'` or `flowos preplan` (see AGENTS.md "Current Roadmap"). The historical M0–M4 planning docs that used to live here were archived at `_archive/general/milestones-roadmap.md` and `_archive/general/github-bootstrap-m0-m1.md`, and deleted with the rest of `_archive/` in #4348 — recoverable via `git log`, not a live path.

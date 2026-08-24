@@ -353,9 +353,10 @@ Amendment History 1.1): "Щаблі is a rudiment, remove it." Mastery is **not*
 relocated to the discipline domain as "practice stages" — it leaves the
 product entirely.
 
-Historical text (stages, GDPR-portability design, W3C VC intent) is preserved
-at `_archive/product/trust-milestones-щаблі.md` for record only — do not
-resurrect it as current design. The GDPR-portability capability it described
+Historical text (stages, GDPR-portability design, W3C VC intent) was preserved
+at `_archive/product/trust-milestones-щаблі.md` for record only; that folder
+was deleted in #4348 and the text is recoverable via `git log`, not a live
+path — do not resurrect it as current design. The GDPR-portability capability it described
 is orphaned by this removal and deliberately deferred as a separate tracked
 post-MVP task (#4195, see also `decision-log.md` DEC-068), not silently dropped.
 
