@@ -3158,6 +3158,102 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 
 ---
 
+## DEC-088
+- Title: Three-tier pricing (Старт/Розвиток/Бізнес at 500/2500/5000 UAH) — capability and role matrix
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner input 2026-08-23, #4333) + Platform Domain Lead
+- Decision Deadline: —
+- Context: #3175 shipped only the entitlement mechanism (capability flags; locked/trial/add-on/suspended
+  UX states in `packaging-pricing-entitlement-ux.md`) and gated exactly two capabilities — Shop and
+  Gamification — behind a single paid tier, `SubscriptionPlan.Pro = 0`. It deliberately left both
+  concrete pricing and "which capabilities are gated beyond Shop+Gamification" as owner product
+  decisions, not engineering defaults (`packaging-pricing-entitlement-ux.md` §Purpose: "concrete plan
+  names and prices are a business/product decision held outside this spec"). The owner now has three
+  real price points — 500 / 2500 / 5000 UAH/month — one more paid tier than the enum modelled. This
+  decision fills in the mapping the mechanism needs: what each tier unlocks, per role, and where existing
+  subscriptions land. `SubscriptionPlan` is persisted by ORDINAL and is append-only (see the enum's own
+  comment) — a new tier value goes at the end, in a stated order, never a renumbering.
+- Organizing principle (owner input 2026-08-23, #4333): **Pro is everything tied to revenue and its
+  operations** — accepting payments, financial reporting, automations — not an arbitrary feature
+  grab-bag. This is the test applied below to every `feature-flags.md` placeholder (Advanced Analytics,
+  AI Assistant, Integrations), rather than treating that list as one bucket to gate uniformly.
+- Options considered for tier→capability shape:
+  - A: Flat re-gate — keep one paid tier, add two more as pure price/quota variants with identical
+    capabilities. Rejected: doesn't reflect the owner's stated principle that higher tiers unlock
+    materially more revenue-operations capability, and gives no upgrade reason beyond price.
+  - B: Cumulative ladder — each tier is a strict superset of the one below it (Starter ⊂ Growth ⊂
+    Business), ordered by how deep into "revenue and its operations" the tier reaches: accepting
+    payments → operating a shop/retention program on top of payments → financial reporting and
+    automation on top of that. Selected.
+  - C: Independent per-tier bundles with no subset relationship (à la carte). Rejected: breaks the
+    existing binary `IsProAsync`/`GrantsPro` check, which every current Pro-gate (`ShopAdminClient`,
+    `GamificationTriggerService`, `AchievementsFeedSource`, `ProEntitlementEndpointFilter`) relies on as
+    "on ANY paid tier" — a cumulative ladder keeps that check correct for capabilities common to all paid
+    tiers, without touching those call sites in this task.
+- Decision (variant B — selected): **Three cumulative tiers.**
+
+  | Enum value | Tier name | Price | Unlocks (in addition to the tier below) |
+  |---|---|---|---|
+  | `Starter = 1` | Старт | 500 UAH/month | Online payment-provider connect (LiqPay/Monobank/PrivatBank terminal) — crossing from cash-only into digital revenue acceptance. The one capability named directly by the owner's prior ruling (this decision log, same session): on Free, payment acceptance is in-person/cash only. Gate itself is scoped to #4337, not built by this decision. |
+  | `Pro = 0` (kept; conceptually "Розвиток"/Growth) | Розвиток | 2500 UAH/month | Everything in Старт, plus: **Shop** (#3181, selling products/packages — direct revenue), **Gamification** (#3182, retention mechanic tied to student lifetime value — revenue-adjacent per the owner's principle), and revenue-protection automations (e.g. no-show/cancellation reminders via the existing Telegram messaging capability) — this is the capability set `Pro` already gates today, unchanged. |
+  | `Business = 2` | Бізнес | 5000 UAH/month | Everything in Розвиток, plus: **Advanced Analytics** (financial/revenue reporting — the direct match to "financial reporting" in the owner's principle), **AI Assistant** (operational automation at studio scale — "automations" in the owner's principle), and the **full Integrations** surface beyond payment-provider connect (advanced booking/marketing integrations). |
+
+  `feature-flags.md`'s placeholder list is resolved by this table: Shop/Gamification → Розвиток (already
+  live); Advanced Analytics → Бізнес (revenue reporting, unambiguous under the principle); AI Assistant →
+  Бізнес (operational automation, per the principle's explicit inclusion of "automations"); Integrations
+  is **split**, not placed as one bucket — the payment-provider integration is Старт-gated (revenue), a
+  non-revenue integration (e.g. a Telegram reminder bot, Google Calendar sync) stays **core/Free** and is
+  not plan-gated at all, since it carries no revenue-operations weight under the stated principle.
+
+  Enum ordinal note: `Starter = 1` and `Business = 2` are new (#4333); `Pro = 0` is kept as-is rather than
+  renamed to avoid a rename across every `IsProAsync`/`GrantsPro`/`ProEntitlementQuery` call site (~15
+  files) that this task does not otherwise need to touch — renaming an enum **member** is free under the
+  ordinal-persistence rule (only the number persists), but the blast radius of updating every reference
+  to the identifier `Pro` in code and prose across the codebase is out of this task's scope. The ordinal
+  order (0, 1, 2) therefore reflects **introduction order**, not price order (500 < 2500 < 5000) — this
+  table, not the enum's numbering, is the source of truth for tier ranking. A reader must not infer price
+  or capability rank from the ordinal.
+
+- Role matrix (per `settings-ux.md`'s existing role table — Host facet / Teacher facet / Host staff):
+
+  | Role | Старт | Розвиток | Бізнес |
+  |---|---|---|---|
+  | Host facet (StudioOwner) | Connects/manages the payment provider; sole owner of the plan/billing relationship (`settings-ux.md`: "Host facet is the sole operator of platform billing/subscription for the tenant" — unchanged by this decision). | Configures Shop catalog and Gamification rules; sees revenue-protection automation settings. | Views Advanced Analytics (financial/revenue reports); configures AI Assistant and additional Integrations. |
+  | Teacher/Practitioner facet | No visibility (billing/payment-provider config is Host-only — matches the role table's "none unless Host facet also active"). | Sees own Gamification standing and Shop items relevant to their sessions (read-only; cannot configure); no billing visibility. | No additional access — Advanced Analytics and AI Assistant configuration stay Host-only; this is a studio-operations tier, not a per-practitioner one. |
+  | Host staff (host representative) | No payment-provider config rights (host-delegated operational subset only, per the role table — connecting a provider is a billing action, not operational). | May operate day-to-day within Shop/Gamification (e.g. fulfilling a Shop order, issuing a Gamification reward) if the Host delegates that operational subset — never plan/billing changes. | May use AI Assistant for delegated operational tasks if granted; Advanced Analytics (financial reporting) stays Host-only regardless of delegation, since it is a billing-adjacent view, not an operational task. |
+
+- Existing tenant placement: no tenant is silently up- or downgraded by this decision.
+  - A tenant with **no** `Subscription` row (e.g. Syntez — see #4337, filed against it as a Free-tier
+    tenant) stays **Free** (no Plan value — the absence of a subscription, per the enum's own comment).
+    This decision does not create or modify any `Subscription` row.
+  - A subject already holding a `Pro = 0` subscription — whether from a real purchase or from the
+    `GrandfatherProTrialHandler` cutover backfill (#3185, grants a time-boxed Pro *trial* so no studio
+    already using Shop/Gamification is locked out) — is placed on **Розвиток (Growth)**, the tier `Pro`
+    now conceptually names. This is the capability set they already had (Shop + Gamification); nothing
+    about their entitlement changes as a result of this decision.
+  - No tenant is auto-placed on Старт or Бізнес by this decision — those are net-new tiers with no
+    existing subscribers, sold going forward as explicit owner/sales actions.
+- Constitutional alignment: `saas-readiness.md` Payments and Billing Separation ("client-to-studio
+  payments are isolated from studio-to-platform billing" — Старт's payment-provider gate is a platform
+  subscription entitlement controlling *whether* a studio may connect a client-payment provider, not a
+  platform charge on client payment volume, so this does not cross that boundary); `AGENTS.md` "Keep
+  platform billing separate from studio client payments" (same).
+- Impacted Docs: `SubscriptionPlan.cs` (enum updated, this DEC), `packaging-pricing-entitlement-ux.md`
+  (follow-up task "define capability→plan→add-on mapping" — this DEC is that mapping),
+  `feature-flags.md` (SaaS Plan Features placeholder list resolved by the table above), `settings-ux.md`
+  role table (referenced, not modified — no new role introduced).
+- Risks if Delayed: #4337 (the payment-provider entitlement gate) has no tier to gate against without
+  this decision; #4336 (Viber) and any future capability placement have no organizing principle to apply
+  without this precedent.
+- Next Action: #4337 implements the Старт-tier gate on `PaymentsSettingsBody.ConnectAsync` (already
+  scoped separately, not this task). Advanced Analytics, AI Assistant, and the non-payment Integrations
+  surface remain **undeveloped features** — this decision places them in the tier matrix for when they
+  are built; it does not itself add a Business-tier entitlement check anywhere, since none of those
+  capabilities exist in code yet to gate.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

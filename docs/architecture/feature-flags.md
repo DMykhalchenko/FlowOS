@@ -26,12 +26,14 @@ Use `Microsoft.FeatureManagement`.
 
 ## SaaS Plan Features
 
-Examples:
-- Shop
-- Gamification
-- AI Assistant
-- Advanced Analytics
-- Integrations
+Examples, resolved to the three-tier ladder (`SubscriptionPlan.Starter/Pro/Business`) by
+`docs/domain/decision-log.md` DEC-088:
+- Shop — Розвиток (`Pro`) tier
+- Gamification — Розвиток (`Pro`) tier
+- AI Assistant — Бізнес tier
+- Advanced Analytics — Бізнес tier
+- Integrations — split: payment-provider connect is Старт-gated (revenue); non-revenue integrations
+  (e.g. Telegram reminders, Google Calendar sync) stay core/Free, ungated
 
 ## Provider / Capability Flag Conventions
 
