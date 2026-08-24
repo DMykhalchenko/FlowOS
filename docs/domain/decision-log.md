@@ -3304,6 +3304,98 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 
 ---
 
+## DEC-090
+- Title: Vchasno document-signing/tax-filing integration — domain design pass (aggregate shape,
+  module placement, tenant/Pro boundary); signer-identity split for tax filing flagged OPEN
+- Status: Decided (aggregate shape, module placement) / Open (signer-identity ratification —
+  see Consequences)
+- Priority: P3
+- Owner: Danylo (owner request 2026-08-24, #4365)
+- Decision Deadline: before any code is written for either use case below
+- Context: DEC-087 decided the *integration shape* for Vchasno.ЕДО (document e-signature) for the
+  tenant-onboarding agreement only, deferred the API build, and left a forward-design note that
+  further Vchasno.ЕДО purposes — the owner's own example was "tax or regulatory reporting/filing
+  submission for a studio" — are Pro-tier and should share "the same Vchasno connection" as a
+  general document-e-signature capability. The owner asked (2026-08-24, #4365) to actually design
+  that generalization: contract e-signing (DEC-087's use case, fleshed out) and tenant tax
+  reporting (new — DEC-087 only named it, did not design it). `docs/domain/shop.md`'s
+  `FiscalRegisterConnection` (DEC-085) is the closest existing precedent for a per-tenant
+  external-provider credential aggregate and is followed for field shape/lifecycle style.
+- Options considered for the tax-filing use case's credential ownership:
+  - A: One platform-level Vchasno connection serves both purposes, as DEC-087's prose ("the same
+    Vchasno connection") reads literally. Rejected: a Ukrainian tax/regulatory filing is legally
+    the taxpayer's (the studio's) own act, signed with the studio's own ЕЦП/КЕП — FlowOS is not
+    the taxpayer and has no legal basis to sign a tenant's filing with FlowOS's own credential,
+    unlike the onboarding agreement (the platform's own document, signed by both sides under
+    their own identities).
+  - B: Two structurally separate connection aggregates — `PlatformSigningConnection` (platform-
+    wide, singleton, not `ITenantOwned`, handles onboarding-agreement-class documents where the
+    platform is a party) and `TenantSigningConnection` (per-tenant, `ITenantOwned`, mirrors
+    `FiscalRegisterConnection`'s shape, holds the studio's own Vchasno/ЕЦП credential, handles
+    tax/regulatory-filing-class documents where the studio is the legal signer). A shared
+    `DocumentSigningRequest` aggregate carries a `Purpose` enum and a `ConnectionScope` (Platform |
+    Tenant) discriminator so both use cases are one workflow shape, not two unrelated ones — this
+    is where DEC-087's "one connection, many purposes" intent is honored: one *request* shape,
+    resolved against whichever connection its scope names. (Selected.)
+- Decision (variant B, with the divergence from DEC-087's prose stated explicitly — see
+  Consequences): a new `DocumentSigning` module (not `Payments` — `FiscalRegisterConnection`'s
+  shape is precedent, not its module; Payments owns payment/invoice/refund lifecycle, not
+  document-signing semantics; no existing module in
+  `docs/architecture/module-boundaries.md` fits). Aggregates: `PlatformSigningConnection` (no
+  `TenantId`, one row per `Provider`), `TenantSigningConnection` (`ITenantOwned`, one row per
+  `(TenantId, Provider)`, reuse-on-reconnect like `FiscalRegisterConnection`), and
+  `DocumentSigningRequest` (`ITenantOwned` — the tenant a request concerns, not necessarily who
+  authenticated the send — carrying `Purpose` (`OnboardingAgreement`, `TaxFiling`,
+  `RegulatoryFiling`, open-ended) and `ConnectionScope` (`Platform` | `Tenant`)). Provider is an
+  enum on both connection aggregates (`DocumentSigningProvider { Vchasno = 1 }`), per DEC-087's
+  explicit instruction to mirror `FiscalRegisterProvider`'s shape. Invariants namespaced
+  `docsign.*` (`docsign.connection_not_connected`, `docsign.credential_required`,
+  `docsign.connection_already_connected`, `docsign.request_already_sent`,
+  `docsign.request_not_sent`, `docsign.terminal_status_immutable`); `docsign.purpose_requires_pro`
+  is an application-layer check, not a domain invariant, since Pro-tier is a runtime entitlement
+  fact, not a domain one. Tenant/Pro boundary: `Purpose = OnboardingAgreement` +
+  `ConnectionScope = Platform` is core, ungated, every tenant; every other purpose +
+  `ConnectionScope = Tenant` is Pro, gated with today's runtime pattern
+  (`ProEntitlementEndpointFilter`, the same mechanism already used for Shop/Gamification) rather
+  than a `pro/**` directory split, since that split is not built yet
+  (`open-core-boundary-blueprint.md`).
+- Consequences:
+  - **This decision diverges from DEC-087's literal "the same Vchasno connection" phrasing** for
+    the tax-filing use case specifically. DEC-087's own reasoning (the platform signs its own
+    onboarding agreement; the platform is not the taxpayer) supports the divergence, but DEC-087's
+    prose was not explicit about a second, tenant-owned connection — recorded here so the two
+    entries do not read as contradicting each other silently. DEC-087's platform-level-connection
+    decision for the onboarding-agreement use case is unchanged by this entry.
+  - **Signer-identity legal question is OPEN, not resolved here** — same posture as DEC-087
+    leaving Track A (business registration) and the ToS text as blocked prerequisites rather than
+    guessed at. Needs owner + accountant/lawyer confirmation that (a) a tenant-owned
+    `TenantSigningConnection` credential is the correct legal shape (vs. some agency/
+    power-of-attorney relationship where FlowOS acts on the tenant's authority using a platform
+    credential — a materially different aggregate shape), and (b) a filing submitted through a
+    third-party SaaS's Vchasno API integration carries the same legal weight as one filed by the
+    studio directly.
+  - **Whether Vchasno's API even supports tax/regulatory filing submission, or only document
+    e-signature/routing (ЕДО) with actual filing being a separate government channel that merely
+    reuses the same ЕЦП/КЕП credential, is unconfirmed** — needs a Vchasno API-docs/sandbox check
+    before implementation. If filing submission is a separate integration, `TaxFiling`/
+    `RegulatoryFiling` may narrow to "sign with the tenant's ЕЦП" only, with actual submission
+    scoped as its own, later integration.
+  - `DocumentSigningPurpose`'s persistence (string vs. ordinal) is not decided here — flagged for
+    whoever implements, per the enum-persistence rule in `AGENTS.md` (an ordinal enum expected to
+    grow needs append-only discipline; a string enum has neither constraint but needs saying which
+    kind it is).
+  - No code is written by this entry; no `docs/architecture/module-boundaries.md` edit is made
+    yet — the new `DocumentSigning` module is proposed, not ratified, pending the open questions
+    above.
+- Risks if Delayed: none beyond status quo — DEC-087's operational (web-UI) path for the
+  onboarding agreement already covers that use case without this design; delay only means the
+  tax-filing use case stays undesigned, which it already was before this entry.
+- Next Action: owner ratifies (or overrides) the signer-identity split (Consequences, first
+  bullet) and confirms Vchasno's actual filing-submission API support before any implementation
+  issue is scoped. Recorded and tracked in #4365.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
