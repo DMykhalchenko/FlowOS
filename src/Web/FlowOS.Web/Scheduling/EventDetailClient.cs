@@ -398,7 +398,10 @@ public sealed class EventDetailClient : IEventDetailClient
         try
         {
             await sp.GetRequiredService<JoinWaitlistHandler>().HandleAsync(
-                new JoinWaitlistCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, detail.StartUtc),
+                new JoinWaitlistCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, detail.StartUtc,
+                    // #4350 — same expression as RegisterAsync's SlotStatusIsBookingOpen above: this path
+                    // asked nothing either, so a Cancelled or Draft slot's waitlist accepted entries silently.
+                    SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen)),
                 cancellationToken).ConfigureAwait(false);
             return RegisterOutcome.Waitlisted;
         }

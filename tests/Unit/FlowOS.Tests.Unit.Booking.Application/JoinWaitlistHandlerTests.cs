@@ -27,10 +27,27 @@ public sealed class JoinWaitlistHandlerTests
         var now = DateTimeOffset.UtcNow;
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5, SlotStartUtc: now.AddHours(-1)),
+            new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5, SlotStartUtc: now.AddHours(-1),
+                SlotStatusIsBookingOpen: true),
             CancellationToken.None));
 
         Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    // #4350 — mirrors Join_WhenTheClassHasAlreadyStarted_IsRefused above: pins the WIRING for
+    // SlotStatusIsBookingOpen the same way #3067 pinned it for SlotStartUtc. A handler that dropped the
+    // field or hardcoded `true` would leave the domain test green and the defect fully intact.
+    [Fact]
+    public async Task Join_WhenSlotStatusIsNotBookingOpen_IsRefused()
+    {
+        var handler = HandlerOver(confirmedForSlot: 5);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5,
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), SlotStatusIsBookingOpen: false),
+            CancellationToken.None));
+
+        Assert.Equal("booking.slot_not_open_for_booking", ex.Message);
     }
 
     // The handler must pass the COMMAND's slot start, not read a clock of its own. If it substituted
@@ -43,7 +60,7 @@ public sealed class JoinWaitlistHandlerTests
 
         var dto = await handler.HandleAsync(
             new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5,
-                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), SlotStatusIsBookingOpen: true),
             CancellationToken.None);
 
         Assert.Equal(nameof(WaitlistStatus.Queued), dto.Status);

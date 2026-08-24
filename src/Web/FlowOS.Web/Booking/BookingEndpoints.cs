@@ -125,12 +125,15 @@ internal static class BookingEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
-            var slotStartUtc = await slotStart.FindStartUtcAsync(tenantId, request.SlotId, ct);
-            if (slotStartUtc is null)
+            // #4350 — same server-resolved facts as the booking-create endpoint above (#3067/#4343): never
+            // taken from the request.
+            var slotFacts = await slotStart.FindBookingFactsAsync(tenantId, request.SlotId, ct);
+            if (slotFacts is null)
                 return Results.BadRequest(new { error = "booking.slot_not_found" });
 
             var entry = await handler.HandleAsync(
-                new JoinWaitlistCommand(tenantId, new ClientId(request.ClientId), new SlotId(request.SlotId), request.SlotCapacity, slotStartUtc.Value), ct);
+                new JoinWaitlistCommand(tenantId, new ClientId(request.ClientId), new SlotId(request.SlotId), request.SlotCapacity,
+                    slotFacts.Value.StartUtc, SlotStatusIsBookingOpen: slotFacts.Value.IsBookingOpen), ct);
             return Results.Created($"/bookings/waitlist/{entry.Id}", entry);
         });
 

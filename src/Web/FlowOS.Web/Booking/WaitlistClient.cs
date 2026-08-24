@@ -50,14 +50,15 @@ public sealed class WaitlistClient : IWaitlistClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
 
-        // #3067 — resolved inside the same child scope, so this read shares the scope's DbContext rather
-        // than the circuit's (ADR-0014, the #2453 hazard this class exists to avoid).
-        var slotStartUtc = await scope.ServiceProvider.GetRequiredService<SlotStartLookup>()
-            .FindStartUtcAsync(tenantId, slotId.Value, cancellationToken).ConfigureAwait(false)
+        // #3067/#4350 — resolved inside the same child scope, so this read shares the scope's DbContext
+        // rather than the circuit's (ADR-0014, the #2453 hazard this class exists to avoid).
+        var slotFacts = await scope.ServiceProvider.GetRequiredService<SlotStartLookup>()
+            .FindBookingFactsAsync(tenantId, slotId.Value, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.slot_not_found");
 
         return await scope.ServiceProvider.GetRequiredService<JoinWaitlistHandler>()
-            .HandleAsync(new JoinWaitlistCommand(tenantId, clientId, slotId, slotCapacity, slotStartUtc), cancellationToken)
+            .HandleAsync(new JoinWaitlistCommand(tenantId, clientId, slotId, slotCapacity,
+                slotFacts.StartUtc, SlotStatusIsBookingOpen: slotFacts.IsBookingOpen), cancellationToken)
             .ConfigureAwait(false);
     }
 
