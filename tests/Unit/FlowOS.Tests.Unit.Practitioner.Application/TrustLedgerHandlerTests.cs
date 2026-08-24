@@ -303,4 +303,92 @@ public sealed class TrustLedgerHandlerTests
         var teacher = Assert.Single(result, b => b.Role == ActRole.Teacher);
         Assert.Equal(7m, teacher.Trust);
     }
+
+    // DEC-089 — self-service export. No ledger yet → no export, same null-propagation as GetTrustLedger.
+    [Fact]
+    public async Task ExportTrustHistory_NoLedger_ReturnsNull()
+    {
+        var result = await new ExportTrustHistoryHandler(new FakeTrustLedgerRepository())
+            .HandleAsync(new ExportTrustHistoryQuery(Actor), CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    // DEC-089 — the rollup shape: entryCount/signedSum/balance plus byActType/byWeightVersion, never
+    // raw entries (there is no field on TrustHistoryExportDto a raw entry could occupy).
+    [Fact]
+    public async Task ExportTrustHistory_AggregatesByActTypeAndWeightVersion_NeverRawEntries()
+    {
+        var ledger = TrustLedger.Open(Actor);
+        var v1 = new WeightConfigVersion("neutral-v1");
+        var v2 = new WeightConfigVersion("neutral-v2");
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(2m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], v1);
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(3m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], v1);
+        ledger.AppendActEntry(TrustActType.KnowledgeWeakened, new TrustDelta(-1m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], v2);
+
+        var repo = new FakeTrustLedgerRepository();
+        await repo.AddAsync(ledger, CancellationToken.None);
+
+        var export = await new ExportTrustHistoryHandler(repo)
+            .HandleAsync(new ExportTrustHistoryQuery(Actor), CancellationToken.None);
+
+        Assert.NotNull(export);
+        Assert.Equal(3, export.EntryCount);
+        Assert.Equal(4m, export.SignedSum);
+        Assert.Equal(4m, export.Balance);
+
+        var sessionCompleted = Assert.Single(export.ByActType, r => r.Key == nameof(TrustActType.SessionCompleted));
+        Assert.Equal(5m, sessionCompleted.Trust);
+        Assert.Equal(2, sessionCompleted.ActCount);
+        var weakened = Assert.Single(export.ByActType, r => r.Key == nameof(TrustActType.KnowledgeWeakened));
+        Assert.Equal(-1m, weakened.Trust);
+        Assert.Equal(1, weakened.ActCount);
+
+        var v1Rollup = Assert.Single(export.ByWeightVersion, r => r.Key == "neutral-v1");
+        Assert.Equal(5m, v1Rollup.Trust);
+        var v2Rollup = Assert.Single(export.ByWeightVersion, r => r.Key == "neutral-v2");
+        Assert.Equal(-1m, v2Rollup.Trust);
+    }
+
+    // DEC-050/DEC-089 — untagged entries (no DisciplineName) are excluded from ByDiscipline, same
+    // exclusion shape as GetTrustByRole's role filter.
+    [Fact]
+    public async Task ExportTrustHistory_DisciplineRollup_ExcludesUntaggedEntries()
+    {
+        var ledger = TrustLedger.Open(Actor);
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(2m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], Version, disciplineName: "Qigong");
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(9m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], Version); // untagged — excluded
+
+        var repo = new FakeTrustLedgerRepository();
+        await repo.AddAsync(ledger, CancellationToken.None);
+
+        var export = await new ExportTrustHistoryHandler(repo)
+            .HandleAsync(new ExportTrustHistoryQuery(Actor), CancellationToken.None);
+
+        Assert.NotNull(export);
+        var qigong = Assert.Single(export.ByDiscipline);
+        Assert.Equal("Qigong", qigong.Key);
+        Assert.Equal(2m, qigong.Trust);
+    }
+
+    // DEC-089 Open Q1 — ActorRef is the opaque TrustSubjectRef value, not the raw PlatformActorId,
+    // so the export format tolerates a future derived-pseudonym scheme without a breaking change.
+    [Fact]
+    public async Task ExportTrustHistory_ActorRefIsTheOpaqueTrustSubjectRef()
+    {
+        var ledger = TrustLedger.Open(Actor);
+        var repo = new FakeTrustLedgerRepository();
+        await repo.AddAsync(ledger, CancellationToken.None);
+
+        var export = await new ExportTrustHistoryHandler(repo)
+            .HandleAsync(new ExportTrustHistoryQuery(Actor), CancellationToken.None);
+
+        Assert.NotNull(export);
+        Assert.Equal(TrustSubjectRef.From(Actor).Opaque, export.ActorRef);
+    }
 }

@@ -170,6 +170,7 @@ CQRS-separated; commands mutate via the aggregate, queries never touch domain lo
 | `GetTrustLedgerQuery(PlatformActorId)` | Derived balance + `SignedSum` + `EntryCount` (no raw entries) |
 | `GetTrustLedgerEntriesQuery(PlatformActorId)` | Full entry list — owner-only surface |
 | `GetTrustByRoleQuery(PlatformActorId)` | Per-role projection (DEC-041, §7) |
+| `ExportTrustHistoryQuery(PlatformActorId)` | DEC-089 portable rollup export (#4360) — `ActorRef` (opaque `TrustSubjectRef.Opaque`, never `PlatformActorId` directly, so a future derived-pseudonym scheme doesn't force a breaking format change), `ExportedAt`, `EntryCount`, `SignedSum`, `Balance`, and `byActType`/`byWeightVersion`/`byDiscipline` rollups — never raw entries. Unsigned; platform export-signing is a separate deferred task (#4361). |
 
 No milestone/tier query (Щаблі removed). No public balance query — public discovery signals
 are out of M6 scope.

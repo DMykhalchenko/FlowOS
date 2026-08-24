@@ -149,6 +149,11 @@ public sealed class OrphanedHandlerGuardTests
         // that caller.
         ["GetOverSettledOrdersQueryHandler"] = "#3782 — admin/support report surface, its intended caller not yet built",
 
+        // DEC-089 — the rollup query itself (#4360), scoped deliberately to the Application layer only.
+        // Its self-service surface pairs with the platform export-signing infrastructure (#4361, sibling
+        // task, keypair custody/rotation/verify endpoint) — issuing an unsigned "your trust history" isn't
+        // the export DEC-089 designed, so wiring a caller belongs with that task, not this one.
+        ["ExportTrustHistoryHandler"] = "#4361 — self-service surface pairs with export-signing infra, not yet built",
     };
 
     [Fact]
