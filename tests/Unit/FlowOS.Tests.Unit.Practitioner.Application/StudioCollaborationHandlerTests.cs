@@ -2,7 +2,9 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Trust;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using Xunit;
 
@@ -12,6 +14,14 @@ public sealed class StudioCollaborationHandlerTests
 {
     private static readonly TenantId Tenant = new(Guid.NewGuid());
     private static readonly PlatformActorId Actor = PlatformActorId.New();
+
+    // Matches config/trust/weights.neutral-v1.json's live "PorukaGranted": 1.
+    private static readonly ITrustWeightConfig Weights = JsonTrustWeightConfig.FromJson(
+        """{ "weightVersion": "neutral-v1", "multiplier": 1.0, "baseDelta": { "PorukaGranted": 1 } }""");
+
+    private static GrantPorukaHandler NewGrantPorukaHandler(
+        FakeStudioCollaborationRepository collabRepo, FakeTrustLedgerRepository ledgerRepo) =>
+        new(collabRepo, ledgerRepo, new OpenTrustLedgerHandler(ledgerRepo), new AppendActEntryHandler(ledgerRepo, Weights));
 
     private static async Task<(FakePractitionerProfileRepository profileRepo, FakeStudioCollaborationRepository collabRepo, CollaborationDto invited)>
         SetupActiveProfileAndInviteAsync()
@@ -164,7 +174,7 @@ public sealed class StudioCollaborationHandlerTests
         await new AcceptCollaborationHandler(collabRepo)
             .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
 
-        var result = await new GrantPorukaHandler(collabRepo)
+        var result = await NewGrantPorukaHandler(collabRepo, new FakeTrustLedgerRepository())
             .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None);
 
         Assert.True(result.PorukaGranted);
@@ -175,17 +185,43 @@ public sealed class StudioCollaborationHandlerTests
     {
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
         var id = CollaborationId.From(invited.Id);
+        var ledgerRepo = new FakeTrustLedgerRepository();
 
         await new AcceptCollaborationHandler(collabRepo)
             .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
-        await new GrantPorukaHandler(collabRepo)
+        await NewGrantPorukaHandler(collabRepo, ledgerRepo)
             .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new GrantPorukaHandler(collabRepo)
+            NewGrantPorukaHandler(collabRepo, ledgerRepo)
                 .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None));
 
         Assert.Equal("studio_collaboration.poruka_already_granted", ex.Message);
+    }
+
+    // #4370 (DEC-020, reconciled #4369) — the accountability leg: granting Порука must move the
+    // ENDORSING STUDIO's own Довіра, through the real TrustLedger aggregate (only the repository port
+    // is faked — never the aggregate itself).
+    [Fact]
+    public async Task GrantPoruka_AppendsExactlyOneEntry_OnTheStudiosLedger_AtNeutralPlusOne()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        var ledgerRepo = new FakeTrustLedgerRepository();
+
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+        await NewGrantPorukaHandler(collabRepo, ledgerRepo)
+            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None);
+
+        var studioActor = PlatformActorId.From(Tenant.Value);
+        var ledger = await ledgerRepo.FindByActorAsync(studioActor, CancellationToken.None);
+
+        Assert.NotNull(ledger);
+        var entry = Assert.Single(ledger!.Entries);
+        Assert.Equal(TrustActType.PorukaGranted, entry.ActType);
+        Assert.Equal(1m, entry.EffectiveDelta);
+        Assert.Contains(TrustSubjectRef.From(Actor), entry.Subjects);
     }
 
     [Fact]
@@ -280,7 +316,7 @@ public sealed class StudioCollaborationHandlerTests
         var id = CollaborationId.From(invited.Id);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new GrantPorukaHandler(collabRepo)
+            NewGrantPorukaHandler(collabRepo, new FakeTrustLedgerRepository())
                 .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None));
 
         Assert.Equal("studio_collaboration.not_active", ex.Message);
