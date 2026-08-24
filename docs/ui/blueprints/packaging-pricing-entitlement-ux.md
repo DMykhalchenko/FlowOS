@@ -68,7 +68,9 @@ Locked states pair an icon with text (never colour alone) and use the inline-mes
 
 ## Follow-Up Implementation Tasks
 
-- Define capability→plan→add-on mapping as flags per `feature-flags.md` conventions.
+- ~~Define capability→plan→add-on mapping~~ — done: `docs/domain/decision-log.md` DEC-088 (three tiers,
+  Старт/Розвиток/Бізнес at 500/2500/5000 UAH, capability + role matrix). Concrete plan names/prices now
+  live there, not in this spec — implement the entitlement resolver below against that mapping.
 - Build the entitlement resolver/UI hook (available / locked / add-on / trial / limit / suspended) and the reusable locked-feature affordance + upgrade CTA.
 - Build the plan comparison surface (public + in-app) and the upgrade/downgrade flows over billing (#343).
 - Build trial countdown, limit usage meters, and the past-due/suspended states.
