@@ -251,7 +251,7 @@ stateDiagram-v2
 | `CollaborationActivated` | `AcceptInvitation` | Scheduling (create InstructorAssignment), TrustLedger (mutual delta) |
 | `CollaborationPaused` | `PauseCollaboration` | Scheduling (suspend InstructorAssignment), Notifications |
 | `CollaborationEnded` | `EndCollaboration` | Scheduling (remove InstructorAssignment), Notifications, TrustLedger (final delta) |
-| `PorukaGranted` | Studio grants endorsement | TrustLedger (studio altruism multiplier if emerging practitioner) |
+| `PorukaGranted` | Studio grants endorsement | TrustLedger (studio, neutral +1, appended directly in `GrantPorukaHandler` — same module, not an outbox consumer; invariant 3 forbids a background caller. The altruism-multiplier framing this row previously used is stale: multipliers are forced neutral pre-community per DEC-027. Wired #4370) |
 
 ---
 
