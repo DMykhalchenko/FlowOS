@@ -53,11 +53,5 @@
   // itself — AGENTS.md declares ITSELF the authoritative rule source, above everything under docs/,
   // so excluding it while covering docs/ would check the subordinate tree and skip the one that
   // outranks it. Verified zero-finding before being added (2026-08-20), same as docs/ itself.
-  "globs": ["docs/**/*.md", "AGENTS.md", "CLAUDE.md", "README.md", "CONTRIBUTING.md"],
-  // _archive/ (58 tracked .md files) sits outside every glob above, so it is never reached — this
-  // entry states that exclusion on purpose rather than leaving it as an accident of directory
-  // layout. It is retired history, not live documentation: AGENTS.md's source-of-truth hierarchy and
-  // the docs/ context-index never point into it, and a broken link inside a superseded page is not a
-  // regression anyone needs to hear about.
-  "ignores": ["_archive/**"]
+  "globs": ["docs/**/*.md", "AGENTS.md", "CLAUDE.md", "README.md", "CONTRIBUTING.md"]
 }

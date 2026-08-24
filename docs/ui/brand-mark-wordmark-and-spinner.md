@@ -4,8 +4,10 @@ Trace ID: TRC-BRAND-WORDMARK-001
 Related: design-concept.md (TRC-DESIGN-CONCEPT-001), design-philosophy.md (TRC-DESIGN-PHILOSOPHY-001),
   loading-and-progress-spec.md
 Status: Logo concept SETTLED. Geometry = Claude Code render-loop task (sighted iteration).
-Decision history: see _archive/general/brand-mark-addendum-001-dragon-enso.md and
-  _archive/general/brand-mark-addendum-002-flow-wordmark.md.
+Decision history: two superseding addenda (dragon/ensō concepts voided, then merged into this
+  doc) lived at the repo-root `_archive/general/`, deleted with the rest of it in #4348;
+  recoverable via git history. See `docs/trace-map.md` Archive Index for the one-line reason
+  each carried.
 
 ---
 

@@ -256,8 +256,8 @@ function Invoke-ShellLint {
 # not the ~24,000-finding style backlog the default rule set would have dumped on day one. Like shell
 # lint above, no advisory/priority split: the whole surface in scope IS the priority surface,
 # unconditionally blocking. Baseline measured 2026-08-20: 0 findings across all five rules, all 454
-# files (docs/ + the four root docs, no _archive/) — the gate starts already green, not with a backlog
-# to clear.
+# files (docs/ + the four root docs; the repo-root /_archive was excluded then and deleted outright in
+# #4348) — the gate starts already green, not with a backlog to clear.
 #
 # Pinned as an exact devDependency in package.json and resolved from node_modules, never a global
 # `npm install -g` — same reasoning as stylelint/eslint below (measured, not assumed: a peer review

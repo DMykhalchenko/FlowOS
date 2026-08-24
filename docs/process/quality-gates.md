@@ -92,8 +92,8 @@ FlowOS quality-tool chain roles:
     is a separate change, gated the same way — measure that rule's own baseline first.
   - `MD051` (link-fragments) is same-file only — `[x](other.md#section)` is not checked, even though
     this repo leans heavily on cross-file `docs/…#section` links between pages.
-  - `_archive/` (58 tracked `.md` files, retired history) is out of scope by directory layout and the
-    config states that exclusion explicitly.
+  - `_archive/` (retired history) was out of scope by directory layout until it was deleted outright
+    in #4348 — nothing left for the config to exclude.
   - pinned as an exact `devDependency` in `package.json` (`markdownlint-cli2`) and resolved from
     `node_modules`, never a global `npm install -g` — a peer review caught the first version of this
     recommending a global install, which drifts version-to-version per host, and worse: the newest
