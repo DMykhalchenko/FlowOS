@@ -137,7 +137,7 @@ public sealed class PayPathBookingStatusGuardTests
 
         var booking = Booking.Create(
             Tenant, new BookingClientId(ClientGuid), new BookingSlotId(slotId),
-            tenantSuspended: false, bookerIsSlotInstructor: false,
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: slot.TimeRange.StartUtc, nowUtc: DateTimeOffset.UtcNow);
 
         // Booking.Create starts at Requested, NOT Confirmed — and finding that out is what this guard's

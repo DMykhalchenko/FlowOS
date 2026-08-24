@@ -150,6 +150,9 @@ internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
             new CreateBookingCommand(
                 tenantId, new ClientId(memberClientId.Value), new SlotId(slot.Id), 4,
                 TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: slotStart,
+                // #4343 — true, stated rather than defaulted: OpenSlotForBookingCommand ran above, so this
+                // slot is BookingOpen by construction.
+                SlotStatusIsBookingOpen: true,
                 MembershipId: membership.Id),
             cancellationToken).ConfigureAwait(false);
 
@@ -157,6 +160,7 @@ internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
             new CreateBookingCommand(
                 tenantId, new ClientId(dropInClientId.Value), new SlotId(slot.Id), 4,
                 TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: slotStart,
+                SlotStatusIsBookingOpen: true,
                 // Pay-per-class, and stated rather than defaulted: this booking is the control.
                 MembershipId: null),
             cancellationToken).ConfigureAwait(false);

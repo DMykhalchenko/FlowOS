@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Booking;
+
+// #4343 — the two facts CreateBookingCommand's slot-level guards need (SlotStartUtc, SlotStatusIsBookingOpen),
+// resolved together in one round trip via the full aggregate rather than the FeedSlotDto projection
+// FindStartUtcAsync below uses (that DTO is shared by five read-only feed projections and does not carry
+// Status — widening it for one booking-path fact was a larger blast radius than this needs).
+public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen);
 
 // #3067 — resolves a slot's start instant for the booking paths that hold only a SlotId.
 //
@@ -19,8 +27,13 @@ namespace FlowOS.Web.Booking;
 public sealed class SlotStartLookup
 {
     private readonly GetSlotsByIdsQueryHandler _slots;
+    private readonly IScheduleSlotRepository _repository;
 
-    public SlotStartLookup(GetSlotsByIdsQueryHandler slots) => _slots = slots;
+    public SlotStartLookup(GetSlotsByIdsQueryHandler slots, IScheduleSlotRepository repository)
+    {
+        _slots = slots;
+        _repository = repository;
+    }
 
     /// <summary>
     /// The slot's start instant, or <c>null</c> when this tenant has no such slot.
@@ -37,5 +50,18 @@ public sealed class SlotStartLookup
             .ConfigureAwait(false);
 
         return slots.Count == 0 ? null : slots[0].StartUtc;
+    }
+
+    // #4343 — for a caller that also needs SlotStatusIsBookingOpen (CreateBookingCommand's other required
+    // slot-level fact): the batch query above returns FeedSlotDto, which carries no Status, so this goes
+    // straight to the repository for the one full aggregate instead. Null is FAIL-CLOSED, same contract as
+    // FindStartUtcAsync above and for the same reason: a slot this tenant does not have must refuse, not
+    // proceed as if it were open.
+    public async Task<SlotBookingFacts?> FindBookingFactsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var slot = await _repository.FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
+        return slot is null
+            ? null
+            : new SlotBookingFacts(slot.TimeRange.StartUtc, slot.Status == ScheduleSlotStatus.BookingOpen);
     }
 }

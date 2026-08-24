@@ -270,6 +270,10 @@ public sealed class EventDetailClientTests
     {
         var slot = ScheduleSlot.Create(
             tenantId, "Vinyasa Flow", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", HallId.New());
+        // #4343 — ScheduleSlot.Create starts a slot at Draft; RegisterAsync now reads the real status
+        // (SlotStatusIsBookingOpen), so a fixture that stays Draft is refused, correctly, by the very
+        // guard this file exists to exercise. Every existing test here assumes a bookable slot.
+        slot.OpenBooking();
         SetId(slot, slotId);
         return slot;
     }

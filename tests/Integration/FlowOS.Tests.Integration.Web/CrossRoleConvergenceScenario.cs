@@ -160,6 +160,7 @@ public sealed class CrossRoleConvergenceScenario
             .HandleAsync(new CreateBookingCommand(
                 tenant, new ClientId(crmClientId.Value), new SlotId(Guid.NewGuid()),
                 SlotCapacity: 12, TenantSuspended: false, BookerIsSlotInstructor: false,
+                SlotStatusIsBookingOpen: true,
                 SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
 
         return (crmClientId.Value, booking.Id);

@@ -63,10 +63,11 @@ internal static class BookingEndpoints
             var bookerIsSlotInstructor = await instructorCheck
                 .ForClientAsync(tenantId, request.ClientId, request.SlotId, ct);
 
-            // #3067 — server-resolved, never taken from the request: a caller-supplied start would let
-            // anyone book a class that already happened by claiming it starts tomorrow.
-            var slotStartUtc = await slotStart.FindStartUtcAsync(tenantId, request.SlotId, ct);
-            if (slotStartUtc is null)
+            // #3067/#4343 — server-resolved, never taken from the request: a caller-supplied start would let
+            // anyone book a class that already happened by claiming it starts tomorrow, and the same goes
+            // for status (a caller could claim a Cancelled slot is open).
+            var slotFacts = await slotStart.FindBookingFactsAsync(tenantId, request.SlotId, ct);
+            if (slotFacts is null)
                 return Results.BadRequest(new { error = "booking.slot_not_found" });
 
             // #3096 — null means pay-per-class, not a failure.
@@ -80,7 +81,8 @@ internal static class BookingEndpoints
                     request.SlotCapacity,
                     TenantSuspended: false,
                     BookerIsSlotInstructor: bookerIsSlotInstructor,
-                    SlotStartUtc: slotStartUtc.Value,
+                    SlotStartUtc: slotFacts.Value.StartUtc,
+                    SlotStatusIsBookingOpen: slotFacts.Value.IsBookingOpen,
                     MembershipId: membershipId), ct);
 
             await gamification.OnBookingCreatedAsync(tenantId, booking.ClientId, booking.Id, ct);

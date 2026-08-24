@@ -89,9 +89,10 @@ public sealed class BookingAdminClient : IBookingAdminClient
         var bookerIsSlotInstructor = await sp.GetRequiredService<SlotInstructorBookerCheck>()
             .ForClientAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
 
-        // #3067 — resolved server-side, and a slot we cannot find is refused rather than assumed future.
-        var slotStartUtc = await sp.GetRequiredService<SlotStartLookup>()
-            .FindStartUtcAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false)
+        // #3067/#4343 — resolved server-side, and a slot we cannot find is refused rather than assumed
+        // future/open.
+        var slotFacts = await sp.GetRequiredService<SlotStartLookup>()
+            .FindBookingFactsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.slot_not_found");
 
         // #3096 — null means pay-per-class, not a failure.
@@ -100,7 +101,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
 
         return await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
             new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
-                BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotStartUtc, MembershipId: membershipId),
+                BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotFacts.StartUtc,
+                SlotStatusIsBookingOpen: slotFacts.IsBookingOpen, MembershipId: membershipId),
             cancellationToken).ConfigureAwait(false);
     }
 

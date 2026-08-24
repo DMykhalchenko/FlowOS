@@ -292,6 +292,9 @@ public sealed class EventDetailClient : IEventDetailClient
                     // returns a slot on existence alone (no status, no time filter), and nothing between
                     // here and the aggregate consulted the clock. The booking was created AND confirmed.
                     SlotStartUtc: detail.StartUtc,
+                    // #4343 — same shape as SlotStartUtc above, the STATUS half of IsBookableAt: this path
+                    // asked nothing, so a Cancelled or Draft slot was offered «Записатися» and confirmed.
+                    SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
                     MembershipId: membershipId,
                     TrialRequested: trial.TrialApplies,
                     HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,

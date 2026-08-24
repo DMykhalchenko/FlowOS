@@ -9,6 +9,7 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.AspNetCore.Mvc;
 
@@ -149,11 +150,13 @@ internal static class PublicBookingEndpoints
                         slot.Capacity,
                         suspended,
                         bookerIsSlotInstructor,
-                        // #3067 — this path already refuses a started class via IsBookableAt above, so the
-                        // aggregate guard is a second lock on a door this caller had bolted. That is the
-                        // point: the rule now holds even for a caller that forgets, which is precisely how
-                        // the in-app path came to book classes that had already happened.
+                        // #3067/#4343 — this path already refuses a cancelled/draft/started class via
+                        // IsBookableAt above, so the aggregate guard is a second lock on a door this caller
+                        // had bolted. That is the point: the rule now holds even for a caller that forgets,
+                        // which is precisely how the in-app path came to book classes that were Cancelled,
+                        // Draft, or already started.
                         SlotStartUtc: slot.TimeRange.StartUtc,
+                        SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
                         MembershipId: membershipId,
                         // #3745 — the launch gate, checked again here even though a gated tenant already
                         // 404s on GET /slots/{id} above: this POST is a door of its own, and the aggregate

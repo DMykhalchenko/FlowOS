@@ -639,6 +639,15 @@ else
             var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
                 Slot.Capacity, suspended, bookerIsSlotInstructor, Slot.StartUtc,
+                // #4343 — true, stated rather than defaulted: PublicScheduleClient.GetSlotDetailAsync
+                // already calls the aggregate's own IsBookableAt (status half included) when this page
+                // loads `Slot` — a null result there sends the visitor to NotFound before ConfirmAsync is
+                // ever reachable. Unlike SlotStartUtc (re-verified server-side against the real clock by
+                // Booking.Create itself, so a stale `Slot` cannot resurrect a started class), there is no
+                // live re-check of STATUS at submit time — a host cancelling the class in the seconds
+                // between page-load and this click is a real, distinct race, out of #4343's reported scope
+                // (that bug is the in-app EventDetail path, which asked nothing at all).
+                SlotStatusIsBookingOpen: true,
                 MembershipId: membershipId, Attribution: attribution,
                 TrialRequested: trial.TrialApplies,
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,

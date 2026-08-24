@@ -111,7 +111,13 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // books exactly as before.
     // #3643 — `trialIsDiscounted` is trailing/defaulted for the same reason: a caller that omits it books a
     // Free-mode trial (today's only behaviour), so no existing caller's meaning silently changes.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false)
+    // #4343 — `slotStatusIsBookingOpen` is REQUIRED, no default, for exactly the #3067 reason above: it is
+    // the STATUS half of `ScheduleSlot.IsBookableAt` (Status == BookingOpen && start > now), and #3067 only
+    // moved the TIME half into this aggregate. The status half stayed a predicate 3 of 7 callers asked —
+    // the in-app EventDetail path asked nothing, so a booking was created AND confirmed on a class that was
+    // Cancelled or still a Draft. A default here would let every caller that has not been updated for this
+    // change compile unchanged and silently opt out, which is the exact hole this parameter closes.
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false)
     {
         if (tenantSuspended)
         {
@@ -126,6 +132,13 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
         if (bookerIsSlotInstructor)
         {
             throw new InvalidOperationException("booking.instructor_cannot_book_own_class");
+        }
+
+        // #4343 — the STATUS half of IsBookableAt, enforced here as an invariant rather than left to a
+        // predicate a caller may forget to ask (see the comment above).
+        if (!slotStatusIsBookingOpen)
+        {
+            throw new InvalidOperationException("booking.slot_not_open_for_booking");
         }
 
         // A class that has begun cannot be joined. `>=` and not `>`: booking at the exact start instant is
