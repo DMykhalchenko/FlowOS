@@ -935,6 +935,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private sealed class DelayedEventDetailClient : IEventDetailClient
     {
+        // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
+        // fixture keep its cancel key and hide the gate this suite is meant to exercise.
+        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+
         private readonly Task<EventDetailViewModel?> _pending;
         public DelayedEventDetailClient(Task<EventDetailViewModel?> pending) { _pending = pending; }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => _pending;
@@ -970,6 +974,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private sealed class FakeEventDetailClient : IEventDetailClient
     {
+        // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
+        // fixture keep its cancel key and hide the gate this suite is meant to exercise.
+        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+
         private readonly EventDetailViewModel? _model;
         private readonly Guid? _myBooking;
         private readonly bool _hasMembership;
@@ -1615,11 +1623,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     // #2004 review — every event-dock state keeps a «Назад» so the morphed dock is never a dead end.
+    // #4344 — the fixture moved from `Start` (a FIXED 2025 date) to `Upcoming` (now + 7d). This test asserted
+    // the Cancel key on a class that the passage of time had quietly turned into a past one, so it was
+    // asserting the very defect #4344 fixes: a cancel key on a booking `Booking.Cancel` refuses. A fixture
+    // pinned to an absolute date does not stay put relative to `now` — it migrates through every time-gate
+    // in the component, silently, and the test keeps passing while its meaning inverts.
     [Fact]
     public void Booked_DockHasCancelAndClose_NoDeadEnd()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
             myBooking: Guid.NewGuid());
 
         // Booked state needs an authenticated actor for the booking lookup to resolve.
@@ -1644,7 +1657,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var bookingId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
+        // #4344 — `Upcoming`, not `Start`: the cancel STEP is only reachable while the window is open.
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
             myBooking: bookingId);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -1672,6 +1686,71 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Booking cancelled.", cut.Markup));
         Assert.DoesNotContain("notified", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // #4344 — «Скасувати» is offered only while Booking.Cancel would still accept it. The key was gated on
+    // nothing at all: a student on a class that had already happened was invited to cancel, typed a reason,
+    // confirmed, and only then met «Вікно скасування зачинене» — a dead end reached after the work is spent.
+    //
+    // Three cases, and the FIRST is the control without which the other two are worthless: a test that only
+    // asserts absence passes just as happily against a component that renders no keys at all, or whose
+    // booking lookup silently returned null. The positive case proves the fixture really is a booked viewer
+    // whose dock does carry the key when the rule allows it.
+    [Theory]
+    // control — comfortably outside the 24h window: the key MUST be there
+    [InlineData(72, true, false)]
+    // inside the window but not yet started — the case with no banner of its own before this fix, and the
+    // one a student actually meets (trying to drop tomorrow's class 20 hours out)
+    [InlineData(20, false, true)]
+    // already happened — the shape reported from staging
+    [InlineData(-48, false, false)]
+    public void CancelKey_FollowsTheCancellationWindow_AndTheAbsenceIsExplained(
+        int hoursFromNow, bool expectKey, bool expectWindowNotice)
+    {
+        var id = Guid.NewGuid();
+        var start = DateTimeOffset.UtcNow.AddHours(hoursFromNow);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
+            myBooking: Guid.NewGuid());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        cut.WaitForAssertion(() => Assert.Equal(
+            expectKey, dock.Current!.Keys!.Any(k => k.Label == "Cancel")));
+
+        // «Назад» survives every one of the three — the dock is never a dead end (#2004).
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back");
+
+        // The absence is a stated rule, not a missing control. Matched on the window's own sentence rather
+        // than on the banner class, so a copy change that stops explaining anything fails this.
+        Assert.Equal(expectWindowNotice,
+            cut.Markup.Contains("Cancellation closes 24 hours before the class starts", StringComparison.Ordinal));
+    }
+
+    // #4344 — a class that has BEGUN gets no window notice: «The class has finished» / «in progress» already
+    // answers the same question, and two banners saying one thing is noise. Guards the deliberate silence,
+    // which is otherwise indistinguishable from having forgotten the case.
+    [Fact]
+    public void StartedClass_ExplainsItselfOnce_NotTwice()
+    {
+        var id = Guid.NewGuid();
+        var start = DateTimeOffset.UtcNow.AddHours(-48);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
+            myBooking: Guid.NewGuid());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
+            .Add(p => p.SlotId, id));
+
+        cut.WaitForAssertion(() => Assert.Contains("Class has finished", cut.Markup));
+        Assert.DoesNotContain("Cancellation closes", cut.Markup);
     }
 
     // #3402 — a booking that still needs an online payment gets a real «Оплатити» dock key, and clicking

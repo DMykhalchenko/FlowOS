@@ -192,6 +192,19 @@
            boundary here is EndUtc, not the StartUtc the key-gates use: a class in progress is not past,
            and telling a host «відбулося» while they are marking the roster contradicts the «Провести
            заняття» key the same dock is offering. *@
+        @* #4344 — why «Скасувати» is not on the dock, for a booking whose window has closed on a class that
+           has NOT yet begun. The same slot and shape as the time-state line below, because it answers the
+           same kind of question about this class; a missing key with no line reads as a bug, which is the
+           failure #2523's rule exists to prevent. Deliberately silent once the class has begun — that line
+           already says it. *@
+        @if (ShowCancelWindowNotice)
+        {
+            <div class="ev-banner ev-banner--own" role="status">
+                <FlowIcon Name="schedule" Size="15" />
+                <span>@Localizer["Detail.CancelWindowNotice", (int)Client.CancellationWindow.TotalHours]</span>
+            </div>
+        }
+
         @if (_model.StartUtc <= DateTimeOffset.UtcNow)
         {
             <div class="ev-banner ev-banner--own" role="status">
@@ -574,6 +587,20 @@
 
     // True when the viewer RUNS this class (host of its tenant, or its instructor) — see #2523.
     private bool _ownsThisClass;
+
+    // #4344 — the one place the cancellation deadline is expressed on this surface, so the dock gate and
+    // the body's explanation can never disagree about which class is still cancellable. The window comes
+    // from the client (the value CancelAsync passes to CancelBookingCommand), never from a literal here.
+    // Strictly greater: at the deadline instant itself Booking.Cancel already refuses, and an inclusive
+    // bound would leave exactly the tick where the key is offered and the command declines.
+    private bool CanCancelBooking =>
+        _model is not null && DateTimeOffset.UtcNow < _model.StartUtc - Client.CancellationWindow;
+
+    // Shown INSTEAD of the key, and only while the class has not yet begun: once it has, the time-state
+    // banner below already answers «why can I not cancel this», and a second line would say it twice.
+    private bool ShowCancelWindowNotice =>
+        _model is not null && _myBookingId is not null
+        && !CanCancelBooking && DateTimeOffset.UtcNow < _model.StartUtc;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
     private enum Step { None, Booking, Cancel, Conduct, Reschedule, Pay }
@@ -868,7 +895,19 @@
             // void/undo, distinct from "back-arrow"'s plain navigation.
             if (_myBookingId is not null)
             {
-                keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
+                // #4344 — «Скасувати» is offered only while Booking.Cancel would still ACCEPT it. It used to
+                // be offered unconditionally, three lines above the sibling key that already states this
+                // rule and cites the detail-sheet law for it — so a student on a class that had already
+                // happened was invited to cancel, wrote a reason, confirmed, and only then met
+                // «Вікно скасування зачинене». A dead end reached after the work is spent is worse than a
+                // key that was never there; that is what «keys = the guards» is protecting.
+                //
+                // The gate is the window, NOT the start: Cancel refuses from StartUtc − window onward, so a
+                // key withheld only on a started class would still dead-end for the whole last day. The
+                // window is ASKED of the client rather than re-typed here, so this offer and the command
+                // CancelAsync issues read the same value and cannot drift.
+                if (CanCancelBooking)
+                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
                 // #2847 — «Перенести» is a move, not a destructive key: Primary, shown only for a FUTURE
                 // booking. Cancel refuses a class that has already begun, so offering a move on a started
                 // class would offer an action the aggregate refuses (detail-sheet law: keys = the guards).

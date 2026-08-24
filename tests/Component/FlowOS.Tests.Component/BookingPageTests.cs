@@ -385,6 +385,10 @@ public sealed class BookingPageTests : FlowOSTestContext
     // newcomer with no prior booking answers null to both, same as a real first-time visitor.
     private sealed class NoResumeEventDetailClient : IEventDetailClient
     {
+        // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
+        // fixture keep its cancel key and hide the gate this suite is meant to exercise.
+        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
