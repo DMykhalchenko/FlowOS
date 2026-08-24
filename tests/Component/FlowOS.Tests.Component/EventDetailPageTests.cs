@@ -1822,6 +1822,41 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.False(client.PaymentInitiated);
     }
 
+    // #4345 — a class that already happened stops offering the prepay checkout, even though OwesPayment is
+    // still true: it is money-state, not clock-state, and no domain guard refuses `InitiateBookingPaymentAsync`
+    // for a past class (unlike #4344's cancel window, this was not a keys-vs-guards bug — nothing anywhere
+    // refused it). Owner ruling: debt for a class already held settles through the studio-side path
+    // (`RecordPaymentSheet`/`DebtDetail`), not this surface's future-booking prepay flow. Asserted against a
+    // dock that DID render keys (Back), so an empty result cannot pass for the wrong reason — same shape as
+    // the membership case above, which is this test's positive control (#3402's own test already proves the
+    // key renders when OwesPayment is true and the class is upcoming).
+    [Fact]
+    public void PastClass_WithdrawsThePayKey_EvenThoughOwesPaymentIsTrue()
+    {
+        var id = Guid.NewGuid();
+        var start = DateTimeOffset.UtcNow.AddHours(-48);
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid())
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanPay: true, HasOutstandingDebt: true),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Pay 250.00 UAH");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back");
+        Assert.False(client.PaymentInitiated);
+    }
+
     // #3408 — the studio's LiqPay credential predates the public-key split, so pressing the key refuses.
     // Uncaught, that took the whole circuit down: the student saw a crashed page, and the studio owner —
     // the only person who could fix it — was told nothing. The refusal must arrive as a notice naming the
