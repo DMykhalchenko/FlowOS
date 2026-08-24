@@ -924,7 +924,17 @@
                 // debt real. #3656 closed the underlying hole (such a booking now gets a zero-debt order,
                 // so OwesPayment reads it correctly on its own), but the key still asks OwesPayment rather
                 // than NeedsPayment: it names the intent this dock key exists for, not just today's data.
-                if (_paymentState is { OwesPayment: true } payment)
+                //
+                // #4345 — gated on StartUtc, same as Reschedule three lines up: this is the PREPAY checkout
+                // (GenerateLiqPayCheckoutCommand), and offering it unchanged after the class already
+                // happened opens that checkout for a class that is no longer prospective. Nothing in the
+                // domain refuses this (unlike #4344's cancel window — a real product gap, not a keys-vs-
+                // guards violation), so the surface has to draw the line itself. Owner ruling: debt for a
+                // class already held is settled through the studio-side path (RecordPaymentSheet /
+                // DebtDetail's «Записати платіж»), same as any other debt, not through the future-booking
+                // prepay flow. The time-state banner above already tells the viewer why (#3081) — no new
+                // copy needed here.
+                if (_paymentState is { OwesPayment: true } payment && _model.StartUtc > DateTimeOffset.UtcNow)
                 {
                     var priceDisplay = Money.FromKopecks(payment.PriceKopecks).ToDisplay();
                     keys.Add(new DockKey(Localizer["Detail.Pay", priceDisplay].Value, "check", OpenPayFromDock, DockKeyKind.Primary, Enabled: !_busy));
