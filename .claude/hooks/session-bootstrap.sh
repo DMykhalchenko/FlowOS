@@ -147,5 +147,11 @@ else
   emit "  • context guide: missing — run 'flowos sync' / 'flowos context rebuild'"
 fi
 
-emit "  Then load the task: flowos issue get <N> --context --diagrams --diff --related --pr-comments"
+# #4347 — was "--context --diagrams --diff --related --pr-comments". AGENTS.md retired that
+# incantation (--context/--related are default-on, --diagrams is compatibility-only, per
+# `flowos issue get --help`) precisely because this line is the FIRST thing every agent reads at
+# SessionStart, ahead of the paragraph that corrects it — the exact case its own retirement text warns
+# about. Only --diff and --pr-comments still do anything; trust `flowos issue get --help` over this
+# line if it drifts again.
+emit "  Then load the task: flowos issue get <N> --diff --pr-comments"
 exit 0

@@ -201,17 +201,23 @@ async function isDisciplinesGateActive(send) {
 }
 
 // passDisciplinesGate(send) — best-effort pass of the STUDENT disciplines onboarding hard-gate
-// (#176), selected by STRUCTURE (`.disc-gate .chips .chip` / `.dk-act--save`), never by
-// discipline-name text — a text match silently breaks under Ukrainian localization or any
-// discipline-list change. Returns whether `.disc-gate` is actually gone afterward, instead of
-// assuming the click worked — a caller can then warn loudly rather than silently screenshot the
-// still-gated page. NOTE: this selector is the STUDENT gate; the admin/host gate is a different
-// surface (the settings drum at /admin/settings/disciplines) and this pass is a no-op there (#3115).
+// (#176), selected by STRUCTURE (`.disc-gate .dms-rows .dms-row input[type="checkbox"]` /
+// `.dk-act--save`), never by discipline-name text — a text match silently breaks under Ukrainian
+// localization or any discipline-list change. Returns whether `.disc-gate` is actually gone
+// afterward, instead of assuming the click worked — a caller can then warn loudly rather than
+// silently screenshot the still-gated page. NOTE: this selector is the STUDENT gate; the admin/host
+// gate is a different surface (the settings drum at /admin/settings/disciplines) and this pass is a
+// no-op there (#3115).
+//
+// #4347 — was `.disc-gate .chips .chip:not(.chip--on)`, which FlowOS#4104 retired: DisciplineChips
+// was replaced by DisciplineMultiSelect (`.dms-rows > .dms-row`, a FlowCheckbox `<label>` wrapping a
+// native `<input type="checkbox">`), and this helper kept clicking a selector that no longer exists
+// anywhere in the tree — silently, since clickSelector's own zero-match case is not an error here.
 async function passDisciplinesGate(send) {
   if (!await isDisciplinesGateActive(send)) return true;
-  await clickSelector(send, '.disc-gate .chips .chip:not(.chip--on)', 0);
+  await clickSelector(send, '.disc-gate .dms-rows .dms-row:not(.dms-on) input[type="checkbox"]', 0);
   await sleep(1200);
-  await clickSelector(send, '.disc-gate .chips .chip:not(.chip--on)', 0); // re-query: the first click re-renders the list
+  await clickSelector(send, '.disc-gate .dms-rows .dms-row:not(.dms-on) input[type="checkbox"]', 0); // re-query: the first click re-renders the list
   await sleep(1200);
   await clickSelector(send, '.dk-act--save');
   await sleep(3500);

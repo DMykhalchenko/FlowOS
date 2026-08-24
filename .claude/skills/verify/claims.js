@@ -847,107 +847,52 @@ const CLAIMS = [
   },
   // Regression claim for #2458: a selected DisciplineChips chip hardcoded per-element hex
   // literals, so it ignored the dark theme entirely — invisible to any single-theme check.
+  //
+  // #4347 — DisciplineChips was retired by FlowOS#4104/#4118 (owner ruling 2026-08-15):
+  // DisciplineMultiSelect replaced the element-toned CHIP with a plain checkbox row plus a small
+  // 8px `.dms-dot--<element>` identity dot (DisciplineMultiSelect.razor.css). The per-element,
+  // theme-varying colour this claim guards moved from the chip's own background to the dot's — the
+  // dot still reads `--wood`/`--fire`/`--earth`/`--metal`/`--water`, which still differ between the
+  // light and dark theme blocks (radzen-theme.css), so the regression this claim protects against
+  // (a hardcoded hex ignoring the theme) is still a live risk on the new element. Re-pointed, not
+  // retired.
   {
-    id: 'discipline-chip-color-changes-with-theme',
+    id: 'discipline-dot-color-changes-with-theme',
     kind: 'component',
-    description: "A selected discipline chip's computed background-color differs between light and dark (#2458 regression)",
+    description: "A selected discipline row's identity dot computed background-color differs between light and dark (#2458 regression)",
     route: '/me/settings?active=disciplines',
     account: 'student',
     type: 'theme-contrast',
     async measure(ctx) {
       return ctx.evaluate(`(() => {
-        const chip = document.querySelector('.chip.chip--on');
-        if (!chip) return null;
-        return getComputedStyle(chip).backgroundColor;
+        const dot = document.querySelector('.dms-row.dms-on .dms-dot');
+        if (!dot) return null;
+        return getComputedStyle(dot).backgroundColor;
       })()`);
     },
     compare(light, dark) {
       if (light == null || dark == null)
-        return { verdict: 'INCONCLUSIVE', evidence: 'No .chip.chip--on found in one or both themes — the seeded account may have no disciplines selected.' };
+        return { verdict: 'INCONCLUSIVE', evidence: 'No .dms-row.dms-on .dms-dot found in one or both themes — the seeded account may have no disciplines selected.' };
       if (light === dark)
-        return { verdict: 'FAIL', evidence: `Selected chip background-color is identical in both themes (${light}) — it is not responding to the theme token.` };
-      return { verdict: 'PASS', evidence: `Selected chip background-color differs: light=${light} dark=${dark}.` };
+        return { verdict: 'FAIL', evidence: `Selected row's identity dot background-color is identical in both themes (${light}) — it is not responding to the theme token.` };
+      return { verdict: 'PASS', evidence: `Selected row's identity dot background-color differs: light=${light} dark=${dark}.` };
     },
   },
-  // #3595 — the chip above is the same element, one layer down: it responded to the theme correctly
-  // (that claim passed for months) while its LABEL sat at 2.01-3.01:1 on its own plane in light. A
-  // claim that a value CHANGES says nothing about whether either value is readable.
-  {
-    id: 'discipline-chip-label-clears-aa-on-its-own-plane',
-    kind: 'component',
-    description: "A selected discipline chip's LABEL clears AA against its own element-toned plane (#3595)",
-    route: '/me/settings?active=disciplines',
-    account: 'student',
-    type: 'single',
-    async run(ctx) {
-      if (!await ctx.exists('.chip.chip--on'))
-        return { verdict: 'INCONCLUSIVE', evidence: 'No .chip.chip--on rendered on /me/settings?active=disciplines — the SELECTED chip this claim is about is absent, so a clean reading would be about nothing. Check the seeded account still has disciplines.' };
-
-      const r = JSON.parse(await ctx.evaluate(`(() => {
-        // A color-mix() computes to the CSS Color 4 form — "color(srgb 0.43 0.54 0.30 / 0.14)" — whose
-        // channels are 0..1, not 0..255. Reading them on the rgb() scale yields a near-black plane and a
-        // FAIL on a surface that is fine; that is how this claim's first run failed (#3595). Both forms
-        // are parsed, and the unit test for that is the control pair below.
-        const parse = (c) => {
-          const s = String(c);
-          const m = s.match(/[\\d.]+(?:e[-+]?\\d+)?/g);
-          if (!m) return null;
-          const unit = s.startsWith('color(') ? 255 : 1;
-          return { r: +m[0] * unit, g: +m[1] * unit, b: +m[2] * unit, a: m.length > 3 ? +m[3] : 1 };
-        };
-        const lum = (c) => { const ch = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-          return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b); };
-        const ratio = (f, b) => { const [hi, lo] = lum(f) > lum(b) ? [lum(f), lum(b)] : [lum(b), lum(f)]; return (hi + 0.05) / (lo + 0.05); };
-        const over = (fg, bg, a) => ({ r: fg.r * a + bg.r * (1 - a), g: fg.g * a + bg.g * (1 - a), b: fg.b * a + bg.b * (1 - a) });
-        const opaqueBehind = (el) => {
-          for (let n = el.parentElement; n; n = n.parentElement) {
-            const c = parse(getComputedStyle(n).backgroundColor);
-            if (c && c.a === 1) return c;
-          }
-          return parse(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
-        };
-        // EVERY selected chip, not the first one: the elements differ per discipline and --metal was the
-        // worst of the five. Enumerating the surface is the whole lesson of #3577/#3590.
-        const rows = [...document.querySelectorAll('.chip.chip--on')].map((chip) => {
-          const cs = getComputedStyle(chip);
-          const own = parse(cs.backgroundColor);
-          const opaque = opaqueBehind(chip);
-          const backdrop = own && own.a > 0 && own.a < 1 ? over(own, opaque, own.a) : (own && own.a === 1 ? own : opaque);
-          const fg = parse(cs.color);
-          return {
-            label: chip.textContent.trim().slice(0, 24),
-            element: [...chip.classList].find((c) => c.startsWith('chip--') && c !== 'chip--on') || '?',
-            color: cs.color,
-            backdrop: [Math.round(backdrop.r), Math.round(backdrop.g), Math.round(backdrop.b)],
-            ratio: ratio(over(fg, backdrop, fg.a), backdrop),
-          };
-        });
-        const pc = parse('color(srgb 1 0.5 0 / 0.25)');
-        return JSON.stringify({
-          theme: document.documentElement.getAttribute('data-theme'),
-          rows,
-          // The control: a known-bad pair must come out under the floor, or a clean result means nothing.
-          control: ratio({ r: 179, g: 166, b: 141 }, { r: 232, g: 221, b: 200 }),
-          // …and a control for the PARSER itself, because it is what got this claim wrong the first time.
-          parseControl: [Math.round(pc.r), Math.round(pc.g), Math.round(pc.b), pc.a],
-        });
-      })()`));
-
-      if (!(r.control < 4.5))
-        return { verdict: 'INCONCLUSIVE', evidence: `The probe's own control did not fail: a known 1.78:1 pair measured ${r.control} — the arithmetic is wrong, so a clean result means nothing.` };
-      if (String(r.parseControl) !== String([255, 128, 0, 0.25]))
-        return { verdict: 'INCONCLUSIVE', evidence: `The colour parser mis-read the CSS Color 4 form: color(srgb 1 0.5 0 / 0.25) came out as [${r.parseControl}], expected [255,128,0,0.25]. Every ratio below would be about the wrong colour.` };
-      if (!r.rows.length)
-        return { verdict: 'INCONCLUSIVE', evidence: 'The selector matched but produced no readable rows.' };
-
-      const worst = r.rows.reduce((a, b) => (a.ratio <= b.ratio ? a : b));
-      const under = r.rows.filter((x) => x.ratio < 4.5);
-      if (under.length)
-        return { verdict: 'FAIL', evidence: `${under.length} of ${r.rows.length} selected chip labels are under AA in the ${r.theme} theme: ` + under.map((x) => `«${x.label}» (${x.element}) ${x.ratio.toFixed(2)}:1, ink ${x.color} on rgb(${x.backdrop.join(',')})`).join('; ') };
-
-      return { verdict: 'PASS', evidence: `All ${r.rows.length} selected chip labels clear AA in the ${r.theme} theme; worst «${worst.label}» (${worst.element}) ${worst.ratio.toFixed(2)}:1, ink ${worst.color} on its own plane rgb(${worst.backdrop.join(',')}). Control pair measured ${r.control.toFixed(2)}:1.` };
-    },
-  },
+  // #3595's claim ('discipline-chip-label-clears-aa-on-its-own-plane') is RETIRED, not re-pointed —
+  // #4347. It asserted AA text-contrast for a chip LABEL sitting on its own element-toned plane. That
+  // surface no longer exists: FlowOS#4118 (owner ruling 2026-08-15, "Discipline rows ARE checkbox
+  // rows") moved the per-element colour onto a small 8px decorative dot and put the label
+  // (`.dms-name`) on the row's plain, non-themed background — DisciplineMultiSelect.razor.css says
+  // so explicitly ("§2's 'discipline identity token' — decorative only, so #3595's AA-contrast
+  // -ink-twin rule (written for label TEXT) doesn't apply; the base tone alone clears the 3:1
+  // non-text-contrast threshold"). A claim asserting AA-on-its-own-plane for a label that is no
+  // longer on any element-toned plane would be permanently INCONCLUSIVE (or, worse, quietly start
+  // measuring the row's ordinary background instead of the thing it was written to catch) — the
+  // exact "reassuring and heard by no one" failure AGENTS.md → Evidence warns about. The regression
+  // this claim protected against (hardcoded per-element hex, invisible to a single-theme check) is
+  // covered on the new element by 'discipline-dot-color-changes-with-theme' above; there is no
+  // remaining LABEL-on-themed-plane surface for a sibling AA claim to re-point at. Do not re-add one
+  // unless a future change puts label text back on an element-toned background.
   // #3540 — the auth screen asserted "you accept the Terms and Privacy Policy" while NEITHER document
   // existed anywhere in the product and the sentence was not even a link. Consent collected against
   // something unreadable.
@@ -1490,7 +1435,14 @@ const CLAIMS = [
         }
       }
 
-      const nested = await ctx.evaluate(`document.querySelectorAll('.ev-scrim, .ev-sheet').length`);
+      // #4347 — was also a `.ev-scrim, .ev-sheet` nested-sheet count with an `if (nested > 0)` FAIL
+      // branch. `check-drift.js` flagged both classes as absent anywhere under src/Web: #2494 removed
+      // the nested-sheet pattern by construction (EventDetail.razor.css's own comment — FlowMasterDetail's
+      // detail pane is `position:fixed; z-index:1`, a new stacking context, so a third nested layer
+      // renders under the nav-dock regardless of z-index; the classes were deleted, "not kept 'in
+      // case'"), so `nested` could only ever read 0 and that branch was permanently unreachable dead
+      // code, not a live regression guard. `.ev-step` — the body-step shape that replaced the nested
+      // sheet — is still the real assertion below.
       const hit = await ctx.reachable('.ev-step');
 
       if (!hit.found)
@@ -1500,8 +1452,6 @@ const CLAIMS = [
             + `confirmation text${seats !== null ? ' and no capacity movement' : ' (no capacity meter was readable to check against)'}. `
             + 'The input has nowhere to live and the key did not act either.',
         };
-      if (nested > 0)
-        return { verdict: 'FAIL', evidence: `A nested sheet came back: .ev-scrim/.ev-sheet = ${nested} (component-canon §6b forbids a detail sheet opening a sheet).` };
       return hit.hit
         ? { verdict: 'PASS', evidence: 'The booking step is a body step, no nested sheet, and hit-testable at its own centre.' }
         : { verdict: 'FAIL', evidence: `The step renders but is BURIED — elementFromPoint at its centre hits "${hit.topMost}". Present is not reachable.` };
@@ -1752,38 +1702,20 @@ const CLAIMS = [
         : { verdict: 'FAIL', evidence: `Focus tile ${focusIndex} is ${delta}px off-centre (scrollLeft=${scrollLeft}) — the drum did not land on its resting tile.` };
     },
   },
-  {
-    // Smith could not find how to create a RECURRING class (#2497). The three event types (Заняття ·
-    // Серія занять · Майстер-клас) live behind the toolbar's «Створити», which opens .ftb-scrim/.ftb-sheet
-    // — ANOTHER sheet nested inside the feed's FlowMasterDetail master, i.e. the same stacking-context
-    // trap #2494 just outlawed. If it is buried under the dock, the series flow is unreachable and the
-    // feature effectively does not exist for the user.
-    id: 'create-menu-types-are-reachable',
-    kind: 'component',
-    description: 'The feed toolbar\'s «Створити» sheet (Заняття · Серія · Майстер-клас) is reachable, not buried',
-    route: '/me/feed',
-    account: 'host',
-    type: 'single',
-    viewports: ['mobile'],
-    async run(ctx) {
-      const pressed = await ctx.evaluate(`(() => {
-        const b = document.querySelector('.ftb-create');
-        if (!b) return false;
-        b.click();
-        return true;
-      })()`);
-      if (!pressed)
-        return { verdict: 'INCONCLUSIVE', evidence: 'No «Створити» in the toolbar — creator feed not active for this account/cell.' };
-
-      await ctx.waitFor(`!!document.querySelector('.ftb-sheet')`, 3000);
-      const hit = await ctx.reachable('.ftb-sheet');
-      if (!hit.found)
-        return { verdict: 'FAIL', evidence: '«Створити» was pressed but no type sheet rendered — the series flow has no entry point at all.' };
-      return hit.hit
-        ? { verdict: 'PASS', evidence: 'The event-type sheet is on top and hit-testable.' }
-        : { verdict: 'FAIL', evidence: `The type sheet renders but is BURIED — elementFromPoint at its centre hits "${hit.topMost}". The «Серія занять» option exists and cannot be reached.` };
-    },
-  },
+  // 'create-menu-types-are-reachable' is RETIRED, not re-pointed — #4347 (`check-drift.js` flagged
+  // `.ftb-sheet` as absent anywhere under src/Web). It asserted that pressing the feed toolbar's
+  // «Створити» opened a `.ftb-scrim`/`.ftb-sheet` event-type picker (Заняття · Серія занять ·
+  // Майстер-клас) that was not buried under the dock — the same nested-sheet stacking-context trap
+  // #2494 outlawed elsewhere. #2497 itself is what removed the surface this claim tests:
+  // FlowFeedToolbar.razor no longer carries a «Створити» button or ANY sheet at all
+  // ("It no longer carries «Створити» — that opened its own scrim+sheet inside the master, the
+  // stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance").
+  // The one create affordance today is a plain `<AssistRow Href="/admin/schedule/new">` — navigation,
+  // not a sheet — so the concern this claim protected (an event-type picker BURIED under the dock) has
+  // no remaining subject: a navigation link cannot be buried the way a nested sheet could, by
+  // construction. `ctx.evaluate` finding no `.ftb-create` button means `pressed` is always false, so
+  // this claim could only ever return INCONCLUSIVE — the same designed-honest-degrade SEED 3 warned
+  // about, except here the flow it degraded FOR no longer exists to re-point at.
   {
     id: 'feed-row-opens-event-detail',
     kind: 'page',
@@ -1835,18 +1767,25 @@ const CLAIMS = [
       const areas = await ctx.evaluate(`document.querySelectorAll('.fd-ct, .fd-pay').length`);
       if (!areas) return { verdict: 'INCONCLUSIVE', evidence: `No group trigger area (.fd-ct/.fd-pay) on ${ctx.route} — the wrong facet is active, or this group has no create trigger.` };
 
-      const rows = await ctx.evaluate(`document.querySelectorAll('.fd-ct > .asr, .fd-pay > .asr, .fd-ct > .cm, .fd-pay > .cm').length`);
+      // #4347 — was also `.fd-ct > .cm, .fd-pay > .cm` / `!e.closest('.cm')`. `check-drift.js` flagged
+      // `.cm` as a token absent from all of src/**: CreateMenu is referenced only in prose (the
+      // interaction-idiom precedent FlowAccountMenu/DisciplineMultiSelect cite), never as a rendered
+      // `.cm`-classed element anywhere in the current tree — every group trigger converged on AssistRow
+      // alone. Dropping the dead branch changed nothing about what this claim catches (`.closest('.cm')`
+      // always returned null, so the exclusion it fed was already a no-op); kept only because a selector
+      // naming a component that does not exist is exactly the drift #4347 was filed to stop.
+      const rows = await ctx.evaluate(`document.querySelectorAll('.fd-ct > .asr, .fd-pay > .asr').length`);
       // Structural, not by class name: ANY link/button sitting directly in the trigger area that is not
-      // an AssistRow (.asr) or a CreateMenu (.cm, whose trigger IS an AssistRow) is a second design.
-      // Naming the offending classes here would only guard the three names we happen to have seen.
-      const rogue = await ctx.evaluate(`JSON.stringify([...document.querySelectorAll('.fd-ct > a, .fd-ct > button, .fd-pay > a, .fd-pay > button')].filter(e => !e.closest('.asr') && !e.closest('.cm')).map(e => e.tagName.toLowerCase() + '.' + String(e.className)))`);
+      // an AssistRow (.asr) is a second design. Naming the offending classes here would only guard the
+      // three names we happen to have seen.
+      const rogue = await ctx.evaluate(`JSON.stringify([...document.querySelectorAll('.fd-ct > a, .fd-ct > button, .fd-pay > a, .fd-pay > button')].filter(e => !e.closest('.asr')).map(e => e.tagName.toLowerCase() + '.' + String(e.className)))`);
       const offenders = JSON.parse(rogue || '[]');
 
       if (offenders.length)
         return { verdict: 'FAIL', evidence: `${ctx.route}: ${offenders.length} create control(s) in the trigger area are not AssistRow — a second «add» design has reappeared: ${offenders.join(', ')}` };
       if (!rows)
         return { verdict: 'INCONCLUSIVE', evidence: `${ctx.route}: trigger area present but holds no AssistRow and no rogue control — nothing to judge.` };
-      return { verdict: 'PASS', evidence: `${ctx.route}: all ${rows} group trigger(s) are AssistRow/CreateMenu; no page-local pill.` };
+      return { verdict: 'PASS', evidence: `${ctx.route}: all ${rows} group trigger(s) are AssistRow; no page-local pill.` };
     },
   },
   {
