@@ -3334,6 +3334,47 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 
 ---
 
+## DEC-090
+- Title: Git-history scrub before the open-core visibility flip — scan result and disposition (#4183)
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (owner input 2026-08-24, #4183)
+- Decision Deadline: —
+- Context: #4178 redacted the staging host IP, the team coordination chat id, and the owner's private
+  chat id from HEAD (AGENTS.md, CLAUDE.md, `.claude/skills/verify/SKILL.md`,
+  `docs/architecture/deployment.md`, all six `.claude/agents/*.md` files), but a working-tree redaction
+  does not remove those values from git history — anyone with `git log -p`/`git show` access to a
+  historical commit still reads them in plaintext. #4183 exists to answer, non-destructively, whether
+  that history actually contains a genuine leak severe enough to warrant a `git filter-repo`/BFG
+  rewrite before the repo goes public (#1080), since a rewrite is a one-way, coordination-heavy action
+  (invalidates every clone/fork, breaks every commit-sha reference cited in this log's own DEC-NNN
+  entries and in PR/issue links) — never to be executed without an explicit owner decision.
+- Scan performed (both non-destructive, no rewrite attempted):
+  - Targeted `git log --all --source -S'<value>'` for the three #4178 identifiers: the staging IP
+    appears in 2 historical commits, the owner's private chat id in 5, the team chat id in 2 — all
+    pre-dating #4178's redaction commit (`a2f86142`), e.g. `8e613f6b`, `bc2ff4da`, `b0471f8b`,
+    `10246aba`, `8daf98e5`. Confirms these are genuinely reachable via history, not just a stale claim.
+  - Full-history `gitleaks detect --log-opts="--all"` (2739 commits scanned): 6 findings, none a real
+    secret — 4 are unresolved `${POSTGRES_PASSWORD}` env-var interpolation syntax (no value present in
+    the diff), 2 are a hardcoded `flowos_demo` password in the old `compose.demo.yaml` (a throwaway
+    local/demo Postgres credential, not a production secret, and that file has since moved out of this
+    repo entirely into the private `flowos-ops` repo per flowos-ops#909).
+- Decision: **(a) accept as-is — no history rewrite.** Nothing found rises to secrets/PII severity; the
+  three internal-ops identifiers are operationally sensitive (they'd let an outsider reach the staging
+  host or the team/owner Telegram chats) but are not credentials, and the repo stays private until the
+  visibility flip regardless (#1080's own gate), so there is no live exposure window today. A rewrite's
+  cost — invalidating every clone/fork and every commit-sha reference this log and the issue tracker
+  already cite — is not justified against that risk profile. Constitutional alignment: proportionate
+  response, not maximal caution for its own sake.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry, closing #4183's decision requirement); no
+  other doc changes — the identifiers stay redacted at HEAD per #4178, unchanged in history per this
+  decision.
+- Risks if Delayed: none — this DEC is itself the decision #4183 exists to record. If new information
+  changes the risk profile (e.g. a credential is found in a later audit), re-open rather than amend.
+- Next Action: close #4183 with no rewrite performed, citing this entry.
+
+---
+
 ## DEC-091
 - Title: Vchasno document-signing/tax-filing integration — domain design pass (aggregate shape,
   module placement, tenant/Pro boundary); signer-identity split for tax filing flagged OPEN
