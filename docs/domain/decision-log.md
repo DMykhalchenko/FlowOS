@@ -313,7 +313,23 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-020
 - Title: Порука — tenant-level endorsement, not platform-level trust transfer
-- Status: Decided
+- Status: Decided — Partially Implemented (reconciled #4369, 2026-08-24). The
+  structural decision below (Option B) shipped: `StudioCollaboration.GrantPoruka()`
+  (`src/Modules/Practitioner/.../Collaborations/StudioCollaboration.cs`) raises a
+  `PorukaGranted` domain event, and `TrustActType.PorukaGranted` is priced neutral
+  `+1` in `config/trust/weights.neutral-v1.json` — DEC-027-compliant, not the
+  altruism-multiplier framing this DEC originally used (multipliers are pre-community
+  neutral per DEC-027; see trust-ledger-blueprint.md §8). Two follow-through pieces
+  of this decision are NOT wired: (1) the accountability leg — the `PorukaGranted`
+  event has no outbox consumer, so it never actually reaches
+  `TrustLedger.AppendActEntry`; the endorsing studio's Довіра never moves — filed as
+  #4370; (2) the tenant-local visibility-boost leg has no discovery/ranking mechanism
+  to attach to (none exists yet anywhere on the platform) — correctly still deferred,
+  matches `trust-economy.md` §"Tenant-Level Порука" and gap-map GAP-4's "deferred
+  post-MVP" framing, no follow-up task filed for it. `constitutional-mechanism-gap-map.md`
+  GAP-4 ("Mechanism: NONE — removed from active design") and `trust-economy.md`'s
+  "not a currently active feature" line are stale against the shipped `GrantPoruka`
+  code and were corrected in the same change that added this note.
 - Priority: P1
 - Owner: Platform Domain Lead + Tenant Domain Lead
 - Decision Deadline: —
@@ -489,7 +505,21 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-025
 - Title: Participant-evaluated act context — deception as a negative multiplier
-- Status: Decided
+- Status: Superseded by DEC-027 (reconciled #4369, 2026-08-24). This DEC's "negative
+  multiplier" mechanism is exactly the deception leg of the multiplier model DEC-027
+  formalised and forced neutral pre-community (`M = 1.0`, `INV-TRUST-008` /
+  `trust.multiplier_not_neutral` — see trust-ledger-blueprint.md §8, §6). It was not
+  silently dropped: it is carried forward as "Multiplier activation (altruism/deception
+  weights)" in `trust-hardening-milestones.md`'s Deferred backlog, unblocked on "a
+  community exists to govern them" — the same trigger as altruism amplification. No
+  separate implementation task is filed; the taxonomy/threshold design DEC-025's
+  Next Action asked for ("deception signal taxonomy... in the TrustLedger aggregate
+  spec") is owed together with the rest of multiplier activation, not before it,
+  since a deception act type with no working multiplier mechanism has nothing to
+  attach its magnitude to. The participant-evaluation half of this DEC (only direct
+  participants may evaluate a declared act's context; a non-participant signaller
+  carries the multiplier themselves) remains the intended model and needs no
+  revision — it is inert only because the multiplier it modifies is inert.
 - Priority: P0
 - Owner: Platform Domain Lead
 - Decision Deadline: —
