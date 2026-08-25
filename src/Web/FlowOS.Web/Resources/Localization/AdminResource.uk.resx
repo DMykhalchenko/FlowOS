@@ -2266,6 +2266,54 @@
   <data name="PublicCalendarFeed.ErrGeneric" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
+  <data name="GoogleCalendarSettings.Heading" xml:space="preserve">
+    <value>Google Календар</value>
+  </data>
+  <data name="GoogleCalendarSettings.Intro" xml:space="preserve">
+    <value>Публікує ваші заняття у вашому особистому Google Календарі та відображає його зайняті блоки як недоступність — у всіх студіях, де ви працюєте. Деталі особистих подій ніколи не читаються і не зберігаються.</value>
+  </data>
+  <data name="GoogleCalendarSettings.NotConnected" xml:space="preserve">
+    <value>Не під'єднано</value>
+  </data>
+  <data name="GoogleCalendarSettings.Connect" xml:space="preserve">
+    <value>Під'єднати</value>
+  </data>
+  <data name="GoogleCalendarSettings.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="GoogleCalendarSettings.StateConnecting" xml:space="preserve">
+    <value>Під'єднання…</value>
+  </data>
+  <data name="GoogleCalendarSettings.StateConnected" xml:space="preserve">
+    <value>Під'єднано</value>
+  </data>
+  <data name="GoogleCalendarSettings.StateDegraded" xml:space="preserve">
+    <value>Синхронізацію призупинено — перепідключіться</value>
+  </data>
+  <data name="GoogleCalendarSettings.StateFailed" xml:space="preserve">
+    <value>Не вдалося під'єднати</value>
+  </data>
+  <data name="GoogleCalendarSettings.Disconnect" xml:space="preserve">
+    <value>Від'єднати</value>
+  </data>
+  <data name="GoogleCalendarSettings.Disconnecting" xml:space="preserve">
+    <value>Від'єднання…</value>
+  </data>
+  <data name="GoogleCalendarSettings.Disconnected" xml:space="preserve">
+    <value>Google Календар від'єднано.</value>
+  </data>
+  <data name="GoogleCalendarSettings.Connected" xml:space="preserve">
+    <value>Google Календар під'єднано.</value>
+  </data>
+  <data name="GoogleCalendarSettings.ErrConnect" xml:space="preserve">
+    <value>Не вдалося під'єднати Google Календар. Спробуйте ще раз.</value>
+  </data>
+  <data name="GoogleCalendarSettings.ErrUnconfigured" xml:space="preserve">
+    <value>Синхронізація з Google Календарем ще не доступна на цьому розгортанні.</value>
+  </data>
+  <data name="GoogleCalendarSettings.ErrDisconnect" xml:space="preserve">
+    <value>Щось пішло не так під час від'єднання Google Календаря. Спробуйте ще раз.</value>
+  </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Налаштування Messenger вимагають обраного контексту студії.</value>
   </data>

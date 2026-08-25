@@ -4,8 +4,13 @@
      version: the settings groups are a RING (same law as the feed ring, component-canon §6a — flush
      symmetric padding, side-fade, full-width on desktop), not a flat tab strip. Active group's content is
      line-rows (title · subtitle · inline action), no full-width buttons, no dock. Practitioner tab set:
-     Безпека · Роль і студії · Дисципліни · Практика · Платіжна система *(independent practitioner)* ·
-     Підписка *(independent practitioner)* · Сповіщення · Вигляд · Приватність. «Вигляд» returned #2609
+     Безпека · Роль і студії · Дисципліни · Практика · Google Календар · Платіжна система *(independent
+     practitioner)* · Підписка *(independent practitioner)* · Сповіщення · Вигляд · Приватність.
+     «Google Календар» (#4399) shipped live — GoogleCalendarSettingsBody, connection lifecycle only for
+     the platform-scoped PractitionerIntegration aggregate; always shown, not independence-gated (a
+     personal calendar follows the practitioner across every studio, including one they're employed by).
+     Not-connected: status row + a full-page <a> Connect link. Connected: status row + destructive
+     Disconnect. «Вигляд» returned #2609
      (reverses this same #2132's "moves out of settings entirely, into the header" — header is now bell
      + one account-menu trigger, page-canon §1); Вийти stays in the header's account menu, not settings.
      Wide (≥880px): master-detail (FlowMasterDetail, component-canon §6b). «Платіжна
@@ -96,6 +101,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="subscription" aria-pressed="false" onclick="showState('subscription')">New section (stub) — Підписка</button>
   <button data-state="publicfeed-off" aria-pressed="false" onclick="showState('publicfeed-off')">New section (#4406) — Публічний фід, вимкнено</button>
   <button data-state="publicfeed-on" aria-pressed="false" onclick="showState('publicfeed-on')">New section (#4406) — Публічний фід, увімкнено</button>
+  <button data-state="gcal-off" aria-pressed="false" onclick="showState('gcal-off')">New section (#4399) — Google Календар, не під'єднано</button>
+  <button data-state="gcal-on" aria-pressed="false" onclick="showState('gcal-on')">New section (#4399) — Google Календар, під'єднано</button>
   <button data-state="privacy" aria-pressed="false" onclick="showState('privacy')">Ready — Приватність (#2144)</button>
 </div>
 
@@ -106,6 +113,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab">Дисципліни</div>
       <div class="rtab" aria-selected="true">Практика</div>
+      <div class="rtab">Google Календар</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab">Публічний фід</div>
@@ -125,6 +133,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab">Дисципліни</div>
       <div class="rtab">Практика</div>
+      <div class="rtab">Google Календар</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab">Публічний фід</div>
@@ -147,6 +156,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab">Дисципліни</div>
       <div class="rtab">Практика</div>
+      <div class="rtab">Google Календар</div>
       <div class="rtab" aria-selected="true">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab">Публічний фід</div>
@@ -189,6 +199,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab">Дисципліни</div>
       <div class="rtab">Практика</div>
+      <div class="rtab">Google Календар</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab" aria-selected="true">Підписка</div>
       <div class="rtab">Публічний фід</div>
@@ -211,6 +222,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab">Дисципліни</div>
       <div class="rtab">Практика</div>
+      <div class="rtab">Google Календар</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab" aria-selected="true">Публічний фід</div>
@@ -233,6 +245,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab">Дисципліни</div>
       <div class="rtab">Практика</div>
+      <div class="rtab">Google Календар</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab" aria-selected="true">Публічний фід</div>
@@ -260,6 +273,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab">Дисципліни</div>
       <div class="rtab">Практика</div>
+      <div class="rtab">Google Календар</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab">Публічний фід</div>
@@ -279,6 +293,60 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="actions">
         <button>Скасувати</button>
         <button class="confirm danger">Так, видалити акаунт</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Google Календар (#4399) — GoogleCalendarSettingsBody, connection-lifecycle half of Pattern B.
+     Not-connected: one status row + a full-page <a> Connect link (never a click handler — a Google
+     consent dialog cannot open from inside a Blazor click). Connected: status row + destructive
+     Disconnect. Always visible in the ring (no independence gate) — a personal calendar connection
+     follows the practitioner across every studio, including one they're employed by. -->
+<div class="state-panel" data-state="gcal-off">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Практика</div>
+      <div class="rtab" aria-selected="true">Google Календар</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab">Публічний фід</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Google Календар</span><span class="rule"></span></div>
+      <p class="grp-intro">Публікує ваші заняття у вашому особистому Google Календарі та відображає його зайняті блоки як недоступність — у всіх студіях, де ви працюєте. Деталі особистих подій ніколи не читаються і не зберігаються.</p>
+      <div class="row"><div class="row-body"><div class="row-title">Не під'єднано</div></div><a class="row-action" style="color:var(--paper); background:var(--take); padding:9px 16px; border-radius:var(--r-pill); text-decoration:none;" href="#">Під'єднати</a></div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="gcal-on">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Практика</div>
+      <div class="rtab" aria-selected="true">Google Календар</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab">Публічний фід</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Google Календар</span><span class="rule"></span></div>
+      <p class="grp-intro">Публікує ваші заняття у вашому особистому Google Календарі та відображає його зайняті блоки як недоступність — у всіх студіях, де ви працюєте. Деталі особистих подій ніколи не читаються і не зберігаються.</p>
+      <div class="row"><div class="row-body"><div class="row-title">Стан</div><div class="row-sub" style="color:var(--take-ink);">Під'єднано</div></div></div>
+      <div class="grp-actions">
+        <button class="row-action destructive">Від'єднати</button>
       </div>
     </div>
   </div>

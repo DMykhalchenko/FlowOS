@@ -22,13 +22,11 @@ namespace FlowOS.Web.Practitioner;
 internal static class PractitionerGoogleCalendarConnectEndpoints
 {
     private const string StateCookieName = "fw_pract_gcal_oauth_state";
-    private const string SettingsReturnPath = "/practitioner/settings";
-    // No `active=<tab>` query param yet — MessengerPageConnectEndpoints' convention names the tab it
-    // returns to (`active=messenger`), but the calendar-sync toggle this redirect lands next to doesn't
-    // exist as a settings-ring category yet (#4399). Landing on the default tab is honest; pointing
-    // `active=` at an unrelated existing tab (e.g. payments) would not be. Add the param once #4399 names
-    // its category.
-    private const string UnconfiguredReturnUrl = SettingsReturnPath + "?gcal=unconfigured";
+    // #4399 names its settings-ring category "googleCalendar" (GoogleCalendarSettingsBody) — every
+    // redirect back from this OAuth round-trip lands on that tab, matching MessengerPageConnectEndpoints'
+    // `active=messenger` convention.
+    private const string SettingsReturnPath = "/practitioner/settings?active=googleCalendar";
+    private const string UnconfiguredReturnUrl = SettingsReturnPath + "&gcal=unconfigured";
 
     internal static IEndpointRouteBuilder MapPractitionerGoogleCalendarConnectEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -114,7 +112,7 @@ internal static class PractitionerGoogleCalendarConnectEndpoints
         {
             // A state mismatch means this request cannot be trusted as OUR redirect at all — refuse
             // before calling into the domain, never feed an untrusted code into the exchange.
-            return Results.Redirect($"{SettingsReturnPath}?gcal=error");
+            return Results.Redirect($"{SettingsReturnPath}&gcal=error");
         }
 
         var redirectUri = BuildCallbackUri(request, configuration);
@@ -132,13 +130,13 @@ internal static class PractitionerGoogleCalendarConnectEndpoints
             // Domain/adapter refusal (no Connecting row, exchange rejected, provider error, …) — same
             // honesty rule #3708/#3709's callbacks follow: an inline error, never a half-connected
             // artifact. The aggregate itself is already left Failed by the handler before this is thrown.
-            return Results.Redirect($"{SettingsReturnPath}?gcal=error");
+            return Results.Redirect($"{SettingsReturnPath}&gcal=error");
         }
 
         if (providerDenied || string.IsNullOrWhiteSpace(code))
-            return Results.Redirect($"{SettingsReturnPath}?gcal=error");
+            return Results.Redirect($"{SettingsReturnPath}&gcal=error");
 
-        return Results.Redirect($"{SettingsReturnPath}?gcal=connected");
+        return Results.Redirect($"{SettingsReturnPath}&gcal=connected");
     }
 
     private static bool IsGoogleOAuthConfigured(IOptions<GoogleOAuthOptions> options)

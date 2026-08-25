@@ -1,0 +1,221 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Google Calendar category body (#4399, page-canon §5a settings, component-canon §1.3/§2/§4a): the
+   Settings half of Pattern B (docs/architecture/domain/integrations/google-calendar-blueprint.md) — the
+   connection-lifecycle UI for the platform-scoped PractitionerIntegration aggregate (backend shipped by
+   #4414/#4415/#4416/#4417). Tonal-hairline section + status line-rows, no boxed .flow-panel card, the
+   twin of TelegramSettingsBody/MessengerSettingsBody's connect/disconnect shape. Not-connected: one
+   AssistRow-style row with a full-page `<a>` Connect link (a Google consent dialog cannot open from
+   inside a Blazor click handler — same reason MessengerSettingsBody's connect link is an anchor, not
+   @@onclick). Connected/Connecting/Degraded/Failed: status row + destructive Disconnect via
+   IPractitionerGoogleCalendarClient, a normal circuit-scoped call. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Domain.Integrations
+@using FlowOS.Web.Practitioner
+@using Microsoft.Extensions.Options
+@using FlowOS.Modules.Practitioner.Infrastructure
+@inject IPractitionerGoogleCalendarClient CalendarClient
+@inject IOptions<GoogleOAuthOptions> GoogleOAuth
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (!GoogleOAuthConfigured)
+{
+    <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["GoogleCalendarSettings.ErrUnconfigured"]</p>
+}
+
+@if (!string.IsNullOrWhiteSpace(_message))
+{
+    <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+}
+
+<section class="gcs-grp" aria-label="@Localizer["GoogleCalendarSettings.Heading"]">
+    <div class="gcs-grp-head">
+        <span class="lbl">@Localizer["GoogleCalendarSettings.Heading"]</span>
+        <span class="rule" aria-hidden="true"></span>
+    </div>
+    <p class="gcs-intro">@Localizer["GoogleCalendarSettings.Intro"]</p>
+
+    @if (_loading)
+    {
+        <p class="gcs-loading" aria-busy="true">@Shared["Common.Loading"]</p>
+    }
+    else if (_status is null || _status.Status is PractitionerIntegrationStatus.Disconnected)
+    {
+        <div class="gcs-row">
+            <div class="gcs-row-main">
+                <span class="k">@Localizer["GoogleCalendarSettings.State"]</span>
+                <span class="v">@Localizer["GoogleCalendarSettings.NotConnected"]</span>
+            </div>
+            @if (GoogleOAuthConfigured)
+            {
+                <a class="gcs-action" href="/connect/practitioner-google-calendar/start">
+                    @Localizer["GoogleCalendarSettings.Connect"]
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="gcs-rows">
+            <div class="gcs-row">
+                <span class="k">@Localizer["GoogleCalendarSettings.State"]</span>
+                <span class="v gcs-state @StateClass(_status.Status)">@StateLabel(_status.Status)</span>
+            </div>
+        </div>
+
+        @* Connecting: no aggregate action can leave this state except a retried OAuth round-trip
+           (InitiateOAuth() is explicitly idempotent from Connecting — PractitionerIntegration.cs) or the
+           callback that never arrived. Revoke() rejects Connecting, so no Disconnect here — offer the
+           same Connect link as not-connected instead, so an abandoned round-trip (closed tab, denied
+           consent with no callback) isn't a dead end. *@
+        @if (_status.Status is PractitionerIntegrationStatus.Connecting && GoogleOAuthConfigured)
+        {
+            <div class="gcs-actions">
+                <a class="gcs-action" href="/connect/practitioner-google-calendar/start">
+                    @Localizer["GoogleCalendarSettings.Connect"]
+                </a>
+            </div>
+        }
+        @* Syncing is a transient job-driven state (#4401) with no user-facing action of its own — the
+           background job resolves it to Connected/Degraded on its own. Revoke() rejects Syncing too, so
+           Disconnect is deliberately withheld here rather than offered and refused. *@
+        else if (_status.Status is PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Degraded or PractitionerIntegrationStatus.Failed)
+        {
+            <div class="gcs-actions">
+                <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Disconnecting"] : Localizer["GoogleCalendarSettings.Disconnect"])"
+                            Icon="link_off"
+                            Style="FlowButtonStyle.Destructive"
+                            Disabled="@_isBusy"
+                            Click="@DisconnectAsync" />
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // The OAuth round-trip's own outcome (StartAsync/CallbackAsync redirect here with
+    // ?gcal=connected|error|unconfigured) — same one-shot-outcome convention as MessengerSettingsBody's
+    // `?messenger=`.
+    [SupplyParameterFromQuery(Name = "gcal")]
+    public string? ConnectResult { get; set; }
+
+    private Guid _actorId;
+    private PractitionerGoogleCalendarStatus? _status;
+    private string? _message;
+    private bool _isError;
+    private bool _isBusy;
+    private bool _loading = true;
+
+    private bool GoogleOAuthConfigured =>
+        !string.IsNullOrWhiteSpace(GoogleOAuth.Value.ClientId) && !string.IsNullOrWhiteSpace(GoogleOAuth.Value.ClientSecret);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ApplyConnectResult();
+
+        if (AuthenticationStateTask is null) { _loading = false; return; }
+
+        var state = await AuthenticationStateTask;
+        var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (actorValue is null || !Guid.TryParse(actorValue, out _actorId))
+        {
+            _loading = false;
+            return;
+        }
+
+        await LoadStatusAsync();
+        _loading = false;
+    }
+
+    // `unconfigured` produces no message deliberately — the banner above already carries that text.
+    private void ApplyConnectResult()
+    {
+        switch (ConnectResult)
+        {
+            case "connected":
+                _message = Localizer["GoogleCalendarSettings.Connected"];
+                _isError = false;
+                break;
+            case "error":
+                _message = Localizer["GoogleCalendarSettings.ErrConnect"];
+                _isError = true;
+                break;
+            default:
+                break;
+        }
+    }
+
+    // Strip the one-shot query param on the first interactive render, not where it's read — during
+    // prerender NavigationManager.NavigateTo throws (turned into an HTTP redirect by the framework), so
+    // the param would only be consumed AFTER the circuit is live. Same fix as MessengerSettingsBody#3970.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender || string.IsNullOrEmpty(ConnectResult))
+            return;
+
+        Nav.NavigateTo(
+            Nav.GetUriWithQueryParameter("gcal", (string?)null),
+            forceLoad: false,
+            replace: true);
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        try
+        {
+            _status = await CalendarClient.GetStatusAsync(new PlatformActorId(_actorId), CancellationToken.None);
+        }
+        catch
+        {
+            // Non-fatal — the row falls back to "not connected" rather than blocking the rest of Settings.
+        }
+    }
+
+    private async Task DisconnectAsync()
+    {
+        if (_isBusy) return;
+
+        _isBusy = true;
+        _message = null;
+
+        try
+        {
+            await CalendarClient.DisconnectAsync(new PlatformActorId(_actorId), CancellationToken.None);
+            _message = Localizer["GoogleCalendarSettings.Disconnected"];
+            _isError = false;
+            await LoadStatusAsync();
+        }
+        catch
+        {
+            _message = Localizer["GoogleCalendarSettings.ErrDisconnect"];
+            _isError = true;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // Humanized, localized state label — never the raw enum string (#2023).
+    private string StateLabel(PractitionerIntegrationStatus status) => status switch
+    {
+        PractitionerIntegrationStatus.Connecting => Localizer["GoogleCalendarSettings.StateConnecting"],
+        PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Syncing => Localizer["GoogleCalendarSettings.StateConnected"],
+        PractitionerIntegrationStatus.Degraded => Localizer["GoogleCalendarSettings.StateDegraded"],
+        PractitionerIntegrationStatus.Failed => Localizer["GoogleCalendarSettings.StateFailed"],
+        _ => Localizer["GoogleCalendarSettings.NotConnected"],
+    };
+
+    private static string StateClass(PractitionerIntegrationStatus status) => status switch
+    {
+        PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Syncing => "ok",
+        PractitionerIntegrationStatus.Degraded => "warn",
+        PractitionerIntegrationStatus.Failed => "err",
+        _ => "off",
+    };
+}
