@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Feeds;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.ValueObjects;
@@ -14,6 +15,7 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<TenantIntegration> TenantIntegrations => Set<TenantIntegration>();
     public DbSet<ExternalAccount> ExternalAccounts => Set<ExternalAccount>();
     public DbSet<IntegrationEventLog> IntegrationEventLogs => Set<IntegrationEventLog>();
+    public DbSet<TenantFeedToken> TenantFeedTokens => Set<TenantFeedToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -95,6 +97,38 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.OccurredAt).HasColumnName("occurred_at");
             b.HasIndex(nameof(IntegrationEventLog.TenantId)).HasDatabaseName("ix_integration_event_log_tenant_id");
             b.HasIndex(nameof(IntegrationEventLog.IdempotencyKey)).HasDatabaseName("ix_integration_event_log_idempotency_key");
+        });
+
+        builder.Entity<TenantFeedToken>(b =>
+        {
+            b.ToTable("tenant_feed_tokens", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id)
+             .HasConversion(id => id.Value, raw => new TenantFeedTokenId(raw))
+             .HasColumnName("id");
+            b.Property(e => e.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(e => e.Kind)
+             .HasConversion<string>()
+             .HasColumnName("kind");
+            b.Property(e => e.TokenValue)
+             .HasConversion(v => v.Value, raw => FeedTokenValue.From(raw))
+             .HasColumnName("token_value");
+            b.Property(e => e.IssuedAt).HasColumnName("issued_at");
+            b.Property(e => e.RotatedAt).HasColumnName("rotated_at");
+            b.Property(e => e.DisabledAt).HasColumnName("disabled_at");
+
+            // INV-INT-007 — token opacity is a domain-level invariant (FeedTokenValue.From); this index
+            // makes it a storage-level guarantee too: no two rows, active or disabled, share a value.
+            b.HasIndex(e => e.TokenValue).IsUnique().HasDatabaseName("ix_tenant_feed_tokens_token_value");
+
+            // One row per (tenant, kind) — Issue/Reactivate never create a second row for the same feed.
+            b.HasIndex(nameof(TenantFeedToken.TenantId), nameof(TenantFeedToken.Kind))
+             .IsUnique()
+             .HasDatabaseName("ix_tenant_feed_tokens_tenant_id_kind");
+
+            b.Ignore(e => e.DomainEvents);
         });
     }
 }

@@ -208,6 +208,11 @@ Per `integration-guidelines.md`:
 - The `feedToken` is an infrastructure concern. The domain knows only actor identity;
   token mapping is managed by the infrastructure layer.
 
+  **Update (#4404):** raw byte generation stays an infrastructure concern (`FeedTokenGenerator`), but the
+  token's *lifecycle* — opacity/length as a constructible invariant, rotation invalidating the prior value
+  atomically, disablement — is domain-owned (`PractitionerFeedToken`, `TenantFeedToken`; INV-INT-007..009
+  in `docs/domain/invariants.md`). The paragraph above describes only the raw-generation half correctly.
+
 ---
 
 ## References
