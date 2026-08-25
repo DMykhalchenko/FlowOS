@@ -205,6 +205,63 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                     b.ToTable("integration_event_log", "integrations");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.TenantCalendarSyncRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("GoogleEventId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("google_event_id");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("last_error");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TenantIntegrationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_integration_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantIntegrationId")
+                        .HasDatabaseName("ix_tenant_calendar_sync_records_tenant_integration_id");
+
+                    b.HasIndex("TenantId", "SessionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tenant_calendar_sync_records_tenant_id_session_id");
+
+                    b.ToTable("tenant_calendar_sync_records", "integrations");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.TenantFeedToken", b =>
                 {
                     b.Property<Guid>("Id")
