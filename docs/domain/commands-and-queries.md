@@ -353,6 +353,9 @@ Use this template when defining or refining any query:
 - ProcessIntegrationWebhook
 - ProcessIncomingIntegrationPayload
 - SyncIntegrationData
+- IssueFeedToken (practitioner and studio scoped — #4404)
+- RegenerateFeedToken (practitioner and studio scoped — #4404)
+- DisableFeedToken (practitioner and studio scoped — #4404)
 
 ### Queries
 - GetIntegrationConfig
@@ -361,6 +364,8 @@ Use this template when defining or refining any query:
 - GetIntegrationStatus
 - GetIntegrationAuditLog
 - GetIntegrationSyncHistory
+- GetFeedTokenForActor (owner-facing: current status + raw value while active — #4404)
+- ResolveActorByFeedToken (unauthenticated feed-fetch path: raw token value in, owning actor out or not-found — #4404)
 
 ### Typical errors
 - `integration.configuration_invalid`
@@ -368,6 +373,11 @@ Use this template when defining or refining any query:
 - `integration.account_not_connected`
 - `integration.oauth_state_invalid`
 - `integration.oauth_state_expired`
+- `feed_token.value_not_url_safe_base64`
+- `feed_token.value_too_short`
+- `feed_token.not_found`
+- `practitioner_feed_token.already_active`, `practitioner_feed_token.cannot_rotate_disabled`
+- `tenant_feed_token.already_active`, `tenant_feed_token.cannot_rotate_disabled`
 - `integration.provider_auth_failed`
 - `integration.configuration_not_found`
 - `integration.route_invalid`

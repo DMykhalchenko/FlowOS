@@ -444,6 +444,27 @@ This is a source of truth for:
 - Severity: Critical
 - Error Code: `audit.required_event_missing`
 
+### INV-INT-007
+- Context: Integrations
+- Aggregate: PractitionerFeedToken, TenantFeedToken
+- Rule: A feed token value must be opaque — URL-safe base64 decoding to at least 32 bytes of entropy — and unique among every token ever issued in its own scope (practitioner or tenant). No two rows, active or disabled, ever share a value.
+- Severity: Critical
+- Error Code: `feed_token.value_not_url_safe_base64`, `feed_token.value_too_short`
+
+### INV-INT-008
+- Context: Integrations
+- Aggregate: PractitionerFeedToken, TenantFeedToken
+- Rule: Regenerating a feed token replaces its value in place; the prior value must stop resolving any actor the instant the new value is stored — there is no window in which both the old and new token resolve.
+- Severity: High
+- Error Code: `practitioner_feed_token.cannot_rotate_disabled`, `tenant_feed_token.cannot_rotate_disabled`
+
+### INV-INT-009
+- Context: Integrations
+- Aggregate: PractitionerFeedToken, TenantFeedToken
+- Rule: A disabled or never-issued feed token must resolve identically (not found) with no timing or response-shape difference — the unauthenticated feed-fetch path must not let a caller distinguish "revoked" from "never existed" by probing token values.
+- Severity: Critical
+- Error Code: `feed_token.not_found`
+
 ---
 
 ## Commerce

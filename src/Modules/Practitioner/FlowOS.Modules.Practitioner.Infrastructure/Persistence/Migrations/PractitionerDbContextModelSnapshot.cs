@@ -192,6 +192,51 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                     b.ToTable("studio_collaborations", "practitioner");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Feeds.PractitionerFeedToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset?>("DisabledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("disabled_at");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("RotatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rotated_at");
+
+                    b.Property<string>("TokenValue")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("token_value");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenValue")
+                        .IsUnique()
+                        .HasDatabaseName("ix_practitioner_feed_tokens_token_value");
+
+                    b.HasIndex("ActorId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("ix_practitioner_feed_tokens_actor_id_kind");
+
+                    b.ToTable("practitioner_feed_tokens", "practitioner");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.HostFacet.HostFacetActivation", b =>
                 {
                     b.Property<Guid>("Id")
