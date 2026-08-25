@@ -13,6 +13,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -1066,6 +1067,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         IPractitionerProfileRepository practitionerRepo,
+        IStudentProfileRepository studentRepo,
         CreatePractitionerProfileHandler createPractitioner,
         CancellationToken ct)
     {
@@ -1074,8 +1076,18 @@ public static class AccountEndpoints
             return Results.Redirect("/account/sign-in");
 
         var actorId = PlatformActorId.From(user.Id);
+
+        // #4375 — the account's real name lives on its StudentProfile (every account is provisioned as a
+        // Student at registration with the person's own Повне ім'я, HandleRegister above), not on
+        // FlowOSUser, which holds no display name at all. Deriving one from the email local-part here was
+        // a fabricated fallback that became the practitioner's PERMANENT name (PractitionerProfile.Create
+        // sets it once) — and the same fabricated value then read back as the account's own name on
+        // /practitioner/settings → Безпека → Ім'я, since that field reads the practitioner facet, not the
+        // student one. A missing StudentProfile should not happen (every account has one), but this is not
+        // the place to assume it — fall back to the email local-part only if it is genuinely absent.
+        var student = await studentRepo.FindByActorAsync(actorId, ct);
         var email = user.Email ?? user.UserName ?? string.Empty;
-        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        var displayName = student?.DisplayName ?? (email.Contains('@') ? email[..email.IndexOf('@')] : email);
 
         var existing = await practitionerRepo.FindByActorAsync(actorId, ct);
         if (existing is null)
