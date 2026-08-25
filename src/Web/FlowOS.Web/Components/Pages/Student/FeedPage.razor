@@ -230,7 +230,7 @@
                    PractitionerDetail. Only the dock's next-move differs (Стежити vs Запросити), which is
                    exactly what a contextual dock is for. One branch, not two. *@
                 <div class="fd" role="list" aria-label="@Localizer[_active.Role == FeedRole.Practitioners ? "Feed.GroupPractitioners" : "Feed.GroupDiscover"]" @ref="_drum">
-                    @{ var rows = _items.OfType<PractitionerFeedItemDto>().Cast<IEventFeedItem>().ToList(); }
+                    @{ var rows = Visible.OfType<PractitionerFeedItemDto>().Cast<IEventFeedItem>().ToList(); }
                     @for (var i = 0; i < rows.Count; i++)
                     {
                         var item = (PractitionerFeedItemDto)rows[i];

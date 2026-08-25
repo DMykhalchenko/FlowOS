@@ -1079,4 +1079,73 @@ public sealed class FeedPageTests : FlowOSTestContext
                 .Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty))]);
         }
     }
+
+    // #4374 — the Discover/Practitioners branch used to render straight off `_items`, bypassing the
+    // `Visible` search filter every other Visible-based branch (Slots, Bookings, ...) already applies:
+    // a query that matched one row, and one that matched none, both left the unfiltered list on screen.
+    [Fact]
+    public void Practitioners_Search_FiltersRowsByName()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoPractitionersFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.PractitionersId));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+        cut.WaitForAssertion(() => Assert.Contains("Маргарита", cut.Markup));
+        Assert.Contains("Інший", cut.Markup);
+
+        cut.Find(".ftb-icon").Click();
+        cut.Find(".ftb-input").Input("Маргарита");
+
+        // A matching query narrows the list to only the matching row.
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Маргарита", cut.Markup);
+            Assert.DoesNotContain("Інший", cut.Markup);
+        });
+
+        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+
+        // A non-matching query drops every row, not the unfiltered list.
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Маргарита", cut.Markup);
+            Assert.DoesNotContain("Інший", cut.Markup);
+        });
+    }
+
+    private sealed class TwoPractitionersFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Practitioners());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.PractitionersId, "Feed.GroupPractitioners", AllowsCreate: false, FeedRole.Practitioners,
+                    (_, _) => Task.FromResult(Practitioners())),
+            ]);
+
+        private static IReadOnlyList<IEventFeedItem> Practitioners() =>
+        [
+            new PractitionerFeedItemDto(
+                Guid.NewGuid(), "Маргарита", AvatarRef: null, Disciplines: ["Hatha"], Element: null, City: "Київ",
+                Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow, SubLine: "Поки без занять"),
+            new PractitionerFeedItemDto(
+                Guid.NewGuid(), "Інший", AvatarRef: null, Disciplines: ["Vinyasa"], Element: null, City: "Львів",
+                Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow, SubLine: "Поки без занять"),
+        ];
+    }
 }
