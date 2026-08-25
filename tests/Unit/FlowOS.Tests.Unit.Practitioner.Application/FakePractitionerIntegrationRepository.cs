@@ -9,6 +9,7 @@ internal sealed class FakePractitionerIntegrationRepository : IPractitionerInteg
     private readonly List<PractitionerIntegration> _store = [];
     public bool SaveChangesCalled { get; private set; }
     public int AddCallCount { get; private set; }
+    public List<PractitionerIntegrationId> DeletedCalendarDataFor { get; } = [];
 
     public Task<PractitionerIntegration?> FindAsync(
         PlatformActorId actorId, PractitionerIntegrationProvider provider, CancellationToken cancellationToken)
@@ -21,6 +22,12 @@ internal sealed class FakePractitionerIntegrationRepository : IPractitionerInteg
     {
         _store.Add(integration);
         AddCallCount++;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken cancellationToken)
+    {
+        DeletedCalendarDataFor.Add(practitionerIntegrationId);
         return Task.CompletedTask;
     }
 

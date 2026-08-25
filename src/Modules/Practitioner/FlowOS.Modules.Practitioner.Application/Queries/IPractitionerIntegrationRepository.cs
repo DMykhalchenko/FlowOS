@@ -15,5 +15,11 @@ public interface IPractitionerIntegrationRepository
     Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
     Task AddAsync(PractitionerIntegration integration, CancellationToken cancellationToken);
+
+    // #4432 — revoke (practitioner-initiated or the GDPR-erasure sweep) must leave zero orphaned rows
+    // in the integration's calendar sync bookkeeping. Deletes immediately (not tracked/deferred to
+    // SaveChangesAsync) so it succeeds independently of whatever else the caller's unit of work does.
+    Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
