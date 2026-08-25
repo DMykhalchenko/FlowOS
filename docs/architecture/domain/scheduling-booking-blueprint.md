@@ -376,6 +376,23 @@ Decisions: DEC-031 (slot↔teacher), DEC-034 (recurrence).
   authorization (Active `StudioCollaboration` + scheduling grant).
 - `LinkedActorId` is set only with the practitioner's consent (accepting a
   `StudioCollaboration`) — the consent principle, DEC-032.
+- **DEC-032 addendum (#4390):** the link is not permanent — `StudioInstructor.Unlink()`
+  clears it when the underlying `StudioCollaboration` ends (`CollaborationEnded`), so a
+  departed teacher stops being selectable/bookable on the create-class form. The roster
+  row itself is never deleted (no delete command exists) and can be re-linked later if the
+  same practitioner is re-invited and accepts again.
+- **Deferred (#4390):** a host who pre-creates an unlinked placeholder (e.g. via the
+  freelance-instructor flow) before inviting the matching practitioner has no way to
+  designate "this placeholder is for this invite" — acceptance always resolves via
+  `CollaborationActivatedInstructorRosterHandler`'s actor-linked lookup, which only ever
+  matches an *already-linked* actor, so it creates a second roster row rather than
+  claiming the placeholder. Name-matching was rejected as unsafe (display names are not a
+  reliable identity key). A real fix needs a host-visible way to make that designation —
+  e.g. an invite-time picker over the tenant's unlinked roster rows — which is a UX/canon
+  decision (`docs/ui/pages/practitioner/instructors/spec.md` today explicitly forbids any
+  per-row action on this page, "owner decision 2026-07-28 (#3335)") and a corresponding
+  `InviteCollaborationCommand` parameter, not a one-file backend change. Left for a
+  follow-up Feature rather than folded into this task.
 
 ### Who authors the schedule
 
