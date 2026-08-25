@@ -11,6 +11,13 @@ public static class IntegrationErrors
     public const string OAuthStateExpired = "integration.oauth_state_expired";
     public const string IntegrationNotActive = "integration.not_active";
     public const string IntegrationNotDegraded = "integration.not_degraded";
+    // TRC-INT-005 (#4411) — integration-ownership-blueprint.md restricts calendar sync activation to
+    // the studio owner/admin (this codebase's actual role model has no such distinct role; it maps to
+    // FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host). Not a practitioner-facing capability,
+    // even for an active collaborator — the blueprint's own words: "no practitioner, even an active
+    // collaborator, may read or use the studio credential."
+    public const string CallerNotAuthorized = "integration.caller_not_authorized";
+    public const string TenantIntegrationNotFound = "integration.tenant_integration_not_found";
 
     private static readonly IReadOnlyDictionary<ExternalProvider, IReadOnlySet<ExternalCapability>> AllowedCapabilities =
         new Dictionary<ExternalProvider, IReadOnlySet<ExternalCapability>>

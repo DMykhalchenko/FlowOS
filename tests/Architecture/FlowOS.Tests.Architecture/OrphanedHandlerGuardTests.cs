@@ -161,6 +161,12 @@ public sealed class OrphanedHandlerGuardTests
         // SetSlotIncludeInPublicFeedHandler's is the Settings UI's per-session toggle — neither exists yet.
         ["GetPublishedSessionsForFeedHandler"] = "#4398 — Web .ics endpoint task, not yet built",
         ["SetSlotIncludeInPublicFeedHandler"] = "#4398 — Settings UI per-session toggle, not yet built",
+
+        // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4397) — the Studio shared Google Calendar sync Feature's
+        // command layer (#4411), landed ahead of the Settings UI toggle that will call it — same shape as
+        // the iCal feed tasks above.
+        ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
+        ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
     };
 
     [Fact]
