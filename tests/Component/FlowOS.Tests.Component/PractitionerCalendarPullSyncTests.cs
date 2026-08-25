@@ -210,6 +210,7 @@ public sealed class PractitionerCalendarPullSyncTests
         public Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerIntegration>> GetAllConnectedAsync(PractitionerIntegrationProvider provider, CancellationToken ct)
             => Task.FromResult((IReadOnlyList<PractitionerIntegration>)seeded.Where(i => i.Provider == provider && i.Status == PractitionerIntegrationStatus.Connected).ToList());
+        public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(PractitionerIntegration integration, CancellationToken ct) => throw new NotSupportedException();
         public Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;

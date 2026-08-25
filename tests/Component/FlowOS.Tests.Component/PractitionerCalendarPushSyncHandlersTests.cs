@@ -298,6 +298,7 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(i => i.Id == id));
         public Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerIntegration>> GetAllConnectedAsync(PractitionerIntegrationProvider provider, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(PractitionerIntegration integration, CancellationToken ct) => throw new NotSupportedException();
         public Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
@@ -334,7 +335,7 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         public StubAdapter() : this(false) { }
         public static StubAdapter Failing() => new(insertThrows: true);
 
-        public Task<string> InsertEventAsync(string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken ct)
+        public Task<string> InsertEventAsync(string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken ct, bool tagAsFlowOsOwned = false)
         {
             if (_insertThrows)
                 throw new InvalidOperationException("google.insert_rejected");
@@ -343,8 +344,11 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
             return Task.FromResult("google-event-" + Guid.NewGuid());
         }
 
-        public Task UpdateEventAsync(string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken ct)
+        public Task UpdateEventAsync(string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken ct, bool tagAsFlowOsOwned = false)
             => Task.CompletedTask;
+
+        public Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken ct)
+            => throw new NotSupportedException();
 
         public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken ct)
         {

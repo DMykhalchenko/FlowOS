@@ -95,8 +95,5 @@ public sealed class CompletePractitionerCalendarPullSyncHandler
     }
 }
 
-// Reads only the field this handler needs off the same wire shape HandlePractitionerOAuthCallbackHandler
-// writes (PractitionerGoogleCredentialPayload) — kept as its own minimal record here rather than a shared
-// reference, matching RevokePractitionerIntegrationCommand's RevocablePayload precedent: the coupling
-// between these handlers is "same JSON", not a type either should own on the other's behalf.
-internal sealed record PractitionerCalendarCredentialPayload(string? AccessToken);
+// PractitionerCalendarCredentialPayload is defined in SyncSlotToPractitionerCalendarCommand.cs (#4434) —
+// same assembly, same "just the AccessToken" shape this handler needs off the same wire format.
