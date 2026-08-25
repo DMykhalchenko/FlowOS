@@ -459,6 +459,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Discipli
 // #4377 — DEC-031/DEC-032: accepting a StudioCollaboration must create/link the StudioInstructor roster
 // row the practitioner just consented to. CollaborationActivated had zero subscribers before this.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.CollaborationActivatedInstructorRosterHandler>();
+// #4390 — the mirror on the way out: StudioCollaboration.End() raised CollaborationEnded with zero
+// subscribers, so a departed teacher's roster row stayed linked/selectable indefinitely.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.CollaborationEndedInstructorUnlinkHandler>();
 // #3883 — a GDPR request notified nobody at either end: all four privacy events reached the outbox and
 // the drainer marked each handled-with-no-subscriber. The arrival pair alerts whoever currently holds a
 // platform admin role (the queue's own audience); the terminal pair tells the person who asked.

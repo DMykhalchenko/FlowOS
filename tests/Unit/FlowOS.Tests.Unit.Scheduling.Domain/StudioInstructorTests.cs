@@ -95,4 +95,46 @@ public sealed class StudioInstructorTests
 
         Assert.Equal("scheduling.instructor_actor_id_invalid", ex.Message);
     }
+
+    [Fact]
+    public void Unlink_WhenLinked_ClearsLinkedActorIdAndEmitsEvent()
+    {
+        var tenantId = TenantId.New();
+        var instructor = StudioInstructor.Create(tenantId, "Grace");
+        var actorId = PlatformActorId.New();
+        instructor.LinkActor(actorId);
+
+        instructor.Unlink();
+
+        Assert.Null(instructor.LinkedActorId);
+        var evt = Assert.Single(instructor.DomainEvents.OfType<InstructorActorUnlinked>());
+        Assert.Equal(tenantId, evt.TenantId);
+        Assert.Equal(instructor.Id, evt.InstructorId);
+        Assert.Equal(actorId, evt.UnlinkedActorId);
+    }
+
+    [Fact]
+    public void Unlink_WhenNotLinked_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Heidi");
+
+        var ex = Assert.Throws<InvalidOperationException>(instructor.Unlink);
+
+        Assert.Equal("scheduling.instructor_not_linked", ex.Message);
+    }
+
+    [Fact]
+    public void Unlink_ThenLinkActor_AllowsRelinkingToADifferentActor()
+    {
+        // Unlink is not a delete — the roster row survives and can be re-linked, e.g. if the same
+        // practitioner is re-invited and accepts again.
+        var instructor = StudioInstructor.Create(TenantId.New(), "Ivan");
+        instructor.LinkActor(PlatformActorId.New());
+        instructor.Unlink();
+        var newActorId = PlatformActorId.New();
+
+        instructor.LinkActor(newActorId);
+
+        Assert.Equal(newActorId, instructor.LinkedActorId);
+    }
 }

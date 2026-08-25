@@ -64,5 +64,21 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
         AddDomainEvent(new InstructorActorLinked(TenantId, Id, actorId, DateTimeOffset.UtcNow));
     }
 
+    // #4390 — the mirror of LinkActor: called when the linked practitioner's StudioCollaboration ends
+    // (CollaborationEnded), so a departed teacher stops being selectable/bookable on the create-class
+    // form. Throws rather than no-ops when nothing is linked — the CALLER (the outbox handler) owns
+    // redelivery idempotency by checking LinkedActorId first, the same shape ClaimSlotHandler/
+    // CollaborationActivatedInstructorRosterHandler already use for THEIR idempotency, rather than this
+    // method silently swallowing a caller bug that asks it to unlink a row that was never linked.
+    public void Unlink()
+    {
+        if (!LinkedActorId.HasValue)
+            throw new InvalidOperationException("scheduling.instructor_not_linked");
+
+        var unlinkedActorId = LinkedActorId.Value;
+        LinkedActorId = null;
+        AddDomainEvent(new InstructorActorUnlinked(TenantId, Id, unlinkedActorId, DateTimeOffset.UtcNow));
+    }
+
     private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);
 }
