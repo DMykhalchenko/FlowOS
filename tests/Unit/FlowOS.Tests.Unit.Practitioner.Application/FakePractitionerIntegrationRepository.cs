@@ -14,6 +14,9 @@ internal sealed class FakePractitionerIntegrationRepository : IPractitionerInteg
         PlatformActorId actorId, PractitionerIntegrationProvider provider, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(i => i.ActorId == actorId && i.Provider == provider));
 
+    public Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => Task.FromResult((IReadOnlyList<PractitionerIntegration>)_store.Where(i => i.ActorId == actorId).ToList());
+
     public Task AddAsync(PractitionerIntegration integration, CancellationToken cancellationToken)
     {
         _store.Add(integration);
@@ -31,9 +34,17 @@ internal sealed class FakePractitionerIntegrationRepository : IPractitionerInteg
 internal sealed class FakeGoogleOAuthClient : FlowOS.Modules.Practitioner.Application.Ports.IGoogleOAuthClient
 {
     private readonly Func<string, string, FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult> _respond;
+    private readonly bool _revokeThrows;
 
-    public FakeGoogleOAuthClient(Func<string, string, FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult> respond)
-        => _respond = respond;
+    public List<string> RevokedTokens { get; } = [];
+
+    public FakeGoogleOAuthClient(
+        Func<string, string, FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult> respond,
+        bool revokeThrows = false)
+    {
+        _respond = respond;
+        _revokeThrows = revokeThrows;
+    }
 
     public static FakeGoogleOAuthClient Succeeding(string accessToken = "access-token", string? refreshToken = "refresh-token", int expiresIn = 3600)
         => new((_, _) => new FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult(accessToken, refreshToken, expiresIn));
@@ -41,9 +52,21 @@ internal sealed class FakeGoogleOAuthClient : FlowOS.Modules.Practitioner.Applic
     public static FakeGoogleOAuthClient Rejecting()
         => new((_, _) => throw new InvalidOperationException("practitioner.google_oauth_exchange_rejected"));
 
+    public static FakeGoogleOAuthClient RevokeFailing()
+        => new((_, _) => throw new InvalidOperationException("practitioner.google_oauth_exchange_rejected"), revokeThrows: true);
+
     public Task<FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult> ExchangeCodeAsync(
         string code, string redirectUri, CancellationToken cancellationToken)
         => Task.FromResult(_respond(code, redirectUri));
+
+    public Task RevokeAsync(string token, CancellationToken cancellationToken)
+    {
+        if (_revokeThrows)
+            throw new InvalidOperationException("practitioner.google_oauth_revoke_rejected");
+
+        RevokedTokens.Add(token);
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class FakePractitionerCredentialEncryptionService : FlowOS.Modules.Practitioner.Application.Security.ICredentialEncryptionService

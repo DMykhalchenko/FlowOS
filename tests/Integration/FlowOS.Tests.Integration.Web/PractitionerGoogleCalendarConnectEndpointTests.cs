@@ -183,6 +183,8 @@ internal sealed class FakeGoogleOAuthClient : IGoogleOAuthClient
 {
     public Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
         => Task.FromResult(new GoogleOAuthTokenResult("fake-access-token", "fake-refresh-token", 3600));
+
+    public Task RevokeAsync(string token, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 internal class PractitionerOAuthWebFactory : WebApplicationFactory<Program>

@@ -18,4 +18,11 @@ public sealed record GoogleOAuthTokenResult(string AccessToken, string? RefreshT
 public interface IGoogleOAuthClient
 {
     Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken);
+
+    // TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4417) — Google's revoke endpoint accepts
+    // either an access or a refresh token and invalidates the whole grant either way. Best-effort from
+    // the caller's point of view: the caller must clear its own local credential regardless of whether
+    // this call succeeds, since a token Google already considers invalid (expired, already revoked from
+    // Google's own account settings) still needs FlowOS's own copy gone.
+    Task RevokeAsync(string token, CancellationToken cancellationToken);
 }

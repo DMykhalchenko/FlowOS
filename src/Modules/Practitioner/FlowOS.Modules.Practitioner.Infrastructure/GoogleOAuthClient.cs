@@ -12,6 +12,7 @@ namespace FlowOS.Modules.Practitioner.Infrastructure;
 public sealed class GoogleOAuthClient : IGoogleOAuthClient
 {
     private const string TokenEndpoint = "https://oauth2.googleapis.com/token";
+    private const string RevokeEndpoint = "https://oauth2.googleapis.com/revoke";
 
     private readonly HttpClient _http;
     private readonly GoogleOAuthOptions _options;
@@ -71,5 +72,29 @@ public sealed class GoogleOAuthClient : IGoogleOAuthClient
             : 0;
 
         return new GoogleOAuthTokenResult(accessToken, refreshToken, expiresIn);
+    }
+
+    // #4417 — Google's own contract: POST token=<token>, 200 on success. A token Google already
+    // considers gone (expired, already revoked elsewhere) still answers 200 — "revoked" and "already not
+    // valid" are the same outcome from the caller's side, so only a genuine transport failure is worth
+    // surfacing; the caller (RevokePractitionerIntegrationHandler) decides whether that blocks anything.
+    public async Task RevokeAsync(string token, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(token);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http
+                .PostAsync(RevokeEndpoint, new FormUrlEncodedContent(new Dictionary<string, string> { ["token"] = token }), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            throw new InvalidOperationException("practitioner.google_oauth_revoke_unreachable", ex);
+        }
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException("practitioner.google_oauth_revoke_rejected");
     }
 }
