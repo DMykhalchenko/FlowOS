@@ -11,9 +11,8 @@ using Xunit;
 namespace FlowOS.Tests.Unit.Web.Account;
 
 /// <summary>
-/// Regression for #4376 — a host-only account got a hard 403 on
-/// <c>/practitioner/instructors/new</c> before <see cref="CreateStudioInstructorPage"/>'s own
-/// tenant-based forbidden state ever ran.
+/// Regression for #4376 / #4386 — a host-only account got a hard 403 on host-facing Practitioner
+/// pages before each page's own tenant-based forbidden state ever ran.
 /// </summary>
 /// <remarks>
 /// Root cause: <c>Components/Pages/Practitioner/_Imports.razor</c> applies one <c>[Authorize]</c>
@@ -84,22 +83,70 @@ public class PractitionerFolderAuthorizationTests
         Assert.False(result.Succeeded);
     }
 
-    // The control this file exists for (memory: an empty guard reads as protection): a sibling page that
-    // did NOT change must still refuse a host-only account after the folder default widened. If this ever
-    // starts passing, the folder-wide loosening in _Imports.razor stopped being folder-wide-and-overridden
-    // and started being folder-wide-and-unguarded.
-    [Fact]
-    public async Task VenuesPage_StillRefusesAHostOnlyAccount_UnlikeCreateStudioInstructorPage()
+    // #4386 — these seven pages read as host actions by their own code (roster/venue/calendar/
+    // collaboration management on the host's own studio) and dropped their re-narrowing @attribute,
+    // so they now inherit the folder default (PractitionerOrHost) instead of Teacher-only.
+    [Theory]
+    [InlineData(typeof(VenuesPage))]
+    [InlineData(typeof(SpacesPage))]
+    [InlineData(typeof(HostCalendarPage))]
+    [InlineData(typeof(InstructorsPage))]
+    [InlineData(typeof(CollaborationsPage))]
+    [InlineData(typeof(CreateHallPage))]
+    [InlineData(typeof(InviteCollaborationPage))]
+    public async Task WidenedHostPage_AdmitsAHostOnlyAccount(Type pageType)
     {
-        var result = await AuthorizeComponentAsync(typeof(VenuesPage), SignedInAs(FlowOSRoles.Host));
+        var result = await AuthorizeComponentAsync(pageType, SignedInAs(FlowOSRoles.Host));
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData(typeof(VenuesPage))]
+    [InlineData(typeof(SpacesPage))]
+    [InlineData(typeof(HostCalendarPage))]
+    [InlineData(typeof(InstructorsPage))]
+    [InlineData(typeof(CollaborationsPage))]
+    [InlineData(typeof(CreateHallPage))]
+    [InlineData(typeof(InviteCollaborationPage))]
+    public async Task WidenedHostPage_StillAdmitsATeacherOnlyAccount(Type pageType)
+    {
+        var result = await AuthorizeComponentAsync(pageType, SignedInAs(FlowOSRoles.Teacher));
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData(typeof(VenuesPage))]
+    [InlineData(typeof(SpacesPage))]
+    [InlineData(typeof(HostCalendarPage))]
+    [InlineData(typeof(InstructorsPage))]
+    [InlineData(typeof(CollaborationsPage))]
+    [InlineData(typeof(CreateHallPage))]
+    [InlineData(typeof(InviteCollaborationPage))]
+    public async Task WidenedHostPage_StillRefusesAStudentOnlyAccount(Type pageType)
+    {
+        var result = await AuthorizeComponentAsync(pageType, SignedInAs(FlowOSRoles.Student));
+
+        Assert.False(result.Succeeded);
+    }
+
+    // The control this file exists for (memory: an empty guard reads as protection): a sibling page
+    // that deliberately stayed Teacher-only (#4386 left it untouched) must still refuse a host-only
+    // account after the folder default widened. If this ever starts passing, the folder-wide loosening
+    // in _Imports.razor stopped being folder-wide-and-overridden and started being folder-wide-and-unguarded.
+    [Fact]
+    public async Task SettingsPage_StillRefusesAHostOnlyAccount_UnlikeTheWidenedPages()
+    {
+        var result = await AuthorizeComponentAsync(typeof(SettingsPage), SignedInAs(FlowOSRoles.Host));
 
         Assert.False(result.Succeeded);
     }
 
     [Fact]
-    public async Task VenuesPage_StillAdmitsATeacherOnlyAccount()
+    public async Task SettingsPage_StillAdmitsATeacherOnlyAccount()
     {
-        var result = await AuthorizeComponentAsync(typeof(VenuesPage), SignedInAs(FlowOSRoles.Teacher));
+        var result = await AuthorizeComponentAsync(typeof(SettingsPage), SignedInAs(FlowOSRoles.Teacher));
 
         Assert.True(result.Succeeded);
     }
