@@ -80,6 +80,34 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Contains("Не оплачено", cut.Markup);
     }
 
+    // #4446 — the branch used to render straight off `_items`, bypassing the `Visible` search filter
+    // every other Visible-based branch (Slots, Bookings, ...) already applies.
+    [Fact]
+    public void PaymentsGroup_Search_FiltersRowsByDescription()
+    {
+        var store = new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000), Item("Hatha 10-pack", 90000)]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
+
+        cut.Find(".ftb-icon").Click();
+        cut.Find(".ftb-input").Input("Vinyasa");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Vinyasa drop-in", cut.Markup);
+            Assert.DoesNotContain("Hatha 10-pack", cut.Markup);
+        });
+
+        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Vinyasa drop-in", cut.Markup);
+            Assert.DoesNotContain("Hatha 10-pack", cut.Markup);
+        });
+    }
+
     private static DebtFeedItem Debt(string description, long outstandingKopecks) =>
         new(new HostDebtView(
             Guid.NewGuid(), $"booking-{Guid.NewGuid()}", Guid.NewGuid(), description,

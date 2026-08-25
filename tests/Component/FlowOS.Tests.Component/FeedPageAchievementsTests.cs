@@ -128,6 +128,35 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")), Wait);
     }
 
+    // #4446 — the branch used to render straight off `_items`, bypassing the `Visible` search filter
+    // every other Visible-based branch (Slots, Bookings, ...) already applies.
+    [Fact]
+    public void AchievementsCell_Search_FiltersRowsByClientOrType()
+    {
+        var cut = RenderFeed(new AchievementsOnlyFeedStore([Item("Daria Koval", "First booking"), Item("Oleh P.", "Ten bookings")]));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd .fd-item").Count), Wait);
+
+        cut.Find(".ftb-icon").Click();
+        cut.Find(".ftb-input").Input("Daria");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Daria Koval", cut.Markup);
+            Assert.DoesNotContain("Oleh P.", cut.Markup);
+        }, Wait);
+
+        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+
+        // A search-filtered-to-zero result must not trigger the "no achievements at all" empty message.
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Daria Koval", cut.Markup);
+            Assert.DoesNotContain("Oleh P.", cut.Markup);
+        }, Wait);
+        Assert.Empty(cut.FindAll(".fd-empty"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(AchievementsOnlyFeedStore store)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
