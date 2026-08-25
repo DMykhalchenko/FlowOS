@@ -1216,11 +1216,16 @@
     {
         if (_model is null || _actor is null || _conductBusy || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
         _conductBusy = true;
+        // Clear first: a notice left from an earlier failure otherwise survives every later success and
+        // contradicts the row the host just watched appear (same rule AddWalkInAsync follows below).
+        _notice = null;
         StateHasChanged();
-        _ = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher
+        var result = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher
             ? await AttendanceClient.RecordTeacherPresentAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None)
             : await AttendanceClient.RecordStudentPresentAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
+        if (!result.IsSuccess)
+            _notice = Localizer["Detail.MarkPresentFailed"];
         await LoadRosterAsync();
     }
 
