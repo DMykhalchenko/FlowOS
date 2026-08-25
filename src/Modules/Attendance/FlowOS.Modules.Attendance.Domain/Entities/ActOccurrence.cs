@@ -24,6 +24,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     private readonly List<object> _domainEvents = [];
     private readonly List<ParticipantPart> _parts = [];
     private readonly List<IssuedTrustSignal> _issuedSignals = [];
+    private readonly List<ComposedTrustLedgerEdge> _composedLedgerEdges = [];
 
     public ActOccurrenceId Id { get; private set; }
     public TenantId TenantId { get; private set; }
@@ -49,6 +50,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
     public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
     public IReadOnlyList<IssuedTrustSignal> IssuedSignals => _issuedSignals.AsReadOnly();
+    public IReadOnlyList<ComposedTrustLedgerEdge> ComposedLedgerEdges => _composedLedgerEdges.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -651,20 +653,98 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
     private void EmitEdgeEligibilities()
     {
+        foreach (var edge in ComputeEligibleEdges())
+            _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, edge.From, edge.To, edge.EdgeKind));
+    }
+
+    // #4385 — every edge the CURRENT present-parts state makes eligible, regardless of whether it was
+    // already composed into the ledger. The one computation EmitEdgeEligibilities (at seal),
+    // ReconcileLedgerEligibilities and PendingLedgerEdges (deferred settlement) all share, so the three
+    // never drift into disagreeing about what "eligible" means.
+    private List<PendingLedgerEdge> ComputeEligibleEdges()
+    {
         var presentStudents = _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue).ToList();
         var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
-        var host = _parts.First(p => p.Role == ActRole.Host && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+
+        var edges = new List<PendingLedgerEdge>();
+        if (host is null)
+            return edges; // DEC-043 — no assembled presence key, no edge is eligible.
 
         foreach (var studentPart in presentStudents)
         {
             if (teacher is not null)
-                _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, studentPart.Subject!.Value, teacher.Subject!.Value, ActRole.Teacher));
-            _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, studentPart.Subject!.Value, host.Subject!.Value, ActRole.Host));
+                edges.Add(new PendingLedgerEdge(studentPart.Subject!.Value, teacher.Subject!.Value, ActRole.Teacher));
+            edges.Add(new PendingLedgerEdge(studentPart.Subject!.Value, host.Subject!.Value, ActRole.Host));
         }
 
         // Exactly one Teacher↔Host edge per occurrence regardless of N students (§5).
         if (teacher is not null)
-            _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, teacher.Subject!.Value, host.Subject!.Value, ActRole.Host));
+            edges.Add(new PendingLedgerEdge(teacher.Subject!.Value, host.Subject!.Value, ActRole.Host));
+
+        return edges;
+    }
+
+    // #4385 — occurrence-wide, unlike the self-scoped PendingReflectionEdgesFor: every edge the CURRENT
+    // present-parts state makes eligible, minus every edge MarkLedgerEdgesComposed has already recorded
+    // (from a participant-initiated seal/self-attest, or a prior ReconcileLedgerEligibilities call) —
+    // appended or sanction-withheld, either way never retried. An edge the TIMEOUT seal path raised is
+    // deliberately NOT composed (see MarkLedgerEdgesComposed), so it stays pending here until settled.
+    // Empty once the presence key does not assemble (DEC-043): a class whose host never showed grants no
+    // trust, deferred or otherwise.
+    public IReadOnlyList<PendingLedgerEdge> PendingLedgerEdges(IPresenceProof proof)
+    {
+        if (proof.TryAssemble(this) is not PresenceProofResult.Assembled)
+            return [];
+
+        return ComputeEligibleEdges()
+            .Where(edge => !_composedLedgerEdges.Any(c => c.From == edge.From && c.To == edge.To && c.EdgeKind == edge.EdgeKind))
+            .ToList();
+    }
+
+    // #4385 — the deferred-settlement entry point: raises TrustEdgeEligibilityRaised for every edge
+    // PendingLedgerEdges reports, with NO precipitating presence change of its own. Every other post-seal
+    // raiser (SelfAttestAfterSeal, JoinBySelfAttest, CorroborateWalkInAfterSeal) only raises as the side
+    // effect of resolving one participant's own part; a timeout-sealed class with a settled roster but no
+    // visiting student has no such touch to ride on, which is exactly the gap this closes. Sealed-only —
+    // an Open/Closing occurrence has nothing "deferred" yet, and Seal() itself is the first settlement.
+    // Idempotent by construction: a second call with nothing newly eligible returns [].
+    //
+    // Marks every edge it raises composed IMMEDIATELY, unlike Seal()/SelfAttestAfterSeal() (see
+    // MarkLedgerEdgesComposed's own comment for why those two do NOT) — because this method's only
+    // caller (SettleTrustLedgerEdgesHandler, called from the host's own sealed-roster reopen) always
+    // composes the result into the ledger synchronously in the same request. There is no background
+    // caller of this method to create the same gap Seal() has.
+    public IReadOnlyList<TrustEdgeEligibilityRaised> ReconcileLedgerEligibilities(IPresenceProof proof)
+    {
+        if (Status != OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_not_sealed");
+
+        var raised = PendingLedgerEdges(proof)
+            .Select(edge => new TrustEdgeEligibilityRaised(Id, edge.From, edge.To, edge.EdgeKind))
+            .ToList();
+
+        MarkLedgerEdgesComposed(raised);
+        foreach (var edge in raised)
+            _domainEvents.Add(edge);
+
+        return raised;
+    }
+
+    // #4385 — records that an edge has been offered to TrustLedger.AppendActEntry (appended, or
+    // sanction-withheld — either way, never retried: see PendingLedgerEdges). Seal()/EmitEdgeEligibilities
+    // and SelfAttestAfterSeal/JoinBySelfAttest's RaiseEligibilitiesAfterPostSealPresence deliberately do
+    // NOT call this themselves, because they run identically whether the caller is a participant-initiated
+    // Application handler (SealActOccurrenceHandler, SelfAttestAfterSealHandler, JoinBySelfAttestHandler —
+    // each of which DOES call this, right after capturing the events it just raised, because its own
+    // Web-layer caller composes them into the ledger synchronously afterward) or the background
+    // TimeoutSealActOccurrenceHandler, which has NO sanctioned path to compose anything (inv 3) and must
+    // NOT call this — an edge it raises stays uncomposed until a later ReconcileLedgerEligibilities settles
+    // it. Marking composed inside Seal() itself would have made that impossible to tell apart.
+    public void MarkLedgerEdgesComposed(IEnumerable<TrustEdgeEligibilityRaised> edges)
+    {
+        foreach (var edge in edges)
+            _composedLedgerEdges.Add(new ComposedTrustLedgerEdge(edge.From, edge.To, edge.EdgeKind));
     }
 
     // #3089, owner ruling 2026-07-20 — an edge SLEEPS while both its ends rest on nothing but the word of

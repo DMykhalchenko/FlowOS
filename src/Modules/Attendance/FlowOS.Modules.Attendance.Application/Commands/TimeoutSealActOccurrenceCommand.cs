@@ -43,6 +43,14 @@ public sealed class TimeoutSealActOccurrenceHandler
         // (a recorded fact, never a trust evaluation — invariant 3), then seal, then a single SaveChanges.
         occurrence.ResolvePendingPartsAsNotFulfilled();
         occurrence.Seal(_presenceProof);
+
+        // #4385 — deliberately NOT occurrence.MarkLedgerEdgesComposed(...) here. This handler has no
+        // sanctioned path to compose Seal()'s raised TrustEdgeEligibilityRaised events into
+        // TrustLedger.AppendActEntry (inv 3 — TrustLedgerGuardTests forbids a background caller from
+        // ever reaching it), so any edge Seal() just raised (e.g. a Teacher<->Host edge with no visiting
+        // student) stays UNCOMPOSED — exactly what makes it visible to a later
+        // ActOccurrence.PendingLedgerEdges / ReconcileLedgerEligibilities call, the deferred-settlement
+        // path a host's own sealed-roster reopen triggers (AttendanceAdminClient.GetRosterForSlotAsync).
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // Only parts a host actually marked Present survive the resolve above, so this charges for

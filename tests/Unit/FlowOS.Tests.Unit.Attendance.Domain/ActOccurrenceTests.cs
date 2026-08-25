@@ -1270,6 +1270,79 @@ public sealed class ActOccurrenceTests
         Assert.False(occ.IsWalkInCorroborableBy(booked, occ.SealedAt!.Value));
     }
 
+    // #4385 — the deferred-settlement regression: a timeout-sealed occurrence's Teacher<->Host edge has
+    // no visiting student to raise it through any OTHER post-seal path, so without ReconcileLedgerEligibilities
+    // it stays pending forever. This reproduces the timeout-seal shape directly on the aggregate (host +
+    // teacher present, no student at all, then Seal — matching what TimeoutSealActOccurrenceHandler does)
+    // and deliberately does NOT call MarkLedgerEdgesComposed, mirroring that handler's own omission.
+    [Fact]
+    public void ReconcileLedgerEligibilities_SettlesATimeoutSealedClassWithNoVisitingStudent()
+    {
+        var host = ASubject();
+        var teacher = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow); // host Present
+        occ.RecordTeacherPresent(teacher, host);
+        occ.ResolvePendingPartsAsNotFulfilled(); // no pending parts here, but mirrors the timeout path
+        occ.Seal(Mutual); // host + teacher present → assembles → raises Teacher<->Host, uncomposed
+
+        var raisedAtSeal = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+        Assert.Single(raisedAtSeal, e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+
+        // Stuck: nothing composed it (TimeoutSealActOccurrenceHandler never calls MarkLedgerEdgesComposed).
+        var pending = occ.PendingLedgerEdges(Mutual);
+        Assert.Single(pending, e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+
+        var settled = occ.ReconcileLedgerEligibilities(Mutual);
+
+        Assert.Single(settled, e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+        Assert.Empty(occ.PendingLedgerEdges(Mutual)); // no longer stuck
+
+        // Idempotent: a second reopen composes nothing new.
+        Assert.Empty(occ.ReconcileLedgerEligibilities(Mutual));
+    }
+
+    [Fact]
+    public void ReconcileLedgerEligibilities_BeforeSeal_Throws()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.ReconcileLedgerEligibilities(Mutual));
+        Assert.Equal("act.occurrence_not_sealed", ex.Message);
+    }
+
+    [Fact]
+    public void ReconcileLedgerEligibilities_WhenPresenceKeyNeverAssembled_ReturnsEmpty()
+    {
+        // A host-absent, timeout-sealed class: NOT assembled at seal, and reopening later must not
+        // fabricate trust for a room nobody entered (DEC-043).
+        var host = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, DateTimeOffset.UtcNow); // host Pending
+        occ.ResolvePendingPartsAsNotFulfilled(); // host → Timeout NotFulfilled
+        occ.Seal(Mutual); // not assembled → nothing raised
+
+        Assert.Empty(occ.PendingLedgerEdges(Mutual));
+        Assert.Empty(occ.ReconcileLedgerEligibilities(Mutual));
+    }
+
+    // MarkLedgerEdgesComposed is what a participant-initiated seal calls (SealActOccurrenceHandler) so a
+    // LATER sealed-roster reopen does not re-offer the same edges a second time into the ledger — the
+    // ledger itself has no dedup (#4385 design), so double-composing would double-append.
+    [Fact]
+    public void MarkLedgerEdgesComposed_PreventsReconcileFromReRaisingTheSameEdge()
+    {
+        var host = ASubject();
+        var teacher = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.Seal(Mutual);
+
+        var raisedAtSeal = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+        occ.MarkLedgerEdgesComposed(raisedAtSeal); // what SealActOccurrenceHandler does
+
+        Assert.Empty(occ.PendingLedgerEdges(Mutual));
+        Assert.Empty(occ.ReconcileLedgerEligibilities(Mutual));
+    }
+
     private sealed class MutualStub : IPresenceProof
     {
         public PresenceProofResult TryAssemble(ActOccurrence occurrence)

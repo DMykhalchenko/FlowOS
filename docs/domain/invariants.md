@@ -602,6 +602,12 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 - Error Code: `trust.system_actor_prohibited` (M7 runtime guard)
 - Tests: `TrustLedgerGuardTests.AppendActEntry_HasOnlySanctionedParticipantInitiatedCallers`,
   `SeedingTests.SeedRunner_Production_WithProfile_Throws` (the containment above)
+- **The guard above only enumerates callers of `AppendActEntryHandler`/`Command` directly**, and
+  `TrustEligibilityLedgerComposer` (Web, the cross-module Attendance→Practitioner bridge) is already on
+  its sanctioned list — so a new caller of the COMPOSER, rather than of `AppendActEntry` itself, is
+  invisible to it. `TrustLedgerGuardTests.TrustEligibilityLedgerComposer_HasOnlySanctionedCallers` (#4385)
+  closes that one level up: it enumerates the composer's own callers instead, and still refuses anything
+  outside the participant-initiated Web set (`AttendanceAdminClient`, `TrustReflectionClient`).
 
 ### INV-TRUST-006
 - Context: Trust / Довіра

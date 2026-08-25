@@ -94,6 +94,25 @@ public sealed class AttendanceDbContext : DbContext
             });
             b.Navigation(o => o.IssuedSignals).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+            // #4385 — the aggregate's durable memory of which (From, To, EdgeKind) triples have already
+            // been offered to TrustLedger.AppendActEntry, so PendingLedgerEdges/ReconcileLedgerEligibilities
+            // never retry a composed edge. Same shape as IssuedSignals above; no dedup index because the
+            // aggregate itself is the only writer and PendingLedgerEdges already de-dupes by construction —
+            // unlike IssuedTrustSignal, which a participant could otherwise submit twice from two requests.
+            b.OwnsMany(o => o.ComposedLedgerEdges, c =>
+            {
+                c.ToTable("occurrence_composed_ledger_edges", "attendance");
+                c.WithOwner().HasForeignKey("occurrence_id");
+                c.Property(x => x.From)
+                 .HasConversion(sub => sub.Opaque, raw => TrustSubjectRef.FromStored(raw))
+                 .HasColumnName("from_subject");
+                c.Property(x => x.To)
+                 .HasConversion(sub => sub.Opaque, raw => TrustSubjectRef.FromStored(raw))
+                 .HasColumnName("to_subject");
+                c.Property(x => x.EdgeKind).HasColumnName("edge_kind");
+            });
+            b.Navigation(o => o.ComposedLedgerEdges).UsePropertyAccessMode(PropertyAccessMode.Field);
+
             b.HasIndex(nameof(ActOccurrence.TenantId)).HasDatabaseName("ix_act_occurrences_tenant_id");
             b.HasIndex(nameof(ActOccurrence.TenantId), nameof(ActOccurrence.SlotId))
              .IsUnique()

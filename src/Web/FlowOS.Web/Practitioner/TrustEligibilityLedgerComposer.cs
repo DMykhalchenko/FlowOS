@@ -25,7 +25,9 @@ namespace FlowOS.Web.Practitioner;
 // background/outbox caller from ever reaching AppendActEntry — an outbox consumer was tried and
 // REJECTED for the sibling PorukaGranted wiring for exactly this reason (#4370, commit 97db675d).
 // Every call into this composer must therefore originate from a participant-initiated request: the
-// host's own seal ("Завершити"), or a participant's own self-attest — never the background
+// host's own seal ("Завершити"), a participant's own self-attest, or the host's own sealed-roster
+// reopen (#4385 — the deferred-settlement trigger for a timeout-sealed occurrence's Teacher<->Host
+// edge, which has no visiting student to raise it any other way) — never the background
 // OccurrenceTimeoutService seal path, which must not call this (see AttendanceAdminClient /
 // TrustReflectionClient call sites for why each qualifies).
 internal static class TrustEligibilityLedgerComposer

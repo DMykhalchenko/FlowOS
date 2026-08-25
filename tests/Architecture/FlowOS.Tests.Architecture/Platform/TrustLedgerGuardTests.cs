@@ -200,6 +200,52 @@ public sealed class TrustLedgerGuardTests
             + $"({string.Join(", ", sanctioned)}) — inv 3, system is not an actor. Found: " + string.Join(", ", callers));
     }
 
+    // #4385 — the sibling guard above only enumerates callers of AppendActEntryHandler/Command directly,
+    // and TrustEligibilityLedgerComposer is already sanctioned there — so a NEW call site into the
+    // composer (as opposed to a new call site into AppendActEntry itself) is invisible to it entirely.
+    // That is the "approximation" its own comment names, made concrete: this issue is the first PR to add
+    // a second Web-layer caller of the composer since #4378 introduced it, and nothing above would have
+    // caught a background caller reaching it through some future path. This guard closes that specific
+    // gap by enumerating the composer's OWN callers instead, one level up the chain.
+    [Fact]
+    public void TrustEligibilityLedgerComposer_HasOnlySanctionedCallers()
+    {
+        var composerType = typeof(TrustLedgerClient).Assembly.GetType("FlowOS.Web.Practitioner.TrustEligibilityLedgerComposer")
+            ?? throw new InvalidOperationException(
+                "FlowOS.Web.Practitioner.TrustEligibilityLedgerComposer no longer exists at that name — "
+                + "update this guard rather than leaving it vacuous.");
+
+        // Type-level, matching the sibling guard's own granularity: a sanctioned type may hold more than
+        // one call site into the composer (AttendanceAdminClient does, after #4385 — SealOccurrenceForSlotAsync
+        // and the sealed-roster-reopen settlement in GetRosterForSlotAsync), and every one of them must
+        // still be a live, participant-initiated Web request, never a background/scheduled one.
+        var sanctioned = new HashSet<string>
+        {
+            // #4378 — SealOccurrenceForSlotAsync (the host's own seal click).
+            // #4385 — GetRosterForSlotAsync's settlement of a sealed occurrence's pending ledger edges,
+            // triggered by the host's own authenticated roster reopen — never OccurrenceTimeoutService.
+            "FlowOS.Web.Attendance.AttendanceAdminClient",
+            // #4378 — ConfirmPresenceAsync (a participant's own self-attest).
+            "FlowOS.Web.Student.TrustReflectionClient",
+        };
+
+        var callers = new[] { typeof(TrustLedgerClient).Assembly }
+            .SelectMany(SafeGetTypes)
+            .Select(t => (Type: t, Outer: OuterCaller(t)))
+            .Where(x => x.Outer is not null && x.Outer != composerType)
+            .Where(x => DependsOn(x.Type, composerType))
+            .Select(x => x.Outer!.FullName)
+            .Where(name => name is not null)
+            .Distinct()
+            .Where(name => !sanctioned.Contains(name!))
+            .ToList();
+
+        Assert.True(
+            callers.Count == 0,
+            "TrustEligibilityLedgerComposer must have no caller beyond the sanctioned participant-initiated "
+            + $"list ({string.Join(", ", sanctioned)}) — inv 3, system is not an actor. Found: " + string.Join(", ", callers));
+    }
+
     // Regression for #4027: DependsOn previously matched only a constructor parameter or a field, so it
     // detected zero real callers — every one resolves the handler from DI per-operation inside an async
     // method instead (ADR-0014 forbids ctor injection). Proves the mechanism can answer "no" as well as

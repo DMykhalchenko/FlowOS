@@ -49,6 +49,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<RecordPartNotFulfilledHandler>();
         services.AddScoped<SealActOccurrenceHandler>();
         services.AddScoped<TimeoutSealActOccurrenceHandler>();
+        services.AddScoped<SettleTrustLedgerEdgesHandler>();
         services.AddScoped<FindOccurrenceBySlotQueryHandler>();
         services.AddScoped<GetActOccurrenceQueryHandler>();
         services.AddScoped<IssueTrustSignalHandler>();
