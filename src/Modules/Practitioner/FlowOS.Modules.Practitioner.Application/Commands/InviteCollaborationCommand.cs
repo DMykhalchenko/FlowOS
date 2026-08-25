@@ -11,7 +11,11 @@ namespace FlowOS.Modules.Practitioner.Application.Commands;
 public sealed record InviteCollaborationCommand(
     TenantId TenantId,
     PlatformActorId PractitionerActorId,
-    PractitionerProfileId ProfileId);
+    PractitionerProfileId ProfileId,
+    // #4456 — opaque host designation: "this invite is for that existing, unlinked StudioInstructor
+    // placeholder row". Raw Guid, not Scheduling's StudioInstructorId — Practitioner cannot reference
+    // Scheduling. Null = no placeholder designated (today's create-or-link-by-actor behaviour).
+    Guid? TargetStudioInstructorId = null);
 
 public sealed class InviteCollaborationHandler
 {
@@ -56,7 +60,8 @@ public sealed class InviteCollaborationHandler
         var collaboration = StudioCollaboration.Invite(
             command.TenantId,
             command.PractitionerActorId,
-            command.ProfileId);
+            command.ProfileId,
+            command.TargetStudioInstructorId);
 
         await _collaborationRepository.AddAsync(collaboration, cancellationToken).ConfigureAwait(false);
         await _collaborationRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

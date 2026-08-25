@@ -22,7 +22,12 @@ public interface ICollaborationClient
     Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     // #2184 — gates the Платіжна система/Підписка settings categories to independent practitioners.
     Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken);
+    // #4456 — targetStudioInstructorId: an existing, unlinked StudioInstructor placeholder row the host
+    // designates as "this invite is for them" (avoids a duplicate roster row on accept). Null (default)
+    // keeps today's behaviour — no UI caller sets this yet; the picker itself is tracked separately.
+    Task<CollaborationDto> InviteAsync(
+        TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken,
+        Guid? targetStudioInstructorId = null);
     Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken);
     Task<CollaborationDto> DeclineAsync(CollaborationId id, CancellationToken cancellationToken);
     Task<CollaborationDto> WithdrawAsync(CollaborationId id, CancellationToken cancellationToken);
@@ -98,11 +103,14 @@ public sealed class CollaborationClient : ICollaborationClient
     // only gates the Telegram branch, so this is safe) — #1967 must resolve this prefix, not just
     // "client:<guid>". A notification failure must never break the invite itself (the invite is the
     // valuable primary action); caught and logged, not rethrown.
-    public async Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken)
+    public async Task<CollaborationDto> InviteAsync(
+        TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken,
+        Guid? targetStudioInstructorId = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var invite = scope.ServiceProvider.GetRequiredService<InviteCollaborationHandler>();
-        var collaboration = await invite.HandleAsync(new InviteCollaborationCommand(tenantId, actorId, profileId), cancellationToken)
+        var collaboration = await invite.HandleAsync(
+            new InviteCollaborationCommand(tenantId, actorId, profileId, targetStudioInstructorId), cancellationToken)
             .ConfigureAwait(false);
 
         try
