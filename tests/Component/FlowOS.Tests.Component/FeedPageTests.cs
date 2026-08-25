@@ -1122,6 +1122,108 @@ public sealed class FeedPageTests : FlowOSTestContext
         });
     }
 
+    // #4446 — same defect as #4374, five more branches: NewStudents, Favorites, Spaces, Payments,
+    // Achievements, Content all rendered straight off `_items`, bypassing the `Visible` search filter.
+    [Fact]
+    public void NewStudents_Search_FiltersRowsByName()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoNewStudentsFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.NewStudentsId));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.Contains("Іван Коваль", cut.Markup);
+
+        cut.Find(".ftb-icon").Click();
+        cut.Find(".ftb-input").Input("Марта");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Марта Дорошенко", cut.Markup);
+            Assert.DoesNotContain("Іван Коваль", cut.Markup);
+        });
+
+        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+
+        // A non-matching query drops every row, not the unfiltered list — and must NOT show the
+        // "AllWelcomed" empty message (nobody was welcomed here; the search just matched nothing).
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Марта Дорошенко", cut.Markup);
+            Assert.DoesNotContain("Іван Коваль", cut.Markup);
+        });
+        Assert.Empty(cut.FindAll(".fd-empty"));
+    }
+
+    [Fact]
+    public void Favorites_Search_FiltersRowsByName()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new MixedFavoritesFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.FavoritesId));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+        cut.WaitForAssertion(() => Assert.Contains("Followed Person", cut.Markup));
+        Assert.Contains("Studio Class", cut.Markup);
+
+        cut.Find(".ftb-icon").Click();
+        cut.Find(".ftb-input").Input("Studio Class");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Studio Class", cut.Markup);
+            Assert.DoesNotContain("Followed Person", cut.Markup);
+        });
+
+        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Studio Class", cut.Markup);
+            Assert.DoesNotContain("Followed Person", cut.Markup);
+        });
+    }
+
+    private sealed class TwoNewStudentsFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Students());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.NewStudentsId, "Feed.GroupNewStudents", AllowsCreate: false, FeedRole.NewStudents,
+                    (_, _) => Task.FromResult(Students())),
+            ]);
+
+        private static IReadOnlyList<IEventFeedItem> Students() =>
+        [
+            new NewStudentFeedItem(Guid.NewGuid(), "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1)),
+            new NewStudentFeedItem(Guid.NewGuid(), "Іван Коваль", "Vinyasa", null, null, DateTimeOffset.UtcNow.AddDays(-2)),
+        ];
+    }
+
     private sealed class TwoPractitionersFeedStore : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)

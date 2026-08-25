@@ -101,6 +101,37 @@ public sealed class FeedPageContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-empty-action"));
     }
 
+    // #4446 — the branch used to render straight off `_items`, bypassing the `Visible` search filter
+    // every other Visible-based branch (Slots, Bookings, ...) already applies.
+    [Fact]
+    public void ContentCell_Search_FiltersRowsByTitle()
+    {
+        var about = Item("About us", ContentPageStatus.Published, DateTimeOffset.UtcNow.AddDays(-1));
+        var pricing = Item("Pricing", ContentPageStatus.Published, DateTimeOffset.UtcNow.AddDays(-2));
+        var cut = RenderFeed(new ContentOnlyFeedStore([about, pricing]));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd .fd-item").Count));
+
+        cut.Find(".ftb-icon").Click();
+        cut.Find(".ftb-input").Input("About");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("About us", cut.Markup);
+            Assert.DoesNotContain("Pricing", cut.Markup);
+        });
+
+        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+
+        // A search-filtered-to-zero result must not trigger the "no pages yet" empty message.
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("About us", cut.Markup);
+            Assert.DoesNotContain("Pricing", cut.Markup);
+        });
+        Assert.Empty(cut.FindAll(".fd-empty"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(ContentOnlyFeedStore store)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
