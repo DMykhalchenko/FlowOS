@@ -77,3 +77,45 @@ public sealed class ClassCancelledGoogleCalendarSyncHandler : IOutboxEventHandle
 
     private sealed record GuidValue(Guid Value);
 }
+
+// #4438 — the follow-up #4412 was explicitly scoped out: ScheduleSlot.UpdateTimeRange/UpdateDetails raised
+// no domain event, so an edited (rescheduled or relocated) session went stale on the studio's connected
+// calendar. ScheduleUpdated now carries the same full snapshot ScheduleCreated does, and this consumer
+// pushes it as a full-resource PUT (events.update) against the session's existing GoogleEventId, never an
+// insert — UpdateSessionCalendarEventHandler is itself a no-op when no synced record exists (never synced
+// in the first place, or the session's calendar event was since removed).
+public sealed class ScheduleUpdatedGoogleCalendarSyncHandler : IOutboxEventHandler
+{
+    private readonly UpdateSessionCalendarEventHandler _update;
+
+    public ScheduleUpdatedGoogleCalendarSyncHandler(UpdateSessionCalendarEventHandler update) => _update = update;
+
+    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ScheduleUpdated";
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<ScheduleUpdatedPayload>(message.Payload);
+
+        if (payload?.TenantId is null || payload.SlotId is null || string.IsNullOrWhiteSpace(payload.Title)
+            || payload.StartUtc is null || payload.EndUtc is null)
+        {
+            throw new InvalidOperationException("outbox.schedule_updated_unreadable");
+        }
+
+        await _update.HandleAsync(
+            new UpdateSessionCalendarEventCommand(
+                new TenantId(payload.TenantId.Value),
+                payload.SlotId.Value,
+                payload.Title,
+                payload.StartUtc.Value,
+                payload.EndUtc.Value,
+                string.IsNullOrWhiteSpace(payload.Location) ? "Online" : payload.Location),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private sealed record ScheduleUpdatedPayload(
+        GuidValue? TenantId, GuidValue? SlotId, DateTimeOffset OccurredAtUtc, string? Title,
+        DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, string? Location);
+
+    private sealed record GuidValue(Guid Value);
+}

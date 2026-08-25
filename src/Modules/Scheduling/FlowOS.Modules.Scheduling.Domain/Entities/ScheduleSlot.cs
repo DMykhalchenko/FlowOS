@@ -280,7 +280,12 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     //
     // `nowUtc` is passed rather than read: the aggregate knows its own start, so this is the one guard in
     // this change that needs no caller-supplied fact beyond the clock.
-    public void UpdateTimeRange(TimeRange timeRange, DateTimeOffset nowUtc)
+    //
+    // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4438) — `location` mirrors Create's convention (#4409): the
+    // caller already has the Hall loaded for the hall-capacity invariant, so it costs no extra query.
+    // Only an ACTUAL move raises ScheduleUpdated — an unchanged resubmission (the trap this method already
+    // guards against, see the comment below) must not push a needless update to Google either.
+    public void UpdateTimeRange(TimeRange timeRange, DateTimeOffset nowUtc, string? location = null)
     {
         if (!timeRange.IsValid())
         {
@@ -298,8 +303,15 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("schedule.slot_already_started");
         }
 
+        var moved = timeRange != TimeRange;
         TimeRange = timeRange;
         Touch(nowUtc);
+
+        if (moved)
+        {
+            AddDomainEvent(new ScheduleUpdated(
+                TenantId, Id, nowUtc, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location)));
+        }
     }
 
     // Edit an existing slot's descriptive fields (#2173). Re-runs the same invariants Create enforces —
@@ -307,6 +319,9 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     // rule — so editing can never move a slot into a state the create path would have rejected. The
     // caller passes the current hall's capacity (loaded like the create handler); null hallCapacity
     // skips the hall check (no hall, or capacity unknown). Time is edited separately via UpdateTimeRange.
+    // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4438) — `location` mirrors Create's/UpdateTimeRange's
+    // convention: the caller already has the target Hall loaded (for the hall-capacity invariant above),
+    // so passing its name costs nothing extra.
     public void UpdateDetails(
         string title,
         string discipline,
@@ -314,7 +329,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         int capacity,
         long? priceKopecks,
         int? hallCapacity,
-        string? description = null)
+        string? description = null,
+        string? location = null)
     {
         EnsureNotCancelled();
 
@@ -350,7 +366,15 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         PriceKopecks = priceKopecks;
         Description = normalizedDescription;
         Touch();
+
+        AddDomainEvent(new ScheduleUpdated(
+            TenantId, Id, DateTimeOffset.UtcNow, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location)));
     }
+
+    // Mirrors CreateCore's own fallback (#4409) so ScheduleUpdated always carries a display-ready
+    // location, matching ScheduleCreated's contract for the same downstream consumer.
+    private static string ResolveLocation(string? location) =>
+        string.IsNullOrWhiteSpace(location) ? "Online" : location.Trim();
 
     // #3330 — edit-mode retype: Class ↔ Masterclass is a relabelling (both are single-occurrence slots),
     // but Series is not a choice this method can grant or revoke — it requires N sibling slots sharing a

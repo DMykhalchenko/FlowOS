@@ -116,6 +116,48 @@ public sealed class GoogleCalendarSyncHandlersTests
         await handler.HandleAsync(AnOutboxRowFor(classCancelled), CancellationToken.None);
     }
 
+    // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4438) — the follow-up #4412 explicitly scoped out: an edited
+    // (rescheduled/relocated) session going stale on the studio's connected calendar.
+    [Fact]
+    public async Task ScheduleUpdated_WithASyncedRecord_UpdatesTheGoogleEvent()
+    {
+        var tenantId = TenantId.New();
+        var sessionId = Guid.NewGuid();
+        var accounts = new StubAccounts { Items = { ConnectedAccount(tenantId) } };
+        var records = new StubRecords();
+        var record = TenantCalendarSyncRecord.Create(tenantId, TenantIntegrationId.New(), sessionId, Now);
+        record.MarkSynced("google-event-1", Now.AddMinutes(1));
+        await records.AddAsync(record, CancellationToken.None);
+        var adapter = new StubAdapter();
+        var update = new UpdateSessionCalendarEventHandler(records, accounts, adapter, new StubEncryption(), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
+        var handler = new ScheduleUpdatedGoogleCalendarSyncHandler(update);
+
+        var scheduleUpdated = new ScheduleUpdated(
+            tenantId, new ScheduleSlotId(sessionId), Now, "Morning Vinyasa (rescheduled)", Now.AddDays(2), Now.AddDays(2).AddHours(1), "Studio B");
+
+        await handler.HandleAsync(AnOutboxRowFor(scheduleUpdated), CancellationToken.None);
+
+        var (eventId, payload) = Assert.Single(adapter.UpdatedEventIds);
+        Assert.Equal("google-event-1", eventId);
+        Assert.Equal("Morning Vinyasa (rescheduled)", payload.Title);
+        Assert.Equal("Studio B", payload.Location);
+        Assert.Equal(CalendarSyncState.Synced, record.State);
+    }
+
+    [Fact]
+    public async Task ScheduleUpdated_WithNoSyncRecord_DoesNothing_AndDoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+        var update = new UpdateSessionCalendarEventHandler(
+            new StubRecords(), new StubAccounts(), new StubAdapter(), new StubEncryption(), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
+        var handler = new ScheduleUpdatedGoogleCalendarSyncHandler(update);
+
+        var scheduleUpdated = new ScheduleUpdated(
+            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Online");
+
+        await handler.HandleAsync(AnOutboxRowFor(scheduleUpdated), CancellationToken.None);
+    }
+
     private sealed class StubIntegrations : ITenantIntegrationRepository
     {
         public List<TenantIntegration> Items { get; } = [];
@@ -181,6 +223,7 @@ public sealed class GoogleCalendarSyncHandlersTests
     private sealed class StubAdapter : IGoogleCalendarAdapter
     {
         public List<GoogleCalendarEventPayload> InsertedPayloads { get; } = [];
+        public List<(string EventId, GoogleCalendarEventPayload Payload)> UpdatedEventIds { get; } = [];
         public List<string> DeletedEventIds { get; } = [];
 
         public Task<string> InsertEventAsync(
@@ -194,7 +237,10 @@ public sealed class GoogleCalendarSyncHandlersTests
         public Task UpdateEventAsync(
             string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
             bool tagAsFlowOsOwned = false)
-            => Task.CompletedTask;
+        {
+            UpdatedEventIds.Add((eventId, payload));
+            return Task.CompletedTask;
+        }
 
         public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
         {

@@ -80,6 +80,7 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<ITenantCalendarSyncRecordRepository, TenantCalendarSyncRecordRepository>();
         services.AddScoped<SyncSessionToCalendarHandler>();
         services.AddScoped<RemoveSessionFromCalendarHandler>();
+        services.AddScoped<UpdateSessionCalendarEventHandler>();
 
         // #3026 asked for ConnectExternalProviderHandler and DisconnectExternalProviderHandler to be
         // registered here. They are NOT, deliberately — the task's DoD conflicts with a guard that is

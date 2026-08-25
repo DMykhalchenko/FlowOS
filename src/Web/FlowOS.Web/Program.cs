@@ -488,6 +488,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Practiti
 // (#4408/#4409/#4410/#4411).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ScheduleCreatedGoogleCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ClassCancelledGoogleCalendarSyncHandler>();
+// #4438 — ScheduleCreated/ClassCancelled's sibling for an edit: re-pushes a rescheduled/relocated session
+// to the same Google event UpdateEventAsync targets via TenantCalendarSyncRecord.GoogleEventId.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ScheduleUpdatedGoogleCalendarSyncHandler>();
 // #4434 — the practitioner personal Google Calendar's push sync: creates an event on
 // SlotInstructorAssigned (once the instructor's platform identity is linked, DEC-032), removes it on
 // ClassCancelled. Both outbox event types already have a handler above (the studio shared-calendar
