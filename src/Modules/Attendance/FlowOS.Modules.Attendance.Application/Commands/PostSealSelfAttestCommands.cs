@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Application.Commands;
@@ -10,6 +11,10 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 // own actor (the Web layer wraps their PlatformActorId). The presence proof is re-evaluated inside the
 // aggregate, so this handler carries it exactly as the seal handler does.
 public sealed record SelfAttestAfterSealCommand(TenantId TenantId, ActOccurrenceId OccurrenceId, TrustSubjectRef Subject);
+
+// #4378 — mirrors SealActOccurrenceResult: the TrustEdgeEligibilityRaised events this self-attest woke,
+// captured before SaveChangesAsync clears them.
+public sealed record SelfAttestAfterSealResult(IReadOnlyList<TrustEdgeEligibilityRaised> RaisedEligibilities);
 
 public sealed class SelfAttestAfterSealHandler
 {
@@ -22,19 +27,25 @@ public sealed class SelfAttestAfterSealHandler
         _presenceProof = presenceProof;
     }
 
-    public async Task HandleAsync(SelfAttestAfterSealCommand command, CancellationToken cancellationToken)
+    public async Task<SelfAttestAfterSealResult> HandleAsync(SelfAttestAfterSealCommand command, CancellationToken cancellationToken)
     {
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
         occurrence.SelfAttestAfterSeal(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
+        var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return new SelfAttestAfterSealResult(raisedEligibilities);
     }
 }
 
 // #3155 — a confirmed booker who was never laid as a part joins the sealed record. The composing (Web)
 // layer verifies the confirmed booking BEFORE issuing this; the aggregate stands up their Present part.
 public sealed record JoinBySelfAttestCommand(TenantId TenantId, ActOccurrenceId OccurrenceId, TrustSubjectRef Subject);
+
+// #4378 — mirrors SealActOccurrenceResult.
+public sealed record JoinBySelfAttestResult(IReadOnlyList<TrustEdgeEligibilityRaised> RaisedEligibilities);
 
 public sealed class JoinBySelfAttestHandler
 {
@@ -47,13 +58,16 @@ public sealed class JoinBySelfAttestHandler
         _presenceProof = presenceProof;
     }
 
-    public async Task HandleAsync(JoinBySelfAttestCommand command, CancellationToken cancellationToken)
+    public async Task<JoinBySelfAttestResult> HandleAsync(JoinBySelfAttestCommand command, CancellationToken cancellationToken)
     {
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
         occurrence.JoinBySelfAttest(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
+        var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return new JoinBySelfAttestResult(raisedEligibilities);
     }
 }
 
