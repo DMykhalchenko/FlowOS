@@ -244,6 +244,22 @@ public sealed class PractitionerIntegrationTests
         Assert.Equal("practitioner_integration.cannot_revoke", ex.Message);
     }
 
+    // #4417 — a GDPR-erasure sweep must clear every record for the actor regardless of how its last
+    // OAuth attempt ended; Failed is the one non-Disconnected state Revoke() did not previously handle.
+    [Fact]
+    public void Revoke_FromFailed_ReturnsToDisconnected_AndRaisesEvent()
+    {
+        var integration = CreateDisconnected();
+        integration.InitiateOAuth();
+        integration.MarkOAuthFailed();
+
+        integration.Revoke();
+
+        Assert.Equal(PractitionerIntegrationStatus.Disconnected, integration.Status);
+        Assert.Null(integration.Credential);
+        Assert.Contains(integration.DomainEvents, e => e is PractitionerIntegrationRevoked);
+    }
+
     // #4415 DoD: the credential must never be exposed on a domain event payload (a consumer or a log
     // line that serializes an event by reflection/ToString must never see it) — checked structurally
     // (no OAuthCredential-typed property exists on either event type) rather than by value, since a

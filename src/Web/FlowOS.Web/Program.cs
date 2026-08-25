@@ -476,6 +476,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportReq
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestRejectedNotificationHandler>();
+// #4417 — the GDPR-erasure-triggered half of the Practitioner Google Calendar revoke flow: reacts to the
+// same PrivacyRequestCompleted event above, filtered to AccountDeletion.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
 // #3736 — the membership-purchase twin of OrderOnBookingConfirmedHandler: the order exists from the
 // moment the client asks to buy a plan, priced from the purchase's frozen snapshot rather than the live
 // plan, which can be repriced or withdrawn before the payment lands.

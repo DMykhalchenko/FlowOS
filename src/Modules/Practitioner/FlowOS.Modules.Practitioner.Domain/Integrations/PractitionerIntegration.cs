@@ -130,14 +130,16 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
         Touch();
     }
 
-    // Connected|Degraded -> Disconnected (RevokeAccess: user-initiated or GDPR erasure). Idempotent from
-    // Disconnected so a retried GDPR-erasure sweep is a safe no-op.
+    // Connected|Degraded|Failed -> Disconnected (RevokeAccess: user-initiated or GDPR erasure). Idempotent
+    // from Disconnected so a retried GDPR-erasure sweep is a safe no-op. Failed is included (#4417) — a
+    // GDPR erasure sweep must clear every record for the actor regardless of how its last OAuth attempt
+    // ended, and Credential is already null in Failed so this only ever needs to move the status.
     public void Revoke()
     {
         if (Status == PractitionerIntegrationStatus.Disconnected)
             return;
 
-        if (Status is not (PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Degraded))
+        if (Status is not (PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Degraded or PractitionerIntegrationStatus.Failed))
             throw new InvalidOperationException("practitioner_integration.cannot_revoke");
 
         Credential = null;

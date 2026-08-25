@@ -134,6 +134,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPractitionerFeedTokenForActorHandler>();
         services.AddScoped<InitiatePractitionerOAuthHandler>();
         services.AddScoped<HandlePractitionerOAuthCallbackHandler>();
+        services.AddScoped<RevokePractitionerIntegrationHandler>();
 
         return services;
     }
