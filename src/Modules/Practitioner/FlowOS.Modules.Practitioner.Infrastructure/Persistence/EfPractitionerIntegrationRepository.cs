@@ -26,6 +26,13 @@ internal sealed class EfPractitionerIntegrationRepository : IPractitionerIntegra
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<PractitionerIntegration>> GetAllConnectedAsync(
+        PractitionerIntegrationProvider provider, CancellationToken cancellationToken)
+        => await _db.PractitionerIntegrations
+            .Where(i => i.Provider == provider && i.Status == PractitionerIntegrationStatus.Connected)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(PractitionerIntegration integration, CancellationToken cancellationToken)
     {
         _db.PractitionerIntegrations.Add(integration);

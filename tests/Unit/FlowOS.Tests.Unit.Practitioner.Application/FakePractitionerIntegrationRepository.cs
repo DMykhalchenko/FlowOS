@@ -18,6 +18,11 @@ internal sealed class FakePractitionerIntegrationRepository : IPractitionerInteg
     public Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult((IReadOnlyList<PractitionerIntegration>)_store.Where(i => i.ActorId == actorId).ToList());
 
+    public Task<IReadOnlyList<PractitionerIntegration>> GetAllConnectedAsync(PractitionerIntegrationProvider provider, CancellationToken cancellationToken)
+        => Task.FromResult((IReadOnlyList<PractitionerIntegration>)_store
+            .Where(i => i.Provider == provider && i.Status == PractitionerIntegrationStatus.Connected)
+            .ToList());
+
     public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(i => i.Id == id));
 
