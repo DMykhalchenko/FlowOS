@@ -11,6 +11,11 @@ public interface ITrustLedgerClient
     Task<TrustLedgerSummaryDto> OpenLedgerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<IReadOnlyList<TrustLedgerEntryDto>> GetOwnEntriesAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<IReadOnlyList<RoleTrustBreakdown>> GetTrustByRoleAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #4383 — the relationship-scoped view: viewer must always be the CALLER's own actor (the Web
+    // endpoint reads it from claims, never accepts it as a parameter), so this can never become a
+    // third-party/anonymous lookup of someone else's trust edge.
+    Task<IReadOnlyList<TrustLedgerEntryDto>> GetSharedEdgeAsync(PlatformActorId viewer, PlatformActorId counterpart, CancellationToken cancellationToken);
 }
 
 // SCOPE ISOLATION (ADR-0014, #2453). Every operation resolves its handlers from a FRESH DI child scope.
@@ -60,6 +65,15 @@ public sealed class TrustLedgerClient : ITrustLedgerClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<GetTrustByRoleHandler>()
             .HandleAsync(new GetTrustByRoleQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<TrustLedgerEntryDto>> GetSharedEdgeAsync(
+        PlatformActorId viewer, PlatformActorId counterpart, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetSharedTrustEdgeHandler>()
+            .HandleAsync(new GetSharedTrustEdgeQuery(viewer, counterpart), cancellationToken)
             .ConfigureAwait(false);
     }
 }
