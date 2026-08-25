@@ -2200,6 +2200,72 @@
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Connection failed. Please check the token and try again.</value>
   </data>
+  <data name="PublicCalendarFeed.Heading" xml:space="preserve">
+    <value>Public calendar feed</value>
+  </data>
+  <data name="PublicCalendarFeed.Intro" xml:space="preserve">
+    <value>Lets visitors subscribe to the schedule of published sessions in any calendar app (Google, Apple, Outlook).</value>
+  </data>
+  <data name="PublicCalendarFeed.NotConnected" xml:space="preserve">
+    <value>Feed disabled</value>
+  </data>
+  <data name="PublicCalendarFeed.Enable" xml:space="preserve">
+    <value>Enable</value>
+  </data>
+  <data name="PublicCalendarFeed.Enabling" xml:space="preserve">
+    <value>Enabling…</value>
+  </data>
+  <data name="PublicCalendarFeed.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="PublicCalendarFeed.StateConnected" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="PublicCalendarFeed.Link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="PublicCalendarFeed.Copy" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="PublicCalendarFeed.Copied" xml:space="preserve">
+    <value>Link copied.</value>
+  </data>
+  <data name="PublicCalendarFeed.Regenerate" xml:space="preserve">
+    <value>Regenerate link</value>
+  </data>
+  <data name="PublicCalendarFeed.RegenerateConfirm" xml:space="preserve">
+    <value>Confirm regenerate</value>
+  </data>
+  <data name="PublicCalendarFeed.Regenerating" xml:space="preserve">
+    <value>Regenerating…</value>
+  </data>
+  <data name="PublicCalendarFeed.RegenerateWarning" xml:space="preserve">
+    <value>Existing subscribers will keep seeing old data until they update the link manually. Press again to confirm.</value>
+  </data>
+  <data name="PublicCalendarFeed.Regenerated" xml:space="preserve">
+    <value>Link regenerated.</value>
+  </data>
+  <data name="PublicCalendarFeed.Disable" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="PublicCalendarFeed.Disabling" xml:space="preserve">
+    <value>Disabling…</value>
+  </data>
+  <data name="PublicCalendarFeed.Disabled" xml:space="preserve">
+    <value>Feed disabled.</value>
+  </data>
+  <data name="PublicCalendarFeed.Enabled" xml:space="preserve">
+    <value>Feed enabled.</value>
+  </data>
+  <data name="PublicCalendarFeed.ErrAlreadyActive" xml:space="preserve">
+    <value>The feed is already enabled.</value>
+  </data>
+  <data name="PublicCalendarFeed.ErrCannotRotate" xml:space="preserve">
+    <value>Enable the feed before regenerating its link.</value>
+  </data>
+  <data name="PublicCalendarFeed.ErrGeneric" xml:space="preserve">
+    <value>Something went wrong. Please try again.</value>
+  </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Messenger settings require a selected studio context.</value>
   </data>

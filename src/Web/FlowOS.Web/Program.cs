@@ -75,6 +75,7 @@ using FlowOS.Web.Practitioner;
 using FlowOS.Modules.Telegram.Infrastructure;
 using FlowOS.Modules.Telegram.Infrastructure.Persistence;
 using FlowOS.Web.Telegram;
+using FlowOS.Web.Feeds;
 using FlowOS.Modules.Telegram.Application.MiniApp;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Messenger.Infrastructure;
@@ -316,6 +317,7 @@ builder.Services.AddScoped<ILegalDocumentAdminClient, LegalDocumentAdminClient>(
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
+builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
