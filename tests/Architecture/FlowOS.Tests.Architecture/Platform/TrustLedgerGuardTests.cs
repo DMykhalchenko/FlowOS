@@ -134,6 +134,14 @@ public sealed class TrustLedgerGuardTests
             // background/outbox path (an outbox consumer was rejected for exactly this invariant — see
             // the handler's own comment).
             "FlowOS.Modules.Practitioner.Application.Commands.GrantPorukaHandler",
+            // #4378 — cross-module composer for TrustEdgeEligibilityRaised (Attendance) →
+            // AppendActEntry. Cannot be a same-module direct call like GrantPorukaHandler's (Attendance
+            // and Practitioner are separate modules), so it lives in the Web composition root instead —
+            // reachable only from the two participant-initiated Web callers that invoke it
+            // (AttendanceAdminClient.SealOccurrenceForSlotAsync — the host's own seal click —
+            // and TrustReflectionClient.ConfirmPresenceAsync — a participant's own self-attest).
+            // Never called from the background OccurrenceTimeoutService seal path.
+            "FlowOS.Web.Practitioner.TrustEligibilityLedgerComposer",
         };
 
         // Seed fixtures. DEC-080 ruled these OUT OF SCOPE for inv 3 rather than exempt from it: a seeder

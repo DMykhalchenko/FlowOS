@@ -10,6 +10,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -204,9 +205,14 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         try
         {
-            await sealOccurrence.HandleAsync(
+            var result = await sealOccurrence.HandleAsync(
                 new SealActOccurrenceCommand(new TenantId(tenantId), new ActOccurrenceId(occurrenceId.Value)),
                 cancellationToken).ConfigureAwait(false);
+
+            // #4378 — the host's own "Завершити" click is the participant-initiated request this
+            // ledger append requires (inv 3); same scope as the seal it follows.
+            await TrustEligibilityLedgerComposer.AppendAsync(scope.ServiceProvider, result.RaisedEligibilities, cancellationToken)
+                .ConfigureAwait(false);
 
             return SealOccurrenceResult.Sealed();
         }
