@@ -127,13 +127,49 @@ public sealed class ScheduleSlotTests
     public void Create_WithValidInputs_EmitsScheduleCreated()
     {
         var tenantId = TenantId.New();
+        var range = ValidRange();
 
-        var slot = ScheduleSlot.Create(tenantId, "Morning Vinyasa", ValidRange(), 12, "Vinyasa", Space);
+        var slot = ScheduleSlot.Create(tenantId, "Morning Vinyasa", range, 12, "Vinyasa", Space);
 
         var created = Assert.Single(slot.DomainEvents.OfType<ScheduleCreated>());
         Assert.Equal(tenantId, created.TenantId);
         Assert.Equal(12, created.Capacity);
         Assert.Equal("Morning Vinyasa", created.Title);
+        Assert.Equal(range.StartUtc, created.StartUtc);
+        Assert.Equal(range.EndUtc, created.EndUtc);
+    }
+
+    // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4409) — the Location-resolution mechanism this task chose:
+    // a caller who has already resolved a Hall (CreateScheduleSlotHandler does, for hallCapacity) passes
+    // its name through; the aggregate never queries for it itself.
+    [Fact]
+    public void Create_WithLocation_CarriesItOnScheduleCreated()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Vinyasa", ValidRange(), 12, "Vinyasa", Space, location: "Studio A");
+
+        var created = Assert.Single(slot.DomainEvents.OfType<ScheduleCreated>());
+        Assert.Equal("Studio A", created.Location);
+    }
+
+    // No caller supplies a location (RecurringSchedule.MaterialiseSlots is the one such caller today,
+    // #4409's PR notes flag it as an accepted gap) — the event still needs a non-empty value, matching
+    // the iCal feed's own "Online" fallback (ical-feed-blueprint.md) rather than an empty string.
+    [Fact]
+    public void Create_WithNoLocation_DefaultsToOnline()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Vinyasa", ValidRange(), 12, "Vinyasa", Space);
+
+        var created = Assert.Single(slot.DomainEvents.OfType<ScheduleCreated>());
+        Assert.Equal("Online", created.Location);
+    }
+
+    [Fact]
+    public void Create_WithBlankLocation_DefaultsToOnline()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Vinyasa", ValidRange(), 12, "Vinyasa", Space, location: "   ");
+
+        var created = Assert.Single(slot.DomainEvents.OfType<ScheduleCreated>());
+        Assert.Equal("Online", created.Location);
     }
 
     [Fact]

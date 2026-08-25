@@ -128,12 +128,17 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         long? priceKopecks = null,
         string? description = null,
         string? coverImageUrl = null,
-        ScheduleEventType eventType = ScheduleEventType.Class)
+        ScheduleEventType eventType = ScheduleEventType.Class,
+        // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4409) — the display string ScheduleCreated carries as
+        // Location. Optional (not threaded through the ~90 existing call sites that predate this field):
+        // the caller who resolved a Hall already knows its name (CreateScheduleSlotHandler does), and a
+        // caller with none falls back to "Online", matching the iCal feed's own no-location convention.
+        string? location = null)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -154,8 +159,9 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         long? priceKopecks = null,
         string? description = null,
         string? coverImageUrl = null,
-        ScheduleEventType eventType = ScheduleEventType.Class)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType);
+        ScheduleEventType eventType = ScheduleEventType.Class,
+        string? location = null)
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location);
 
     private static ScheduleSlot CreateCore(
         TenantId tenantId,
@@ -170,7 +176,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         long? priceKopecks,
         string? description,
         string? coverImageUrl,
-        ScheduleEventType eventType)
+        ScheduleEventType eventType,
+        string? location)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -205,8 +212,11 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
 
         var normalizedCoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
 
+        var resolvedLocation = string.IsNullOrWhiteSpace(location) ? "Online" : location.Trim();
+
         var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType);
-        slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
+        slot.AddDomainEvent(new ScheduleCreated(
+            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation));
 
         if (instructorId.HasValue)
             slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
