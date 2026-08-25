@@ -56,6 +56,7 @@ public sealed class SchedulingDbContext : DbContext
             // #3330 — persisted as a STRING, not ordinal: three values with no lifecycle ordering, so a
             // string sidesteps the append-only-enum renumbering trap entirely (AGENTS.md, #3087).
             b.Property(s => s.EventType).HasColumnName("event_type").HasConversion<string>().HasMaxLength(32);
+            b.Property(s => s.IncludeInPublicFeed).HasColumnName("include_in_public_feed").HasDefaultValue(true);
 
             b.ComplexProperty(s => s.TimeRange, tr =>
             {

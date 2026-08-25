@@ -126,12 +126,17 @@ Use this template when defining or refining any query:
 - UpdateScheduleSlot
 - CancelClass
 - OpenBookingForSlot
+- SetSessionIncludeInPublicFeed — TRC-ICAL-FEED-001 (#4403). Toggles whether a slot appears in the
+  practitioner's/studio's public iCal feed; default true.
 
 ### Queries
 - GetSchedule
 - GetScheduleByDateRange
 - GetSlotAvailability
 - GetInstructorSchedule
+- GetPublishedSessionsForFeed(actorScope, from, to) — TRC-ICAL-FEED-001 (#4403). Explicit cross-module
+  contract to Integrations/Web: BookingOpen slots with IncludeInPublicFeed=true across a caller-resolved
+  tenant scope, windowed `[now-7d, now+90d]`, truncated to the newest 500 with a logged warning.
 
 ### Typical errors
 - `schedule.slot_conflict`

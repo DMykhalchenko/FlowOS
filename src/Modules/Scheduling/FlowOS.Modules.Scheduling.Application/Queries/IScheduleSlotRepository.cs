@@ -25,6 +25,11 @@ public interface IScheduleSlotRepository
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    // TRC-ICAL-FEED-001 (#4403) — the iCal public feed's read: BookingOpen AND IncludeInPublicFeed=true
+    // only, across the given tenant scope (a single studio, or every studio a practitioner collaborates
+    // with — the caller resolves that set; Scheduling knows only TenantId). Truncation to the newest 500
+    // per the blueprint's error table is the caller's concern, not the repository's.
+    Task<IReadOnlyList<ScheduleSlot>> GetPublishedForFeedByTenantIdsAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // #3752 — the public studio directory's listability check needs only the SET of candidate tenants
     // with a booking-open slot in the window, not the slots themselves. Mirrors
     // IContentPageRepository.ListTenantIdsWithPublishedPageAsync (#3610): a Distinct projection, no
