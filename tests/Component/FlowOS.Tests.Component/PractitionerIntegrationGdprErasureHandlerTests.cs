@@ -112,6 +112,9 @@ public sealed class PractitionerIntegrationGdprErasureHandlerTests
             return Task.CompletedTask;
         }
 
+        public Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
