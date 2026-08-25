@@ -116,4 +116,170 @@ public sealed class GoogleCalendarAdapterTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => adapter.DeleteEventAsync("access-token", "primary", "evt-123", CancellationToken.None));
     }
+
+    [Fact]
+    public async Task InsertEventAsync_WhenTaggedFlowOsOwned_AddsExtendedPropertiesPrivateSource()
+    {
+        string? capturedBody = null;
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            capturedBody = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"id":"evt-123"}""") };
+        });
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        await adapter.InsertEventAsync("access-token", "primary", ValidPayload(), CancellationToken.None, tagAsFlowOsOwned: true);
+
+        using var json = JsonDocument.Parse(capturedBody!);
+        var tag = json.RootElement.GetProperty("extendedProperties").GetProperty("private").GetProperty("source").GetString();
+        Assert.Equal("flowos", tag);
+    }
+
+    [Fact]
+    public async Task InsertEventAsync_WhenNotTagged_OmitsExtendedProperties()
+    {
+        // Regression guard for the DoD's "Pattern A call sites compile and behave unchanged" bullet:
+        // the untagged wire body must still carry exactly the five original keys.
+        string? capturedBody = null;
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            capturedBody = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"id":"evt-123"}""") };
+        });
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        await adapter.InsertEventAsync("access-token", "primary", ValidPayload(), CancellationToken.None);
+
+        using var json = JsonDocument.Parse(capturedBody!);
+        var propertyNames = json.RootElement.EnumerateObject().Select(p => p.Name).ToHashSet();
+        Assert.Equal(new HashSet<string> { "summary", "location", "description", "start", "end" }, propertyNames);
+    }
+
+    [Fact]
+    public async Task ListBusyBlocksAsync_ReturnsOnlyStartEndForUntaggedEvents()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """
+            {
+              "items": [
+                { "start": { "dateTime": "2026-09-01T08:00:00Z" }, "end": { "dateTime": "2026-09-01T09:00:00Z" } },
+                { "start": { "dateTime": "2026-09-02T10:00:00Z" }, "end": { "dateTime": "2026-09-02T11:00:00Z" },
+                  "extendedProperties": { "private": { "source": "flowos" } } }
+              ]
+            }
+            """);
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var busyBlocks = await adapter.ListBusyBlocksAsync(
+            "access-token", "primary",
+            new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 9, 3, 0, 0, 0, TimeSpan.Zero),
+            CancellationToken.None);
+
+        // The FlowOS-tagged event is excluded — the caller (pull sync, task 4) only ever sees genuine
+        // personal busy time.
+        var block = Assert.Single(busyBlocks);
+        Assert.Equal(new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero), block.Start);
+        Assert.Equal(new DateTimeOffset(2026, 9, 1, 9, 0, 0, TimeSpan.Zero), block.End);
+
+        var sent = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Get, sent.Method);
+        Assert.EndsWith("/calendars/primary/events", sent.RequestUri!.GetLeftPart(UriPartial.Path));
+    }
+
+    [Fact]
+    public async Task ListBusyBlocksAsync_ExcludesFlowOsTaggedEvents()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """
+            {
+              "items": [
+                { "start": { "dateTime": "2026-09-01T08:00:00Z" }, "end": { "dateTime": "2026-09-01T09:00:00Z" },
+                  "extendedProperties": { "private": { "source": "flowos" } } }
+              ]
+            }
+            """);
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var busyBlocks = await adapter.ListBusyBlocksAsync(
+            "access-token", "primary",
+            new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 9, 3, 0, 0, 0, TimeSpan.Zero),
+            CancellationToken.None);
+
+        Assert.Empty(busyBlocks);
+    }
+
+    [Fact]
+    public async Task ListBusyBlocksAsync_HandlesAllDayEvents()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """
+            { "items": [ { "start": { "date": "2026-09-01" }, "end": { "date": "2026-09-02" } } ] }
+            """);
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var busyBlocks = await adapter.ListBusyBlocksAsync(
+            "access-token", "primary",
+            new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 9, 3, 0, 0, 0, TimeSpan.Zero),
+            CancellationToken.None);
+
+        var block = Assert.Single(busyBlocks);
+        Assert.Equal(new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero), block.Start);
+        Assert.Equal(new DateTimeOffset(2026, 9, 2, 0, 0, 0, TimeSpan.Zero), block.End);
+    }
+
+    [Fact]
+    public async Task UpdateEventAsync_WhenTaggedFlowOsOwned_RestatesExtendedPropertiesPrivateSource()
+    {
+        // events.update is a full-resource PUT — omitting the tag on update would silently strip it from
+        // Google's copy of a previously FlowOS-tagged event.
+        string? capturedBody = null;
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            capturedBody = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") };
+        });
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        await adapter.UpdateEventAsync("access-token", "primary", "evt-123", ValidPayload(), CancellationToken.None, tagAsFlowOsOwned: true);
+
+        using var json = JsonDocument.Parse(capturedBody!);
+        var tag = json.RootElement.GetProperty("extendedProperties").GetProperty("private").GetProperty("source").GetString();
+        Assert.Equal("flowos", tag);
+    }
+
+    [Fact]
+    public async Task ListBusyBlocksAsync_FollowsNextPageTokenAcrossMultiplePages()
+    {
+        var pageTokensSeen = new List<string?>();
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query);
+            pageTokensSeen.Add(query["pageToken"]);
+
+            var body = query["pageToken"] is null
+                ? """{ "items": [ { "start": { "dateTime": "2026-09-01T08:00:00Z" }, "end": { "dateTime": "2026-09-01T09:00:00Z" } } ], "nextPageToken": "page-2" }"""
+                : """{ "items": [ { "start": { "dateTime": "2026-09-02T08:00:00Z" }, "end": { "dateTime": "2026-09-02T09:00:00Z" } } ] }""";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+        });
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var busyBlocks = await adapter.ListBusyBlocksAsync(
+            "access-token", "primary",
+            new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 9, 3, 0, 0, 0, TimeSpan.Zero),
+            CancellationToken.None);
+
+        Assert.Equal(2, busyBlocks.Count);
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Equal([null, "page-2"], pageTokensSeen);
+    }
+
+    [Fact]
+    public void GoogleCalendarBusyBlock_OnlyExposesStartAndEnd()
+    {
+        // Adapter-boundary privacy assertion (DoD bullet): no title/description/attendee/location field
+        // exists on the type ListBusyBlocksAsync returns, so a caller cannot read one even by accident.
+        var properties = typeof(GoogleCalendarBusyBlock).GetProperties().Select(p => p.Name).ToHashSet();
+        Assert.Equal(new HashSet<string> { "Start", "End" }, properties);
+    }
 }

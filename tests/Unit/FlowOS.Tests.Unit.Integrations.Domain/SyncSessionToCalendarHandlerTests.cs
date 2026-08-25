@@ -237,7 +237,9 @@ public sealed class SyncSessionToCalendarHandlerTests
         public List<string> DeletedEventIds { get; } = [];
         public string? LastAccessTokenUsed { get; private set; }
 
-        public Task<string> InsertEventAsync(string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken)
+        public Task<string> InsertEventAsync(
+            string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
+            bool tagAsFlowOsOwned = false)
         {
             LastAccessTokenUsed = accessToken;
             if (ShouldFail)
@@ -247,7 +249,9 @@ public sealed class SyncSessionToCalendarHandlerTests
             return Task.FromResult("google-event-" + Guid.NewGuid());
         }
 
-        public Task UpdateEventAsync(string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken)
+        public Task UpdateEventAsync(
+            string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
+            bool tagAsFlowOsOwned = false)
             => Task.CompletedTask;
 
         public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
@@ -259,6 +263,10 @@ public sealed class SyncSessionToCalendarHandlerTests
             DeletedEventIds.Add(eventId);
             return Task.CompletedTask;
         }
+
+        public Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
+            string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<GoogleCalendarBusyBlock>>([]);
     }
 
     internal sealed class StubEncryption : ICredentialEncryptionService
