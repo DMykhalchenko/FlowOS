@@ -2297,6 +2297,9 @@
   <data name="Detail.RosterWalkInCancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="Detail.MarkPresentFailed" xml:space="preserve">
+    <value>Не вдалося позначити присутність — оновіть список.</value>
+  </data>
   <data name="Detail.RosterWalkInAddFailed" xml:space="preserve">
     <value>Не вдалося додати цю людину до заняття.</value>
   </data>
