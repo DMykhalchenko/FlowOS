@@ -18,6 +18,9 @@ public static class IntegrationErrors
     // collaborator, may read or use the studio credential."
     public const string CallerNotAuthorized = "integration.caller_not_authorized";
     public const string TenantIntegrationNotFound = "integration.tenant_integration_not_found";
+    // TRC-INT-005 (#4408) — Deleted is terminal: a session's calendar-sync record does not come back
+    // once the session itself was cancelled and its Google event removed.
+    public const string CalendarSyncRecordDeleted = "integration.calendar_sync_record_deleted";
 
     private static readonly IReadOnlyDictionary<ExternalProvider, IReadOnlySet<ExternalCapability>> AllowedCapabilities =
         new Dictionary<ExternalProvider, IReadOnlySet<ExternalCapability>>
