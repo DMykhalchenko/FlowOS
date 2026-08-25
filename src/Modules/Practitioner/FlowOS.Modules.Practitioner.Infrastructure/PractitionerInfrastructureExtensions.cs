@@ -34,6 +34,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
+        services.AddScoped<IPractitionerFeedTokenRepository, EfPractitionerFeedTokenRepository>();
+        services.AddScoped<GetPractitionerFeedTokenByValueHandler>();
         services.AddScoped<IPractitionerIntegrationRepository, EfPractitionerIntegrationRepository>();
 
         // TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4416) — Pattern B's OAuth code->token
