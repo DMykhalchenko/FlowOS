@@ -50,6 +50,26 @@ internal static class TrustLedgerEndpoints
             return Results.Ok(entries);
         });
 
+        // #4383 — owner ruling (2026-08-24): a participant may see the trust edge between themselves and
+        // a shared-event counterpart. Viewer is ALWAYS the caller's own actor (TryGetActorId, from claims)
+        // — the route only ever supplies the counterpart, never the viewer, so this can never become a
+        // third-party/anonymous lookup (DEC-035/036/037 stays intact).
+        group.MapGet("/shared/{counterpartActorId:guid}", async (
+            Guid counterpartActorId,
+            ClaimsPrincipal user,
+            ITrustLedgerClient client,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var viewerActorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+
+            if (counterpartActorId == viewerActorId.Value)
+                return Results.BadRequest(new { error = "trust.counterpart_must_differ_from_viewer" });
+
+            var entries = await client.GetSharedEdgeAsync(viewerActorId, new PlatformActorId(counterpartActorId), ct);
+            return Results.Ok(entries);
+        });
+
         group.MapPost("/open", async (
             ClaimsPrincipal user,
             ITrustLedgerClient client,
