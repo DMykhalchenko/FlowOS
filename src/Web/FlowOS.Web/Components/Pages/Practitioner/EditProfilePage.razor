@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/profile/edit"
 @layout MainLayout
-@attribute [Authorize]
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Components.Shared.Settings
 @using Microsoft.AspNetCore.Authorization
