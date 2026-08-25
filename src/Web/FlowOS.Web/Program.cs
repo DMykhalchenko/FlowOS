@@ -479,6 +479,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyReques
 // #4417 — the GDPR-erasure-triggered half of the Practitioner Google Calendar revoke flow: reacts to the
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
+// #4412 — the studio shared Google Calendar sync's outbox consumers: creates a Google event on
+// ScheduleCreated, removes it on ClassCancelled. Last of the #4397 tree's four composed inputs
+// (#4408/#4409/#4410/#4411).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ScheduleCreatedGoogleCalendarSyncHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ClassCancelledGoogleCalendarSyncHandler>();
 // #3736 — the membership-purchase twin of OrderOnBookingConfirmedHandler: the order exists from the
 // moment the client asks to buy a plan, priced from the purchase's frozen snapshot rather than the live
 // plan, which can be repriced or withdrawn before the payment lands.
