@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Feeds;
 using FlowOS.BuildingBlocks.Application.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Feeds;
 using FlowOS.BuildingBlocks.Infrastructure.Tenancy;
 using FlowOS.Modules.Integrations.Application.Commands;
+using FlowOS.Modules.Integrations.Application.Feeds;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Application.Registry;
 using FlowOS.Modules.Integrations.Application.Security;
@@ -14,6 +17,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Modules.Integrations.Infrastructure;
 
@@ -35,6 +39,7 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<ITenantIntegrationRepository, TenantIntegrationRepository>();
         services.AddScoped<IExternalAccountRepository, ExternalAccountRepository>();
         services.AddScoped<ITenantFeedTokenRepository, TenantFeedTokenRepository>();
+        services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
         services.AddScoped<GetTenantFeedTokenByValueHandler>();
         services.AddScoped<IIntegrationEventLogger, EfIntegrationEventLogger>();
         // #3026 — RECORDED, NOT RESOLVED. This store holds the OAuth state parameter between the redirect
@@ -59,6 +64,10 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
         services.AddScoped<TenantIntegrationAdminStatusQueryHandler>();
         services.AddScoped<DisableTenantIntegrationHandler>();
+        services.AddScoped<EnableTenantFeedTokenHandler>();
+        services.AddScoped<RegenerateTenantFeedTokenHandler>();
+        services.AddScoped<DisableTenantFeedTokenHandler>();
+        services.AddScoped<GetTenantFeedTokenForActorHandler>();
         services.AddScoped<ActivateTenantCalendarSyncHandler>();
         services.AddScoped<DeactivateTenantCalendarSyncHandler>();
 

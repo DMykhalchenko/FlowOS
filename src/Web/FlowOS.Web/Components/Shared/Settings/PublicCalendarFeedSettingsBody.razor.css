@@ -1,0 +1,172 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Публічний календарний фід settings body (#4406) — flat/line canon (component-canon §1.3/§2/§4a), the
+   twin of TelegramSettingsBody/PaymentsSettingsBody: tonal-hairline section + key/value status
+   line-rows, no boxed .flow-panel cards. Not-connected renders an AssistRow (icon + title + text
+   action, no Switch — enabling hands out a URL, it is not an instant-apply toggle). */
+
+.pcf-grp {
+    padding: 6px 0;
+}
+
+.pcf-grp-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 16px 0 8px;
+}
+
+.pcf-grp-head .lbl {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.pcf-grp-head .rule {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
+}
+
+.pcf-muted {
+    padding: 8px 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.pcf-intro {
+    margin: 4px 0 12px;
+    font-size: 12px;
+    color: var(--sumi-3);
+    line-height: 1.5;
+}
+
+/* ── Connected: key/value status line-rows separated by hairlines ── */
+.pcf-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.pcf-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 11px 0;
+    min-height: 44px;
+}
+
+.pcf-row + .pcf-row {
+    border-top: 1px solid var(--line);
+}
+
+.pcf-row .k {
+    flex: 0 0 auto;
+    min-width: 92px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.pcf-row .v {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    color: var(--sumi);
+    word-break: break-word;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pcf-row .v code {
+    font-family: var(--num), monospace;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    background: var(--paper-2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+}
+
+.pcf-copy {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: var(--sumi-3);
+    cursor: pointer;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+@media (hover: hover) {
+    .pcf-copy:hover {
+        background: var(--paper-2);
+        color: var(--sumi);
+    }
+}
+
+.pcf-copy:active {
+    background: var(--paper-2);
+    color: var(--sumi);
+}
+
+.pcf-copy:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.pcf-warn {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    color: var(--ouchre-ink);
+    background: var(--ouchre-lo);
+    border-radius: 6px;
+    padding: 8px 10px;
+    line-height: 1.5;
+}
+
+/* Row actions — left-aligned, never full-width (§4). */
+.pcf-actions {
+    display: flex;
+    gap: 20px;
+    padding: 14px 0 4px;
+}
+
+.pcf-row-action {
+    min-height: 44px;
+    padding: 6px 4px;
+    border: none;
+    background: none;
+    color: var(--sumi-2);
+    font: 600 13px var(--sans);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .pcf-row-action:hover:not(:disabled) {
+        color: var(--sumi);
+    }
+}
+
+.pcf-row-action:active:not(:disabled) {
+    color: var(--sumi);
+}
+
+.pcf-row-action:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.pcf-row-action.destructive {
+    color: var(--rose-ink);
+}
+
+.pcf-row-action:disabled {
+    color: var(--sumi-4);
+    cursor: default;
+}

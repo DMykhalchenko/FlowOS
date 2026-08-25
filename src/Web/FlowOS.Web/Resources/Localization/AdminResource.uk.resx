@@ -2200,6 +2200,72 @@
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
   </data>
+  <data name="PublicCalendarFeed.Heading" xml:space="preserve">
+    <value>Публічний календарний фід</value>
+  </data>
+  <data name="PublicCalendarFeed.Intro" xml:space="preserve">
+    <value>Дозволяє відвідувачам підписатися на розклад опублікованих занять у будь-якому календарі (Google, Apple, Outlook).</value>
+  </data>
+  <data name="PublicCalendarFeed.NotConnected" xml:space="preserve">
+    <value>Фід вимкнено</value>
+  </data>
+  <data name="PublicCalendarFeed.Enable" xml:space="preserve">
+    <value>Увімкнути</value>
+  </data>
+  <data name="PublicCalendarFeed.Enabling" xml:space="preserve">
+    <value>Вмикаємо…</value>
+  </data>
+  <data name="PublicCalendarFeed.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="PublicCalendarFeed.StateConnected" xml:space="preserve">
+    <value>Увімкнено</value>
+  </data>
+  <data name="PublicCalendarFeed.Link" xml:space="preserve">
+    <value>Посилання</value>
+  </data>
+  <data name="PublicCalendarFeed.Copy" xml:space="preserve">
+    <value>Копіювати посилання</value>
+  </data>
+  <data name="PublicCalendarFeed.Copied" xml:space="preserve">
+    <value>Посилання скопійовано.</value>
+  </data>
+  <data name="PublicCalendarFeed.Regenerate" xml:space="preserve">
+    <value>Оновити посилання</value>
+  </data>
+  <data name="PublicCalendarFeed.RegenerateConfirm" xml:space="preserve">
+    <value>Підтвердити оновлення</value>
+  </data>
+  <data name="PublicCalendarFeed.Regenerating" xml:space="preserve">
+    <value>Оновлюємо…</value>
+  </data>
+  <data name="PublicCalendarFeed.RegenerateWarning" xml:space="preserve">
+    <value>Наявні підписники отримають старі дані, доки не оновлять посилання вручну. Натисніть ще раз, щоб підтвердити.</value>
+  </data>
+  <data name="PublicCalendarFeed.Regenerated" xml:space="preserve">
+    <value>Посилання оновлено.</value>
+  </data>
+  <data name="PublicCalendarFeed.Disable" xml:space="preserve">
+    <value>Вимкнути</value>
+  </data>
+  <data name="PublicCalendarFeed.Disabling" xml:space="preserve">
+    <value>Вимикаємо…</value>
+  </data>
+  <data name="PublicCalendarFeed.Disabled" xml:space="preserve">
+    <value>Фід вимкнено.</value>
+  </data>
+  <data name="PublicCalendarFeed.Enabled" xml:space="preserve">
+    <value>Фід увімкнено.</value>
+  </data>
+  <data name="PublicCalendarFeed.ErrAlreadyActive" xml:space="preserve">
+    <value>Фід уже увімкнено.</value>
+  </data>
+  <data name="PublicCalendarFeed.ErrCannotRotate" xml:space="preserve">
+    <value>Спершу увімкніть фід, щоб оновити посилання.</value>
+  </data>
+  <data name="PublicCalendarFeed.ErrGeneric" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Налаштування Messenger вимагають обраного контексту студії.</value>
   </data>
