@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/find-space"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Platform.Application.Places

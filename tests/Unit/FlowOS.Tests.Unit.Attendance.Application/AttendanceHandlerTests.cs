@@ -934,6 +934,48 @@ public sealed class SealedVisitConsumptionTests
     }
 }
 
+// #4378 — TrustEdgeEligibilityRaised had zero consumers: the events were raised but never returned to
+// the Web-layer caller that must compose them into TrustLedger.AppendActEntry (inv 3 forbids doing this
+// via the outbox — see TrustEligibilityLedgerComposer). These prove the handler side of the fix: the
+// events raised on the aggregate reach the caller instead of being silently cleared by SaveChangesAsync.
+public sealed class SealActOccurrenceHandlerTrustEligibilityTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    private sealed class AlwaysAssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+    private static readonly IPresenceProof Assembled = new AlwaysAssembledStub();
+
+    [Fact]
+    public async Task Seal_ReturnsOneEligibilityPerEdge_ForAFullyAssembledClass()
+    {
+        var host = ASubject();
+        var teacher = ASubject();
+        var student = ASubject();
+        var occurrence = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
+        occurrence.ExpectPart(ActRole.Teacher, teacher);
+        occurrence.RecordTeacherPresent(teacher, host);
+        occurrence.ExpectPart(ActRole.Student, student);
+        occurrence.RecordStudentPresent(student, host, CommitKind.Booked);
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+
+        var result = await new SealActOccurrenceHandler(
+                repo, Assembled, new RecordingConsumptionPort(), new RecordingClosedNotificationPort())
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+
+        Assert.Equal(3, result.RaisedEligibilities.Count);
+        Assert.Contains(result.RaisedEligibilities, e => e.From == student && e.To == teacher && e.EdgeKind == ActRole.Teacher);
+        Assert.Contains(result.RaisedEligibilities, e => e.From == student && e.To == host && e.EdgeKind == ActRole.Host);
+        Assert.Contains(result.RaisedEligibilities, e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+    }
+}
+
 // #3142 — the clock-driven open command: idempotent, and lays the Host part Pending.
 public sealed class OpenOccurrenceOnScheduleHandlerTests
 {
@@ -1058,6 +1100,43 @@ public sealed class PostSealSelfAttestHandlerTests
             .HandleAsync(new JoinBySelfAttestCommand(Tenant, occ.Id, newcomer), CancellationToken.None);
 
         Assert.Equal(PartFulfilment.Present, occ.Parts.Single(p => p.Subject == newcomer).Fulfilment);
+    }
+
+    // #4378 — a late self-attest wakes eligibility edges too (RaiseEligibilitiesAfterPostSealPresence),
+    // and those must reach the caller exactly like Seal's own eligibilities do.
+    [Fact]
+    public async Task SelfAttestAfterSeal_ReturnsTheEligibilityItWakes()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = SealedWithTimedOutStudent(out var student);
+        var host = occ.Parts.Single(p => p.Role == ActRole.Host).Subject!.Value;
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var result = await new SelfAttestAfterSealHandler(repo, Assembled)
+            .HandleAsync(new SelfAttestAfterSealCommand(Tenant, occ.Id, student), CancellationToken.None);
+
+        var eligibility = Assert.Single(result.RaisedEligibilities);
+        Assert.Equal(student, eligibility.From);
+        Assert.Equal(host, eligibility.To);
+        Assert.Equal(ActRole.Host, eligibility.EdgeKind);
+    }
+
+    [Fact]
+    public async Task JoinBySelfAttest_ReturnsTheEligibilityItWakes()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = SealedWithTimedOutStudent(out _);
+        var host = occ.Parts.Single(p => p.Role == ActRole.Host).Subject!.Value;
+        await repo.AddAsync(occ, CancellationToken.None);
+        var newcomer = ASubject();
+
+        var result = await new JoinBySelfAttestHandler(repo, Assembled)
+            .HandleAsync(new JoinBySelfAttestCommand(Tenant, occ.Id, newcomer), CancellationToken.None);
+
+        var eligibility = Assert.Single(result.RaisedEligibilities);
+        Assert.Equal(newcomer, eligibility.From);
+        Assert.Equal(host, eligibility.To);
+        Assert.Equal(ActRole.Host, eligibility.EdgeKind);
     }
 
     private sealed class AssembledStub : IPresenceProof

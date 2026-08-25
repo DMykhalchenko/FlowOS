@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/venues/new"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors

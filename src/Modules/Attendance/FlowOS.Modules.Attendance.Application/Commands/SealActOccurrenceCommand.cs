@@ -2,11 +2,18 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Application.Commands;
 
 public sealed record SealActOccurrenceCommand(TenantId TenantId, ActOccurrenceId OccurrenceId);
+
+// #4378 — the TrustEdgeEligibilityRaised events this seal raised, captured off the aggregate BEFORE
+// SaveChangesAsync (DomainEventOutboxInterceptor.Drain clears them inside SaveChanges). The Web-layer
+// caller composes these into TrustLedger.AppendActEntry synchronously, in the same participant-
+// initiated request — never via the outbox (inv 3, TrustLedgerGuardTests; see TrustEligibilityLedgerComposer).
+public sealed record SealActOccurrenceResult(IReadOnlyList<TrustEdgeEligibilityRaised> RaisedEligibilities);
 
 public sealed class SealActOccurrenceHandler
 {
@@ -36,12 +43,17 @@ public sealed class SealActOccurrenceHandler
         _closedNotification = closedNotification;
     }
 
-    public async Task HandleAsync(SealActOccurrenceCommand command, CancellationToken cancellationToken)
+    public async Task<SealActOccurrenceResult> HandleAsync(SealActOccurrenceCommand command, CancellationToken cancellationToken)
     {
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
         occurrence.Seal(_presenceProof);
+
+        // Captured before SaveChangesAsync, which clears the aggregate's DomainEvents as it drains them
+        // to the outbox (#4378 — see SealActOccurrenceResult).
+        var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         await _visitConsumption
@@ -53,5 +65,7 @@ public sealed class SealActOccurrenceHandler
         await _closedNotification
             .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
+
+        return new SealActOccurrenceResult(raisedEligibilities);
     }
 }
