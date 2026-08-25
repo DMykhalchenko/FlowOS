@@ -9,6 +9,11 @@ public interface IPractitionerIntegrationRepository
     Task<PractitionerIntegration?> FindAsync(
         PlatformActorId actorId, PractitionerIntegrationProvider provider, CancellationToken cancellationToken);
 
+    // #4434 — the calendar-sync delete path resolves a PractitionerCalendarSyncRecord by (TenantId,
+    // SessionId) alone (ClassCancelled carries no actor info), so it must look the integration up by the
+    // id the record already holds rather than by (ActorId, Provider).
+    Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken cancellationToken);
+
     // #4417 — the GDPR-erasure sweep's entry point: every record for the actor, across every provider,
     // not just the one Revoke happens to be called for. FindAsync alone cannot express "all of them"
     // without the caller already knowing which providers exist.

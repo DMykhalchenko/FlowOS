@@ -17,6 +17,9 @@ internal sealed class EfPractitionerIntegrationRepository : IPractitionerIntegra
         => _db.PractitionerIntegrations
             .FirstOrDefaultAsync(i => i.ActorId == actorId && i.Provider == provider, cancellationToken);
 
+    public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken cancellationToken)
+        => _db.PractitionerIntegrations.FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.PractitionerIntegrations
             .Where(i => i.ActorId == actorId)

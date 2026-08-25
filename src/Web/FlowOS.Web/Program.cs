@@ -484,6 +484,13 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Practiti
 // (#4408/#4409/#4410/#4411).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ScheduleCreatedGoogleCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ClassCancelledGoogleCalendarSyncHandler>();
+// #4434 — the practitioner personal Google Calendar's push sync: creates an event on
+// SlotInstructorAssigned (once the instructor's platform identity is linked, DEC-032), removes it on
+// ClassCancelled. Both outbox event types already have a handler above (the studio shared-calendar
+// consumer for ClassCancelled, none yet for SlotInstructorAssigned) — IOutboxEventHandler dispatch is by
+// array per event type, so registering a second handler for the same type is additive, not a replacement.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.SlotInstructorAssignedPractitionerCalendarSyncHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ClassCancelledPractitionerCalendarSyncHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing,

@@ -1,0 +1,361 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Integrations.Application.GoogleCalendar;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Security;
+using FlowOS.Modules.Practitioner.Domain.Integrations;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Practitioner;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// TRC-PRACTITIONER-CALENDAR-002/TRC-GOOGLE-CALENDAR-001/TRC-INTEGRATIONS-OWNERSHIP-001 (#4434) — outbox
+// consumer round-trip against a fake Google Calendar adapter, mirroring GoogleCalendarSyncHandlersTests'
+// own convention for the studio shared-calendar consumer.
+public sealed class PractitionerCalendarPushSyncHandlersTests
+{
+    // ScheduleSlot.Create refuses a start in the past (schedule.slot_start_in_past) — unlike
+    // GoogleCalendarSyncHandlersTests' own fixed historical Now (that suite never creates a ScheduleSlot,
+    // only the domain events), this suite must anchor to the real clock.
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    private static OutboxMessage AnOutboxRowFor(object domainEvent) =>
+        OutboxMessage.For(null, domainEvent.GetType().FullName!, JsonSerializer.Serialize(domainEvent, domainEvent.GetType()), Now);
+
+    private static ScheduleSlot ASlot(TenantId tenantId, StudioInstructorId? instructorId, out ScheduleSlotId slotId)
+    {
+        var slot = ScheduleSlot.Create(
+            tenantId, "Morning Vinyasa",
+            new TimeRange(Now.AddDays(1), Now.AddDays(1).AddHours(1)),
+            10, "Yoga", HallId.New(), instructorId);
+        slotId = slot.Id;
+        return slot;
+    }
+
+    private static StudioInstructor ALinkedInstructor(TenantId tenantId, PlatformActorId actorId, out StudioInstructorId instructorId)
+    {
+        var instructor = StudioInstructor.Create(tenantId, "Teacher");
+        instructor.LinkActor(actorId);
+        instructorId = instructor.Id;
+        return instructor;
+    }
+
+    private static PractitionerIntegration ConnectedIntegration(PlatformActorId actorId)
+    {
+        var integration = PractitionerIntegration.Create(actorId, PractitionerIntegrationProvider.GoogleCalendar);
+        integration.InitiateOAuth();
+        var payload = JsonSerializer.Serialize(new { AccessToken = "access-token", RefreshToken = "refresh-token" });
+        integration.MarkConnected(OAuthCredential.From(new StubEncryption().Encrypt(payload, actorId)));
+        return integration;
+    }
+
+    private static SlotInstructorAssignedPractitionerCalendarSyncHandler InsertHandler(
+        FakeScheduleSlotRepository slots, FakeStudioInstructorRepository instructors,
+        FakePractitionerIntegrationRepository integrations, FakePractitionerCalendarSyncRecordRepository records, StubAdapter adapter)
+        => new(
+            new GetSlotForEditHandler(slots),
+            new GetStudioInstructorsHandler(instructors),
+            new PreparePractitionerCalendarSyncHandler(integrations, records, new StubEncryption(), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance),
+            new CompletePractitionerCalendarSyncHandler(records),
+            adapter);
+
+    private static ClassCancelledPractitionerCalendarSyncHandler DeleteHandler(
+        FakePractitionerCalendarSyncRecordRepository records, FakePractitionerIntegrationRepository integrations, StubAdapter adapter)
+        => new(
+            new PreparePractitionerCalendarDeleteHandler(records, integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance),
+            new CompletePractitionerCalendarDeleteHandler(records),
+            adapter);
+
+    [Fact]
+    public async Task SlotInstructorAssigned_LinkedInstructor_ConnectedIntegration_InsertsAGoogleEvent_AndCreatesASyncedRecord()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var instructor = ALinkedInstructor(tenantId, actorId, out var instructorId);
+        var slot = ASlot(tenantId, instructorId, out var slotId);
+        var integration = ConnectedIntegration(actorId);
+
+        var slots = new FakeScheduleSlotRepository(slot);
+        var instructors = new FakeStudioInstructorRepository([instructor]);
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var handler = InsertHandler(slots, instructors, integrations, records, adapter);
+
+        var domainEvent = new SlotInstructorAssigned(tenantId, slotId, instructorId, Now);
+        await handler.HandleAsync(AnOutboxRowFor(domainEvent), CancellationToken.None);
+
+        var inserted = Assert.Single(adapter.InsertedPayloads);
+        Assert.Equal("Morning Vinyasa", inserted.Title);
+
+        var record = Assert.Single(records.All);
+        Assert.Equal(CalendarSyncState.Synced, record.State);
+        Assert.Equal(integration.Id, record.PractitionerIntegrationId);
+    }
+
+    [Fact]
+    public async Task SlotInstructorAssigned_UnlinkedInstructor_DoesNothing_AndDoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+        var instructor = StudioInstructor.Create(tenantId, "Teacher");
+        var slot = ASlot(tenantId, instructor.Id, out var slotId);
+
+        var slots = new FakeScheduleSlotRepository(slot);
+        var instructors = new FakeStudioInstructorRepository([instructor]);
+        var integrations = new FakePractitionerIntegrationRepository([]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var handler = InsertHandler(slots, instructors, integrations, records, adapter);
+
+        var domainEvent = new SlotInstructorAssigned(tenantId, slotId, instructor.Id, Now);
+        await handler.HandleAsync(AnOutboxRowFor(domainEvent), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+        Assert.Empty(records.All);
+    }
+
+    [Fact]
+    public async Task SlotInstructorAssigned_LinkedInstructor_NoIntegration_DoesNothing_AndDoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var instructor = ALinkedInstructor(tenantId, actorId, out var instructorId);
+        var slot = ASlot(tenantId, instructorId, out var slotId);
+
+        var slots = new FakeScheduleSlotRepository(slot);
+        var instructors = new FakeStudioInstructorRepository([instructor]);
+        var integrations = new FakePractitionerIntegrationRepository([]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var handler = InsertHandler(slots, instructors, integrations, records, adapter);
+
+        var domainEvent = new SlotInstructorAssigned(tenantId, slotId, instructorId, Now);
+        await handler.HandleAsync(AnOutboxRowFor(domainEvent), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+        Assert.Empty(records.All);
+    }
+
+    // Multi-studio aggregation onto the practitioner's single personal calendar (#4399): two different
+    // tenants' sessions both resolve to the SAME PractitionerIntegration — nothing beyond the natural
+    // (PractitionerIntegrationId, TenantId, SessionId) key is needed for this.
+    [Fact]
+    public async Task SlotInstructorAssigned_AcrossTwoStudios_BothSyncOntoTheSamePractitionerIntegration()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedIntegration(actorId);
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+
+        var tenantA = TenantId.New();
+        var instructorA = ALinkedInstructor(tenantA, actorId, out var instructorIdA);
+        var slotA = ASlot(tenantA, instructorIdA, out var slotIdA);
+        var handlerA = InsertHandler(new FakeScheduleSlotRepository(slotA), new FakeStudioInstructorRepository([instructorA]), integrations, records, adapter);
+        await handlerA.HandleAsync(AnOutboxRowFor(new SlotInstructorAssigned(tenantA, slotIdA, instructorIdA, Now)), CancellationToken.None);
+
+        var tenantB = TenantId.New();
+        var instructorB = ALinkedInstructor(tenantB, actorId, out var instructorIdB);
+        var slotB = ASlot(tenantB, instructorIdB, out var slotIdB);
+        var handlerB = InsertHandler(new FakeScheduleSlotRepository(slotB), new FakeStudioInstructorRepository([instructorB]), integrations, records, adapter);
+        await handlerB.HandleAsync(AnOutboxRowFor(new SlotInstructorAssigned(tenantB, slotIdB, instructorIdB, Now)), CancellationToken.None);
+
+        Assert.Equal(2, records.All.Count);
+        Assert.All(records.All, r => Assert.Equal(integration.Id, r.PractitionerIntegrationId));
+        Assert.Equal(2, adapter.InsertedPayloads.Count);
+    }
+
+    [Fact]
+    public async Task SlotInstructorAssigned_WhenInsertFails_MarksTheRecordFailed_AndIncrementsAttemptCount()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var instructor = ALinkedInstructor(tenantId, actorId, out var instructorId);
+        var slot = ASlot(tenantId, instructorId, out var slotId);
+        var integration = ConnectedIntegration(actorId);
+
+        var slots = new FakeScheduleSlotRepository(slot);
+        var instructors = new FakeStudioInstructorRepository([instructor]);
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = StubAdapter.Failing();
+        var handler = InsertHandler(slots, instructors, integrations, records, adapter);
+
+        await handler.HandleAsync(AnOutboxRowFor(new SlotInstructorAssigned(tenantId, slotId, instructorId, Now)), CancellationToken.None);
+
+        var record = Assert.Single(records.All);
+        Assert.Equal(CalendarSyncState.Failed, record.State);
+        Assert.Equal(1, record.AttemptCount);
+        Assert.Equal("google.insert_rejected", record.LastError);
+    }
+
+    [Fact]
+    public async Task ClassCancelled_WithASyncedRecord_DeletesTheGoogleEvent_AndMarksDeleted()
+    {
+        var tenantId = TenantId.New();
+        var sessionId = Guid.NewGuid();
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedIntegration(actorId);
+        var record = PractitionerCalendarSyncRecord.Create(tenantId, integration.Id, sessionId, Now);
+        record.MarkSynced("google-event-1", Now.AddMinutes(1));
+
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        await records.AddAsync(record, CancellationToken.None);
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var adapter = new StubAdapter();
+        var handler = DeleteHandler(records, integrations, adapter);
+
+        await handler.HandleAsync(
+            AnOutboxRowFor(new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled")), CancellationToken.None);
+
+        Assert.Equal(["google-event-1"], adapter.DeletedEventIds);
+        Assert.Equal(CalendarSyncState.Deleted, record.State);
+    }
+
+    [Fact]
+    public async Task ClassCancelled_WithNoSyncRecord_DoesNothing_AndDoesNotThrow()
+    {
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var integrations = new FakePractitionerIntegrationRepository([]);
+        var adapter = new StubAdapter();
+        var handler = DeleteHandler(records, integrations, adapter);
+
+        await handler.HandleAsync(
+            AnOutboxRowFor(new ClassCancelled(TenantId.New(), new ScheduleSlotId(Guid.NewGuid()), Now, "host_cancelled")), CancellationToken.None);
+
+        Assert.Empty(adapter.DeletedEventIds);
+    }
+
+    [Fact]
+    public async Task ClassCancelled_RecordNeverSynced_MarksDeleted_WithoutCallingGoogle()
+    {
+        var tenantId = TenantId.New();
+        var sessionId = Guid.NewGuid();
+        var integrationId = PractitionerIntegrationId.New();
+        var record = PractitionerCalendarSyncRecord.Create(tenantId, integrationId, sessionId, Now);
+
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        await records.AddAsync(record, CancellationToken.None);
+        var integrations = new FakePractitionerIntegrationRepository([]);
+        var adapter = new StubAdapter();
+        var handler = DeleteHandler(records, integrations, adapter);
+
+        await handler.HandleAsync(
+            AnOutboxRowFor(new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled")), CancellationToken.None);
+
+        Assert.Empty(adapter.DeletedEventIds);
+        Assert.Equal(CalendarSyncState.Deleted, record.State);
+    }
+
+    private sealed class FakeScheduleSlotRepository(ScheduleSlot seeded) : IScheduleSlotRepository
+    {
+        public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(seeded.Id == id && seeded.TenantId == tenantId ? seeded : null);
+        public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetPublishedForFeedByTenantIdsAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlySet<TenantId>> ListTenantIdsWithBookingOpenSlotAsync(IReadOnlyCollection<TenantId> candidateTenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetActiveByTenantAndDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(TenantId tenantId, DateTimeOffset startUtc, DateTimeOffset endUtc, HallId hallId, StudioInstructorId? instructorId, ScheduleSlotId? excludeSlotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(ScheduleSlot slot, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeStudioInstructorRepository(IReadOnlyList<StudioInstructor> seeded) : IStudioInstructorRepository
+    {
+        public Task<StudioInstructor?> FindAsync(StudioInstructorId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
+            => Task.FromResult((IReadOnlyList<StudioInstructor>)seeded.Where(i => i.TenantId == tenantId).ToList());
+        public Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<StudioInstructorId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(StudioInstructor instructor, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakePractitionerIntegrationRepository(IReadOnlyList<PractitionerIntegration> seeded) : IPractitionerIntegrationRepository
+    {
+        private readonly List<PractitionerIntegration> _store = seeded.ToList();
+
+        public Task<PractitionerIntegration?> FindAsync(PlatformActorId actorId, PractitionerIntegrationProvider provider, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(i => i.ActorId == actorId && i.Provider == provider));
+        public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(i => i.Id == id));
+        public Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(PractitionerIntegration integration, CancellationToken ct) => throw new NotSupportedException();
+        public Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakePractitionerCalendarSyncRecordRepository : IPractitionerCalendarSyncRecordRepository
+    {
+        private readonly List<PractitionerCalendarSyncRecord> _store = [];
+        public IReadOnlyList<PractitionerCalendarSyncRecord> All => _store;
+
+        public Task<PractitionerCalendarSyncRecord?> FindAsync(PractitionerIntegrationId practitionerIntegrationId, TenantId tenantId, Guid sessionId, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(r => r.PractitionerIntegrationId == practitionerIntegrationId && r.TenantId == tenantId && r.SessionId == sessionId));
+
+        public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId tenantId, Guid sessionId, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == tenantId && r.SessionId == sessionId));
+
+        public Task AddAsync(PractitionerCalendarSyncRecord record, CancellationToken ct)
+        {
+            _store.Add(record);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    // A FAKE, not a mock — no live Google call is ever reachable from this test.
+    private sealed class StubAdapter : IGoogleCalendarAdapter
+    {
+        private readonly bool _insertThrows;
+        public List<GoogleCalendarEventPayload> InsertedPayloads { get; } = [];
+        public List<string> DeletedEventIds { get; } = [];
+
+        private StubAdapter(bool insertThrows) => _insertThrows = insertThrows;
+        public StubAdapter() : this(false) { }
+        public static StubAdapter Failing() => new(insertThrows: true);
+
+        public Task<string> InsertEventAsync(string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken ct)
+        {
+            if (_insertThrows)
+                throw new InvalidOperationException("google.insert_rejected");
+
+            InsertedPayloads.Add(payload);
+            return Task.FromResult("google-event-" + Guid.NewGuid());
+        }
+
+        public Task UpdateEventAsync(string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken ct)
+            => Task.CompletedTask;
+
+        public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken ct)
+        {
+            DeletedEventIds.Add(eventId);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class StubEncryption : ICredentialEncryptionService
+    {
+        public string Encrypt(string plaintext, PlatformActorId actorId) => $"enc:{plaintext}";
+        public string Decrypt(string ciphertext, PlatformActorId actorId) => ciphertext.StartsWith("enc:", StringComparison.Ordinal) ? ciphertext[4..] : ciphertext;
+    }
+}

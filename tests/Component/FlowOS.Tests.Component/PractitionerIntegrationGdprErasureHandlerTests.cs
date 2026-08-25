@@ -111,6 +111,9 @@ public sealed class PractitionerIntegrationGdprErasureHandlerTests
                 .Where(i => i.Provider == provider && i.Status == PractitionerIntegrationStatus.Connected)
                 .ToList());
 
+        public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken cancellationToken)
+            => Task.FromResult(_store.FirstOrDefault(i => i.Id == id));
+
         public Task AddAsync(PractitionerIntegration integration, CancellationToken cancellationToken)
         {
             _store.Add(integration);
