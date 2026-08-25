@@ -56,51 +56,67 @@ because it limits access to event data only, not calendar metadata or settings.
 | Practitioner | View their studio sessions in the shared calendar (read-only, via Google) |
 | Student | No direct interaction; sessions may appear publicly if studio configures sharing |
 
-### Sequence: session published → calendar event created
+### Sequence: schedule slot created → calendar event created
+
+Shipped as of #4397's tree (#4407–#4412): the outbox — not a direct handler call — is what
+connects Scheduling to Integrations; `ScheduleCreatedGoogleCalendarSyncHandler` is an
+`IOutboxEventHandler` living in `src/Web/FlowOS.Web/Integrations/`, dispatched by the drain
+worker after the creating transaction has committed.
 
 ```mermaid
 sequenceDiagram
     actor StudioAdmin
-    participant FlowOS as FlowOS Platform
     participant SchedulingCtx as Scheduling Context
-    participant StudioIntegrationCtx as StudioIntegration Context
+    participant Outbox as Outbox Drain Worker
+    participant IntegrationsCtx as Integrations Context
     participant GoogleCalendar as Google Calendar API
 
-    note over SchedulingCtx: Session published (state = Published)
-    SchedulingCtx-->>FlowOS: SessionPublished event
-    FlowOS->>StudioIntegrationCtx: HandleSessionPublished(tenantId, session)
-    StudioIntegrationCtx->>StudioIntegrationCtx: look up StudioIntegration [Connected, provider=GoogleCalendar]
-    StudioIntegrationCtx->>GoogleCalendar: events.insert (title, start, end, location)
-    GoogleCalendar-->>StudioIntegrationCtx: event.id
-    StudioIntegrationCtx->>StudioIntegrationCtx: store GoogleEventId on session projection
-    StudioIntegrationCtx-->>FlowOS: StudioCalendarSyncCompleted
+    note over SchedulingCtx: ScheduleSlot created (Title, StartUtc, EndUtc, Location)
+    SchedulingCtx-->>Outbox: ScheduleCreated event (drained post-commit)
+    Outbox->>IntegrationsCtx: ScheduleCreatedGoogleCalendarSyncHandler
+    IntegrationsCtx->>IntegrationsCtx: look up TenantIntegration [IsEnabled, Status=Active|Degraded, provider=Google, capability=CalendarSync]
+    IntegrationsCtx->>IntegrationsCtx: SyncSessionToCalendarCommand — find/create TenantCalendarSyncRecord [Pending]
+    IntegrationsCtx->>GoogleCalendar: events.insert (title, start, end, location)
+    GoogleCalendar-->>IntegrationsCtx: event.id
+    IntegrationsCtx->>IntegrationsCtx: TenantCalendarSyncRecord.MarkSynced(googleEventId) [Synced]
 ```
 
-### Sequence: session cancelled → calendar event deleted
+No connection ("no-op, not an error" — most tenants have no calendar sync configured) and a
+provider failure ("`TenantCalendarSyncRecord.MarkFailed`, record left `Failed`") both return
+without throwing back into the outbox drain; the handler never fails the session-creation flow
+that already committed.
+
+### Sequence: schedule slot cancelled → calendar event deleted
 
 ```mermaid
 sequenceDiagram
     participant SchedulingCtx as Scheduling Context
-    participant StudioIntegrationCtx as StudioIntegration Context
+    participant Outbox as Outbox Drain Worker
+    participant IntegrationsCtx as Integrations Context
     participant GoogleCalendar as Google Calendar API
 
-    SchedulingCtx-->>StudioIntegrationCtx: SessionCancelled(tenantId, sessionId)
-    StudioIntegrationCtx->>StudioIntegrationCtx: resolve stored GoogleEventId
-    StudioIntegrationCtx->>GoogleCalendar: events.delete(googleEventId)
-    GoogleCalendar-->>StudioIntegrationCtx: 204 No Content
-    StudioIntegrationCtx->>StudioIntegrationCtx: clear GoogleEventId from projection
+    SchedulingCtx-->>Outbox: ClassCancelled(tenantId, slotId) event (drained post-commit)
+    Outbox->>IntegrationsCtx: ClassCancelledGoogleCalendarSyncHandler
+    IntegrationsCtx->>IntegrationsCtx: find TenantCalendarSyncRecord; resolve stored GoogleEventId
+    IntegrationsCtx->>GoogleCalendar: events.delete(googleEventId)
+    GoogleCalendar-->>IntegrationsCtx: 204 No Content (404/410 also treated as success)
+    IntegrationsCtx->>IntegrationsCtx: TenantCalendarSyncRecord.MarkDeleted() [Deleted]
 ```
+
+No `TenantCalendarSyncRecord` for the slot (never synced) is a no-op — nothing to remove.
 
 ### Invariants (Pattern A)
 
 - Studio calendar tokens are scoped to `TenantId`; never shared with practitioners.
 - Session data written to Google Calendar is limited to: title, start time, end time,
   location, public description. Booking details (student names, payment) are never written.
-- If the studio connection is in `Degraded` state, session publish still succeeds
-  in FlowOS; the calendar sync is retried asynchronously.
-- Deleting the studio integration revokes the token with Google and removes all
-  stored `GoogleEventId` references; it does not delete events from Google Calendar
-  (those remain under the studio's control).
+- If the `TenantIntegration` is `Degraded`, schedule-slot creation still succeeds
+  in FlowOS; the calendar sync is retried asynchronously (`IsEnabled` stays `true`
+  throughout `Degraded`).
+- Deleting the `TenantIntegration` revokes the token with Google and removes all
+  stored `GoogleEventId` references (via the tenant's `TenantCalendarSyncRecord`s);
+  it does not delete events from Google Calendar (those remain under the studio's
+  control).
 
 ---
 
@@ -117,7 +133,14 @@ sequenceDiagram
 | Studio admin | No access to practitioner's calendar connection or personal events |
 | Student | No interaction with practitioner's personal calendar data |
 
-### Sequence: session published → practitioner calendar event created
+### Sequence: schedule slot created → practitioner calendar event created
+
+Not yet implemented — `PractitionerIntegration` does not exist in code (see
+`integration-ownership-blueprint.md`'s Pattern B section). The event name below is
+updated to the Scheduling module's actual event (`ScheduleCreated`, shipped for
+Pattern A by #4409) so this plan stays consistent with the rest of the module once
+Pattern B is built; everything else in this sequence remains a design intent, not a
+shipped model.
 
 ```mermaid
 sequenceDiagram
@@ -127,9 +150,9 @@ sequenceDiagram
     participant PractitionerIntegrationCtx as PractitionerIntegration Context
     participant GoogleCalendar as Google Calendar API
 
-    note over SchedulingCtx: Session published (practitioner assigned)
-    SchedulingCtx-->>FlowOS: SessionPublished(practitionerId, session)
-    FlowOS->>PractitionerIntegrationCtx: HandleSessionPublished(practitionerId, session)
+    note over SchedulingCtx: ScheduleSlot created (practitioner assigned)
+    SchedulingCtx-->>FlowOS: ScheduleCreated(practitionerId, session)
+    FlowOS->>PractitionerIntegrationCtx: HandleScheduleCreated(practitionerId, session)
     PractitionerIntegrationCtx->>PractitionerIntegrationCtx: look up PractitionerIntegration\n[Connected, provider=GoogleCalendar]
     PractitionerIntegrationCtx->>GoogleCalendar: events.insert (title, start, end)
     GoogleCalendar-->>PractitionerIntegrationCtx: event.id
@@ -194,7 +217,8 @@ platform level.
 
 ## Connection lifecycle state diagram
 
-Applies to both Pattern A (`StudioIntegration`) and Pattern B (`PractitionerIntegration`).
+Applies to both Pattern A (`TenantIntegration`, shipped) and Pattern B
+(`PractitionerIntegration`, not yet implemented).
 
 ```mermaid
 stateDiagram-v2

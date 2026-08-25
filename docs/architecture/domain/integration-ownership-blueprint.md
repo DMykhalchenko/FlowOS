@@ -49,8 +49,8 @@ Platform layer (IPlatformOwned)
 │   └── (future) Apple Calendar, Outlook personal
 │
 Tenant layer (ITenantOwned)
-├── StudioIntegration
-│   ├── Google Calendar — studio room/resource scheduling
+├── TenantIntegration (shipped as of #4397's tree; formerly planned as "StudioIntegration")
+│   ├── Google Calendar — studio room/resource scheduling (Pattern A, shipped #4407–#4412)
 │   ├── Meta Lead Ads — studio client acquisition funnel
 │   ├── LiqPay / Stripe — payment processing (existing)
 │   └── (future) Zapier, CRM connectors, analytics providers
@@ -149,65 +149,89 @@ sequenceDiagram
 
 ---
 
-## Bounded Context: StudioIntegration
+## Bounded Context: TenantIntegration
+
+Shipped for the Google Calendar provider as of #4397's tree (#4407–#4412). This
+section named the aggregate `StudioIntegration` while it was still a plan; the
+implemented type is `TenantIntegration`, in the Integrations module's own
+`IntegrationsDbContext` (not a separate `TenantDbContext`) alongside
+`ExternalAccount` (the connected Google/Meta account and its encrypted tokens)
+and `TenantCalendarSyncRecord` (per-session sync bookkeeping, #4408).
 
 ### Ownership
 
-`StudioIntegration` is tenant-scoped.
-It carries `TenantId` and lives in `TenantDbContext`.
+`TenantIntegration` is tenant-scoped.
+It carries `TenantId`.
 
 ```csharp
-public sealed class StudioIntegration : ITenantOwned
+public sealed class TenantIntegration : ITenantOwned, IHasDomainEvents
 {
     public TenantId TenantId { get; }
-    public IntegrationProvider Provider { get; }
-    public IntegrationStatus Status { get; private set; }
-    public OAuthCredential Credential { get; private set; }  // encrypted at rest
-    // ...
+    public ExternalProvider Provider { get; }         // Google, Meta
+    public ExternalCapability Capability { get; }      // CalendarSync, SocialLogin, …
+    public IntegrationStatus Status { get; private set; }  // Pending, Active, Inactive, Error, Degraded
+    public bool IsEnabled { get; private set; }
+    public DateTimeOffset LastSyncAt { get; private set; }
+    public string? LastError { get; private set; }
+    // OAuth credentials live on the separate ExternalAccount aggregate, not here.
 }
 ```
 
 ### Invariants
 
-- OAuth credentials scoped to the studio tenant. If the studio is suspended or
-  deleted, all its integrations are revoked.
+- OAuth credentials are held on `ExternalAccount`, scoped to the studio tenant —
+  never on `TenantIntegration` itself. If the studio is suspended or deleted, all
+  its integrations are revoked.
 - Practitioners collaborating with a studio have no access to the studio's
   integration credentials.
 - Studio admins can manage studio integrations; practitioners cannot.
 - Multiple studios using the same external provider (e.g. both connecting
   Google Calendar) are fully isolated — separate credentials, separate sync jobs.
+- `Degraded` means the connection is fine but the most recent capability-level
+  sync attempt failed and is retrying asynchronously; `IsEnabled` stays `true`
+  throughout, so a dependent schedule-slot creation is never blocked. This is
+  distinct from `Error` (`RecordError`), which means the connection is broken.
 
 ### State machine
 
-Same state machine as `PractitionerIntegration` above — Disconnected →
-Connecting → Connected → Syncing / Degraded → Disconnected.
-The difference is context: TenantId scopes all state transitions.
+`Pending → Active` on `Activate`; `Active → Inactive` on `Deactivate`; `RecordError`
+moves any status to `Error`; `MarkDegraded` (guarded — only reachable from `Active`
+or re-entrantly from `Degraded` itself) and `MarkRecovered` (guarded — only from
+`Degraded`) drive the `Active ⇄ Degraded` cycle for a capability-level sync
+failure/recovery. See the Google Calendar blueprint's connection-lifecycle diagram
+for the fuller `Disconnected/Connecting/Connected/Syncing` view shared with the
+not-yet-implemented `PractitionerIntegration` above.
 
 ---
 
 ## Scenario: Studio connects shared Google Calendar for room scheduling
 
+Shipped as of #4397's tree. `ExternalAccount` holds the OAuth credential;
+`TenantIntegration` holds the calendar-sync capability's own enable/status state
+and is a separate `Activate` step (`ActivateTenantCalendarSyncCommand`, #4411) —
+connecting the account and activating calendar sync for it are not the same call.
+
 ```mermaid
 sequenceDiagram
     actor StudioAdmin
     participant FlowOS as FlowOS Platform
-    participant StudioContext as Studio Context\n(tenant-scoped)
+    participant IntegrationsCtx as Integrations Context\n(tenant-scoped)
     participant GoogleOAuth as Google OAuth
 
     StudioAdmin->>FlowOS: "Connect Studio Calendar"
-    FlowOS->>StudioContext: InitiateOAuth(tenantId, provider=GoogleCalendar)
-    StudioContext->>StudioContext: StudioIntegration [Connecting]
-    StudioContext-->>FlowOS: OAuth redirect URL
+    FlowOS->>IntegrationsCtx: ConnectExternalProviderCommand(tenantId, provider=Google)
+    IntegrationsCtx-->>FlowOS: OAuth redirect URL
     FlowOS-->>StudioAdmin: redirect to Google consent screen
 
     StudioAdmin->>GoogleOAuth: grants calendar scope for studio account
     GoogleOAuth-->>FlowOS: OAuth callback (code)
-    FlowOS->>StudioContext: HandleOAuthCallback(tenantId, code)
-    StudioContext->>GoogleOAuth: exchange code → tokens (encrypted, tenant-scoped)
-    StudioContext->>StudioContext: StudioIntegration [Connected]
-    StudioContext-->>FlowOS: StudioIntegrationConnected
+    FlowOS->>IntegrationsCtx: exchange code -> tokens (encrypted, tenant-scoped)
+    IntegrationsCtx->>IntegrationsCtx: ExternalAccount.Connect() [IsConnected]
+    FlowOS->>IntegrationsCtx: ActivateTenantCalendarSyncCommand(tenantId)
+    IntegrationsCtx->>IntegrationsCtx: TenantIntegration.Activate() [Active]
+    IntegrationsCtx-->>FlowOS: TenantIntegrationActivated
 
-    Note over StudioContext: Credential scoped to TenantId.\nPractitioners cannot see or use it.
+    Note over IntegrationsCtx: Credential scoped to TenantId.\nPractitioners cannot see or use it.
 ```
 
 ---
@@ -285,14 +309,17 @@ The resolution rule:
 | `RevokePractitionerIntegration` | Practitioner or GDPR erasure | Revoke token, delete credential |
 | `TriggerPractitionerCalendarSync` | Scheduled job or practitioner | Initiate sync cycle |
 
-### StudioIntegration commands
+### TenantIntegration commands
+
+Shipped names (#4407/#4411), replacing this table's original plan:
 
 | Command | Actor | Description |
 |---|---|---|
-| `InitiateStudioOAuth` | StudioAdmin | Start OAuth flow for a provider |
-| `HandleStudioOAuthCallback` | System (callback handler) | Store token, transition to Connected |
-| `RevokeStudioIntegration` | StudioAdmin or tenant deletion | Revoke token, delete credential |
-| `TriggerStudioCalendarSync` | Scheduled job or StudioAdmin | Initiate sync cycle |
+| `ConnectExternalProviderCommand` | StudioAdmin | Start OAuth flow; stores the `ExternalAccount` credential |
+| `DisconnectExternalProviderCommand` | StudioAdmin or tenant deletion | Revoke token, delete credential |
+| `ActivateTenantCalendarSyncCommand` / `DeactivateTenantCalendarSyncCommand` | StudioAdmin | `TenantIntegration.Activate`/`Deactivate` — enable/disable the calendar-sync capability once connected |
+| `DisableTenantIntegrationCommand` | StudioAdmin or tenant deletion | Disable a capability outright |
+| `SyncSessionToCalendarCommand` / `RemoveSessionFromCalendarCommand` | System (`ScheduleCreated`/`ClassCancelled` outbox consumers, #4412) | Per-session sync, not a scheduled/manual trigger |
 
 ---
 
@@ -302,7 +329,7 @@ The resolution rule:
 |---|---|
 | Minimum OAuth scopes for Google Calendar (read-only vs read-write) | Before Google Calendar feature |
 | ~~Telegram: platform-level bot (practitioner DMs) vs tenant-level bot (studio broadcast) — are these the same bot instance?~~ | **Decided — DEC-063.** Separate instances: platform bot (FlowOS-operated, `PlatformActorId`-scoped) + per-studio tenant bots (ADR-0005). |
-| ~~Meta Graph API rate limits — shared quota across practitioners or per-practitioner?~~ | **Decided — DEC-064.** Shared FlowOS Meta App; per-token natural isolation; `AppId` field on `StudioIntegration` preserves per-studio switchover path. |
+| ~~Meta Graph API rate limits — shared quota across practitioners or per-practitioner?~~ | **Decided — DEC-064.** Shared FlowOS Meta App; per-token natural isolation; `AppId` field on `TenantIntegration` (not yet added — Meta Lead Ads is still unimplemented) preserves per-studio switchover path. |
 | Sync frequency: practitioner calendar sync interval (near-real-time vs periodic) | Before Google Calendar feature |
 | Conflict resolution UX when external calendar event conflicts with FlowOS session | Before Google Calendar feature |
 
