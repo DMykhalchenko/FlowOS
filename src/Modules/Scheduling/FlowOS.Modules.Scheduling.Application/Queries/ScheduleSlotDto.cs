@@ -10,7 +10,12 @@ public sealed record ScheduleSlotDto(
     DateTimeOffset EndUtc,
     int Capacity,
     string Status,
-    string EventType = "Class")
+    string EventType = "Class",
+    Guid TenantId = default,
+    Guid HallId = default,
+    string? Description = null,
+    DateTimeOffset UpdatedAt = default,
+    int Sequence = 0)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -19,5 +24,10 @@ public sealed record ScheduleSlotDto(
         slot.TimeRange.EndUtc,
         slot.Capacity,
         slot.Status.ToString(),
-        slot.EventType.ToString());
+        slot.EventType.ToString(),
+        slot.TenantId.Value,
+        slot.HallId.Value,
+        slot.Description,
+        slot.UpdatedAt,
+        slot.Sequence);
 }
