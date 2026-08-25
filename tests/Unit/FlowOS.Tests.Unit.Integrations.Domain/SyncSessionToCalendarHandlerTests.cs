@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Application.Commands;
+using FlowOS.Modules.Integrations.Application.GoogleCalendar;
+using FlowOS.Modules.Integrations.Application.Queries;
+using FlowOS.Modules.Integrations.Application.Security;
+using FlowOS.Modules.Integrations.Domain.Entities;
+using FlowOS.Modules.Integrations.Domain.Enums;
+using FlowOS.Modules.Integrations.Domain.ValueObjects;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Integrations.Domain;
+
+// TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4412).
+public sealed class SyncSessionToCalendarHandlerTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 6, 2, 12, 0, 0, TimeSpan.Zero);
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly Guid SessionId = Guid.NewGuid();
+
+    private static SyncSessionToCalendarCommand Command() =>
+        new(Tenant, SessionId, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio A");
+
+    private static (StubIntegrations Integrations, StubAccounts Accounts, StubRecords Records, StubAdapter Adapter, SyncSessionToCalendarHandler Handler)
+        Build(TenantIntegration? integration = null, ExternalAccount? account = null)
+    {
+        var integrations = new StubIntegrations();
+        if (integration is not null)
+            integrations.Items.Add(integration);
+
+        var accounts = new StubAccounts();
+        if (account is not null)
+            accounts.Items.Add(account);
+
+        var records = new StubRecords();
+        var adapter = new StubAdapter();
+        var handler = new SyncSessionToCalendarHandler(
+            integrations, accounts, records, adapter, new StubEncryption(), NullLogger<SyncSessionToCalendarHandler>.Instance);
+
+        return (integrations, accounts, records, adapter, handler);
+    }
+
+    private static TenantIntegration ActiveIntegration()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, Guid.NewGuid(), Now);
+        integration.Activate(Now);
+        return integration;
+    }
+
+    private static ExternalAccount ConnectedAccount() =>
+        ExternalAccount.Connect(
+            Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync,
+            "ext-ref", "enc:access-token", "enc:refresh-token", Now.AddHours(1), Guid.NewGuid(), Now);
+
+    [Fact]
+    public async Task NoTenantIntegration_IsANoOp()
+    {
+        var (_, _, records, adapter, handler) = Build();
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+        Assert.Null(await records.FindAsync(Tenant, SessionId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task IntegrationNotEnabled_IsANoOp()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, Guid.NewGuid(), Now);
+        // Pending, never activated -> IsEnabled false.
+        var (_, _, _, adapter, handler) = Build(integration, ConnectedAccount());
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+    }
+
+    [Fact]
+    public async Task NoConnectedAccount_IsANoOp()
+    {
+        var (_, _, _, adapter, handler) = Build(ActiveIntegration());
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+    }
+
+    [Fact]
+    public async Task ActiveIntegration_InsertsEvent_AndCreatesSyncedRecord()
+    {
+        var (_, _, records, adapter, handler) = Build(ActiveIntegration(), ConnectedAccount());
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        var payload = Assert.Single(adapter.InsertedPayloads);
+        Assert.Equal("Morning Vinyasa", payload.Title);
+        Assert.Equal("Studio A", payload.Location);
+        Assert.Null(payload.PublicDescription);
+
+        var record = await records.FindAsync(Tenant, SessionId, CancellationToken.None);
+        Assert.NotNull(record);
+        Assert.Equal(CalendarSyncState.Synced, record!.State);
+        Assert.Equal("access-token", adapter.LastAccessTokenUsed);
+    }
+
+    // #4407's Degraded means the connection is fine and a sync attempt merely failed — a NEW session
+    // created while Degraded should still be attempted, the same as a retry would be.
+    [Fact]
+    public async Task DegradedIntegration_StillAttemptsTheSync()
+    {
+        var integration = ActiveIntegration();
+        integration.MarkDegraded("token refresh failed", Now.AddMinutes(1));
+        var (_, _, records, adapter, handler) = Build(integration, ConnectedAccount());
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Single(adapter.InsertedPayloads);
+        var record = await records.FindAsync(Tenant, SessionId, CancellationToken.None);
+        Assert.Equal(CalendarSyncState.Synced, record!.State);
+    }
+
+    // Idempotent on redelivery: a record already Synced means an earlier delivery already succeeded.
+    [Fact]
+    public async Task AlreadySynced_DoesNotInsertASecondEvent()
+    {
+        var (integrations, accounts, records, adapter, handler) = Build(ActiveIntegration(), ConnectedAccount());
+        await handler.HandleAsync(Command(), CancellationToken.None);
+        Assert.Single(adapter.InsertedPayloads);
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Single(adapter.InsertedPayloads);
+    }
+
+    // A record left Failed by an earlier attempt is retried, not skipped — and AttemptCount/GoogleEventId
+    // bookkeeping matches TenantCalendarSyncRecord's own contract (#4408).
+    [Fact]
+    public async Task PreviouslyFailedRecord_IsRetried_AndSucceedsThisTime()
+    {
+        var (_, _, records, adapter, handler) = Build(ActiveIntegration(), ConnectedAccount());
+        var failing = new StubAdapter { ShouldFail = true };
+        var failingHandler = new SyncSessionToCalendarHandler(
+            new StubIntegrations { Items = { ActiveIntegration() } },
+            new StubAccounts { Items = { ConnectedAccount() } },
+            records, failing, new StubEncryption(), NullLogger<SyncSessionToCalendarHandler>.Instance);
+
+        await failingHandler.HandleAsync(Command(), CancellationToken.None);
+        var afterFailure = await records.FindAsync(Tenant, SessionId, CancellationToken.None);
+        Assert.Equal(CalendarSyncState.Failed, afterFailure!.State);
+        Assert.Equal(1, afterFailure.AttemptCount);
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        var afterRetry = await records.FindAsync(Tenant, SessionId, CancellationToken.None);
+        Assert.Equal(CalendarSyncState.Synced, afterRetry!.State);
+        Assert.Equal(0, afterRetry.AttemptCount);
+    }
+
+    // Never throws back into the outbox drain — the failure is fully bookkept on the record instead.
+    [Fact]
+    public async Task AdapterFailure_MarksRecordFailed_AndDoesNotThrow()
+    {
+        var integrations = new StubIntegrations { Items = { ActiveIntegration() } };
+        var accounts = new StubAccounts { Items = { ConnectedAccount() } };
+        var records = new StubRecords();
+        var adapter = new StubAdapter { ShouldFail = true };
+        var handler = new SyncSessionToCalendarHandler(
+            integrations, accounts, records, adapter, new StubEncryption(), NullLogger<SyncSessionToCalendarHandler>.Instance);
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        var record = await records.FindAsync(Tenant, SessionId, CancellationToken.None);
+        Assert.Equal(CalendarSyncState.Failed, record!.State);
+        Assert.Equal(1, record.AttemptCount);
+        Assert.NotNull(record.LastError);
+    }
+
+    private sealed class StubIntegrations : ITenantIntegrationRepository
+    {
+        public List<TenantIntegration> Items { get; } = [];
+
+        public Task<IReadOnlyList<TenantIntegration>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult((IReadOnlyList<TenantIntegration>)Items.Where(i => i.TenantId == tenantId).ToList());
+
+        public Task<TenantIntegration?> FindAsync(TenantId tenantId, ExternalProvider provider, ExternalCapability capability, CancellationToken cancellationToken)
+            => Task.FromResult(Items.FirstOrDefault(i => i.TenantId == tenantId && i.Provider == provider && i.Capability == capability));
+
+        public Task AddAsync(TenantIntegration integration, CancellationToken cancellationToken)
+        {
+            Items.Add(integration);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class StubAccounts : IExternalAccountRepository
+    {
+        public List<ExternalAccount> Items { get; } = [];
+
+        public Task<ExternalAccount?> FindConnectedAsync(TenantId tenantId, ExternalProvider provider, ExternalCapability capability, CancellationToken cancellationToken)
+            => Task.FromResult(Items.FirstOrDefault(a => a.TenantId == tenantId && a.Provider == provider && a.Capability == capability && a.IsConnected));
+
+        public Task<ExternalAccount?> FindAsync(TenantId tenantId, ExternalProvider provider, ExternalCapability capability, CancellationToken cancellationToken)
+            => Task.FromResult(Items.FirstOrDefault(a => a.TenantId == tenantId && a.Provider == provider && a.Capability == capability));
+
+        public Task AddAsync(ExternalAccount account, CancellationToken cancellationToken)
+        {
+            Items.Add(account);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    internal sealed class StubRecords : ITenantCalendarSyncRecordRepository
+    {
+        private readonly List<TenantCalendarSyncRecord> _store = [];
+
+        public Task<TenantCalendarSyncRecord?> FindAsync(TenantId tenantId, Guid sessionId, CancellationToken cancellationToken)
+            => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == tenantId && r.SessionId == sessionId));
+
+        public Task AddAsync(TenantCalendarSyncRecord record, CancellationToken cancellationToken)
+        {
+            _store.Add(record);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    internal sealed class StubAdapter : IGoogleCalendarAdapter
+    {
+        public bool ShouldFail { get; set; }
+        public List<GoogleCalendarEventPayload> InsertedPayloads { get; } = [];
+        public List<string> DeletedEventIds { get; } = [];
+        public string? LastAccessTokenUsed { get; private set; }
+
+        public Task<string> InsertEventAsync(string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken)
+        {
+            LastAccessTokenUsed = accessToken;
+            if (ShouldFail)
+                throw new InvalidOperationException("integration.google_calendar_request_failed");
+
+            InsertedPayloads.Add(payload);
+            return Task.FromResult("google-event-" + Guid.NewGuid());
+        }
+
+        public Task UpdateEventAsync(string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
+        {
+            LastAccessTokenUsed = accessToken;
+            if (ShouldFail)
+                throw new InvalidOperationException("integration.google_calendar_request_failed");
+
+            DeletedEventIds.Add(eventId);
+            return Task.CompletedTask;
+        }
+    }
+
+    internal sealed class StubEncryption : ICredentialEncryptionService
+    {
+        public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{plaintext}";
+        public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext.StartsWith("enc:", StringComparison.Ordinal) ? ciphertext[4..] : ciphertext;
+    }
+}

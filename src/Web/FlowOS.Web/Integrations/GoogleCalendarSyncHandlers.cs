@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Integrations.Application.Commands;
+
+namespace FlowOS.Web.Integrations;
+
+// TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4412) — the last of the four inputs this task composes
+// (#4408 TenantCalendarSyncRecord, #4409 ScheduleCreated's Start/End/Location, #4410
+// IGoogleCalendarAdapter, #4411 activation). Both handlers are thin: all logic lives in
+// SyncSessionToCalendarCommand/RemoveSessionFromCalendarCommand, which the domain event's own payload
+// (deserialized here) is translated into. Neither handler may throw back into the outbox drain in a way
+// that matters — the command handlers themselves already never throw (see their own remarks); a payload
+// this handler cannot even READ is the one case that still throws, per every sibling outbox handler's
+// convention (a missing/renamed field must not silently no-op forever).
+
+public sealed class ScheduleCreatedGoogleCalendarSyncHandler : IOutboxEventHandler
+{
+    private readonly SyncSessionToCalendarHandler _sync;
+
+    public ScheduleCreatedGoogleCalendarSyncHandler(SyncSessionToCalendarHandler sync) => _sync = sync;
+
+    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ScheduleCreated";
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<ScheduleCreatedPayload>(message.Payload);
+
+        if (payload?.TenantId is null || payload.SlotId is null || string.IsNullOrWhiteSpace(payload.Title)
+            || payload.StartUtc is null || payload.EndUtc is null)
+        {
+            throw new InvalidOperationException("outbox.schedule_created_unreadable");
+        }
+
+        await _sync.HandleAsync(
+            new SyncSessionToCalendarCommand(
+                new TenantId(payload.TenantId.Value),
+                payload.SlotId.Value,
+                payload.Title,
+                payload.StartUtc.Value,
+                payload.EndUtc.Value,
+                string.IsNullOrWhiteSpace(payload.Location) ? "Online" : payload.Location),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    // Matches ScheduleCreated's actual field set (#4409) — TenantId/SlotId deserialize as the wrapped
+    // Guid records EF's JSON serialization produces for a value-object record struct.
+    private sealed record ScheduleCreatedPayload(
+        GuidValue? TenantId, GuidValue? SlotId, DateTimeOffset OccurredAtUtc, int Capacity, string? Title,
+        DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, string? Location);
+
+    private sealed record GuidValue(Guid Value);
+}
+
+public sealed class ClassCancelledGoogleCalendarSyncHandler : IOutboxEventHandler
+{
+    private readonly RemoveSessionFromCalendarHandler _remove;
+
+    public ClassCancelledGoogleCalendarSyncHandler(RemoveSessionFromCalendarHandler remove) => _remove = remove;
+
+    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled";
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<ClassCancelledPayload>(message.Payload);
+
+        if (payload?.TenantId is null || payload.SlotId is null)
+            throw new InvalidOperationException("outbox.class_cancelled_unreadable");
+
+        await _remove.HandleAsync(
+            new RemoveSessionFromCalendarCommand(new TenantId(payload.TenantId.Value), payload.SlotId.Value),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private sealed record ClassCancelledPayload(GuidValue? TenantId, GuidValue? SlotId, DateTimeOffset CancelledAtUtc, string? ReasonCode);
+
+    private sealed record GuidValue(Guid Value);
+}
