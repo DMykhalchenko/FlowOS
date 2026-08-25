@@ -206,6 +206,37 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence", b =>
                 {
+                    b.OwnsMany("FlowOS.Modules.Attendance.Domain.Entities.ComposedTrustLedgerEdge", "ComposedLedgerEdges", b1 =>
+                        {
+                            b1.Property<Guid>("occurrence_id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
+
+                            b1.Property<int>("EdgeKind")
+                                .HasColumnType("integer")
+                                .HasColumnName("edge_kind");
+
+                            b1.Property<Guid>("From")
+                                .HasColumnType("uuid")
+                                .HasColumnName("from_subject");
+
+                            b1.Property<Guid>("To")
+                                .HasColumnType("uuid")
+                                .HasColumnName("to_subject");
+
+                            b1.HasKey("occurrence_id", "Id");
+
+                            b1.ToTable("occurrence_composed_ledger_edges", "attendance");
+
+                            b1.WithOwner()
+                                .HasForeignKey("occurrence_id");
+                        });
+
                     b.OwnsMany("FlowOS.Modules.Attendance.Domain.Entities.IssuedTrustSignal", "IssuedSignals", b1 =>
                         {
                             b1.Property<Guid>("occurrence_id")
@@ -248,6 +279,8 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("occurrence_id");
                         });
+
+                    b.Navigation("ComposedLedgerEdges");
 
                     b.Navigation("IssuedSignals");
                 });

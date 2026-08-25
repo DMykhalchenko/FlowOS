@@ -255,6 +255,25 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         if (occurrence is null)
             return new RosterDto(RosterStateKind.NotOpen, null, [], []);
 
+        // #4385 — a sealed occurrence's roster reopen is a participant-initiated touch (a host viewing
+        // their own studio's roster on a live, authenticated circuit request — never the background
+        // OccurrenceTimeoutService seal path), so it is the sanctioned trigger that settles whatever
+        // eligibility edges a timeout seal left pending (e.g. a Teacher<->Host edge with no visiting
+        // student to raise it). Idempotent and best-effort: a settlement failure must not break the
+        // roster read that already succeeded, matching how SealOccurrenceForSlotAsync already treats
+        // TrustEligibilityLedgerComposer's own withholds.
+        if (occurrence.Status == OccurrenceStatus.Sealed)
+        {
+            var settle = scope.ServiceProvider.GetRequiredService<SettleTrustLedgerEdgesHandler>();
+            var settled = await settle.HandleAsync(
+                new SettleTrustLedgerEdgesCommand(tenant, new ActOccurrenceId(occurrenceId.Value)), cancellationToken).ConfigureAwait(false);
+            if (settled.RaisedEligibilities.Count > 0)
+            {
+                await TrustEligibilityLedgerComposer.AppendAsync(scope.ServiceProvider, settled.RaisedEligibilities, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+
         var (students, unlinkedStudents) = await ResolveConfirmedStudentsAsync(tenant, slotId, cancellationToken).ConfigureAwait(false);
 
         var rows = new List<RosterRowDto>
