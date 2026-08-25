@@ -319,6 +319,7 @@ builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>();
+builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogleCalendarClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.

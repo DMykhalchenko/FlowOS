@@ -1183,6 +1183,9 @@
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
     <value>Публічний фід</value>
   </data>
+  <data name="Settings.Section.GoogleCalendar" xml:space="preserve">
+    <value>Google Календар</value>
+  </data>
   <data name="Settings.Title" xml:space="preserve">
     <value>Налаштування</value>
   </data>

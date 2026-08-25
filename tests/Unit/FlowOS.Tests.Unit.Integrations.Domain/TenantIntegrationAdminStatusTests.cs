@@ -4,6 +4,7 @@ using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Application.Registry;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.Enums;
+using FlowOS.Modules.Integrations.Domain.ValueObjects;
 using FlowOS.Modules.Integrations.Infrastructure.Logging;
 using FlowOS.Modules.Integrations.Infrastructure.Registry;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -107,7 +108,7 @@ public sealed class TenantIntegrationAdminStatusTests
         var integrationRepo = new StubIntegrationRepository();
         var accountRepo = new StubAccountRepository();
         var logger = new InMemoryIntegrationEventLogger();
-        var handler = new DisableTenantIntegrationHandler(integrationRepo, accountRepo, logger);
+        var handler = new DisableTenantIntegrationHandler(integrationRepo, accountRepo, new StubCalendarSyncRecordRepository(), logger);
 
         var integration = TenantIntegration.Create(tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, Guid.NewGuid(), Now);
         integration.Activate(Now);
@@ -147,6 +148,7 @@ public sealed class TenantIntegrationAdminStatusTests
         var handler = new DisableTenantIntegrationHandler(
             integrationRepo,
             new StubAccountRepository(),
+            new StubCalendarSyncRecordRepository(),
             new InMemoryIntegrationEventLogger());
 
         var integration = TenantIntegration.Create(ownerTenant, ExternalProvider.Meta, ExternalCapability.Messaging, Guid.NewGuid(), Now);
@@ -228,6 +230,28 @@ public sealed class TenantIntegrationAdminStatusTests
         public Task AddAsync(ExternalAccount account, CancellationToken cancellationToken)
         {
             Items.Add(account);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class StubCalendarSyncRecordRepository : ITenantCalendarSyncRecordRepository
+    {
+        public List<TenantCalendarSyncRecord> Items { get; } = [];
+
+        public Task<TenantCalendarSyncRecord?> FindAsync(TenantId tenantId, Guid sessionId, CancellationToken cancellationToken)
+            => Task.FromResult(Items.FirstOrDefault(r => r.TenantId == tenantId && r.SessionId == sessionId));
+
+        public Task<IReadOnlyList<TenantCalendarSyncRecord>> ListActiveByTenantIntegrationAsync(
+            TenantIntegrationId tenantIntegrationId, CancellationToken cancellationToken)
+            => Task.FromResult((IReadOnlyList<TenantCalendarSyncRecord>)Items
+                .Where(r => r.TenantIntegrationId == tenantIntegrationId && r.State != CalendarSyncState.Deleted)
+                .ToArray());
+
+        public Task AddAsync(TenantCalendarSyncRecord record, CancellationToken cancellationToken)
+        {
+            Items.Add(record);
             return Task.CompletedTask;
         }
 

@@ -1,0 +1,132 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Google Calendar settings body (#4399) — flat/line canon (component-canon §1.3/§2/§4a), the twin of
+   TelegramSettingsBody/MessengerSettingsBody/PublicCalendarFeedSettingsBody: tonal-hairline section +
+   key/value status line-rows, no boxed .flow-panel card. */
+
+.gcs-grp {
+    padding: 6px 0;
+}
+
+.gcs-grp-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 16px 0 8px;
+}
+
+.gcs-grp-head .lbl {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.gcs-grp-head .rule {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
+}
+
+.gcs-intro {
+    margin: 4px 0 12px;
+    font-size: 12px;
+    color: var(--sumi-3);
+    line-height: 1.5;
+}
+
+.gcs-loading {
+    padding: 8px 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.gcs-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.gcs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 0;
+    min-height: 44px;
+}
+
+.gcs-row + .gcs-row {
+    border-top: 1px solid var(--line);
+}
+
+.gcs-row-main {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.gcs-row .k {
+    flex: 0 0 auto;
+    min-width: 92px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.gcs-row .v {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    color: var(--sumi);
+    word-break: break-word;
+}
+
+.gcs-state {
+    font-weight: 600;
+}
+
+.gcs-state.ok {
+    color: var(--take-ink);
+}
+
+.gcs-state.err {
+    color: var(--rose-ink);
+}
+
+.gcs-state.warn {
+    color: var(--ouchre-ink);
+}
+
+.gcs-state.off {
+    color: var(--sumi-3);
+}
+
+/* Connect — a full-page <a>, never @onclick (a Google consent dialog cannot open from a Blazor handler). */
+.gcs-action {
+    flex: 0 0 auto;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 4px;
+    font: 600 13px var(--sans);
+    color: var(--sumi);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .gcs-action:hover {
+        color: var(--take-ink);
+    }
+}
+
+.gcs-action:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.gcs-actions {
+    display: flex;
+    padding: 14px 0 4px;
+}

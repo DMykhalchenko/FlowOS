@@ -138,6 +138,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<InitiatePractitionerOAuthHandler>();
         services.AddScoped<HandlePractitionerOAuthCallbackHandler>();
         services.AddScoped<RevokePractitionerIntegrationHandler>();
+        services.AddScoped<GetPractitionerIntegrationStatusHandler>();
         services.AddScoped<PreparePractitionerCalendarPullSyncHandler>();
         services.AddScoped<CompletePractitionerCalendarPullSyncHandler>();
         services.AddScoped<GetPractitionerCalendarBusyBlocksHandler>();
