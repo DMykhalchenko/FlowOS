@@ -16,6 +16,7 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<ExternalAccount> ExternalAccounts => Set<ExternalAccount>();
     public DbSet<IntegrationEventLog> IntegrationEventLogs => Set<IntegrationEventLog>();
     public DbSet<TenantFeedToken> TenantFeedTokens => Set<TenantFeedToken>();
+    public DbSet<TenantCalendarSyncRecord> TenantCalendarSyncRecords => Set<TenantCalendarSyncRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -129,6 +130,34 @@ public sealed class IntegrationsDbContext : DbContext
              .HasDatabaseName("ix_tenant_feed_tokens_tenant_id_kind");
 
             b.Ignore(e => e.DomainEvents);
+        });
+
+        builder.Entity<TenantCalendarSyncRecord>(b =>
+        {
+            b.ToTable("tenant_calendar_sync_records", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasColumnName("id");
+            b.Property(e => e.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(e => e.TenantIntegrationId)
+             .HasConversion(id => id.Value, raw => new TenantIntegrationId(raw))
+             .HasColumnName("tenant_integration_id");
+            b.Property(e => e.SessionId).HasColumnName("session_id");
+            b.Property(e => e.GoogleEventId).HasColumnName("google_event_id").HasMaxLength(512);
+            b.Property(e => e.State).HasColumnName("state");
+            b.Property(e => e.LastError).HasColumnName("last_error").HasMaxLength(1024);
+            b.Property(e => e.AttemptCount).HasColumnName("attempt_count");
+            b.Property(e => e.CreatedAt).HasColumnName("created_at");
+            b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+
+            // One calendar-sync record per (tenant, session) — the issue's own stated constraint.
+            b.HasIndex(nameof(TenantCalendarSyncRecord.TenantId), nameof(TenantCalendarSyncRecord.SessionId))
+             .IsUnique()
+             .HasDatabaseName("ix_tenant_calendar_sync_records_tenant_id_session_id");
+
+            b.HasIndex(nameof(TenantCalendarSyncRecord.TenantIntegrationId))
+             .HasDatabaseName("ix_tenant_calendar_sync_records_tenant_integration_id");
         });
     }
 }

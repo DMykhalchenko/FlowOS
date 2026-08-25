@@ -11,6 +11,9 @@ public static class IntegrationErrors
     public const string OAuthStateExpired = "integration.oauth_state_expired";
     public const string IntegrationNotActive = "integration.not_active";
     public const string IntegrationNotDegraded = "integration.not_degraded";
+    // TRC-INT-005 (#4408) — Deleted is terminal: a session's calendar-sync record does not come back
+    // once the session itself was cancelled and its Google event removed.
+    public const string CalendarSyncRecordDeleted = "integration.calendar_sync_record_deleted";
 
     private static readonly IReadOnlyDictionary<ExternalProvider, IReadOnlySet<ExternalCapability>> AllowedCapabilities =
         new Dictionary<ExternalProvider, IReadOnlySet<ExternalCapability>>
