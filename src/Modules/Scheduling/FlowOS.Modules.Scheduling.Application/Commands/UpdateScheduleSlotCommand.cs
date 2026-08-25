@@ -83,8 +83,8 @@ public sealed class UpdateScheduleSlotHandler
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
-        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow());
-        slot.UpdateDetails(command.Title, command.Discipline, hall.Id, command.Capacity, command.PriceKopecks, hall.Capacity, command.Description);
+        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall.Name);
+        slot.UpdateDetails(command.Title, command.Discipline, hall.Id, command.Capacity, command.PriceKopecks, hall.Capacity, command.Description, hall.Name);
         slot.SetCoverImage(command.CoverImageUrl);
 
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary

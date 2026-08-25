@@ -524,6 +524,66 @@ public sealed class ScheduleSlotTests
         Assert.Equal(moved, slot.TimeRange);
     }
 
+    // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4438) — the calendar-sync outbox consumer's only signal that
+    // a synced session moved. Must fire on an ACTUAL move only — the trap
+    // UpdateTimeRange_ResubmittingTheSameRangeOnAPastClass_IsAllowed already guards against a no-op
+    // resubmission, and a needless Google update would be the same mistake one layer up.
+    [Fact]
+    public void UpdateTimeRange_MovingAFutureClass_RaisesScheduleUpdated()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Upcoming", ValidRange(), 8, "Hatha", Space);
+        slot.ClearDomainEvents();
+        var moved = new TimeRange(DateTimeOffset.UtcNow.AddDays(2), DateTimeOffset.UtcNow.AddDays(2).AddHours(1));
+
+        slot.UpdateTimeRange(moved, DateTimeOffset.UtcNow, "Studio B");
+
+        var updated = Assert.Single(slot.DomainEvents.OfType<ScheduleUpdated>());
+        Assert.Equal("Upcoming", updated.Title);
+        Assert.Equal(moved.StartUtc, updated.StartUtc);
+        Assert.Equal(moved.EndUtc, updated.EndUtc);
+        Assert.Equal("Studio B", updated.Location);
+    }
+
+    [Fact]
+    public void UpdateTimeRange_ResubmittingTheSameRange_RaisesNoScheduleUpdated()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Upcoming", ValidRange(), 8, "Hatha", Space);
+        slot.ClearDomainEvents();
+
+        slot.UpdateTimeRange(slot.TimeRange, DateTimeOffset.UtcNow, "Studio B");
+
+        Assert.Empty(slot.DomainEvents.OfType<ScheduleUpdated>());
+    }
+
+    [Fact]
+    public void UpdateDetails_RaisesScheduleUpdated_WithCurrentTimeRangeAndResolvedLocation()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
+        slot.ClearDomainEvents();
+
+        slot.UpdateDetails("New Title", "Yin", Space, 8, null, null, location: "Studio B");
+
+        var updated = Assert.Single(slot.DomainEvents.OfType<ScheduleUpdated>());
+        Assert.Equal("New Title", updated.Title);
+        Assert.Equal(slot.TimeRange.StartUtc, updated.StartUtc);
+        Assert.Equal(slot.TimeRange.EndUtc, updated.EndUtc);
+        Assert.Equal("Studio B", updated.Location);
+    }
+
+    // Mirrors CreateCore's own fallback (#4409) — a null/blank location resolves to "Online" rather than
+    // reaching the outbox consumer as a blank string.
+    [Fact]
+    public void UpdateDetails_WithNoLocation_ResolvesToOnline()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
+        slot.ClearDomainEvents();
+
+        slot.UpdateDetails("New Title", "Yin", Space, 8, null, null);
+
+        var updated = Assert.Single(slot.DomainEvents.OfType<ScheduleUpdated>());
+        Assert.Equal("Online", updated.Location);
+    }
+
     [Fact]
     public void OpenBooking_WhenCancelled_ThrowsCancelledError()
     {
