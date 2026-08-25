@@ -7,7 +7,9 @@ using FlowOS.Modules.Integrations.Application.Commands;
 using FlowOS.Modules.Integrations.Application.Feeds;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Application.Registry;
+using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Integrations.Application.Security;
+using FlowOS.Modules.Integrations.Infrastructure.GoogleCalendar;
 using FlowOS.Modules.Integrations.Infrastructure.Logging;
 using FlowOS.Modules.Integrations.Infrastructure.OAuth;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
@@ -42,6 +44,11 @@ public static class IntegrationsInfrastructureExtensions
         services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
         services.AddScoped<GetTenantFeedTokenByValueHandler>();
         services.AddScoped<IIntegrationEventLogger, EfIntegrationEventLogger>();
+        // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4410) — no dedicated retry/timeout policy: this adapter
+        // is consumed by the outbox drain path, which already retries the whole handler on failure
+        // (docs/architecture/integration-guidelines.md "Retry baseline"), so a second retry layer here
+        // would double-retry the same transient failure.
+        services.AddHttpClient<IGoogleCalendarAdapter, GoogleCalendarAdapter>();
         // #3026 — RECORDED, NOT RESOLVED. This store holds the OAuth state parameter between the redirect
         // out to the provider and the callback back in. In memory that survives neither a restart nor a
         // second instance: the app is deployed as a single container today, so it happens to work, and it

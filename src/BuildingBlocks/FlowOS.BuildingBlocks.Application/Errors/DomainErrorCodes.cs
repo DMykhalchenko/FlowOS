@@ -151,6 +151,13 @@ public static class DomainErrorCodes
         public const string StoredMethodNotFound = "payment.stored_method_not_found";
     }
 
+    public static class Integration
+    {
+        // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4410) — GoogleCalendarEventPayload's own invariant.
+        public const string GoogleCalendarEventInvalidRange = "integration.google_calendar_event_invalid_range";
+        public const string GoogleCalendarRequestFailed = "integration.google_calendar_request_failed";
+    }
+
     public static class Membership
     {
         public const string VisitsInvalid = "membership.visits_invalid";
