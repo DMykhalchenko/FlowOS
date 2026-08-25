@@ -154,6 +154,13 @@ public sealed class OrphanedHandlerGuardTests
         // task, keypair custody/rotation/verify endpoint) — issuing an unsigned "your trust history" isn't
         // the export DEC-089 designed, so wiring a caller belongs with that task, not this one.
         ["ExportTrustHistoryHandler"] = "#4361 — self-service surface pairs with export-signing infra, not yet built",
+
+        // TRC-ICAL-FEED-001 (#4398) — the public iCal feed epic is four vertical Tasks: this one
+        // (Scheduling flag + query, #4403), token issuance (#4404, in progress), the Web .ics endpoint,
+        // and the Settings UI. The endpoint is GetPublishedSessionsForFeedHandler's intended caller and
+        // SetSlotIncludeInPublicFeedHandler's is the Settings UI's per-session toggle — neither exists yet.
+        ["GetPublishedSessionsForFeedHandler"] = "#4398 — Web .ics endpoint task, not yet built",
+        ["SetSlotIncludeInPublicFeedHandler"] = "#4398 — Settings UI per-session toggle, not yet built",
     };
 
     [Fact]

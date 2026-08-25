@@ -66,6 +66,8 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<DeleteHallHandler>();
         services.AddScoped<ClaimSlotHandler>();
         services.AddScoped<GetUnclaimedOpenSlotsHandler>();
+        services.AddScoped<SetSlotIncludeInPublicFeedHandler>();
+        services.AddScoped<GetPublishedSessionsForFeedHandler>();
 
         return services;
     }

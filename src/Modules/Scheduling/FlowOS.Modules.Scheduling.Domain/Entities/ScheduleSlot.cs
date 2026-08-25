@@ -39,6 +39,11 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     // differ only by presentation; Series must always agree with RecurrenceGroupId (see the guard in
     // Create/SetEventType) — the two are not independent facts about the same slot.
     public ScheduleEventType EventType { get; private set; }
+    // TRC-ICAL-FEED-001 (#4403) — whether this class appears in the practitioner's/studio's public iCal
+    // feed. Defaults true: a class is public unless the host opts it out (e.g. a private workshop).
+    // Settable only via SetIncludeInPublicFeed — never a constructor parameter, so every existing
+    // creation site keeps its default without having to state an opinion on a feed it may not even use.
+    public bool IncludeInPublicFeed { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -77,6 +82,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         Description = description;
         CoverImageUrl = coverImageUrl;
         EventType = eventType;
+        IncludeInPublicFeed = true;
     }
 
     // #2507 — the discipline is REQUIRED, and it is a domain rule, not form validation: a class without
@@ -347,6 +353,13 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     {
         EnsureNotCancelled();
         CoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
+    }
+
+    // TRC-ICAL-FEED-001 (#4403) — the sole way to change the flag; a boolean has no invariant to enforce
+    // and no reason to raise a domain event (the feed generator polls the query, it does not subscribe).
+    public void SetIncludeInPublicFeed(bool includeInPublicFeed)
+    {
+        IncludeInPublicFeed = includeInPublicFeed;
     }
 
     public void OpenBooking()

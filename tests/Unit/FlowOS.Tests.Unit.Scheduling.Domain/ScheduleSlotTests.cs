@@ -773,4 +773,35 @@ public sealed class ScheduleSlotTests
 
         Assert.False(slot.IsBookableAt(now));
     }
+
+    // TRC-ICAL-FEED-001 (#4403) — a class is public by default; the host opts individual sessions OUT
+    // (e.g. a private workshop), not in.
+    [Fact]
+    public void Create_DefaultsIncludeInPublicFeedToTrue()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space);
+
+        Assert.True(slot.IncludeInPublicFeed);
+    }
+
+    [Fact]
+    public void SetIncludeInPublicFeed_False_ExcludesFromFeed()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Private Workshop", ValidRange(), 10, "Hatha", Space);
+
+        slot.SetIncludeInPublicFeed(false);
+
+        Assert.False(slot.IncludeInPublicFeed);
+    }
+
+    [Fact]
+    public void SetIncludeInPublicFeed_BackToTrue_ReincludesInFeed()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space);
+        slot.SetIncludeInPublicFeed(false);
+
+        slot.SetIncludeInPublicFeed(true);
+
+        Assert.True(slot.IncludeInPublicFeed);
+    }
 }
