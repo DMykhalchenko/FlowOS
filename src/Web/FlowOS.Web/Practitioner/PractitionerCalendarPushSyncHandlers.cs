@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Integrations.Application.GoogleCalendar;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Web.Practitioner;
+
+// TRC-PRACTITIONER-CALENDAR-002/TRC-GOOGLE-CALENDAR-001/TRC-INTEGRATIONS-OWNERSHIP-001 (#4434) — push sync
+// onto a practitioner's own Google Calendar, driven by Scheduling's SlotInstructorAssigned/ClassCancelled.
+// Lives in Web because it composes THREE modules — Scheduling (slot/instructor detail), Practitioner (the
+// integration + PractitionerCalendarSyncRecord), Integrations (the IGoogleCalendarAdapter port) — none of
+// which may reference one another directly (AGENTS.md). See SyncSlotToPractitionerCalendarCommand's own
+// remarks for why this is a Prepare / adapter-call / Complete sequence rather than one self-contained
+// Application-layer handler, the way TenantCalendarSyncRecord's consumer (#4426/#4427/#4429) is.
+public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOutboxEventHandler
+{
+    private const string CalendarId = "primary";
+
+    private readonly GetSlotForEditHandler _slots;
+    private readonly GetStudioInstructorsHandler _instructors;
+    private readonly PreparePractitionerCalendarSyncHandler _prepare;
+    private readonly CompletePractitionerCalendarSyncHandler _complete;
+    private readonly IGoogleCalendarAdapter _adapter;
+
+    public SlotInstructorAssignedPractitionerCalendarSyncHandler(
+        GetSlotForEditHandler slots,
+        GetStudioInstructorsHandler instructors,
+        PreparePractitionerCalendarSyncHandler prepare,
+        CompletePractitionerCalendarSyncHandler complete,
+        IGoogleCalendarAdapter adapter)
+    {
+        _slots = slots;
+        _instructors = instructors;
+        _prepare = prepare;
+        _complete = complete;
+        _adapter = adapter;
+    }
+
+    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.SlotInstructorAssigned";
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<SlotInstructorAssignedPayload>(message.Payload);
+        if (payload?.TenantId is null || payload.SlotId is null || payload.InstructorId is null)
+            throw new InvalidOperationException("outbox.slot_instructor_assigned_unreadable");
+
+        var tenantId = new TenantId(payload.TenantId.Value);
+
+        var slot = await _slots
+            .HandleAsync(new GetSlotForEditQuery(tenantId, new ScheduleSlotId(payload.SlotId.Value)), cancellationToken)
+            .ConfigureAwait(false);
+
+        // A slot the tenant no longer has (edge case, not expected in practice) leaves nothing to sync.
+        if (slot is null)
+            return;
+
+        var instructors = await _instructors.HandleAsync(new GetStudioInstructorsQuery(tenantId), cancellationToken).ConfigureAwait(false);
+        var instructor = instructors.FirstOrDefault(i => i.Id == payload.InstructorId.Value);
+
+        // No-op, not an error: an unlinked instructor (no platform identity consented, DEC-032) is an
+        // expected, common state — most studio rosters have never linked at all.
+        if (instructor?.LinkedActorId is not { } linkedActorId)
+            return;
+
+        var prepared = await _prepare
+            .HandleAsync(new PreparePractitionerCalendarSyncCommand(new PlatformActorId(linkedActorId), tenantId, slot.Id), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (prepared is null)
+            return;
+
+        // Anti-corruption boundary (GoogleCalendarEventPayload, #4410): only title/start/end/location ever
+        // cross into the Google API call — no booking, student, or payment data has a field to travel in.
+        var eventPayload = new GoogleCalendarEventPayload(slot.Title, slot.StartUtc, slot.EndUtc, location: "Online", publicDescription: null);
+
+        string? googleEventId = null;
+        string? error = null;
+        try
+        {
+            googleEventId = await _adapter
+                .InsertEventAsync(prepared.AccessToken, CalendarId, eventPayload, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+
+        await _complete
+            .HandleAsync(
+                new CompletePractitionerCalendarSyncCommand(tenantId, prepared.IntegrationId, slot.Id, googleEventId, error),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private sealed record SlotInstructorAssignedPayload(GuidValue? TenantId, GuidValue? SlotId, GuidValue? InstructorId, DateTimeOffset OccurredAtUtc);
+
+    private sealed record GuidValue(Guid Value);
+}
+
+public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEventHandler
+{
+    private const string CalendarId = "primary";
+
+    private readonly PreparePractitionerCalendarDeleteHandler _prepare;
+    private readonly CompletePractitionerCalendarDeleteHandler _complete;
+    private readonly IGoogleCalendarAdapter _adapter;
+
+    public ClassCancelledPractitionerCalendarSyncHandler(
+        PreparePractitionerCalendarDeleteHandler prepare,
+        CompletePractitionerCalendarDeleteHandler complete,
+        IGoogleCalendarAdapter adapter)
+    {
+        _prepare = prepare;
+        _complete = complete;
+        _adapter = adapter;
+    }
+
+    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled";
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<ClassCancelledPayload>(message.Payload);
+        if (payload?.TenantId is null || payload.SlotId is null)
+            throw new InvalidOperationException("outbox.class_cancelled_unreadable");
+
+        var tenantId = new TenantId(payload.TenantId.Value);
+
+        // Prepare resolves (and, when no Google event was ever created, fully finishes) the deletion by
+        // (TenantId, SessionId) alone — see PreparePractitionerCalendarDeleteHandler's own remarks.
+        var prepared = await _prepare
+            .HandleAsync(new PreparePractitionerCalendarDeleteCommand(tenantId, payload.SlotId.Value), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (prepared is null)
+            return;
+
+        bool success;
+        string? error = null;
+        try
+        {
+            await _adapter
+                .DeleteEventAsync(prepared.AccessToken, CalendarId, prepared.GoogleEventId, cancellationToken)
+                .ConfigureAwait(false);
+            success = true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            success = false;
+            error = ex.Message;
+        }
+
+        await _complete
+            .HandleAsync(new CompletePractitionerCalendarDeleteCommand(tenantId, payload.SlotId.Value, success, error), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private sealed record ClassCancelledPayload(GuidValue? TenantId, GuidValue? SlotId, DateTimeOffset CancelledAtUtc, string? ReasonCode);
+
+    private sealed record GuidValue(Guid Value);
+}

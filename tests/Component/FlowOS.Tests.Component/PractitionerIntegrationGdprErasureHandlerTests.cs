@@ -106,6 +106,9 @@ public sealed class PractitionerIntegrationGdprErasureHandlerTests
         public Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult((IReadOnlyList<PractitionerIntegration>)_store.Where(i => i.ActorId == actorId).ToList());
 
+        public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken cancellationToken)
+            => Task.FromResult(_store.FirstOrDefault(i => i.Id == id));
+
         public Task AddAsync(PractitionerIntegration integration, CancellationToken cancellationToken)
         {
             _store.Add(integration);
