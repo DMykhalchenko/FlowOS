@@ -92,7 +92,7 @@
 }
 
 .isb-state.warn {
-    color: var(--ouchre);
+    color: var(--ouchre-ink);
 }
 
 .isb-state.off {
