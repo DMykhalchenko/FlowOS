@@ -230,6 +230,28 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1024)")
                         .HasColumnName("last_error");
 
+                    b.Property<DateTimeOffset?>("NextRetryAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_retry_at_utc");
+
+                    b.Property<DateTimeOffset?>("PendingEndUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pending_end_utc");
+
+                    b.Property<string>("PendingLocation")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("pending_location");
+
+                    b.Property<DateTimeOffset?>("PendingStartUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pending_start_utc");
+
+                    b.Property<string>("PendingTitle")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("pending_title");
+
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uuid")
                         .HasColumnName("session_id");
@@ -254,6 +276,9 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantIntegrationId")
                         .HasDatabaseName("ix_tenant_calendar_sync_records_tenant_integration_id");
+
+                    b.HasIndex("State", "NextRetryAtUtc")
+                        .HasDatabaseName("ix_tenant_calendar_sync_records_state_next_retry_at_utc");
 
                     b.HasIndex("TenantId", "SessionId")
                         .IsUnique()

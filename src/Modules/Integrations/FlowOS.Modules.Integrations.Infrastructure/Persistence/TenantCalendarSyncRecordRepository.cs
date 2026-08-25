@@ -24,6 +24,12 @@ public sealed class TenantCalendarSyncRecordRepository : ITenantCalendarSyncReco
               .Where(r => r.TenantIntegrationId == tenantIntegrationId && r.State != CalendarSyncState.Deleted)
               .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<TenantCalendarSyncRecord>> GetRetryEligibleAsync(
+        DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.TenantCalendarSyncRecords
+              .Where(r => r.State == CalendarSyncState.Failed && r.NextRetryAtUtc != null && r.NextRetryAtUtc <= now)
+              .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddAsync(TenantCalendarSyncRecord record, CancellationToken cancellationToken)
     {
         _db.TenantCalendarSyncRecords.Add(record);

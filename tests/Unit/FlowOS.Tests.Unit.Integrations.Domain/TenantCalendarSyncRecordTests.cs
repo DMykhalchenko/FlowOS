@@ -71,6 +71,84 @@ public sealed class TenantCalendarSyncRecordTests
         Assert.Equal("third failure", record.LastError);
     }
 
+    // #4439 — below MaxAttempts, MarkFailed stays retryable and schedules the sweep's next look,
+    // doubling from a 5-minute base each time.
+    [Fact]
+    public void MarkFailed_BelowMaxAttempts_StaysFailed_AndSchedulesExponentialBackoff()
+    {
+        var record = TenantCalendarSyncRecord.Create(TenantId.New(), TenantIntegrationId.New(), Guid.NewGuid(), Now);
+
+        record.MarkFailed("attempt 1", Now.AddMinutes(1));
+        Assert.Equal(CalendarSyncState.Failed, record.State);
+        Assert.Equal(Now.AddMinutes(1) + TimeSpan.FromMinutes(5), record.NextRetryAtUtc);
+
+        record.MarkFailed("attempt 2", Now.AddMinutes(2));
+        Assert.Equal(CalendarSyncState.Failed, record.State);
+        Assert.Equal(Now.AddMinutes(2) + TimeSpan.FromMinutes(10), record.NextRetryAtUtc);
+    }
+
+    // #4439 — the attempt that reaches MaxAttempts (5) goes Abandoned instead of Failed: terminal, no
+    // further NextRetryAtUtc, so the retry sweep's query (State == Failed) stops selecting it forever.
+    [Fact]
+    public void MarkFailed_ReachingMaxAttempts_GoesAbandoned_WithNoFurtherRetry()
+    {
+        var record = TenantCalendarSyncRecord.Create(TenantId.New(), TenantIntegrationId.New(), Guid.NewGuid(), Now);
+
+        for (var attempt = 1; attempt < TenantCalendarSyncRecord.MaxAttempts; attempt++)
+            record.MarkFailed($"attempt {attempt}", Now.AddMinutes(attempt));
+
+        Assert.Equal(CalendarSyncState.Failed, record.State);
+
+        record.MarkFailed("final attempt", Now.AddMinutes(TenantCalendarSyncRecord.MaxAttempts));
+
+        Assert.Equal(CalendarSyncState.Abandoned, record.State);
+        Assert.Equal(TenantCalendarSyncRecord.MaxAttempts, record.AttemptCount);
+        Assert.Null(record.NextRetryAtUtc);
+    }
+
+    // #4439 — a record revived by a fresh legitimate delivery (e.g. a redelivered ScheduleCreated) after
+    // going Abandoned is not permanently locked out: MarkSynced still succeeds, resetting the count.
+    [Fact]
+    public void MarkSynced_AfterAbandoned_Succeeds_AndResetsAttemptCount()
+    {
+        var record = TenantCalendarSyncRecord.Create(TenantId.New(), TenantIntegrationId.New(), Guid.NewGuid(), Now);
+        for (var attempt = 1; attempt <= TenantCalendarSyncRecord.MaxAttempts; attempt++)
+            record.MarkFailed($"attempt {attempt}", Now.AddMinutes(attempt));
+        Assert.Equal(CalendarSyncState.Abandoned, record.State);
+
+        record.MarkSynced("google-event-1", Now.AddMinutes(30));
+
+        Assert.Equal(CalendarSyncState.Synced, record.State);
+        Assert.Equal(0, record.AttemptCount);
+    }
+
+    [Fact]
+    public void MarkSynced_ClearsNextRetryAtUtc()
+    {
+        var record = TenantCalendarSyncRecord.Create(TenantId.New(), TenantIntegrationId.New(), Guid.NewGuid(), Now);
+        record.MarkFailed("boom", Now.AddMinutes(1));
+        Assert.NotNull(record.NextRetryAtUtc);
+
+        record.MarkSynced("google-event-1", Now.AddMinutes(2));
+
+        Assert.Null(record.NextRetryAtUtc);
+    }
+
+    [Fact]
+    public void CachePendingPayload_StoresTheCreateEventFields()
+    {
+        var record = TenantCalendarSyncRecord.Create(TenantId.New(), TenantIntegrationId.New(), Guid.NewGuid(), Now);
+        var start = Now.AddDays(1);
+        var end = start.AddHours(1);
+
+        record.CachePendingPayload("Yoga basics", start, end, "Studio A");
+
+        Assert.Equal("Yoga basics", record.PendingTitle);
+        Assert.Equal(start, record.PendingStartUtc);
+        Assert.Equal(end, record.PendingEndUtc);
+        Assert.Equal("Studio A", record.PendingLocation);
+    }
+
     // A retry that finally succeeds resets the count — a fresh success closes out whatever retry
     // history led to it, rather than carrying a stale count forward into the next failure streak.
     [Fact]
@@ -106,6 +184,7 @@ public sealed class TenantCalendarSyncRecordTests
     [InlineData(CalendarSyncState.Pending)]
     [InlineData(CalendarSyncState.Synced)]
     [InlineData(CalendarSyncState.Failed)]
+    [InlineData(CalendarSyncState.Abandoned)]
     public void MarkDeleted_FromAnyNonDeletedState_Succeeds(CalendarSyncState fromState)
     {
         var record = TenantCalendarSyncRecord.Create(TenantId.New(), TenantIntegrationId.New(), Guid.NewGuid(), Now);
@@ -116,6 +195,10 @@ public sealed class TenantCalendarSyncRecordTests
                 break;
             case CalendarSyncState.Failed:
                 record.MarkFailed("boom", Now.AddMinutes(1));
+                break;
+            case CalendarSyncState.Abandoned:
+                for (var attempt = 1; attempt <= TenantCalendarSyncRecord.MaxAttempts; attempt++)
+                    record.MarkFailed($"boom {attempt}", Now.AddMinutes(attempt));
                 break;
         }
 

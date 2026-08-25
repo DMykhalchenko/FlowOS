@@ -79,6 +79,8 @@ public sealed class SyncSessionToCalendarHandler
             return;
 
         var record = existing ?? TenantCalendarSyncRecord.Create(command.TenantId, integration.Id, command.SessionId, now);
+        // #4439 — cached so the retry sweep can re-drive a Failed record without a live Scheduling read.
+        record.CachePendingPayload(command.Title, command.StartUtc, command.EndUtc, command.Location);
 
         try
         {
@@ -91,9 +93,21 @@ public sealed class SyncSessionToCalendarHandler
         catch (InvalidOperationException ex)
         {
             record.MarkFailed(ex.Message, now);
-            _logger.LogWarning(
-                ex, "Google Calendar sync failed for tenant {TenantId}/session {SessionId} (attempt {AttemptCount}).",
-                command.TenantId.Value, command.SessionId, record.AttemptCount);
+
+            // #4439 — Abandoned means the retry sweep will never pick this record up again; that must be
+            // louder than an ordinary "will retry" failure, not the same LogWarning as every attempt before it.
+            if (record.State == CalendarSyncState.Abandoned)
+            {
+                _logger.LogError(
+                    ex, "Google Calendar sync abandoned for tenant {TenantId}/session {SessionId} after {AttemptCount} attempts — giving up.",
+                    command.TenantId.Value, command.SessionId, record.AttemptCount);
+            }
+            else
+            {
+                _logger.LogWarning(
+                    ex, "Google Calendar sync failed for tenant {TenantId}/session {SessionId} (attempt {AttemptCount} of {MaxAttempts}).",
+                    command.TenantId.Value, command.SessionId, record.AttemptCount, TenantCalendarSyncRecord.MaxAttempts);
+            }
         }
 
         if (existing is null)
