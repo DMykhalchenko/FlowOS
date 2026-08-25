@@ -3467,6 +3467,54 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 
 ---
 
+## DEC-092
+- Title: Recurring-schedule Google Calendar sync stays per-occurrence — no series-level Google
+  recurring event
+- Status: Decided
+- Priority: P3
+- Owner: Domain Engineer (Tesseract), by direct application of DEC-034 — flagged for owner
+  override, not awaiting one
+- Decision Deadline: before any further calendar-sync work on `RecurringSchedule` occurrences
+- Context: #4412 shipped `ScheduleCreated`/`ClassCancelled` outbox consumers that create one
+  `TenantCalendarSyncRecord` (and one Google Calendar event) per materialised `ScheduleSlot`
+  occurrence, defaulting to per-occurrence and explicitly deferring whether product instead wants
+  a single Google recurring event covering the whole series (fewer sync records, but cancelling
+  one occurrence would mean detaching it from a series-level Google event via Google's
+  instance-override mechanism, rather than deleting a 1:1 record).
+- Options:
+  - A: per-occurrence (status quo) — one `TenantCalendarSyncRecord`/Google event per
+    `ScheduleSlot`, `ClassCancelled` deletes exactly that event.
+  - B: per-series — one Google recurring event (RRULE) per `RecurringSchedule`; a single
+    occurrence's cancellation becomes an instance-level exception on that Google event instead of
+    a record deletion.
+- Decision (variant A — selected): keep per-occurrence. `RecurringSchedule.MaterialiseSlots`
+  (`src/Modules/Scheduling/FlowOS.Modules.Scheduling.Domain/Entities/RecurringSchedule.cs`)
+  implements DEC-034 (`docs/domain/decision-log.md`, `scheduling-booking-blueprint.md` §Recurrence):
+  each materialised `ScheduleSlot` is "an ordinary slot — individually bookable, cancellable,
+  attributable," and DEC-034 chose that shape *specifically to avoid* an RRULE exception engine,
+  because a virtual/grouped recurrence model "complicates booking, capacity, and single-occurrence
+  cancellation." Option B reintroduces exactly that complexity one layer up: Google Calendar's
+  recurring-event API has no notion of "delete one instance" other than creating an
+  exception/override tied to the series event, so `TenantCalendarSyncRecord` would need to track
+  which occurrences are still on the series event vs. detached onto their own — a second exception
+  model shadowing the one DEC-034 already rejected in the domain, for a integration layer whose own
+  blueprint (`google-calendar-blueprint.md` Pattern A) treats the calendar write as a byproduct of
+  the authoritative FlowOS session state, never the other way round. Per-occurrence keeps
+  `TenantCalendarSyncRecord`'s existing `(TenantId, SessionId)` unique-per-session model and
+  `RemoveSessionFromCalendarCommand`'s per-session delete exactly as shipped by #4412 — no redesign.
+- Constitutional alignment: n/a (operational scheduling/integration, same posture as DEC-034).
+- Impacted Docs: none required — `google-calendar-blueprint.md` Pattern A's sequence diagrams
+  already document the per-occurrence, per-`ScheduleSlot` flow this decision confirms; no rewrite
+  needed since nothing about the shipped model changes.
+- Risks if Delayed: none — #4412 already ships per-occurrence as its default; this entry closes
+  the open question rather than changing behaviour.
+- Next Action: none — #4437 (this decision) is closed with no follow-up implementation. If a
+  studio actually reports Google Calendar clutter from many per-occurrence events as a real
+  problem, revisit with a UX-level fix (e.g. Google Calendar's own list grouping) before
+  reconsidering the domain-model change this entry declines.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
