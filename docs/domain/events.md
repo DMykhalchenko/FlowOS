@@ -727,6 +727,49 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by settings revision/change token
 
+### TenantIntegrationActivated / TenantIntegrationDeactivated
+- Classification: Domain Event
+- Description: `TenantIntegration.Activate`/`Deactivate` state transitions (#4407).
+- Producer Context: Integrations
+- Consumer Contexts: Operations (admin status surfacing)
+- Required Data: TenantIntegrationId, TenantId, Provider, Capability, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: aggregate-versioned; not replayed independently
+
+### TenantIntegrationErrorRecorded
+- Classification: Domain Event
+- Description: `TenantIntegration.RecordError` — the connection itself is broken (#4407).
+- Producer Context: Integrations
+- Consumer Contexts: Operations
+- Required Data: TenantIntegrationId, TenantId, Provider, Capability, ErrorMessage, OccurredAt
+- Tenant Requirements: TenantId required
+
+### TenantIntegrationDegraded / TenantIntegrationRecovered
+- Classification: Domain Event
+- Description: `TenantIntegration.MarkDegraded`/`MarkRecovered` (#4407, `IntegrationStatus.Degraded`). The
+  connection itself is fine; the most recent capability-level sync attempt (e.g. one calendar-event write)
+  failed and is retrying asynchronously — distinct from `TenantIntegrationErrorRecorded`, which means the
+  connection is broken. `IsEnabled` stays `true` throughout Degraded, so a dependent session publish is
+  never blocked.
+- Producer Context: Integrations
+- Consumer Contexts: Operations (admin "sync paused — reconnect" badge)
+- Required Data: TenantIntegrationId, TenantId, Provider, Capability, Reason (Degraded only), OccurredAt
+- Tenant Requirements: TenantId required
+
+### TenantIntegrationSyncCompleted / TenantIntegrationSyncFailed
+- Classification: Domain Event
+- Description: Per-item sync outcome for one capability-level unit of work (e.g. one Google Calendar
+  event for one session) — introduced for #4397 Pattern A calendar sync (#4407). **Distinct granularity
+  from `IntegrationSyncCompleted`/`IntegrationSyncFailed` above**, which describe a batch/window sync and
+  have no implementation in code; do not conflate the two pairs when adding a consumer.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Analytics
+- Required Data: TenantIntegrationId, TenantId, Provider, Capability, SessionId, ExternalItemId (Completed
+  only) / ErrorMessage (Failed only), OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by TenantId + SessionId + ExternalItemId (Completed) or by
+  TenantId + SessionId + attempt count (Failed, see `TenantCalendarSyncRecord.AttemptCount`, #4408)
+
 ### TenantIntegrationViewed
 - Classification: Audit Event
 - Description: Tenant admin viewed integration status/diagnostics.

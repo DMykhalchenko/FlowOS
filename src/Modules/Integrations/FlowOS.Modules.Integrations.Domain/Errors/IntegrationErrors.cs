@@ -9,6 +9,8 @@ public static class IntegrationErrors
     public const string AccountNotConnected = "integration.account_not_connected";
     public const string OAuthStateInvalid = "integration.oauth_state_invalid";
     public const string OAuthStateExpired = "integration.oauth_state_expired";
+    public const string IntegrationNotActive = "integration.not_active";
+    public const string IntegrationNotDegraded = "integration.not_degraded";
 
     private static readonly IReadOnlyDictionary<ExternalProvider, IReadOnlySet<ExternalCapability>> AllowedCapabilities =
         new Dictionary<ExternalProvider, IReadOnlySet<ExternalCapability>>

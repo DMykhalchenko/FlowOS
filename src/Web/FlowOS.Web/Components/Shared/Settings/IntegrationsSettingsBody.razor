@@ -166,6 +166,7 @@ else
         {
             "Active" => Localizer["IntegrationsSettings.StateConnected"],
             "Error" => Localizer["IntegrationsSettings.StateError"],
+            "Degraded" => Localizer["IntegrationsSettings.StateDegraded"],
             _ => Localizer["IntegrationsSettings.StateNotConnected"],
         };
     }
@@ -178,6 +179,7 @@ else
         {
             "Active" => "ok",
             "Error" => "err",
+            "Degraded" => "warn",
             _ => "off",
         };
     }
@@ -190,6 +192,7 @@ else
         {
             "Active" => "link",
             "Error" => "forbidden",
+            "Degraded" => "refresh",
             _ => "close",
         };
     }

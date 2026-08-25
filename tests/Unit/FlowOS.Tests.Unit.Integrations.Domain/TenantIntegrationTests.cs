@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Integrations.Domain.Errors;
+using FlowOS.Modules.Integrations.Domain.Events;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Integrations.Domain;
@@ -46,6 +47,20 @@ public sealed class TenantIntegrationTests
     }
 
     [Fact]
+    public void Activate_RaisesTenantIntegrationActivated()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.SocialLogin, UserId, Now);
+        integration.Activate(Now.AddMinutes(1));
+
+        var raised = Assert.Single(integration.DomainEvents);
+        var evt = Assert.IsType<TenantIntegrationActivated>(raised);
+        Assert.Equal(integration.Id, evt.TenantIntegrationId);
+        Assert.Equal(Tenant, evt.TenantId);
+        Assert.Equal(ExternalProvider.Google, evt.Provider);
+        Assert.Equal(ExternalCapability.SocialLogin, evt.Capability);
+    }
+
+    [Fact]
     public void Deactivate_SetsInactiveAndDisabled()
     {
         var integration = TenantIntegration.Create(Tenant, ExternalProvider.Meta, ExternalCapability.Messaging, UserId, Now);
@@ -57,6 +72,18 @@ public sealed class TenantIntegrationTests
     }
 
     [Fact]
+    public void Deactivate_RaisesTenantIntegrationDeactivated()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Meta, ExternalCapability.Messaging, UserId, Now);
+        integration.Activate(Now);
+        integration.ClearDomainEvents();
+        integration.Deactivate(Now.AddMinutes(5));
+
+        var raised = Assert.Single(integration.DomainEvents);
+        Assert.IsType<TenantIntegrationDeactivated>(raised);
+    }
+
+    [Fact]
     public void RecordError_SetsErrorStatusAndMessage()
     {
         var integration = TenantIntegration.Create(Tenant, ExternalProvider.Meta, ExternalCapability.SocialLogin, UserId, Now);
@@ -64,6 +91,100 @@ public sealed class TenantIntegrationTests
 
         Assert.Equal(IntegrationStatus.Error, integration.Status);
         Assert.Equal("token_expired", integration.LastError);
+    }
+
+    [Fact]
+    public void RecordError_RaisesTenantIntegrationErrorRecorded()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Meta, ExternalCapability.SocialLogin, UserId, Now);
+        integration.RecordError("token_expired", Now);
+
+        var raised = Assert.Single(integration.DomainEvents);
+        var evt = Assert.IsType<TenantIntegrationErrorRecorded>(raised);
+        Assert.Equal("token_expired", evt.ErrorMessage);
+    }
+
+    [Fact]
+    public void MarkDegraded_FromActive_SetsDegradedAndKeepsEnabled()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, UserId, Now);
+        integration.Activate(Now);
+        integration.ClearDomainEvents();
+        integration.MarkDegraded("calendar_sync_retry", Now.AddMinutes(2));
+
+        Assert.Equal(IntegrationStatus.Degraded, integration.Status);
+        Assert.True(integration.IsEnabled);
+        Assert.Equal("calendar_sync_retry", integration.LastError);
+
+        var raised = Assert.Single(integration.DomainEvents);
+        var evt = Assert.IsType<TenantIntegrationDegraded>(raised);
+        Assert.Equal("calendar_sync_retry", evt.Reason);
+    }
+
+    [Fact]
+    public void MarkDegraded_WhenPending_Throws()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, UserId, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => integration.MarkDegraded("x", Now));
+
+        Assert.Equal(IntegrationErrors.IntegrationNotActive, ex.Message);
+    }
+
+    [Fact]
+    public void MarkDegraded_WhenAlreadyDegraded_IsReentrantAndUpdatesReason()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, UserId, Now);
+        integration.Activate(Now);
+        integration.MarkDegraded("first_failure", Now.AddMinutes(2));
+        integration.ClearDomainEvents();
+
+        integration.MarkDegraded("second_failure", Now.AddMinutes(4));
+
+        Assert.Equal(IntegrationStatus.Degraded, integration.Status);
+        Assert.Equal("second_failure", integration.LastError);
+        var raised = Assert.Single(integration.DomainEvents);
+        var evt = Assert.IsType<TenantIntegrationDegraded>(raised);
+        Assert.Equal("second_failure", evt.Reason);
+    }
+
+    [Fact]
+    public void MarkDegraded_WhenInactive_Throws()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, UserId, Now);
+        integration.Activate(Now);
+        integration.Deactivate(Now.AddMinutes(1));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => integration.MarkDegraded("x", Now.AddMinutes(2)));
+
+        Assert.Equal(IntegrationErrors.IntegrationNotActive, ex.Message);
+    }
+
+    [Fact]
+    public void MarkRecovered_FromDegraded_ReturnsToActive()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, UserId, Now);
+        integration.Activate(Now);
+        integration.MarkDegraded("calendar_sync_retry", Now.AddMinutes(2));
+        integration.ClearDomainEvents();
+        integration.MarkRecovered(Now.AddMinutes(5));
+
+        Assert.Equal(IntegrationStatus.Active, integration.Status);
+        Assert.Null(integration.LastError);
+
+        var raised = Assert.Single(integration.DomainEvents);
+        Assert.IsType<TenantIntegrationRecovered>(raised);
+    }
+
+    [Fact]
+    public void MarkRecovered_WhenNotDegraded_Throws()
+    {
+        var integration = TenantIntegration.Create(Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, UserId, Now);
+        integration.Activate(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => integration.MarkRecovered(Now));
+
+        Assert.Equal(IntegrationErrors.IntegrationNotDegraded, ex.Message);
     }
 
     [Theory]
