@@ -91,6 +91,10 @@
     color: var(--rose-ink);
 }
 
+.isb-state.warn {
+    color: var(--ouchre-ink);
+}
+
 .isb-state.off {
     color: var(--sumi-3);
 }

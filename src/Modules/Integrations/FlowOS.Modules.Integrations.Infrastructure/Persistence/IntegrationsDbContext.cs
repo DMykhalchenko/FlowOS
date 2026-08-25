@@ -74,6 +74,8 @@ public sealed class IntegrationsDbContext : DbContext
                 nameof(TenantIntegration.Capability))
              .IsUnique()
              .HasDatabaseName("uq_tenant_integrations_tenant_provider_capability");
+
+            b.Ignore(e => e.DomainEvents);
         });
 
         builder.Entity<IntegrationEventLog>(b =>

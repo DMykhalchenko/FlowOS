@@ -3049,6 +3049,9 @@
   <data name="IntegrationsSettings.StateError" xml:space="preserve">
     <value>Error</value>
   </data>
+  <data name="IntegrationsSettings.StateDegraded" xml:space="preserve">
+    <value>Sync paused — retrying</value>
+  </data>
   <data name="IntegrationsSettings.StateNotConnected" xml:space="preserve">
     <value>Not connected</value>
   </data>

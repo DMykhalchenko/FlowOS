@@ -3049,6 +3049,9 @@
   <data name="IntegrationsSettings.StateError" xml:space="preserve">
     <value>Помилка</value>
   </data>
+  <data name="IntegrationsSettings.StateDegraded" xml:space="preserve">
+    <value>Синхронізація призупинена — повторюємо спробу</value>
+  </data>
   <data name="IntegrationsSettings.StateNotConnected" xml:space="preserve">
     <value>Не під'єднано</value>
   </data>
