@@ -160,6 +160,12 @@ public sealed class OrphanedHandlerGuardTests
         // GetPublishedSessionsForFeedHandler's caller is FlowOS.Web.Integrations.IcalFeedEndpoints), and
         // the Settings UI (#4406, in progress) — SetSlotIncludeInPublicFeedHandler's intended caller.
         ["SetSlotIncludeInPublicFeedHandler"] = "#4406 — Settings UI per-session toggle, in progress",
+
+        // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4397) — the Studio shared Google Calendar sync Feature's
+        // command layer (#4411), landed ahead of the Settings UI toggle that will call it — same shape as
+        // the iCal feed tasks above.
+        ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
+        ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
     };
 
     [Fact]
