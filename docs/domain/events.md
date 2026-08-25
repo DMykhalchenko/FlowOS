@@ -121,10 +121,19 @@ Event rules:
 - Classification: Domain Event
 - Description: New schedule or schedule scope created.
 - Producer Context: Scheduling
-- Consumer Contexts: Booking, Analytics
-- Required Data: TenantId, ScheduleId, EffectiveRange
+- Consumer Contexts: Booking, Analytics; Integrations (Google Calendar sync, #4397 tree — not yet wired)
+- Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Capacity, Title, StartUtc, EndUtc, Location
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: idempotent by ScheduleId/version
+- Location-resolution mechanism (#4409): `Location` is a display string, resolved by the Application-layer
+  command handler (`CreateScheduleSlotHandler`/`CreateSlotSeriesHandler`) that already loads the `Hall`
+  aggregate for the `hallCapacity` invariant, and passed into `ScheduleSlot.Create` as a plain string —
+  never a `HallId`. This is **not** a cross-module resolution: `Hall` is Scheduling's own aggregate, so
+  the event never reaches outside its own module's boundary either way. `RecurringSchedule.MaterialiseSlots`
+  does not resolve a Hall today and so falls back to the aggregate's own default ("Online") — a known gap,
+  not fixed by this task. **Known gap:** `ScheduleSlot.UpdateTimeRange`/`UpdateDetails` raise no domain
+  event today, so a rescheduled or relocated session does not update a calendar-sync subscriber — accepted
+  as out of scope for #4409, flagged for whoever builds the outbox consumer.
 
 ### ScheduleUpdated
 - Classification: Domain Event

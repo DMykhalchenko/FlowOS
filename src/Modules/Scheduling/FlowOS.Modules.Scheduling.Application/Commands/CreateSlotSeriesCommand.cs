@@ -133,7 +133,8 @@ public sealed class CreateSlotSeriesHandler
                 coverImageUrl: command.CoverImageUrl,
                 // #3330 — every occurrence this handler mints shares a RecurrenceGroupId, so it is always
                 // Series; the aggregate's own guard would refuse any other value paired with one.
-                eventType: ScheduleEventType.Series);
+                eventType: ScheduleEventType.Series,
+                location: hall.Name);
 
             if (command.OpenForBooking)
                 slot.OpenBooking();

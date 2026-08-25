@@ -86,7 +86,8 @@ public sealed class CreateScheduleSlotHandler
             priceKopecks: command.PriceKopecks,
             description: command.Description,
             coverImageUrl: command.CoverImageUrl,
-            eventType: command.EventType);
+            eventType: command.EventType,
+            location: hall.Name);
 
         if (command.OpenForBooking)
             slot.OpenBooking();
@@ -179,7 +180,8 @@ public sealed class CreateHistoricalScheduleSlotHandler
             hallCapacity: hall.Capacity,
             priceKopecks: command.PriceKopecks,
             description: command.Description,
-            coverImageUrl: command.CoverImageUrl);
+            coverImageUrl: command.CoverImageUrl,
+            location: hall.Name);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
