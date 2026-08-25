@@ -88,8 +88,13 @@ stated precedence, that document governs; vision.md now carries a note pointing 
    arts — deliberately not yoga-only, per target-audience.md's generalised "live transfer of
    practical knowledge requiring presence." Avatar colour cycles through the existing element
    palette (component-canon §2), not a new per-discipline colour system.
-4. **Roles** (`lp-b3`, unchanged) — Host / Practitioner / Student value columns. (This is the
-   "value per role" block §3's old wheel-era mockup already drew — content is current.)
+4. **Roles** (`lp-b3`) — Host / Practitioner / Student value columns. (This is the
+   "value per role" block §3's old wheel-era mockup already drew.) **Host and Teacher gained a 4th
+   bullet each (#4400, owner-approved)** — Host: "Клієнтська база"; Teacher: "Розклад по всіх
+   студіях, де ти співпрацюєш" — surfacing shipped-but-undocumented capabilities (CRM/client list,
+   cross-studio schedule) verified live during the 24-25.08 QA session. Student column unchanged (3
+   bullets). No layout law changed: `.lp-rl` is an unbounded flex column (`Home.razor.css`), so a
+   4th row grows the column's height rather than breaking a fixed rhythm.
 5. **Steps** (`lp-steps`, unchanged) — three-step setup flow ("Start in an afternoon").
 6. **FAQ** (`lp-faq`, **new #3976**) — seven `<details>` accordion items: certification,
    discipline breadth, portability on leaving a studio, zero revenue cut, pricing/free tier, what
