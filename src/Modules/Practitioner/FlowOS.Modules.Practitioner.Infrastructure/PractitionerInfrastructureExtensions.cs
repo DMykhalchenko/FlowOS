@@ -33,6 +33,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
+        services.AddScoped<IPractitionerFeedTokenRepository, EfPractitionerFeedTokenRepository>();
+        services.AddScoped<GetPractitionerFeedTokenByValueHandler>();
 
         // Same discipline as the Integrations/Messenger/Payments modules — one DataProtection
         // registration per module's own purpose namespace, so a key compromise in one cannot decrypt
