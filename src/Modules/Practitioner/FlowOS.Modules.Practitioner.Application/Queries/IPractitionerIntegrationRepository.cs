@@ -14,6 +14,14 @@ public interface IPractitionerIntegrationRepository
     // without the caller already knowing which providers exist.
     Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
+    // #4435 — the pull-sync job's entry point: every integration currently worth polling, across every
+    // actor. Connected only — Degraded is excluded here (unlike push-sync's Connected-or-Degraded
+    // attempt-worthy set) because a pull run against a token already known to be failing just repeats
+    // the same failure every 15 minutes; push sync still attempts Degraded since it is event-triggered,
+    // not a recurring poll.
+    Task<IReadOnlyList<PractitionerIntegration>> GetAllConnectedAsync(
+        PractitionerIntegrationProvider provider, CancellationToken cancellationToken);
+
     Task AddAsync(PractitionerIntegration integration, CancellationToken cancellationToken);
 
     // #4432 — revoke (practitioner-initiated or the GDPR-erasure sweep) must leave zero orphaned rows

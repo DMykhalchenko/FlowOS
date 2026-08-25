@@ -484,6 +484,14 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Practiti
 // (#4408/#4409/#4410/#4411).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ScheduleCreatedGoogleCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ClassCancelledGoogleCalendarSyncHandler>();
+// #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
+// each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
+// composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing,
+// Q1 scope cut — no write into Scheduling, deferred to #4431).
+builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerCalendarPullSyncJob>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Practitioner.PractitionerCalendarPullSyncWorker>(
+    "practitioner-calendar-pull-sync", TimeSpan.FromMinutes(15));
+builder.Services.AddScoped<FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsHandler>();
 // #3736 — the membership-purchase twin of OrderOnBookingConfirmedHandler: the order exists from the
 // moment the client asks to buy a plan, priced from the purchase's frozen snapshot rather than the live
 // plan, which can be repriced or withdrawn before the payment lands.

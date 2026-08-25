@@ -42,6 +42,7 @@ public static class PractitionerInfrastructureExtensions
         services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
         services.AddScoped<GetPractitionerFeedTokenByValueHandler>();
         services.AddScoped<IPractitionerIntegrationRepository, EfPractitionerIntegrationRepository>();
+        services.AddScoped<IPractitionerCalendarBusyBlockRepository, PractitionerCalendarBusyBlockRepository>();
 
         // TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4416) — Pattern B's OAuth code->token
         // exchange. One shared FlowOS Google OAuth client (platform-scoped, no per-tenant credential).
@@ -135,6 +136,9 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<InitiatePractitionerOAuthHandler>();
         services.AddScoped<HandlePractitionerOAuthCallbackHandler>();
         services.AddScoped<RevokePractitionerIntegrationHandler>();
+        services.AddScoped<PreparePractitionerCalendarPullSyncHandler>();
+        services.AddScoped<CompletePractitionerCalendarPullSyncHandler>();
+        services.AddScoped<GetPractitionerCalendarBusyBlocksHandler>();
 
         return services;
     }
