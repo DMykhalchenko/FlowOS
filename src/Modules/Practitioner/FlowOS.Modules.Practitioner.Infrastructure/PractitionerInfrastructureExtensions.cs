@@ -39,6 +39,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
         services.AddScoped<IPractitionerFeedTokenRepository, EfPractitionerFeedTokenRepository>();
         services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
+        services.AddScoped<GetPractitionerFeedTokenByValueHandler>();
 
         // Same discipline as the Integrations/Messenger/Payments modules — one DataProtection
         // registration per module's own purpose namespace, so a key compromise in one cannot decrypt

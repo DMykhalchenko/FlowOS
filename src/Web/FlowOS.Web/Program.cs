@@ -83,6 +83,7 @@ using FlowOS.Modules.Messenger.Infrastructure.Persistence;
 using FlowOS.Web.Messenger;
 using FlowOS.Web.Account;
 using FlowOS.Web.SEO;
+using FlowOS.Web.Integrations;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Radzen;
@@ -784,9 +785,13 @@ app.UseMiddleware<PublicSurfaceExistenceMiddleware>();
 // correct 404 for these before Blazor rendered its own (already correct) not-found body, and a redirect
 // to /error/404 here would both discard that body AND put an anonymous storefront visitor on the
 // admin-shell 404 (a «До стрічки» link to a feed they have no account to see).
+// TRC-ICAL-FEED-001 (#4405) — /feeds is the same case as /media and /api above: a calendar client
+// reads the status line, not an HTML body, and ical-feed-blueprint.md's 404/503 contract is meaningless
+// once this redirect rewrites either into a 302 -> /error/{0} -> 200 text/html.
 app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/media")
             && !context.Request.Path.StartsWithSegments("/api")
+            && !context.Request.Path.StartsWithSegments("/feeds")
             && !context.Request.Path.StartsWithSegments("/s")
             && !context.Request.Path.StartsWithSegments("/p")
             && !context.Request.Path.StartsWithSegments("/pages"),
@@ -859,6 +864,7 @@ app.MapExportSignatureVerificationEndpoints();
 app.MapCollaborationEndpoints();
 app.MapPractitionerScheduleEndpoints();
 app.MapSitemapEndpoints();
+app.MapIcalFeedEndpoints();
 app.MapRobotsTxtEndpoint();
 app.MapTelegramWebhookEndpoints();
 app.MapMessengerWebhookEndpoints();

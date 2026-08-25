@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Integrations.Application.Queries;
 namespace FlowOS.Modules.Integrations.Application.Feeds;
 
 public sealed class GetTenantFeedTokenForActorHandler

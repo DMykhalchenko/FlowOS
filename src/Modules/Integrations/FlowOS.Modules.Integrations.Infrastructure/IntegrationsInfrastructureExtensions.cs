@@ -40,6 +40,7 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<IExternalAccountRepository, ExternalAccountRepository>();
         services.AddScoped<ITenantFeedTokenRepository, TenantFeedTokenRepository>();
         services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
+        services.AddScoped<GetTenantFeedTokenByValueHandler>();
         services.AddScoped<IIntegrationEventLogger, EfIntegrationEventLogger>();
         // #3026 — RECORDED, NOT RESOLVED. This store holds the OAuth state parameter between the redirect
         // out to the provider and the callback back in. In memory that survives neither a restart nor a
