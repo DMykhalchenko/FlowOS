@@ -15,7 +15,13 @@
     <meta property="og:description" content="@Localizer["Home.MetaDescription"]" />
     <meta property="og:url" content="@Navigation.BaseUri" />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
+    @* #4384 — no og:image/twitter:image exists for this page (no default social-share asset in
+       wwwroot), so "summary_large_image" — which REQUIRES an image — produced a broken/image-less
+       preview on share. Every other public page (StudioPublicHomePage, StudioClassesPage,
+       PractitionerPublicProfilePage, BookingPage) already follows this conditional: "summary" when
+       there is no image to show, "summary_large_image" alongside an actual og:image/twitter:image
+       pair once one exists. *@
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="@Localizer["Home.PageTitle"]" />
     <meta name="twitter:description" content="@Localizer["Home.MetaTwitterDescription"]" />
     <link rel="canonical" href="@Navigation.BaseUri" />
