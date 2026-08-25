@@ -2,9 +2,12 @@
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Application.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Trust;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Infrastructure.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +33,17 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
+
+        // Same discipline as the Integrations/Messenger/Payments modules — one DataProtection
+        // registration per module's own purpose namespace, so a key compromise in one cannot decrypt
+        // another's secrets. Purpose-scoped by PlatformActorId (see DataProtectionCredentialEncryptionService)
+        // since PractitionerIntegration is platform-scoped, not tenant-scoped.
+        var dpKeyPath = configuration["DataProtection:KeyPath"]
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "flowos", "dp-keys");
+        services.AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(dpKeyPath))
+            .SetApplicationName("FlowOS");
+        services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
 
         services.AddScoped<CreatePractitionerProfileHandler>();
         services.AddScoped<ActivatePractitionerProfileHandler>();

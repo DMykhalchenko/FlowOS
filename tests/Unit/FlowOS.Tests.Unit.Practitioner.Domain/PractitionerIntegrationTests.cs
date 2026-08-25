@@ -243,4 +243,35 @@ public sealed class PractitionerIntegrationTests
         var ex = Assert.Throws<InvalidOperationException>(integration.Revoke);
         Assert.Equal("practitioner_integration.cannot_revoke", ex.Message);
     }
+
+    // #4415 DoD: the credential must never be exposed on a domain event payload (a consumer or a log
+    // line that serializes an event by reflection/ToString must never see it) — checked structurally
+    // (no OAuthCredential-typed property exists on either event type) rather than by value, since a
+    // structural guarantee cannot regress the way a "does not contain this one token" assertion could.
+    [Fact]
+    public void DomainEvents_NeverCarryAnOAuthCredentialTypedProperty()
+    {
+        var eventTypes = new[] { typeof(PractitionerIntegrationConnected), typeof(PractitionerIntegrationRevoked) };
+
+        foreach (var eventType in eventTypes)
+        {
+            var credentialProperty = eventType.GetProperties()
+                .FirstOrDefault(p => p.PropertyType == typeof(OAuthCredential) || p.PropertyType == typeof(OAuthCredential?));
+
+            Assert.True(credentialProperty is null, $"{eventType.Name} must not carry an OAuthCredential-typed property.");
+        }
+    }
+
+    [Fact]
+    public void MarkConnected_RaisedEvent_DoesNotContainTheCredentialValueInItsStringRepresentation()
+    {
+        var integration = CreateDisconnected();
+        integration.InitiateOAuth();
+        var credential = SomeCredential();
+
+        integration.MarkConnected(credential);
+
+        var evt = Assert.Single(integration.DomainEvents.OfType<PractitionerIntegrationConnected>());
+        Assert.DoesNotContain(credential.EncryptedValue, evt.ToString());
+    }
 }
