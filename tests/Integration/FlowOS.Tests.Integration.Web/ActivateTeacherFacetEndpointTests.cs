@@ -1,7 +1,12 @@
 using System.Net;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -99,7 +104,39 @@ public sealed class ActivateTeacherFacetEndpointTests : IDisposable
         Assert.True(await users.IsInRoleAsync(user!, FlowOSRoles.Student));
     }
 
-    private async Task<Guid> SeedStudentOnlyUserAsync()
+    // #4375 — the account's real name (from registration) must become the practitioner's display name,
+    // not a fabricated fallback derived from the email local-part. Every account is provisioned as a
+    // Student at registration WITH the person's own name (HandleRegister), so that StudentProfile is the
+    // account's real name — and it must win here even though the user's email carries a different local
+    // part, which is exactly what the pre-fix code silently used instead.
+    [Fact]
+    public async Task ActivateTeacher_UsesTheStudentProfilesRealDisplayName_NotTheEmailLocalPart()
+    {
+        const string RealName = "Тесеракт QA Викладач";
+        var userId = await SeedStudentOnlyUserAsync(RealName);
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-teacher")
+        {
+            Content = new FormUrlEncodedContent([]),
+        };
+        request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var practitionerRepo = scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>();
+        var profile = await practitionerRepo.FindByActorAsync(PlatformActorId.From(userId), CancellationToken.None);
+
+        Assert.NotNull(profile);
+        Assert.Equal(RealName, profile!.DisplayName);
+        Assert.DoesNotContain("becoming-teacher", profile.DisplayName);
+    }
+
+    private async Task<Guid> SeedStudentOnlyUserAsync(string? realDisplayName = null)
     {
         using var scope = _factory.Services.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<FlowOSRole>>();
@@ -115,6 +152,16 @@ public sealed class ActivateTeacherFacetEndpointTests : IDisposable
         await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
 
         Assert.Null(user.ActiveFacetRole);
+
+        if (realDisplayName is not null)
+        {
+            var studentRepo = scope.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
+            var actorId = PlatformActorId.From(user.Id);
+            var studentProfile = StudentProfile.Provision(actorId, realDisplayName);
+            await studentRepo.AddAsync(studentProfile, CancellationToken.None);
+            await studentRepo.SaveChangesAsync(CancellationToken.None);
+        }
+
         return user.Id;
     }
 }
@@ -126,6 +173,7 @@ internal sealed class ActivateTeacherWebFactory : WebApplicationFactory<Program>
 
     private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
     private readonly string _practitionerDbName = "practitioner-" + Guid.NewGuid().ToString("N");
+    private readonly string _relationshipsDbName = "relationships-" + Guid.NewGuid().ToString("N");
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {
@@ -166,6 +214,8 @@ internal sealed class ActivateTeacherWebFactory : WebApplicationFactory<Program>
 
             SwapToInMemory<PlatformDbContext>(services, inMemoryProvider, _platformDbName);
             SwapToInMemory<PractitionerDbContext>(services, inMemoryProvider, _practitionerDbName);
+            // #4375 — the fix reads the account's real name off StudentProfile (Relationships module).
+            SwapToInMemory<RelationshipsDbContext>(services, inMemoryProvider, _relationshipsDbName);
 
             services.AddAuthentication(SeededUserAuthHandler.SchemeName)
                 .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, SeededUserAuthHandler>(
