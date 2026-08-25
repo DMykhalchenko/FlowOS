@@ -667,6 +667,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.B3Role1Point3" xml:space="preserve">
     <value>Everything in one flow</value>
   </data>
+  <data name="Home.B3Role1Point4" xml:space="preserve">
+    <value>A client base you can see</value>
+  </data>
   <data name="Home.B3Role2" xml:space="preserve">
     <value>Practitioner</value>
   </data>
@@ -681,6 +684,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.B3Role2Point3" xml:space="preserve">
     <value>A profile that follows you</value>
+  </data>
+  <data name="Home.B3Role2Point4" xml:space="preserve">
+    <value>One schedule across every studio you teach at</value>
   </data>
   <data name="Home.B3Role3" xml:space="preserve">
     <value>Student</value>

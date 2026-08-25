@@ -667,6 +667,9 @@
   <data name="Home.B3Role1Point3" xml:space="preserve">
     <value>Усе в одному потоці</value>
   </data>
+  <data name="Home.B3Role1Point4" xml:space="preserve">
+    <value>Клієнтська база</value>
+  </data>
   <data name="Home.B3Role2" xml:space="preserve">
     <value>Викладач</value>
   </data>
@@ -681,6 +684,9 @@
   </data>
   <data name="Home.B3Role2Point3" xml:space="preserve">
     <value>Профіль, який іде за тобою</value>
+  </data>
+  <data name="Home.B3Role2Point4" xml:space="preserve">
+    <value>Розклад по всіх студіях, де ти співпрацюєш</value>
   </data>
   <data name="Home.B3Role3" xml:space="preserve">
     <value>Учень</value>
