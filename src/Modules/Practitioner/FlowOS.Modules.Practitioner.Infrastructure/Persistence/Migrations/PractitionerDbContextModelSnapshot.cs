@@ -227,6 +227,45 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                     b.ToTable("host_facet_activations", "practitioner");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Integrations.PractitionerIntegration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Credential")
+                        .HasColumnType("text")
+                        .HasColumnName("credential_encrypted");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("integer")
+                        .HasColumnName("provider");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("ix_practitioner_integrations_actor_id_provider");
+
+                    b.ToTable("practitioner_integrations", "practitioner");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Mastery.DisciplineMastery", b =>
                 {
                     b.Property<Guid>("Id")

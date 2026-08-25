@@ -59,6 +59,24 @@ Event rules:
 - Tenant Requirements: none — platform-scoped, no TenantId
 - Idempotency Considerations: INV-PRIV-001 prevents a second `Requested` row per (ActorId, RequestType)
 
+### PractitionerIntegrationConnected
+- Classification: Platform Event
+- Description: A practitioner completed OAuth for a personal external integration (e.g. Google Calendar); the credential is now stored encrypted (#4414).
+- Producer Context: Practitioner (PractitionerIntegration aggregate)
+- Consumer Contexts: none yet (Feature #4399's sync jobs, filed separately, will consume this once built)
+- Required Data: PlatformActorId (ActorId), PractitionerIntegrationId, Provider, OccurredAt
+- Tenant Requirements: none — platform-scoped, no TenantId; the connection follows the practitioner across every StudioCollaboration
+- Idempotency Considerations: one PractitionerIntegration row per (ActorId, Provider), enforced by a database unique constraint — repeated OAuth completion for an already-Connected pair is rejected by the aggregate's state-machine guard, not by this event
+
+### PractitionerIntegrationRevoked
+- Classification: Platform Event
+- Description: A practitioner's personal external integration was revoked, either by the practitioner or by GDPR erasure; the stored credential is cleared (#4414).
+- Producer Context: Practitioner (PractitionerIntegration aggregate)
+- Consumer Contexts: none yet (a future GDPR-erasure consumer for the credential-delete side, and Feature #4399's sync jobs to cancel in-flight syncs, are filed separately)
+- Required Data: PlatformActorId (ActorId), PractitionerIntegrationId, Provider, OccurredAt
+- Tenant Requirements: none — platform-scoped, no TenantId; no studio (even an active collaborator) has visibility into this event
+- Idempotency Considerations: `Revoke()` is idempotent from `Disconnected` (a safe no-op), so a retried GDPR-erasure sweep cannot fire this event twice for the same integration
+
 ## CRM
 
 ### LeadCreated
