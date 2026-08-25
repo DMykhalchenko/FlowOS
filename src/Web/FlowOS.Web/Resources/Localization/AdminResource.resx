@@ -2266,6 +2266,54 @@
   <data name="PublicCalendarFeed.ErrGeneric" xml:space="preserve">
     <value>Something went wrong. Please try again.</value>
   </data>
+  <data name="GoogleCalendarSettings.Heading" xml:space="preserve">
+    <value>Google Calendar</value>
+  </data>
+  <data name="GoogleCalendarSettings.Intro" xml:space="preserve">
+    <value>Publish your sessions to your personal Google Calendar and reflect its busy blocks as unavailability — across every studio you work with. Personal event details are never read or stored.</value>
+  </data>
+  <data name="GoogleCalendarSettings.NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="GoogleCalendarSettings.Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="GoogleCalendarSettings.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="GoogleCalendarSettings.StateConnecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="GoogleCalendarSettings.StateConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="GoogleCalendarSettings.StateDegraded" xml:space="preserve">
+    <value>Sync paused — reconnect</value>
+  </data>
+  <data name="GoogleCalendarSettings.StateFailed" xml:space="preserve">
+    <value>Connection failed</value>
+  </data>
+  <data name="GoogleCalendarSettings.Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="GoogleCalendarSettings.Disconnecting" xml:space="preserve">
+    <value>Disconnecting…</value>
+  </data>
+  <data name="GoogleCalendarSettings.Disconnected" xml:space="preserve">
+    <value>Google Calendar disconnected.</value>
+  </data>
+  <data name="GoogleCalendarSettings.Connected" xml:space="preserve">
+    <value>Google Calendar connected.</value>
+  </data>
+  <data name="GoogleCalendarSettings.ErrConnect" xml:space="preserve">
+    <value>Could not connect to Google Calendar. Please try again.</value>
+  </data>
+  <data name="GoogleCalendarSettings.ErrUnconfigured" xml:space="preserve">
+    <value>Google Calendar sync is not available yet on this deployment.</value>
+  </data>
+  <data name="GoogleCalendarSettings.ErrDisconnect" xml:space="preserve">
+    <value>Something went wrong disconnecting Google Calendar. Please try again.</value>
+  </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Messenger settings require a selected studio context.</value>
   </data>
