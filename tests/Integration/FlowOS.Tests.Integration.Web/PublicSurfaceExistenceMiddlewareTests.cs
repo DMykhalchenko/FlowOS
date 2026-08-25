@@ -14,6 +14,7 @@ using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -189,6 +190,35 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NotFound, real.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, fake.StatusCode);
+    }
+
+    // #4380 — PublicSurfaceExistenceMiddleware is registered before UseFlowOsRequestLocalization ran (it
+    // must short-circuit before Blazor renders anything), so its IStringLocalizer<PublicResource>
+    // resolved against whatever culture was ambient rather than the visitor's — always the English
+    // (neutral resx) body, cookie or not. Both directions are asserted in one test against the SAME
+    // unknown slug: a middleware that always answers Ukrainian (the app default) would pass only the
+    // first assertion, and one that ignores the cookie entirely would fail both.
+    [Fact]
+    public async Task Unknown404Body_IsLocalizedPerTheVisitorsCultureCookie_NotAlwaysEnglish()
+    {
+        using var ukrainianClient = _factory.CreateClient();
+        ukrainianClient.DefaultRequestHeaders.Add(
+            "Cookie",
+            $"{CookieRequestCultureProvider.DefaultCookieName}={CookieRequestCultureProvider.MakeCookieValue(new RequestCulture("uk"))}");
+
+        using var englishClient = _factory.CreateClient();
+        englishClient.DefaultRequestHeaders.Add(
+            "Cookie",
+            $"{CookieRequestCultureProvider.DefaultCookieName}={CookieRequestCultureProvider.MakeCookieValue(new RequestCulture("en"))}");
+
+        var ukrainianBody = await (await ukrainianClient.GetAsync("/s/no-such-studio")).Content.ReadAsStringAsync();
+        var englishBody = await (await englishClient.GetAsync("/s/no-such-studio")).Content.ReadAsStringAsync();
+
+        Assert.Contains("Цієї сторінки не існує", ukrainianBody);
+        Assert.DoesNotContain("This page", ukrainianBody);
+
+        Assert.Contains("This page", englishBody);
+        Assert.DoesNotContain("Цієї сторінки не існує", englishBody);
     }
 
     // Routes this middleware does not govern must be entirely unaffected — a booking route is
