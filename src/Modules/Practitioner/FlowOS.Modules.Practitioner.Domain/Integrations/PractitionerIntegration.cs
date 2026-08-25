@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Domain.Events;
+
+namespace FlowOS.Modules.Practitioner.Domain.Integrations;
+
+// Platform-scoped (IPlatformOwned, no TenantId) per integration-ownership-blueprint.md: a practitioner's
+// calendar connection follows them across every studio they collaborate with. One record per
+// (ActorId, Provider) regardless of how many active StudioCollaborations the practitioner has — enforced
+// as a database-level unique constraint by PractitionerIntegrationConfiguration, exercised by #4416's
+// find-or-create OAuth-initiate path.
+//
+// #4399 deviates from this blueprint's stated PlatformDbContext placement: the Feature places this
+// aggregate in PractitionerDbContext instead, alongside PractitionerProfile. That is a stated
+// Feature-level decision, not a doc/code mismatch to reconcile here.
+public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
+{
+    private readonly List<object> _domainEvents = [];
+
+    public PractitionerIntegrationId Id { get; private set; }
+    public PlatformActorId ActorId { get; private set; }
+    public PractitionerIntegrationProvider Provider { get; private set; }
+    public PractitionerIntegrationStatus Status { get; private set; }
+
+    // Encrypted at rest; populated by MarkConnected. See OAuthCredential — never exposed on a domain event.
+    public OAuthCredential? Credential { get; private set; }
+
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+    public DateTimeOffset UpdatedAtUtc { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
+
+    // Required by EF Core for materialization.
+    private PractitionerIntegration() { }
+
+    private PractitionerIntegration(PractitionerIntegrationId id, PlatformActorId actorId, PractitionerIntegrationProvider provider, DateTimeOffset now)
+    {
+        Id = id;
+        ActorId = actorId;
+        Provider = provider;
+        Status = PractitionerIntegrationStatus.Disconnected;
+        CreatedAtUtc = now;
+        UpdatedAtUtc = now;
+    }
+
+    public static PractitionerIntegration Create(PlatformActorId actorId, PractitionerIntegrationProvider provider)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new PractitionerIntegration(PractitionerIntegrationId.New(), actorId, provider, now);
+    }
+
+    // Disconnected -> Connecting. Idempotent from Connecting (a retried initiate should not fail).
+    public void InitiateOAuth()
+    {
+        if (Status is not (PractitionerIntegrationStatus.Disconnected or PractitionerIntegrationStatus.Connecting))
+            throw new InvalidOperationException("practitioner_integration.cannot_initiate_oauth");
+
+        Status = PractitionerIntegrationStatus.Connecting;
+        Touch();
+    }
+
+    // Connecting -> Connected (OAuthCallbackReceived, token stored encrypted).
+    public void MarkConnected(OAuthCredential credential)
+    {
+        if (Status != PractitionerIntegrationStatus.Connecting)
+            throw new InvalidOperationException("practitioner_integration.not_connecting");
+
+        Credential = credential;
+        Status = PractitionerIntegrationStatus.Connected;
+        Touch();
+        AddDomainEvent(new PractitionerIntegrationConnected(ActorId, Id, Provider, UpdatedAtUtc));
+    }
+
+    // Connecting -> Failed (OAuthCallbackFailed: user denied / provider error).
+    public void MarkOAuthFailed()
+    {
+        if (Status != PractitionerIntegrationStatus.Connecting)
+            throw new InvalidOperationException("practitioner_integration.not_connecting");
+
+        Status = PractitionerIntegrationStatus.Failed;
+        Touch();
+    }
+
+    // Connected -> Syncing (SyncTriggered).
+    public void StartSync()
+    {
+        if (Status != PractitionerIntegrationStatus.Connected)
+            throw new InvalidOperationException("practitioner_integration.not_connected");
+
+        Status = PractitionerIntegrationStatus.Syncing;
+        Touch();
+    }
+
+    // Syncing -> Connected (SyncCompleted).
+    public void MarkSyncCompleted()
+    {
+        if (Status != PractitionerIntegrationStatus.Syncing)
+            throw new InvalidOperationException("practitioner_integration.not_syncing");
+
+        Status = PractitionerIntegrationStatus.Connected;
+        Touch();
+    }
+
+    // Syncing -> Degraded (SyncFailed, provider error). Refuses TokenExpired — a token-expiry failure
+    // must go through an attempted refresh first (see IntegrationFailureReason); only a reason that is
+    // not TokenExpired (a genuine provider error, or a refresh that was already attempted and failed)
+    // may transition to Degraded.
+    public void MarkDegraded(IntegrationFailureReason reason)
+    {
+        if (Status != PractitionerIntegrationStatus.Syncing)
+            throw new InvalidOperationException("practitioner_integration.not_syncing");
+
+        if (reason == IntegrationFailureReason.TokenExpired)
+            throw new InvalidOperationException("practitioner_integration.token_refresh_required_before_degraded");
+
+        Status = PractitionerIntegrationStatus.Degraded;
+        Touch();
+    }
+
+    // Degraded -> Syncing (RetrySyncTriggered).
+    public void RetrySync()
+    {
+        if (Status != PractitionerIntegrationStatus.Degraded)
+            throw new InvalidOperationException("practitioner_integration.not_degraded");
+
+        Status = PractitionerIntegrationStatus.Syncing;
+        Touch();
+    }
+
+    // Connected|Degraded -> Disconnected (RevokeAccess: user-initiated or GDPR erasure). Idempotent from
+    // Disconnected so a retried GDPR-erasure sweep is a safe no-op.
+    public void Revoke()
+    {
+        if (Status == PractitionerIntegrationStatus.Disconnected)
+            return;
+
+        if (Status is not (PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Degraded))
+            throw new InvalidOperationException("practitioner_integration.cannot_revoke");
+
+        Credential = null;
+        Status = PractitionerIntegrationStatus.Disconnected;
+        Touch();
+        AddDomainEvent(new PractitionerIntegrationRevoked(ActorId, Id, Provider, UpdatedAtUtc));
+    }
+
+    // Failed -> Disconnected.
+    public void Dismiss()
+    {
+        if (Status != PractitionerIntegrationStatus.Failed)
+            throw new InvalidOperationException("practitioner_integration.not_failed");
+
+        Status = PractitionerIntegrationStatus.Disconnected;
+        Touch();
+    }
+
+    private void Touch() => UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+    private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);
+}
