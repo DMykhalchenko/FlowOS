@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Ports;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Application.Taxonomy;
@@ -33,6 +34,12 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
+        services.AddScoped<IPractitionerIntegrationRepository, EfPractitionerIntegrationRepository>();
+
+        // TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4416) — Pattern B's OAuth code->token
+        // exchange. One shared FlowOS Google OAuth client (platform-scoped, no per-tenant credential).
+        services.Configure<GoogleOAuthOptions>(configuration.GetSection("GoogleOAuth"));
+        services.AddHttpClient<IGoogleOAuthClient, GoogleOAuthClient>();
 
         // Same discipline as the Integrations/Messenger/Payments modules — one DataProtection
         // registration per module's own purpose namespace, so a key compromise in one cannot decrypt
@@ -113,6 +120,9 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetCollaborationsByActorHandler>();
         services.AddScoped<GetCollaborationsByTenantHandler>();
         services.AddScoped<GetIsIndependentPractitionerHandler>();
+
+        services.AddScoped<InitiatePractitionerOAuthHandler>();
+        services.AddScoped<HandlePractitionerOAuthCallbackHandler>();
 
         return services;
     }

@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Integrations;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+
+internal sealed class EfPractitionerIntegrationRepository : IPractitionerIntegrationRepository
+{
+    private readonly PractitionerDbContext _db;
+
+    public EfPractitionerIntegrationRepository(PractitionerDbContext db) => _db = db;
+
+    public Task<PractitionerIntegration?> FindAsync(
+        PlatformActorId actorId, PractitionerIntegrationProvider provider, CancellationToken cancellationToken)
+        => _db.PractitionerIntegrations
+            .FirstOrDefaultAsync(i => i.ActorId == actorId && i.Provider == provider, cancellationToken);
+
+    public Task AddAsync(PractitionerIntegration integration, CancellationToken cancellationToken)
+    {
+        _db.PractitionerIntegrations.Add(integration);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+        => _db.SaveChangesAsync(cancellationToken);
+}

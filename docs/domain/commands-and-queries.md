@@ -580,6 +580,30 @@ Trace: `TRC-PRACTITIONER-FIRST-001` · `TRC-DISC-DISCOVERY-001`. Bounded context
 
 ---
 
+## Practitioner / Google Calendar Connection
+
+Trace: `TRC-PRACTITIONER-CALENDAR-001` · `TRC-GOOGLE-CALENDAR-001` · `TRC-INTEGRATIONS-OWNERSHIP-001`. Bounded context: Practitioner; the `PractitionerIntegration` aggregate is **platform-scoped** (`IPlatformOwned`, no `TenantId` — google-calendar-blueprint.md Pattern B).
+
+### Commands
+- InitiatePractitionerOAuthCommand — find-or-create by `(PlatformActorId, Provider)`, transitions Disconnected/Connecting → Connecting. The cross-studio single-record invariant lives here: invoked from any studio context, resolves to the same row if one already exists for that actor+provider (backed by `PractitionerIntegrationConfiguration`'s unique index).
+- HandlePractitionerOAuthCallbackCommand — validates the caller is trusted (CSRF-state check happens in the Web endpoint, not this handler — see its own remarks), exchanges the OAuth code for tokens via `IGoogleOAuthClient`, encrypts them via `ICredentialEncryptionService`, transitions Connecting → Connected on success / Connecting → Failed on denial or exchange failure.
+
+### Queries
+- None yet — `IPractitionerIntegrationRepository.FindAsync` is an internal Application-layer lookup, not an exposed query.
+
+### Ports
+- IGoogleOAuthClient (`Practitioner.Application.Ports`) — the code→token exchange adapter boundary (`GoogleOAuthClient`, Infrastructure). Distinct from Integrations module's `IGoogleCalendarAdapter` (#4410), which performs calendar.events CRUD, not OAuth.
+
+### HTTP
+- `GET /connect/practitioner-google-calendar/start` — authenticated (any actor with a `platform_actor_id` claim); redirects to Google's consent screen requesting `calendar.events` only (never the full `calendar` scope), `access_type=offline&prompt=consent` so a refresh token is issued even on a re-connect.
+- `GET /connect/practitioner-google-calendar/callback` — cookie-based CSRF state check, then the command above.
+
+### Error Codes
+- `practitioner_integration.not_found` — callback with no matching Connecting row for the actor.
+- `practitioner.google_oauth_exchange_rejected` / `_unreachable` / `_unparseable` — `GoogleOAuthClient`'s own adapter-boundary errors.
+
+---
+
 ## Practitioner / Trust Ledger
 
 Trace: `TRC-TRUST-LEDGER-001` · `TRC-TRUST-MECH-SPEC-001`. Bounded context: Practitioner;

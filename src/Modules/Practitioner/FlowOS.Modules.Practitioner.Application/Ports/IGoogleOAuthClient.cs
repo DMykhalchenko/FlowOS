@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Modules.Practitioner.Application.Ports;
+
+// TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4416) — Pattern B's code->token exchange
+// (google-calendar-blueprint.md). AccessToken/RefreshToken are the RAW provider tokens; the caller
+// encrypts them (ICredentialEncryptionService) before they ever reach the aggregate. RefreshToken is
+// nullable — Google only returns one on the FIRST consent (access_type=offline, prompt=consent forces
+// this every time so a re-connect after a revoke still gets one), so a caller must treat a null refresh
+// token on a genuine first-connect as an exchange defect, not silently proceed with an access-only
+// credential that cannot be refreshed later.
+public sealed record GoogleOAuthTokenResult(string AccessToken, string? RefreshToken, int ExpiresInSeconds);
+
+// Adapter boundary rule (integration-guidelines.md): the ONLY place the Google token-endpoint URL or
+// response shape is known. Distinct from Integrations module's own Google Calendar EVENTS adapter
+// (#4410, IGoogleCalendarAdapter) — this one performs only the OAuth code->token exchange, never touches
+// calendar.events data, and belongs to Practitioner (Pattern B is platform-scoped) rather than
+// Integrations (which owns Pattern A, the tenant-scoped studio calendar).
+public interface IGoogleOAuthClient
+{
+    Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken);
+}
