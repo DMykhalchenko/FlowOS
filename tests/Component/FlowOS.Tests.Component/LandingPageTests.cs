@@ -45,4 +45,33 @@ public sealed class LandingPageTests : FlowOSTestContext
         Assert.NotEmpty(marks);
         Assert.All(marks, m => Assert.Equal("FlowOS", m.GetAttribute("aria-label")));
     }
+
+    // #4384 — twitter:card=summary_large_image REQUIRES an og:image/twitter:image pair; declaring it
+    // with neither produced a broken/image-less preview on share. No default social-share asset exists
+    // in wwwroot yet, so this page follows the same conditional every other public page uses
+    // (StudioPublicHomePage, StudioClassesPage, PractitionerPublicProfilePage, BookingPage): "summary"
+    // when there is no image. If an image is ever added here, it must upgrade to summary_large_image
+    // together with a real og:image/twitter:image pair — never one without the other.
+    [Fact]
+    public void TwitterCard_IsSummary_NotSummaryLargeImage_SinceNoImageTagExists()
+    {
+        // HeadContent renders outside the component's own tree — HeadOutlet must render alongside it
+        // for cut.Find to see the emitted <meta> tags (mirrors PublicContentPageTests' own convention).
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<Microsoft.AspNetCore.Components.Web.HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<Home>(1);
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("summary", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+            Assert.Empty(cut.FindAll("meta[property='og:image']"));
+            Assert.Empty(cut.FindAll("meta[name='twitter:image']"));
+        });
+    }
 }
