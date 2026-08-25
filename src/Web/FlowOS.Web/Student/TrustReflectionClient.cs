@@ -10,6 +10,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
@@ -237,8 +238,13 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
             }
             else if (hasPart)
             {
-                await sp.GetRequiredService<SelfAttestAfterSealHandler>().HandleAsync(
+                var result = await sp.GetRequiredService<SelfAttestAfterSealHandler>().HandleAsync(
                     new SelfAttestAfterSealCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
+
+                // #4378 — the participant's own «Так» is the participant-initiated request this ledger
+                // append requires (inv 3); same scope as the self-attest it follows.
+                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                    .ConfigureAwait(false);
             }
             else
             {
@@ -246,8 +252,12 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                 // layer verified the booking — so verify it, and refuse if it is not there.
                 if (!await HasConfirmedBookingAsync(sp, tenant, occurrence.SlotId, selfActor, cancellationToken).ConfigureAwait(false))
                     return ConfirmPresenceOutcome.Failed;
-                await sp.GetRequiredService<JoinBySelfAttestHandler>().HandleAsync(
+                var result = await sp.GetRequiredService<JoinBySelfAttestHandler>().HandleAsync(
                     new JoinBySelfAttestCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
+
+                // #4378 — same rationale as the self-attest branch above.
+                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             return ConfirmPresenceOutcome.Confirmed;
