@@ -122,6 +122,7 @@ public sealed class TenantCalendarSyncRecordTests
         record.MarkDeleted(Now.AddMinutes(5));
 
         Assert.Equal(CalendarSyncState.Deleted, record.State);
+        Assert.Null(record.GoogleEventId);
     }
 
     // Idempotent: a race between two deletion attempts (the session cancelled twice, or a retried

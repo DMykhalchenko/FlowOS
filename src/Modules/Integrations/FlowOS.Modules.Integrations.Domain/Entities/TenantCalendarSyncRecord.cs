@@ -75,13 +75,17 @@ public sealed class TenantCalendarSyncRecord : ITenantOwned
     }
 
     // The session was cancelled and its Google event removed (or never existed to remove, for a
-    // session that was Pending/Failed and never synced). Terminal and idempotent — a race between two
-    // deletion attempts must not throw, mirroring TenantFeedToken.Disable's precedent in this module.
+    // session that was Pending/Failed and never synced), or the owning TenantIntegration was disabled
+    // (#4461) — either way the LOCAL reference is gone; GoogleEventId is cleared so nothing downstream
+    // reads a stale id (the event itself, if any, is left untouched on Google's side in both cases).
+    // Terminal and idempotent — a race between two deletion attempts must not throw, mirroring
+    // TenantFeedToken.Disable's precedent in this module.
     public void MarkDeleted(DateTimeOffset now)
     {
         if (State == CalendarSyncState.Deleted)
             return;
 
+        GoogleEventId = null;
         State = CalendarSyncState.Deleted;
         UpdatedAt = now;
     }

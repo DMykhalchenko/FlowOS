@@ -161,6 +161,12 @@ public sealed class GoogleCalendarSyncHandlersTests
         public Task<TenantCalendarSyncRecord?> FindAsync(TenantId tenantId, Guid sessionId, CancellationToken cancellationToken)
             => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == tenantId && r.SessionId == sessionId));
 
+        public Task<IReadOnlyList<TenantCalendarSyncRecord>> ListActiveByTenantIntegrationAsync(
+            TenantIntegrationId tenantIntegrationId, CancellationToken cancellationToken)
+            => Task.FromResult((IReadOnlyList<TenantCalendarSyncRecord>)_store
+                .Where(r => r.TenantIntegrationId == tenantIntegrationId && r.State != CalendarSyncState.Deleted)
+                .ToArray());
+
         public Task AddAsync(TenantCalendarSyncRecord record, CancellationToken cancellationToken)
         {
             _store.Add(record);
