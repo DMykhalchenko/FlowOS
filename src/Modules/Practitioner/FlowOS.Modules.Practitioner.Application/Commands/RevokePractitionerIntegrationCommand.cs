@@ -65,6 +65,11 @@ public sealed class RevokePractitionerIntegrationHandler
         // Idempotent, and now covers Connected/Degraded/Failed -> Disconnected (see PractitionerIntegration.Revoke).
         integration.Revoke();
 
+        // #4432 — a revoke (practitioner-initiated or the GDPR-erasure sweep) must leave zero orphaned
+        // rows in this integration's calendar sync bookkeeping, run unconditionally so a repeated sweep
+        // over an already-Disconnected integration still clears any rows a prior partial run left behind.
+        await _repository.DeleteCalendarDataAsync(integration.Id, cancellationToken).ConfigureAwait(false);
+
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 

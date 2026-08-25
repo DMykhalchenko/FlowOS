@@ -30,6 +30,8 @@ public sealed class PractitionerDbContext : DbContext
     public DbSet<HostFacetActivation> HostFacetActivations => Set<HostFacetActivation>();
     public DbSet<PractitionerIntegration> PractitionerIntegrations => Set<PractitionerIntegration>();
     public DbSet<PractitionerFeedToken> PractitionerFeedTokens => Set<PractitionerFeedToken>();
+    public DbSet<PractitionerCalendarSyncRecord> PractitionerCalendarSyncRecords => Set<PractitionerCalendarSyncRecord>();
+    public DbSet<PractitionerCalendarBusyBlock> PractitionerCalendarBusyBlocks => Set<PractitionerCalendarBusyBlock>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -44,5 +46,7 @@ public sealed class PractitionerDbContext : DbContext
         builder.ApplyConfiguration(new HostFacetConfiguration());
         builder.ApplyConfiguration(new PractitionerIntegrationConfiguration());
         builder.ApplyConfiguration(new PractitionerFeedTokenConfiguration());
+        builder.ApplyConfiguration(new PractitionerCalendarSyncRecordConfiguration());
+        builder.ApplyConfiguration(new PractitionerCalendarBusyBlockConfiguration());
     }
 }

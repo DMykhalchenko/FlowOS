@@ -117,6 +117,40 @@ public sealed class RevokePractitionerIntegrationHandlerTests
         Assert.Empty(oauthClient.RevokedTokens);
     }
 
+    // #4432 — revoke must clear the integration's calendar sync bookkeeping, not just its OAuth status.
+    [Fact]
+    public async Task Revoke_FromConnected_DeletesCalendarData()
+    {
+        var (repository, integration) = await SeedConnectedAsync();
+        var oauthClient = FakeGoogleOAuthClient.Succeeding();
+        var handler = new RevokePractitionerIntegrationHandler(
+            repository, oauthClient, new FakePractitionerCredentialEncryptionService(), NullLogger<RevokePractitionerIntegrationHandler>.Instance);
+
+        await handler.HandleAsync(
+            new RevokePractitionerIntegrationCommand(ActorId, PractitionerIntegrationProvider.GoogleCalendar), CancellationToken.None);
+
+        Assert.Equal([integration.Id], repository.DeletedCalendarDataFor);
+    }
+
+    // A repeated GDPR-erasure sweep over an already-Disconnected integration must still clear any
+    // calendar data a prior partial run left behind — the delete does not gate on a status transition.
+    [Fact]
+    public async Task Revoke_FromAlreadyDisconnected_StillDeletesCalendarData()
+    {
+        var repository = new FakePractitionerIntegrationRepository();
+        var integration = PractitionerIntegration.Create(ActorId, PractitionerIntegrationProvider.GoogleCalendar);
+        await repository.AddAsync(integration, CancellationToken.None);
+
+        var oauthClient = FakeGoogleOAuthClient.Succeeding();
+        var handler = new RevokePractitionerIntegrationHandler(
+            repository, oauthClient, new FakePractitionerCredentialEncryptionService(), NullLogger<RevokePractitionerIntegrationHandler>.Instance);
+
+        await handler.HandleAsync(
+            new RevokePractitionerIntegrationCommand(ActorId, PractitionerIntegrationProvider.GoogleCalendar), CancellationToken.None);
+
+        Assert.Equal([integration.Id], repository.DeletedCalendarDataFor);
+    }
+
     [Fact]
     public async Task Revoke_ForUnknownIntegration_Throws()
     {

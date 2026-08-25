@@ -29,6 +29,19 @@ internal sealed class EfPractitionerIntegrationRepository : IPractitionerIntegra
         return Task.CompletedTask;
     }
 
+    public async Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken cancellationToken)
+    {
+        await _db.PractitionerCalendarSyncRecords
+            .Where(r => r.PractitionerIntegrationId == practitionerIntegrationId)
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        await _db.PractitionerCalendarBusyBlocks
+            .Where(b => b.PractitionerIntegrationId == practitionerIntegrationId)
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }
