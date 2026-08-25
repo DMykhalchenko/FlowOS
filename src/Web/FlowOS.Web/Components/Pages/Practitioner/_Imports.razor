@@ -1,4 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @layout PractitionerGateLayout
 @using FlowOS.Web.Security
-@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@* Folder default is deliberately the WIDER PractitionerOrHost policy (#4376) — CreateStudioInstructorPage
+   is a host action (adding a freelance instructor to their own studio roster) and must not be blocked
+   by a Teacher-only route gate before its own tenant-based _forbidden check ever runs. Every sibling
+   page that is genuinely Teacher-only re-narrows with its own `@attribute [Authorize(Policy =
+   AuthorizationPolicies.Practitioner)]`, since multiple [Authorize] attributes on one component combine
+   with AND (Microsoft.AspNetCore.Authorization.AuthorizationPolicy.Combine) — this file's attribute can
+   only widen access for a page that does not also re-narrow it. *@
+@attribute [Authorize(Policy = AuthorizationPolicies.PractitionerOrHost)]
