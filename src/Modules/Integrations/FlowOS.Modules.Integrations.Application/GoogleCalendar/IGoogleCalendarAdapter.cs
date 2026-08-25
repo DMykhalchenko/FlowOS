@@ -8,16 +8,38 @@ namespace FlowOS.Modules.Integrations.Application.GoogleCalendar;
 // credential itself, mirroring IMonobankApiClient's per-call token convention.
 public interface IGoogleCalendarAdapter
 {
-    /// <summary>Creates an event on the given calendar. Returns the provider-assigned event id.</summary>
+    /// <summary>
+    /// Creates an event on the given calendar. Returns the provider-assigned event id.
+    /// <paramref name="tagAsFlowOsOwned"/> stamps the event with the extendedProperties.private tag
+    /// (source=flowos) that <see cref="ListBusyBlocksAsync"/> uses to exclude FlowOS's own writes from a
+    /// Pattern B pull sync — additive and defaulted off, so Pattern A studio-calendar call sites (#4427)
+    /// are unaffected.
+    /// </summary>
     Task<string> InsertEventAsync(
-        string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken);
+        string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
+        bool tagAsFlowOsOwned = false);
 
+    /// <summary>
+    /// Updates an event. <paramref name="tagAsFlowOsOwned"/> must be restated on every update of a
+    /// FlowOS-tagged event — events.update is a full-resource PUT, so omitting it strips the tag
+    /// InsertEventAsync wrote (see <see cref="ListBusyBlocksAsync"/>).
+    /// </summary>
     Task UpdateEventAsync(
-        string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken);
+        string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
+        bool tagAsFlowOsOwned = false);
 
     /// <summary>
     /// Deletes an event. Tolerates the event already being gone on the Google side (404/410) as success —
     /// the caller's own state is the source of truth for "should this event exist", not a second round-trip.
     /// </summary>
     Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists busy blocks (start/end only — never title/description/attendee/location) on the given
+    /// calendar within the window, for Pattern B pull-sync conflict detection. Events tagged FlowOS-owned
+    /// (see <see cref="InsertEventAsync"/>'s <c>tagAsFlowOsOwned</c>) are excluded here, at the adapter
+    /// boundary, so a caller only ever sees genuine personal busy time.
+    /// </summary>
+    Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
+        string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken);
 }

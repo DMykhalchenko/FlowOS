@@ -177,13 +177,17 @@ public sealed class GoogleCalendarSyncHandlersTests
         public List<GoogleCalendarEventPayload> InsertedPayloads { get; } = [];
         public List<string> DeletedEventIds { get; } = [];
 
-        public Task<string> InsertEventAsync(string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken)
+        public Task<string> InsertEventAsync(
+            string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
+            bool tagAsFlowOsOwned = false)
         {
             InsertedPayloads.Add(payload);
             return Task.FromResult("google-event-" + Guid.NewGuid());
         }
 
-        public Task UpdateEventAsync(string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken)
+        public Task UpdateEventAsync(
+            string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
+            bool tagAsFlowOsOwned = false)
             => Task.CompletedTask;
 
         public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
@@ -191,6 +195,10 @@ public sealed class GoogleCalendarSyncHandlersTests
             DeletedEventIds.Add(eventId);
             return Task.CompletedTask;
         }
+
+        public Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
+            string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<GoogleCalendarBusyBlock>>([]);
     }
 
     private sealed class StubEncryption : ICredentialEncryptionService
