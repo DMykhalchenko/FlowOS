@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Infrastructure.Feeds;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Feeds;
+using FlowOS.Modules.Practitioner.Application.Ports;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Application.Taxonomy;
@@ -40,6 +41,12 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IPractitionerFeedTokenRepository, EfPractitionerFeedTokenRepository>();
         services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
         services.AddScoped<GetPractitionerFeedTokenByValueHandler>();
+        services.AddScoped<IPractitionerIntegrationRepository, EfPractitionerIntegrationRepository>();
+
+        // TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4416) — Pattern B's OAuth code->token
+        // exchange. One shared FlowOS Google OAuth client (platform-scoped, no per-tenant credential).
+        services.Configure<GoogleOAuthOptions>(configuration.GetSection("GoogleOAuth"));
+        services.AddHttpClient<IGoogleOAuthClient, GoogleOAuthClient>();
 
         // Same discipline as the Integrations/Messenger/Payments modules — one DataProtection
         // registration per module's own purpose namespace, so a key compromise in one cannot decrypt
@@ -125,6 +132,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<RegeneratePractitionerFeedTokenHandler>();
         services.AddScoped<DisablePractitionerFeedTokenHandler>();
         services.AddScoped<GetPractitionerFeedTokenForActorHandler>();
+        services.AddScoped<InitiatePractitionerOAuthHandler>();
+        services.AddScoped<HandlePractitionerOAuthCallbackHandler>();
 
         return services;
     }

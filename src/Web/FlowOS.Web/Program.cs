@@ -863,6 +863,7 @@ app.MapTrustLedgerEndpoints();
 app.MapExportSignatureVerificationEndpoints();
 app.MapCollaborationEndpoints();
 app.MapPractitionerScheduleEndpoints();
+app.MapPractitionerGoogleCalendarConnectEndpoints();
 app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
 app.MapRobotsTxtEndpoint();
