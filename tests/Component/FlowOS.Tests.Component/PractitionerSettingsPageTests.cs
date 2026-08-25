@@ -269,7 +269,9 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(isIndependent);
 
-        public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken)
+        public Task<CollaborationDto> InviteAsync(
+            TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken,
+            Guid? targetStudioInstructorId = null)
             => throw new NotSupportedException();
         public Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken)
             => throw new NotSupportedException();

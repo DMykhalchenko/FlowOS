@@ -172,7 +172,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
 
         Assert.Equal(2, roster.All.Count); // the placeholder, untouched, plus a new row for `actor`
         Assert.Equal(otherActor, placeholder.LinkedActorId); // never overwritten
-        var created = Assert.Single(roster.All.Where(i => i != placeholder));
+        var created = Assert.Single(roster.All, i => i != placeholder);
         Assert.Equal(actor, created.LinkedActorId);
     }
 
