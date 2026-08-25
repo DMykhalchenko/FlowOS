@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.HostFacet;
+using FlowOS.Modules.Practitioner.Domain.Integrations;
 using FlowOS.Modules.Practitioner.Domain.Mastery;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -26,6 +27,7 @@ public sealed class PractitionerDbContext : DbContext
     public DbSet<MasteryOccurrenceCredit> MasteryOccurrenceCredits => Set<MasteryOccurrenceCredit>();
     public DbSet<StudioCollaboration> StudioCollaborations => Set<StudioCollaboration>();
     public DbSet<HostFacetActivation> HostFacetActivations => Set<HostFacetActivation>();
+    public DbSet<PractitionerIntegration> PractitionerIntegrations => Set<PractitionerIntegration>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -38,5 +40,6 @@ public sealed class PractitionerDbContext : DbContext
         builder.ApplyConfiguration(new MasteryOccurrenceCreditConfiguration());
         builder.ApplyConfiguration(new StudioCollaborationConfiguration());
         builder.ApplyConfiguration(new HostFacetConfiguration());
+        builder.ApplyConfiguration(new PractitionerIntegrationConfiguration());
     }
 }
