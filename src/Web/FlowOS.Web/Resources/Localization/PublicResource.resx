@@ -2297,6 +2297,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.RosterWalkInCancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Detail.MarkPresentFailed" xml:space="preserve">
+    <value>This participant could not be marked present — refresh the list.</value>
+  </data>
   <data name="Detail.RosterWalkInAddFailed" xml:space="preserve">
     <value>This person could not be added to the class.</value>
   </data>

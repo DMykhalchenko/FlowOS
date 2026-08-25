@@ -1563,6 +1563,33 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
     }
 
+    // #4382 — MarkPresentAsync used to discard the RosterActionResult entirely (`_ = await …`), so a
+    // rejected mark left the row exactly as it looked before the click, with no notice at all: the host
+    // could not tell "it worked" from "it silently did nothing". Control is the passing case above
+    // (ConductSheet_MarkPresent_CallsRecordStudentPresent), which shows no notice on success.
+    [Fact]
+    public async Task ConductSheet_MarkPresent_Failure_ShowsNotice_NotSilence()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var studentActorId = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, studentActorId, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ], []);
+        _attendanceClient.NextActionResult = FlowOS.Web.Attendance.RosterActionResult.Failed("act.subject_already_holds_role");
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+
+        var presentButton = cut.FindAll("button").First(b => b.TextContent.Contains("Present"));
+        await cut.InvokeAsync(() => presentButton.Click());
+
+        Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
+        cut.WaitForAssertion(() => Assert.Contains("could not be marked present", cut.Markup));
+    }
+
     [Fact]
     public async Task ConductSheet_MarkAbsent_CallsRecordPartNotFulfilled()
     {
