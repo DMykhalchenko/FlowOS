@@ -1,0 +1,228 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Публічний календарний фід category body (#4406) — component-canon §1.3/§2/§4a: tonal-hairline
+   section + FlowLineField-free status line-rows, no boxed .flow-panel cards, the twin of
+   TelegramSettingsBody's connect/disconnect shape. Not-connected: one AssistRow (text action, not a
+   Switch — enabling hands out a URL, it is not a toggle). Connected: status rows + a subscribe URL +
+   copy/share + Regenerate (two-press confirm with an inline warning) + destructive Disable. Shared
+   verbatim between /admin/settings/studio (Tenant set) and /practitioner/settings (Tenant null),
+   same convention as PaymentsSettingsBody. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Feeds
+@inject IPublicCalendarFeedClient FeedClient
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (_loading)
+{
+    <p class="pcf-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+    }
+
+    <section class="pcf-grp" aria-label="@Localizer["PublicCalendarFeed.Heading"]">
+        <div class="pcf-grp-head">
+            <span class="lbl">@Localizer["PublicCalendarFeed.Heading"]</span>
+            <span class="rule" aria-hidden="true"></span>
+        </div>
+
+        @if (_status is null || !_status.IsActive)
+        {
+            <p class="pcf-intro">@Localizer["PublicCalendarFeed.Intro"]</p>
+            <AssistRow Icon="calendar" Title="@Localizer["PublicCalendarFeed.NotConnected"].Value">
+                <Trailing>
+                    <button type="button" class="pcf-row-action" disabled="@_isBusy" @onclick="EnableAsync">
+                        @(_isBusy ? Localizer["PublicCalendarFeed.Enabling"] : Localizer["PublicCalendarFeed.Enable"])
+                    </button>
+                </Trailing>
+            </AssistRow>
+        }
+        else
+        {
+            <div class="pcf-rows">
+                <div class="pcf-row">
+                    <span class="k">@Localizer["PublicCalendarFeed.State"]</span>
+                    <span class="v">@Localizer["PublicCalendarFeed.StateConnected"]</span>
+                </div>
+                <div class="pcf-row">
+                    <span class="k">@Localizer["PublicCalendarFeed.Link"]</span>
+                    <span class="v"><code>@_status.SubscribeUrl</code></span>
+                    <button type="button" class="pcf-copy" title="@Localizer["PublicCalendarFeed.Copy"]" aria-label="@Localizer["PublicCalendarFeed.Copy"]" @onclick="CopyAsync">⧉</button>
+                </div>
+            </div>
+
+            @if (_showRegenerateWarning)
+            {
+                <p class="pcf-warn">@Localizer["PublicCalendarFeed.RegenerateWarning"]</p>
+            }
+
+            <div class="pcf-actions">
+                <button type="button" class="pcf-row-action" disabled="@_isBusy" @onclick="RegenerateAsync">
+                    @(_isBusy ? Localizer["PublicCalendarFeed.Regenerating"] : (_showRegenerateWarning ? Localizer["PublicCalendarFeed.RegenerateConfirm"] : Localizer["PublicCalendarFeed.Regenerate"]))
+                </button>
+                <button type="button" class="pcf-row-action destructive" disabled="@_isBusy" @onclick="DisableAsync">
+                    @(_isBusy ? Localizer["PublicCalendarFeed.Disabling"] : Localizer["PublicCalendarFeed.Disable"])
+                </button>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // Same convention as PaymentsSettingsBody/SubscriptionSettingsBody: set by the Studio host
+    // (/admin/settings/studio) only, null on the practitioner instance.
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    private Guid _actorId;
+    private PublicCalendarFeedStatus? _status;
+    private string? _message;
+    private bool _isError;
+    private bool _isBusy;
+    private bool _loading = true;
+    private bool _showRegenerateWarning;
+    private IJSObjectReference? _shareModule;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _showRegenerateWarning = false;
+
+        if (AuthenticationStateTask is null) { _loading = false; return; }
+
+        var state = await AuthenticationStateTask;
+        var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (actorValue is null || !Guid.TryParse(actorValue, out _actorId))
+        {
+            _loading = false;
+            return;
+        }
+
+        await LoadStatusAsync();
+        _loading = false;
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        var baseUri = Nav.BaseUri.TrimEnd('/');
+        _status = Tenant is { } tenant
+            ? await FeedClient.GetStudioStatusAsync(tenant, baseUri, CancellationToken.None)
+            : await FeedClient.GetPractitionerStatusAsync(new PlatformActorId(_actorId), baseUri, CancellationToken.None);
+    }
+
+    private async Task EnableAsync()
+    {
+        _isBusy = true;
+        _message = null;
+        try
+        {
+            var result = Tenant is { } tenant
+                ? await FeedClient.EnableStudioAsync(tenant, CancellationToken.None)
+                : await FeedClient.EnablePractitionerAsync(new PlatformActorId(_actorId), CancellationToken.None);
+
+            if (result.Success)
+            {
+                await LoadStatusAsync();
+                _message = Localizer["PublicCalendarFeed.Enabled"];
+                _isError = false;
+            }
+            else
+            {
+                _message = MapError(result.Error);
+                _isError = true;
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task RegenerateAsync()
+    {
+        if (!_showRegenerateWarning)
+        {
+            // First press only shows the "existing subscribers will need the new URL" warning — the
+            // action is reversible (pressing it again is the confirm), so it earns an inline warning
+            // rather than the §4a consequential-action sheet reserved for what a repeat press cannot undo.
+            _showRegenerateWarning = true;
+            return;
+        }
+
+        _isBusy = true;
+        _message = null;
+        try
+        {
+            var result = Tenant is { } tenant
+                ? await FeedClient.RegenerateStudioAsync(tenant, CancellationToken.None)
+                : await FeedClient.RegeneratePractitionerAsync(new PlatformActorId(_actorId), CancellationToken.None);
+
+            if (result.Success)
+            {
+                await LoadStatusAsync();
+                _message = Localizer["PublicCalendarFeed.Regenerated"];
+                _isError = false;
+            }
+            else
+            {
+                _message = MapError(result.Error);
+                _isError = true;
+            }
+        }
+        finally
+        {
+            _showRegenerateWarning = false;
+            _isBusy = false;
+        }
+    }
+
+    private async Task DisableAsync()
+    {
+        _isBusy = true;
+        _message = null;
+        try
+        {
+            if (Tenant is { } tenant)
+                await FeedClient.DisableStudioAsync(tenant, CancellationToken.None);
+            else
+                await FeedClient.DisablePractitionerAsync(new PlatformActorId(_actorId), CancellationToken.None);
+
+            await LoadStatusAsync();
+            _message = Localizer["PublicCalendarFeed.Disabled"];
+            _isError = false;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        if (_status?.SubscribeUrl is not { } url) return;
+
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", url, Localizer["PublicCalendarFeed.Heading"].Value);
+        if (result is "copied" or "shared")
+        {
+            _message = Localizer["PublicCalendarFeed.Copied"];
+            _isError = false;
+        }
+    }
+
+    private string MapError(string? errorCode) => errorCode switch
+    {
+        "practitioner_feed_token.already_active" or "tenant_feed_token.already_active" => Localizer["PublicCalendarFeed.ErrAlreadyActive"],
+        "practitioner_feed_token.cannot_rotate_disabled" or "tenant_feed_token.cannot_rotate_disabled" => Localizer["PublicCalendarFeed.ErrCannotRotate"],
+        _ => Localizer["PublicCalendarFeed.ErrGeneric"],
+    };
+}

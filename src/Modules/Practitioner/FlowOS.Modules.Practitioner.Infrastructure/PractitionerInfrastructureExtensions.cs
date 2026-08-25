@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Feeds;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.BuildingBlocks.Infrastructure.Feeds;
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Feeds;
 using FlowOS.Modules.Practitioner.Application.Ports;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
@@ -12,6 +15,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Modules.Practitioner.Infrastructure;
 
@@ -35,6 +39,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
         services.AddScoped<IPractitionerFeedTokenRepository, EfPractitionerFeedTokenRepository>();
+        services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
         services.AddScoped<GetPractitionerFeedTokenByValueHandler>();
         services.AddScoped<IPractitionerIntegrationRepository, EfPractitionerIntegrationRepository>();
 
@@ -123,6 +128,10 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetCollaborationsByTenantHandler>();
         services.AddScoped<GetIsIndependentPractitionerHandler>();
 
+        services.AddScoped<EnablePractitionerFeedTokenHandler>();
+        services.AddScoped<RegeneratePractitionerFeedTokenHandler>();
+        services.AddScoped<DisablePractitionerFeedTokenHandler>();
+        services.AddScoped<GetPractitionerFeedTokenForActorHandler>();
         services.AddScoped<InitiatePractitionerOAuthHandler>();
         services.AddScoped<HandlePractitionerOAuthCallbackHandler>();
 

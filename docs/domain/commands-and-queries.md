@@ -353,9 +353,7 @@ Use this template when defining or refining any query:
 - ProcessIntegrationWebhook
 - ProcessIncomingIntegrationPayload
 - SyncIntegrationData
-- IssueFeedToken (practitioner and studio scoped — #4404)
-- RegenerateFeedToken (practitioner and studio scoped — #4404)
-- DisableFeedToken (practitioner and studio scoped — #4404)
+- IssueFeedToken / RegenerateFeedToken / DisableFeedToken (practitioner and studio scoped — domain shipped #4404; the Application-layer wiring shipped #4406 as `Enable/Regenerate/DisableTenantFeedTokenHandler` in `FlowOS.Modules.Integrations.Application.Feeds` — "Enable" rather than "Issue" because the handler decides Issue-vs-Reactivate internally, matching `TenantFeedToken`'s own split. The practitioner-scoped twin lives in the Practitioner module, see that section below.)
 
 ### Queries
 - GetIntegrationConfig
@@ -364,8 +362,8 @@ Use this template when defining or refining any query:
 - GetIntegrationStatus
 - GetIntegrationAuditLog
 - GetIntegrationSyncHistory
-- GetFeedTokenForActor (owner-facing: current status + raw value while active — #4404)
-- ResolveActorByFeedToken (unauthenticated feed-fetch path: raw token value in, owning actor out or not-found — #4404)
+- GetFeedTokenForActor (owner-facing: current status + raw value while active — domain shipped #4404, wired #4406 as `GetTenantFeedTokenForActorHandler`)
+- ResolveActorByFeedToken (unauthenticated feed-fetch path: raw token value in, owning actor out or not-found — #4404; still not required until the Web `.ics` endpoint (#4405) needs it)
 
 ### Typical errors
 - `integration.configuration_invalid`
@@ -601,6 +599,27 @@ Trace: `TRC-PRACTITIONER-CALENDAR-001` · `TRC-GOOGLE-CALENDAR-001` · `TRC-INTE
 ### Error Codes
 - `practitioner_integration.not_found` — callback with no matching Connecting row for the actor.
 - `practitioner.google_oauth_exchange_rejected` / `_unreachable` / `_unparseable` — `GoogleOAuthClient`'s own adapter-boundary errors.
+
+---
+
+## Practitioner / Public Calendar Feed
+
+Trace: `TRC-ICAL-FEED-001`. Bounded context: Practitioner; `PractitionerFeedToken` is **platform-scoped**
+(`IPlatformOwned`, no `TenantId`) — the feed follows the practitioner across every studio, per
+`docs/architecture/domain/integration-ownership-blueprint.md`. Domain shipped #4404 (`Issue`/`Reactivate`/
+`Rotate`/`Disable` on the aggregate); the Application-layer wiring below shipped #4406.
+
+### Commands
+- EnablePractitionerFeedTokenCommand — first enable (`Issue`) or re-enable after Disable (`Reactivate`); the handler decides which based on whether a disabled row already exists.
+- RegeneratePractitionerFeedTokenCommand — `Rotate`; the prior token stops resolving the instant this commits.
+- DisablePractitionerFeedTokenCommand — idempotent soft-disable.
+
+### Queries
+- GetPractitionerFeedTokenForActorQuery — current status (`IsActive`, `SubscribeToken` while active, `IssuedAt`/`RotatedAt`); never returns a disabled token's prior value.
+
+### Typical errors
+- `practitioner_feed_token.already_active`
+- `practitioner_feed_token.cannot_rotate_disabled`
 
 ---
 
