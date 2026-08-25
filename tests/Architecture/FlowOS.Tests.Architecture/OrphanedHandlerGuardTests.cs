@@ -155,12 +155,11 @@ public sealed class OrphanedHandlerGuardTests
         // the export DEC-089 designed, so wiring a caller belongs with that task, not this one.
         ["ExportTrustHistoryHandler"] = "#4361 — self-service surface pairs with export-signing infra, not yet built",
 
-        // TRC-ICAL-FEED-001 (#4398) — the public iCal feed epic is four vertical Tasks: this one
-        // (Scheduling flag + query, #4403), token issuance (#4404, in progress), the Web .ics endpoint,
-        // and the Settings UI. The endpoint is GetPublishedSessionsForFeedHandler's intended caller and
-        // SetSlotIncludeInPublicFeedHandler's is the Settings UI's per-session toggle — neither exists yet.
-        ["GetPublishedSessionsForFeedHandler"] = "#4398 — Web .ics endpoint task, not yet built",
-        ["SetSlotIncludeInPublicFeedHandler"] = "#4398 — Settings UI per-session toggle, not yet built",
+        // TRC-ICAL-FEED-001 (#4398) — the public iCal feed epic is four vertical Tasks: Scheduling flag +
+        // query (#4403), token issuance (#4404), the Web .ics endpoint (#4405, shipped —
+        // GetPublishedSessionsForFeedHandler's caller is FlowOS.Web.Integrations.IcalFeedEndpoints), and
+        // the Settings UI (#4406, in progress) — SetSlotIncludeInPublicFeedHandler's intended caller.
+        ["SetSlotIncludeInPublicFeedHandler"] = "#4406 — Settings UI per-session toggle, in progress",
 
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4397) — the Studio shared Google Calendar sync Feature's
         // command layer (#4411), landed ahead of the Settings UI toggle that will call it — same shape as
