@@ -47,11 +47,15 @@ internal static class LocalizationExtensions
         ];
     }
 
-    /// <summary>Applies <see cref="RequestLocalizationOptions"/> from DI. Place after authentication so
-    /// the user-setting provider can read the signed-in user's culture claim.</summary>
-    internal static IApplicationBuilder UseFlowOsRequestLocalization(this WebApplication app)
+    /// <summary>Applies <see cref="RequestLocalizationOptions"/> from DI. Called twice in Program.cs
+    /// (#4380): once, scoped to the public-surface route prefixes, before any middleware that can
+    /// short-circuit those requests (where only the cookie provider can apply — no user is authenticated
+    /// yet), and once unscoped after authentication so the user-setting provider can read the signed-in
+    /// user's culture claim for every request that reaches it. Takes <see cref="IApplicationBuilder"/>
+    /// rather than <see cref="WebApplication"/> so it can be called on a <c>UseWhen</c> branch too.</summary>
+    internal static IApplicationBuilder UseFlowOsRequestLocalization(this IApplicationBuilder app)
     {
-        var options = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value;
+        var options = app.ApplicationServices.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value;
         return app.UseRequestLocalization(options);
     }
 }

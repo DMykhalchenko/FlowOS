@@ -791,6 +791,22 @@ if (applyMigrations)
 // scheme reflect the browser's https rather than the tunnel's plain http hop.
 app.UseForwardedHeaders();
 
+// #4380 — PublicSurfaceExistenceMiddleware below can write its localized 404 body and short-circuit
+// the pipeline before the full-precedence UseFlowOsRequestLocalization() below (after UseAuthentication)
+// ever runs, so its IStringLocalizer<PublicResource> always resolved against the default culture rather
+// than the visitor's. This early pass resolves culture from the same options before that middleware runs;
+// only the cookie provider can apply here (no user is authenticated yet), which is exactly what an
+// anonymous public-surface visitor has. The later pass re-resolves with full precedence (user claim first)
+// for every other request, so an authenticated user's culture setting is unaffected. Scoped to the three
+// route prefixes PublicSurfaceExistenceMiddleware governs (same shape as the UseWhen below), so every
+// other request — static files, authenticated pages — pays for one RequestLocalizationMiddleware pass,
+// not two.
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/s")
+            || context.Request.Path.StartsWithSegments("/p")
+            || context.Request.Path.StartsWithSegments("/pages"),
+    branch => branch.UseFlowOsRequestLocalization());
+
 // #3719 — resolves whether a public storefront/profile/content-page slug exists BEFORE the request
 // reaches Blazor's router, so Response.StatusCode is set while the response has not started at all.
 // Must run before the status-code-pages branch below, which decides what a non-2xx status becomes.
