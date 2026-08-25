@@ -63,6 +63,9 @@
             case "subscription":
                 <SubscriptionSettingsBody />
                 break;
+            case "publicFeed":
+                <PublicCalendarFeedSettingsBody />
+                break;
             case "notifications":
                 <NotificationsSettingsBody />
                 break;
@@ -132,8 +135,8 @@
     private void RefreshCategories()
     {
         // Ratified practitioner ring (#2132, +trust #2323): Безпека · Роль і студії · Дисципліни ·
-        // Практика · Довіра · [Платіжна система · Підписка — independent practitioners only, #2184] ·
-        // Сповіщення · Приватність. (Контент-хаб removed.)
+        // Практика · Довіра · [Платіжна система · Підписка · Публічний фід — independent practitioners
+        // only, #2184/#4406] · Сповіщення · Приватність. (Контент-хаб removed.)
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
@@ -145,6 +148,7 @@
         {
             ids.Add(("payments", Localizer["Settings.Section.Payments"]));
             ids.Add(("subscription", Localizer["Settings.Section.Subscription"]));
+            ids.Add(("publicFeed", Localizer["Settings.Section.PublicFeed"]));
         }
         ids.Add(("notifications", Localizer["Settings.Section.Notifications"]));
         ids.Add(("appearance", Localizer["Settings.Row.Appearance"]));

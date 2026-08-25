@@ -26,5 +26,6 @@
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Application\FlowOS.Modules.Practitioner.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Domain\FlowOS.Modules.Practitioner.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
   </ItemGroup>
 </Project>

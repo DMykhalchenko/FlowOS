@@ -94,6 +94,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready — Сповіщення (#2143)</button>
   <button data-state="payments" aria-pressed="false" onclick="showState('payments')">Ready — Платіжна система</button>
   <button data-state="subscription" aria-pressed="false" onclick="showState('subscription')">New section (stub) — Підписка</button>
+  <button data-state="publicfeed-off" aria-pressed="false" onclick="showState('publicfeed-off')">New section (#4406) — Публічний фід, вимкнено</button>
+  <button data-state="publicfeed-on" aria-pressed="false" onclick="showState('publicfeed-on')">New section (#4406) — Публічний фід, увімкнено</button>
   <button data-state="privacy" aria-pressed="false" onclick="showState('privacy')">Ready — Приватність (#2144)</button>
 </div>
 
@@ -106,6 +108,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab" aria-selected="true">Практика</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
+      <div class="rtab">Публічний фід</div>
       <div class="rtab">Сповіщення</div>
       <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
@@ -124,6 +127,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Практика</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
+      <div class="rtab">Публічний фід</div>
       <div class="rtab" aria-selected="true">Сповіщення</div>
       <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
@@ -145,6 +149,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Практика</div>
       <div class="rtab" aria-selected="true">Платіжна система</div>
       <div class="rtab">Підписка</div>
+      <div class="rtab">Публічний фід</div>
       <div class="rtab">Сповіщення</div>
       <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
@@ -186,11 +191,65 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Практика</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab" aria-selected="true">Підписка</div>
+      <div class="rtab">Публічний фід</div>
       <div class="rtab">Сповіщення</div>
       <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="stub">Платні плани ще не запущено — функціонал студії поки безкоштовний. Тарифи й оплата зʼявляться тут, коли власний білінг FlowOS буде готовий.</div>
+  </div>
+</div>
+
+<!-- Публічний фід (#4406) — PublicCalendarFeedSettingsBody, shared verbatim with
+     /admin/settings/studio's own group (docs/ui/components/StudioSettingsBody/mockup.html carries the
+     same two states with its own ring context). Not-connected: one AssistRow with a text action, not a
+     Switch. Connected: status rows + Regenerate (with the invalidation warning) + destructive Disable. -->
+<div class="state-panel" data-state="publicfeed-off">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Практика</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab" aria-selected="true">Публічний фід</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Публічний календарний фід</span><span class="rule"></span></div>
+      <p class="grp-intro">Дозволяє студентам підписатися на ваш розклад опублікованих занять у будь-якому календарі (Google, Apple, Outlook) — незалежно від студії, де ви викладаєте.</p>
+      <div class="row"><div class="row-body"><div class="row-title">Фід вимкнено</div></div><button class="row-action" style="color:var(--paper); background:var(--take); padding:9px 16px; border-radius:var(--r-pill);">Увімкнути</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="publicfeed-on">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Практика</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab" aria-selected="true">Публічний фід</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Публічний календарний фід</span><span class="rule"></span></div>
+      <div class="row"><div class="row-body"><div class="row-title">Стан</div><div class="row-sub">Увімкнено</div></div></div>
+      <div class="row"><div class="row-body"><div class="row-title">Посилання</div><div class="row-sub" style="font-family:var(--num);">https://flowos.in.ua/feeds/ical/kQ7f…Xr2.ics</div></div><button class="row-action">Копіювати</button></div>
+      <p class="empty-note" style="color:var(--ouchre);">Наявні підписники отримають старі дані, доки не оновлять посилання вручну. Натисніть ще раз, щоб підтвердити.</p>
+      <div class="grp-actions" style="gap:16px;">
+        <button class="row-action">Оновити посилання</button>
+        <button class="row-action destructive">Вимкнути</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -203,6 +262,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Практика</div>
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
+      <div class="rtab">Публічний фід</div>
       <div class="rtab">Сповіщення</div>
       <div class="rtab">Вигляд</div>
       <div class="rtab" aria-selected="true">Приватність</div>
