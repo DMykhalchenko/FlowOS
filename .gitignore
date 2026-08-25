@@ -90,3 +90,4 @@ tests/UI/**/baselines/diffs/
 # Daemon build-node worktrees — machine-local checkouts the CI node creates in-tree.
 # A gitlink to one landed in a PR via `git add -A` (#2567); it is scaffolding, not content.
 .flowos-worktrees/
+.worktrees/

@@ -200,6 +200,12 @@ public abstract class FlowOSTestContext : BunitContext
         // Defaults are the quiet ones — no provider, policy Off — so no existing test starts seeing a note.
         Services.AddScoped<IPaymentProviderConnectionsClient, NullPaymentProviderConnectionsClient>();
 
+        // #4406 — PublicCalendarFeedSettingsBody is now a permanent child of StudioSettingsBody
+        // (and wired into the practitioner ring), so any test rendering either needs this resolved,
+        // not just tests specifically about the feed. Default: not enabled, mutations unsupported —
+        // a test about the feed itself registers its own fake, same convention as the payments client.
+        Services.AddScoped<FlowOS.Web.Feeds.IPublicCalendarFeedClient, NullPublicCalendarFeedClient>();
+
         // #2874 — PaymentsSettingsBody now injects IPaymentProviderRegistry for its enabled-provider list
         // (was a hardcoded array). Registered here for the same reason as the client above (#2981): a new
         // @inject on a rendered component must not break every test that renders it. The real registry over
@@ -628,6 +634,40 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult.Disabled);
 
         public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    // #4406 — default for every test that renders StudioSettingsBody/PractitionerSettingsPage without
+    // being about the feed itself: always reports not-active, never enabled, so those surfaces render
+    // their ordinary not-connected AssistRow and nothing about the new group needs mentioning in an
+    // unrelated test. A test about the feed itself registers its own fake (see
+    // PublicCalendarFeedSettingsBodyTests.FakePublicCalendarFeedClient).
+    private sealed class NullPublicCalendarFeedClient : FlowOS.Web.Feeds.IPublicCalendarFeedClient
+    {
+        private static readonly FlowOS.Web.Feeds.PublicCalendarFeedStatus NotConnected = new(false, null, null, null);
+
+        public Task<FlowOS.Web.Feeds.PublicCalendarFeedStatus> GetPractitionerStatusAsync(PlatformActorId actorId, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult(NotConnected);
+
+        public Task<FlowOS.Web.Feeds.PublicCalendarFeedResult> EnablePractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Feeds.PublicCalendarFeedResult> RegeneratePractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Feeds.PublicCalendarFeedResult> DisablePractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Feeds.PublicCalendarFeedStatus> GetStudioStatusAsync(TenantId tenantId, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult(NotConnected);
+
+        public Task<FlowOS.Web.Feeds.PublicCalendarFeedResult> EnableStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Feeds.PublicCalendarFeedResult> RegenerateStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Feeds.PublicCalendarFeedResult> DisableStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 }

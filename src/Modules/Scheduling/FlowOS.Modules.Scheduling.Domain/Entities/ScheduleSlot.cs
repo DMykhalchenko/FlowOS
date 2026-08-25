@@ -44,6 +44,11 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     // Settable only via SetIncludeInPublicFeed — never a constructor parameter, so every existing
     // creation site keeps its default without having to state an opinion on a feed it may not even use.
     public bool IncludeInPublicFeed { get; private set; }
+    // TRC-ICAL-FEED-001 (#4405) — the iCal feed's LAST-MODIFIED/SEQUENCE fields need a per-slot change
+    // marker that nothing on this aggregate previously tracked. Stamped by every mutator via Touch();
+    // not a domain command in its own right, so it carries no dedicated event.
+    public DateTimeOffset UpdatedAt { get; private set; }
+    public int Sequence { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -83,6 +88,14 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         CoverImageUrl = coverImageUrl;
         EventType = eventType;
         IncludeInPublicFeed = true;
+        UpdatedAt = DateTimeOffset.UtcNow;
+        Sequence = 0;
+    }
+
+    private void Touch(DateTimeOffset? nowUtc = null)
+    {
+        UpdatedAt = nowUtc ?? DateTimeOffset.UtcNow;
+        Sequence++;
     }
 
     // #2507 — the discipline is REQUIRED, and it is a domain rule, not form validation: a class without
@@ -115,12 +128,17 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         long? priceKopecks = null,
         string? description = null,
         string? coverImageUrl = null,
-        ScheduleEventType eventType = ScheduleEventType.Class)
+        ScheduleEventType eventType = ScheduleEventType.Class,
+        // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4409) — the display string ScheduleCreated carries as
+        // Location. Optional (not threaded through the ~90 existing call sites that predate this field):
+        // the caller who resolved a Hall already knows its name (CreateScheduleSlotHandler does), and a
+        // caller with none falls back to "Online", matching the iCal feed's own no-location convention.
+        string? location = null)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -141,8 +159,9 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         long? priceKopecks = null,
         string? description = null,
         string? coverImageUrl = null,
-        ScheduleEventType eventType = ScheduleEventType.Class)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType);
+        ScheduleEventType eventType = ScheduleEventType.Class,
+        string? location = null)
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location);
 
     private static ScheduleSlot CreateCore(
         TenantId tenantId,
@@ -157,7 +176,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         long? priceKopecks,
         string? description,
         string? coverImageUrl,
-        ScheduleEventType eventType)
+        ScheduleEventType eventType,
+        string? location)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -192,8 +212,11 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
 
         var normalizedCoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
 
+        var resolvedLocation = string.IsNullOrWhiteSpace(location) ? "Online" : location.Trim();
+
         var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType);
-        slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
+        slot.AddDomainEvent(new ScheduleCreated(
+            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation));
 
         if (instructorId.HasValue)
             slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
@@ -206,6 +229,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     {
         EnsureNotCancelled();
         InstructorId = instructorId;
+        Touch();
         AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
     }
 
@@ -239,6 +263,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("schedule.slot_already_claimed");
 
         InstructorId = instructorId;
+        Touch();
         AddDomainEvent(new SlotClaimedByPractitioner(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
     }
 
@@ -274,6 +299,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         }
 
         TimeRange = timeRange;
+        Touch(nowUtc);
     }
 
     // Edit an existing slot's descriptive fields (#2173). Re-runs the same invariants Create enforces —
@@ -323,6 +349,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         Capacity = capacity;
         PriceKopecks = priceKopecks;
         Description = normalizedDescription;
+        Touch();
     }
 
     // #3330 — edit-mode retype: Class ↔ Masterclass is a relabelling (both are single-occurrence slots),
@@ -334,6 +361,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         EnsureNotCancelled();
         EnsureEventTypeAgreesWithRecurrence(eventType, RecurrenceGroupId);
         EventType = eventType;
+        Touch();
     }
 
     private static void EnsureEventTypeAgreesWithRecurrence(ScheduleEventType eventType, Guid? recurrenceGroupId)
@@ -353,6 +381,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     {
         EnsureNotCancelled();
         CoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
+        Touch();
     }
 
     // TRC-ICAL-FEED-001 (#4403) — the sole way to change the flag; a boolean has no invariant to enforce
@@ -360,12 +389,14 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     public void SetIncludeInPublicFeed(bool includeInPublicFeed)
     {
         IncludeInPublicFeed = includeInPublicFeed;
+        Touch();
     }
 
     public void OpenBooking()
     {
         EnsureNotCancelled();
         Status = ScheduleSlotStatus.BookingOpen;
+        Touch();
         AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity));
     }
 
@@ -384,6 +415,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         }
 
         Status = ScheduleSlotStatus.Cancelled;
+        Touch(nowUtc);
         AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode));
     }
 

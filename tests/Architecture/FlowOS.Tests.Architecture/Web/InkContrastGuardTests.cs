@@ -119,6 +119,8 @@ public sealed class InkContrastGuardTests
         "Components/Shared/Settings/StoredPaymentMethodsBody.razor.css|.spm-row-action:disabled",
         "Components/Shared/Settings/PrivacySettingsBody.razor.css|.prv-row-action:disabled",
         "Components/Shared/Settings/PaymentsSettingsBody.razor.css|.ps-row-action:disabled",
+        "Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor.css|.pcf-arow-action:disabled",
+        "Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor.css|.pcf-row-action:disabled",
         "Components/Shared/Settings/NotificationsSettingsBody.razor.css|.ns-row-action:disabled",
         "Components/Pages/Public/ConversionFormPage.razor.css|.cf-dock button:disabled",
         "Components/Pages/Public/FeedbackPage.razor.css|.fb-dock button:disabled",

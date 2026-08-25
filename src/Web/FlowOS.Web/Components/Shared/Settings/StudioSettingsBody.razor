@@ -299,6 +299,11 @@
                 }
             </section>
         }
+
+        @if (_tenantId is { } tenantId)
+        {
+            <PublicCalendarFeedSettingsBody Tenant="@tenantId" />
+        }
     }
 </div>
 

@@ -153,6 +153,21 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
 .sw{width:40px;height:22px;border-radius:100px;background:var(--paper-deep);position:relative;cursor:pointer;flex:none;transition:background .2s;}
 .sw .knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--sumi-4);transition:left .2s,background .2s;}
 .sw.on{background:var(--take-lo);} .sw.on .knob{left:21px;background:var(--take);}
+/* Публічний фід (#4406) — AssistRow (not-connected) + status rows + row-actions, twin of Telegram/Payments */
+.feed-arow{display:flex;align-items:center;gap:12px;padding:12px 0;}
+.feed-arow .aicon{width:32px;height:32px;border-radius:8px;background:var(--take-lo);color:var(--take);display:flex;align-items:center;justify-content:center;font-size:16px;flex:none;}
+.feed-arow .atitle{flex:1;font-size:15px;}
+.feed-arow .aact{background:none;border:none;color:var(--take);font:600 13px var(--sans);cursor:pointer;padding:8px 4px;}
+.feed-row{display:flex;align-items:center;gap:14px;padding:10px 0;}
+.feed-row + .feed-row{border-top:1px solid var(--line);}
+.feed-row .k{width:110px;flex:none;font-size:12px;color:var(--sumi-3);}
+.feed-row .v{flex:1;font-size:14px;}
+.feed-row .v code{font-family:var(--num);font-size:12.5px;background:var(--paper-2);padding:2px 6px;border-radius:4px;overflow-wrap:anywhere;}
+.feed-row .copy-ic{background:none;border:none;color:var(--sumi-3);cursor:pointer;font-size:14px;padding:4px;flex:none;}
+.feed-actions{display:flex;gap:18px;padding-top:10px;}
+.feed-actions .row-action{background:none;border:none;font:600 13px var(--sans);cursor:pointer;padding:6px 2px;color:var(--sumi-2);}
+.feed-actions .row-action.destructive{color:var(--err);}
+.feed-warn{margin:8px 0 0;font-size:12.5px;color:var(--ouchre);background:var(--ouchre-lo);border-radius:6px;padding:8px 10px;}
 
 /* Section subtitle (#2648) — replaces the Guide panel, which was revealed by a dock key that no
    longer exists. Help sits under the head of the section it explains. */
@@ -271,6 +286,35 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
         <span class="pname">Facebook</span>
         <span class="pstat"><span class="d"></span>Вимкнено</span>
         <span class="sw" role="switch" aria-checked="false"><span class="knob"></span></span>
+      </div>
+    </section>
+
+    <!-- Публічний календарний фід (#4406) — Not-connected: AssistRow with a text action, not a Switch -->
+    <section class="grp">
+      <div class="grp-head"><span class="lbl">Публічний календарний фід</span><span class="rule"></span></div>
+      <p class="grp-sub">Дозволяє відвідувачам підписатися на розклад опублікованих занять студії у будь-якому календарі (Google, Apple, Outlook).</p>
+      <div class="feed-arow">
+        <span class="aicon">📅</span>
+        <span class="atitle">Фід вимкнено</span>
+        <button class="feed-arow-toggle aact">Увімкнути</button>
+      </div>
+    </section>
+
+    <!-- Публічний календарний фід — Connected state + Regenerate warning (second, hidden section below for the mockup toggle) -->
+    <section class="grp" id="feed-connected" style="display:none">
+      <div class="grp-head"><span class="lbl">Публічний календарний фід</span><span class="rule"></span></div>
+      <div class="feed-row">
+        <span class="k">Стан</span>
+        <span class="v pstat on"><span class="d"></span>Увімкнено</span>
+      </div>
+      <div class="feed-row">
+        <span class="k">Посилання</span>
+        <span class="v"><code>https://flowos.in.ua/feeds/ical/kQ7f…Xr2.ics</code> <button class="copy-ic" title="Копіювати" aria-label="Копіювати посилання">⧉</button></span>
+      </div>
+      <p class="feed-warn">Наявні підписники отримають старі дані, доки не оновлять посилання вручну. Натисніть ще раз, щоб підтвердити.</p>
+      <div class="feed-actions">
+        <button class="row-action">Оновити посилання</button>
+        <button class="row-action destructive">Вимкнути</button>
       </div>
     </section>
   </div>

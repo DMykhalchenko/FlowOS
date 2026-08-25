@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Feeds;
 using FlowOS.BuildingBlocks.Application.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Feeds;
 using FlowOS.BuildingBlocks.Infrastructure.Tenancy;
 using FlowOS.Modules.Integrations.Application.Commands;
+using FlowOS.Modules.Integrations.Application.Feeds;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Application.Registry;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
@@ -16,6 +19,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Modules.Integrations.Infrastructure;
 
@@ -36,6 +40,9 @@ public static class IntegrationsInfrastructureExtensions
 
         services.AddScoped<ITenantIntegrationRepository, TenantIntegrationRepository>();
         services.AddScoped<IExternalAccountRepository, ExternalAccountRepository>();
+        services.AddScoped<ITenantFeedTokenRepository, TenantFeedTokenRepository>();
+        services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
+        services.AddScoped<GetTenantFeedTokenByValueHandler>();
         services.AddScoped<IIntegrationEventLogger, EfIntegrationEventLogger>();
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4410) — no dedicated retry/timeout policy: this adapter
         // is consumed by the outbox drain path, which already retries the whole handler on failure
@@ -64,6 +71,10 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
         services.AddScoped<TenantIntegrationAdminStatusQueryHandler>();
         services.AddScoped<DisableTenantIntegrationHandler>();
+        services.AddScoped<EnableTenantFeedTokenHandler>();
+        services.AddScoped<RegenerateTenantFeedTokenHandler>();
+        services.AddScoped<DisableTenantFeedTokenHandler>();
+        services.AddScoped<GetTenantFeedTokenForActorHandler>();
 
         // #3026 asked for ConnectExternalProviderHandler and DisconnectExternalProviderHandler to be
         // registered here. They are NOT, deliberately — the task's DoD conflicts with a guard that is
