@@ -14,7 +14,7 @@ file sealed class FakePaymentProviderCredentialResolver : IPaymentProviderCreden
 {
     public string Credential { get; set; } = "fake-credential";
     public string? PublicKey { get; set; } = "fake-public-key";
-    public Task<ResolvedProviderCredential> ResolveAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
+    public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
         => Task.FromResult(new ResolvedProviderCredential(Credential, IsPlatformFallback: false, PublicKey: PublicKey));
 }
 
@@ -100,10 +100,10 @@ file sealed class FakeProviderConnectionRepository : IPaymentProviderConnectionR
     private readonly List<PaymentProviderConnection> _store = [];
     public FakeProviderConnectionRepository(params PaymentProviderConnection[] seed) => _store.AddRange(seed);
 
-    public Task<PaymentProviderConnection?> FindAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Provider == provider));
-    public Task<IReadOnlyList<PaymentProviderConnection>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>(_store.Where(c => c.TenantId == tenantId).ToList());
+    public Task<PaymentProviderConnection?> FindAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(c => c.Owner == owner && c.Provider == provider));
+    public Task<IReadOnlyList<PaymentProviderConnection>> GetByOwnerAsync(ConnectionOwner owner, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>(_store.Where(c => c.Owner == owner).ToList());
     public Task AddAsync(PaymentProviderConnection connection, CancellationToken ct) { _store.Add(connection); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -165,8 +165,8 @@ file sealed class FakeSignatureService : ILiqPaySignatureService
 
 file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
 {
-    public string Encrypt(string plaintext, TenantId tenantId) => "enc:" + plaintext;
-    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext["enc:".Length..];
+    public string Encrypt(string plaintext, ConnectionOwner owner) => "enc:" + plaintext;
+    public string Decrypt(string ciphertext, ConnectionOwner owner) => ciphertext["enc:".Length..];
 }
 
 file sealed class FakeProviderTokenHasher : IProviderTokenHasher
@@ -201,7 +201,7 @@ public sealed class PaymentApplicationTests
     private static readonly PosOperationToken PosToken = new("jwt-operation-token");
 
     private static PaymentProviderConnection ConnectedTerminal() =>
-        PaymentProviderConnection.Connect(Tenant, PaymentProvider.PrivatBankTerminal,
+        PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal,
             new ProviderCredential("cipher"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
 
     [Fact]
@@ -1003,7 +1003,7 @@ public sealed class PaymentApplicationTests
 
     private static PaymentProviderConnection ConnectedTo(PaymentProvider provider) =>
         PaymentProviderConnection.Connect(
-            Tenant, provider, new ProviderCredential("ciphertext"), payoutDestination: null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            ConnectionOwner.Studio(Tenant), provider, new ProviderCredential("ciphertext"), payoutDestination: null, Guid.NewGuid(), DateTimeOffset.UtcNow);
 
     private static ProcessLiqPayCallbackHandler LiqPayCallback(
         IPaymentRepository repo, ILiqPaySignatureService sig, IPaymentProviderConnectionRepository connections,
@@ -1183,7 +1183,7 @@ public sealed class PaymentApplicationTests
         // The deadlock as #3408 found it.
         var blocked = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Rotate(repo, connections).HandleAsync(
-                new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-key"), CancellationToken.None));
+                new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-key"), CancellationToken.None));
         Assert.Equal("payment.provider_disconnect_blocked_pending_payments", blocked.Message);
 
         var expired = await new ExpireStalePaymentsHandler(repo).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
@@ -1192,7 +1192,7 @@ public sealed class PaymentApplicationTests
         // The guard is untouched (INV-PAY-012 still counts Pending tenant-wide) — the row simply stopped
         // being Pending, which is the whole shape of the fix.
         await Rotate(repo, connections).HandleAsync(
-            new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-key"), CancellationToken.None);
+            new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-key"), CancellationToken.None);
     }
 
     // The control, and the one that would catch a TTL applied to the wrong field or a sweep that expires
@@ -1211,7 +1211,7 @@ public sealed class PaymentApplicationTests
         Assert.Equal(1, await repo.CountByTenantAsync(Tenant, PaymentStatus.Pending, CancellationToken.None));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Rotate(repo, connections).HandleAsync(
-                new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-key"), CancellationToken.None));
+                new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-key"), CancellationToken.None));
     }
 
     // #3832 / owner ruling on #3845 — the grace half. A refusal must NOT be swept the moment it happens:

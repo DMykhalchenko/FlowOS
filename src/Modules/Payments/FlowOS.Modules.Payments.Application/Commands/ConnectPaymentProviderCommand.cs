@@ -7,8 +7,10 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
+// DEC-095/ADR-0019 (#4545) — takes the OWNER, not a tenant: this is the surface where a
+// practitioner connects their own rail (DEC-094 rule 6), and a platform actor has no tenant.
 public sealed record ConnectPaymentProviderCommand(
-    TenantId TenantId, PaymentProvider Provider, string PlaintextCredential,
+    ConnectionOwner Owner, PaymentProvider Provider, string PlaintextCredential,
     PayoutDestination? PayoutDestination, Guid ConnectedByUserId);
 
 public sealed class ConnectPaymentProviderHandler
@@ -24,15 +26,15 @@ public sealed class ConnectPaymentProviderHandler
 
     public async Task HandleAsync(ConnectPaymentProviderCommand command, CancellationToken cancellationToken)
     {
-        var ciphertext = _encryption.Encrypt(command.PlaintextCredential, command.TenantId);
+        var ciphertext = _encryption.Encrypt(command.PlaintextCredential, command.Owner);
         var credential = new ProviderCredential(ciphertext);
         var now = DateTimeOffset.UtcNow;
 
-        var existing = await _repository.FindAsync(command.TenantId, command.Provider, cancellationToken).ConfigureAwait(false);
+        var existing = await _repository.FindAsync(command.Owner, command.Provider, cancellationToken).ConfigureAwait(false);
         if (existing is null)
         {
             var connection = PaymentProviderConnection.Connect(
-                command.TenantId, command.Provider, credential, command.PayoutDestination, command.ConnectedByUserId, now);
+                command.Owner, command.Provider, credential, command.PayoutDestination, command.ConnectedByUserId, now);
             await _repository.AddAsync(connection, cancellationToken).ConfigureAwait(false);
         }
         else

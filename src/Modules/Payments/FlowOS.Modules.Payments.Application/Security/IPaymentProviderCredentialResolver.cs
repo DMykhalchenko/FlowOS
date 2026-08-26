@@ -14,5 +14,8 @@ public sealed record ResolvedProviderCredential(string PlaintextCredential, bool
 /// </summary>
 public interface IPaymentProviderCredentialResolver
 {
-    Task<ResolvedProviderCredential> ResolveAsync(TenantId tenantId, PaymentProvider provider, CancellationToken cancellationToken);
+    // DEC-095/ADR-0019 (#4545) — resolves by OWNER. Callers on the payment path pass
+    // ConnectionOwner.Studio(tenantId), which is today's routing unchanged; #4544 makes them pass the
+    // event's owner instead.
+    Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken cancellationToken);
 }

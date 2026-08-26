@@ -524,7 +524,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // whether the class is priced, and whether an online provider can actually charge.
         var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
         var policy = await paymentsClient.GetPaymentTimingPolicyAsync(detail.TenantId, cancellationToken).ConfigureAwait(false);
-        var connections = await paymentsClient.GetConnectionsAsync(detail.TenantId, cancellationToken).ConfigureAwait(false);
+        var connections = await paymentsClient.GetConnectionsAsync(PaymentsSubject.Studio(detail.TenantId), cancellationToken).ConfigureAwait(false);
         var liqPayConnected = connections.Any(c => c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
         var flow = BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, liqPayConnected);
 

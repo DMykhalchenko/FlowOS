@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Queries;
 
-public sealed record GetPaymentProviderConnectionsQuery(TenantId TenantId);
+// DEC-095/ADR-0019 (#4545) — see GetPaymentProviderConnectionQuery.
+public sealed record GetPaymentProviderConnectionsQuery(ConnectionOwner Owner);
 
 public sealed class GetPaymentProviderConnectionsQueryHandler
 {
@@ -12,7 +13,7 @@ public sealed class GetPaymentProviderConnectionsQueryHandler
 
     public async Task<IReadOnlyList<PaymentProviderConnectionDto>> HandleAsync(GetPaymentProviderConnectionsQuery query, CancellationToken cancellationToken)
     {
-        var connections = await _repository.GetByTenantAsync(query.TenantId, cancellationToken).ConfigureAwait(false);
+        var connections = await _repository.GetByOwnerAsync(query.Owner, cancellationToken).ConfigureAwait(false);
         return connections.Select(PaymentProviderConnectionDto.From).ToList();
     }
 }

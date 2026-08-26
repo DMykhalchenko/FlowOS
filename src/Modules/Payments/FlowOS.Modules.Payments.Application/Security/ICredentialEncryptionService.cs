@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Security;
 
 public interface ICredentialEncryptionService
 {
-    string Encrypt(string plaintext, TenantId tenantId);
-    string Decrypt(string ciphertext, TenantId tenantId);
+    string Encrypt(string plaintext, ConnectionOwner owner);
+    string Decrypt(string ciphertext, ConnectionOwner owner);
 }

@@ -177,7 +177,7 @@ public sealed class PaymentHandoffScenario
 
         await repository.AddAsync(
             PaymentProviderConnection.Connect(
-                tenant, PaymentProvider.LiqPay, new ProviderCredential("ciphertext"),
+                ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, new ProviderCredential("ciphertext"),
                 payoutDestination: null, Guid.NewGuid(), DateTimeOffset.UtcNow),
             CancellationToken.None);
         await repository.SaveChangesAsync(CancellationToken.None);
@@ -189,7 +189,7 @@ public sealed class PaymentHandoffScenario
     {
         await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
         var connection = await new PaymentProviderConnectionRepository(db)
-            .FindAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None);
+            .FindAsync(ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, CancellationToken.None);
 
         return connection?.LastVerifiedAt;
     }
@@ -265,12 +265,12 @@ public sealed class PaymentHandoffScenario
 // not key management, and the real signature service still runs against this key.
 file sealed class StaticLiqPayCredential : IPaymentProviderCredentialResolver
 {
-    public Task<ResolvedProviderCredential> ResolveAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
+    public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
         => Task.FromResult(new ResolvedProviderCredential("test_liqpay_private_key", IsPlatformFallback: false));
 }
 
 file sealed class HandoffEncryption : ICredentialEncryptionService
 {
-    public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{plaintext}";
-    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext.Replace("enc:", string.Empty);
+    public string Encrypt(string plaintext, ConnectionOwner owner) => $"enc:{plaintext}";
+    public string Decrypt(string ciphertext, ConnectionOwner owner) => ciphertext.Replace("enc:", string.Empty);
 }

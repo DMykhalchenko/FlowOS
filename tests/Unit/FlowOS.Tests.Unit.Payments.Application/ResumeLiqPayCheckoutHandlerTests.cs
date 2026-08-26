@@ -13,7 +13,7 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 internal sealed class ResumeCredentialResolver : IPaymentProviderCredentialResolver
 {
     public string? PublicKey { get; set; } = "pub-key";
-    public Task<ResolvedProviderCredential> ResolveAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
+    public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
         => Task.FromResult(new ResolvedProviderCredential("priv-key", IsPlatformFallback: false, PublicKey: PublicKey));
 }
 

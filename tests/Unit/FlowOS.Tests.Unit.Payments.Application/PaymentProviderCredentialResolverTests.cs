@@ -16,18 +16,18 @@ file sealed class FakeConnectionRepository : IPaymentProviderConnectionRepositor
 {
     private readonly List<PaymentProviderConnection> _store = [];
     public void Seed(PaymentProviderConnection connection) => _store.Add(connection);
-    public Task<PaymentProviderConnection?> FindAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Provider == provider));
-    public Task<IReadOnlyList<PaymentProviderConnection>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>(_store.Where(c => c.TenantId == tenantId).ToList());
+    public Task<PaymentProviderConnection?> FindAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(c => c.Owner == owner && c.Provider == provider));
+    public Task<IReadOnlyList<PaymentProviderConnection>> GetByOwnerAsync(ConnectionOwner owner, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>(_store.Where(c => c.Owner == owner).ToList());
     public Task AddAsync(PaymentProviderConnection connection, CancellationToken ct) { _store.Add(connection); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
 file sealed class FakeEncryptionService : ICredentialEncryptionService
 {
-    public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{plaintext}";
-    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext.Replace("enc:", string.Empty);
+    public string Encrypt(string plaintext, ConnectionOwner owner) => $"enc:{plaintext}";
+    public string Decrypt(string ciphertext, ConnectionOwner owner) => ciphertext.Replace("enc:", string.Empty);
 }
 
 file sealed class FakeHostEnvironment : IHostEnvironment
@@ -61,11 +61,11 @@ public sealed class PaymentProviderCredentialResolverTests
         var tenant = TenantId.New();
         var connections = new FakeConnectionRepository();
         connections.Seed(PaymentProviderConnection.Connect(
-            tenant, PaymentProvider.Monobank, new ProviderCredential("enc:tenant-token"), null, Guid.NewGuid(), DateTimeOffset.UtcNow));
+            ConnectionOwner.Studio(tenant), PaymentProvider.Monobank, new ProviderCredential("enc:tenant-token"), null, Guid.NewGuid(), DateTimeOffset.UtcNow));
 
         var resolver = Resolver(connections, ConfigWith(monoToken: "platform-fallback-token"));
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.Monobank, CancellationToken.None);
 
         Assert.Equal("tenant-token", result.PlaintextCredential);
         Assert.False(result.IsPlatformFallback);
@@ -79,7 +79,7 @@ public sealed class PaymentProviderCredentialResolverTests
 
         var resolver = Resolver(connections, ConfigWith(monoToken: "platform-fallback-token"));
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.Monobank, CancellationToken.None);
 
         Assert.Equal("platform-fallback-token", result.PlaintextCredential);
         Assert.True(result.IsPlatformFallback);
@@ -91,14 +91,14 @@ public sealed class PaymentProviderCredentialResolverTests
         var tenant = TenantId.New();
         var connections = new FakeConnectionRepository();
         var connection = PaymentProviderConnection.Connect(
-            tenant, PaymentProvider.LiqPay, new ProviderCredential("enc:tenant-key"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, new ProviderCredential("enc:tenant-key"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
         connection.Disconnect(DateTimeOffset.UtcNow);
         connections.Seed(connection);
 
         var resolver = Resolver(connections, ConfigWith(liqPayKey: "platform-fallback-key"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            resolver.ResolveAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None));
+            resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, CancellationToken.None));
     }
 
     // #3430 — the fallback's "not a real merchant" claim was previously only a log line and a code
@@ -116,7 +116,7 @@ public sealed class PaymentProviderCredentialResolverTests
         var resolver = Resolver(connections, ConfigWith(monoToken: "platform-fallback-token"), environmentName);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            resolver.ResolveAsync(tenant, PaymentProvider.Monobank, CancellationToken.None));
+            resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.Monobank, CancellationToken.None));
         Assert.Equal("payment.provider_not_connected", ex.Message);
     }
 
@@ -133,7 +133,7 @@ public sealed class PaymentProviderCredentialResolverTests
 
         var resolver = Resolver(connections, ConfigWith(monoToken: "platform-fallback-token"), environmentName);
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.Monobank, CancellationToken.None);
 
         Assert.Equal("platform-fallback-token", result.PlaintextCredential);
         Assert.True(result.IsPlatformFallback);
@@ -150,7 +150,7 @@ public sealed class PaymentProviderCredentialResolverTests
 
         var resolver = Resolver(connections, ConfigWith(liqPayKey: "platform-private-key"));
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, CancellationToken.None);
 
         Assert.Equal("platform-private-key", result.PlaintextCredential);
         Assert.Null(result.PublicKey);
@@ -165,7 +165,7 @@ public sealed class PaymentProviderCredentialResolverTests
 
         var resolver = Resolver(connections, ConfigWith(liqPayKey: "platform-private-key", liqPayPublicKey: "platform-public-key"));
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, CancellationToken.None);
 
         Assert.Equal("platform-private-key", result.PlaintextCredential);
         Assert.Equal("platform-public-key", result.PublicKey);

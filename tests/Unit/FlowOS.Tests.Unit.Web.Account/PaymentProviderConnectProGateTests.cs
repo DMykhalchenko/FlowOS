@@ -23,8 +23,7 @@ public sealed class PaymentProviderConnectProGateTests
         var client = ClientWith(isPro: false);
 
         var result = await client.ConnectAsync(
-            Guid.NewGuid(), PaymentProvider.LiqPay, "credential", Guid.NewGuid(),
-            Subject(practitionerSubject), CancellationToken.None);
+            Subject(practitionerSubject), PaymentProvider.LiqPay, "credential", Guid.NewGuid(), CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Equal("platform.pro_required", result.ErrorCode);
@@ -40,8 +39,7 @@ public sealed class PaymentProviderConnectProGateTests
         var client = ClientWith(isPro: false);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConnectAsync(
-            Guid.NewGuid(), PaymentProvider.PrivatBankTerminal, "credential", Guid.NewGuid(),
-            Subject(practitionerSubject: false), CancellationToken.None));
+            Subject(practitionerSubject: false), PaymentProvider.PrivatBankTerminal, "credential", Guid.NewGuid(), CancellationToken.None));
 
         Assert.Contains("ConnectPaymentProviderHandler", ex.Message, StringComparison.Ordinal);
     }
@@ -72,15 +70,14 @@ public sealed class PaymentProviderConnectProGateTests
         var client = ClientWith(isPro: true);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConnectAsync(
-            Guid.NewGuid(), PaymentProvider.LiqPay, "credential", Guid.NewGuid(),
-            Subject(practitionerSubject: false), CancellationToken.None));
+            Subject(practitionerSubject: false), PaymentProvider.LiqPay, "credential", Guid.NewGuid(), CancellationToken.None));
 
         Assert.Contains("ConnectPaymentProviderHandler", ex.Message, StringComparison.Ordinal);
     }
 
-    private static PaymentsEntitlementSubject Subject(bool practitionerSubject) => practitionerSubject
-        ? PaymentsEntitlementSubject.Practitioner(Guid.NewGuid())
-        : PaymentsEntitlementSubject.Studio(Guid.NewGuid());
+    private static PaymentsSubject Subject(bool practitionerSubject) => practitionerSubject
+        ? PaymentsSubject.Practitioner(Guid.NewGuid())
+        : PaymentsSubject.Studio(Guid.NewGuid());
 
     private static PaymentProviderConnectionsClient ClientWith(bool isPro, bool? proKindIsPractitioner = null)
     {

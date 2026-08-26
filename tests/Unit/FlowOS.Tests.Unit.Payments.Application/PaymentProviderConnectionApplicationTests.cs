@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -11,18 +12,18 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 file sealed class FakePaymentProviderConnectionRepository : IPaymentProviderConnectionRepository
 {
     private readonly List<PaymentProviderConnection> _store = [];
-    public Task<PaymentProviderConnection?> FindAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Provider == provider));
-    public Task<IReadOnlyList<PaymentProviderConnection>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>(_store.Where(c => c.TenantId == tenantId).ToList());
+    public Task<PaymentProviderConnection?> FindAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(c => c.Owner == owner && c.Provider == provider));
+    public Task<IReadOnlyList<PaymentProviderConnection>> GetByOwnerAsync(ConnectionOwner owner, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>(_store.Where(c => c.Owner == owner).ToList());
     public Task AddAsync(PaymentProviderConnection connection, CancellationToken ct) { _store.Add(connection); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
 file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
 {
-    public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{tenantId.Value}:{plaintext}";
-    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext.Replace($"enc:{tenantId.Value}:", string.Empty);
+    public string Encrypt(string plaintext, ConnectionOwner owner) => $"enc:{owner.Id}:{plaintext}";
+    public string Decrypt(string ciphertext, ConnectionOwner owner) => ciphertext.Replace($"enc:{owner.Id}:", string.Empty);
 }
 
 file sealed class FakePaymentRepository : IPaymentRepository
@@ -70,10 +71,10 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "plaintext-token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "plaintext-token", null, UserId),
             CancellationToken.None);
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, CancellationToken.None);
         Assert.NotNull(connection);
         Assert.Equal(PaymentProviderConnectionStatus.Connected, connection!.Status);
         Assert.NotEqual("plaintext-token", connection.CredentialRef.CipherText);
@@ -87,12 +88,12 @@ public sealed class PaymentProviderConnectionApplicationTests
         var encryption = new FakeCredentialEncryptionService();
         var handler = new ConnectPaymentProviderHandler(repo, encryption);
         await handler.HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token-1", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token-1", null, UserId),
             CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token-2", null, UserId),
+                new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token-2", null, UserId),
                 CancellationToken.None));
     }
 
@@ -103,16 +104,16 @@ public sealed class PaymentProviderConnectionApplicationTests
         var encryption = new FakeCredentialEncryptionService();
         var connectHandler = new ConnectPaymentProviderHandler(repo, encryption);
         await connectHandler.HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token-1", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token-1", null, UserId),
             CancellationToken.None);
         await new DisconnectPaymentProviderHandler(repo, new FakePaymentRepository()).HandleAsync(
-            new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
+            new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank), CancellationToken.None);
 
         await connectHandler.HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token-2", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token-2", null, UserId),
             CancellationToken.None);
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, CancellationToken.None);
         Assert.Equal(PaymentProviderConnectionStatus.Connected, connection!.Status);
         Assert.Equal(2, connection.CredentialVersion);
     }
@@ -125,14 +126,14 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.LiqPay, "old-token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "old-token", null, UserId),
             CancellationToken.None);
 
         await new RotatePaymentProviderCredentialHandler(repo, encryption, new FakePaymentRepository()).HandleAsync(
-            new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-token"),
+            new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-token"),
             CancellationToken.None);
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, CancellationToken.None);
         Assert.Contains("new-token", connection!.CredentialRef.CipherText);
         Assert.Equal(2, connection.CredentialVersion);
     }
@@ -145,7 +146,7 @@ public sealed class PaymentProviderConnectionApplicationTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RotatePaymentProviderCredentialHandler(repo, encryption, new FakePaymentRepository()).HandleAsync(
-                new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.Monobank, "token"),
+                new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token"),
                 CancellationToken.None));
     }
 
@@ -157,14 +158,14 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token", null, UserId),
             CancellationToken.None);
 
         await new UpdatePayoutDestinationHandler(repo).HandleAsync(
-            new UpdatePayoutDestinationCommand(Tenant, PaymentProvider.Monobank,
+            new UpdatePayoutDestinationCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank,
                 new PayoutDestination("IBAN •• 4821", "ФОП Іванов")), CancellationToken.None);
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, CancellationToken.None);
         Assert.Equal("IBAN •• 4821", connection!.PayoutDestination!.Value.MaskedAccountDisplay);
     }
 
@@ -176,14 +177,14 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token", null, UserId),
             CancellationToken.None);
 
         var disconnectHandler = new DisconnectPaymentProviderHandler(repo, new FakePaymentRepository());
-        await disconnectHandler.HandleAsync(new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
-        await disconnectHandler.HandleAsync(new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
+        await disconnectHandler.HandleAsync(new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank), CancellationToken.None);
+        await disconnectHandler.HandleAsync(new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank), CancellationToken.None);
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, CancellationToken.None);
         Assert.Equal(PaymentProviderConnectionStatus.Disconnected, connection!.Status);
     }
 
@@ -194,7 +195,7 @@ public sealed class PaymentProviderConnectionApplicationTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new DisconnectPaymentProviderHandler(repo, new FakePaymentRepository()).HandleAsync(
-                new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None));
+                new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank), CancellationToken.None));
     }
 
     // ── INV-PAY-012: disconnect/rotate blocked while a Pending payment exists ─
@@ -205,16 +206,16 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token", null, UserId),
             CancellationToken.None);
 
         var payments = new FakePaymentRepository { PendingCount = 1 };
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new DisconnectPaymentProviderHandler(repo, payments).HandleAsync(
-                new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None));
+                new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank), CancellationToken.None));
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, CancellationToken.None);
         Assert.Equal(PaymentProviderConnectionStatus.Connected, connection!.Status);
     }
 
@@ -224,14 +225,14 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token", null, UserId),
             CancellationToken.None);
 
         var payments = new FakePaymentRepository { PendingCount = 0 };
         await new DisconnectPaymentProviderHandler(repo, payments).HandleAsync(
-            new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
+            new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank), CancellationToken.None);
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, CancellationToken.None);
         Assert.Equal(PaymentProviderConnectionStatus.Disconnected, connection!.Status);
     }
 
@@ -241,17 +242,17 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.LiqPay, "old-token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "old-token", null, UserId),
             CancellationToken.None);
 
         var payments = new FakePaymentRepository { PendingCount = 1 };
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
-                new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-token"),
+                new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-token"),
                 CancellationToken.None));
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, CancellationToken.None);
         Assert.Equal(1, connection!.CredentialVersion);
     }
 
@@ -265,15 +266,15 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token", null, UserId),
             CancellationToken.None);
 
         var payments = new FakePaymentRepository { PendingCountByProvider = { [PaymentProvider.LiqPay] = 1 } };
 
         await new DisconnectPaymentProviderHandler(repo, payments).HandleAsync(
-            new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
+            new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank), CancellationToken.None);
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, CancellationToken.None);
         Assert.Equal(PaymentProviderConnectionStatus.Disconnected, connection!.Status);
     }
 
@@ -283,16 +284,16 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.LiqPay, "old-token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "old-token", null, UserId),
             CancellationToken.None);
 
         var payments = new FakePaymentRepository { PendingCountByProvider = { [PaymentProvider.PrivatBankTerminal] = 1 } };
 
         await new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
-            new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-token"),
+            new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-token"),
             CancellationToken.None);
 
-        var connection = await repo.FindAsync(Tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, CancellationToken.None);
         Assert.Equal(2, connection!.CredentialVersion);
     }
 
@@ -304,11 +305,11 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
         var encryption = new FakeCredentialEncryptionService();
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
-            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "secret-token", null, UserId),
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "secret-token", null, UserId),
             CancellationToken.None);
 
         var result = await new GetPaymentProviderConnectionsQueryHandler(repo).HandleAsync(
-            new GetPaymentProviderConnectionsQuery(Tenant), CancellationToken.None);
+            new GetPaymentProviderConnectionsQuery(ConnectionOwner.Studio(Tenant)), CancellationToken.None);
 
         var dto = Assert.Single(result);
         Assert.Equal("Monobank", dto.Provider);
@@ -321,8 +322,40 @@ public sealed class PaymentProviderConnectionApplicationTests
         var repo = new FakePaymentProviderConnectionRepository();
 
         var result = await new GetPaymentProviderConnectionQueryHandler(repo).HandleAsync(
-            new GetPaymentProviderConnectionQuery(Tenant, PaymentProvider.LiqPay), CancellationToken.None);
+            new GetPaymentProviderConnectionQuery(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay), CancellationToken.None);
 
         Assert.Null(result);
     }
+    // #4545 — PINS A KNOWN HOLE so its closing is visible rather than remembered. INV-PAY-012 refuses a
+    // rotate/disconnect while a payment is in flight, because the callback resolves the credential fresh
+    // at verification time. That guard counts PAYMENTS, and a Payment is tenant-owned, so it can only be
+    // asked about a studio — a practitioner-owned connection therefore skips it entirely.
+    //
+    // That is CORRECT today only because nothing routes money to a practitioner rail: BookingPage still
+    // resolves by Slot.TenantId (#4544). The moment #4544 lands, this test starts asserting a real defect
+    // — a practitioner's credential rotatable mid-flight — and that is the point of writing it now. A
+    // comment saying "revisit in #4544" fails nobody; this fails whoever changes the routing.
+    [Fact]
+    public async Task APractitionerOwnedConnection_CurrentlyBypassesThePendingPaymentGuard()
+    {
+        var practitioner = ConnectionOwner.Practitioner(PlatformActorId.New());
+        var encryption = new FakeCredentialEncryptionService();
+        var repo = new FakePaymentProviderConnectionRepository();
+
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(practitioner, PaymentProvider.LiqPay, "token", null, UserId),
+            CancellationToken.None);
+
+        // A studio owner with the same in-flight payment WOULD be refused; this one is not, because the
+        // guard cannot see payments that do not belong to a tenant.
+        var payments = new FakePaymentRepository { PendingCount = 1 };
+
+        await new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
+            new RotatePaymentProviderCredentialCommand(practitioner, PaymentProvider.LiqPay, "rotated"),
+            CancellationToken.None);
+
+        var connection = await repo.FindAsync(practitioner, PaymentProvider.LiqPay, CancellationToken.None);
+        Assert.Equal(2, connection!.CredentialVersion);
+    }
+
 }

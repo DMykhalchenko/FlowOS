@@ -57,7 +57,9 @@ public sealed class CreateMonobankInvoiceHandler
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
+        // #4545 — Studio(...) is today's routing unchanged: the credential is the VENUE's. #4544 makes
+        // this the event owner's.
+        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
         var (invoiceId, pageUrl) = await _api.CreateInvoiceAsync(
             command.AmountKopecks, command.Description, command.OrderId,
             command.WebHookUrl, command.RedirectUrl, credential.PlaintextCredential,
@@ -69,7 +71,10 @@ public sealed class CreateMonobankInvoiceHandler
         // means the credential came from the platform-wide dev fallback (ADR-0009), which belongs to no
         // tenant connection — nothing to stamp.
         var connection = await _connections
-            .FindAsync(command.TenantId, PaymentProvider.Monobank, cancellationToken)
+            // #4545 — Studio(tenantId) preserves EXACTLY today's routing: the rail is still the VENUE's.
+            // Making it the event owner's is #4544 — the owner had to become expressible before the
+            // money could be made to follow it.
+            .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.Monobank, cancellationToken)
             .ConfigureAwait(false);
 
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })

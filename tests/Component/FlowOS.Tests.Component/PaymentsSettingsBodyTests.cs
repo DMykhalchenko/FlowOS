@@ -182,11 +182,17 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
     // #3262/#3643 — the provider trial toggle, alongside the payment-timing control. Off/Free/Discounted;
     // the Save button commits the choice (Discounted also requires a price before Save is enabled).
+    // #4545 — these three render the STUDIO instance (Tenant set). They used to render the practitioner
+    // instance and still drive the trial control, which only worked because the control was ungated: the
+    // trial policy is a STUDIO policy, written against the tenant claim, and its handler upserts. So the
+    // old shape was asserting the defect — a viewer with no tenant creating a policy row owned by
+    // TenantId(Guid.Empty). Caught in review of #4545; the gate is the fix, and these tests moved to the
+    // instance the feature actually belongs to.
     [Fact]
     public async Task TrialToggle_Enable_PersistsAFreePolicy()
     {
         var client = new FakePaymentProviderConnectionsClient([]);
-        var cut = RenderWith(client);
+        var cut = RenderWith(client, tenant: TenantId.New());
 
         await cut.InvokeAsync(() => cut.Find("#trial-class").Change("1"));
         await ClickTrialSaveAsync(cut);
@@ -196,11 +202,17 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         Assert.Null(client.TrialPrice);
     }
 
+    // #4545 — these three render the STUDIO instance (Tenant set). They used to render the practitioner
+    // instance and still drive the trial control, which only worked because the control was ungated: the
+    // trial policy is a STUDIO policy, written against the tenant claim, and its handler upserts. So the
+    // old shape was asserting the defect — a viewer with no tenant creating a policy row owned by
+    // TenantId(Guid.Empty). Caught in review of #4545; the gate is the fix, and these tests moved to the
+    // instance the feature actually belongs to.
     [Fact]
     public async Task TrialToggle_Disable_TurnsTheOfferOff()
     {
         var client = new FakePaymentProviderConnectionsClient([]) { TrialEnabled = true };
-        var cut = RenderWith(client);
+        var cut = RenderWith(client, tenant: TenantId.New());
 
         await cut.InvokeAsync(() => cut.Find("#trial-class").Change("0"));
         await ClickTrialSaveAsync(cut);
@@ -211,11 +223,17 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
     // #3643 (Feature B) — Discounted mode reveals a price field; Save is disabled until it holds a positive
     // number, and the committed policy carries the price in kopecks (UAH → kopecks, same conversion
     // CreateProductPage uses).
+    // #4545 — these three render the STUDIO instance (Tenant set). They used to render the practitioner
+    // instance and still drive the trial control, which only worked because the control was ungated: the
+    // trial policy is a STUDIO policy, written against the tenant claim, and its handler upserts. So the
+    // old shape was asserting the defect — a viewer with no tenant creating a policy row owned by
+    // TenantId(Guid.Empty). Caught in review of #4545; the gate is the fix, and these tests moved to the
+    // instance the feature actually belongs to.
     [Fact]
     public async Task TrialToggle_Discounted_RevealsPriceField_AndPersistsThePriceInKopecks()
     {
         var client = new FakePaymentProviderConnectionsClient([]);
-        var cut = RenderWith(client);
+        var cut = RenderWith(client, tenant: TenantId.New());
 
         await cut.InvokeAsync(() => cut.Find("#trial-class").Change("2"));
 
@@ -477,9 +495,9 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         // locked-state tests opt out explicitly.
         public bool IsPro { get; set; } = true;
 
-        public PaymentsEntitlementSubject? LastSubject { get; private set; }
+        public PaymentsSubject? LastSubject { get; private set; }
 
-        public Task<bool> IsProAsync(PaymentsEntitlementSubject subject, CancellationToken ct)
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken ct)
         {
             LastSubject = subject;
             return Task.FromResult(IsPro);
@@ -491,7 +509,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         public string? LastCredential { get; private set; }
         public PaymentsAdminResult DisconnectResult { get; set; } = PaymentsAdminResult.Ok();
 
-        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken ct)
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>(_connections);
 
         // #2949 — booking payment-timing policy.
@@ -521,7 +539,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             return Task.FromResult(PaymentsAdminResult.Ok());
         }
 
-        public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, PaymentsEntitlementSubject subject, CancellationToken ct)
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken ct)
         {
             LastSubject = subject;
             ConnectCalled = true;
@@ -536,16 +554,41 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             return Task.FromResult(PaymentsAdminResult.Ok());
         }
 
-        public Task<PaymentsAdminResult> RotateAsync(Guid tenantId, PaymentProvider provider, string newCredential, CancellationToken ct)
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken ct)
         {
             RotateCalled = true;
             return Task.FromResult(PaymentsAdminResult.Ok());
         }
 
-        public Task<PaymentsAdminResult> UpdatePayoutAsync(Guid tenantId, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken ct)
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken ct)
             => Task.FromResult(PaymentsAdminResult.Ok());
 
-        public Task<PaymentsAdminResult> DisconnectAsync(Guid tenantId, PaymentProvider provider, CancellationToken ct)
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken ct)
             => Task.FromResult(DisconnectResult);
     }
+    // #4545 — the practitioner instance must NOT offer the studio-only controls. Both write policies keyed
+    // by tenant through upserting handlers, so offering them to a viewer with no tenant is not a cosmetic
+    // slip: one touch of a dropdown mints a policy row owned by TenantId(Guid.Empty), which nothing later
+    // can attribute to anybody. Asserted on the RENDERED OUTPUT rather than on a flag, because the bug was
+    // that the load path knew about the tenant and the markup did not.
+    [Fact]
+    public void PractitionerInstance_DoesNotOfferTheStudioOnlyPolicyControls()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]));
+
+        Assert.Empty(cut.FindAll("#trial-class"));
+        Assert.Empty(cut.FindAll("#payment-timing"));
+    }
+
+    // The control that keeps the test above honest: the same two controls DO render for a studio, so the
+    // assertion above is measuring the gate and not a selector that never matches anything.
+    [Fact]
+    public void StudioInstance_StillOffersTheStudioOnlyPolicyControls()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]), tenant: TenantId.New());
+
+        Assert.Single(cut.FindAll("#trial-class"));
+        Assert.Single(cut.FindAll("#payment-timing"));
+    }
+
 }

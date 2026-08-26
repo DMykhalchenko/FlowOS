@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
-public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
+// DEC-095 / ADR-0019 — deliberately NOT ITenantOwned. The subject of a connection may be a person
+// rather than a studio, and a platform actor has no tenant (DEC-003), so tenancy cannot be this
+// aggregate's identity. See AGENTS.md → Development Rules for the three recorded exceptions and the
+// test a fourth has to pass. Isolation is unchanged in mechanism: there was never a global query
+// filter here — reads were always an explicit predicate, and that predicate now names the owner.
+public sealed class PaymentProviderConnection : IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
     public PaymentProviderConnectionId Id { get; private set; }
-    public TenantId TenantId { get; private set; }
+
+    // DEC-094 rule 6 (#4545) — the party that connected this rail and that the money reaches.
+    public ConnectionOwner Owner { get; private set; }
     public PaymentProvider Provider { get; private set; }
     public PaymentProviderConnectionStatus Status { get; private set; }
     public ProviderCredential CredentialRef { get; private set; }
@@ -31,10 +37,10 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private PaymentProviderConnection() { }
 
-    private PaymentProviderConnection(PaymentProviderConnectionId id, TenantId tenantId, PaymentProvider provider,
+    private PaymentProviderConnection(PaymentProviderConnectionId id, ConnectionOwner owner, PaymentProvider provider,
         ProviderCredential credential, PayoutDestination? payoutDestination, Guid connectedByUserId, DateTimeOffset now)
     {
-        Id = id; TenantId = tenantId; Provider = provider;
+        Id = id; Owner = owner; Provider = provider;
         Status = PaymentProviderConnectionStatus.Connected;
         CredentialRef = credential;
         CredentialVersion = 1;
@@ -44,21 +50,24 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         UpdatedAt = now;
     }
 
-    public static PaymentProviderConnection Connect(TenantId tenantId, PaymentProvider provider,
+    public static PaymentProviderConnection Connect(ConnectionOwner owner, PaymentProvider provider,
         ProviderCredential credential, PayoutDestination? payoutDestination, Guid connectedByUserId, DateTimeOffset now)
     {
+        if (owner.IsUnowned)
+            throw new InvalidOperationException("payment.connection_owner_required");
+
         RequireCredential(credential);
         if (payoutDestination is { } destination)
             RequirePayoutDestination(destination);
 
         var connection = new PaymentProviderConnection(
-            PaymentProviderConnectionId.New(), tenantId, provider, credential, payoutDestination, connectedByUserId, now);
-        connection._events.Add(new PaymentProviderConnected(tenantId, connection.Id, provider, connectedByUserId, now));
+            PaymentProviderConnectionId.New(), owner, provider, credential, payoutDestination, connectedByUserId, now);
+        connection._events.Add(new PaymentProviderConnected(owner, connection.Id, provider, connectedByUserId, now));
         return connection;
     }
 
     // Reuses this row after a prior Disconnect instead of accumulating history rows — one row per
-    // (TenantId, Provider). Rejects reconnecting an already-Connected instance (INV-PAY-009's
+    // (Owner, Provider). Rejects reconnecting an already-Connected instance (INV-PAY-009's
     // in-aggregate half; the cross-row uniqueness for a brand-new first-time Connect is enforced by a
     // unique index at the persistence layer).
     public void Reconnect(ProviderCredential credential, PayoutDestination? payoutDestination, Guid connectedByUserId, DateTimeOffset now)
@@ -80,7 +89,7 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         DisconnectedAt = null;
         LastVerifiedAt = null;
 
-        _events.Add(new PaymentProviderConnected(TenantId, Id, Provider, connectedByUserId, now));
+        _events.Add(new PaymentProviderConnected(Owner, Id, Provider, connectedByUserId, now));
     }
 
     public void RotateCredential(ProviderCredential newCredential, DateTimeOffset now)
@@ -93,7 +102,7 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         UpdatedAt = now;
         LastVerifiedAt = null;
 
-        _events.Add(new PaymentProviderCredentialRotated(TenantId, Id, Provider, CredentialVersion, now));
+        _events.Add(new PaymentProviderCredentialRotated(Owner, Id, Provider, CredentialVersion, now));
     }
 
     public void SetPayoutDestination(PayoutDestination payoutDestination, DateTimeOffset now)
@@ -104,7 +113,7 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         PayoutDestination = payoutDestination;
         UpdatedAt = now;
 
-        _events.Add(new PayoutDestinationUpdated(TenantId, Id, Provider, now));
+        _events.Add(new PayoutDestinationUpdated(Owner, Id, Provider, now));
     }
 
     // Stamped only when the PROVIDER has demonstrably accepted this connection's credential — an inbound
@@ -121,7 +130,7 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
 
         LastVerifiedAt = now;
 
-        _events.Add(new PaymentProviderVerified(TenantId, Id, Provider, now));
+        _events.Add(new PaymentProviderVerified(Owner, Id, Provider, now));
     }
 
     // Idempotent — a repeat Disconnect on an already-Disconnected row is a safe no-op, mirroring
@@ -136,7 +145,7 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         UpdatedAt = now;
         LastVerifiedAt = null;
 
-        _events.Add(new PaymentProviderDisconnected(TenantId, Id, Provider, now, reasonCode));
+        _events.Add(new PaymentProviderDisconnected(Owner, Id, Provider, now, reasonCode));
     }
 
     private void RequireConnected()

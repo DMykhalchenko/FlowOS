@@ -37,7 +37,10 @@ public sealed class LiqPayRefundProvider : IRefundProvider
     private async Task<RefundResult> CallAsync(
         TenantId tenantId, string providerOrderRef, string action, long? amountKopecks, CancellationToken cancellationToken)
     {
-        var credential = await _credentialResolver.ResolveAsync(tenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #4545 — a refund goes back through the rail that took the money, so this follows whatever the
+        // charge path resolved. That is the venue's today; #4544 moves both together, and they must move
+        // together — refunding through a different connection than the one charged fails at the provider.
+        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(tenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
             throw new InvalidOperationException("payment.liqpay_public_key_missing");
 

@@ -223,7 +223,7 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
         await services.GetRequiredService<ConnectPaymentProviderHandler>()
             .HandleAsync(
                 new ConnectPaymentProviderCommand(
-                    tenantId,
+                    ConnectionOwner.Studio(tenantId),
                     PaymentProvider.LiqPay,
                     LiqPayCredential.Placeholder("demo_stand").Encode(),
                     new PayoutDestination("IBAN •• 0000 · Демо-стенд", "ФОП Демо-стенд"),
