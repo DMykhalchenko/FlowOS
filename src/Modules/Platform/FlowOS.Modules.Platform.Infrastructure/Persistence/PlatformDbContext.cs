@@ -277,6 +277,9 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(s => s.TrialEndsAt).HasColumnName("trial_ends_at");
             b.Property(s => s.CurrentPeriodEndsAt).HasColumnName("current_period_ends_at");
             b.Property(s => s.CancelledAt).HasColumnName("cancelled_at");
+            // #4482 — the subject asked to leave; access continues until the existing period-end fields say
+            // it's over, then the finalize sweep calls Cancel(). No separate effective-at column needed.
+            b.Property(s => s.CancelRequested).HasColumnName("cancel_requested");
             // #3180 — the dunning counter and the next-charge clock the renewal scheduler reads.
             b.Property(s => s.DunningAttempt).HasColumnName("dunning_attempt");
             b.Property(s => s.NextChargeAt).HasColumnName("next_charge_at");

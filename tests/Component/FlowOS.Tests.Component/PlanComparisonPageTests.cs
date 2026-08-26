@@ -27,7 +27,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void Free_Shows_BothPurchasablePlans_AndNoAlreadySubscribedNotice()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
 
         var cut = RenderPage();
 
@@ -48,7 +48,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [InlineData(SubscriptionViewState.Cancelled)]
     public void AnyNonFreeState_ShowsAlreadySubscribed_NotThePurchaseCards(SubscriptionViewState state)
     {
-        _client.View = new SubscriptionBillingView(state, null, null, null, null, null);
+        _client.View = new SubscriptionBillingView(state, null, null, null, null, null, false);
 
         var cut = RenderPage();
 
@@ -63,7 +63,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void BuyingStarter_RendersTheLiqPayCheckoutForm_NeverInfersActivationLocally()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
         _client.PurchaseResult = SubscriptionPurchaseResult.Ok("the-data", "the-sig");
 
         var cut = RenderPage();
@@ -87,7 +87,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void AFailedPurchaseStart_ShowsTheLocalizedError_NeverTheRawCode()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
         _client.PurchaseResult = SubscriptionPurchaseResult.Fail("platform.subscription.already_exists");
 
         var cut = RenderPage();
@@ -118,7 +118,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
     private sealed class FakePurchaseClient : ISubscriptionBillingClient
     {
-        public SubscriptionBillingView View { get; set; } = new(SubscriptionViewState.Free, null, null, null, null, null);
+        public SubscriptionBillingView View { get; set; } = new(SubscriptionViewState.Free, null, null, null, null, null, false);
         public SubscriptionPurchaseResult PurchaseResult { get; set; } = SubscriptionPurchaseResult.Fail("unset");
         public SubscriptionPlan? LastPlan { get; private set; }
         public TenantId? LastTenant { get; private set; }
@@ -136,5 +136,12 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             LastPlan = plan;
             return Task.FromResult(PurchaseResult);
         }
+
+        public Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult(new SubscriptionCancellationResult(false, "not_used_by_this_test"));
+
+        public Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+            => Task.FromResult(new SubscriptionCancellationResult(false, "not_used_by_this_test"));
     }
 }

@@ -29,6 +29,12 @@ public interface ISubscriptionRepository
     // clause is the belt-and-braces that states the invariant.
     Task<IReadOnlyList<Subscription>> FindTrialsToExpireAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
+    // Subjects who asked to leave (#4482) whose current period/trial has now actually ended: a Trialing row
+    // past TrialEndsAt, or an Active row past CurrentPeriodEndsAt. No separate "effective at" column is
+    // needed — CancelRequested plus the existing period-end fields already say when. Excludes PastDue by
+    // construction: ScheduleCancellation refuses that status, so a PastDue+CancelRequested row cannot exist.
+    Task<IReadOnlyList<Subscription>> FindDueForCancellationAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

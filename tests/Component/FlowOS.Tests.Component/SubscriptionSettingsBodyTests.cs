@@ -10,11 +10,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// #3221 (3184a) — the read-only «Підписка» body. Guards the spec's load-bearing distinctions:
+// #3221 (3184a/3184b) — the «Підписка» body. Guards the spec's load-bearing distinctions:
 // Free (no subscription row) is a SUCCESS state, never the error state; a read FAILURE is the error
 // state, never rendered as the free plan; the card shows brand + masked last-TWO with no expiry; and
-// invoice history is honestly empty (backing data is #334), never a fabricated list. Assertions key on
-// the invariant (English) resx values, matching the peer settings-body tests' culture.
+// invoice history is honestly empty (feature #334). Cancel action tests (#4482) guard the deferred-
+// cancellation contract: the button schedules, never marks itself cancelled locally, and re-reads through
+// the client on both success and failure. Assertions key on the invariant (English) resx values, matching
+// the peer settings-body tests' culture.
 public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
 {
     private readonly FakeSubscriptionBillingClient _client = new();
@@ -27,7 +29,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void Free_Renders_FreePlan_And_Unlock_Not_Error_Not_Card()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
 
         var cut = RenderBody();
 
@@ -66,7 +68,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50");
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
 
         var cut = RenderBody();
 
@@ -82,11 +84,11 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PastDue_Renders_FixPayment_Banner()
+    public void PastDue_Renders_FixPayment_Banner_And_No_Cancel_Action()
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.PastDue, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Mastercard", "18");
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Mastercard", "18", false);
 
         var cut = RenderBody();
 
@@ -96,16 +98,21 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
             Assert.Contains("Payment failed", visible);
             Assert.Contains("sub-banner", cut.Markup);
             Assert.Contains("Update your payment method", visible);
+            // ScheduleCancellation refuses PastDue (Subscription.cs) — no cancel action offered here.
+            Assert.DoesNotContain("Cancel subscription", visible);
         });
     }
 
     [Fact]
-    public void Cancelled_Renders_ActiveUntil()
+    public void Cancelled_Renders_FreePlanNotice_Not_ActiveUntil()
     {
+        // Status == Cancelled means the finalize sweep has ALREADY run (#4482) — access is off now, not
+        // "until" some date. The pre-#4482 copy wrongly said "active until" here because nothing had ever
+        // exercised the real terminal state; this guards the fix.
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Cancelled, null,
             new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero),
-            new DateTimeOffset(2026, 7, 22, 12, 0, 0, TimeSpan.Zero), null, null);
+            new DateTimeOffset(2026, 7, 22, 12, 0, 0, TimeSpan.Zero), null, null, false);
 
         var cut = RenderBody();
 
@@ -113,7 +120,99 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         {
             var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
             Assert.Contains("Subscription cancelled", visible);
+            Assert.Contains("free plan now", visible);
+            Assert.DoesNotContain("Active until", visible);
+        });
+    }
+
+    [Fact]
+    public void CancelRequested_Renders_ActiveUntil_And_Hides_Cancel_Action()
+    {
+        // Scheduled (#4482) — Status is still Active, full access continues, but the meta text and the
+        // absence of the cancel action must both reflect that leaving is already in motion.
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null,
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", CancelRequested: true);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Pro active", visible);
             Assert.Contains("Active until", visible);
+            Assert.DoesNotContain("Cancel subscription", visible);
+        });
+    }
+
+    [Fact]
+    public void Active_ShowsCancelLink_ClickRevealsConfirm_WithEffectiveDate()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null,
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Cancel subscription", cut.Markup));
+
+        cut.Find(".sub-cancel-link").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Cancel your subscription?", visible);
+            Assert.Contains("You'll keep Pro access until", visible);
+        });
+    }
+
+    [Fact]
+    public void ConfirmCancel_Success_ReReadsView_ShowsScheduledState()
+    {
+        var effectiveAt = new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Active, null, effectiveAt, null, "Visa", "50", false);
+        _client.CancellationResult = new SubscriptionCancellationResult(true, null);
+        // After a successful request the client's OWN state flips — the body must re-read it, not infer it.
+        _client.FlipViewToCancelRequestedOnSuccess = true;
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Cancel subscription", cut.Markup));
+        cut.Find(".sub-cancel-link").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Cancel your subscription?", cut.Markup));
+
+        cut.Find(".sub-cancel-confirm-key--danger").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            // The confirm panel is gone and the action itself is hidden — both driven by the RE-READ view,
+            // not by the click handler marking anything locally.
+            Assert.DoesNotContain("Cancel your subscription?", visible);
+            Assert.DoesNotContain("Cancel subscription", visible);
+            Assert.True(_client.CancellationRequested);
+        });
+    }
+
+    [Fact]
+    public void ConfirmCancel_Failure_ShowsError_KeepsSubscriptionActive()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null,
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+        _client.CancellationResult = new SubscriptionCancellationResult(false, "platform.subscription.cancellation_already_scheduled");
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Cancel subscription", cut.Markup));
+        cut.Find(".sub-cancel-link").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Cancel your subscription?", cut.Markup));
+
+        cut.Find(".sub-cancel-confirm-key--danger").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Couldn't cancel", visible);
+            // A failed request must not silently drop into the scheduled/cancelled copy.
+            Assert.Contains("Pro active", visible);
         });
     }
 
@@ -122,7 +221,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50");
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
 
         var cut = RenderBody();
 
@@ -152,7 +251,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50");
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
 
         var cut = RenderBody(new TenantId(Guid.NewGuid()));
 
@@ -167,14 +266,41 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    [Fact]
+    public void Studio_Tenant_Cancel_Uses_TenantPath_Not_PractitionerPath()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null,
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+        _client.CancellationResult = new SubscriptionCancellationResult(true, null);
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+        cut.WaitForAssertion(() => Assert.Contains("Cancel subscription", cut.Markup));
+        cut.Find(".sub-cancel-link").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Cancel your subscription?", cut.Markup));
+
+        cut.Find(".sub-cancel-confirm-key--danger").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CancellationRequestedForTenant);
+            Assert.False(_client.CancellationRequestedForPractitioner);
+        });
+    }
+
     private sealed class FakeSubscriptionBillingClient : ISubscriptionBillingClient
     {
         public SubscriptionBillingView View { get; set; }
-            = new(SubscriptionViewState.Free, null, null, null, null, null);
+            = new(SubscriptionViewState.Free, null, null, null, null, null, false);
 
         public Exception? Throw { get; set; }
         public bool TenantPathUsed { get; private set; }
         public bool PractitionerPathUsed { get; private set; }
+        public SubscriptionCancellationResult CancellationResult { get; set; } = new(true, null);
+        public bool CancellationRequested { get; private set; }
+        public bool CancellationRequestedForTenant { get; private set; }
+        public bool CancellationRequestedForPractitioner { get; private set; }
+        public bool FlipViewToCancelRequestedOnSuccess { get; set; }
 
         public Task<SubscriptionBillingView> GetForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
         {
@@ -191,6 +317,28 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
             TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
             => Task.FromResult(SubscriptionPurchaseResult.Fail("not_used_by_this_test"));
+
+        public Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        {
+            CancellationRequested = true;
+            CancellationRequestedForPractitioner = true;
+            ApplySuccessSideEffect();
+            return Task.FromResult(CancellationResult);
+        }
+
+        public Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+        {
+            CancellationRequested = true;
+            CancellationRequestedForTenant = true;
+            ApplySuccessSideEffect();
+            return Task.FromResult(CancellationResult);
+        }
+
+        private void ApplySuccessSideEffect()
+        {
+            if (CancellationResult.Success && FlipViewToCancelRequestedOnSuccess)
+                View = View with { CancelRequested = true };
+        }
 
         private Task<SubscriptionBillingView> Result()
             => Throw is not null ? Task.FromException<SubscriptionBillingView>(Throw) : Task.FromResult(View);
