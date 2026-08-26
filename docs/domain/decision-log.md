@@ -3664,6 +3664,22 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   case — not a new `SubscriptionStatus`, which would fork every entitlement and billing read path forever.
 - Not decided here: the concrete shape of the rent aggregate and of the temporary-host-role grant, and
   the sequencing against the studio-side product. Those are implementation slices, filed separately.
+- Where the work is, filed 2026-08-27 — **epic #4542**, one child per measured contradiction above, so
+  that a reader arriving at this decision can reach the code. Without the numbers, "filed separately"
+  and "never filed" read identically from here.
+  | Contradiction | Slice |
+  |---|---|
+  | 1 — `ScheduleSlot` has no owner | #4543 |
+  | 2 — settlement follows the venue | #4544 |
+  | 3 — a practitioner's subscription is inert inside a tenant | #4545 |
+  | 4 — `Client` is `ITenantOwned` | #4546 |
+  | 5 — no rent context exists | #4547 (design only) |
+  | 6 — there is no temporary host role | #4548 (design only) |
+
+  #4543 is the keystone: 2, 3 and 6 all read the owner it introduces. #4547 and #4548 are design tasks
+  by construction — they are where the two shapes this DEC left open get decided, and neither is decided
+  by being listed here. The pricing consequence is tracked outside the epic as #4537, because billing
+  reading the subject kind is a dependency of naming a studio price publicly, not a slice of hoteling.
 
 ---
 
