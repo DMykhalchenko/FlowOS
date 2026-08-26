@@ -16,6 +16,17 @@ namespace FlowOS.Web.Practitioner;
 // SCOPE CUT (Q1, owner decision 2026-08-25, #4401/#4431): this surfaces a conflict indicator only. It
 // never writes an Unavailable range into Scheduling (no AvailabilityAggregate exists there today) and
 // never auto-cancels a session — booking-time enforcement is deferred to epic #4431.
+//
+// Reconciliation with #4479/#4480 (epic acceptance criterion 5): this still composes on the raw
+// GetPractitionerCalendarBusyBlocksHandler read, NOT on #4479's PractitionerAvailability aggregate —
+// deliberately, not a divergence. #4480's booking-time enforcement (PractitionerAvailabilityGuard) reads
+// PractitionerAvailability, but nothing writes to it yet: wiring #4401's pull-sync to call
+// UpdateAvailabilityBlocksCommand is its own tracked follow-up task in epic #4431, out of #4480's scope.
+// Until that wiring lands, PractitionerAvailability holds no data, so #4480's guard never blocks the
+// enforcement path either — there is no live divergence between this indicator and that guard today,
+// only two readers of a model one of which (this query) is not yet populated. Re-review this comment
+// once the sync-wiring task exists: at that point this query should compose on PractitionerAvailability
+// directly instead of the raw busy-block read, so there is exactly one write-side truth.
 public sealed record GetPractitionerCalendarConflictsQuery(PlatformActorId ActorId, DateTimeOffset From, DateTimeOffset To);
 
 // The practitioner's own view: which of their sessions conflict, and where — Title is the STUDIO's own

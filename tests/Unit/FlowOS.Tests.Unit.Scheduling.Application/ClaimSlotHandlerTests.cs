@@ -33,7 +33,7 @@ public sealed class ClaimSlotHandlerTests
         await slots.AddAsync(slot, CancellationToken.None);
 
         var actorId = new PlatformActorId(Guid.NewGuid());
-        var handler = new ClaimSlotHandler(slots, instructors);
+        var handler = new ClaimSlotHandler(slots, instructors, new FakePractitionerAvailabilityRepository());
 
         var dto = await handler.HandleAsync(
             new ClaimSlotCommand(Tenant, slot.Id, actorId, PractitionerName), CancellationToken.None);
@@ -60,7 +60,7 @@ public sealed class ClaimSlotHandlerTests
         existing.LinkActor(actorId);
         await instructors.AddAsync(existing, CancellationToken.None);
 
-        var handler = new ClaimSlotHandler(slots, instructors);
+        var handler = new ClaimSlotHandler(slots, instructors, new FakePractitionerAvailabilityRepository());
         await handler.HandleAsync(new ClaimSlotCommand(Tenant, slot.Id, actorId, PractitionerName), CancellationToken.None);
 
         var linked = await instructors.GetByLinkedActorIdsAsync([actorId], CancellationToken.None);
@@ -79,7 +79,7 @@ public sealed class ClaimSlotHandlerTests
         await slots.AddAsync(slot, CancellationToken.None);
 
         var actorId = new PlatformActorId(Guid.NewGuid());
-        var handler = new ClaimSlotHandler(slots, instructors);
+        var handler = new ClaimSlotHandler(slots, instructors, new FakePractitionerAvailabilityRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new ClaimSlotCommand(Tenant, slot.Id, actorId, PractitionerName), CancellationToken.None));
@@ -88,12 +88,40 @@ public sealed class ClaimSlotHandlerTests
     }
 
     [Fact]
+    public async Task Claim_PractitionerUnavailableForRange_Throws_AndDoesNotClaim()
+    {
+        var slots = new FakeScheduleSlotRepository();
+        var instructors = new FakeStudioInstructorRepository();
+        var availability = new FakePractitionerAvailabilityRepository();
+        var slot = OpenSlot();
+        await slots.AddAsync(slot, CancellationToken.None);
+
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var unavailable = PractitionerAvailability.Create(actorId);
+        unavailable.ReplaceRangesInWindow(
+            Now.AddHours(-1), Later.AddHours(1),
+            [new FlowOS.Modules.Scheduling.Domain.ValueObjects.TimeRange(Now, Later)],
+            Now);
+        availability.Add(unavailable);
+
+        var handler = new ClaimSlotHandler(slots, instructors, availability);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new ClaimSlotCommand(Tenant, slot.Id, actorId, PractitionerName), CancellationToken.None));
+
+        Assert.Equal("schedule.practitioner_calendar_unavailable", ex.Message);
+        Assert.Null(slot.InstructorId);
+        var linked = await instructors.GetByLinkedActorIdsAsync([actorId], CancellationToken.None);
+        Assert.Empty(linked);
+    }
+
+    [Fact]
     public async Task Claim_SlotNotFound_Throws()
     {
         var slots = new FakeScheduleSlotRepository();
         var instructors = new FakeStudioInstructorRepository();
         var actorId = new PlatformActorId(Guid.NewGuid());
-        var handler = new ClaimSlotHandler(slots, instructors);
+        var handler = new ClaimSlotHandler(slots, instructors, new FakePractitionerAvailabilityRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(

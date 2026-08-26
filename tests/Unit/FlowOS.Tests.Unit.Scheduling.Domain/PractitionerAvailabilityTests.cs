@@ -14,6 +14,37 @@ public sealed class PractitionerAvailabilityTests
     private static readonly DateTimeOffset WindowStart = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset WindowEnd = WindowStart.AddDays(7);
 
+    // #4480 — the read that booking-time enforcement is allowed to make against this aggregate.
+    [Fact]
+    public void Overlaps_NoRanges_ReturnsFalse()
+    {
+        var availability = PractitionerAvailability.Create(new PlatformActorId(Guid.NewGuid()));
+
+        Assert.False(availability.Overlaps(new TimeRange(WindowStart, WindowStart.AddHours(1))));
+    }
+
+    [Theory]
+    [InlineData(0, 30, true)]   // starts inside the Unavailable range
+    [InlineData(-30, 30, true)] // straddles the start
+    [InlineData(30, 90, true)]  // straddles the end
+    [InlineData(-60, 0, false)] // ends exactly at the range's start — abutting, not overlapping
+    [InlineData(60, 120, false)] // starts exactly at the range's end — abutting, not overlapping
+    [InlineData(120, 180, false)] // entirely after
+    public void Overlaps_MatchesOnlyActualTimeIntersection(int offsetStartMinutes, int offsetEndMinutes, bool expected)
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var availability = PractitionerAvailability.Create(actorId);
+        var unavailableStart = WindowStart.AddHours(1);
+        var unavailableEnd = unavailableStart.AddMinutes(60);
+        availability.ReplaceRangesInWindow(
+            WindowStart, WindowEnd, [new TimeRange(unavailableStart, unavailableEnd)], WindowStart);
+
+        var candidate = new TimeRange(
+            unavailableStart.AddMinutes(offsetStartMinutes), unavailableStart.AddMinutes(offsetEndMinutes));
+
+        Assert.Equal(expected, availability.Overlaps(candidate));
+    }
+
     [Fact]
     public void Create_HasNoRanges()
     {

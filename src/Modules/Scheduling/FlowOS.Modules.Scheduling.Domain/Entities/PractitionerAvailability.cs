@@ -105,6 +105,13 @@ public sealed class PractitionerAvailability : IPlatformOwned, IHasDomainEvents
         Touch(nowUtc);
     }
 
+    // #4480 — the one question booking-time enforcement is allowed to ask this aggregate: does this
+    // range collide with an Unavailable one? A bool return is the privacy boundary itself, not merely a
+    // convenience — Ranges carries no attribution to begin with (see the type-level comment), but even a
+    // caller with the full list in hand must not be the one deciding "overlap" and thereby able to expose
+    // which range matched. Answering yes/no here keeps that decision, and the data behind it, on this side.
+    public bool Overlaps(TimeRange range) => Ranges.Any(range.Overlaps);
+
     private static void EnsureNonOverlapping(IReadOnlyList<TimeRange> ranges)
     {
         var ordered = ranges.OrderBy(r => r.StartUtc).ToList();
