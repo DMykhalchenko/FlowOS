@@ -40,6 +40,14 @@ public interface IScheduleAdminClient
     // into a per-row result set; confirm creates the rows the host accepted, each independently.
     Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken);
+
+    // #4471 — the studio-admin unavailable indicator (Feature #4401's read-only surfacing half, studio
+    // side): does the slot's own instructor have a conflicting personal-calendar busy block over this
+    // session? Deliberately answers only "unavailable or not" — HandleForStudioAsync's own DTO carries no
+    // Title/reason/personal-event content, so this method cannot leak more than that even by accident.
+    // False for an unassigned instructor or one with no linked platform identity: there is no personal
+    // calendar to conflict with.
+    Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -176,5 +184,30 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
             new GetClassAvailabilityQuery(tenantId, new ScheduleSlotId(slotId)),
             id => bookings.CountConfirmedForSlotAsync(tenantId, new SlotId(id), cancellationToken),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var edit = await sp.GetRequiredService<GetSlotForEditHandler>()
+            .HandleAsync(new GetSlotForEditQuery(tenantId, new ScheduleSlotId(slotId)), cancellationToken)
+            .ConfigureAwait(false);
+        if (edit?.InstructorId is not { } instructorId)
+            return false;
+
+        var instructors = await sp.GetRequiredService<IStudioInstructorRepository>()
+            .GetByIdsAsync([new StudioInstructorId(instructorId)], cancellationToken)
+            .ConfigureAwait(false);
+        if (instructors.Count == 0 || instructors[0].LinkedActorId is not { } actorId)
+            return false;
+
+        var conflicts = await sp.GetRequiredService<FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsHandler>()
+            .HandleForStudioAsync(
+                new FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsQuery(actorId, edit.StartUtc, edit.EndUtc),
+                tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        return conflicts.Any(c => c.SessionId == slotId);
     }
 }

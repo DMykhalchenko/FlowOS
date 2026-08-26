@@ -1540,6 +1540,9 @@
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Місць</value>
   </data>
+  <data name="Slot.Unavailable" xml:space="preserve">
+    <value>Викладач недоступний</value>
+  </data>
   <data name="Feed.GroupBookings" xml:space="preserve">
     <value>Бронювання</value>
   </data>
@@ -2218,6 +2221,9 @@
   </data>
   <data name="Detail.ClassHasEnded" xml:space="preserve">
     <value>Заняття вже відбулося</value>
+  </data>
+  <data name="Detail.CalendarConflict" xml:space="preserve">
+    <value>Перетинається з вашим особистим календарем</value>
   </data>
   <data name="Detail.SignUps" xml:space="preserve">
     <value>Хто записався</value>

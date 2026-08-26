@@ -40,9 +40,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
-        bool myBookingIsTrial = false)
+        bool myBookingIsTrial = false, bool hasCalendarConflict = false)
     {
-        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial));
+        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict));
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
     }
@@ -123,6 +123,68 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
+    }
+
+    // #4471 — the practitioner's own calendar-conflict passive-status line. Shown ONLY to the instructor
+    // teaching this class; a student or host viewer must never see it, whatever the fake client answers.
+    [Fact]
+    public void TheInstructorTeachingTheClass_WithACalendarConflict_SeesTheWarnLine()
+    {
+        var id = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        UseClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null),
+            hasCalendarConflict: true);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, instructorActorId.ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-banner--warn", cut.Markup));
+    }
+
+    [Fact]
+    public void TheInstructorTeachingTheClass_NoCalendarConflict_SeesNoWarnLine()
+    {
+        var id = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        UseClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null),
+            hasCalendarConflict: false);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, instructorActorId.ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain("ev-banner--warn", cut.Markup);
+    }
+
+    // A DIFFERENT viewer (not the instructor) must never see the conflict line even when the fake client
+    // is primed to answer true — HasCalendarConflictAsync is only ever CALLED for the teaching instructor
+    // (LoadAsync's own gate), so a client that always answered true would still render nothing here.
+    [Fact]
+    public void AStudentViewer_NeverSeesTheInstructorsCalendarConflictLine()
+    {
+        var id = Guid.NewGuid();
+        UseClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null),
+            hasCalendarConflict: true);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain("ev-banner--warn", cut.Markup);
     }
 
     // The gate is OWNERSHIP, not "is a practitioner": a teacher attending someone ELSE's class is a student
@@ -959,6 +1021,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken ct)
             => Task.FromResult<LiqPayCheckoutResult?>(null);
+        public Task<bool> HasCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
+            => Task.FromResult(false);
     }
 
     private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient
@@ -985,6 +1049,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #3674 — the viewer's OWN confirmed booking is itself a trial, distinct from _trialEligible (can a
         // NEW one still be claimed).
         private readonly bool _myBookingIsTrial;
+        // #4471 — the practitioner's own calendar-conflict flag (Feature #4401).
+        private readonly bool _hasCalendarConflict;
         public bool Registered { get; private set; }
         // #3402
         public BookingPaymentState? PaymentState { get; set; }
@@ -995,8 +1061,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public string? CheckoutRefusal { get; set; }
         public FakeEventDetailClient(
             EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
-            bool myBookingIsTrial = false)
-        { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible; _myBookingIsTrial = myBookingIsTrial; }
+            bool myBookingIsTrial = false, bool hasCalendarConflict = false)
+        {
+            _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible;
+            _myBookingIsTrial = myBookingIsTrial; _hasCalendarConflict = hasCalendarConflict;
+        }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
         {
@@ -1023,6 +1092,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 throw new InvalidOperationException(CheckoutRefusal);
             return Task.FromResult(Checkout);
         }
+        public Task<bool> HasCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
+            => Task.FromResult(_hasCalendarConflict);
     }
 
     // #2276

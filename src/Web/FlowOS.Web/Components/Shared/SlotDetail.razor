@@ -42,6 +42,19 @@
         </div>
     </div>
 
+    @* #4471 — the studio-admin unavailable indicator (Feature #4401): the assigned instructor has a
+       conflicting personal-calendar busy block over this session. Outlined — same family as the roster's
+       record-state badges (ev-roster-badge--unlinked/--walkin, EventDetail.razor.css) — because this
+       reports a state of the RECORD (an external calendar conflict), not an action or a fulfilment
+       outcome. The render path only ever sees StudioCalendarConflictDto's bare Unavailable flag; no
+       Title/reason/personal-event content ever reaches this component (DoD, #4435). *@
+    @if (_isUnavailable)
+    {
+        <div class="spd-rows">
+            <span class="spd-badge spd-badge--unavailable">@Localizer["Slot.Unavailable"]</span>
+        </div>
+    }
+
     @if (_askingReason)
     {
         <div class="spd-rows">
@@ -71,6 +84,11 @@
     private string _reasonCode = string.Empty;
     private string? _notice;
     private Guid _loadedId;
+    private int _gen;
+
+    // #4471 — the assigned instructor has a conflicting personal-calendar busy block over this session
+    // (Feature #4401, studio-admin half). Loaded async in OnParametersSetAsync below.
+    private bool _isUnavailable;
 
     private bool IsDraft => Slot.Status == nameof(ScheduleSlotStatus.Draft);
     private bool IsCancelled => Slot.Status == nameof(ScheduleSlotStatus.Cancelled);
@@ -81,7 +99,7 @@
     // lie the surface tells.
     private bool NotYetStarted => Slot.StartUtc > DateTimeOffset.UtcNow;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (Slot.Id == _loadedId)
             return;
@@ -91,7 +109,20 @@
         _busy = false;
         _askingReason = false;
         _reasonCode = string.Empty;
+        _isUnavailable = false;
         RefreshDock();
+
+        // #4471 — generation token, same reasoning as EventDetail.LoadAsync: FeedPage reuses one SlotDetail
+        // instance across selections (#2532), so a fast A→B switch can leave two loads in flight and only
+        // the newest may win, or B's row could render A's conflict flag.
+        var gen = ++_gen;
+        var unavailable = await ScheduleClient
+            .HasPractitionerUnavailableConflictAsync(new TenantId(TenantId), Slot.Id, CancellationToken.None)
+            .ConfigureAwait(false);
+        if (gen != _gen) return;
+
+        _isUnavailable = unavailable;
+        StateHasChanged();
     }
 
     private void RefreshDock()

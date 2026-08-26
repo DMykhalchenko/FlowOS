@@ -215,6 +215,20 @@
             </div>
         }
 
+        @* #4471 — the practitioner's own conflict indicator (Feature #4401): a personal-calendar busy
+           block overlaps this session. Same passive-status law as the time-state line above (a fact about
+           the clock/calendar, not a commitment or an action) but WARN tone — this is the one line on the
+           surface that reports something is actually wrong, not merely descriptive. Shown ONLY to the
+           instructor teaching this class (_hasCalendarConflict is never set true for anyone else). Booking-
+           time enforcement is out of scope (#4431) — this reports, it does not block or cancel anything. *@
+        @if (_hasCalendarConflict)
+        {
+            <div class="ev-banner ev-banner--warn" role="status">
+                <FlowIcon Name="warning-triangle" Size="15" />
+                <span>@Localizer["Detail.CalendarConflict"]</span>
+            </div>
+        }
+
         @if (_notice is not null)
         {
             <p class="ev-notice" role="status">@_notice</p>
@@ -588,6 +602,11 @@
     // True when the viewer RUNS this class (host of its tenant, or its instructor) — see #2523.
     private bool _ownsThisClass;
 
+    // #4471 — does the VIEWING PRACTITIONER (the instructor teaching this class) have a personal-calendar
+    // busy block overlapping it? Read only when the viewer IS that instructor (Feature #4401's DoD names
+    // "the viewing practitioner", not every viewer) — a student or host never triggers this query.
+    private bool _hasCalendarConflict;
+
     // #4344 — the one place the cancellation deadline is expressed on this surface, so the dock gate and
     // the body's explanation can never disagree about which class is still cancellable. The window comes
     // from the client (the value CancelAsync passes to CancelBookingCommand), never from a literal here.
@@ -763,6 +782,11 @@
                 && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
             var followingStudio = model is not null && _actor is not null
                 && await Follow.IsFollowingStudioAsync(_actor.Value, new TenantId(model.TenantId), CancellationToken.None);
+            // #4471 — only the instructor teaching this class ever asks; a student or host is not "the
+            // viewing practitioner" the DoD names, and must not trigger a query onto their own busy blocks.
+            var hasCalendarConflict = model is not null && model.InstructorActorId is { } teachingActor
+                && _actor is { } viewer && teachingActor == viewer.Value
+                && await Client.HasCalendarConflictAsync(SlotId, new PlatformActorId(teachingActor), model.StartUtc, model.EndUtc, CancellationToken.None);
 
             if (gen != _gen) return; // a newer load superseded this one
 
@@ -773,6 +797,7 @@
             _myBookingIsTrial = myBookingIsTrial;
             _isFollowing = following;
             _isFollowingStudio = followingStudio;
+            _hasCalendarConflict = hasCalendarConflict;
 
             var hasTeacher = model is not null && !string.IsNullOrEmpty(model.InstructorDisplayName);
             _who = hasTeacher ? model!.InstructorDisplayName : model?.Title ?? string.Empty;
