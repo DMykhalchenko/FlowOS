@@ -3113,6 +3113,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Free.Cap5" xml:space="preserve">
     <value>Basic booking notifications</value>
   </data>
+  <data name="Pricing.Free.Cap6" xml:space="preserve">
+    <value>Payment at the studio — cash or a PrivatBank terminal, no subscription</value>
+  </data>
   <data name="Pricing.Free.CapsAria" xml:space="preserve">
     <value>What the free tier includes</value>
   </data>
@@ -3120,7 +3123,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Pro</value>
   </data>
   <data name="Pricing.Pro.Note" xml:space="preserve">
-    <value>The tools beyond running a practice by hand</value>
+    <value>When organising becomes a job of its own</value>
   </data>
   <data name="Pricing.Pro.Cap1" xml:space="preserve">
     <value>Shop — sell goods and take orders straight from the feed</value>
@@ -3128,8 +3131,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Pro.Cap2" xml:space="preserve">
     <value>Achievements — motivate clients through gamification</value>
   </data>
+  <data name="Pricing.Pro.Cap3" xml:space="preserve">
+    <value>Online payments — connect LiqPay or Monobank and take cards online</value>
+  </data>
   <data name="Pricing.Pro.CapsAria" xml:space="preserve">
     <value>What Pro adds</value>
+  </data>
+  <data name="Pricing.Free.PeriodsAria" xml:space="preserve">
+    <value>Free tier pricing by billing period</value>
+  </data>
+  <data name="Pricing.Pro.Inherits" xml:space="preserve">
+    <value>Everything in Free, plus:</value>
   </data>
   <data name="Pricing.Cta.Free" xml:space="preserve">
     <value>Start free</value>

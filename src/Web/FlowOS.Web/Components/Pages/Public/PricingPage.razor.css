@@ -115,6 +115,14 @@
     letter-spacing: -0.01em;
 }
 
+/* The cumulative-ladder line ("Усе зі Старту, плюс:"). Text, not a capability row: it states what the
+   card inherits, so giving it a ✓ glyph would read as one more thing this tier adds. */
+.pr-inherits {
+    margin: 0 0 10px;
+    color: var(--sumi-3);
+    font-size: var(--text-sm);
+}
+
 .pr-caps {
     list-style: none;
     margin: 0 0 24px;

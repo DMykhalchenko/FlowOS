@@ -9,7 +9,7 @@
 | **Archetype** | Public-Marketing ([`../ARCHETYPES.md`](../ARCHETYPES.md)) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-PACKAGING-001 → [`../../blueprints/packaging-pricing-entitlement-ux.md`](../../blueprints/packaging-pricing-entitlement-ux.md) · TRC-OPEN-CORE-BOUNDARY-001 → [`../../../architecture/domain/open-core-boundary-blueprint.md`](../../../architecture/domain/open-core-boundary-blueprint.md) §2 |
-| **Status** | **shipped (#4151, multi-period #4166)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not |
+| **Status** | **shipped (#4151, multi-period #4166, online-payments capability + DEC-088 correction #4402)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not |
 
 ## Purpose
 
@@ -53,10 +53,52 @@ how money comes back, and who to contact.* The page therefore carries — below 
 configuration (below); the free-tier capability list is the *ratified* functional boundary from
 `open-core-boundary-blueprint.md` §2.
 
-**The Pro list is the SHIPPED GATE, not that boundary — and the distinction is load-bearing here.**
-`IProEntitlementQuery` gates exactly two capabilities today, Shop (#3181) and Achievements (#3182),
-which is what `/admin/settings/billing/plans` has always named; `pro/` currently holds a `LICENSE`
-and a `README` and no code. §2's automation axis (cross-room scheduling, bookkeeping, analytics,
+## The tiers — ONE paid subscription, three billing periods (#4402)
+
+There are two tiers: **Безкоштовно** and **Pro**. Pro's 500 ₴ / 2700 ₴ / 5000 ₴ are the **month, six-month
+and year prices of the same subscription** (the #4166 stacked period list), and it unlocks online
+payments, Shop and Achievements **together**.
+
+**This corrects DEC-088, which read those three numbers as three cumulative tiers** (Старт 500 /
+Розвиток 2500 / Бізнес 5000, each monthly) and was ratified on that reading. The owner corrected it on
+2026-08-26; the decision log carries the correction. What settles it is not a preference between two
+readings — **the code had never once behaved the way DEC-088 described**:
+
+| DEC-088 said | The code does | Where |
+|---|---|---|
+| Each tier unlocks strictly more than the one below | Every gate is **plan-agnostic** — `IsProAsync` → `Subscription.GrantsPro` reads `Status` and never `Plan` | `ShopAdminClient`, `AchievementsFeedSource`, `GamificationTriggerService`, `ProEntitlementEndpointFilter`, `PaymentProviderConnectionsClient` |
+| Розвиток costs 2500 ₴/month | Renewal charges **500 ₴ flat for every plan** (`PlatformBillingOptions.MonthlyPriceUah`) | `InitiateSubscriptionChargeCommand` |
+| A tier-rank check enforces the ladder | `GrantsAtLeast` / `IsAtLeastAsync` (#4476) has **zero call sites** | grep, control: `IsProAsync` has 29 |
+
+So a page rendering three tiers would have contradicted the charge on the one surface whose stated
+purpose is that the page and the charge agree — the defect this spec's own Pro-list paragraph was
+already pinned against, reintroduced from the top.
+
+### What Pro actually unlocks
+
+| Capability | The gate that makes it true |
+|---|---|
+| **Online payments** — connect LiqPay or Monobank | `PaymentProviderConnectionsClient.IsProAsync` → `PaymentsSettingsBody`, on `PaymentProviderRail.IsOnline` (#4337) |
+| **Shop** | `ShopAdminClient` (#3181) |
+| **Achievements** | `AchievementsFeedSource` / `GamificationTriggerService` (#3182) |
+
+**Online payments is #4402's real content.** The gate shipped with #4337 and the page never listed it,
+so the page *under-sold* the tier it was pricing — the mirror of the defect it is careful about, and
+the harder one to notice, because nothing on screen looks wrong.
+
+**Online means the RAIL, not payment acceptance.** `PaymentProviderRail.IsOnline` is true for Monobank
+and LiqPay and **false** for PrivatBank's «Термінал»: paying at the studio stays free (owner ruling on
+the #4337 PR), so the terminal's connect action is never gated. The free card therefore names the
+terminal explicitly — without that line, «онлайн-оплати» beside 500 ₴ reads as *"you must pay to accept
+cards at all"*, which is false and is exactly the kind of claim this page exists not to make.
+
+**Pro carries an «Усе з безкоштовного, плюс:» line** above its capability list rather than restating
+the free rows — a card that re-lists six inherited rows reads as six *more* things.
+
+**The tier lists are the SHIPPED GATE, not the long-term boundary — and the distinction is load-bearing here.**
+`IProEntitlementQuery` gates three capabilities today — the online payment-provider connect (#4337),
+Shop (#3181) and Achievements (#3182) — which is what `/admin/settings/billing/plans` has always
+named; `pro/` currently holds a `LICENSE` and a `README` and no code. §2's automation axis (cross-room scheduling, bookkeeping, analytics,
 white-label, integrations at scale) describes where the kernel/Pro line is *drawn*, not what is
 behind it yet. The first cut of this page listed that axis and so **advertised five unbuilt
 capabilities beside a price**, contradicting the in-app surface. A capability named next to an amount
@@ -66,17 +108,19 @@ test is the thing that fails and the copy follows it — never the reverse.
 
 ## Where the numbers come from — and what happens when they are absent
 
-Concrete plan names, prices and free-tier thresholds are **an unratified owner decision**
-(`open-core-boundary-blueprint.md` §7.2 «Values are a pricing decision — owner/product owns them»;
-`packaging-pricing-entitlement-ux.md` «Concrete plan names and prices are a business/product
-decision held outside this spec»). The page therefore reads a **catalogue from configuration**
-(`Pricing` section → `PricingCatalogueOptions`), never a hard-coded price:
+Concrete prices are an **owner decision** — ratified for the amounts by DEC-088, still owner-held for
+everything around them (`open-core-boundary-blueprint.md` §7.2 «Values are a pricing decision —
+owner/product owns them»; `packaging-pricing-entitlement-ux.md` «Concrete plan names and prices are a
+business/product decision held outside this spec»). The page therefore reads a **catalogue from
+configuration** (`Pricing` section → `PricingCatalogueOptions`), never a hard-coded price. The tier
+STRUCTURE above is canon and lives in code; only the amounts and the merchant requisites are data:
 
 - **Catalogue configured** → the full tiers grid renders with real ₴ prices, period, and the
   disclosure block populated from `Pricing:Merchant`.
 - **Catalogue absent or incomplete** → the page still renders the **ratified value comparison**
   (free = the manual right; Pro = automation / relief of operational pain) and an honest, icon+text
-  «ціни оголосимо» state. It **never** shows a placeholder or fake price — the same rule the in-app
+  «ціни оголосимо» state. The notice is keyed to the **paid** tier having no price — the free tier's
+  configured 0 ₴ is a fact about the kernel, not a price announcement, and must not silence it. It **never** shows a placeholder or fake price — the same rule the in-app
   scaffold follows (`plans/spec.md` §upgrade action: *"never a fake charge"*).
 
 A price the site cannot substantiate is worse than no price on an acquirer-reviewed surface: the
@@ -89,12 +133,24 @@ reviewer checks that what the page promises matches what the checkout charges.
 tier priced differently by commitment length, not a second tier: the capability list, the tier note
 and the disclosure block below stay singular regardless of how many periods are configured.
 
-- **One priced period configured** (today's default: Pro at 500₴/month) → renders exactly as before
-  #4166, a single `.pr-price` line.
+- **One priced period configured** (today's shape for every tier — DEC-088 prices each tier per month)
+  → a single `.pr-price` line.
 - **More than one priced period configured** → renders a stacked `.pr-price-list` inside the same
   card — one `.pr-price-option` row per period — instead of duplicating the card per period.
-- The free tier is not expected to carry more than one period; the page renders its first configured
-  entry only.
+- The free tier is not expected to carry more than one period, but the renderer is now uniform across
+  tiers (#4402 replaced two hand-written cards with a loop): two `free` entries would render a stacked
+  list on that card too, rather than the first entry only. Nothing configures that, and a special case
+  for it would be a branch nothing exercises.
+
+**This mechanism is what the three prices actually are.** 500 / 2500 / 5000 were configured as
+month / sixMonth / year of one Pro tier when the owner supplied them (2026-08-18) — and that was
+right. DEC-088 (2026-08-23) re-read them as three monthly tier prices; #4402 restored the periods.
+A reader who finds the same three numbers in the decision log should trust this shape, not that one.
+
+**The ladder steps, as of the owner's decision on 2026-08-26.** It did not: 2500 ₴/6 mo and 5000 ₴/year
+priced out at an identical **416.7 ₴/month**, so a year bought nothing over six, while every comparator
+steps its discount (Appointer 15%→20%, Altegio +2 mo→+6 mo, Beauty Pro 17% on the year). Six months is
+now **2700 ₴** (−10%); the year stays 5000 ₴ (−16.7%, the industry's "two months free" norm).
 
 ## Component inventory
 
@@ -102,8 +158,11 @@ Public-Marketing archetype — custom public sections, no admin chrome, no nav-d
 is for authenticated surfaces only, `page-canon.md` §1). Composes:
 
 - **Header** — h1 + lead (what is sold, and to whom).
-- **Tier cards** — one card per plan; the free tier is marked as *permanent*, not as a trial
-  (Constitution II.5 — the kernel is open forever). Wide: side-by-side; narrow: stacked, free first.
+- **Tier cards** — one card per tier (two: Безкоштовно · Pro); the free tier is marked as
+  *permanent*, not as a trial (Constitution II.5 — the kernel is open forever). Narrow: stacked, free
+  first. Wide: side-by-side from 768px, within `.pr`'s 900px cap.
+- **Inheritance line** (`.pr-inherits`) — one line above Pro's capability list naming what it builds
+  on. Text, not an icon row: it is a statement about the ladder, not another capability.
 - **Capability list** per card — icon + text, `FlowIcon` at the Small optical tier.
 - **Disclosure block** — definition rows (seller, requisites, currency, delivery, refunds, cards).
 - **FAQ-style notes** — reuses the landing's `.lp-*` primitives (`wwwroot/css/app.css`), no new
@@ -116,7 +175,7 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 | State | Handling |
 |---|---|
 | `ready` (catalogue configured) | Tiers with ₴ prices + period; disclosure block populated |
-| `ready` (no catalogue) | Ratified free/Pro value comparison + icon+text «ціни оголосимо»; CTA = register |
+| `ready` (no catalogue) | All three tiers with their ratified value comparison, no amounts + icon+text «ціни оголосимо»; CTA = register |
 | `ready` (partial merchant data) | Every disclosure row that has no value is **omitted**, never rendered empty or with a dash — an empty requisites row reads to a reviewer as a missing entity |
 | `loading` | Not applicable — the catalogue is options-bound configuration, resolved synchronously at render; no async region, so no skeleton (a skeleton that never shows is dead markup) |
 | `error` | Not applicable for the same reason — a malformed catalogue fails validation at startup, not at render |
@@ -124,13 +183,17 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 ## Behaviour
 
-- **Primary action:** «Почати безкоштовно» → `/account/sign-in?mode=register`. One primary; the Pro
-  card's action is secondary (contact/наміри), because **no checkout exists yet** (#3180 billing
-  lifecycle is unbuilt) and a CTA that cannot charge must not look like one that can.
+- **Primary action:** «Почати безкоштовно» → `/account/sign-in?mode=register`. Exactly one primary
+  key on the page — the free card's. Both paid cards carry the same secondary contact key
+  («Написати нам» → `/bring-flowos`), unchanged by #4402 for a reason that is no longer the original
+  one: a checkout now exists (#4477), but it is **in-app and entitlement-aware**, and this page is
+  anonymous, so it has nobody to charge. An anonymous visitor's real next step is still to register.
+  Linking a paid card straight at `/admin/settings/billing/plans` would send them to a sign-in
+  redirect wearing a checkout's clothes.
 - **Locale:** `FlowLanguageSwitcher` comes from `LandingLayout`'s banner — the page adds nothing and
   must not add a second switcher (AC #4 of #4151 is satisfied by the layout, verified by test).
 - **Responsive:** mobile-first. 390px = one column, free tier first, CTA in the thumb third;
-  ≥768px = tiers side by side. Touch targets ≥44px; body ≥16px.
+  ≥768px = the two tiers side by side. Touch targets ≥44px; body ≥16px.
 - **Theme:** inherits `<html data-theme>` (`theme.js`) like every public page; the page defines no
   theme carrier of its own (`LandingLayout.razor` lines 6-13).
 - **SEO:** registered in `SEO/SitemapEndpoints.cs`; `<PageTitle>` + meta description via
@@ -155,14 +218,24 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 ## Discrepancies / backlog
 
-- **The Pro tier is priced against two capabilities, not the blueprint's axis** — see above. Any
-  price set today must be justifiable by Shop + Achievements alone. Raising it as `pro/` fills is a
+- **Pro is priced against three capabilities, not the blueprint's axis** — see above. Its price must
+  be justifiable by online payments + Shop + Achievements alone. Raising it as `pro/` fills is a
   decision with its own consequence (existing subscribers), not a free move.
+- **The in-app surface still sells tiers this page does not name** — `/admin/settings/billing/plans`
+  offers a real LiqPay checkout for `Starter` and `Business` (#4477, built against DEC-088) while Pro
+  itself has no purchase path there. With DEC-088 corrected, that whole purchase list is wrong: filed
+  separately (#4531), not fixed here.
+- **The venue product has no price yet** — DEC-093's price question was resolved by splitting it by
+  PAYER, not by raising the practitioner's: 500 ₴/month is honest for an independent practitioner (the
+  level of EasyWeek Solo, ~525 ₴) and is only underpriced when a studio with many earners pays it. The
+  studio-side product is a separate offering in the 1200–2000 ₴ band, and this page does not name it
+  until it exists.
 - **Owner-supplied catalogue** — until `Pricing:Plans` is configured in the deployed environment the
   page ships its honest no-price state. Prices, requisites and contacts are the owner's to provide
   (`open-core-boundary-blueprint.md` §7.2 remains open).
-- **Multi-period Pro pricing shipped** (#4166) — Pro now carries month/sixMonth/year entries
-  (500₴ / 2500₴ / 5000₴, owner-supplied 2026-08-18) rendered as a stacked period list.
+- **Multi-period pricing shipped (#4166) and is the live shape** — Pro carries month/sixMonth/year
+  entries (500₴ / 2700₴ / 5000₴; the amounts are owner-supplied 2026-08-18, the six-month figure
+  re-priced 2026-08-26 so the ladder steps) rendered as a stacked period list inside one card.
 - **Public offer / refund pages shipped** (#4160, [spec](../privacy/spec.md)) — `/offer` and
   `/refund-policy`. **Contacts shipped** (#4161, [spec](../contacts/spec.md)) — neither is a gap any
   longer, listed here only until this backlog entry is next revised.

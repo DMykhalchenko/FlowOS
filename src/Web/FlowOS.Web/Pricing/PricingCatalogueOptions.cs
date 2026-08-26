@@ -22,9 +22,10 @@ public sealed class PricingCatalogueOptions
 
     // Keyed by PricingPlanOption.Key ("free" / "pro") — the key selects which tier's price line(s) are
     // filled, never which tiers exist. The tiers are canon; a config that names an unknown key is
-    // simply not matched by any tier. A key may appear more than once, one entry per period (#4166) —
-    // "pro" priced monthly and again for six/twelve months is multiple entries sharing a key, not a
-    // second tier.
+    // refused by Validate() rather than silently matching nothing. A key may appear more than once, one
+    // entry per period (#4166) — "pro" priced monthly and again for six/twelve months is multiple
+    // entries sharing a key, NOT a second tier. That distinction is the whole of #4402: 500/2500/5000
+    // are the three PERIODS of the one paid tier, and reading them as three tiers is what DEC-088 did.
     public IList<PricingPlanOption> Plans { get; set; } = [];
 
     public PricingMerchantOptions Merchant { get; set; } = new();
@@ -50,6 +51,13 @@ public sealed class PricingCatalogueOptions
     // widening this constant.
     public const string SupportedCurrency = "UAH";
 
+    // There is ONE paid tier, so there are two keys (#4402, owner 2026-08-26 correcting DEC-088).
+    // "starter"/"business" are deliberately absent, and their absence is enforced rather than ignored:
+    // a config naming one fails startup instead of being silently dropped by a page that would not
+    // render it. This matches what the code has always actually done — every gate calls
+    // IProEntitlementQuery.IsProAsync → Subscription.GrantsPro, which reads Status and never Plan, and
+    // renewals charge PlatformBillingOptions.MonthlyPriceUah flat for every plan. The tier-rank
+    // machinery (#4476) exists but has no call site, so no tier has ever granted more than another.
     private static readonly string[] KnownKeys = ["free", "pro"];
     private static readonly string[] KnownPeriods = ["month", "sixMonth", "year"];
 
@@ -77,7 +85,7 @@ public sealed class PricingCatalogueOptions
 
 public sealed class PricingPlanOption
 {
-    // "free" or "pro" — matched case-insensitively against the canon tiers.
+    // "free" or "pro" — matched case-insensitively against the canon tiers (KnownKeys above).
     public string Key { get; set; } = string.Empty;
 
     // Null means "not announced yet", which is a different statement from 0. The free tier is

@@ -57,6 +57,7 @@ h1.pr-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 10
 .pr-price-option { display:flex; align-items:baseline; gap:6px; }
 .pr-price-option .pr-amount { font-size:var(--text-xl); font-weight:600; letter-spacing:-.01em; }
 .pr-tax { color:var(--sumi-3); font-size:12px; margin:0 0 20px; }
+.pr-inherits { margin:0 0 10px; color:var(--sumi-3); font-size:var(--text-sm); }
 .pr-caps { list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:10px; }
 .pr-cap { display:flex; gap:10px; align-items:flex-start; font-size:var(--text-sm); color:var(--sumi-2); line-height:1.5; }
 .pr-glyph { flex:0 0 18px; height:18px; margin-top:1px; color:var(--take); font-size:13px; text-align:center; }
@@ -122,22 +123,26 @@ h2.pr-h2 { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 16px; 
           <li class="pr-cap"><span class="pr-glyph">✓</span><span>Базовий розклад і записи</span></li>
           <li class="pr-cap"><span class="pr-glyph">✓</span><span>Довіра — реєстр дій, без рівнів і без плати</span></li>
           <li class="pr-cap"><span class="pr-glyph">✓</span><span>Базові сповіщення про записи</span></li>
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Оплата в студії — готівка або термінал ПриватБанку, без підписки</span></li>
         </ul>
         <div class="pr-cta"><a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">Почати безкоштовно</a></div>
       </li>
       <li class="pr-tier pr-tier-pro">
         <h2 class="pr-tier-name">Pro</h2>
         <p class="pr-tier-note">Коли організовувати стає роботою</p>
-        <!-- ILLUSTRATIVE ONLY — the real values come from Pricing:Plans configuration. More than one
-             priced period (#4166) renders as a stacked list, one row per period, in this same card —
-             never a card per period, and the capability list below is not duplicated. -->
+        <!-- ILLUSTRATIVE ONLY — the real values come from Pricing:Plans. These three amounts are the
+             three PERIODS of ONE tier (#4166), not three tiers: the stacked list lives inside this one
+             card and the capability list below is not duplicated per period. Reading them as three
+             tiers is what DEC-088 did, corrected by the owner 2026-08-26 (#4402). -->
         <ul class="pr-price-list">
           <li class="pr-price-option"><span class="pr-amount">500 ₴</span><span class="pr-period">/міс</span></li>
-          <li class="pr-price-option"><span class="pr-amount">2 500 ₴</span><span class="pr-period">/6 міс</span></li>
+          <li class="pr-price-option"><span class="pr-amount">2 700 ₴</span><span class="pr-period">/6 міс</span></li>
           <li class="pr-price-option"><span class="pr-amount">5 000 ₴</span><span class="pr-period">/рік</span></li>
         </ul>
         <p class="pr-tax">Ціна в гривнях (UAH). Податковий режим — з конфігурації.</p>
+        <p class="pr-inherits">Усе з безкоштовного, плюс:</p>
         <ul class="pr-caps">
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Онлайн-оплати — підключіть LiqPay або Monobank і приймайте картки онлайн</span></li>
           <li class="pr-cap"><span class="pr-glyph">✓</span><span>Магазин — продавайте товари та приймайте замовлення просто зі стрічки</span></li>
           <li class="pr-cap"><span class="pr-glyph">✓</span><span>Досягнення — заохочуйте та мотивуйте клієнтів через гейміфікацію</span></li>
         </ul>
@@ -164,7 +169,9 @@ h2.pr-h2 { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 16px; 
       <li class="pr-tier pr-tier-pro">
         <h2 class="pr-tier-name">Pro</h2>
         <p class="pr-tier-note">Зняти операційний біль</p>
+        <p class="pr-inherits">Усе з безкоштовного, плюс:</p>
         <ul class="pr-caps">
+          <li class="pr-cap"><span class="pr-glyph">✓</span><span>Онлайн-оплати — LiqPay або Monobank</span></li>
           <li class="pr-cap"><span class="pr-glyph">✓</span><span>Магазин — товари та замовлення зі стрічки</span></li>
           <li class="pr-cap"><span class="pr-glyph">✓</span><span>Досягнення — гейміфікація для клієнтів</span></li>
         </ul>

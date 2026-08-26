@@ -24,28 +24,86 @@ public sealed class DockKeyLocalizationGuardTests
         foreach (var file in Directory.EnumerateFiles(
             Path.Combine(RepoRoot, "src/Web/FlowOS.Web"), "*.razor", SearchOption.AllDirectories))
         {
-            var lines = File.ReadAllLines(file);
-            for (var i = 0; i < lines.Length; i++)
-            {
-                var line = lines[i];
-                if (!line.Contains("DockKey") && !line.Contains("new(\""))
-                    continue;
-
-                // Only lines that actually construct a key with a literal first argument.
-                if (!Regex.IsMatch(line, @"(new\s+DockKey\s*\(|new\s*\()\s*""[^""]+""\s*,"))
-                    continue;
-
-                offenders.Add($"{Path.GetRelativePath(RepoRoot, file)}:{i + 1}  {line.Trim()}");
-            }
+            foreach (var offence in FindOffences(File.ReadAllLines(file)))
+                offenders.Add($"{Path.GetRelativePath(RepoRoot, file)}:{offence}");
         }
 
-        Assert.True(
-            offenders.Count == 0,
-            "A dock key's label must come from a resource, not a literal — the dock is the one surface where a "
-            + "hardcoded word sits directly beside a localized one, and the mismatch is invisible until the app "
-            + "speaks a second language (#2524). Use Localizer[\"Detail.Close\"] and friends.\n"
-            + string.Join("\n", offenders));
+        Assert.True(offenders.Count == 0, Explanation + string.Join("\n", offenders));
     }
+
+    // #4402 — the detector, extracted so it can be aimed at synthetic input by the self-test below.
+    //
+    // It used to match ANY `new("literal",` in ANY .razor, which is not what the rule says and not what
+    // the comment above claims it does. That over-match failed a tier table on /pricing whose literals are
+    // RESOURCE KEY NAMES — the very indirection this guard exists to require — so the guard was refusing
+    // the fix for its own defect class. A guard that fires on the shape it is meant to reward teaches
+    // people to route around it (here: move the table into a .cs file, which this scan does not read),
+    // and a guard people route around is worse than none, because everyone still believes it is there.
+    //
+    // The rule is a DOCK KEY built with a literal label, so dock context is required: either the line
+    // names DockKey itself, or the construction sits inside a dock-key collection being built a few lines
+    // above. The look-back is what keeps a multi-line `keys.Add(\n    new("Закрити", ...))` in scope —
+    // the exact shape of the #2524 defect, which the self-test replays.
+    private const int DockContextLookBack = 3;
+
+    private static IEnumerable<string> FindOffences(IReadOnlyList<string> lines)
+    {
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+
+            if (!Regex.IsMatch(line, @"(new\s+DockKey\s*\(|new\s*\()\s*""[^""]+""\s*,"))
+                continue;
+
+            if (!HasDockContext(lines, i))
+                continue;
+
+            yield return $"{i + 1}  {line.Trim()}";
+        }
+    }
+
+    private static bool HasDockContext(IReadOnlyList<string> lines, int index)
+    {
+        for (var i = index; i >= 0 && i > index - 1 - DockContextLookBack; i--)
+        {
+            if (lines[i].Contains("DockKey", StringComparison.Ordinal)
+                || lines[i].Contains("keys.Add(", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    // The guard has to be shown saying NO, or a green run proves only that it ran (AGENTS.md → Evidence).
+    // Both halves matter: the offender is the #2524 shape in both its forms, and the control is the
+    // literal shape that made this guard over-match — a record table of resource KEY NAMES.
+    [Fact]
+    public void TheDetector_FlagsAHardcodedDockKey_AndLeavesAResourceKeyTableAlone()
+    {
+        string[] offender =
+        [
+            "        keys.Add(new DockKey(\"Закрити\", \"close\", Close));",
+            "        keys.Add(",
+            "            new(\"Закрити\", \"close\", Close));",
+        ];
+
+        Assert.Equal(2, FindOffences(offender).Count());
+
+        string[] control =
+        [
+            "    private static readonly TierView[] Tiers =",
+            "    [",
+            "        new(\"free\", \"Pricing.Free.Name\", \"Pricing.Free.Note\", \"Pricing.Free.CapsAria\"),",
+            "    ];",
+        ];
+
+        Assert.Empty(FindOffences(control));
+    }
+
+    private const string Explanation =
+        "A dock key's label must come from a resource, not a literal — the dock is the one surface where a "
+        + "hardcoded word sits directly beside a localized one, and the mismatch is invisible until the app "
+        + "speaks a second language (#2524). Use Localizer[\"Detail.Close\"] and friends.\n";
 
     private static string FindRepoRoot()
     {
