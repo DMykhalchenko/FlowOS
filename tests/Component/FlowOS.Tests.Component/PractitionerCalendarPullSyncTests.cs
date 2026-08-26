@@ -442,8 +442,8 @@ public sealed class PractitionerCalendarPullSyncTests
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
-    // #4488 — a real (not throwing) fake so HandleForStudioAsync's PractitionerAvailability composition
-    // round-trips.
+    // #4486/#4488 — a real (not throwing) fake so HandleForStudioAsync's PractitionerAvailability
+    // composition and the pull-sync job's UpdateAvailabilityBlocksHandler call both round-trip.
     private sealed class FakePractitionerAvailabilityRepository : IPractitionerAvailabilityRepository
     {
         private readonly List<PractitionerAvailability> _store = [];
@@ -471,19 +471,6 @@ public sealed class PractitionerCalendarPullSyncTests
             _store.AddRange(fresh);
             return Task.CompletedTask;
         }
-
-        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
-    }
-
-    // #4486 — real (not throwing) fake, so the job's UpdateAvailabilityBlocksHandler call round-trips.
-    private sealed class FakePractitionerAvailabilityRepository : IPractitionerAvailabilityRepository
-    {
-        private readonly List<PractitionerAvailability> _store = [];
-
-        public Task<PractitionerAvailability?> GetByActorAsync(PlatformActorId actorId, CancellationToken ct)
-            => Task.FromResult(_store.FirstOrDefault(a => a.ActorId == actorId));
-
-        public void Add(PractitionerAvailability availability) => _store.Add(availability);
 
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
