@@ -63,7 +63,13 @@ public static class ProfileMetaFormatter
     public static string YearsOfPractice(IStringLocalizer localizer, int years)
         => Plural(localizer, "ProfileSocial.PracticeYears", years);
 
-    private static string Plural(IStringLocalizer localizer, string keyPrefix, int n)
+    /// <summary>
+    /// Looks up `{keyPrefix}.One/.Few/.Many` for the current UI culture and formats it with <paramref name="n"/>.
+    /// Public so any surface with its own Ukrainian count-noun phrase (not just the profile hero's) reuses the
+    /// one Slavic three-form rule instead of adding a second copy that can drift out of sync (e.g. the trust
+    /// ledger's act count and act-history label, #4498).
+    /// </summary>
+    public static string Plural(IStringLocalizer localizer, string keyPrefix, int n)
     {
         var form = UkrainianForm(n);
         var template = localizer[$"{keyPrefix}.{form}"].Value;

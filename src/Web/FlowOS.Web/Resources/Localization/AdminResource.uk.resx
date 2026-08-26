@@ -2704,7 +2704,13 @@
   <data name="TrustLedger.Direction.Neutral" xml:space="preserve">
     <value>Без змін</value>
   </data>
-  <data name="TrustLedger.ActsRecorded" xml:space="preserve">
+  <data name="TrustLedger.ActsRecorded.One" xml:space="preserve">
+    <value>Акт записано</value>
+  </data>
+  <data name="TrustLedger.ActsRecorded.Few" xml:space="preserve">
+    <value>Акти записано</value>
+  </data>
+  <data name="TrustLedger.ActsRecorded.Many" xml:space="preserve">
     <value>Актів записано</value>
   </data>
   <data name="TrustLedger.ActHistory" xml:space="preserve">
@@ -2719,8 +2725,14 @@
   <data name="TrustLedger.ByRole" xml:space="preserve">
     <value>Довіра за роллю</value>
   </data>
-  <data name="TrustLedger.Acts" xml:space="preserve">
-    <value>актів</value>
+  <data name="TrustLedger.Acts.One" xml:space="preserve">
+    <value>{0} акт</value>
+  </data>
+  <data name="TrustLedger.Acts.Few" xml:space="preserve">
+    <value>{0} акти</value>
+  </data>
+  <data name="TrustLedger.Acts.Many" xml:space="preserve">
+    <value>{0} актів</value>
   </data>
   <data name="TrustLedger.Role.Host" xml:space="preserve">
     <value>Хост</value>
@@ -2736,6 +2748,57 @@
   </data>
   <data name="TrustLedger.EdgeKind.Space" xml:space="preserve">
     <value>Простір</value>
+  </data>
+  <data name="TrustLedger.ActType.BookingMadeOnTime" xml:space="preserve">
+    <value>Бронювання вчасно</value>
+  </data>
+  <data name="TrustLedger.ActType.SessionCompleted" xml:space="preserve">
+    <value>Заняття проведено</value>
+  </data>
+  <data name="TrustLedger.ActType.AttendanceConfirmed" xml:space="preserve">
+    <value>Присутність підтверджено</value>
+  </data>
+  <data name="TrustLedger.ActType.ReviewLeftForSession" xml:space="preserve">
+    <value>Залишено відгук</value>
+  </data>
+  <data name="TrustLedger.ActType.CancellationWithSufficientNotice" xml:space="preserve">
+    <value>Скасовано завчасно</value>
+  </data>
+  <data name="TrustLedger.ActType.LateCancellation" xml:space="preserve">
+    <value>Пізнє скасування</value>
+  </data>
+  <data name="TrustLedger.ActType.NoShow" xml:space="preserve">
+    <value>Неявка</value>
+  </data>
+  <data name="TrustLedger.ActType.PorukaGranted" xml:space="preserve">
+    <value>Поруку надано</value>
+  </data>
+  <data name="TrustLedger.ActType.SubstitutionHandledWithNotice" xml:space="preserve">
+    <value>Заміну оформлено завчасно</value>
+  </data>
+  <data name="TrustLedger.ActType.ModulePublished" xml:space="preserve">
+    <value>Модуль опубліковано</value>
+  </data>
+  <data name="TrustLedger.ActType.ModuleInstalled" xml:space="preserve">
+    <value>Модуль встановлено</value>
+  </data>
+  <data name="TrustLedger.ActType.ModuleDeprecatedWithNotice" xml:space="preserve">
+    <value>Модуль знято з підтримки завчасно</value>
+  </data>
+  <data name="TrustLedger.ActType.ModuleAbandonedWithoutNotice" xml:space="preserve">
+    <value>Модуль покинуто без попередження</value>
+  </data>
+  <data name="TrustLedger.ActType.KnowledgeStrengthened" xml:space="preserve">
+    <value>Знання зміцнено</value>
+  </data>
+  <data name="TrustLedger.ActType.KnowledgeWeakened" xml:space="preserve">
+    <value>Знання послаблено</value>
+  </data>
+  <data name="TrustLedger.ActType.SpaceStrengthened" xml:space="preserve">
+    <value>Простір зміцнено</value>
+  </data>
+  <data name="TrustLedger.ActType.SpaceWeakened" xml:space="preserve">
+    <value>Простір послаблено</value>
   </data>
   <data name="MediaLibrary.PageTitle" xml:space="preserve">
     <value>Медіатека — FlowOS</value>

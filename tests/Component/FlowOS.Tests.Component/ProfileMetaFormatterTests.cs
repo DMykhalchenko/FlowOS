@@ -23,6 +23,9 @@ public sealed class ProfileMetaFormatterTests
             ["ProfileSocial.Attended.One"] = "відвідано {0} заняття",
             ["ProfileSocial.Attended.Few"] = "відвідано {0} заняття",
             ["ProfileSocial.Attended.Many"] = "відвідано {0} занять",
+            ["Test.Count.One"] = "{0} тест",
+            ["Test.Count.Few"] = "{0} тести",
+            ["Test.Count.Many"] = "{0} тестів",
         };
 
         public LocalizedString this[string name] =>
@@ -143,5 +146,18 @@ public sealed class ProfileMetaFormatterTests
             ProfileRole.Practitioner, new StubLocalizer());
 
         Assert.Equal(["практикує 8 років", "10 занять"], primary);
+    }
+
+    // #4498 — Plural was made public so a surface other than the profile hero (the trust ledger's act
+    // count and act-history label) can reuse the one Slavic three-form rule instead of adding a second
+    // copy. This guards the public entry point directly, independent of Build/YearsOfPractice/ClassCount.
+    [Theory]
+    [InlineData(1, "1 тест")]
+    [InlineData(3, "3 тести")]
+    [InlineData(5, "5 тестів")]
+    public void Plural_IsAPublicEntryPointForAnyKeyPrefix(int n, string expected)
+    {
+        using var _ = Culture("uk");
+        Assert.Equal(expected, ProfileMetaFormatter.Plural(new StubLocalizer(), "Test.Count", n));
     }
 }

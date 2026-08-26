@@ -2704,7 +2704,13 @@
   <data name="TrustLedger.Direction.Neutral" xml:space="preserve">
     <value>No change</value>
   </data>
-  <data name="TrustLedger.ActsRecorded" xml:space="preserve">
+  <data name="TrustLedger.ActsRecorded.One" xml:space="preserve">
+    <value>Act recorded</value>
+  </data>
+  <data name="TrustLedger.ActsRecorded.Few" xml:space="preserve">
+    <value>Acts recorded</value>
+  </data>
+  <data name="TrustLedger.ActsRecorded.Many" xml:space="preserve">
     <value>Acts recorded</value>
   </data>
   <data name="TrustLedger.ActHistory" xml:space="preserve">
@@ -2719,8 +2725,14 @@
   <data name="TrustLedger.ByRole" xml:space="preserve">
     <value>Trust by role</value>
   </data>
-  <data name="TrustLedger.Acts" xml:space="preserve">
-    <value>acts</value>
+  <data name="TrustLedger.Acts.One" xml:space="preserve">
+    <value>{0} act</value>
+  </data>
+  <data name="TrustLedger.Acts.Few" xml:space="preserve">
+    <value>{0} acts</value>
+  </data>
+  <data name="TrustLedger.Acts.Many" xml:space="preserve">
+    <value>{0} acts</value>
   </data>
   <data name="TrustLedger.Role.Host" xml:space="preserve">
     <value>Host</value>
@@ -2736,6 +2748,57 @@
   </data>
   <data name="TrustLedger.EdgeKind.Space" xml:space="preserve">
     <value>Space</value>
+  </data>
+  <data name="TrustLedger.ActType.BookingMadeOnTime" xml:space="preserve">
+    <value>Booking made on time</value>
+  </data>
+  <data name="TrustLedger.ActType.SessionCompleted" xml:space="preserve">
+    <value>Session completed</value>
+  </data>
+  <data name="TrustLedger.ActType.AttendanceConfirmed" xml:space="preserve">
+    <value>Attendance confirmed</value>
+  </data>
+  <data name="TrustLedger.ActType.ReviewLeftForSession" xml:space="preserve">
+    <value>Review left</value>
+  </data>
+  <data name="TrustLedger.ActType.CancellationWithSufficientNotice" xml:space="preserve">
+    <value>Cancelled with notice</value>
+  </data>
+  <data name="TrustLedger.ActType.LateCancellation" xml:space="preserve">
+    <value>Late cancellation</value>
+  </data>
+  <data name="TrustLedger.ActType.NoShow" xml:space="preserve">
+    <value>No-show</value>
+  </data>
+  <data name="TrustLedger.ActType.PorukaGranted" xml:space="preserve">
+    <value>Poruka granted</value>
+  </data>
+  <data name="TrustLedger.ActType.SubstitutionHandledWithNotice" xml:space="preserve">
+    <value>Substitution handled with notice</value>
+  </data>
+  <data name="TrustLedger.ActType.ModulePublished" xml:space="preserve">
+    <value>Module published</value>
+  </data>
+  <data name="TrustLedger.ActType.ModuleInstalled" xml:space="preserve">
+    <value>Module installed</value>
+  </data>
+  <data name="TrustLedger.ActType.ModuleDeprecatedWithNotice" xml:space="preserve">
+    <value>Module deprecated with notice</value>
+  </data>
+  <data name="TrustLedger.ActType.ModuleAbandonedWithoutNotice" xml:space="preserve">
+    <value>Module abandoned without notice</value>
+  </data>
+  <data name="TrustLedger.ActType.KnowledgeStrengthened" xml:space="preserve">
+    <value>Knowledge strengthened</value>
+  </data>
+  <data name="TrustLedger.ActType.KnowledgeWeakened" xml:space="preserve">
+    <value>Knowledge weakened</value>
+  </data>
+  <data name="TrustLedger.ActType.SpaceStrengthened" xml:space="preserve">
+    <value>Space strengthened</value>
+  </data>
+  <data name="TrustLedger.ActType.SpaceWeakened" xml:space="preserve">
+    <value>Space weakened</value>
   </data>
   <data name="MediaLibrary.PageTitle" xml:space="preserve">
     <value>Media Library — FlowOS</value>

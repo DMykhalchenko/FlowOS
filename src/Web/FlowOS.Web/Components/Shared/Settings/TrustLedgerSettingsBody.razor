@@ -8,6 +8,7 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.TrustLedger
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
 @inject ITrustLedgerClient TrustLedgerClient
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -48,7 +49,7 @@ else if (State == TrustLedgerBodyState.Active)
         </div>
         <div class="tl-summary-col">
             <div class="tl-summary-value tl-summary-value--sm">@_ledger.EntryCount</div>
-            <div class="tl-summary-label">@Localizer["TrustLedger.ActsRecorded"]</div>
+            <div class="tl-summary-label">@ActsRecordedLabel(_ledger.EntryCount)</div>
         </div>
     </div>
 
@@ -82,7 +83,7 @@ else if (State == TrustLedgerBodyState.Active)
                             <span class="tl-direction-mark" aria-hidden="true"></span>
                             <span class="tl-direction-word">@Localizer[$"TrustLedger.Direction.{roleDir}"]</span>
                         </span>
-                        <span class="tl-breakdown-acts">@row.ActCount @Localizer["TrustLedger.Acts"]</span>
+                        <span class="tl-breakdown-acts">@ProfileMetaFormatter.Plural(Localizer, "TrustLedger.Acts", row.ActCount)</span>
                     </div>
                 </div>
             }
@@ -174,8 +175,20 @@ else if (State == TrustLedgerBodyState.Active)
         State = ledger is null ? TrustLedgerBodyState.NoLedger : TrustLedgerBodyState.Active;
     }
 
-    private static string FormatActType(string actType) =>
-        System.Text.RegularExpressions.Regex.Replace(actType, "([A-Z])", " $1").Trim();
+    // #4498 — a resource key per TrustActType member, not a regex-humanised enum name, so every
+    // act type is localized instead of always rendering in English. Falls back to the old
+    // regex-humanised form (still English-only) only if a member is ever added without its key,
+    // so a missed translation is visible rather than silently blank.
+    private string FormatActType(string actType)
+    {
+        var localized = Localizer[$"TrustLedger.ActType.{actType}"];
+        return localized.ResourceNotFound
+            ? System.Text.RegularExpressions.Regex.Replace(actType, "([A-Z])", " $1").Trim()
+            : localized.Value;
+    }
+
+    private string ActsRecordedLabel(int count) =>
+        ProfileMetaFormatter.Plural(Localizer, "TrustLedger.ActsRecorded", count);
 
     // Довіра is shown as direction only, never a number, score, or star rating (page-canon §5a/§8a).
     // The Weakened branch is live since DEC-078 (#2743) priced the reflection pair symmetrically at ±1,
