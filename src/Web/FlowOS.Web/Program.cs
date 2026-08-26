@@ -506,8 +506,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.SlotInst
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ClassCancelledPractitionerCalendarSyncHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
-// composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing,
-// Q1 scope cut — no write into Scheduling, deferred to #4431).
+// composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).
+// #4486 — the job also now writes each run's busy blocks into Scheduling's PractitionerAvailability
+// (UpdateAvailabilityBlocksCommand, #4479), which is what makes #4480's PractitionerAvailabilityGuard
+// non-inert. The Q1 scope cut this comment used to describe (no write into Scheduling) is retired.
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerCalendarPullSyncJob>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Practitioner.PractitionerCalendarPullSyncWorker>(
     "practitioner-calendar-pull-sync", TimeSpan.FromMinutes(15));

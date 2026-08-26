@@ -128,6 +128,29 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `schedule.class_cancelled`
 
+### INV-SCH-003
+- Context: Scheduling
+- Aggregate: PractitionerAvailability
+- Rule: A practitioner's Unavailable ranges must be individually valid (Start < End) and pairwise
+  non-overlapping, enforced per PractitionerId across every studio the practitioner works with — not
+  per tenant. PractitionerAvailability is IPlatformOwned, not ITenantOwned (#4479).
+- Severity: High
+- Error Code: `scheduling.availability_range_overlap`, `scheduling.availability_invalid_range`,
+  `scheduling.availability_invalid_window`, `scheduling.availability_range_outside_window`
+
+### INV-SCH-004
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: A practitioner cannot be assigned to (self-claimed or admin-substituted onto) a session whose
+  time range overlaps one of their own Unavailable ranges (INV-SCH-003). Enforced at
+  `ScheduleSlot.ClaimByPractitioner` and `ScheduleSlot.AssignInstructor` call sites
+  (`ClaimSlotHandler`, `UpdateScheduleSlotHandler`) via `PractitionerAvailabilityGuard`; not enforced at
+  initial slot creation (#4480 scope — see the guard's own remarks). Hard block, no override path. A
+  `StudioInstructor` with no `LinkedActorId` (unregistered roster entry) has no Unavailable calendar and
+  is unaffected.
+- Severity: High
+- Error Code: `schedule.practitioner_calendar_unavailable`
+
 ---
 
 ## Booking

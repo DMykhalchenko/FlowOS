@@ -162,6 +162,23 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - BookingOpened
   - ClassCancelled
 
+### Aggregate: PractitionerAvailability
+- Purpose: one practitioner's cross-studio Unavailable calendar (#4479, epic #4431 Feature 1) — gives
+  Scheduling a first-class Availability concept #4401's pull-sync can write to.
+- Tenancy: IPlatformOwned, not ITenantOwned — a stated design decision (see the aggregate's own header
+  comment). A practitioner works across studios; non-overlap is enforced per PractitionerId across every
+  tenant, which a tenant-scoped row could never do. Follows the precedent set by
+  `PractitionerIntegration`/`PractitionerCalendarBusyBlock` (#4399/#4401), also IPlatformOwned.
+- Invariants:
+  - INV-SCH-003 — Unavailable ranges are individually valid and pairwise non-overlapping per practitioner
+- Behaviors:
+  - `ReplaceRangesInWindow` — window-replace (not append), mirrors
+    `IPractitionerCalendarBusyBlockRepository.ReplaceWindowAsync`'s idempotent-under-repeated-pull-sync shape
+- Events:
+  - AvailabilityBlockRecorded
+- Not yet wired to a caller (deliberate, per #4479's DoD) and adds no read surface — #4480 (booking-time
+  enforcement) is the planned consumer.
+
 ---
 
 ## Booking

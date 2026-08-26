@@ -12,7 +12,7 @@
 | **Related** | [`../../pages/admin/settings/billing/plans/spec.md`](../../pages/admin/settings/billing/plans/spec.md) (`/admin/settings/billing/plans` — the upgrade destination, #3183) · sibling Studio surface `/admin/settings/billing` (#3184, later slice) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #3221 (3184a — read model + practitioner read-only «Підписка») · parent Feature #3184 · epic #3175 |
-| **Status** | **shipped — practitioner (#3221, merged) + Studio (#3231/3184b)** — read-only, both subjects. Mockup owner-approved (Danylo, 2026-07-22). The «subscription» category rendered `SettingsStubBody` until this. Action CTAs (cancel/renew/convert) are slice #3184c. |
+| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. |
 
 ## Purpose
 
@@ -20,7 +20,9 @@ The **subscriber-facing subscription surface** — the detail rendered inside th
 
 This body serves **both subjects** (never both at once). The **practitioner** instance (`/practitioner/settings` → «Підписка», independent practitioners only, page-canon §75; #3221) resolves the actor from the auth state. The **Studio** instance (`/admin/settings` → «Підписка»; #3231/3184b) is the same body passed the tenant subject via its `Tenant` parameter, **Host-gated by the admin area's existing `StudioStaff = RequireRole(Host)` policy** — no new policy (the earlier "needs a Host-only gate that does not exist" was wrong: `/admin/*` already requires the Host role). One body, two subjects (`SubscriptionSubject.Practitioner` / `.Studio`).
 
-**Scope of slice 3184a — READ-ONLY.** This slice renders *state*, it does not mutate it. Convert-trial, fix-payment, restore, reactivate and cancel are **CTAs deferred to slice b** — where a destination already exists (the #3183 plans page) the surface shows a forward-nav assist row; where it does not, the state is shown without a live action. The blueprint's *"the UI reflects state, it does not infer it"* (`billing-subscription-ux.md:39`) is the governing rule: every field here comes from server state, nothing is computed client-side from a payment result.
+**Scope of 3184a/3184b — READ-ONLY; 3184c (#4482) adds ONE write action: cancel.** Convert-trial, fix-payment, restore, and reactivate/undo-a-scheduled-cancellation remain unbuilt — where a destination already exists (the #3183 plans page) the surface shows a forward-nav assist row; where it does not, the state is shown without a live action. The blueprint's *"the UI reflects state, it does not infer it"* (`billing-subscription-ux.md:39`) is the governing rule: every field here comes from server state, nothing is computed client-side from a payment result — including the cancel action itself, whose confirm click re-reads the view from `ISubscriptionBillingClient` rather than flipping local state.
+
+**Cancellation is DEFERRED, not immediate (#4482).** `Subscription.ScheduleCancellation` keeps `Status` at `Trialing`/`Active` (full access continues) and only stops the next renewal charge; the terminal `Cancel()` is applied later by `SubscriptionBillingScheduler`'s finalize sweep once the current period/trial has actually ended. This matches the blueprint's own "active until \<date\>" contract (`billing-subscription-ux.md` § Renewals & Cancellations) — which the pre-4482 code had wired to the wrong state (see the Discrepancies section below).
 
 ## The two payment contexts — do not confuse
 
@@ -34,14 +36,15 @@ A subject with **no** `Subscription` row is not an error and not an empty billin
 
 Server-authoritative (`Subscription.Status` + the dates). Each state's read-only treatment in this slice, and the CTA that arrives in slice b:
 
-| State | Shown (read-only, 3184a) | CTA (slice b) |
+| State | Shown | CTA |
 |---|---|---|
 | **(no row)** — free/core | «Безкоштовний план» status line + what Pro adds | → plans (§6a assist row, forward-nav — destination exists) |
-| **Trialing** | «Пробний період» + countdown to `TrialEndsAt` (relative, localized) | convert / add-card |
-| **Active** | «Pro активна» + «наступне поновлення <date>» from `CurrentPeriodEndsAt` | — |
-| **PastDue** | prominent `--ouchre` status banner «Оплата не пройшла» (dunning grace, access preserved) | fix-payment |
-| **Suspended** | «Призупинено» — read-only/core; data preserved, never deleted | restore |
-| **Cancelled** | «Активна до <date>» from `CancelledAt`/`CurrentPeriodEndsAt`, then lapses to core | reactivate |
+| **Trialing**, not cancel-requested | «Пробний період» + countdown to `TrialEndsAt` (relative, localized) | **cancel** (#4482, inline link → confirm) · convert/add-card unbuilt |
+| **Active**, not cancel-requested | «Pro активна» + «наступне поновлення <date>» from `CurrentPeriodEndsAt` | **cancel** (#4482) |
+| **Trialing/Active, cancel-requested** | «Активна до <date>» from `TrialEndsAt`/`CurrentPeriodEndsAt` — `Status` is UNCHANGED, this is `CancelRequested` on the read model, not a fourth status value | none (undoing the scheduled cancellation is unbuilt) |
+| **PastDue** | prominent `--ouchre` status banner «Оплата не пройшла» (dunning grace, access preserved) | fix-payment unbuilt; cancel is refused here too (`ScheduleCancellation` guards Active/Trialing only — PastDue's last period already lapsed, nothing clean to defer to) |
+| **Suspended** | «Призупинено» — read-only/core; data preserved, never deleted | restore unbuilt |
+| **Cancelled** (terminal — the finalize sweep has already run) | «Тепер ви на безкоштовному плані» — access is OFF now, not "until" a date | reactivate unbuilt (would be a re-purchase, #4477) |
 
 The state is conveyed by **status line — dot + text** (§4), never a filled pill and **never colour alone** (an icon/glyph + text always accompanies the tone).
 
@@ -88,7 +91,9 @@ The body must **not** constructor-inject a repository, an application handler, o
 |---|---|
 | loading | Quiet line-skeletons reserving the final row dimensions (zero layout shift; 150ms show-delay so a fast read never flashes) |
 | ready — free (no row) | «Безкоштовний план» + Pro forward-nav assist row |
-| ready — Trialing / Active / PastDue / Suspended / Cancelled | The lifecycle status line + dates + card safe-refs + invoices-empty line |
+| ready — Trialing / Active / PastDue / Suspended / Cancelled | The lifecycle status line + dates + card safe-refs + invoices-empty line + (Trialing/Active only, #4482) the cancel action or its confirm step |
+| mutation pending (cancel confirm) | The confirm dock's keys disable and the confirm key shows a loading label; the request re-reads the view on completion, it never marks state locally |
+| mutation failure (cancel) | An inline `FlowErrorState`-style line (`Subscription.CancelError`) under the confirm area; the subscription stays exactly as it was — full access, confirm step available again |
 | forbidden | Practitioner-not-independent should never reach the tab (the ring hides it, §75); a direct hit renders the standard centred access-unavailable line block (tone, no `.flow-panel`) |
 | error | `FlowErrorState` with retry (the read failed) — distinct from the *free* state, which is a successful read of "no subscription" |
 
@@ -106,6 +111,8 @@ The body must **not** constructor-inject a repository, an application handler, o
 ## Discrepancies / backlog — flag for owner review
 
 1. **Expiry is not shown (premise-checked, #3221).** The blueprint says brand/last4/expiry; the LiqPay integration provides brand + last-**two** + no expiry. This slice shows brand + `•• NN`. Extending to a real expiry (and a real last4) is a **backend** task on the LiqPay capture/parse, not this UI — flagged to the owner. If the owner wants expiry, it blocks on that backend change, not on this slice.
-2. **Action CTAs (convert/fix/restore/reactivate/cancel) are slice b.** 3184a is read-only. Confirm the read-only-first split is acceptable (recommended — a state-reflecting surface is shippable and safe; the mutations need the domain commands wired + confirm flows).
+2. **Convert/fix/restore/reactivate remain unbuilt (#4482 shipped cancel only).** Confirm the incremental-action split is acceptable (recommended — cancel was the action #3184b's own body explicitly deferred and named; the rest need their own domain guards + confirm-flow design, not a bigger single slice).
 3. ~~**Studio «Підписка» (Host-only) needs a new Host-only policy**~~ — **RESOLVED (#3231/3184b), premise-checked moot.** `StudioStaff = RequireRole(Host)` and all `/admin/*` inherits it (`Admin/_Imports.razor`), so the Studio instance is already Host-gated; no new policy. Active-facet gating (vs raw role) is an admin-wide concern, not billing-specific — a separate task if wanted.
 4. **Practitioner free-plan → plans destination.** The #3183 plans page is `/admin/settings/billing/plans` under the `StudioStaff` policy; an independent practitioner is not StudioStaff. The practitioner free→Pro forward-nav needs a practitioner-reachable comparison destination. For 3184a the free state is shown honestly; the exact practitioner upgrade route is confirmed before wiring the assist row's target (may reuse a `[Authorize]` comparison instance).
+5. **Bug found and fixed by #4482: the `Cancelled` state's copy was wired to the wrong fact.** 3184a/3184b's `Subscription.Cancelled.Meta` said *"Active until {0}, then moves to the free plan"* for `SubscriptionStatus.Cancelled` — but that status is the row AFTER the terminal `Cancel()` has already run (access is off, `NextChargeAt` cleared). Nothing had ever exercised the real terminal state because no write path existed yet to reach it outside a raw webhook/admin call. #4482 moves that copy to the new `CancelRequested`-scheduled state (where it is actually true) and gives `Cancelled` its own honest post-lapse line. `Cancelled_Renders_ActiveUntil` (the test that encoded the bug) is renamed/rewritten in `SubscriptionSettingsBodyTests.cs`.
+6. **The confirm-step UI is new, not in `mockup.html` yet.** Component-canon §4's "no full-width single-action buttons" rule is honoured (an inline link, then a compact two-key dock scaled from the §4a dock geometry — never a full-width bar), but the mockup itself was not updated to draw it pixel-for-pixel. Flagged for the owner to review against the live surface before treating the confirm step's exact visual shape as ratified.

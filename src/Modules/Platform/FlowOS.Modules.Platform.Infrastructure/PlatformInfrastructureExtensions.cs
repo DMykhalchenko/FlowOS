@@ -137,6 +137,10 @@ public static class PlatformInfrastructureExtensions
         // trial. The Web composition root enumerates the affected subjects (cross-schema) and calls this.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>();
 
+        // #4482 — the self-service cancel action; SubscriptionBillingClient resolves this per-operation
+        // from a fresh scope (ADR-0014), so it is Scoped like every other handler here.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.RequestSubscriptionCancellationHandler>();
+
         // #3180c — the platform-billing LiqPay provider + its single merchant credential (config, not
         // per-tenant). Stateless (only IOptions), so a singleton; a separate context from client→studio Payments.
         services.Configure<FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>(
@@ -189,6 +193,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.InitiateSubscriptionChargeHandler>();
         // #3216 (3180g) — the stuck-in-flight recovery handler the scheduler's status-recheck sweep drives.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ResolveStuckChargeHandler>();
+        // #4477 — the Старт/Бізнес purchase path: creates the subject's Subscription row and the hosted-
+        // capture request; reuses the same IBillingProvider/IBillingReceiptEmailResolver/SubscriptionChargeOptions
+        // already registered above for the renewal scheduler.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.StartSubscriptionPurchaseHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
             "platform-subscription-billing",
             FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler.SweepInterval);

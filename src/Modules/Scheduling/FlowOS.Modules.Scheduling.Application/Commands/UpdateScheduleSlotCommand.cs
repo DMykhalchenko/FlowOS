@@ -38,17 +38,23 @@ public sealed class UpdateScheduleSlotHandler
 {
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
+    private readonly IStudioInstructorRepository _instructors;
+    private readonly IPractitionerAvailabilityRepository _availability;
     private readonly IDisciplineTaxonomyReader _taxonomy;
     private readonly TimeProvider _clock;
 
     public UpdateScheduleSlotHandler(
         IScheduleSlotRepository repository,
         IHallRepository halls,
+        IStudioInstructorRepository instructors,
+        IPractitionerAvailabilityRepository availability,
         IDisciplineTaxonomyReader taxonomy,
         TimeProvider? clock = null)
     {
         _repository = repository;
         _halls = halls;
+        _instructors = instructors;
+        _availability = availability;
         _taxonomy = taxonomy;
         _clock = clock ?? TimeProvider.System;
     }
@@ -80,6 +86,25 @@ public sealed class UpdateScheduleSlotHandler
         await SlotAvailabilityGuard.EnsureAvailableAsync(
             _repository, command.TenantId, command.StartUtc, command.EndUtc, hall.Id, targetInstructorId,
             excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+
+        // #4480 — checked for the TARGET instructor (named, or the slot's current one, same resolution as
+        // SlotAvailabilityGuard above) against the TARGET time range, unconditionally on every edit — not
+        // only when the instructor changes. A code-review finding on this Feature's own PR caught the gap
+        // this guards against: a time-only reschedule of an ALREADY-assigned practitioner into a range
+        // they have since marked Unavailable must be refused exactly as surely as an explicit
+        // reassignment into one (INV-SCH-004 says "hard block, no override path" — that has to mean every
+        // door, not just the reassignment one). LinkedActorId is null for an unregistered/placeholder
+        // roster entry (DEC-031), and so is a not-found lookup — neither case has a personal calendar to
+        // check, and this handler has never validated instructor existence beyond what AssignInstructor
+        // itself does (a bare FK, no existence guard), so this does not add a new one.
+        if (targetInstructorId is { } targetId)
+        {
+            var targetInstructor = await _instructors.FindAsync(targetId, command.TenantId, cancellationToken).ConfigureAwait(false);
+            await PractitionerAvailabilityGuard
+                .EnsureAvailableAsync(
+                    _availability, targetInstructor?.LinkedActorId, new TimeRange(command.StartUtc, command.EndUtc), cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.

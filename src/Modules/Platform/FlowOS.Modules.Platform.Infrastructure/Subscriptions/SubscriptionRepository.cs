@@ -42,6 +42,13 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
                 && s.ChargeInitiatedAt == null)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Subscription>> FindDueForCancellationAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.Subscriptions
+            .Where(s => s.CancelRequested
+                && ((s.Status == SubscriptionStatus.Trialing && s.TrialEndsAt <= now)
+                    || (s.Status == SubscriptionStatus.Active && s.CurrentPeriodEndsAt <= now)))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         _db.Subscriptions.Add(subscription);

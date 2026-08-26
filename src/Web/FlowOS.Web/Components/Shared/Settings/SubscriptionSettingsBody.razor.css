@@ -179,6 +179,90 @@
 
 .sub-error { color: var(--ouchre-ink); }
 
+/* #4482 — the cancel action. An inline text link (icon + label), NOT a full-width button (component-canon
+   §4 forbids a full-width single-action bar). Danger tone (--ouchre-ink) mirrors the create/edit dock's
+   own "Скасувати" danger key (§4a), reused here for consistency rather than inventing a new tone rule. */
+.sub-cancel-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 8px 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ouchre-ink);
+    cursor: pointer;
+}
+
+.sub-cancel-link ::deep svg { color: var(--ouchre-ink); }
+
+.sub-cancel-link:focus-visible {
+    outline: 2px solid var(--ouchre);
+    outline-offset: 3px;
+}
+
+/* Confirm step — a tonal plane (--paper-1), same family as the toast/inline-feedback pattern (§4), not a
+   modal/overlay: it replaces the link in place, in the same flat column. */
+.sub-cancel-confirm {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: var(--r-md);
+    background: var(--paper-1);
+}
+
+.sub-cancel-confirm-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sumi);
+}
+
+.sub-cancel-confirm-body {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+}
+
+/* Two equal COMPACT keys separated by a hairline — the dock geometry (§4a) scaled inline, never a
+   full-width bar or a stack. */
+.sub-cancel-confirm-dock {
+    display: flex;
+    margin-top: 12px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line-1);
+    overflow: hidden;
+}
+
+.sub-cancel-confirm-key {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    border-left: 1px solid var(--line-1);
+    background: var(--paper);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.sub-cancel-confirm-key:first-child { border-left: none; }
+
+.sub-cancel-confirm-key--danger { color: var(--ouchre-ink); }
+
+.sub-cancel-confirm-key:disabled { opacity: 0.6; cursor: default; }
+
+@media (hover: hover) {
+    /* --ouchre-ink, not --ouchre: the base tone fails WCAG AA as text (AGENTS.md — the -ink twins exist
+       because the base fills are not text-safe), and the architecture guard enforces this. */
+    .sub-cancel-link:hover { color: var(--ouchre-ink); }
+    .sub-cancel-confirm-key:hover:not(:disabled) { background: var(--paper-1); }
+}
+
 /* loading — line-skeletons reserving the final row dimensions (zero layout shift) */
 .sub-sk {
     height: 12px;

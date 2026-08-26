@@ -189,6 +189,24 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation processed once per slot version
 
+### AvailabilityBlockRecorded
+- Classification: Domain Event
+- Description: A practitioner's Unavailable time range was recorded into Scheduling's Availability concept
+  (`PractitionerAvailability.ReplaceRangesInWindow`), via `UpdateAvailabilityBlocksCommand` (#4479, epic
+  #4431 Feature 1). Not yet wired to a caller — the intended producer-side trigger is #4401's pull-sync,
+  via the cross-epic follow-up Task named in #4431's plan (not yet filed as its own issue).
+- Producer Context: Scheduling
+- Consumer Contexts: Scheduling (booking-time enforcement, #4480 — not yet built)
+- Required Data: PractitionerId (PlatformActorId), StartUtc, EndUtc, OccurredAtUtc
+- Tenant Requirements: **No TenantId** — `PractitionerAvailability` is IPlatformOwned, not ITenantOwned
+  (see its own header comment): an Unavailable range applies across every studio the practitioner works
+  with, not to one. Deliberate deviation from the tenant-owned-event convention, matching
+  `PractitionerIntegrationConnected`/`PractitionerIntegrationRevoked` (also platform-scoped events).
+- Idempotency Considerations: raised once per range on `ReplaceRangesInWindow`; a repeated pull-sync of the
+  same window is itself idempotent at the aggregate level (unchanged ranges replace themselves), but each
+  call still raises a fresh event per range in the call's `freshRanges` — a consumer must be idempotent on
+  (PractitionerId, StartUtc, EndUtc), not rely on the event stream deduping redelivery.
+
 ## Booking
 
 ### BookingCreated

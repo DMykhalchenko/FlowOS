@@ -1,17 +1,27 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/settings/billing/plans"
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Subscriptions
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Billing
 @using FlowOS.Web.Components.Shared
+@inject ISubscriptionBillingClient SubscriptionClient
+@inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PlanComparisonPage> Logger
 
-@* #3183 — the in-app upgrade destination (canon: docs/ui/pages/admin/settings/billing/plans/spec.md).
+@* #3183/#4477 — the in-app upgrade destination (canon: docs/ui/pages/admin/settings/billing/plans/spec.md).
    Reached from the in-ring «Розблокувати Pro» affordance and from Studio Settings → Billing. Authorization
    is inherited from Admin/_Imports.razor ([Authorize(Policy = StudioStaff)]).
 
-   This is the SCAFFOLD: it states honestly what Pro unlocks and that the full capabilities × plans
-   comparison + checkout are coming. The plan catalogue (names, prices) is deliberately out of scope of the
-   pricing blueprint, and a real charge cannot complete until the billing lifecycle exists (#3180) with its
-   subscription-management surfaces (#3184) — so this NEVER shows a fake price or a checkout that charges. *@
+   Старт (500 UAH) and Бізнес (5000 UAH) purchase real via a LiqPay hosted-capture checkout (#3180's
+   infra); Розвиток/Pro purchase and the full capabilities × plans grid stay out of scope here (#3185's
+   grandfather trial already covers existing Pro subjects; the grid needs a plan catalogue, #4402/pricing).
+   Server-authoritative throughout: this page never marks the subject upgraded itself — the state shown is
+   whatever ISubscriptionBillingClient reads back, which only changes once ReconcileBillingWebhookHandler's
+   callback lands. *@
 
 <PageTitle>@Localizer["Plans.PageTitle"] - FlowOS</PageTitle>
 
@@ -39,10 +49,158 @@
         </li>
     </ul>
 
-    @* Honest interim state — full plan comparison + subscription checkout land with #3180/#3184.
-       An icon+text notice, never colour alone (packaging-pricing-entitlement-ux.md §Locked states). *@
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+        </section>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <div class="pc-sk" aria-busy="true"></div>
+    }
+    else if (_currentState != SubscriptionViewState.Free)
+    {
+        @* Already subscribed (any paid tier, or a lapsed/past-due one) — nothing here to purchase; the
+           billing account (state, card, invoices) is the «Підписка» settings tab, not this comparison. *@
+        <div class="pc-soon" role="status">
+            <FlowIcon Name="info" Size="20" />
+            <p class="pc-soon-text">@Localizer["Plans.AlreadySubscribed"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="pc-plans" aria-label="@Localizer["Plans.PurchaseAria"]">
+            @foreach (var option in PurchasableOptions)
+            {
+                <div class="pc-plan">
+                    <div class="pc-plan-head">
+                        <span class="pc-plan-name">@Localizer[option.NameKey]</span>
+                        <span class="pc-plan-price">@option.Price</span>
+                    </div>
+                    <p class="pc-plan-detail">@Localizer[option.DetailKey]</p>
+                    <button type="button" class="flow-btn-publish" disabled="@(_pendingPlan is not null)" @onclick="() => PurchaseAsync(option.Plan)">
+                        @(_pendingPlan == option.Plan ? Shared["Common.Loading"] : Localizer["Plans.Buy"])
+                    </button>
+                </div>
+            }
+        </div>
+
+        @if (_message is not null)
+        {
+            <p class="@(_isError ? "flow-inline-message flow-inline-message-error" : "flow-inline-message flow-inline-message-success")" role="@(_isError ? "alert" : "status")">
+                @_message
+            </p>
+        }
+
+        @if (_checkout is { Success: true })
+        {
+            <div class="flow-panel flow-state-panel" aria-label="@Localizer["Plans.CheckoutResultAria"]">
+                <p class="flow-muted">@Localizer["Plans.CheckoutHint"]</p>
+                @* Same pattern as CheckoutPage.razor (#2869) — a plain form POST to LiqPay's hosted page, new
+                   tab so the Blazor Server circuit survives the navigation; no script, form-action unset. *@
+                <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8" target="_blank" rel="noopener">
+                    <input type="hidden" name="data" value="@_checkout.CheckoutData" />
+                    <input type="hidden" name="signature" value="@_checkout.CheckoutSignature" />
+                    <button type="submit" class="flow-btn-publish">@Localizer["Plans.Pay"]</button>
+                </form>
+            </div>
+        }
+    }
+
+    @* Honest interim state — the full capabilities × plans grid lands with #4402/pricing catalogue work. *@
     <div class="pc-soon" role="status">
         <FlowIcon Name="lock" Size="20" />
         <p class="pc-soon-text">@Localizer["Plans.ComingSoon"]</p>
     </div>
 </section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TenantId? _tenantId;
+    private bool _forbidden;
+    private PageState _state = PageState.Loading;
+    private SubscriptionViewState _currentState = SubscriptionViewState.Free;
+    private SubscriptionPlan? _pendingPlan;
+    private SubscriptionPurchaseResult? _checkout;
+    private string? _message;
+    private bool _isError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        if (_tenantId is null)
+        {
+            _forbidden = true;
+            _state = PageState.Ready;
+            return;
+        }
+
+        try
+        {
+            var view = await SubscriptionClient.GetForTenantAsync(_tenantId.Value, CancellationToken.None);
+            _currentState = view.State;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading subscription state failed for tenant {TenantId}", _tenantId);
+        }
+
+        _state = PageState.Ready;
+    }
+
+    // The purchasable plans on this surface (#4477) — Розвиток/Pro purchase and the full capabilities ×
+    // plans grid stay out of scope; see the file-header comment.
+    private static readonly IReadOnlyList<PlanOption> PurchasableOptions =
+    [
+        new(SubscriptionPlan.Starter, "Plans.Starter.Name", "Plans.Starter.Detail", "500 UAH"),
+        new(SubscriptionPlan.Business, "Plans.Business.Name", "Plans.Business.Detail", "5000 UAH"),
+    ];
+
+    private sealed record PlanOption(SubscriptionPlan Plan, string NameKey, string DetailKey, string Price);
+
+    private async Task PurchaseAsync(SubscriptionPlan plan)
+    {
+        if (_tenantId is null || _pendingPlan is not null) return;
+
+        _pendingPlan = plan;
+        _message = null;
+        _checkout = null;
+
+        try
+        {
+            var resultUrl = Navigation.ToAbsoluteUri("/admin/settings/billing/plans").ToString();
+            var result = await SubscriptionClient.StartPurchaseForTenantAsync(_tenantId.Value, plan, resultUrl, CancellationToken.None);
+            if (result.Success)
+            {
+                _checkout = result;
+            }
+            else
+            {
+                _isError = true;
+                _message = DomainErrorLocalizer.Localize(result.ErrorCode ?? string.Empty);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Starting subscription purchase failed for tenant {TenantId}, plan {Plan}", _tenantId, plan);
+            _isError = true;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _pendingPlan = null;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private enum PageState { Loading, Ready }
+}

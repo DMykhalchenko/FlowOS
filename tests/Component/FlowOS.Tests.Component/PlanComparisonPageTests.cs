@@ -1,0 +1,147 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Web.Billing;
+using FlowOS.Web.Components.Pages.Admin.Settings.Billing;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+// #4477 — the Старт/Бізнес purchase surface. Guards: a Free subject sees the two purchasable plan cards
+// and NOT the "already subscribed" notice; any non-Free state (Trialing/Active/PastDue/Suspended/
+// Cancelled) sees the reverse — nothing to purchase, no duplicate subscription can be started from here.
+// A successful purchase start renders the real LiqPay form (data+signature), never a client-side "you are
+// now Pro" — this page stays server-authoritative throughout (billing-subscription-ux.md:39).
+public sealed class PlanComparisonPageTests : FlowOSTestContext
+{
+    private readonly FakePurchaseClient _client = new();
+    private readonly TenantId _tenantId = new(Guid.NewGuid());
+
+    public PlanComparisonPageTests()
+    {
+        Services.AddSingleton<ISubscriptionBillingClient>(_client);
+    }
+
+    [Fact]
+    public void Free_Shows_BothPurchasablePlans_AndNoAlreadySubscribedNotice()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Starter", visible);
+            Assert.Contains("Business", visible);
+            Assert.DoesNotContain("already have a subscription", visible);
+        });
+    }
+
+    [Theory]
+    [InlineData(SubscriptionViewState.Trialing)]
+    [InlineData(SubscriptionViewState.Active)]
+    [InlineData(SubscriptionViewState.PastDue)]
+    [InlineData(SubscriptionViewState.Suspended)]
+    [InlineData(SubscriptionViewState.Cancelled)]
+    public void AnyNonFreeState_ShowsAlreadySubscribed_NotThePurchaseCards(SubscriptionViewState state)
+    {
+        _client.View = new SubscriptionBillingView(state, null, null, null, null, null, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("already have a subscription", visible);
+            Assert.DoesNotContain("pc-plans", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void BuyingStarter_RendersTheLiqPayCheckoutForm_NeverInfersActivationLocally()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.PurchaseResult = SubscriptionPurchaseResult.Ok("the-data", "the-sig");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("Starter", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+
+        var buyButtons = cut.FindAll("button.flow-btn-publish");
+        Assert.NotEmpty(buyButtons);
+        buyButtons[0].Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(SubscriptionPlan.Starter, _client.LastPlan);
+            Assert.Equal(_tenantId, _client.LastTenant);
+            Assert.Contains("the-data", cut.Markup);
+            Assert.Contains("the-sig", cut.Markup);
+            // Server-authoritative: the page never shows a locally-inferred "you are Pro now" message.
+            Assert.DoesNotContain("Pro active", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+        });
+    }
+
+    [Fact]
+    public void AFailedPurchaseStart_ShowsTheLocalizedError_NeverTheRawCode()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.PurchaseResult = SubscriptionPurchaseResult.Fail("platform.subscription.already_exists");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("Starter", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+
+        cut.FindAll("button.flow-btn-publish")[0].Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.DoesNotContain("platform.subscription.already_exists", visible);
+            Assert.Contains("Subscription", visible); // the localized sentence names it in prose
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim("tenant_id", _tenantId.Value.ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<PlanComparisonPage>());
+    }
+
+    private sealed class FakePurchaseClient : ISubscriptionBillingClient
+    {
+        public SubscriptionBillingView View { get; set; } = new(SubscriptionViewState.Free, null, null, null, null, null, false);
+        public SubscriptionPurchaseResult PurchaseResult { get; set; } = SubscriptionPurchaseResult.Fail("unset");
+        public SubscriptionPlan? LastPlan { get; private set; }
+        public TenantId? LastTenant { get; private set; }
+
+        public Task<SubscriptionBillingView> GetForPractitionerAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult(View);
+
+        public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+            => Task.FromResult(View);
+
+        public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
+            TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
+        {
+            LastTenant = tenant;
+            LastPlan = plan;
+            return Task.FromResult(PurchaseResult);
+        }
+
+        public Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult(new SubscriptionCancellationResult(false, "not_used_by_this_test"));
+
+        public Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+            => Task.FromResult(new SubscriptionCancellationResult(false, "not_used_by_this_test"));
+    }
+}

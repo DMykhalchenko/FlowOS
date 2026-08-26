@@ -81,6 +81,62 @@
     color: var(--sumi-3);
 }
 
+/* #4477 — loading skeleton for the purchase section, sized to roughly match the plan-card grid below so
+   it appears with minimal layout shift once the read resolves. */
+.pc-sk {
+    height: 96px;
+    border-radius: var(--r-md);
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+}
+
+.pc-plans {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+    .pc-plans {
+        flex-direction: row;
+    }
+}
+
+.pc-plan {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-md);
+}
+
+.pc-plan-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.pc-plan-name {
+    font-size: var(--text-base);
+    color: var(--sumi);
+}
+
+.pc-plan-price {
+    font-size: var(--text-sm);
+    color: var(--sumi-3);
+}
+
+.pc-plan-detail {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--sumi-3);
+    flex: 1;
+}
+
 /* Honest interim notice — icon + text, never colour alone. */
 .pc-soon {
     display: flex;

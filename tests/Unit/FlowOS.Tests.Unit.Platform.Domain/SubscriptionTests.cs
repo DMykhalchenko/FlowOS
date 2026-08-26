@@ -477,4 +477,110 @@ public sealed class SubscriptionTests
         Assert.False(sub.GrantsPro(Now + Trial + TimeSpan.FromSeconds(1)));
         Assert.False(sub.GrantsAtLeast(SubscriptionPlan.Starter, Now + Trial + TimeSpan.FromSeconds(1)));
     }
+
+    // --- #4482 — ScheduleCancellation (deferred cancel) ---
+
+    [Fact]
+    public void ScheduleCancellation_FromActive_KeepsStatusAndPro_ButStopsFutureCharging()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var periodEnd = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, periodEnd);
+
+        sub.ScheduleCancellation(Now + TimeSpan.FromDays(5));
+
+        Assert.Equal(SubscriptionStatus.Active, sub.Status); // access continues — this is NOT Cancel()
+        Assert.True(sub.CancelRequested);
+        Assert.Null(sub.NextChargeAt); // no further renewal charge
+        Assert.True(sub.GrantsPro(Now + TimeSpan.FromDays(5)));
+        var e = Assert.IsType<SubscriptionCancellationScheduled>(sub.DomainEvents.Last());
+        Assert.Equal(periodEnd, e.EffectiveAt);
+    }
+
+    [Fact]
+    public void ScheduleCancellation_FromTrialing_UsesTrialEndsAt_AsEffectiveAt()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+
+        sub.ScheduleCancellation(Now + TimeSpan.FromDays(2));
+
+        Assert.Equal(SubscriptionStatus.Trialing, sub.Status);
+        Assert.True(sub.CancelRequested);
+        var e = Assert.IsType<SubscriptionCancellationScheduled>(sub.DomainEvents.Last());
+        Assert.Equal(Now + Trial, e.EffectiveAt);
+    }
+
+    [Fact]
+    public void ScheduleCancellation_Twice_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+        sub.ScheduleCancellation(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ScheduleCancellation(Now));
+        Assert.Equal("platform.subscription.cancellation_already_scheduled", ex.Message);
+    }
+
+    [Fact]
+    public void ScheduleCancellation_OnPastDue_Throws_NoCleanPeriodEndToHonour()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.MarkPastDue(at);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ScheduleCancellation(at));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    [Fact]
+    public void ScheduleCancellation_OnAlreadyCancelled_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Cancel(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ScheduleCancellation(Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    [Fact]
+    public void ScheduleCancellation_WhileAChargeIsInFlight_Throws_NeverRacesTheChargeSweep()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ScheduleCancellation(Now));
+        Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
+    }
+
+    [Fact]
+    public void Cancel_AfterAScheduledCancellation_ClearsCancelRequested()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var periodEnd = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, periodEnd);
+        sub.ScheduleCancellation(Now);
+
+        sub.Cancel(periodEnd);
+
+        Assert.Equal(SubscriptionStatus.Cancelled, sub.Status);
+        Assert.False(sub.CancelRequested);
+        Assert.False(sub.GrantsPro(periodEnd));
+    }
+
+    [Fact]
+    public void Activate_OnAFreshResubscribe_ResetsAnyStaleCancelRequested()
+    {
+        // Defensive: Activate is also the resubscribe path (A_Cancelled_Subject_Can_Resubscribe_By_
+        // Activating above) — a fresh activation must never inherit a stale scheduled-cancellation flag.
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+        sub.ScheduleCancellation(Now);
+        sub.Cancel(Now + TimeSpan.FromDays(30));
+
+        sub.Activate(Now + TimeSpan.FromDays(31), Now + TimeSpan.FromDays(61));
+
+        Assert.False(sub.CancelRequested);
+    }
 }

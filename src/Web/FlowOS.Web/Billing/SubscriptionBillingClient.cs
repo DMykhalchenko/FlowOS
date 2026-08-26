@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +22,34 @@ public interface ISubscriptionBillingClient
 
     // The Studio subject (#3231/3184b) — the tenant's own platform subscription, read from /admin/settings.
     Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken);
+
+    // #4477 — starts the Старт/Бізнес purchase flow for the studio subject (PlanComparisonPage,
+    // /admin/settings/billing/plans) and returns the signed hosted-capture request the page posts to
+    // LiqPay. Never activates anything itself: the subscription is Server-authoritative until
+    // ReconcileBillingWebhookHandler's callback lands. Practitioner purchase is out of scope here — the
+    // practitioner upgrade path still routes to the anonymous /pricing page (PaymentsSettingsBody), which
+    // this task does not touch.
+    Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
+        TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken);
+
+    // #4482 — schedules cancellation (Subscription.ScheduleCancellation): access continues until the
+    // current period/trial ends, then the finalize sweep applies the terminal Cancel(). Mirrors the two Get
+    // methods above, one per subject.
+    Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken);
+    Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken);
 }
+
+// #4477 — either the signed LiqPay hosted-capture request the caller renders as an auto-submit form, or a
+// domain error key (Success=false) the page localizes — the plan is not purchasable, or the subject already
+// has a subscription (nothing to purchase; the existing «Підписка» body already reflects its state).
+public sealed record SubscriptionPurchaseResult(bool Success, string? ErrorCode, string? CheckoutData, string? CheckoutSignature)
+{
+    public static SubscriptionPurchaseResult Ok(string data, string signature) => new(true, null, data, signature);
+
+    public static SubscriptionPurchaseResult Fail(string errorCode) => new(false, errorCode, null, null);
+}
+
+public sealed record SubscriptionCancellationResult(bool Success, string? ErrorCode);
 
 // The lifecycle state the «Підписка» body renders — a Web-owned projection of Subscription.Status plus the
 // Free (no-row) case, so the Razor switches on a UI type and never on the domain enum.
@@ -46,7 +74,11 @@ public sealed record SubscriptionBillingView(
     DateTimeOffset? CurrentPeriodEndsAt,
     DateTimeOffset? CancelledAt,
     string? CardBrand,
-    string? CardLast);
+    string? CardLast,
+    // #4482 — true once ScheduleCancellation has been called but the finalize sweep hasn't run yet: State is
+    // still Trialing/Active (full access), but the body must show "active until <date>", not the normal
+    // renewal-date copy, per billing-subscription-ux.md's state table.
+    bool CancelRequested);
 
 // ADR-0014: every operation resolves its repositories from a FRESH IServiceScopeFactory child scope rather
 // than constructor-injecting them, so the «Підписка» body never shares (and races on) the circuit-scoped
@@ -63,6 +95,51 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
     public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
         => GetAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
 
+    public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
+        TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
+        => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), plan, resultUrl, cancellationToken);
+
+    private async Task<SubscriptionPurchaseResult> StartPurchaseAsync(
+        SubscriptionSubject subject, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<StartSubscriptionPurchaseHandler>();
+        try
+        {
+            var request = await handler
+                .HandleAsync(new StartSubscriptionPurchaseCommand(subject, plan, resultUrl), DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionPurchaseResult.Ok(request.Data, request.Signature);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return SubscriptionPurchaseResult.Fail(ex.Message);
+        }
+    }
+
+    public Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        => RequestCancellationAsync(SubscriptionSubject.Practitioner(actor), cancellationToken);
+
+    public Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+        => RequestCancellationAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
+
+    private async Task<SubscriptionCancellationResult> RequestCancellationAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RequestSubscriptionCancellationHandler>();
+
+        try
+        {
+            await handler.HandleAsync(new RequestSubscriptionCancellationCommand(subject), DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return new SubscriptionCancellationResult(true, null);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return new SubscriptionCancellationResult(false, ex.Message);
+        }
+    }
+
     private async Task<SubscriptionBillingView> GetAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -70,7 +147,7 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
 
         var subscription = await subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
-            return new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null);
+            return new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
 
         var (brand, last) = await ResolveCardAsync(scope, subscription.PaymentMethodId, cancellationToken).ConfigureAwait(false);
 
@@ -93,7 +170,8 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
             subscription.CurrentPeriodEndsAt,
             subscription.CancelledAt,
             brand,
-            last);
+            last,
+            subscription.CancelRequested);
     }
 
     // The card the subscription will actually charge is the one it points at (PaymentMethodId), not "some
