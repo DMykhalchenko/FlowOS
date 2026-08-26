@@ -4,6 +4,8 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
@@ -23,28 +25,40 @@ namespace FlowOS.Web.Notifications;
 public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
 {
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly IClientRepository _clients;
+    // #3893 built this for the host-addressed handlers, but the "does this channel have a deliverable
+    // binding for this actor" question it asks is not host-specific — reused here rather than copied.
+    private readonly HostChannelReachability _reachability;
     private readonly ILogger<BookingConfirmedNotificationHandler> _logger;
 
     public BookingConfirmedNotificationHandler(
         RequestNotificationHandler requestNotification,
+        IClientRepository clients,
+        HostChannelReachability reachability,
         ILogger<BookingConfirmedNotificationHandler> logger)
     {
         _requestNotification = requestNotification;
+        _clients = clients;
+        _reachability = reachability;
         _logger = logger;
     }
 
     public string EventType => "FlowOS.Modules.Booking.Domain.Events.BookingCreated";
 
     // Email is the always-works channel (#3671 — PO decision): it needs no binding, so it is requested
-    // unconditionally. Telegram is requested alongside it when the client has an active binding, but is
-    // no longer the only path — a tenant with no Telegram bot configured previously left the client with
-    // zero working channels and no way to find out.
+    // unconditionally. Telegram is requested alongside it only when the client can actually be reached on
+    // it (#4494) — a client with no linked platform actor, or a linked actor with no deliverable Telegram
+    // binding, previously got a row that could only ever fail, three retries deep, on every booking.
     private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Deserialize<BookingCreatedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_created_unreadable");
+
+        var tenantId = new TenantId(payload.TenantId.Value);
+        var channels = await ReachableChannelsAsync(tenantId, new ClientId(payload.ClientId.Value), cancellationToken)
+            .ConfigureAwait(false);
 
         // Delivery is at-least-once, so this handler WILL sometimes see the same event twice — a
         // crash between the send and the stamp is enough. Idempotency is not added here: it already
@@ -55,13 +69,13 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         //
         // Each channel is requested independently: one channel's domain rejection (e.g. Telegram with no
         // bot configured) must not prevent the other (Email) from being requested at all.
-        foreach (var channel in Channels)
+        foreach (var channel in channels)
         {
             try
             {
                 await _requestNotification.HandleAsync(
                     new RequestNotificationCommand(
-                        new TenantId(payload.TenantId.Value),
+                        tenantId,
                         channel,
                         "booking.confirmed",
                         $"client:{payload.ClientId.Value}",
@@ -91,6 +105,20 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
                     channel, message.Id, ex.Message);
             }
         }
+    }
+
+    // #4494 — a CRM client is not necessarily a platform actor at all (never registered/logged in), and
+    // Telegram bindings are looked up BY ACTOR, not by CRM client (ITelegramIdentityBindingRepository's
+    // own doc). So an unlinked client has no actor id to check a binding for, and Telegram is skipped
+    // rather than requested against nobody.
+    private async Task<IReadOnlyList<NotificationChannel>> ReachableChannelsAsync(
+        TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
+    {
+        var client = await _clients.FindAsync(clientId, tenantId, cancellationToken).ConfigureAwait(false);
+
+        return client?.LinkedActorId is { } actorId
+            ? await _reachability.FilterAsync(Channels, tenantId, actorId, cancellationToken).ConfigureAwait(false)
+            : [NotificationChannel.Email];
     }
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.
