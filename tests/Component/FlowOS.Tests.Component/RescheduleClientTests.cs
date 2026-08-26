@@ -403,6 +403,7 @@ public sealed class RescheduleClientTests
 
         public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct) => Task.FromResult<Client?>(null);
         public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct) => Task.FromResult<Client?>(null);
+        public Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string normalizedPhone, CancellationToken ct) => Task.FromResult<IReadOnlyList<Client>>([]);
 
         public Task AddAsync(Client client, CancellationToken ct)
         {

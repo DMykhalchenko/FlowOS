@@ -45,6 +45,15 @@ public sealed class TelegramWebhookProcessorTests
      "data":"booking:create:abc"}}
     """;
 
+    /// <summary>A shared contact from WebApp.requestContact() — self-share, contact.user_id == from.id.
+    /// #4513.</summary>
+    private const string ContactSharedJson = """
+    {"update_id":871350003,"message":{"message_id":13,"date":1770000000,
+     "chat":{"id":552210001,"type":"private","first_name":"Danylo"},
+     "from":{"id":552210001,"is_bot":false,"first_name":"Danylo","language_code":"uk"},
+     "contact":{"phone_number":"+380501234567","first_name":"Danylo","user_id":552210001}}}
+    """;
+
     private static (TelegramWebhookProcessor Processor, ITelegramUpdateHandler Handler) Build()
     {
         var configProvider = Substitute.For<ITelegramBotConfigurationProvider>();
@@ -112,6 +121,17 @@ public sealed class TelegramWebhookProcessorTests
 
         Assert.Equal("Message", update.UpdateType);
         Assert.NotEqual("Unknown", update.UpdateType);
+    }
+
+    [Fact]
+    public async Task RawContactShare_ReachesAHandler_WithThePhoneAndOwningUserIdIntact()
+    {
+        var update = await CaptureAsync(ContactSharedJson);
+
+        Assert.Equal("+380501234567", update.ContactPhoneNumber);
+        Assert.Equal(552210001L, update.ContactUserId);
+        Assert.Equal(552210001L, update.FromUserId);
+        Assert.Null(update.MessageText);
     }
 
     [Fact]

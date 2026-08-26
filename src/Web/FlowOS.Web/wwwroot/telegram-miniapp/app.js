@@ -238,6 +238,74 @@
         });
     }
 
+    // #4513 — requestContact() shares the phone number with the BOT, server-side, never back to this
+    // JS (Telegram's own platform docs: "The phone number itself does not return to the JavaScript
+    // callback. It only comes back to the bot as a server-side update"). So a share only tells us
+    // WHETHER the person agreed — the match itself happens in TelegramContactSharedHandler, off a
+    // separate webhook delivery, and the only way this screen can learn the outcome is to ask /auth
+    // again. `status` is Telegram's own field name for the callback payload.
+    var CONTACT_POLL_ATTEMPTS = 3;
+    var CONTACT_POLL_DELAY_MS = 1500;
+
+    function authenticate(tenantId, tg) {
+        return fetch('/api/telegram/miniapp/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Tenant-Id': tenantId },
+            body: JSON.stringify({ initData: tg.initData })
+        }).then(function (response) {
+            if (!response.ok) return null;
+            return response.json();
+        });
+    }
+
+    function delay(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    function requestContactShare(tg) {
+        return new Promise(function (resolve) {
+            if (!tg.requestContact) { resolve(false); return; }
+            tg.requestContact(function (result) {
+                resolve(!!result && result.status === 'sent');
+            });
+        });
+    }
+
+    // A match is usually fast, but this screen cannot observe it directly — an ambiguous match, no
+    // match, or a genuinely slow webhook all look identical from here (still not linked). Giving up
+    // after a few tries and falling back to the web handoff is the honest answer to "I don't know",
+    // not a claim that any particular one of those happened.
+    function pollAfterContactShare(tenantId, tg, attemptsLeft) {
+        return authenticate(tenantId, tg).then(function (result) {
+            if ((result && result.isLinked) || attemptsLeft <= 1) return result;
+            return delay(CONTACT_POLL_DELAY_MS).then(function () {
+                return pollAfterContactShare(tenantId, tg, attemptsLeft - 1);
+            });
+        });
+    }
+
+    function showNotLinked(tg) {
+        showMessage(TEXT.notLinked.title, TEXT.notLinked.body, TEXT.notLinked.hint);
+        showWebLink(tg, NOTIFICATIONS_SETTINGS_URL);
+    }
+
+    function showLinkedList(result, tg) {
+        // The token stays in this closure for the screen's lifetime and is never persisted:
+        // storing a bearer token in a webview's localStorage buys nothing and costs a liability.
+        var name = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || '';
+        openListPanel(name);
+        showWebLink(tg);
+
+        var loaded = false;
+        el.retry.addEventListener('click', function () {
+            loadCommitments(result.token, loaded);
+        });
+
+        loadCommitments(result.token, false).then(function () {
+            loaded = el.rows.childElementCount > 0;
+        });
+    }
+
     function main() {
         var tg = window.Telegram && window.Telegram.WebApp;
 
@@ -256,39 +324,32 @@
             return;
         }
 
-        fetch('/api/telegram/miniapp/auth', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Tenant-Id': tenantId },
-            body: JSON.stringify({ initData: tg.initData })
-        }).then(function (response) {
-            if (!response.ok) return null;
-            return response.json();
-        }).then(function (result) {
+        authenticate(tenantId, tg).then(function (result) {
             if (!result) {
                 showMessage(TEXT.authFailed.title, TEXT.authFailed.body);
                 return;
             }
 
             if (!result.isLinked) {
-                showMessage(TEXT.notLinked.title, TEXT.notLinked.body, TEXT.notLinked.hint);
-                showWebLink(tg, NOTIFICATIONS_SETTINGS_URL);
-                return;
+                // Order of preference (#4501, owner decision): requestContact first — no round trip out
+                // of Telegram at all — the web handoff only once that has nothing more to offer.
+                return requestContactShare(tg).then(function (shared) {
+                    if (!shared) {
+                        showNotLinked(tg);
+                        return;
+                    }
+
+                    return pollAfterContactShare(tenantId, tg, CONTACT_POLL_ATTEMPTS).then(function (retried) {
+                        if (retried && retried.isLinked) {
+                            showLinkedList(retried, tg);
+                        } else {
+                            showNotLinked(tg);
+                        }
+                    });
+                });
             }
 
-            // The token stays in this closure for the screen's lifetime and is never persisted:
-            // storing a bearer token in a webview's localStorage buys nothing and costs a liability.
-            var name = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || '';
-            openListPanel(name);
-            showWebLink(tg);
-
-            var loaded = false;
-            el.retry.addEventListener('click', function () {
-                loadCommitments(result.token, loaded);
-            });
-
-            loadCommitments(result.token, false).then(function () {
-                loaded = el.rows.childElementCount > 0;
-            });
+            showLinkedList(result, tg);
         }).catch(function () {
             showMessage(TEXT.authFailed.title, TEXT.authFailed.body);
         });

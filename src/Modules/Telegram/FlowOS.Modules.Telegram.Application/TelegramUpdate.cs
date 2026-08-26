@@ -8,4 +8,12 @@ public sealed record TelegramUpdate(
     long? FromUserId,
     long? ChatId,
     string? CallbackQueryId,
-    string? CallbackData);
+    string? CallbackData,
+    // #4513 — a phone number shared via WebApp.requestContact() arrives HERE, as an ordinary message on
+    // this bot's webhook — never back to the Mini App's own JS (Telegram's platform docs are explicit:
+    // "The phone number itself does not return to the JavaScript callback. It only comes back to the bot
+    // as a server-side update"). ContactUserId is the Telegram user id the shared contact BELONGS TO,
+    // which is not necessarily the sender (Telegram lets a person forward someone else's contact card) —
+    // a handler must compare it against FromUserId before trusting the phone as "this sender's own".
+    string? ContactPhoneNumber = null,
+    long? ContactUserId = null);
