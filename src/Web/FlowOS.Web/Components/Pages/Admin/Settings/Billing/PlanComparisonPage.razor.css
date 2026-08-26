@@ -45,13 +45,14 @@
     margin: 0;
 }
 
+/* Grouped content is a line-row list, never stacked boxes (component-canon §0.3) — hairline-separated,
+   not individually framed. */
 .pc-features {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
 }
 
 .pc-feature {
@@ -59,10 +60,12 @@
     align-items: flex-start;
     gap: var(--space-3);
     padding: var(--space-3);
-    background: var(--paper-1);
-    border: 1px solid var(--line-1);
-    border-radius: var(--r-md);
+    border-bottom: 1px solid var(--line-1);
     color: var(--take-ink);
+}
+
+.pc-feature:last-child {
+    border-bottom: none;
 }
 
 .pc-feature-text {
@@ -137,14 +140,15 @@
     flex: 1;
 }
 
-/* Honest interim notice — icon + text, never colour alone. */
+/* Honest interim notice — icon + text, never colour alone. A dashed border used the stroke itself as
+   structure (component-canon §0.2 forbids a frame around content); a tonal plane is the canon
+   inline-feedback pattern (§4) instead. */
 .pc-soon {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3);
-    border: 1px dashed var(--line);
-    border-radius: var(--r-md);
+    background: var(--paper-1);
     color: var(--sumi-3);
 }
 
