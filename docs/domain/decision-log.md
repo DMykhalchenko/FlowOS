@@ -3523,7 +3523,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ---
 
 ## DEC-093
-- Title: One paid tier, priced by commitment length — 500 ₴/month · 2500 ₴/6 months · 5000 ₴/year
+- Title: One paid tier, priced by commitment length — 500 ₴/month · 2700 ₴/6 months · 5000 ₴/year
 - Status: Decided
 - Priority: P2
 - Owner: Danylo (owner correction 2026-08-26, #4402)
@@ -3531,8 +3531,9 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Context: DEC-088 was ratified on 2026-08-23 on the reading that the owner's three price points were
   three separate monthly tiers. They are three **billing periods of one subscription**. The correction
   is not a change of mind about pricing — it is a correction of what the numbers were.
-- Decision: **FlowOS sells ONE paid subscription.** It is priced 500 ₴/month, 2500 ₴/6 months,
-  5000 ₴/year, and it unlocks **online payments** (LiqPay / Monobank connect, #4337), **Shop** (#3181)
+- Decision: **FlowOS sells ONE paid subscription.** It is priced 500 ₴/month, 2700 ₴/6 months,
+  5000 ₴/year (the six-month figure re-priced from 2500 ₴ on 2026-08-26 so the ladder steps — see
+  below), and it unlocks **online payments** (LiqPay / Monobank connect, #4337), **Shop** (#3181)
   and **Gamification/Achievements** (#3182). Everything else stays free, permanently, including taking
   money at the studio (cash or a PrivatBank terminal — `PaymentProviderRail.IsOnline` is false for it,
   owner ruling on the #4337 PR).
@@ -3561,13 +3562,24 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
     rather than left to be discovered.
   - `/pricing` copy: #4402 restored the periods and added the missing **online payments** row, which had
     been gated since #4337 and listed nowhere, so the page had been *under*-selling the tier it priced.
-- Open, not decided here: **the price level itself.** A 2026-08-26 market sweep puts 500 ₴/month at or
-  below the Ukrainian entry floor (EasyWeek Solo ≈ 525 ₴, Appointer 560–700 ₴, Beauty Pro Light ≈ 882 ₴)
-  and 2.5–4× under what a real 3–10-staff studio pays (Altegio ≈ 1900 ₴, Beauty Pro Standard ≈ 1680 ₴),
-  against a flat, unlimited-staff model with no payment-volume markup — the most generous shape on the
-  board at the lowest price. Separately, **2500 ₴/6 mo and 5000 ₴/year are both 416.7 ₴/month**, so the
-  annual commitment buys nothing over the six-month one and the ladder does not step. Both are owner
-  decisions; neither is taken by this DEC.
+- **The price level, resolved 2026-08-26 by splitting the question by PAYER rather than raising it.**
+  A market sweep the same day put 500 ₴/month at or below the Ukrainian entry floor (EasyWeek Solo
+  ≈ 525 ₴, Appointer 560–700 ₴, Beauty Pro Light ≈ 882 ₴) and 2.5–4× under what a real 3–10-staff studio
+  pays (Altegio ≈ 1900 ₴, Beauty Pro Standard ≈ 1680 ₴) — against a flat, unlimited-staff model with no
+  payment-volume markup, the most generous shape on the board at the lowest price.
+
+  The resolution is that those are two different buyers, not one mispriced tier. **500 ₴/month is honest
+  for an INDEPENDENT PRACTITIONER** — it is EasyWeek Solo's level, and a solo earner pays it out of their
+  own earnings. It is underpriced only when a **studio with many active earners** pays the same 500 ₴,
+  which under DEC-094's hoteling direction is a different product: venue operations (halls, roster,
+  schedule, rent), priced in the **1200–2000 ₴** band where the market sits. The practitioner's price is
+  therefore unchanged, and the studio-side product is named but not yet priced or built.
+
+- **The period ladder, re-stepped 2026-08-26.** 2500 ₴/6 months and 5000 ₴/year were both **416.7 ₴ per
+  month**, so a year of commitment bought nothing over six — while every comparator steps its discount
+  (Appointer 15%→20%, Altegio +2 months→+6 months, Beauty Pro 17% on the year). Six months is now
+  **2700 ₴** (−10%); the year stays **5000 ₴** (−16.7%, the industry's "two months free" norm). Shipped
+  with #4402 / PR #4535.
 
 ---
 

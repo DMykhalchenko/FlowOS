@@ -55,7 +55,7 @@ configuration (below); the free-tier capability list is the *ratified* functiona
 
 ## The tiers — ONE paid subscription, three billing periods (#4402)
 
-There are two tiers: **Безкоштовно** and **Pro**. Pro's 500 ₴ / 2500 ₴ / 5000 ₴ are the **month, six-month
+There are two tiers: **Безкоштовно** and **Pro**. Pro's 500 ₴ / 2700 ₴ / 5000 ₴ are the **month, six-month
 and year prices of the same subscription** (the #4166 stacked period list), and it unlocks online
 payments, Shop and Achievements **together**.
 
@@ -147,9 +147,10 @@ month / sixMonth / year of one Pro tier when the owner supplied them (2026-08-18
 right. DEC-088 (2026-08-23) re-read them as three monthly tier prices; #4402 restored the periods.
 A reader who finds the same three numbers in the decision log should trust this shape, not that one.
 
-**Known gap, not fixed here:** 2500 ₴ / 6 months and 5000 ₴ / 12 months are both **416.7 ₴/month**, so
-committing to a year buys nothing over six. Every comparator steps the discount. Re-pricing is an
-owner decision, filed separately rather than smuggled into a layout change.
+**The ladder steps, as of the owner's decision on 2026-08-26.** It did not: 2500 ₴/6 mo and 5000 ₴/year
+priced out at an identical **416.7 ₴/month**, so a year bought nothing over six, while every comparator
+steps its discount (Appointer 15%→20%, Altegio +2 mo→+6 mo, Beauty Pro 17% on the year). Six months is
+now **2700 ₴** (−10%); the year stays 5000 ₴ (−16.7%, the industry's "two months free" norm).
 
 ## Component inventory
 
@@ -224,14 +225,17 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
   offers a real LiqPay checkout for `Starter` and `Business` (#4477, built against DEC-088) while Pro
   itself has no purchase path there. With DEC-088 corrected, that whole purchase list is wrong: filed
   separately (#4531), not fixed here.
-- **The period ladder does not step** — 2500 ₴/6 mo and 5000 ₴/year are both 416.7 ₴/month. Owner
-  decision, filed separately.
+- **The venue product has no price yet** — DEC-093's price question was resolved by splitting it by
+  PAYER, not by raising the practitioner's: 500 ₴/month is honest for an independent practitioner (the
+  level of EasyWeek Solo, ~525 ₴) and is only underpriced when a studio with many earners pays it. The
+  studio-side product is a separate offering in the 1200–2000 ₴ band, and this page does not name it
+  until it exists.
 - **Owner-supplied catalogue** — until `Pricing:Plans` is configured in the deployed environment the
   page ships its honest no-price state. Prices, requisites and contacts are the owner's to provide
   (`open-core-boundary-blueprint.md` §7.2 remains open).
 - **Multi-period pricing shipped (#4166) and is the live shape** — Pro carries month/sixMonth/year
-  entries (500₴ / 2500₴ / 5000₴, owner-supplied 2026-08-18, re-confirmed 2026-08-26) rendered as a
-  stacked period list inside one card.
+  entries (500₴ / 2700₴ / 5000₴; the amounts are owner-supplied 2026-08-18, the six-month figure
+  re-priced 2026-08-26 so the ladder steps) rendered as a stacked period list inside one card.
 - **Public offer / refund pages shipped** (#4160, [spec](../privacy/spec.md)) — `/offer` and
   `/refund-policy`. **Contacts shipped** (#4161, [spec](../contacts/spec.md)) — neither is a gap any
   longer, listed here only until this backlog entry is next revised.
