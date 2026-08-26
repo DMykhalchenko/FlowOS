@@ -164,10 +164,10 @@ public class PrivacyRequestHandlersTests
         var now = DateTimeOffset.UtcNow;
         var repository = new FakePrivacyRequestRepository();
 
-        var recent = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, now.AddDays(-40));
+        var recent = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddDays(-40));
         recent.Complete("danylo@example.com", null, now.AddDays(-3));
 
-        var stale = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, now.AddDays(-200));
+        var stale = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddDays(-200));
         stale.Complete("danylo@example.com", null, now.AddDays(-90));
 
         await repository.AddAsync(recent, CancellationToken.None);
@@ -189,7 +189,7 @@ public class PrivacyRequestHandlersTests
         var repository = new FakePrivacyRequestRepository();
 
         // Resolved yesterday but requested long before the pending one — recency must not float it up.
-        var resolved = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, now.AddDays(-60));
+        var resolved = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddDays(-60));
         resolved.Complete("danylo@example.com", null, now.AddDays(-1));
         var pending = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddHours(-2));
 

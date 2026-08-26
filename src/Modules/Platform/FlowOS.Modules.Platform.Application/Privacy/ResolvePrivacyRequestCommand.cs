@@ -17,7 +17,8 @@ public sealed record ResolvePrivacyRequestCommand(
     PrivacyRequestId RequestId,
     bool Completed,
     string ResolvedBy,
-    string? Note);
+    string? Note,
+    string? ArtifactReference = null);
 
 public sealed class ResolvePrivacyRequestHandler
 {
@@ -31,7 +32,7 @@ public sealed class ResolvePrivacyRequestHandler
             ?? throw new InvalidOperationException("privacy.request_not_found");
 
         if (command.Completed)
-            request.Complete(command.ResolvedBy, command.Note, DateTimeOffset.UtcNow);
+            request.Complete(command.ResolvedBy, command.Note, DateTimeOffset.UtcNow, command.ArtifactReference);
         else
             request.Reject(command.ResolvedBy, command.Note ?? string.Empty, DateTimeOffset.UtcNow);
 

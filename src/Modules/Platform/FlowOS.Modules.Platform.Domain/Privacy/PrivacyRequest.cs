@@ -26,6 +26,11 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
     public string? ResolutionNote { get; private set; }
 
+    // Where the export actually landed — a link or reference the operator produced it to, out of band
+    // (#4533). Set only on a completed DataExport; null on every other request, including a completed
+    // AccountDeletion, where "the data is gone" is the artefact.
+    public string? ArtifactReference { get; private set; }
+
     // #3915 — when the platform administrators were last actually TOLD about this request, as opposed to
     // when the event announcing it was published. The two are not the same fact, and the gap between them
     // is the hole this field closes: an arrival alert raised while no account held a platform admin role
@@ -85,9 +90,27 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     /// <summary>
     /// The operator did the work the request asks for, and says so.
     /// </summary>
-    public void Complete(string resolvedBy, string? note, DateTimeOffset now)
+    /// <remarks>
+    /// A <see cref="PrivacyRequestType.DataExport"/> completion must carry where the export actually
+    /// landed — without this, «Виконано» recorded only that an operator clicked a button, never that a
+    /// file reached anyone (#4533: the public copy promised a self-service export while
+    /// <c>Complete()</c> could be called with nothing produced). <paramref name="resolvedBy"/> and the
+    /// already-resolved guard are checked here, ahead of <see cref="Resolve"/>, so a missing artefact is
+    /// refused before the aggregate's state is touched — not after.
+    /// </remarks>
+    public void Complete(string resolvedBy, string? note, DateTimeOffset now, string? artifactReference = null)
     {
+        if (string.IsNullOrWhiteSpace(resolvedBy))
+            throw new InvalidOperationException("privacy.resolver_required");
+
+        if (Status is not PrivacyRequestStatus.Requested)
+            throw new InvalidOperationException("privacy.request_already_resolved");
+
+        if (RequestType == PrivacyRequestType.DataExport && string.IsNullOrWhiteSpace(artifactReference))
+            throw new InvalidOperationException("privacy.export_artifact_required");
+
         Resolve(PrivacyRequestStatus.Completed, resolvedBy, note, now);
+        ArtifactReference = RequestType == PrivacyRequestType.DataExport ? artifactReference!.Trim() : null;
         _domainEvents.Add(new PrivacyRequestCompleted(ActorId, Id, RequestType, resolvedBy, now));
     }
 

@@ -115,6 +115,18 @@
                                         @Localizer["PrivacyQueue.NoAddressWarning"]
                                     </p>
                                 }
+                                @if (row.RequestType == nameof(PrivacyRequestType.DataExport))
+                                {
+                                    @* The domain refuses Complete() on a DataExport row without this
+                                       (privacy.export_artifact_required, #4533) — the mechanism is still
+                                       a human producing the file out of band; this is what stops the
+                                       record from claiming a file reached someone when none did. *@
+                                    <label class="pq-fld">
+                                        <span class="pq-fld-label">@Localizer["PrivacyQueue.ArtifactLabel"]</span>
+                                        <input class="pq-fld-in" @bind="_artifactReference" @bind:event="oninput"
+                                               disabled="@_isMutating" maxlength="2048" />
+                                    </label>
+                                }
                                 <label class="pq-fld">
                                     <span class="pq-fld-label">@Localizer["PrivacyQueue.NoteLabel"]</span>
                                     <input class="pq-fld-in" @bind="_note" @bind:event="oninput"
@@ -168,6 +180,10 @@
                                        trail rather than a checkbox. *@
                                     <span class="pq-note">@row.ResolutionNote</span>
                                 }
+                                @if (!string.IsNullOrWhiteSpace(row.ArtifactReference))
+                                {
+                                    <span class="pq-note">@row.ArtifactReference</span>
+                                }
                             </span>
                         </div>
                     </li>
@@ -193,6 +209,7 @@
     private bool _isMutating;
     private Guid? _resolvingId;
     private string _note = string.Empty;
+    private string _artifactReference = string.Empty;
     private string _operator = string.Empty;
 
     protected override async Task OnInitializedAsync()
@@ -247,6 +264,7 @@
     {
         _resolvingId = id;
         _note = string.Empty;
+        _artifactReference = string.Empty;
         _message = null;
     }
 
@@ -254,6 +272,7 @@
     {
         _resolvingId = null;
         _note = string.Empty;
+        _artifactReference = string.Empty;
     }
 
     private async Task ResolveAsync(Guid id, bool completed)
@@ -264,11 +283,13 @@
 
         try
         {
-            var result = await PrivacyAdmin.ResolveAsync(id, completed, _operator, _note, CancellationToken.None);
+            var result = await PrivacyAdmin.ResolveAsync(
+                id, completed, _operator, _note, _artifactReference, CancellationToken.None);
             if (result.Success)
             {
                 _resolvingId = null;
                 _note = string.Empty;
+                _artifactReference = string.Empty;
                 // The row moving from «Відкриті» to «Закриті» IS the feedback, and it is where the
                 // operator is already looking — so no toast.
                 await LoadAsync();
@@ -292,6 +313,7 @@
     private string MapError(string? errorCode) => errorCode switch
     {
         "privacy.rejection_reason_required" => Localizer["PrivacyQueue.ErrReasonRequired"],
+        "privacy.export_artifact_required" => Localizer["PrivacyQueue.ErrArtifactRequired"],
         "privacy.request_already_resolved" => Localizer["PrivacyQueue.ErrAlreadyResolved"],
         "privacy.request_not_found" => Localizer["PrivacyQueue.ErrNotFound"],
         _ => Shared["Common.UnexpectedError"],

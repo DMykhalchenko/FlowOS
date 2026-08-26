@@ -315,6 +315,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("administrators_alerted_at_utc");
 
+                    b.Property<string>("ArtifactReference")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("artifact_reference");
+
                     b.Property<string>("RequestType")
                         .IsRequired()
                         .HasMaxLength(32)

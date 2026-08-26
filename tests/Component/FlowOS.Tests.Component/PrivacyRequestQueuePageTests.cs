@@ -102,7 +102,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
         _client.Queue = [new PrivacyRequestQueueItem(
             Guid.NewGuid(), actorId, null, "AccountDeletion", "Requested",
-            DateTimeOffset.UtcNow.AddDays(-5), null, null, null)];
+            DateTimeOffset.UtcNow.AddDays(-5), null, null, null, null)];
 
         var cut = RenderQueue();
 
@@ -125,7 +125,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
     {
         var row = new PrivacyRequestQueueItem(
             Guid.NewGuid(), Guid.NewGuid(), null, "AccountDeletion", "Requested",
-            DateTimeOffset.UtcNow.AddDays(-5), null, null, null);
+            DateTimeOffset.UtcNow.AddDays(-5), null, null, null, null);
         _client.Queue = [row];
 
         var cut = RenderQueue();
@@ -162,7 +162,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
     {
         var row = new PrivacyRequestQueueItem(
             Guid.NewGuid(), Guid.NewGuid(), null, "DataExport", "Requested",
-            DateTimeOffset.UtcNow.AddDays(-5), null, null, null);
+            DateTimeOffset.UtcNow.AddDays(-5), null, null, null, null);
         _client.Queue = [row];
 
         var cut = RenderQueue();
@@ -171,6 +171,50 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("pq-form", cut.Markup));
         Assert.DoesNotContain("cannot tell the subject", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// #4533 — the domain refuses <c>Complete()</c> on a DataExport row without an artefact reference, so
+    /// the resolve form must ask for one; an AccountDeletion completion needs no such field.
+    /// </summary>
+    [Fact]
+    public void ResolveForm_ShowsTheArtifactField_ForADataExportRow()
+    {
+        _client.Queue = [Pending("DataExport", 3, "open@example.com")];
+
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.Contains("pq-row", cut.Markup));
+        cut.Find("button.pq-act").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("pq-form", cut.Markup));
+        Assert.Single(cut.FindAll(".pq-fld"), el => el.TextContent.Contains("delivered", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ResolveForm_DoesNotShowTheArtifactField_ForAnAccountDeletionRow()
+    {
+        _client.Queue = [Pending("AccountDeletion", 3, "other@example.com")];
+
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.Contains("pq-row", cut.Markup));
+        cut.Find("button.pq-act").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("pq-form", cut.Markup));
+        Assert.DoesNotContain("delivered", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// A closed DataExport row shows where the export landed, the same way it shows the resolution note
+    /// — the audit trail this whole slice exists to keep.
+    /// </summary>
+    [Fact]
+    public void ClosedDataExportRow_ShowsTheArtifactReference()
+    {
+        _client.Queue = [Resolved("Completed", "done@example.com")];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Contains("https://export.example.com/abc123", cut.Markup));
     }
 
     /// <summary>
@@ -215,11 +259,12 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 
     private static PrivacyRequestQueueItem Pending(string kind, int ageDays, string email) =>
         new(Guid.NewGuid(), Guid.NewGuid(), email, kind, "Requested",
-            DateTimeOffset.UtcNow.AddDays(-ageDays), null, null, null);
+            DateTimeOffset.UtcNow.AddDays(-ageDays), null, null, null, null);
 
     private static PrivacyRequestQueueItem Resolved(string status, string email) =>
         new(Guid.NewGuid(), Guid.NewGuid(), email, "DataExport", status,
-            DateTimeOffset.UtcNow.AddDays(-20), "danylo@example.com", DateTimeOffset.UtcNow.AddDays(-2), "erased");
+            DateTimeOffset.UtcNow.AddDays(-20), "danylo@example.com", DateTimeOffset.UtcNow.AddDays(-2), "erased",
+            "https://export.example.com/abc123");
 
     private sealed class AllowPlatformAdminGate : IPlatformAdminGate
     {
@@ -237,7 +282,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
     {
         public IReadOnlyList<PrivacyRequestQueueItem> Queue { get; set; } = [];
         public int QueueCalls { get; private set; }
-        public List<(Guid Id, bool Completed, string ResolvedBy, string? Note)> Resolved { get; } = [];
+        public List<(Guid Id, bool Completed, string ResolvedBy, string? Note, string? ArtifactReference)> Resolved { get; } = [];
         public PrivacyRequestResult ResolveResult { get; set; } = PrivacyRequestResult.Ok();
 
         public Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(CancellationToken cancellationToken)
@@ -247,9 +292,10 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         }
 
         public Task<PrivacyRequestResult> ResolveAsync(
-            Guid requestId, bool completed, string resolvedBy, string? note, CancellationToken cancellationToken)
+            Guid requestId, bool completed, string resolvedBy, string? note, string? artifactReference,
+            CancellationToken cancellationToken)
         {
-            Resolved.Add((requestId, completed, resolvedBy, note));
+            Resolved.Add((requestId, completed, resolvedBy, note, artifactReference));
             return Task.FromResult(ResolveResult);
         }
     }

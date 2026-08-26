@@ -3466,6 +3466,12 @@
   <data name="PrivacyQueue.ErrNotFound" xml:space="preserve">
     <value>Такого запиту більше не існує.</value>
   </data>
+  <data name="PrivacyQueue.ArtifactLabel" xml:space="preserve">
+    <value>Куди доставлено експорт? — посилання, обовʼязкове для завершення</value>
+  </data>
+  <data name="PrivacyQueue.ErrArtifactRequired" xml:space="preserve">
+    <value>Експорт не можна позначити виконаним без посилання на те, куди його доставлено.</value>
+  </data>
   <data name="ConversionLeadQueue.Heading" xml:space="preserve">
     <value>Ліди</value>
   </data>

@@ -103,7 +103,11 @@ client; taking the list away from them to confirm one row is the wrong trade.
   the refusal path, and the domain enforces it (`privacy.rejection_reason_required`) rather than the
   form alone. The asymmetry is deliberate and is stated in the aggregate: a refusal the person cannot be
   told the grounds for is indistinguishable from silently dropping the request — the exact failure this
-  slice exists to end. A completion needs no words because the effect speaks.
+  slice exists to end. A completion needs no words because the effect speaks — except for a
+  **`DataExport`** row, where the effect is a file, and the domain will not take the operator's word for
+  it: completing one shows a required "where was it delivered" link field the domain enforces
+  (`privacy.export_artifact_required`, #4533). An `AccountDeletion` completion carries no such field —
+  "the data is gone" is the artefact there, and nothing else to point at.
 - **Terminal is terminal.** A resolved row offers no action at all; the aggregate refuses a second
   resolution (`privacy.request_already_resolved`), so offering one would be an action that always fails
   — the #2520 defect (a row offered «Скасувати» against an aggregate that refused it).
@@ -232,5 +236,12 @@ who gets in touch. Both directions travel by outbox consumer, and they are not s
 
 - **No erasure, by design** (**#3878**). The erase-vs-anonymise ruling per module is the blocking
   prerequisite; this surface is what closes the legal exposure in the meantime.
-- **No export artefact.** A `DataExport` request is marked done by a human who produced the file out of
-  band; the product neither builds nor delivers it.
+- **No export artefact — still, but the domain now refuses to forget that (#4533).** A `DataExport`
+  request is marked done by a human who produced the file out of band; the product neither builds nor
+  delivers it. What changed: `Complete()` on a `DataExport` row refuses without an artefact reference
+  (`privacy.export_artifact_required`), so the resolve form asks the operator **where the export was
+  delivered** — a link, shown only on a `DataExport` row and required only to complete it, not to
+  reject. The closed row then shows that link the same way it shows the resolution note. This closes
+  the shape that would have failed before: `Complete()` callable with nothing produced. It is not
+  automation — the file still has to exist before the operator pastes its link — see the public-copy
+  fix on `Home.razor`/`PricingPage.razor` for the other half of #4533.

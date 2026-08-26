@@ -3466,6 +3466,12 @@
   <data name="PrivacyQueue.ErrNotFound" xml:space="preserve">
     <value>That request no longer exists.</value>
   </data>
+  <data name="PrivacyQueue.ArtifactLabel" xml:space="preserve">
+    <value>Where was the export delivered? — a link, required to complete</value>
+  </data>
+  <data name="PrivacyQueue.ErrArtifactRequired" xml:space="preserve">
+    <value>An export can't be marked done without a link to where it was delivered.</value>
+  </data>
   <data name="ConversionLeadQueue.Heading" xml:space="preserve">
     <value>Leads</value>
   </data>
