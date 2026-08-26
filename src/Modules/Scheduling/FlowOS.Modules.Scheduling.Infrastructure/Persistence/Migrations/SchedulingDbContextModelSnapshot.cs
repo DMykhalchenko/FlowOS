@@ -128,6 +128,40 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.ToTable("halls", "scheduling");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.PractitionerAvailability", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Ranges")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("ranges")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_practitioner_availabilities_actor_id");
+
+                    b.ToTable("practitioner_availabilities", "scheduling");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.RecurringSchedule", b =>
                 {
                     b.Property<Guid>("Id")

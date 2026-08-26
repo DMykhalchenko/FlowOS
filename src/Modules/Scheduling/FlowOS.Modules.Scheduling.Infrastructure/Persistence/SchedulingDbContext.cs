@@ -19,6 +19,7 @@ public sealed class SchedulingDbContext : DbContext
     public DbSet<StudioInstructor> StudioInstructors => Set<StudioInstructor>();
     public DbSet<RecurringSchedule> RecurringSchedules => Set<RecurringSchedule>();
     public DbSet<Hall> Halls => Set<Hall>();
+    public DbSet<PractitionerAvailability> PractitionerAvailabilities => Set<PractitionerAvailability>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -161,7 +162,46 @@ public sealed class SchedulingDbContext : DbContext
 
             b.HasIndex(nameof(Hall.TenantId)).HasDatabaseName("ix_halls_tenant_id");
         });
+
+        builder.Entity<PractitionerAvailability>(b =>
+        {
+            b.ToTable("practitioner_availabilities", "scheduling");
+            b.HasKey(a => a.Id);
+            b.Property(a => a.Id)
+             .HasConversion(id => id.Value, raw => new PractitionerAvailabilityId(raw))
+             .HasColumnName("id");
+            // IPlatformOwned, not ITenantOwned — see PractitionerAvailability's own header comment.
+            b.Property(a => a.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(a => a.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(a => a.UpdatedAtUtc).HasColumnName("updated_at_utc");
+
+            // Whole-list jsonb, not OwnsMany — TimeRange is a `readonly record struct` (see the property's
+            // own comment on PractitionerAvailability). Mirrors Hall.DisciplinesWelcomed's conversion shape.
+            var ranges = b.Property(a => a.Ranges)
+             .HasColumnName("ranges")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
+                 json => DeserializeRanges(json))
+             .HasDefaultValueSql("'[]'::jsonb");
+            ranges.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<TimeRange>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h2, r2) => HashCode.Combine(h2, r2.GetHashCode())),
+                v => (IReadOnlyList<TimeRange>)v.ToList()));
+
+            b.Ignore(a => a.DomainEvents);
+
+            // One row per practitioner, across every tenant — no tenant-scoped index, cross-studio by design.
+            b.HasIndex(nameof(PractitionerAvailability.ActorId))
+             .IsUnique()
+             .HasDatabaseName("ix_practitioner_availabilities_actor_id");
+        });
     }
+
+    private static IReadOnlyList<TimeRange> DeserializeRanges(string json)
+        => JsonSerializer.Deserialize<TimeRange[]>(json, (JsonSerializerOptions?)null) ?? [];
 
     private static IReadOnlyList<string> DeserializeDisciplines(string json)
         => JsonSerializer.Deserialize<string[]>(json, (JsonSerializerOptions?)null) ?? [];

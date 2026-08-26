@@ -166,6 +166,13 @@ public sealed class OrphanedHandlerGuardTests
         // the iCal feed tasks above.
         ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
         ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
+
+        // TRC-TBD-SCHEDULING-AVAILABILITY (#4479) — epic #4431's own "Planned child issues" names this
+        // handler's caller as a cross-epic follow-up Task ("wire #4401's sync job to call the new command
+        // once this epic's Feature 1 lands"), not yet filed as its own issue number. #4480 (booking-time
+        // enforcement, the epic's Feature 2) is the other planned consumer, via a read query this slice
+        // deliberately does not add. Command exists and is fully tested in isolation per #4479's own DoD.
+        ["UpdateAvailabilityBlocksHandler"] = "#4431 — wiring Task named in the epic's plan, not yet filed; #4480 is the sibling Feature",
     };
 
     [Fact]
