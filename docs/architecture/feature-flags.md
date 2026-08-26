@@ -35,6 +35,13 @@ Examples, resolved to the three-tier ladder (`SubscriptionPlan.Starter/Pro/Busin
 - Integrations — split: payment-provider connect is Старт-gated (revenue); non-revenue integrations
   (e.g. Telegram reminders, Google Calendar sync) stay core/Free, ungated
 
+None of AI Assistant, Advanced Analytics, or the revenue-adjacent Integrations slice exist in code
+yet (#4333's own "Next Action"), so no flag is registered here for them — a flag with zero callers
+is a guard that decides nothing. When one of the three is built, gate it with
+`IProEntitlementQuery.IsAtLeastAsync(subject, ProTier.Business, ct)` (#4476,
+`FlowOS.BuildingBlocks.Application.Entitlements`) — the tier-rank-aware check, not the plain
+`IsProAsync` any-paid-tier check every Shop/Gamification/payment-provider gate already uses.
+
 ## Provider / Capability Flag Conventions
 
 External provider integrations are gated by `ExternalCapability` flags. These are distinct from general feature flags — they represent whether a provider integration is licensed, configured, and active for a tenant.

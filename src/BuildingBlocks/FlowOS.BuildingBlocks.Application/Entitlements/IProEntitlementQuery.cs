@@ -19,4 +19,13 @@ public interface IProEntitlementQuery
 
     // Is this solo PRACTITIONER (platform actor) currently entitled to Pro?
     Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
+    // Is this STUDIO (tenant) currently entitled to AT LEAST the given tier (#4476)? Distinct from
+    // IsProAsync — DEC-088's tiers are cumulative, so IsProAsync stays the "any paid tier" check every
+    // existing Shop/Gamification/payment-provider gate uses unchanged; this is for a future tier-specific
+    // capability (e.g. a Business-only feature) that IsProAsync cannot express.
+    Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken);
+
+    // Is this solo PRACTITIONER (platform actor) currently entitled to AT LEAST the given tier (#4476)?
+    Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken);
 }

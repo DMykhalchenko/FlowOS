@@ -141,6 +141,8 @@ internal sealed class MutableProEntitlementQuery : IProEntitlementQuery
     public bool IsPro { get; set; } = true;
     public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(IsPro);
     public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(IsPro);
+    public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
+    public Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
 internal sealed class ShopGatingWebFactory : WebApplicationFactory<Program>

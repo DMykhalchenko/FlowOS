@@ -450,4 +450,31 @@ public sealed class SubscriptionTests
         Assert.Null(sub.ChargeInitiatedAt);
         Assert.Null(sub.PendingChargeOrderId);
     }
+
+    [Fact]
+    public void GrantsAtLeast_StarterSubject_FailsAnAtLeastBusinessCheck()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Starter, Now, Trial);
+
+        Assert.False(sub.GrantsAtLeast(SubscriptionPlan.Business, Now));
+    }
+
+    [Fact]
+    public void GrantsAtLeast_BusinessSubject_PassesAnAtLeastStarterCheck()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Business, Now, Trial);
+
+        Assert.True(sub.GrantsAtLeast(SubscriptionPlan.Starter, Now));
+    }
+
+    [Fact]
+    public void GrantsAtLeast_FollowsStatusJustLikeGrantsPro_NotJustPlanRank()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Business, Now, Trial);
+
+        // Elapsed trial: GrantsPro goes false, so GrantsAtLeast must too, even though the plan itself
+        // still outranks the requested minimum — the check is BOTH status-live AND tier-ranked.
+        Assert.False(sub.GrantsPro(Now + Trial + TimeSpan.FromSeconds(1)));
+        Assert.False(sub.GrantsAtLeast(SubscriptionPlan.Starter, Now + Trial + TimeSpan.FromSeconds(1)));
+    }
 }

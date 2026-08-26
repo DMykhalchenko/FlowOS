@@ -99,5 +99,11 @@ public sealed class PaymentProviderConnectProGateTests
 
         public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult(isPro && proKindIsPractitioner is not false);
+
+        public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
 }
