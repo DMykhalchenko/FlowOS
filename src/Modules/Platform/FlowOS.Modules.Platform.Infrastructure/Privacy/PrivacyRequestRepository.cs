@@ -70,7 +70,8 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
             r.RequestedAtUtc,
             r.ResolvedBy,
             r.ResolvedAtUtc,
-            r.ResolutionNote))];
+            r.ResolutionNote,
+            r.ArtifactReference))];
     }
 
     // #3915 — the sweep's selection. `AdministratorsAlertedAtUtc == null` is not a special case bolted on

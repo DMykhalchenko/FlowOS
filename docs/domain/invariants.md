@@ -74,6 +74,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `privacy.request_already_pending`
 
+### INV-PRIV-002
+- Context: Platform / Privacy
+- Aggregate: PrivacyRequest
+- Rule: `Complete()` on a `DataExport`-type request must carry a non-blank `ArtifactReference` — where the export was actually delivered — or it is refused. An `AccountDeletion` completion carries no such requirement; "the data is gone" is that request type's artefact. #4533: closes the shape where a `DataExport` request could be marked done with nothing produced.
+- Severity: High
+- Error Code: `privacy.export_artifact_required`
+
 ---
 
 ## Identity & Access

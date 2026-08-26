@@ -26,7 +26,8 @@ public sealed record PrivacyRequestQueueItem(
     DateTimeOffset RequestedAtUtc,
     string? ResolvedBy,
     DateTimeOffset? ResolvedAtUtc,
-    string? ResolutionNote);
+    string? ResolutionNote,
+    string? ArtifactReference);
 
 public sealed class GetPrivacyRequestQueueQueryHandler
 {

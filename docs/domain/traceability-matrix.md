@@ -171,7 +171,7 @@ Primary chain:
 - Events: DataExportRequested, AccountDeletionRequested
 - Test Focus: at most one pending request per (ActorId, RequestType), self-only read scope, no PII beyond ActorId/RequestType/timestamps on the aggregate or its events
 - Milestone: M5 - Practitioner Platform
-- Notes: minimal GDPR MVP (#2144) — records the request only, no automated cross-module export/anonymization pipeline (deferred fast-follow). Platform-scoped (`IPlatformOwned`), not tenant-owned — distinct from CRM's tenant-scoped, host-initiated `Client.Erase()` flow. `PrivacySettingsBody` reachable from all three settings rings (`/me/settings`, `/practitioner/settings`, `/admin/settings`).
+- Notes: minimal GDPR MVP (#2144) — records the request only, no automated cross-module export/anonymization pipeline (deferred fast-follow, tracked as Epic #4538 / Feature #4539). Platform-scoped (`IPlatformOwned`), not tenant-owned — distinct from CRM's tenant-scoped, host-initiated `Client.Erase()` flow. `PrivacySettingsBody` reachable from all three settings rings (`/me/settings`, `/practitioner/settings`, `/admin/settings`). #4533: `PrivacyRequest.Complete()` on a `DataExport` request now refuses without an `ArtifactReference` — the manual fulfilment path (an operator pastes a delivery link at `/platform/privacy-requests`) can no longer be marked done with nothing produced; this is not the automated pipeline, which is #4538/#4539.
 
 ### TRC-017
 - Workflow: Membership Purchase Lifecycle (online, client-initiated)

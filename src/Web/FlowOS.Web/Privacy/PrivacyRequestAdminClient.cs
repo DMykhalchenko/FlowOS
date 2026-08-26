@@ -20,7 +20,8 @@ public interface IPrivacyRequestAdminClient
     Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(CancellationToken cancellationToken);
 
     Task<PrivacyRequestResult> ResolveAsync(
-        Guid requestId, bool completed, string resolvedBy, string? note, CancellationToken cancellationToken);
+        Guid requestId, bool completed, string resolvedBy, string? note, string? artifactReference,
+        CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope rather than constructor-injecting it,
@@ -41,7 +42,8 @@ public sealed class PrivacyRequestAdminClient : IPrivacyRequestAdminClient
     }
 
     public async Task<PrivacyRequestResult> ResolveAsync(
-        Guid requestId, bool completed, string resolvedBy, string? note, CancellationToken cancellationToken)
+        Guid requestId, bool completed, string resolvedBy, string? note, string? artifactReference,
+        CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ResolvePrivacyRequestHandler>();
@@ -49,7 +51,8 @@ public sealed class PrivacyRequestAdminClient : IPrivacyRequestAdminClient
         {
             await handler
                 .HandleAsync(
-                    new ResolvePrivacyRequestCommand(new PrivacyRequestId(requestId), completed, resolvedBy, note),
+                    new ResolvePrivacyRequestCommand(
+                        new PrivacyRequestId(requestId), completed, resolvedBy, note, artifactReference),
                     cancellationToken)
                 .ConfigureAwait(false);
             return PrivacyRequestResult.Ok();

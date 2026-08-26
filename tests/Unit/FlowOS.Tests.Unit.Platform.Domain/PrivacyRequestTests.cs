@@ -156,8 +156,60 @@ public class PrivacyRequestTests
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
     }
 
+    // AccountDeletion — not DataExport — because these scaffolding tests exercise the generic
+    // resolve/reject state machine and must not incidentally depend on DataExport's artifact
+    // requirement below.
     private static PrivacyRequest Requested() =>
-        PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
+        PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, DateTimeOffset.UtcNow);
+
+    // ── #4533 — a completed DataExport must carry where the export landed ──────────────────────
+
+    [Fact]
+    public void Complete_DataExport_RefusesWithoutAnArtifactReference()
+    {
+        var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow));
+
+        Assert.Equal("privacy.export_artifact_required", ex.Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
+        Assert.Null(request.ArtifactReference);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Complete_DataExport_RefusesAWhitespaceArtifactReference(string artifactReference)
+    {
+        var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow, artifactReference));
+
+        Assert.Equal("privacy.export_artifact_required", ex.Message);
+    }
+
+    [Fact]
+    public void Complete_DataExport_RecordsTheArtifactReference()
+    {
+        var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
+
+        request.Complete("danylo@example.com", "sent", DateTimeOffset.UtcNow, "https://export.example.com/abc123");
+
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
+        Assert.Equal("https://export.example.com/abc123", request.ArtifactReference);
+    }
+
+    [Fact]
+    public void Complete_AccountDeletion_LeavesTheArtifactReferenceNull()
+    {
+        var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, DateTimeOffset.UtcNow);
+
+        request.Complete("danylo@example.com", "erased", DateTimeOffset.UtcNow);
+
+        Assert.Null(request.ArtifactReference);
+    }
 
     [Fact]
     public void ClearDomainEvents_EmptiesTheCollection()

@@ -45,7 +45,8 @@ internal sealed class FakePrivacyRequestRepository : IPrivacyRequestRepository
                 r.RequestedAtUtc,
                 r.ResolvedBy,
                 r.ResolvedAtUtc,
-                r.ResolutionNote))
+                r.ResolutionNote,
+                r.ArtifactReference))
         ]);
     }
 
