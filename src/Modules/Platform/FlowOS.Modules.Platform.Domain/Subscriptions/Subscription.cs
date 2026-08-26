@@ -260,6 +260,12 @@ public sealed class Subscription : IHasDomainEvents
         _ => false,
     };
 
+    // The tier-rank sibling of GrantsPro (#4476) — same status logic (a subscription must currently be
+    // granting access at all), plus a price-rank check on Plan via SubscriptionTierRank rather than the
+    // enum's own ordinal. GrantsPro's callers are untouched: this is a new capability, not a replacement.
+    public bool GrantsAtLeast(SubscriptionPlan minimumTier, DateTimeOffset now)
+        => GrantsPro(now) && SubscriptionTierRank.IsAtLeast(Plan, minimumTier);
+
     // Resolves the in-flight-charge marker. Called by every terminal transition (Renew/Activate/
     // RecordChargeFailure/ExpireTrial, and Cancel/Suspend) so the row becomes sweep-eligible again once its
     // charge is done. Exactly-once application is guaranteed by the (order_id,status) dedup log, NOT by this

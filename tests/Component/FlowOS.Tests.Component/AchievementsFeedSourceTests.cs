@@ -146,5 +146,7 @@ public sealed class AchievementsFeedSourceTests
         public FakeProEntitlement(bool isPro) => _isPro = isPro;
         public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(_isPro);
         public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(_isPro);
+        public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }
