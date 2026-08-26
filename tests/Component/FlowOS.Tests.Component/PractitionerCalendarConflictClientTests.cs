@@ -65,6 +65,8 @@ public sealed class PractitionerCalendarConflictClientTests
         Assert.False(hasConflict);
     }
 
+    // #4488 — HasPractitionerUnavailableConflictAsync (HandleForStudioAsync) now composes on
+    // PractitionerAvailability (#4479), not the raw busy-block read — seeded here instead of busy blocks.
     [Fact]
     public async Task ScheduleAdminClient_HasPractitionerUnavailableConflictAsync_InstructorConflicted_ReturnsTrue()
     {
@@ -78,14 +80,16 @@ public sealed class PractitionerCalendarConflictClientTests
 
         var slots = new FakeScheduleSlotRepository([SeedSlot(tenantId, slotId, actorId, start, end, instructor.Id)]);
         var instructors = new FakeStudioInstructorRepository([instructor]);
-        var busyBlocks = new FakeBusyBlockRepository([
-            PractitionerCalendarBusyBlock.Create(actorId, PractitionerIntegrationId.New(), start.AddMinutes(-15), start.AddMinutes(15), DateTimeOffset.UtcNow)
-        ]);
-        var client = BuildScheduleAdminClient(slots, instructors, busyBlocks);
+        var availability = new FakePractitionerAvailabilityRepository();
+        var unavailable = PractitionerAvailability.Create(actorId);
+        unavailable.ReplaceRangesInWindow(
+            start.AddDays(-1), end.AddDays(1), [new TimeRange(start.AddMinutes(-15), start.AddMinutes(15))], DateTimeOffset.UtcNow);
+        availability.Add(unavailable);
+        var client = BuildScheduleAdminClient(slots, instructors, availability);
 
-        var unavailable = await client.HasPractitionerUnavailableConflictAsync(tenantId, slotId.Value, CancellationToken.None);
+        var conflicted = await client.HasPractitionerUnavailableConflictAsync(tenantId, slotId.Value, CancellationToken.None);
 
-        Assert.True(unavailable);
+        Assert.True(conflicted);
     }
 
     [Fact]
@@ -97,11 +101,11 @@ public sealed class PractitionerCalendarConflictClientTests
         var end = start.AddHours(1);
 
         var slots = new FakeScheduleSlotRepository([SeedSlot(tenantId, slotId, instructorActorId: null, start, end, instructorId: null)]);
-        var client = BuildScheduleAdminClient(slots, new FakeStudioInstructorRepository([]), new FakeBusyBlockRepository([]));
+        var client = BuildScheduleAdminClient(slots, new FakeStudioInstructorRepository([]), new FakePractitionerAvailabilityRepository());
 
-        var unavailable = await client.HasPractitionerUnavailableConflictAsync(tenantId, slotId.Value, CancellationToken.None);
+        var conflicted = await client.HasPractitionerUnavailableConflictAsync(tenantId, slotId.Value, CancellationToken.None);
 
-        Assert.False(unavailable);
+        Assert.False(conflicted);
     }
 
     [Fact]
@@ -116,11 +120,33 @@ public sealed class PractitionerCalendarConflictClientTests
 
         var slots = new FakeScheduleSlotRepository([SeedSlot(tenantId, slotId, instructorActorId: null, start, end, instructor.Id)]);
         var instructors = new FakeStudioInstructorRepository([instructor]);
-        var client = BuildScheduleAdminClient(slots, instructors, new FakeBusyBlockRepository([]));
+        var client = BuildScheduleAdminClient(slots, instructors, new FakePractitionerAvailabilityRepository());
 
-        var unavailable = await client.HasPractitionerUnavailableConflictAsync(tenantId, slotId.Value, CancellationToken.None);
+        var conflicted = await client.HasPractitionerUnavailableConflictAsync(tenantId, slotId.Value, CancellationToken.None);
 
-        Assert.False(unavailable);
+        Assert.False(conflicted);
+    }
+
+    // #4488 — no PractitionerAvailability row exists yet for this actor at all (pull-sync never ran):
+    // GetByActorAsync returns null, and HandleForStudioAsync must not throw, it must read as "no conflict".
+    [Fact]
+    public async Task ScheduleAdminClient_HasPractitionerUnavailableConflictAsync_NoAvailabilityRecorded_ReturnsFalse()
+    {
+        var tenantId = TenantId.New();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var slotId = ScheduleSlotId.New();
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var end = start.AddHours(1);
+        var instructor = StudioInstructor.Create(tenantId, "Olena");
+        instructor.LinkActor(actorId);
+
+        var slots = new FakeScheduleSlotRepository([SeedSlot(tenantId, slotId, actorId, start, end, instructor.Id)]);
+        var instructors = new FakeStudioInstructorRepository([instructor]);
+        var client = BuildScheduleAdminClient(slots, instructors, new FakePractitionerAvailabilityRepository());
+
+        var conflicted = await client.HasPractitionerUnavailableConflictAsync(tenantId, slotId.Value, CancellationToken.None);
+
+        Assert.False(conflicted);
     }
 
     private static ScheduleSlot SeedSlot(
@@ -141,10 +167,14 @@ public sealed class PractitionerCalendarConflictClientTests
     {
         // HasCalendarConflictAsync calls GetPractitionerCalendarConflictsHandler.HandleAsync directly — it
         // never touches GetEventDetailHandler, so only that handler's own dependency chain is registered.
+        // HandleAsync deliberately stays composed on the raw busy-block read (owner decision, #4488,
+        // partial compose) — IPractitionerAvailabilityRepository is only registered here because the
+        // handler's constructor needs one, not because this path reads it.
         var services = new ServiceCollection();
         services.AddScoped<IScheduleSlotRepository>(_ => slots);
         services.AddScoped<IStudioInstructorRepository>(_ => instructors);
         services.AddScoped<IPractitionerCalendarBusyBlockRepository>(_ => busyBlocks);
+        services.AddScoped<IPractitionerAvailabilityRepository>(_ => new FakePractitionerAvailabilityRepository());
         services.AddScoped<GetPractitionerCalendarBusyBlocksHandler>();
         services.AddScoped<GetTeacherCommitmentsHandler>();
         services.AddScoped<GetPractitionerCalendarConflictsHandler>();
@@ -154,16 +184,20 @@ public sealed class PractitionerCalendarConflictClientTests
     }
 
     private static ScheduleAdminClient BuildScheduleAdminClient(
-        FakeScheduleSlotRepository slots, FakeStudioInstructorRepository instructors, FakeBusyBlockRepository busyBlocks)
+        FakeScheduleSlotRepository slots, FakeStudioInstructorRepository instructors, FakePractitionerAvailabilityRepository availability)
     {
         // HasPractitionerUnavailableConflictAsync calls only GetSlotForEditHandler, IStudioInstructorRepository
-        // and GetPractitionerCalendarConflictsHandler — none of ScheduleAdminClient's other methods (halls,
-        // bookings) are reachable from it, so only that chain is registered.
+        // and GetPractitionerCalendarConflictsHandler.HandleForStudioAsync — none of ScheduleAdminClient's
+        // other methods (halls, bookings) are reachable from it, so only that chain is registered.
+        // HandleForStudioAsync composes on PractitionerAvailability (#4488), not the raw busy-block read —
+        // IPractitionerCalendarBusyBlockRepository is registered empty only because the handler's
+        // constructor still needs one for its HandleAsync side.
         var services = new ServiceCollection();
         services.AddScoped<IScheduleSlotRepository>(_ => slots);
         services.AddScoped<GetSlotForEditHandler>();
         services.AddScoped<IStudioInstructorRepository>(_ => instructors);
-        services.AddScoped<IPractitionerCalendarBusyBlockRepository>(_ => busyBlocks);
+        services.AddScoped<IPractitionerCalendarBusyBlockRepository>(_ => new FakeBusyBlockRepository([]));
+        services.AddScoped<IPractitionerAvailabilityRepository>(_ => availability);
         services.AddScoped<GetPractitionerCalendarBusyBlocksHandler>();
         services.AddScoped<GetTeacherCommitmentsHandler>();
         services.AddScoped<GetPractitionerCalendarConflictsHandler>();
@@ -202,6 +236,20 @@ public sealed class PractitionerCalendarConflictClientTests
         public Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(TenantId tenantId, DateTimeOffset startUtc, DateTimeOffset endUtc, HallId hallId, StudioInstructorId? instructorId, ScheduleSlotId? excludeSlotId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(ScheduleSlot slot, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // #4488 — a real (not throwing) fake so HandleForStudioAsync's PractitionerAvailability composition
+    // round-trips.
+    private sealed class FakePractitionerAvailabilityRepository : IPractitionerAvailabilityRepository
+    {
+        private readonly List<PractitionerAvailability> _store = [];
+
+        public Task<PractitionerAvailability?> GetByActorAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(a => a.ActorId == actorId));
+
+        public void Add(PractitionerAvailability availability) => _store.Add(availability);
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class FakeBusyBlockRepository(IReadOnlyList<PractitionerCalendarBusyBlock> seeded) : IPractitionerCalendarBusyBlockRepository
