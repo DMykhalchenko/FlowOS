@@ -258,4 +258,17 @@ public static class DomainErrorCodes
         public const string ConcurrentChange = "legal.concurrent_change";
         public const string TranslationConflict = "legal.translation_conflict";
     }
+
+    // #4477 — StartSubscriptionPurchaseHandler's own guards, the first Platform.Subscription errors this
+    // shared localizer carries (nothing else in the module reaches the UI through it yet).
+    public static class Subscription
+    {
+        public const string PlanNotPurchasable = "platform.subscription.plan_not_purchasable";
+        public const string AlreadyExists = "platform.subscription.already_exists";
+
+        // Raised by LiqPayBillingSignature (existing #3180 infra) when the platform merchant credential
+        // is missing — surfaced to a real user for the first time by #4477's purchase CTA, so it needs a
+        // sentence too, not just its two siblings above.
+        public const string ProviderNotConfigured = "platform.billing.provider_not_configured";
+    }
 }

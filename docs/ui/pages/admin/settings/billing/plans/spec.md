@@ -9,7 +9,7 @@
 | **Archetype** | Admin (tablet/laptop-first, must not break mobile) |
 | **Mockup** | `./mockup.html` *(to author — the full capabilities × plans grid; the scaffold below ships first)* |
 | **Эталон** | TRC-BILLING-001 → `docs/ui/blueprints/packaging-pricing-entitlement-ux.md` (capabilities × plans) · `docs/ui/blueprints/billing-subscription-ux.md` |
-| **Status** | **scaffolded (#3183)** — honest interim (Pro feature list + «coming soon»); full plan grid + checkout pending #3180/#3184 |
+| **Status** | **partially real (#4477)** — Старт (500 UAH) and Бізнес (5000 UAH) purchase for real via a LiqPay hosted-capture checkout; the full capabilities × plans grid, Розвиток/Pro purchase, and the billing account (manage/cancel/invoices) are still pending (#4402/pricing catalogue, #3185, #3184) |
 
 ## Purpose
 
@@ -40,17 +40,18 @@ No bespoke pattern: the comparison is a table/card grid, the CTA follows the but
 |---|---|
 | loading | Skeleton matching the plan-card grid (zero layout shift) |
 | ready (non-Pro) | Plans shown; current (free/core) plan marked; higher plans carry «Upgrade to unlock» CTA |
-| ready (already Pro) | Same comparison; the studio's active plan is marked as current; no upgrade CTA on it (downgrade/manage is #3184, not here) |
+| ready (already subscribed) | Any non-Free state (Trialing/Active/PastDue/Suspended/Cancelled) → an icon+text "already subscribed, check Settings → Subscription" notice instead of the purchase cards; nothing to purchase, and a second purchase attempt would be refused server-side anyway (`platform.subscription.already_exists`) |
 | permission-denied | Non-StudioOwner reaching the route → the standard admin access panel (billing is StudioOwner-only) |
-| error | `FlowErrorState` with retry (plan catalogue load failed) |
-| **upgrade action** | **BLOCKED on #3180** — the actual purchase/checkout + entitlement refresh is the billing lifecycle (#3180) + upgrade/downgrade flows (#3184). Until then the CTA routes to a clearly-marked "coming soon"/contact placeholder, **never** a fake charge. Icon+text, honest about being not-yet-live. |
+| error | Read failure is logged and the page falls back to `_forbidden`-style access-unavailable messaging; no plan catalogue exists yet to fail loading separately |
+| **upgrade action (Старт/Бізнес)** | **Real (#4477)** — «Купити» starts the purchase (`StartSubscriptionPurchaseHandler`), creates the Subscription row, and renders the signed LiqPay hosted-capture form; the payer completes payment in a new tab. The subscription activates only once `ReconcileBillingWebhookHandler`'s callback lands — this page never marks it upgraded itself. |
+| **upgrade action (Розвиток/Pro)** | **Still blocked** — #3185's grandfather trial already covers existing Pro subjects; a fresh Pro purchase is out of scope of #4477 and is not offered as a card here. |
 
 ## Behaviour
 
-- **Primary action:** the upgrade CTA on a higher plan. Its *destination* (checkout) is #3180/#3184; this page owns the comparison + the CTA affordance, not the payment.
-- **Entitlement-aware:** reads the subject's current plan via `IProEntitlementQuery` (studio tenant) to mark "current" and to decide which cards show an upgrade CTA. Server-authoritative; the UI never infers plan from a local result (`billing-subscription-ux.md:39`).
-- **Data dependency:** a plan catalogue (capabilities × plans). Concrete plan names/prices are **out of scope of the blueprint** (`packaging:8`) and must come from config/an owner-provided catalogue, not hardcoded here.
-- **Responsive:** wide = capabilities × plans table (columns = plans); narrow = stacked per-plan cards, current plan first. Mobile-first; the Admin archetype must not break at 390px.
+- **Primary action:** the «Купити» CTA on the Старт/Бізнес cards starts the real purchase (`ISubscriptionBillingClient.StartPurchaseForTenantAsync`) and renders the LiqPay hosted-capture form. Розвиток/Pro and the full capabilities × plans grid stay a comparison-only affordance, not this page's problem yet.
+- **Entitlement-aware:** reads the subject's current subscription via `ISubscriptionBillingClient.GetForTenantAsync` (backed by `IProEntitlementQuery`/`ISubscriptionRepository`) to decide Free (purchase cards) vs any other state (already-subscribed notice, no cards). Server-authoritative throughout — the UI never infers plan or activation from a local result (`billing-subscription-ux.md:39`); the state shown only ever changes once the subject is re-read.
+- **Data dependency:** Старт/Бізнес prices (500 / 5000 UAH) are DEC-088's ratified numbers (`SubscriptionPlanPricing`, Platform.Domain) — no catalogue needed for these two. The full capabilities × plans grid (all three tiers, feature-by-feature) still needs a plan catalogue and is unbuilt (#4402/pricing).
+- **Responsive:** wide = capabilities × plans table (columns = plans); narrow = stacked per-plan cards, current plan first. Mobile-first; the Admin archetype must not break at 390px. The Старт/Бізнес purchase cards ship as a simple two-up/stacked grid (`.pc-plans`), not the full table — that table is still the #4402 backlog item.
 
 ## Scope boundaries (what this page is NOT)
 
@@ -61,6 +62,7 @@ No bespoke pattern: the comparison is a table/card grid, the CTA follows the but
 ## Discrepancies / backlog
 
 - **#3183** — page + mockup to build (this spec is the spec-first artifact). The in-ring «Розблокувати Pro» assist row is additive to `FeedGroupPolicy`/`DefaultActiveFeedStore`; sequence it **after** #3182 merges to avoid a shared-file collision.
-- **#3180** — the upgrade CTA cannot complete a real purchase until the billing lifecycle exists; the CTA is an honest placeholder until then.
+- **#4477 (done)** — Старт/Бізнес purchase via a LiqPay hosted-capture checkout, reusing #3180's billing lifecycle. Розвиток/Pro purchase deliberately excluded (#3185 grandfather trial already covers existing Pro subjects).
+- **#4402 / pricing catalogue** — the full capabilities × plans grid (mockup, all three tiers, feature-by-feature comparison) is still unbuilt; this page still shows the Pro feature list + the two purchase cards, not the grid.
 - **#3184** — billing account (manage/cancel/invoices) and the downgrade flow are a sibling surface, not this one.
-- **Public marketing instance** — the same capabilities × plans component may later back a `[AllowAnonymous]` landing route; keep the comparison rendering reusable.
+- **Public marketing instance** — the same capabilities × plans component may later back a `[AllowAnonymous]` landing route; keep the comparison rendering reusable. `/pricing` (`PricingPage.razor`) stays the anonymous, non-purchasable instance — explicitly untouched by #4477 per the owner's 2026-08-26 instruction.
