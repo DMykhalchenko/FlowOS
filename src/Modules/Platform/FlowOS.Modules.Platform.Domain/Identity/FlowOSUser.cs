@@ -47,6 +47,20 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // modelling accident — asked as #2681. This change is correct under either answer.
     public string? AvatarRef { get; private set; }
 
+    // #4521 — the Facebook app-scoped user id, RETAINED past a deauthorisation and for one purpose only.
+    //
+    // Meta fires two callbacks when a person removes the app AND asks for their data to be deleted, in no
+    // guaranteed order. The deletion callback's ONLY key to find the account is the AspNetUserLogins row
+    // (`FindByLoginAsync`), so if the deauthorize callback lands first and removes that row, the erasure
+    // request that follows resolves to nobody, opens no PrivacyRequest, and still hands Meta a
+    // confirmation code — a GDPR erasure that silently does nothing, on the most common path there is.
+    //
+    // Keeping one identifier after the person disconnected is a deliberate trade, made by the owner
+    // (2026-08-26): it is retained SOLELY so a later erasure can still be honoured, which is the
+    // obligation that justifies it. It is cleared the moment that purpose is served — see
+    // ClearFacebookDeauthorization, called once the deletion request is open.
+    public string? DeauthorizedFacebookUserId { get; private set; }
+
     private FlowOSUser() { }
 
     public static FlowOSUser CreatePlatformUser(string email, AttributionInfo? attribution = null) =>
@@ -87,4 +101,17 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
         ActiveFacetRole = facetRole;
     }
+
+    // #4521 — remembered as the deauthorize callback removes the login row, so the deletion callback that
+    // may follow can still name this person.
+    public void RecordFacebookDeauthorization(string providerKey)
+    {
+        if (string.IsNullOrWhiteSpace(providerKey))
+            throw new InvalidOperationException("user.facebook_provider_key_required");
+
+        DeauthorizedFacebookUserId = providerKey;
+    }
+
+    // The retention ends with the purpose that justified it.
+    public void ClearFacebookDeauthorization() => DeauthorizedFacebookUserId = null;
 }
