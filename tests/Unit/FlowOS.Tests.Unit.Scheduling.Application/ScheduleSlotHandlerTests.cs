@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -343,7 +344,7 @@ public sealed class ScheduleSlotHandlerTests
         var movable = ScheduleSlot.Create(Tenant, "Movable", new TimeRange(Now.AddDays(2), Now.AddDays(2).AddHours(1)), 10, "Hatha", hall.Id);
         await repo.AddAsync(movable, CancellationToken.None);
 
-        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -366,7 +367,7 @@ public sealed class ScheduleSlotHandlerTests
         var slot = ScheduleSlot.Create(Tenant, "Original", new TimeRange(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 10, "Hatha", hall.Id);
         await repo.AddAsync(slot, CancellationToken.None);
 
-        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         var dto = await handler.HandleAsync(
             new UpdateScheduleSlotCommand(Tenant, slot.Id, "Retitled", Now.AddDays(1), Now.AddDays(1).AddHours(1), 10, "Hatha", HallId: hall.Id),
@@ -650,7 +651,7 @@ public sealed class ScheduleSlotHandlerTests
         // an editable slot is by definition one that has not run yet.
         var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hall.Id, priceKopecks: 10000);
         await repo.AddAsync(slot, CancellationToken.None);
-        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         var newStart = Now.AddDays(2);
         var newEnd = newStart.AddHours(2);
@@ -671,6 +672,121 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal(newEnd, stored.TimeRange.EndUtc);
     }
 
+    // #4480 — admin substitution (AssignInstructor) is a session assignment too; reassigning onto a
+    // linked practitioner who is Unavailable for the slot's time range must be refused, same as the
+    // self-claim path (ClaimSlotHandlerTests.Claim_PractitionerUnavailableForRange_Throws).
+    [Fact]
+    public async Task UpdateSlot_ReassignInstructor_LinkedActorUnavailableForRange_Throws_AndDoesNotReassign()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var start = Now.AddDays(1);
+        var end = start.AddHours(1);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(start, end), 5, "Hatha", hall.Id);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var instructors = new FakeStudioInstructorRepository();
+        var instructor = StudioInstructor.Create(Tenant, "Olena Kovalenko");
+        instructor.LinkActor(actorId);
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var availability = new FakePractitionerAvailabilityRepository();
+        var unavailable = PractitionerAvailability.Create(actorId);
+        unavailable.ReplaceRangesInWindow(start.AddHours(-1), end.AddHours(1), [new TimeRange(start, end)], start);
+        availability.Add(unavailable);
+
+        var handler = new UpdateScheduleSlotHandler(repo, halls, instructors, availability, new FakeDisciplineTaxonomyReader());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, start, end, 5, "Hatha", InstructorId: instructor.Id),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.practitioner_calendar_unavailable", ex.Message);
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.Null(stored!.InstructorId);
+    }
+
+    // #4480 — code-review finding on this Feature's own PR: rescheduling the TIME of a slot whose
+    // instructor is unchanged must be checked too, not only an explicit reassignment. The instructor was
+    // available when originally assigned; the reschedule is what creates the collision.
+    [Fact]
+    public async Task UpdateSlot_TimeOnlyReschedule_AlreadyAssignedInstructorNowUnavailableForNewRange_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var instructors = new FakeStudioInstructorRepository();
+        var instructor = StudioInstructor.Create(Tenant, "Olena Kovalenko");
+        instructor.LinkActor(actorId);
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var originalStart = Now.AddDays(1);
+        var originalEnd = originalStart.AddHours(1);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(originalStart, originalEnd), 5, "Hatha", hall.Id, instructorId: instructor.Id);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var newStart = Now.AddDays(2);
+        var newEnd = newStart.AddHours(1);
+        var availability = new FakePractitionerAvailabilityRepository();
+        var unavailable = PractitionerAvailability.Create(actorId);
+        unavailable.ReplaceRangesInWindow(newStart.AddHours(-1), newEnd.AddHours(1), [new TimeRange(newStart, newEnd)], newStart);
+        availability.Add(unavailable);
+
+        var handler = new UpdateScheduleSlotHandler(repo, halls, instructors, availability, new FakeDisciplineTaxonomyReader());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            // InstructorId left null: "leave the current assignment" — the bypass this test pins down.
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, newStart, newEnd, 5, "Hatha"),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.practitioner_calendar_unavailable", ex.Message);
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.Equal(originalStart, stored!.TimeRange.StartUtc);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_ReassignInstructor_NoOverlap_Succeeds()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var start = Now.AddDays(1);
+        var end = start.AddHours(1);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(start, end), 5, "Hatha", hall.Id);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var instructors = new FakeStudioInstructorRepository();
+        var instructor = StudioInstructor.Create(Tenant, "Olena Kovalenko");
+        instructor.LinkActor(actorId);
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        // Unavailable range does not overlap the slot's [start, end) — must not block the reassignment.
+        var availability = new FakePractitionerAvailabilityRepository();
+        var elsewhere = PractitionerAvailability.Create(actorId);
+        elsewhere.ReplaceRangesInWindow(
+            end.AddHours(2), end.AddHours(4), [new TimeRange(end.AddHours(2), end.AddHours(3))], start);
+        availability.Add(elsewhere);
+
+        var handler = new UpdateScheduleSlotHandler(repo, halls, instructors, availability, new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, start, end, 5, "Hatha", InstructorId: instructor.Id),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.Equal(instructor.Id, stored!.InstructorId);
+    }
+
     // #2093
     [Fact]
     public async Task UpdateSlot_WithUnknownDiscipline_Throws()
@@ -678,7 +794,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
-        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new RejectingDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new RejectingDisciplineTaxonomyReader());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -692,7 +808,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task UpdateSlot_NotFound_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -709,7 +825,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
-        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -728,7 +844,7 @@ public sealed class ScheduleSlotHandlerTests
         await halls.AddAsync(hall, CancellationToken.None);
         var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
-        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -744,7 +860,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
-        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -805,7 +921,7 @@ public sealed class ScheduleSlotHandlerTests
         await halls.AddAsync(hall, CancellationToken.None);
         var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Hatha", hall.Id);
         await repo.AddAsync(slot, CancellationToken.None);
-        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         await handler.HandleAsync(
             new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Hatha", HallId: hall.Id, EventType: ScheduleEventType.Masterclass),
@@ -828,7 +944,7 @@ public sealed class ScheduleSlotHandlerTests
         var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Hatha", hall.Id,
             eventType: ScheduleEventType.Masterclass);
         await repo.AddAsync(slot, CancellationToken.None);
-        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         await handler.HandleAsync(
             new UpdateScheduleSlotCommand(Tenant, slot.Id, "Retitled", Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Hatha", HallId: hall.Id),
