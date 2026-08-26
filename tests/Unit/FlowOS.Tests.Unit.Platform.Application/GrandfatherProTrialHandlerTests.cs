@@ -60,7 +60,7 @@ public sealed class GrandfatherProTrialHandlerTests
     public async Task Grant_SkipsASubjectThatAlreadyHasASubscription()
     {
         var subject = Studio();
-        var existing = Subscription.StartTrial(subject, SubscriptionPlan.Pro, Now.AddMonths(-1), Trial);
+        var existing = Subscription.StartTrial(subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddMonths(-1), Trial);
         var repo = new FakeSubscriptionRepository(existing);
 
         var granted = await Grant(repo, subject);
@@ -74,7 +74,7 @@ public sealed class GrandfatherProTrialHandlerTests
     public async Task Grant_DoesNotReGrantALapsedSubscription()
     {
         var subject = Studio();
-        var cancelled = Subscription.StartTrial(subject, SubscriptionPlan.Pro, Now.AddMonths(-2), Trial);
+        var cancelled = Subscription.StartTrial(subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddMonths(-2), Trial);
         cancelled.Cancel(Now.AddMonths(-1));
         var repo = new FakeSubscriptionRepository(cancelled);
 
@@ -89,7 +89,7 @@ public sealed class GrandfatherProTrialHandlerTests
     public async Task Grant_OnlyTheSubjectsWithoutASubscriptionInAMixedSet()
     {
         var withSub = Studio();
-        var existing = Subscription.StartTrial(withSub, SubscriptionPlan.Pro, Now.AddMonths(-1), Trial);
+        var existing = Subscription.StartTrial(withSub, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddMonths(-1), Trial);
         var repo = new FakeSubscriptionRepository(existing);
         var fresh1 = Studio();
         var fresh2 = Studio();

@@ -9,81 +9,71 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Platform.Application;
 
-// #4477 — the Старт/Бізнес purchase path. Creates the subject's Subscription row and returns the signed
-// hosted-capture request; no domain transition of its own (reuses StartTrial). The Capture-success
-// composition with ReconcileBillingWebhookHandler is proved separately below, exercising the DEC-088
-// Starter-gate (#4337) end-to-end per this task's own DoD item.
+// #4477/#4531 (DEC-093) — the purchase path for the ONE paid tier, priced by BillingPeriod. Creates the
+// subject's Subscription row AT that period and returns the signed hosted-capture request; no domain
+// transition of its own (reuses StartTrial). The Capture-success composition with
+// ReconcileBillingWebhookHandler is proved separately below, exercising the entitlement gate end-to-end.
 public sealed class StartSubscriptionPurchaseHandlerTests
 {
     private static readonly SubscriptionSubject Subject = SubscriptionSubject.Studio(new TenantId(Guid.NewGuid()));
     private static readonly DateTimeOffset Now = new(2026, 8, 26, 12, 0, 0, TimeSpan.Zero);
-    private static readonly SubscriptionChargeOptions Options =
-        new(Money.FromUah(2500m), "FlowOS Pro", "https://flowos/platform/billing/callback");
+    private static readonly SubscriptionChargeOptions Options = new("FlowOS Pro", "https://flowos/platform/billing/callback");
 
     [Fact]
-    public async Task Starter_CreatesATrialingSubscription_AtTheChosenPlan()
+    public async Task Month_CreatesATrialingSubscription_AtTheChosenPeriod()
     {
         var subs = new FakeSubscriptionRepository();
         var handler = Handler(subs);
 
-        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, SubscriptionPlan.Starter, null), Now, CancellationToken.None);
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null), Now, CancellationToken.None);
 
         var stored = Assert.Single(subs.Stored);
-        Assert.Equal(SubscriptionPlan.Starter, stored.Plan);
+        Assert.Equal(SubscriptionPlan.Pro, stored.Plan);
+        Assert.Equal(BillingPeriod.Month, stored.Period);
         Assert.Equal(SubscriptionStatus.Trialing, stored.Status);
         Assert.Equal(1, subs.SaveCount);
     }
 
-    [Fact]
-    public async Task Business_ReturnsAHostedCaptureRequest_PricedAtTheBusinessAmount()
+    [Theory]
+    [InlineData(BillingPeriod.Month, 500)]
+    [InlineData(BillingPeriod.SixMonth, 2700)]
+    [InlineData(BillingPeriod.Year, 5000)]
+    public async Task ReturnsAHostedCaptureRequest_PricedAtThePeriodsAmount(BillingPeriod period, decimal expectedUah)
     {
         var subs = new FakeSubscriptionRepository();
         var provider = new RecordingProvider();
         var handler = Handler(subs, provider);
 
         var request = await handler.HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, SubscriptionPlan.Business, "https://flowos/return"), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, period, "https://flowos/return"), Now, CancellationToken.None);
 
         Assert.Equal("data", request.Data);
         Assert.Equal("sig", request.Signature);
         Assert.NotNull(provider.CapturedContext);
-        Assert.Equal(Money.FromUah(5000m), provider.CapturedContext!.Amount);
+        Assert.Equal(Money.FromUah(expectedUah), provider.CapturedContext!.Amount);
         Assert.Equal("https://flowos/return", provider.CapturedContext.ResultUrl);
         Assert.True(BillingOrderReference.TryParse(provider.CapturedContext.OrderId, out var order));
         Assert.Equal(BillingChargePurpose.Capture, order.Purpose);
         Assert.Equal(Subject, order.Subject);
     }
 
-    // Розвиток/Pro purchase is out of scope (#3185's grandfather trial already covers existing Pro
-    // subjects) — refused, not silently accepted at some default plan.
-    [Fact]
-    public async Task Pro_IsRefused_NotSilentlyAccepted()
-    {
-        var handler = Handler(new FakeSubscriptionRepository());
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, SubscriptionPlan.Pro, null), Now, CancellationToken.None));
-
-        Assert.Equal("platform.subscription.plan_not_purchasable", ex.Message);
-    }
-
     [Fact]
     public async Task ASubjectWithAnExistingSubscription_IsRefused()
     {
-        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, Now.AddDays(-30), TimeSpan.FromDays(14));
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-30), TimeSpan.FromDays(14));
         var subs = new FakeSubscriptionRepository(existing);
         var handler = Handler(subs);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, SubscriptionPlan.Starter, null), Now, CancellationToken.None));
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.already_exists", ex.Message);
         Assert.Single(subs.Stored); // nothing new was added
     }
 
-    // The DoD's own end-to-end requirement: purchasing Starter, then the hosted-capture callback
+    // The DoD's own end-to-end requirement: purchasing a period, then the hosted-capture callback
     // succeeding, must compose with ProEntitlementQuery (what PaymentProviderConnectionsClient.IsProAsync
-    // reads, #4337) flipping true — proving the purchase path and the Starter-gate agree on one state.
+    // reads, #4337) flipping true — proving the purchase path and the entitlement gate agree on one state.
     [Fact]
     public async Task PurchaseThenSuccessfulCapture_UnlocksIsProAsync_ForTheSameSubject()
     {
@@ -93,7 +83,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var purchase = Handler(subs, provider);
 
         var request = await purchase.HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, SubscriptionPlan.Starter, null), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.SixMonth, null), Now, CancellationToken.None);
 
         // The bridge trial already grants entitlement on its own (Subscription.GrantsPro, unchanged by
         // this task) — so the composition this proves is what the trial CANNOT: a payment method attached
@@ -111,10 +101,16 @@ public sealed class StartSubscriptionPurchaseHandlerTests
             new FakeCallbackLog(), new BillingReconcileOptions(AllowSandboxSuccess: false));
 
         Assert.True(BillingOrderReference.TryParse(provider.CapturedContext!.OrderId, out var order));
+        // Captured BEFORE the call: the reconcile core stamps its own DateTimeOffset.UtcNow (not the test's
+        // fixed Now), so this is a lower bound the actual periodEnd must be at or after.
+        var beforeReconcile = DateTimeOffset.UtcNow;
         await reconcile.ReconcileResultAsync(order.ToOrderId(), "success", "tok_new", "473118*50", "Visa", CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, stored.Status);
         Assert.NotNull(stored.PaymentMethodId);
+        // Six-month period advances CurrentPeriodEndsAt six months out, not one (#4531's own regression).
+        Assert.True(stored.CurrentPeriodEndsAt >= beforeReconcile.AddMonths(6));
+        Assert.True(stored.CurrentPeriodEndsAt < beforeReconcile.AddMonths(7));
         Assert.True(await entitlements.IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
     }
 

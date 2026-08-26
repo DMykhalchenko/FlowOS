@@ -33,7 +33,10 @@ public sealed class GrandfatherProTrialHandler
             if (await _subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false) is not null)
                 continue; // already has a subscription — never re-grant (a lapsed trial stays lapsed).
 
-            var subscription = Subscription.StartTrial(subject, SubscriptionPlan.Pro, now, trialLength);
+            // Grandfathered subjects never chose a period — default to Month, the legacy flat monthly
+            // cadence this cutover always ran at (formerly PlatformBillingOptions.MonthlyPriceUah, since
+            // removed — renewal now prices by BillingPeriod, #4531).
+            var subscription = Subscription.StartTrial(subject, SubscriptionPlan.Pro, BillingPeriod.Month, now, trialLength);
             await _subscriptions.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
             granted++;
         }

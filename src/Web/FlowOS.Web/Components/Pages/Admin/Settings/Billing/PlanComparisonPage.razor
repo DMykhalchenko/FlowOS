@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/settings/billing/plans"
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Platform.Domain.Subscriptions
@@ -12,14 +13,17 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<PlanComparisonPage> Logger
 
-@* #3183/#4477 — the in-app upgrade destination (canon: docs/ui/pages/admin/settings/billing/plans/spec.md).
+@* #3183/#4477/#4531 — the in-app upgrade destination (canon: docs/ui/pages/admin/settings/billing/plans/spec.md).
    Reached from the in-ring «Розблокувати Pro» affordance and from Studio Settings → Billing. Authorization
    is inherited from Admin/_Imports.razor ([Authorize(Policy = StudioStaff)]).
 
-   Старт (500 UAH) and Бізнес (5000 UAH) purchase real via a LiqPay hosted-capture checkout (#3180's
-   infra); Розвиток/Pro purchase and the full capabilities × plans grid stay out of scope here (#3185's
-   grandfather trial already covers existing Pro subjects; the grid needs a plan catalogue, #4402/pricing).
-   Server-authoritative throughout: this page never marks the subject upgraded itself — the state shown is
+   DEC-093 (supersedes DEC-088, #4531): there is ONE paid tier (Pro) — 500 / 2 700 / 5 000 UAH are its
+   month / six-month / year PERIODS, not three plans. Старт and Бізнес are withdrawn from sale (the enum
+   values are not deleted — persisted by ordinal, append-only — they are simply never offered here again).
+   Each period purchases real via a LiqPay hosted-capture checkout (#3180's infra) and RENEWS at that same
+   period and price (SubscriptionPlanPricing.PriceFor) — a six-month purchase never drifts to a flat
+   monthly charge. The full capabilities × plans grid stays out of scope here (#4402/pricing). Server-
+   authoritative throughout: this page never marks the subject upgraded itself — the state shown is
    whatever ISubscriptionBillingClient reads back, which only changes once ReconcileBillingWebhookHandler's
    callback lands. *@
 
@@ -76,15 +80,15 @@
                 <div class="pc-plan">
                     <div class="pc-plan-head">
                         <span class="pc-plan-name">@Localizer[option.NameKey]</span>
-                        <span class="pc-plan-price">@option.Price</span>
+                        <span class="pc-plan-price">@FormatPrice(option.Period)</span>
                     </div>
                     <p class="pc-plan-detail">@Localizer[option.DetailKey]</p>
                     @* #4506 — recurringbytoken is always 1 for this purchase path (LiqPayBillingProvider.BuildHostedCaptureRequest),
                        so the disclosure is unconditional. Wording reuses the app's existing approved phrases (Subscription.Active.MetaNoDate,
                        Pricing.Disclosure.RefundValue), not new legal copy — the settled text is the owner/legal's call under #1411. *@
                     <p class="pc-plan-disclosure flow-muted">@Localizer["Plans.RecurringDisclosure"]</p>
-                    <button type="button" class="flow-btn-publish" disabled="@(_pendingPlan is not null)" @onclick="() => PurchaseAsync(option.Plan)">
-                        @(_pendingPlan == option.Plan ? Shared["Common.Loading"] : Localizer["Plans.Buy"])
+                    <button type="button" class="flow-btn-publish" disabled="@(_pendingPeriod is not null)" @onclick="() => PurchaseAsync(option.Period)">
+                        @(_pendingPeriod == option.Period ? Shared["Common.Loading"] : Localizer["Plans.Buy"])
                     </button>
                 </div>
             }
@@ -127,7 +131,7 @@
     private bool _forbidden;
     private PageState _state = PageState.Loading;
     private SubscriptionViewState _currentState = SubscriptionViewState.Free;
-    private SubscriptionPlan? _pendingPlan;
+    private BillingPeriod? _pendingPeriod;
     private SubscriptionPurchaseResult? _checkout;
     private string? _message;
     private bool _isError;
@@ -155,28 +159,38 @@
         _state = PageState.Ready;
     }
 
-    // The purchasable plans on this surface (#4477) — Розвиток/Pro purchase and the full capabilities ×
-    // plans grid stay out of scope; see the file-header comment.
+    // The purchasable periods on this surface (#4477, re-priced #4531/DEC-093) — ONE paid tier, priced by
+    // BillingPeriod. The full capabilities × plans grid stays out of scope; see the file-header comment.
     private static readonly IReadOnlyList<PlanOption> PurchasableOptions =
     [
-        new(SubscriptionPlan.Starter, "Plans.Starter.Name", "Plans.Starter.Detail", "500 UAH"),
-        new(SubscriptionPlan.Business, "Plans.Business.Name", "Plans.Business.Detail", "5000 UAH"),
+        new(BillingPeriod.Month, "Plans.Month.Name", "Plans.Month.Detail"),
+        new(BillingPeriod.SixMonth, "Plans.SixMonth.Name", "Plans.SixMonth.Detail"),
+        new(BillingPeriod.Year, "Plans.Year.Name", "Plans.Year.Detail"),
     ];
 
-    private sealed record PlanOption(SubscriptionPlan Plan, string NameKey, string DetailKey, string Price);
+    private sealed record PlanOption(BillingPeriod Period, string NameKey, string DetailKey);
 
-    private async Task PurchaseAsync(SubscriptionPlan plan)
+    // Reads the SAME source `StartSubscriptionPurchaseHandler` charges (SubscriptionPlanPricing.PriceFor) —
+    // never a literal price string — so a future re-price cannot leave the displayed amount and the actual
+    // LiqPay charge disagreeing (review finding on this diff, #4531).
+    private static string FormatPrice(BillingPeriod period)
     {
-        if (_tenantId is null || _pendingPlan is not null) return;
+        var uah = SubscriptionPlanPricing.PriceFor(period).Uah;
+        return string.Create(CultureInfo.InvariantCulture, $"{uah:#,0}").Replace(",", " ") + " UAH";
+    }
 
-        _pendingPlan = plan;
+    private async Task PurchaseAsync(BillingPeriod period)
+    {
+        if (_tenantId is null || _pendingPeriod is not null) return;
+
+        _pendingPeriod = period;
         _message = null;
         _checkout = null;
 
         try
         {
             var resultUrl = Navigation.ToAbsoluteUri("/admin/settings/billing/plans").ToString();
-            var result = await SubscriptionClient.StartPurchaseForTenantAsync(_tenantId.Value, plan, resultUrl, CancellationToken.None);
+            var result = await SubscriptionClient.StartPurchaseForTenantAsync(_tenantId.Value, period, resultUrl, CancellationToken.None);
             if (result.Success)
             {
                 _checkout = result;
@@ -189,13 +203,13 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Starting subscription purchase failed for tenant {TenantId}, plan {Plan}", _tenantId, plan);
+            Logger.LogError(ex, "Starting subscription purchase failed for tenant {TenantId}, period {Period}", _tenantId, period);
             _isError = true;
             _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
-            _pendingPlan = null;
+            _pendingPeriod = null;
         }
     }
 

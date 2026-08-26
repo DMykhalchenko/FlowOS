@@ -17,9 +17,10 @@ public sealed record ReconcileBillingWebhookCommand(string Data, string Signatur
 
 public sealed class ReconcileBillingWebhookHandler
 {
-    // Billing POLICY the platform owns. Monthly Pro; dunning (owner ruling 2026-07-22): retry +1d then +3d,
-    // suspend on the 3rd failure. The aggregate only counts, arms and transitions — these say by how much.
-    private const int BillingPeriodMonths = 1;
+    // Dunning POLICY the platform owns (owner ruling 2026-07-22): retry +1d then +3d, suspend on the 3rd
+    // failure. The aggregate only counts, arms and transitions — this says by how much. The period ITSELF
+    // (how far a success advances CurrentPeriodEndsAt) is no longer a platform-wide constant — DEC-093/#4531
+    // made it the subject's own subscription.Period, read per-subscription in ApplyAsync below.
     private static readonly DunningPolicy Dunning = new(MaxAttempts: 3, RetryDelays: [TimeSpan.FromDays(1), TimeSpan.FromDays(3)]);
 
     // LiqPay terminal statuses this slice acts on. Only these drive a transition; any other value
@@ -119,7 +120,7 @@ public sealed class ReconcileBillingWebhookHandler
         BillingOrderReference order, ChargeOutcome outcome, CallbackPayload payload,
         Subscription subscription, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var periodEnd = now.AddMonths(BillingPeriodMonths);
+        var periodEnd = now.AddMonths(subscription.Period.Months());
 
         switch (order.Purpose)
         {

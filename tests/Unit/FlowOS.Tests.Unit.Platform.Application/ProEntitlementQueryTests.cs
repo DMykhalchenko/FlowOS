@@ -25,7 +25,7 @@ public sealed class ProEntitlementQueryTests
     public async Task A_Subject_With_A_Granting_Subscription_Is_Pro()
     {
         var tenant = TenantId.New();
-        var active = Subscription.StartTrial(SubscriptionSubject.Studio(tenant), SubscriptionPlan.Pro, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
+        var active = Subscription.StartTrial(SubscriptionSubject.Studio(tenant), SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
 
         var query = new ProEntitlementQuery(new FakeSubscriptionRepository(active));
 
@@ -36,7 +36,7 @@ public sealed class ProEntitlementQueryTests
     [Fact]
     public async Task A_Cancelled_Subscription_Is_Not_Pro()
     {
-        var cancelled = Subscription.StartTrial(SubscriptionSubject.Practitioner(PlatformActorId.New()), SubscriptionPlan.Pro, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
+        var cancelled = Subscription.StartTrial(SubscriptionSubject.Practitioner(PlatformActorId.New()), SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
         cancelled.Cancel(DateTimeOffset.UtcNow);
 
         var query = new ProEntitlementQuery(new FakeSubscriptionRepository(cancelled));
@@ -51,7 +51,7 @@ public sealed class ProEntitlementQueryTests
     public async Task A_Starter_Subject_Passes_IsPro_But_Fails_AtLeast_Business()
     {
         var tenant = TenantId.New();
-        var starter = Subscription.StartTrial(SubscriptionSubject.Studio(tenant), SubscriptionPlan.Starter, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
+        var starter = Subscription.StartTrial(SubscriptionSubject.Studio(tenant), SubscriptionPlan.Starter, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
 
         var query = new ProEntitlementQuery(new FakeSubscriptionRepository(starter));
 
@@ -63,7 +63,7 @@ public sealed class ProEntitlementQueryTests
     public async Task A_Business_Subject_Passes_AtLeast_Every_Tier()
     {
         var actor = PlatformActorId.New();
-        var business = Subscription.StartTrial(SubscriptionSubject.Practitioner(actor), SubscriptionPlan.Business, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
+        var business = Subscription.StartTrial(SubscriptionSubject.Practitioner(actor), SubscriptionPlan.Business, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
 
         var query = new ProEntitlementQuery(new FakeSubscriptionRepository(business));
 

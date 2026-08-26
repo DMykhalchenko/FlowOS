@@ -20,7 +20,7 @@ public sealed class RequestSubscriptionCancellationHandlerTests
     public async Task HandleAsync_SchedulesCancellation_AndSavesOnce()
     {
         var subject = Studio();
-        var sub = Subscription.StartTrial(subject, SubscriptionPlan.Starter, Now, Trial);
+        var sub = Subscription.StartTrial(subject, SubscriptionPlan.Starter, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
         var repo = new FakeSubscriptionRepository(sub);
         var handler = new RequestSubscriptionCancellationHandler(repo);
@@ -48,7 +48,7 @@ public sealed class RequestSubscriptionCancellationHandlerTests
     public async Task HandleAsync_PropagatesTheDomainGuard_OnAnAlreadyScheduledSubscription()
     {
         var subject = Studio();
-        var sub = Subscription.StartTrial(subject, SubscriptionPlan.Starter, Now, Trial);
+        var sub = Subscription.StartTrial(subject, SubscriptionPlan.Starter, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
         sub.ScheduleCancellation(Now);
         var repo = new FakeSubscriptionRepository(sub);

@@ -271,9 +271,11 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
                 sb.Property(x => x.Kind).HasColumnName("subject_kind");
                 sb.Property(x => x.Id).HasColumnName("subject_id");
             });
-            // Plan / Status stored by ORDINAL (append-only enums), like Tenant.Status — never as strings.
+            // Plan / Status / Period stored by ORDINAL (append-only enums), like Tenant.Status — never as
+            // strings. Period is the billing cadence bought (DEC-093, #4531) — read by every renewal.
             b.Property(s => s.Plan).HasColumnName("plan");
             b.Property(s => s.Status).HasColumnName("status");
+            b.Property(s => s.Period).HasColumnName("period");
             b.Property(s => s.StartedAt).HasColumnName("started_at");
             b.Property(s => s.TrialEndsAt).HasColumnName("trial_ends_at");
             b.Property(s => s.CurrentPeriodEndsAt).HasColumnName("current_period_ends_at");

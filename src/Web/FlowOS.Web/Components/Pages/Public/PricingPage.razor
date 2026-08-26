@@ -14,7 +14,7 @@
    no-price state and never a placeholder amount: on a surface an acquirer reviews, a price that
    contradicts the checkout is worse than no price at all.
 
-   #4402 — ONE paid tier, three billing PERIODS. 500 ₴/month · 2500 ₴/6 months · 5000 ₴/year are the
+   #4402 — ONE paid tier, three billing PERIODS. 500 ₴/month · 2700 ₴/6 months · 5000 ₴/year are the
    same subscription priced by commitment length, and it unlocks online payments, Shop and
    Achievements together. DEC-088 read those three numbers as three cumulative TIERS (Старт/Розвиток/
    Бізнес) and was ratified on that reading; the owner corrected it on 2026-08-26 and the decision log
@@ -25,9 +25,11 @@
      ProEntitlementEndpointFilter and PaymentProviderConnectionsClient all call IsProAsync →
      Subscription.GrantsPro, which reads Status and never Plan. The tier-rank sibling GrantsAtLeast /
      IsAtLeastAsync (#4476) has ZERO call sites, so no plan has ever granted more than another.
-   - Renewals charge one price for every plan (PlatformBillingOptions.MonthlyPriceUah, 500 ₴ flat).
-     A page naming 2500 ₴ for a middle tier would have contradicted the actual charge — the precise
-     defect the paragraph above this one exists to prevent.
+   - Renewals charged one price for every plan (500 ₴ flat, regardless of the period bought) — fixed by
+     #4531/DEC-093: renewal now prices by the subject's own BillingPeriod (SubscriptionPlanPricing.
+     PriceFor), matching the period purchased. A page naming a middle-tier price that renewal never
+     charged would have contradicted the actual bill — the precise defect the paragraph above this one
+     exists to prevent.
 
    The tiers are still a TABLE rather than two hand-written cards: the shape of the ladder is then a
    data change, which is what let this file follow a product correction without being rewritten. *@

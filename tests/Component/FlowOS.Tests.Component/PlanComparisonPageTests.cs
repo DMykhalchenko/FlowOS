@@ -9,11 +9,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// #4477 — the Старт/Бізнес purchase surface. Guards: a Free subject sees the two purchasable plan cards
-// and NOT the "already subscribed" notice; any non-Free state (Trialing/Active/PastDue/Suspended/
-// Cancelled) sees the reverse — nothing to purchase, no duplicate subscription can be started from here.
-// A successful purchase start renders the real LiqPay form (data+signature), never a client-side "you are
-// now Pro" — this page stays server-authoritative throughout (billing-subscription-ux.md:39).
+// #4477/#4531 (DEC-093) — the one-tier, by-period purchase surface. Guards: a Free subject sees the three
+// purchasable period cards and NOT the "already subscribed" notice; any non-Free state (Trialing/Active/
+// PastDue/Suspended/Cancelled) sees the reverse — nothing to purchase, no duplicate subscription can be
+// started from here. A successful purchase start renders the real LiqPay form (data+signature), never a
+// client-side "you are now Pro" — this page stays server-authoritative throughout (billing-subscription-ux.md:39).
 public sealed class PlanComparisonPageTests : FlowOSTestContext
 {
     private readonly FakePurchaseClient _client = new();
@@ -25,7 +25,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Free_Shows_BothPurchasablePlans_AndNoAlreadySubscribedNotice()
+    public void Free_Shows_AllThreePurchasablePeriods_AndNoAlreadySubscribedNotice()
     {
         _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
 
@@ -34,9 +34,16 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
-            Assert.Contains("Starter", visible);
-            Assert.Contains("Business", visible);
+            Assert.Contains("Monthly", visible);
+            Assert.Contains("6 months", visible);
+            Assert.Contains("Yearly", visible);
             Assert.DoesNotContain("already have a subscription", visible);
+
+            // Displayed prices must read from SubscriptionPlanPricing.PriceFor — the same source
+            // StartSubscriptionPurchaseHandler charges — never a literal that could drift from it (#4531).
+            Assert.Contains("500 UAH", visible);
+            Assert.Contains("2 700 UAH", visible);
+            Assert.Contains("5 000 UAH", visible);
         });
     }
 
@@ -78,13 +85,13 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void BuyingStarter_RendersTheLiqPayCheckoutForm_NeverInfersActivationLocally()
+    public void BuyingMonthly_RendersTheLiqPayCheckoutForm_NeverInfersActivationLocally()
     {
         _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
         _client.PurchaseResult = SubscriptionPurchaseResult.Ok("the-data", "the-sig");
 
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Contains("Starter", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+        cut.WaitForAssertion(() => Assert.Contains("Monthly", string.Concat(cut.Nodes.Select(n => n.TextContent))));
 
         var buyButtons = cut.FindAll("button.flow-btn-publish");
         Assert.NotEmpty(buyButtons);
@@ -92,7 +99,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(SubscriptionPlan.Starter, _client.LastPlan);
+            Assert.Equal(BillingPeriod.Month, _client.LastPeriod);
             Assert.Equal(_tenantId, _client.LastTenant);
             Assert.Contains("the-data", cut.Markup);
             Assert.Contains("the-sig", cut.Markup);
@@ -108,7 +115,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         _client.PurchaseResult = SubscriptionPurchaseResult.Fail("platform.subscription.already_exists");
 
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Contains("Starter", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+        cut.WaitForAssertion(() => Assert.Contains("Monthly", string.Concat(cut.Nodes.Select(n => n.TextContent))));
 
         cut.FindAll("button.flow-btn-publish")[0].Click();
 
@@ -137,7 +144,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     {
         public SubscriptionBillingView View { get; set; } = new(SubscriptionViewState.Free, null, null, null, null, null, false);
         public SubscriptionPurchaseResult PurchaseResult { get; set; } = SubscriptionPurchaseResult.Fail("unset");
-        public SubscriptionPlan? LastPlan { get; private set; }
+        public BillingPeriod? LastPeriod { get; private set; }
         public TenantId? LastTenant { get; private set; }
 
         public Task<SubscriptionBillingView> GetForPractitionerAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken)
@@ -147,10 +154,10 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             => Task.FromResult(View);
 
         public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-            TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
+            TenantId tenant, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken)
         {
             LastTenant = tenant;
-            LastPlan = plan;
+            LastPeriod = period;
             return Task.FromResult(PurchaseResult);
         }
 

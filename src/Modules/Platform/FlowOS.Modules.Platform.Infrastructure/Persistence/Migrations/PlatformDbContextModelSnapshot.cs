@@ -467,6 +467,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("pending_charge_order_id");
 
+                    b.Property<int>("Period")
+                        .HasColumnType("integer")
+                        .HasColumnName("period");
+
                     b.Property<int>("Plan")
                         .HasColumnType("integer")
                         .HasColumnName("plan");

@@ -17,7 +17,7 @@ public sealed class SubscriptionTests
 
     private static Subscription WithCard()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.AttachPaymentMethod(BillingPaymentMethodId.New(), Now);
         return sub;
     }
@@ -42,7 +42,7 @@ public sealed class SubscriptionTests
     {
         var subject = APractitioner();
 
-        var sub = Subscription.StartTrial(subject, SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
 
         Assert.Equal(SubscriptionStatus.Trialing, sub.Status);
         Assert.Equal(Now + Trial, sub.TrialEndsAt);
@@ -56,14 +56,14 @@ public sealed class SubscriptionTests
     public void StartTrial_WithNonPositiveLength_Throws()
     {
         var ex = Assert.Throws<InvalidOperationException>(
-            () => Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, TimeSpan.Zero));
+            () => Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, TimeSpan.Zero));
         Assert.Equal("platform.subscription.trial_length_invalid", ex.Message);
     }
 
     [Fact]
     public void A_Trial_That_Has_Elapsed_No_Longer_GrantsPro()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
 
         Assert.True(sub.GrantsPro(Now + Trial));                 // the last instant still counts
         Assert.False(sub.GrantsPro(Now + Trial + TimeSpan.FromSeconds(1)));
@@ -72,7 +72,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Activate_From_Trialing_Goes_Active_Clears_Trial_And_GrantsPro_Beyond_TrialEnd()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var periodEnd = Now + TimeSpan.FromDays(30);
 
         sub.Activate(Now + TimeSpan.FromDays(1), periodEnd);
@@ -87,7 +87,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Activating_An_AlreadyActive_Subscription_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.Activate(Now, Now + TimeSpan.FromDays(60)));
@@ -97,7 +97,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void MarkPastDue_From_Active_Keeps_Pro_During_The_Grace()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
 
         sub.MarkPastDue(Now + TimeSpan.FromDays(30));
@@ -109,7 +109,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void MarkPastDue_From_NonActive_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.MarkPastDue(Now));
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
@@ -118,7 +118,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Suspend_From_PastDue_Ends_Pro()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
         sub.MarkPastDue(Now + TimeSpan.FromDays(30));
 
@@ -131,7 +131,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Suspend_From_Trialing_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.Suspend(Now));
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
@@ -140,7 +140,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Cancel_Ends_Pro_And_Records_When()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
 
         sub.Cancel(Now + TimeSpan.FromDays(10));
@@ -153,7 +153,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Cancelling_An_AlreadyCancelled_Subscription_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Cancel(Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.Cancel(Now));
@@ -163,7 +163,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void A_Cancelled_Subject_Can_Resubscribe_By_Activating()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Cancel(Now);
 
         sub.Activate(Now + TimeSpan.FromDays(3), Now + TimeSpan.FromDays(33));
@@ -177,7 +177,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void ExpireTrial_AfterTheTrialEnds_LapsesToSuspended_NotCancelled()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var afterTrial = Now + Trial + TimeSpan.FromMinutes(1);
 
         sub.ExpireTrial(afterTrial);
@@ -191,7 +191,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void ExpireTrial_BeforeTheTrialEnds_Throws_SoAMisscheduledCallCannotSuspendAValidTrial()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.ExpireTrial(Now + TimeSpan.FromDays(1)));
         Assert.Equal("platform.subscription.trial_not_ended", ex.Message);
@@ -201,7 +201,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void ExpireTrial_OnANonTrialingSubscription_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.ExpireTrial(Now + Trial + TimeSpan.FromDays(1)));
@@ -212,7 +212,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Renew_AdvancesThePeriod_ArmsNextCharge_AndClearsDunning()
     {
-        var sub = Subscription.StartTrial(APractitioner(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(APractitioner(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
         sub.RecordChargeFailure(Now + TimeSpan.FromDays(30), Dunning); // → PastDue, attempt 1
 
@@ -229,7 +229,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Renew_OnATrial_Throws_ItIsNotTheConvertPath()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => sub.Renew(Now, Now + TimeSpan.FromDays(30), Now + TimeSpan.FromDays(30)));
@@ -240,7 +240,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void RecordChargeFailure_FirstFailure_EntersPastDueGrace_AndKeepsPro()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
 
@@ -258,7 +258,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void RecordChargeFailure_ReachingTheLimit_Suspends_AndDropsPro()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
 
@@ -275,7 +275,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void RecordChargeFailure_WithANonPositiveLimit_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
 
@@ -288,7 +288,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void RecordChargeFailure_WithTooFewRetryDelays_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
 
@@ -300,7 +300,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void RecordChargeFailure_OnATrial_Throws_ATrialDoesNotDun()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(Now, Dunning));
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
@@ -310,7 +310,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void AttachPaymentMethod_RecordsTheCard_AndRaisesAnEvent()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var methodId = BillingPaymentMethodId.New();
 
         sub.AttachPaymentMethod(methodId, Now + TimeSpan.FromDays(13));
@@ -322,7 +322,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void AttachPaymentMethod_OnACancelledSubscription_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Cancel(Now);
 
         var ex = Assert.Throws<InvalidOperationException>(
@@ -336,7 +336,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Activate_ArmsNextChargeAt_AtThePaidPeriodEnd()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var periodEnd = Now + TimeSpan.FromDays(30);
 
         sub.Activate(Now, periodEnd);
@@ -348,7 +348,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Suspend_ClearsNextChargeAt()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
         sub.MarkPastDue(Now + TimeSpan.FromDays(30));
 
@@ -360,7 +360,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void RecordChargeFailure_ArmsTheNextRetry_OnTheOwnerRuledSchedule()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
 
@@ -402,7 +402,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void BeginCharge_WithNoPaymentMethod_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30)); // Active but never attached a card
 
         var ex = Assert.Throws<InvalidOperationException>(
@@ -454,7 +454,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void GrantsAtLeast_StarterSubject_FailsAnAtLeastBusinessCheck()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Starter, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Starter, BillingPeriod.Month, Now, Trial);
 
         Assert.False(sub.GrantsAtLeast(SubscriptionPlan.Business, Now));
     }
@@ -462,7 +462,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void GrantsAtLeast_BusinessSubject_PassesAnAtLeastStarterCheck()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Business, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Business, BillingPeriod.Month, Now, Trial);
 
         Assert.True(sub.GrantsAtLeast(SubscriptionPlan.Starter, Now));
     }
@@ -470,7 +470,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void GrantsAtLeast_FollowsStatusJustLikeGrantsPro_NotJustPlanRank()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Business, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Business, BillingPeriod.Month, Now, Trial);
 
         // Elapsed trial: GrantsPro goes false, so GrantsAtLeast must too, even though the plan itself
         // still outranks the requested minimum — the check is BOTH status-live AND tier-ranked.
@@ -483,7 +483,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void ScheduleCancellation_FromActive_KeepsStatusAndPro_ButStopsFutureCharging()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var periodEnd = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, periodEnd);
 
@@ -500,7 +500,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void ScheduleCancellation_FromTrialing_UsesTrialEndsAt_AsEffectiveAt()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
 
         sub.ScheduleCancellation(Now + TimeSpan.FromDays(2));
 
@@ -513,7 +513,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void ScheduleCancellation_Twice_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
         sub.ScheduleCancellation(Now);
 
@@ -524,7 +524,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void ScheduleCancellation_OnPastDue_Throws_NoCleanPeriodEndToHonour()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
         sub.MarkPastDue(at);
@@ -536,7 +536,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void ScheduleCancellation_OnAlreadyCancelled_Throws()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Cancel(Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.ScheduleCancellation(Now));
@@ -557,7 +557,7 @@ public sealed class SubscriptionTests
     [Fact]
     public void Cancel_AfterAScheduledCancellation_ClearsCancelRequested()
     {
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         var periodEnd = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, periodEnd);
         sub.ScheduleCancellation(Now);
@@ -574,7 +574,7 @@ public sealed class SubscriptionTests
     {
         // Defensive: Activate is also the resubscribe path (A_Cancelled_Subject_Can_Resubscribe_By_
         // Activating above) — a fresh activation must never inherit a stale scheduled-cancellation flag.
-        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
         sub.ScheduleCancellation(Now);
         sub.Cancel(Now + TimeSpan.FromDays(30));

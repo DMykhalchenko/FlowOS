@@ -67,7 +67,7 @@ readings — **the code had never once behaved the way DEC-088 described**:
 | DEC-088 said | The code does | Where |
 |---|---|---|
 | Each tier unlocks strictly more than the one below | Every gate is **plan-agnostic** — `IsProAsync` → `Subscription.GrantsPro` reads `Status` and never `Plan` | `ShopAdminClient`, `AchievementsFeedSource`, `GamificationTriggerService`, `ProEntitlementEndpointFilter`, `PaymentProviderConnectionsClient` |
-| Розвиток costs 2500 ₴/month | Renewal charges **500 ₴ flat for every plan** (`PlatformBillingOptions.MonthlyPriceUah`) | `InitiateSubscriptionChargeCommand` |
+| Розвиток costs 2500 ₴/month | Renewal charged **500 ₴ flat for every plan**, regardless of the period bought — **fixed by #4531/DEC-093**: renewal now prices by the subject's own `BillingPeriod` (`SubscriptionPlanPricing.PriceFor`), matching the period purchased. `PlatformBillingOptions.MonthlyPriceUah` is removed. | `InitiateSubscriptionChargeCommand` |
 | A tier-rank check enforces the ladder | `GrantsAtLeast` / `IsAtLeastAsync` (#4476) has **zero call sites** | grep, control: `IsProAsync` has 29 |
 
 So a page rendering three tiers would have contradicted the charge on the one surface whose stated

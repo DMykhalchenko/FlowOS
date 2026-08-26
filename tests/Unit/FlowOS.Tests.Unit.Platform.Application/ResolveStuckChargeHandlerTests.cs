@@ -57,7 +57,7 @@ public sealed class ResolveStuckChargeHandlerTests
     public async Task NoInFlightMarker_IsANoOp_WithoutQuerying()
     {
         // An Active subject with no in-flight charge (resolved between snapshot and now).
-        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddDays(-40), TimeSpan.FromDays(14));
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow.AddDays(-40), TimeSpan.FromDays(14));
         sub.Activate(DateTimeOffset.UtcNow.AddDays(-31), DateTimeOffset.UtcNow.AddDays(-1));
         var env = Env(sub, BillingTransportOutcome.Delivered, "{\"status\":\"success\"}");
 
@@ -73,7 +73,7 @@ public sealed class ResolveStuckChargeHandlerTests
         var method = BillingPaymentMethod.Save(
             Subject, BillingProvider.LiqPay, new RecurringToken("tok"), "hash",
             new CardDisplay("Visa", "42"), DateTimeOffset.UtcNow.AddDays(-2));
-        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddDays(-40), TimeSpan.FromDays(14));
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow.AddDays(-40), TimeSpan.FromDays(14));
         sub.AttachPaymentMethod(method.Id, DateTimeOffset.UtcNow.AddDays(-35));
         sub.Activate(DateTimeOffset.UtcNow.AddDays(-31), DateTimeOffset.UtcNow.AddDays(-1)); // Active
         var orderId = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject).ToOrderId();

@@ -23,14 +23,14 @@ public interface ISubscriptionBillingClient
     // The Studio subject (#3231/3184b) — the tenant's own platform subscription, read from /admin/settings.
     Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken);
 
-    // #4477 — starts the Старт/Бізнес purchase flow for the studio subject (PlanComparisonPage,
-    // /admin/settings/billing/plans) and returns the signed hosted-capture request the page posts to
-    // LiqPay. Never activates anything itself: the subscription is Server-authoritative until
-    // ReconcileBillingWebhookHandler's callback lands. Practitioner purchase is out of scope here — the
-    // practitioner upgrade path still routes to the anonymous /pricing page (PaymentsSettingsBody), which
-    // this task does not touch.
+    // #4477/#4531 (DEC-093) — starts the purchase flow for the one paid tier, priced by BillingPeriod, for
+    // the studio subject (PlanComparisonPage, /admin/settings/billing/plans) and returns the signed
+    // hosted-capture request the page posts to LiqPay. Never activates anything itself: the subscription is
+    // Server-authoritative until ReconcileBillingWebhookHandler's callback lands. Practitioner purchase is
+    // out of scope here — the practitioner upgrade path still routes to the anonymous /pricing page
+    // (PaymentsSettingsBody), which this task does not touch.
     Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-        TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken);
+        TenantId tenant, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken);
 
     // #4482 — schedules cancellation (Subscription.ScheduleCancellation): access continues until the
     // current period/trial ends, then the finalize sweep applies the terminal Cancel(). Mirrors the two Get
@@ -96,18 +96,18 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         => GetAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
 
     public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-        TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
-        => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), plan, resultUrl, cancellationToken);
+        TenantId tenant, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken)
+        => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), period, resultUrl, cancellationToken);
 
     private async Task<SubscriptionPurchaseResult> StartPurchaseAsync(
-        SubscriptionSubject subject, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
+        SubscriptionSubject subject, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<StartSubscriptionPurchaseHandler>();
         try
         {
             var request = await handler
-                .HandleAsync(new StartSubscriptionPurchaseCommand(subject, plan, resultUrl), DateTimeOffset.UtcNow, cancellationToken)
+                .HandleAsync(new StartSubscriptionPurchaseCommand(subject, period, resultUrl), DateTimeOffset.UtcNow, cancellationToken)
                 .ConfigureAwait(false);
             return SubscriptionPurchaseResult.Ok(request.Data, request.Signature);
         }
