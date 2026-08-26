@@ -1,7 +1,11 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -17,12 +21,23 @@ namespace FlowOS.Tests.Component;
 // out. Email needs no binding precondition, so it is now requested unconditionally alongside Telegram —
 // these tests prove both channels are actually asked for, and that one channel's domain rejection cannot
 // prevent the other from being requested.
+//
+// #4494 — Telegram is also gated on the client actually being reachable on it: a client is not necessarily
+// a linked platform actor at all, and an unlinked client (or a linked one with no deliverable binding)
+// previously got a Telegram row that could only ever fail. Default is DELIBERATELY a linked, telegramBound
+// client — every test above this comment was written before the gate existed and asserts both channels
+// are requested; leaving the default unreachable would have quietly turned each into a test of the
+// unreachable path while keeping its old name (same reasoning as HostReachability.For's own default).
 public sealed class BookingConfirmedNotificationHandlerTests
 {
     private static (BookingConfirmedNotificationHandler Handler, List<(NotificationChannel Channel, string RecipientRef)> Attempted)
-        Build(Func<NotificationChannel, bool> tryAddSucceeds)
+        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true)
     {
         var attempted = new List<(NotificationChannel, string)>();
+
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(client));
 
         var notifications = Substitute.For<INotificationRepository>();
         notifications.ExistsForCorrelationAsync(
@@ -45,9 +60,19 @@ public sealed class BookingConfirmedNotificationHandlerTests
             Substitute.For<ITenantNotificationDefaultsRepository>());
 
         var handler = new BookingConfirmedNotificationHandler(
-            request, NullLogger<BookingConfirmedNotificationHandler>.Instance);
+            request,
+            clients,
+            HostReachability.For(client?.LinkedActorId, telegramBound),
+            NullLogger<BookingConfirmedNotificationHandler>.Instance);
 
         return (handler, attempted);
+    }
+
+    private static Client ALinkedClient(TenantId tenantId, Guid clientId)
+    {
+        var client = Client.CreateLinked(tenantId, new PlatformActorId(clientId), $"{clientId}@example.test");
+        client.ClearDomainEvents();
+        return client;
     }
 
     private static OutboxMessage ABookingCreatedMessage(TenantId tenantId, Guid bookingId, Guid clientId) =>
@@ -70,7 +95,7 @@ public sealed class BookingConfirmedNotificationHandlerTests
         var tenantId = TenantId.New();
         var bookingId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
-        var (handler, attempted) = Build(_ => true);
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId));
 
         await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
 
@@ -88,7 +113,7 @@ public sealed class BookingConfirmedNotificationHandlerTests
         var tenantId = TenantId.New();
         var bookingId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
-        var (handler, attempted) = Build(channel => channel != NotificationChannel.Telegram);
+        var (handler, attempted) = Build(channel => channel != NotificationChannel.Telegram, ALinkedClient(tenantId, clientId));
 
         await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
 
@@ -103,7 +128,7 @@ public sealed class BookingConfirmedNotificationHandlerTests
         var tenantId = TenantId.New();
         var bookingId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
-        var (handler, attempted) = Build(channel => channel != NotificationChannel.Email);
+        var (handler, attempted) = Build(channel => channel != NotificationChannel.Email, ALinkedClient(tenantId, clientId));
 
         await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
 
@@ -120,7 +145,7 @@ public sealed class BookingConfirmedNotificationHandlerTests
         var tenantId = TenantId.New();
         var bookingId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
-        var (handler, attempted) = Build(_ => false);
+        var (handler, attempted) = Build(_ => false, ALinkedClient(tenantId, clientId));
 
         await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
 
@@ -128,9 +153,43 @@ public sealed class BookingConfirmedNotificationHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_ClientHasNoLinkedActor_RequestsOnlyEmail()
+    {
+        // #4494 — a tenant-local client who has never registered/logged in has no PlatformActorId to look
+        // a Telegram binding up by. Requesting Telegram anyway is what produced 18 of 18 guaranteed-failure
+        // rows on staging.
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var unlinkedClient = Client.Create(tenantId, "Test", "Client", $"{clientId}@example.test", gdprConsentGiven: true);
+        var (handler, attempted) = Build(_ => true, unlinkedClient);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
+
+        var attempt = Assert.Single(attempted);
+        Assert.Equal(NotificationChannel.Email, attempt.Channel);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ClientLinkedButNoDeliverableTelegramBinding_RequestsOnlyEmail()
+    {
+        // The mirror case: a linked actor who simply never connected the Telegram bot. Same failure shape
+        // as the unlinked case above, different cause — both must resolve to Email only.
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId), telegramBound: false);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
+
+        var attempt = Assert.Single(attempted);
+        Assert.Equal(NotificationChannel.Email, attempt.Channel);
+    }
+
+    [Fact]
     public async Task HandleAsync_UnreadablePayload_ThrowsRatherThanSwallow()
     {
-        var (handler, _) = Build(_ => true);
+        var (handler, _) = Build(_ => true, client: null);
         var message = OutboxMessage.For(
             TenantId.New(), "FlowOS.Modules.Booking.Domain.Events.BookingCreated", "{}", DateTimeOffset.UtcNow);
 
