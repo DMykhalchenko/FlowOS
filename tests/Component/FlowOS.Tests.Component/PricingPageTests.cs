@@ -24,12 +24,12 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".pr-soon"));
 
         // The free tier's capability list is canon copy, not configuration — it renders whether or not
-        // anyone has decided what Pro costs.
-        Assert.Equal(5, cut.FindAll(".pr-tier:first-child .pr-cap").Count);
+        // anyone has decided what a paid tier costs.
+        Assert.Equal(6, cut.FindAll(".pr-tier:first-child .pr-cap").Count);
     }
 
     [Fact]
-    public void WithAProPrice_ShowsTheAmountAndDropsTheNotice()
+    public void WithAPaidPrice_ShowsTheAmountAndDropsTheNotice()
     {
         WireUp(new PricingCatalogueOptions
         {
@@ -46,6 +46,39 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.Contains("490", cut.Markup);
         Assert.Contains("₴", cut.Markup);
         Assert.Empty(cut.FindAll(".pr-soon"));
+    }
+
+    // #4402 — the notice asks "is any PAID tier announced?", so the free tier's configured 0 ₴ must not
+    // answer it. Without this the page would drop the «ціни оголосимо» notice the moment anyone wrote
+    // a free-tier row into the catalogue, silently, while no paid price existed anywhere.
+    [Fact]
+    public void WithOnlyTheFreeTierPriced_StillShowsTheNoPriceNotice()
+    {
+        WireUp(new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "free", Amount = 0m, Currency = "UAH", Period = "month" }]
+        });
+
+        var cut = Render<PricingPage>();
+
+        Assert.Single(cut.FindAll(".pr-soon"));
+
+        // The positive half: the free amount DID render, so the notice above is about the paid tiers
+        // and not about the catalogue having failed to bind at all.
+        Assert.Single(cut.FindAll(".pr-amount"));
+    }
+
+    // Pro names what it builds on instead of re-listing the free rows. Free inherits from nothing and
+    // must carry no such line.
+    [Fact]
+    public void TheProTier_NamesWhatItBuildsOn_AndFreeDoesNot()
+    {
+        WireUp(new PricingCatalogueOptions());
+
+        var cut = Render<PricingPage>();
+
+        Assert.Single(cut.FindAll(".pr-inherits"));
+        Assert.Empty(cut.FindAll(".pr-tier:first-child .pr-inherits"));
     }
 
     // #4166 — the shape this issue adds: more than one priced period for the same "pro" key renders as
@@ -76,8 +109,8 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.Contains("5", cut.Markup);
         Assert.Empty(cut.FindAll(".pr-soon"));
 
-        // The capability list is not duplicated per period — still exactly the two gated capabilities.
-        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        // The capability list is not duplicated per period — still exactly the three gated capabilities.
+        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
     }
 
     // A configured merchant is the half an acquirer actually reads. Each row is rendered only when it
@@ -138,9 +171,10 @@ public sealed class PricingPageTests : FlowOSTestContext
     // The defect this pins was live in the first cut of this page: it advertised the open-core
     // blueprint's long-term automation axis (cross-room scheduling, bookkeeping, analytics,
     // white-label, integrations at scale) as though it were purchasable. `pro/` holds a LICENSE and a
-    // README; `IProEntitlementQuery` gates Shop (#3181) and Achievements (#3182) and nothing else. A
-    // capability named beside an amount is a claim the product must answer for — and this page exists
-    // partly to be read by an acquirer, who checks exactly that.
+    // README; `IProEntitlementQuery` gates the online payment-provider connect (#4337), Shop (#3181)
+    // and Achievements (#3182) and nothing else. A capability named beside an amount is a claim the
+    // product must answer for — and this page exists partly to be read by an acquirer, who checks
+    // exactly that.
     [Fact]
     public void TheProTier_ListsOnlyWhatIsActuallyGated()
     {
@@ -148,14 +182,44 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         var cut = Render<PricingPage>();
 
-        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        Assert.Contains("Online payments", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("Shop", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("Achievements", cut.Markup, StringComparison.Ordinal);
 
-        // The positive half above makes this negative half mean something: the list rendered, and
-        // these are absent from it rather than the whole tier having failed to render.
+        // Pro sells the ONLINE rail only. PaymentProviderRail.IsOnline is false for PrivatBankTerminal
+        // — paying at the studio stays free (owner ruling on the #4337 PR) — so the terminal must be
+        // named on the FREE card and nowhere else. Naming it beside a price would sell a capability
+        // that is not gated, which is the same defect as selling one that is not built.
+        Assert.DoesNotContain("PrivatBank", cut.Find(".pr-tier-pro").TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("PrivatBank", cut.Find(".pr-tier:first-child").TextContent, StringComparison.OrdinalIgnoreCase);
+
+        // The positive half above makes this negative half mean something: the lists rendered, and
+        // these are absent from them rather than the tiers having failed to render.
         Assert.DoesNotContain("White-label", cut.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("bookkeeping", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // #4402 — DEC-088's Старт/Бізнес are not tiers of this product: 500/2500/5000 are ONE tier's
+    // periods (owner 2026-08-26). The catalogue refuses those keys rather than the page silently
+    // dropping a configured price nobody can see. The code never behaved otherwise — every gate calls
+    // the plan-agnostic GrantsPro, and IsAtLeastAsync (#4476) has zero call sites.
+    [Theory]
+    [InlineData("starter")]
+    [InlineData("business")]
+    public void ATierKeyFromTheSupersededLadder_IsRefusedByValidation(string key)
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = key, Amount = 500m, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Contains(options.Validate(), f => f.Contains(key, StringComparison.OrdinalIgnoreCase));
+
+        // The control: the identical catalogue on a key the page DOES render passes, so the rejection
+        // is about that key and not about every plan failing some other rule first.
+        options.Plans[0].Key = "pro";
+        Assert.Empty(options.Validate());
     }
 
     // #4151 review finding: the disclosure block asserts, as a fact an acquirer checks, that the card is

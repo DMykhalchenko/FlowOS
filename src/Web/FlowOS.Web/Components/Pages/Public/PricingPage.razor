@@ -8,13 +8,29 @@
    under a separate agreement (saas-readiness.md §Payments and Billing Separation) and the page says
    so, because an acquirer reviewing the site must be able to tell in one read who sells what.
 
-   THE PRICES ARE NOT IN THIS FILE. Plan names, amounts and free-tier thresholds are an unratified
-   owner decision (open-core-boundary-blueprint.md §7.2), so the numbers and the merchant requisites
-   come from PricingCatalogueOptions. The tier STRUCTURE and the capability copy are canon: the
-   free/Pro split below is the ratified functional boundary (§2 — manual right free, automation Pro),
-   not a marketing guess. With no catalogue configured the page renders an honest no-price state and
-   never a placeholder amount: on a surface an acquirer reviews, a price that contradicts the
-   checkout is worse than no price at all. *@
+   THE PRICES ARE NOT IN THIS FILE. Amounts and merchant requisites come from PricingCatalogueOptions;
+   the tier STRUCTURE and the capability copy are canon (open-core-boundary-blueprint.md §2 — the
+   manual right is free, automation is paid). With no catalogue configured the page renders an honest
+   no-price state and never a placeholder amount: on a surface an acquirer reviews, a price that
+   contradicts the checkout is worse than no price at all.
+
+   #4402 — ONE paid tier, three billing PERIODS. 500 ₴/month · 2500 ₴/6 months · 5000 ₴/year are the
+   same subscription priced by commitment length, and it unlocks online payments, Shop and
+   Achievements together. DEC-088 read those three numbers as three cumulative TIERS (Старт/Розвиток/
+   Бізнес) and was ratified on that reading; the owner corrected it on 2026-08-26 and the decision log
+   now says so. The code had never agreed with DEC-088 for a moment, which is the evidence that settles
+   it rather than a preference between two readings:
+
+   - Every gate is plan-agnostic. ShopAdminClient, AchievementsFeedSource, GamificationTriggerService,
+     ProEntitlementEndpointFilter and PaymentProviderConnectionsClient all call IsProAsync →
+     Subscription.GrantsPro, which reads Status and never Plan. The tier-rank sibling GrantsAtLeast /
+     IsAtLeastAsync (#4476) has ZERO call sites, so no plan has ever granted more than another.
+   - Renewals charge one price for every plan (PlatformBillingOptions.MonthlyPriceUah, 500 ₴ flat).
+     A page naming 2500 ₴ for a middle tier would have contradicted the actual charge — the precise
+     defect the paragraph above this one exists to prevent.
+
+   The tiers are still a TABLE rather than two hand-written cards: the shape of the ladder is then a
+   data change, which is what let this file follow a product correction without being rewritten. *@
 
 @page "/pricing"
 @layout LandingLayout
@@ -40,75 +56,61 @@
     </header>
 
     <ul class="pr-tiers">
-        <li class="pr-tier">
-            <h2 class="pr-tier-name">@Localizer["Pricing.Free.Name"]</h2>
-            <p class="pr-tier-note">@Localizer["Pricing.Free.Note"]</p>
-            @if (FreePlan?.Amount is not null)
-            {
-                <p class="pr-price">
-                    <span class="pr-amount">@FormatAmount(FreePlan)</span>
-                    <span class="pr-period">@FormatPeriod(FreePlan)</span>
-                </p>
-            }
-            @* The free tier is a single price point (always 0 or unset) — no period selector needed. *@
-            <ul class="pr-caps" aria-label="@Localizer["Pricing.Free.CapsAria"]">
-                @foreach (var cap in FreeCapabilities)
+        @foreach (var tier in Tiers)
+        {
+            var priced = PricedPlans(tier.Key);
+            <li class="pr-tier @(tier.IsAccent ? "pr-tier-pro" : null)">
+                <h2 class="pr-tier-name">@Localizer[tier.NameKey]</h2>
+                <p class="pr-tier-note">@Localizer[tier.NoteKey]</p>
+                @if (priced.Count == 1)
                 {
-                    <li class="pr-cap">
-                        <FlowIcon Name="check" Size="18" Decorative="true" />
-                        <span>@Localizer[cap]</span>
-                    </li>
+                    <p class="pr-price">
+                        <span class="pr-amount">@FormatAmount(priced[0])</span>
+                        <span class="pr-period">@FormatPeriod(priced[0])</span>
+                    </p>
                 }
-            </ul>
-            <div class="pr-cta">
-                <a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">@Localizer["Pricing.Cta.Free"]</a>
-            </div>
-        </li>
-
-        <li class="pr-tier pr-tier-pro">
-            <h2 class="pr-tier-name">@Localizer["Pricing.Pro.Name"]</h2>
-            <p class="pr-tier-note">@Localizer["Pricing.Pro.Note"]</p>
-            @if (PricedProPlans.Count == 1)
-            {
-                <p class="pr-price">
-                    <span class="pr-amount">@FormatAmount(PricedProPlans[0])</span>
-                    <span class="pr-period">@FormatPeriod(PricedProPlans[0])</span>
-                </p>
-            }
-            else if (PricedProPlans.Count > 1)
-            {
-                @* Stacked periods, one card — the capability list and disclosure block below stay
-                   singular; only the price varies per period (#4166 AC: no duplication per period). *@
-                <ul class="pr-price-list" aria-label="@Localizer["Pricing.Pro.PeriodsAria"]">
-                    @foreach (var plan in PricedProPlans)
+                else if (priced.Count > 1)
+                {
+                    @* Stacked periods, one card — the capability list and the disclosure block stay
+                       singular; only the price varies per period (#4166 AC: no duplication per period).
+                       DEC-088 prices every tier monthly, so no tier takes this branch today. *@
+                    <ul class="pr-price-list" aria-label="@Localizer[tier.PeriodsAriaKey]">
+                        @foreach (var plan in priced)
+                        {
+                            <li class="pr-price-option">
+                                <span class="pr-amount">@FormatAmount(plan)</span>
+                                <span class="pr-period">@FormatPeriod(plan)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (tier.InheritsKey is not null)
+                {
+                    @* The ladder is cumulative (DEC-088): one line naming the tier below, rather than
+                       re-listing its rows — five inherited rows read as five MORE things. *@
+                    <p class="pr-inherits">@Localizer[tier.InheritsKey]</p>
+                }
+                <ul class="pr-caps" aria-label="@Localizer[tier.CapsAriaKey]">
+                    @foreach (var cap in tier.Capabilities)
                     {
-                        <li class="pr-price-option">
-                            <span class="pr-amount">@FormatAmount(plan)</span>
-                            <span class="pr-period">@FormatPeriod(plan)</span>
+                        <li class="pr-cap">
+                            <FlowIcon Name="check" Size="18" Decorative="true" />
+                            <span>@Localizer[cap]</span>
                         </li>
                     }
                 </ul>
-            }
-            <ul class="pr-caps" aria-label="@Localizer["Pricing.Pro.CapsAria"]">
-                @foreach (var cap in ProCapabilities)
+                @if (tier.GrowingKey is not null)
                 {
-                    <li class="pr-cap">
-                        <FlowIcon Name="check" Size="18" Decorative="true" />
-                        <span>@Localizer[cap]</span>
-                    </li>
+                    <p class="pr-growing">@Localizer[tier.GrowingKey]</p>
                 }
-            </ul>
-            @* Secondary, not primary: no checkout exists yet (#3180 billing lifecycle), and a CTA
-               that cannot charge must not look like one that can. *@
-            <p class="pr-growing">@Localizer["Pricing.Pro.Growing"]</p>
-
-            <div class="pr-cta">
-                <a class="lp-btn lp-btn-ghost" href="/bring-flowos">@Localizer["Pricing.Cta.Pro"]</a>
-            </div>
-        </li>
+                <div class="pr-cta">
+                    <a class="lp-btn @(tier.IsPrimaryCta ? "lp-btn-primary" : "lp-btn-ghost")" href="@tier.CtaHref">@Localizer[tier.CtaKey]</a>
+                </div>
+            </li>
+        }
     </ul>
 
-    @if (PricedProPlans.Count == 0)
+    @if (!AnyPaidTierIsPriced)
     {
         @* Icon + text, never colour alone — packaging-pricing-entitlement-ux.md §Locked states. *@
         <div class="pr-soon" role="status">
@@ -165,29 +167,78 @@
     // here rather than as configuration — a studio must not be able to reword what "free" means.
     private static readonly string[] FreeCapabilities =
     [
-        "Pricing.Free.Cap1", "Pricing.Free.Cap2", "Pricing.Free.Cap3", "Pricing.Free.Cap4", "Pricing.Free.Cap5"
+        "Pricing.Free.Cap1", "Pricing.Free.Cap2", "Pricing.Free.Cap3", "Pricing.Free.Cap4", "Pricing.Free.Cap5",
+        // Cap6 states the OTHER side of Старт's boundary, and it is the half a reader would otherwise
+        // guess wrong: taking money at the studio — cash, or a PrivatBank terminal — is free. Only the
+        // ONLINE rail is gated (PaymentProviderRail.IsOnline: Monobank/LiqPay true, PrivatBankTerminal
+        // false), by the owner's ruling on the #4337 PR. Without this line «онлайн-оплати» beside 500 ₴
+        // reads as "you must pay to accept card payments at all", which is false.
+        "Pricing.Free.Cap6"
     ];
 
-    // The SHIPPED Pro gate, not the blueprint's long-term axis. `IProEntitlementQuery` gates exactly two
-    // things today — Shop (#3181) and Achievements (#3182) — and `pro/` holds a LICENSE and a README,
-    // no code. The open-core blueprint §2 (automated scheduling, bookkeeping, analytics, white-label,
-    // integrations at scale) describes where the line is DRAWN, not what is behind it yet; listing that
-    // here priced it as purchasable and contradicted /admin/settings/billing/plans, which has always
-    // named these two. Caught while pricing the tier — a page that names a capability beside an amount
-    // is a claim the product has to answer for, and an acquirer review is exactly where it gets asked.
-    private static readonly string[] ProCapabilities = ["Pricing.Pro.Cap1", "Pricing.Pro.Cap2"];
+    // WHAT IS ACTUALLY GATED IN SHIPPED CODE — not the open-core blueprint's long-term automation axis
+    // (cross-room scheduling, bookkeeping, analytics, white-label, integrations at scale), which
+    // describes where the kernel/Pro line is DRAWN, not what is behind it yet. The first cut of this
+    // page listed that axis and so advertised five unbuilt capabilities beside a price. A capability
+    // named next to an amount is a claim the product has to answer for, and this page is read by an
+    // acquirer whose job is to ask.
+    //
+    // Cap3 is #4402's real addition: the ONLINE payment-provider connect has been Pro-gated since
+    // #4337 and was never listed, so the page under-sold the tier it was pricing. Online means the
+    // rail, not payment acceptance — PaymentProviderRail.IsOnline is true for Monobank and LiqPay and
+    // FALSE for PrivatBank's «Термінал», because paying at the studio stays free (owner ruling on the
+    // #4337 PR). That is why the free card names the terminal and this one does not.
+    private static readonly string[] ProCapabilities = ["Pricing.Pro.Cap3", "Pricing.Pro.Cap1", "Pricing.Pro.Cap2"];
+
+    // The canon tiers. Two, because there is one paid subscription (#4402) — its three amounts are
+    // periods, rendered inside this one card by the #4166 stacked list.
+    //
+    // Only the free card carries the primary key: this page is ANONYMOUS, so it has nobody to charge.
+    // A checkout exists (#4477) but is in-app and entitlement-aware; pointing the paid card at it would
+    // send a visitor to a sign-in redirect wearing a checkout's clothes. Their next step is to register.
+    private static readonly TierView[] Tiers =
+    [
+        new("free", "Pricing.Free.Name", "Pricing.Free.Note", "Pricing.Free.CapsAria", "Pricing.Free.PeriodsAria",
+            InheritsKey: null, FreeCapabilities, IsPaid: false, IsAccent: false, IsPrimaryCta: true,
+            "Pricing.Cta.Free", "/account/sign-in?mode=register", GrowingKey: null),
+
+        new("pro", "Pricing.Pro.Name", "Pricing.Pro.Note", "Pricing.Pro.CapsAria", "Pricing.Pro.PeriodsAria",
+            "Pricing.Pro.Inherits", ProCapabilities, IsPaid: true, IsAccent: true, IsPrimaryCta: false,
+            "Pricing.Cta.Pro", "/bring-flowos", "Pricing.Pro.Growing"),
+    ];
+
+    private sealed record TierView(
+        string Key,
+        string NameKey,
+        string NoteKey,
+        string CapsAriaKey,
+        string PeriodsAriaKey,
+        string? InheritsKey,
+        IReadOnlyList<string> Capabilities,
+        // Paid rather than "not free": the free tier's configured 0 ₴ is a fact about the kernel, not
+        // a price announcement, so it must not satisfy the «ціни оголосимо» notice on its own.
+        bool IsPaid,
+        bool IsAccent,
+        bool IsPrimaryCta,
+        string CtaKey,
+        string CtaHref,
+        string? GrowingKey);
 
     private PricingCatalogueOptions Catalogue => CatalogueOptions.Value;
 
     private PricingMerchantOptions Merchant => Catalogue.Merchant;
 
-    private PricingPlanOption? FreePlan => Catalogue.FindPlans("free").FirstOrDefault();
+    // Every configured price point for a tier, unpriced entries dropped. Most tiers configure exactly
+    // one (DEC-088 prices each per month); more than one renders as a stacked period list.
+    private IReadOnlyList<PricingPlanOption> PricedPlans(string key) =>
+        Catalogue.FindPlans(key).Where(p => p.Amount is not null).ToList();
 
-    // All configured Pro price points, ordered by period. Most deployments configure exactly one
-    // (today's monthly-only shape), rendered identically to before #4166; more than one renders as a
-    // stacked list instead of duplicating the card.
-    private IReadOnlyList<PricingPlanOption> PricedProPlans =>
-        Catalogue.FindPlans("pro").Where(p => p.Amount is not null).ToList();
+    // The «ціни оголосимо» notice answers "is anything purchasable announced?", so it is about the PAID
+    // tiers as a set — the free tier's 0 ₴ is not a price announcement. One priced paid tier alongside
+    // an unpriced one is a partial catalogue: that card simply carries no price line, rather than the
+    // whole page claiming nothing has been announced.
+    private bool AnyPaidTierIsPriced =>
+        Tiers.Where(t => t.IsPaid).Any(t => PricedPlans(t.Key).Count > 0);
 
     private string? ContactLine
     {

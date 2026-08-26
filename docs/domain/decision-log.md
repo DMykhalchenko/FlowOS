@@ -3192,7 +3192,14 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 
 ## DEC-088
 - Title: Three-tier pricing (Старт/Розвиток/Бізнес at 500/2500/5000 UAH) — capability and role matrix
-- Status: Decided
+- Status: **Superseded by DEC-093 (owner correction 2026-08-26, #4402).** This DEC read 500 / 2500 /
+  5000 UAH as the monthly prices of three cumulative TIERS. They are the **month / six-month / year
+  prices of ONE paid tier**, which unlocks online payments, Shop and Gamification together — the shape
+  the owner had supplied on 2026-08-18 and the shape `Pricing:Plans` had always carried. Everything
+  below about the *capability* question (which placeholders are revenue-operations, and the role
+  matrix) survives as analysis; the three-tier ladder, the `Starter`/`Business` enum values and the
+  tier-rank check built on it do not. See DEC-093 for what replaces it and what still has to be undone.
+- Original status: Decided
 - Priority: P2
 - Owner: Danylo (owner input 2026-08-23, #4333) + Platform Domain Lead
 - Decision Deadline: —
@@ -3512,6 +3519,55 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   studio actually reports Google Calendar clutter from many per-occurrence events as a real
   problem, revisit with a UX-level fix (e.g. Google Calendar's own list grouping) before
   reconsidering the domain-model change this entry declines.
+
+---
+
+## DEC-093
+- Title: One paid tier, priced by commitment length — 500 ₴/month · 2500 ₴/6 months · 5000 ₴/year
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner correction 2026-08-26, #4402)
+- Supersedes: DEC-088 (three cumulative tiers)
+- Context: DEC-088 was ratified on 2026-08-23 on the reading that the owner's three price points were
+  three separate monthly tiers. They are three **billing periods of one subscription**. The correction
+  is not a change of mind about pricing — it is a correction of what the numbers were.
+- Decision: **FlowOS sells ONE paid subscription.** It is priced 500 ₴/month, 2500 ₴/6 months,
+  5000 ₴/year, and it unlocks **online payments** (LiqPay / Monobank connect, #4337), **Shop** (#3181)
+  and **Gamification/Achievements** (#3182). Everything else stays free, permanently, including taking
+  money at the studio (cash or a PrivatBank terminal — `PaymentProviderRail.IsOnline` is false for it,
+  owner ruling on the #4337 PR).
+- Why the code, not the log, settles this: the implementation never behaved the way DEC-088 described,
+  in three independent places measured 2026-08-26 —
+  - every entitlement gate is **plan-agnostic**: `IProEntitlementQuery.IsProAsync` →
+    `Subscription.GrantsPro` reads `Status` and never `Plan` (`ShopAdminClient`,
+    `AchievementsFeedSource`, `GamificationTriggerService`, `ProEntitlementEndpointFilter`,
+    `PaymentProviderConnectionsClient`), so no plan has ever granted more than another;
+  - renewal charges **one flat price for every plan** (`PlatformBillingOptions.MonthlyPriceUah` = 500)
+    — only the initial capture ever consulted `SubscriptionPlanPricing`;
+  - the tier-rank check built for the ladder, `GrantsAtLeast` / `IProEntitlementQuery.IsAtLeastAsync`
+    (#4476), has **zero call sites** (control: `IsProAsync` has 29).
+
+  A public page rendering three tiers would therefore have contradicted the actual charge, on the one
+  surface (`/pricing`) whose stated purpose is that the page and the checkout agree.
+- Consequences to undo, tracked not assumed:
+  - `/admin/settings/billing/plans` sells `Starter` and `Business` through a real LiqPay checkout
+    (#4477) and offers no path to buy Pro at all — **#4531**, filed before this correction and now
+    resolved by it: withdraw both, sell the one tier.
+  - `SubscriptionPlan.Starter = 1` / `Business = 2` are **persisted by ordinal and append-only** — they
+    are not deleted. No subscription holds either value (they were never sold), so they are left in
+    place, unsold, rather than renumbering an enum for tidiness.
+  - `SubscriptionTierRank` / `IsAtLeastAsync` (#4476) keep no caller. Retaining an unused mechanism is
+    a decision with a cost — it reads as an active ladder to the next person — so it is named here
+    rather than left to be discovered.
+  - `/pricing` copy: #4402 restored the periods and added the missing **online payments** row, which had
+    been gated since #4337 and listed nowhere, so the page had been *under*-selling the tier it priced.
+- Open, not decided here: **the price level itself.** A 2026-08-26 market sweep puts 500 ₴/month at or
+  below the Ukrainian entry floor (EasyWeek Solo ≈ 525 ₴, Appointer 560–700 ₴, Beauty Pro Light ≈ 882 ₴)
+  and 2.5–4× under what a real 3–10-staff studio pays (Altegio ≈ 1900 ₴, Beauty Pro Standard ≈ 1680 ₴),
+  against a flat, unlimited-staff model with no payment-volume markup — the most generous shape on the
+  board at the lowest price. Separately, **2500 ₴/6 mo and 5000 ₴/year are both 416.7 ₴/month**, so the
+  annual commitment buys nothing over the six-month one and the ladder does not step. Both are owner
+  decisions; neither is taken by this DEC.
 
 ---
 

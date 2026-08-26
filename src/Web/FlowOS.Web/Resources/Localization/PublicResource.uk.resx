@@ -3113,6 +3113,9 @@
   <data name="Pricing.Free.Cap5" xml:space="preserve">
     <value>Базові сповіщення про записи</value>
   </data>
+  <data name="Pricing.Free.Cap6" xml:space="preserve">
+    <value>Оплата в студії — готівка або термінал ПриватБанку, без підписки</value>
+  </data>
   <data name="Pricing.Free.CapsAria" xml:space="preserve">
     <value>Що входить у безкоштовний тариф</value>
   </data>
@@ -3120,7 +3123,7 @@
     <value>Pro</value>
   </data>
   <data name="Pricing.Pro.Note" xml:space="preserve">
-    <value>Інструменти поверх ручного ведення практики</value>
+    <value>Коли організовувати стає роботою</value>
   </data>
   <data name="Pricing.Pro.Cap1" xml:space="preserve">
     <value>Магазин — продавайте товари та приймайте замовлення просто зі стрічки</value>
@@ -3128,8 +3131,17 @@
   <data name="Pricing.Pro.Cap2" xml:space="preserve">
     <value>Досягнення — заохочуйте та мотивуйте клієнтів через гейміфікацію</value>
   </data>
+  <data name="Pricing.Pro.Cap3" xml:space="preserve">
+    <value>Онлайн-оплати — підключіть LiqPay або Monobank і приймайте картки онлайн</value>
+  </data>
   <data name="Pricing.Pro.CapsAria" xml:space="preserve">
     <value>Що додає Pro</value>
+  </data>
+  <data name="Pricing.Free.PeriodsAria" xml:space="preserve">
+    <value>Ціни безкоштовного тарифу за періодами оплати</value>
+  </data>
+  <data name="Pricing.Pro.Inherits" xml:space="preserve">
+    <value>Усе з безкоштовного, плюс:</value>
   </data>
   <data name="Pricing.Cta.Free" xml:space="preserve">
     <value>Почати безкоштовно</value>
