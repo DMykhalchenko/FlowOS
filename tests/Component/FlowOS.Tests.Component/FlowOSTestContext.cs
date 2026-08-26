@@ -161,6 +161,10 @@ public abstract class FlowOSTestContext : BunitContext
         // sessions/studios registers its own fake deliberately.
         Services.AddScoped<IPublicScheduleClient, NullPublicScheduleClient>();
         Services.AddScoped<ICollaborationClient, NullCollaborationClient>();
+        // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
+        // placeholders. Default: empty roster, matching the rest of this file's convention — a test
+        // about the picker itself registers its own fake.
+        Services.AddScoped<IStudioInstructorClient, NullStudioInstructorClient>();
         // #3111 — EventDetail injects this, and EventDetail renders in many suites. A default that
         // REFUSES (null = no standing) is the safe one: a test that means to show the step registers its
         // own fake deliberately, rather than the step appearing everywhere by default.
@@ -489,6 +493,19 @@ public abstract class FlowOSTestContext : BunitContext
             => throw new NotSupportedException();
 
         public Task<CollaborationDto> GrantPorukaAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    // #4468
+    private sealed class NullStudioInstructorClient : IStudioInstructorClient
+    {
+        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudioInstructorDto>>([]);
+
+        public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 
