@@ -77,6 +77,24 @@ Event rules:
 - Tenant Requirements: none — platform-scoped, no TenantId; no studio (even an active collaborator) has visibility into this event
 - Idempotency Considerations: `Revoke()` is idempotent from `Disconnected` (a safe no-op), so a retried GDPR-erasure sweep cannot fire this event twice for the same integration
 
+### PractitionerCalendarSyncCompleted
+- Classification: Application Event (cycle-level, not an aggregate event)
+- Description: One push-sync adapter-call attempt or one pull-sync run against a practitioner's personal Google Calendar completed (#4436). Summarizes the outcome — sessions pushed, busy blocks detected, conflicts detected — separate from `PractitionerIntegration`'s own state-transition events (`Connected`/`Degraded`/etc).
+- Producer Context: Practitioner (push-sync outbox consumers from #4434, pull-sync scheduled job from #4435)
+- Consumer Contexts: none yet — written to the outbox for future consumption (e.g. a practitioner-facing sync-status surface); not atomic with the `PractitionerCalendarSyncRecord`/`PractitionerCalendarBusyBlock` save it describes (accepted gap, no consumer depends on that today)
+- Required Data: PlatformActorId (ActorId), PractitionerIntegrationId, SessionsPushed, BusyBlocksDetected, ConflictsDetected, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped, no TenantId; a sync cycle can span sessions across every studio the practitioner collaborates with
+- Idempotency Considerations: none required — a cycle-outcome fact, not a state transition; a retried cycle simply produces another completed event for that cycle
+
+### PractitionerCalendarSyncFailed
+- Classification: Application Event (cycle-level, not an aggregate event)
+- Description: One push-sync adapter-call attempt or one pull-sync run against a practitioner's personal Google Calendar failed (#4436).
+- Producer Context: Practitioner (push-sync outbox consumers from #4434, pull-sync scheduled job from #4435)
+- Consumer Contexts: none yet — written to the outbox for future consumption; see `PractitionerCalendarSyncCompleted` for the same non-atomicity note
+- Required Data: PlatformActorId (ActorId), PractitionerIntegrationId, Reason, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped, no TenantId
+- Idempotency Considerations: none required — a cycle-outcome fact; `Reason` is a diagnostic string, never the personal event content it may reference (privacy invariant, google-calendar-blueprint.md)
+
 ## CRM
 
 ### LeadCreated
