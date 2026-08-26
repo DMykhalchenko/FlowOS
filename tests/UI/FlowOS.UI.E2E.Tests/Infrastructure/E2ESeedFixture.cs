@@ -178,10 +178,17 @@ public sealed class E2ESeedFixture : IAsyncLifetime
             var title = faker.Lorem.Sentence(3).TrimEnd('.');
 
             await using var cmd = conn.CreateCommand();
+            // #4543 — owner_id/owner_kind are named explicitly because they land NOT NULL with NO column
+            // default, deliberately: a default would be a value meaning "nobody owns this", which is the
+            // state the migration exists to eliminate. This insert leans on DB defaults for the other
+            // columns it omits, so the two are easy to overlook — and the E2E suite runs in no PR gate,
+            // so the failure would only surface as a dead scheduled staging run in fixture setup.
             cmd.CommandText = """
                 INSERT INTO scheduling.schedule_slots
-                    (id, tenant_id, title, capacity, status, start_utc, end_utc, instructor_id, recurrence_group_id)
-                VALUES (@id, @tenantId, @title, 15, 1, @start, @end, @instructorId, NULL)
+                    (id, tenant_id, title, capacity, status, start_utc, end_utc, instructor_id, recurrence_group_id,
+                     owner_id, owner_kind)
+                VALUES (@id, @tenantId, @title, 15, 1, @start, @end, @instructorId, NULL,
+                        @tenantId, 'Studio')
                 ON CONFLICT DO NOTHING
                 """;
             cmd.Parameters.AddWithValue("id", id);

@@ -12,6 +12,11 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
 
     public ScheduleSlotId Id { get; private set; }
     public TenantId TenantId { get; private set; }
+    // DEC-094 rule 1 (#4543) — WHO owns this event, as opposed to WHERE it happens. TenantId stays the
+    // isolation boundary and the venue; this is the party whose payment rail and whose subscription a
+    // later slice of #4542 will read (rules 1 and 7). For every slot that existed before this field, and
+    // for every one a studio creates, the two agree — the studio owns what happens in its own halls.
+    public SlotOwner Owner { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public TimeRange TimeRange { get; private set; }
     public int Capacity { get; private set; }
@@ -61,6 +66,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     private ScheduleSlot(
         ScheduleSlotId id,
         TenantId tenantId,
+        SlotOwner owner,
         string title,
         TimeRange timeRange,
         int capacity,
@@ -75,6 +81,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     {
         Id = id;
         TenantId = tenantId;
+        Owner = owner;
         Title = title;
         TimeRange = timeRange;
         Capacity = capacity;
@@ -133,12 +140,20 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         // Location. Optional (not threaded through the ~90 existing call sites that predate this field):
         // the caller who resolved a Hall already knows its name (CreateScheduleSlotHandler does), and a
         // caller with none falls back to "Online", matching the iCal feed's own no-location convention.
-        string? location = null)
+        string? location = null,
+        // DEC-094 rule 1 (#4543) — who owns the event. Null is not "unowned": it resolves to
+        // SlotOwner.Studio(tenantId), which is the true owner of every slot this repository has ever
+        // created and the same value the migration backfills. It is optional rather than positional-
+        // required (the shape #2507 argued for in this module) because that rule earns its cost when the
+        // default is WRONG for everyone — an untagged discipline was. This default is right for every
+        // caller that exists, and the only caller for which it would be wrong is the practitioner-created
+        // slot of rule 2, which does not exist yet and will be written against this parameter.
+        SlotOwner? ownedBy = null)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -160,8 +175,9 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         string? description = null,
         string? coverImageUrl = null,
         ScheduleEventType eventType = ScheduleEventType.Class,
-        string? location = null)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location);
+        string? location = null,
+        SlotOwner? ownedBy = null)
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy);
 
     private static ScheduleSlot CreateCore(
         TenantId tenantId,
@@ -177,7 +193,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         string? description,
         string? coverImageUrl,
         ScheduleEventType eventType,
-        string? location)
+        string? location,
+        SlotOwner? ownedBy)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -214,9 +231,21 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
 
         var resolvedLocation = string.IsNullOrWhiteSpace(location) ? "Online" : location.Trim();
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType);
+        // DEC-094 rule 1 (#4543) — ownership is decided HERE, on the one path every slot passes through,
+        // so no creation path can produce an unowned slot. A caller that says nothing owns it through its
+        // tenant; a caller that hands over a default(SlotOwner) is refused rather than silently
+        // tenant-owned, because that is a caller who meant to name an owner and lost it.
+        var resolvedOwner = ownedBy ?? SlotOwner.Studio(tenantId);
+
+        if (resolvedOwner.IsUnowned)
+            throw new InvalidOperationException("schedule.slot_owner_required");
+
+        if (!resolvedOwner.IsCoherentWith(tenantId))
+            throw new InvalidOperationException("schedule.slot_owner_tenant_mismatch");
+
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType);
         slot.AddDomainEvent(new ScheduleCreated(
-            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation));
+            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, resolvedOwner));
 
         if (instructorId.HasValue)
             slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
@@ -310,7 +339,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         if (moved)
         {
             AddDomainEvent(new ScheduleUpdated(
-                TenantId, Id, nowUtc, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location)));
+                TenantId, Id, nowUtc, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner));
         }
     }
 
@@ -368,7 +397,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         Touch();
 
         AddDomainEvent(new ScheduleUpdated(
-            TenantId, Id, DateTimeOffset.UtcNow, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location)));
+            TenantId, Id, DateTimeOffset.UtcNow, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner));
     }
 
     // Mirrors CreateCore's own fallback (#4409) so ScheduleUpdated always carries a display-ready

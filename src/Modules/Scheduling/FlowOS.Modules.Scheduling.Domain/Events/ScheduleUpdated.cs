@@ -16,4 +16,7 @@ public sealed record ScheduleUpdated(
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
-    string Location);
+    string Location,
+    // DEC-094 rule 1 (#4543) — same reason as ScheduleCreated: an edited slot's snapshot must still say
+    // who owns it. Ownership itself is not editable in this slice; the field is carried, not changed.
+    SlotOwner Owner);
