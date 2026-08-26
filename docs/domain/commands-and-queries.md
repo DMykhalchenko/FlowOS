@@ -128,6 +128,16 @@ Use this template when defining or refining any query:
 - OpenBookingForSlot
 - SetSessionIncludeInPublicFeed — TRC-ICAL-FEED-001 (#4403). Toggles whether a slot appears in the
   practitioner's/studio's public iCal feed; default true.
+- UpdateAvailabilityBlocks(practitionerId, windowStart, windowEnd, blocks) — TRC-TBD-SCHEDULING-AVAILABILITY
+  (#4479/#4486). Window-replace write into PractitionerAvailability (IPlatformOwned, cross-studio — not
+  ITenantOwned; see the aggregate's own remarks): every existing range fully inside
+  `[windowStart, windowEnd)` is superseded by `blocks` in one unit, idempotent under redelivery. Production
+  caller: `PractitionerCalendarPullSyncJob.RunAsync` (Web/Practitioner, #4401), which maps each pull-synced
+  Google Calendar busy block to an `AvailabilityBlockInput` for the same window immediately after
+  persisting that run's `PractitionerCalendarBusyBlock` set; a failure here does not abort the sync run for
+  other targets. `ClaimSlotHandler` and `UpdateScheduleSlotHandler` (instructor reassignment) both read the
+  resulting aggregate via `PractitionerAvailabilityGuard` (#4480) to hard-block assigning a practitioner
+  into one of their own Unavailable ranges.
 
 ### Queries
 - GetSchedule
@@ -142,6 +152,9 @@ Use this template when defining or refining any query:
 - `schedule.slot_conflict`
 - `schedule.instructor_unavailable`
 - `schedule.slot_not_found`
+- `schedule.practitioner_calendar_unavailable` — PractitionerAvailabilityGuard (#4480), raised by
+  ClaimSlotHandler/UpdateScheduleSlotHandler when the target window overlaps one of the practitioner's own
+  Unavailable ranges.
 
 ---
 

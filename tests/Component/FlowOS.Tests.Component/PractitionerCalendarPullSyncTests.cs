@@ -9,6 +9,7 @@ using FlowOS.Modules.Practitioner.Application.Integrations;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -60,11 +61,13 @@ public sealed class PractitionerCalendarPullSyncTests
         var adapter = StubAdapter.Returning(new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
 
         var events = new FakeEventPublisher();
+        var availability = new FakePractitionerAvailabilityRepository();
         var job = new PractitionerCalendarPullSyncJob(
             new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
             NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(availability),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -82,6 +85,15 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Equal(1, completed.BusyBlocksDetected);
         Assert.Equal(0, completed.ConflictsDetected);
         Assert.Empty(events.Failed);
+
+        // #4486 — the run also populates PractitionerAvailability (#4479) from the same busy blocks,
+        // which is what makes #4480's PractitionerAvailabilityGuard non-inert (see the end-to-end test
+        // below).
+        var stored = await availability.GetByActorAsync(actorId, CancellationToken.None);
+        Assert.NotNull(stored);
+        var range = Assert.Single(stored!.Ranges);
+        Assert.Equal(Now.AddDays(1), range.StartUtc);
+        Assert.Equal(Now.AddDays(1).AddHours(1), range.EndUtc);
     }
 
     [Fact]
@@ -94,6 +106,7 @@ public sealed class PractitionerCalendarPullSyncTests
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             StubAdapter.Returning(),
             NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -122,6 +135,7 @@ public sealed class PractitionerCalendarPullSyncTests
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
             NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -135,6 +149,118 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Equal(integrationA.Id, failed.IntegrationId);
         var completed = Assert.Single(events.Completed);
         Assert.Equal(integrationB.Id, completed.IntegrationId);
+    }
+
+    // #4486 DoD: an UpdateAvailabilityBlocksCommand failure for one target must not abort the run — the
+    // busy blocks it already persisted via Complete stay persisted, and the next target still syncs.
+    [Fact]
+    public async Task RunAsync_AvailabilityWriteFails_StillPersistsBusyBlocksAndSyncsOtherTargets()
+    {
+        var actorA = PlatformActorId.New();
+        var actorB = PlatformActorId.New();
+        var integrationA = Connected(actorA);
+        var integrationB = Connected(actorB);
+        var integrations = new FakeIntegrationRepository([integrationA, integrationB]);
+        var blocks = new FakeBusyBlockRepository();
+        var adapter = StubAdapter.Returning(new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
+        var events = new FakeEventPublisher();
+        var availability = new FailingPractitionerAvailabilityRepository(failFor: actorA);
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(availability),
+            events,
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var synced = await job.RunAsync(Now, CancellationToken.None);
+
+        // Both targets still counted synced — the availability write is a best-effort follow-on to an
+        // already-persisted busy-block set, not a precondition of it.
+        Assert.Equal(2, synced);
+        Assert.Equal(2, blocks.All.Count);
+        Assert.Equal(2, events.Completed.Count);
+        Assert.Empty(events.Failed);
+
+        Assert.DoesNotContain(availability.Stored, a => a.ActorId == actorA);
+        Assert.Contains(availability.Stored, a => a.ActorId == actorB);
+    }
+
+    // #4486 regression: a currently in-progress calendar event has a real Start BEFORE `now`
+    // (windowStart, since the window is [now, now+30d)) — Google's events.list still returns it. Without
+    // clipping to the sync window, PractitionerAvailability.ReplaceRangesInWindow rejects the WHOLE batch
+    // (scheduling.availability_range_outside_window) for a target with any such block, silently, on every
+    // tick — caught by /code-review before merge.
+    [Fact]
+    public async Task RunAsync_BusyBlockStartsBeforeNow_IsClippedToTheWindow_NotRejected()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = Connected(actorId);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        // Started 10 minutes ago, ends in 20 — a real in-progress event's unclipped Start/End.
+        var adapter = StubAdapter.Returning(new GoogleCalendarBusyBlock(Now.AddMinutes(-10), Now.AddMinutes(20)));
+        var availability = new FakePractitionerAvailabilityRepository();
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(availability),
+            new FakeEventPublisher(),
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        await job.RunAsync(Now, CancellationToken.None);
+
+        var stored = await availability.GetByActorAsync(actorId, CancellationToken.None);
+        Assert.NotNull(stored);
+        var range = Assert.Single(stored!.Ranges);
+        // Clipped to windowStart (Now), not the event's real, earlier start.
+        Assert.Equal(Now, range.StartUtc);
+        Assert.Equal(Now.AddMinutes(20), range.EndUtc);
+    }
+
+    // #4486 end-to-end: proves #4480's PractitionerAvailabilityGuard is no longer inert once this wiring
+    // lands — a pull-sync-derived busy block now blocks a real ClaimSlotCommand for the overlapping window.
+    [Fact]
+    public async Task RunAsync_ThenClaimSlotForOverlappingWindow_IsBlockedByPullSyncedAvailability()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var integration = Connected(actorId);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var busyStart = Now.AddDays(1);
+        var busyEnd = busyStart.AddHours(1);
+        var adapter = StubAdapter.Returning(new GoogleCalendarBusyBlock(busyStart, busyEnd));
+        var availability = new FakePractitionerAvailabilityRepository();
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(availability),
+            new FakeEventPublisher(),
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        await job.RunAsync(Now, CancellationToken.None);
+
+        var slots = new ClaimableFakeScheduleSlotRepository();
+        var slot = ScheduleSlot.CreateHistoricalFixture(tenantId, "Morning Vinyasa", new TimeRange(busyStart, busyEnd), 10, "Yoga", HallId.New());
+        slot.OpenBooking();
+        await slots.AddAsync(slot, CancellationToken.None);
+
+        var handler = new ClaimSlotHandler(slots, new FakeStudioInstructorRepository([]), availability);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new ClaimSlotCommand(tenantId, slot.Id, actorId, "Olena Kovalenko"), CancellationToken.None));
+
+        Assert.Equal("schedule.practitioner_calendar_unavailable", ex.Message);
+        Assert.Null(slot.InstructorId);
     }
 
     private static ScheduleSlot ASlot(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset start, DateTimeOffset end)
@@ -287,6 +413,76 @@ public sealed class PractitionerCalendarPullSyncTests
         }
 
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    // #4486 — real (not throwing) fake, so the job's UpdateAvailabilityBlocksHandler call round-trips.
+    private sealed class FakePractitionerAvailabilityRepository : IPractitionerAvailabilityRepository
+    {
+        private readonly List<PractitionerAvailability> _store = [];
+
+        public Task<PractitionerAvailability?> GetByActorAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(a => a.ActorId == actorId));
+
+        public void Add(PractitionerAvailability availability) => _store.Add(availability);
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    // #4486 — fails GetByActorAsync for one designated actor, to prove that failure does not abort the
+    // pull-sync run for other targets or lose the busy blocks Complete already persisted.
+    private sealed class FailingPractitionerAvailabilityRepository(PlatformActorId failFor) : IPractitionerAvailabilityRepository
+    {
+        private readonly List<PractitionerAvailability> _store = [];
+
+        // Exposed for assertion without going through GetByActorAsync, which deliberately throws for
+        // `failFor` — the point under test.
+        public IReadOnlyList<PractitionerAvailability> Stored => _store;
+
+        public Task<PractitionerAvailability?> GetByActorAsync(PlatformActorId actorId, CancellationToken ct)
+        {
+            if (actorId == failFor)
+                throw new InvalidOperationException("scheduling.availability_write_failed");
+
+            return Task.FromResult(_store.FirstOrDefault(a => a.ActorId == actorId));
+        }
+
+        public void Add(PractitionerAvailability availability) => _store.Add(availability);
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    // #4486 — a writable slot repository (FindAsync + SaveChangesAsync) for the end-to-end
+    // pull-sync-then-claim test; the read-only FakeScheduleSlotRepository below only ever supports the
+    // conflicts-query path.
+    private sealed class ClaimableFakeScheduleSlotRepository : IScheduleSlotRepository
+    {
+        private readonly Dictionary<ScheduleSlotId, ScheduleSlot> _store = [];
+
+        public Task AddAsync(ScheduleSlot slot, CancellationToken ct)
+        {
+            _store[slot.Id] = slot;
+            return Task.CompletedTask;
+        }
+
+        public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(_store.TryGetValue(id, out var slot) && slot.TenantId == tenantId ? slot : null);
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetPublishedForFeedByTenantIdsAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlySet<TenantId>> ListTenantIdsWithBookingOpenSlotAsync(IReadOnlyCollection<TenantId> candidateTenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetActiveByTenantAndDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(TenantId tenantId, DateTimeOffset startUtc, DateTimeOffset endUtc, HallId hallId, StudioInstructorId? instructorId, ScheduleSlotId? excludeSlotId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeScheduleSlotRepository(ScheduleSlot seeded) : IScheduleSlotRepository

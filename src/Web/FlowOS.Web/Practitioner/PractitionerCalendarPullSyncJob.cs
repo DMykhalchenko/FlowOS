@@ -2,6 +2,7 @@
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Integrations;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Practitioner;
@@ -23,6 +24,7 @@ public sealed class PractitionerCalendarPullSyncJob
     private readonly CompletePractitionerCalendarPullSyncHandler _complete;
     private readonly IGoogleCalendarAdapter _adapter;
     private readonly GetPractitionerCalendarConflictsHandler _conflicts;
+    private readonly UpdateAvailabilityBlocksHandler _availability;
     private readonly IPractitionerCalendarSyncEventPublisher _events;
     private readonly ILogger<PractitionerCalendarPullSyncJob> _logger;
 
@@ -31,6 +33,7 @@ public sealed class PractitionerCalendarPullSyncJob
         CompletePractitionerCalendarPullSyncHandler complete,
         IGoogleCalendarAdapter adapter,
         GetPractitionerCalendarConflictsHandler conflicts,
+        UpdateAvailabilityBlocksHandler availability,
         IPractitionerCalendarSyncEventPublisher events,
         ILogger<PractitionerCalendarPullSyncJob> logger)
     {
@@ -38,6 +41,7 @@ public sealed class PractitionerCalendarPullSyncJob
         _complete = complete;
         _adapter = adapter;
         _conflicts = conflicts;
+        _availability = availability;
         _events = events;
         _logger = logger;
     }
@@ -80,6 +84,37 @@ public sealed class PractitionerCalendarPullSyncJob
                     cancellationToken)
                 .ConfigureAwait(false);
             synced++;
+
+            // Populates PractitionerAvailability (#4479) from this run's busy blocks so #4480's
+            // PractitionerAvailabilityGuard has data to enforce against (#4486). Its own try/catch mirrors
+            // ListBusyBlocksAsync's above: a failure here must not lose this run's already-persisted busy
+            // blocks or block the next target, since Complete has already committed.
+            //
+            // Clipped to [windowStart, windowEnd): ReplaceRangesInWindow rejects any range extending past
+            // the window (scheduling.availability_range_outside_window), but Google returns an in-progress
+            // event's real, unclipped start — an event that began before `now` (windowStart) has
+            // Start < windowStart on every tick. Without clipping, that one block fails validation and
+            // ReplaceRangesInWindow rejects the WHOLE batch before applying any of it, so a practitioner
+            // with an ongoing calendar event at sync time would silently get no availability update at all.
+            var clippedBlocks = busyBlocks
+                .Select(b => new AvailabilityBlockInput(
+                    b.Start < windowStart ? windowStart : b.Start,
+                    b.End > windowEnd ? windowEnd : b.End))
+                .Where(b => b.EndUtc > b.StartUtc)
+                .ToList();
+
+            try
+            {
+                await _availability
+                    .HandleAsync(
+                        new UpdateAvailabilityBlocksCommand(target.ActorId, windowStart, windowEnd, clippedBlocks),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Pull-sync UpdateAvailabilityBlocksCommand failed for integration {IntegrationId}.", target.IntegrationId.Value);
+            }
 
             // Conflicts are read back AFTER Complete has persisted this window's fresh busy-block set, so
             // this run's own detections (not a stale prior run's) are what gets counted.
