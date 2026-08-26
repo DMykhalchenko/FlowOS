@@ -28,15 +28,20 @@ successful payment** — this is a digital service with no delivery in the tradi
 
 ## Term and renewal
 
-A subscription runs for the paid period (a month, or another period stated at checkout) and does not
-renew automatically unless and until the platform introduces automatic renewal — which will be
-announced separately before it is introduced.
+A subscription **renews automatically at the end of each paid period** — charged to the previously
+saved card — until the buyer cancels it. The period is set by the plan chosen at checkout. As of the
+effective date of this version of the offer, the price per period is: 500 ₴/month, 2,700 ₴/6 months,
+5,000 ₴/year; if prices change, the price shown on the [Pricing](/pricing) page at the moment of each
+new or renewed period's charge applies — the same rule stated above under "Price and currency". The
+card details are stored by the payment provider specifically for this automatic charge; this is also
+disclosed at the moment of payment.
 
 ## Ending the agreement
 
-The buyer may cancel a subscription at any time by reaching out through the contacts listed on the
-[Contacts](/contacts) page; access already paid for continues until the end of that period. Refund
-terms are set by the [Refund Policy](/refund-policy).
+The buyer may cancel a subscription at any time, on their own, in the account settings under
+"Subscription" — no need to contact the seller. Cancelling stops future charges; access already paid
+for continues until the end of that period, after which the subscription does not renew. Refund terms
+are set by the [Refund Policy](/refund-policy).
 
 ## Changes to this offer
 
