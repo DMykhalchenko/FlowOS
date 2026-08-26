@@ -189,6 +189,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.InitiateSubscriptionChargeHandler>();
         // #3216 (3180g) — the stuck-in-flight recovery handler the scheduler's status-recheck sweep drives.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ResolveStuckChargeHandler>();
+        // #4477 — the Старт/Бізнес purchase path: creates the subject's Subscription row and the hosted-
+        // capture request; reuses the same IBillingProvider/IBillingReceiptEmailResolver/SubscriptionChargeOptions
+        // already registered above for the renewal scheduler.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.StartSubscriptionPurchaseHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
             "platform-subscription-billing",
             FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler.SweepInterval);

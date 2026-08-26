@@ -83,7 +83,37 @@
     <value>Заохочуйте та мотивуйте клієнтів через гейміфікацію.</value>
   </data>
   <data name="Plans.ComingSoon" xml:space="preserve">
-    <value>Повне порівняння планів та оформлення підписки — незабаром.</value>
+    <value>Повне порівняння можливостей за планами — незабаром.</value>
+  </data>
+  <data name="Plans.AlreadySubscribed" xml:space="preserve">
+    <value>У вас вже є підписка. Перевірте її стан у Налаштування → Підписка.</value>
+  </data>
+  <data name="Plans.PurchaseAria" xml:space="preserve">
+    <value>Придбати план</value>
+  </data>
+  <data name="Plans.Starter.Name" xml:space="preserve">
+    <value>Старт</value>
+  </data>
+  <data name="Plans.Starter.Detail" xml:space="preserve">
+    <value>Приймайте онлайн-оплату — картка, Apple Pay, Google Pay.</value>
+  </data>
+  <data name="Plans.Business.Name" xml:space="preserve">
+    <value>Бізнес</value>
+  </data>
+  <data name="Plans.Business.Detail" xml:space="preserve">
+    <value>Все з Розвитку, а також розширена аналітика, AI-асистент та повний набір інтеграцій.</value>
+  </data>
+  <data name="Plans.Buy" xml:space="preserve">
+    <value>Купити</value>
+  </data>
+  <data name="Plans.CheckoutResultAria" xml:space="preserve">
+    <value>Завершити покупку</value>
+  </data>
+  <data name="Plans.CheckoutHint" xml:space="preserve">
+    <value>Продовжіть у новій вкладці, щоб завершити оплату. Підписка активується після підтвердження.</value>
+  </data>
+  <data name="Plans.Pay" xml:space="preserve">
+    <value>Оплатити</value>
   </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Клієнти</value>

@@ -83,7 +83,37 @@
     <value>Reward and motivate your clients with gamification.</value>
   </data>
   <data name="Plans.ComingSoon" xml:space="preserve">
-    <value>Full plan comparison and subscription checkout are coming soon.</value>
+    <value>The full capabilities × plans comparison is coming soon.</value>
+  </data>
+  <data name="Plans.AlreadySubscribed" xml:space="preserve">
+    <value>You already have a subscription. Check its state in Settings → Subscription.</value>
+  </data>
+  <data name="Plans.PurchaseAria" xml:space="preserve">
+    <value>Purchase a plan</value>
+  </data>
+  <data name="Plans.Starter.Name" xml:space="preserve">
+    <value>Starter</value>
+  </data>
+  <data name="Plans.Starter.Detail" xml:space="preserve">
+    <value>Accept online payments — card, Apple Pay, Google Pay.</value>
+  </data>
+  <data name="Plans.Business.Name" xml:space="preserve">
+    <value>Business</value>
+  </data>
+  <data name="Plans.Business.Detail" xml:space="preserve">
+    <value>Everything in Growth, plus advanced analytics, an AI assistant, and the full integrations surface.</value>
+  </data>
+  <data name="Plans.Buy" xml:space="preserve">
+    <value>Buy</value>
+  </data>
+  <data name="Plans.CheckoutResultAria" xml:space="preserve">
+    <value>Complete the purchase</value>
+  </data>
+  <data name="Plans.CheckoutHint" xml:space="preserve">
+    <value>Continue in the new tab to complete the payment. Your subscription activates once it's confirmed.</value>
+  </data>
+  <data name="Plans.Pay" xml:space="preserve">
+    <value>Pay</value>
   </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Clients</value>

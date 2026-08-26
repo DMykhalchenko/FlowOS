@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Billing;
 using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.AspNetCore.Components;
@@ -186,6 +187,10 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
             TenantPathUsed = true;
             return Result();
         }
+
+        public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
+            TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
+            => Task.FromResult(SubscriptionPurchaseResult.Fail("not_used_by_this_test"));
 
         private Task<SubscriptionBillingView> Result()
             => Throw is not null ? Task.FromException<SubscriptionBillingView>(Throw) : Task.FromResult(View);

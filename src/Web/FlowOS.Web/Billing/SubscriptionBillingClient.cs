@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,25 @@ public interface ISubscriptionBillingClient
 
     // The Studio subject (#3231/3184b) — the tenant's own platform subscription, read from /admin/settings.
     Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken);
+
+    // #4477 — starts the Старт/Бізнес purchase flow for the studio subject (PlanComparisonPage,
+    // /admin/settings/billing/plans) and returns the signed hosted-capture request the page posts to
+    // LiqPay. Never activates anything itself: the subscription is Server-authoritative until
+    // ReconcileBillingWebhookHandler's callback lands. Practitioner purchase is out of scope here — the
+    // practitioner upgrade path still routes to the anonymous /pricing page (PaymentsSettingsBody), which
+    // this task does not touch.
+    Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
+        TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken);
+}
+
+// #4477 — either the signed LiqPay hosted-capture request the caller renders as an auto-submit form, or a
+// domain error key (Success=false) the page localizes — the plan is not purchasable, or the subject already
+// has a subscription (nothing to purchase; the existing «Підписка» body already reflects its state).
+public sealed record SubscriptionPurchaseResult(bool Success, string? ErrorCode, string? CheckoutData, string? CheckoutSignature)
+{
+    public static SubscriptionPurchaseResult Ok(string data, string signature) => new(true, null, data, signature);
+
+    public static SubscriptionPurchaseResult Fail(string errorCode) => new(false, errorCode, null, null);
 }
 
 // The lifecycle state the «Підписка» body renders — a Web-owned projection of Subscription.Status plus the
@@ -62,6 +82,28 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
 
     public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
         => GetAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
+
+    public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
+        TenantId tenant, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
+        => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), plan, resultUrl, cancellationToken);
+
+    private async Task<SubscriptionPurchaseResult> StartPurchaseAsync(
+        SubscriptionSubject subject, SubscriptionPlan plan, string? resultUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<StartSubscriptionPurchaseHandler>();
+        try
+        {
+            var request = await handler
+                .HandleAsync(new StartSubscriptionPurchaseCommand(subject, plan, resultUrl), DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionPurchaseResult.Ok(request.Data, request.Signature);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return SubscriptionPurchaseResult.Fail(ex.Message);
+        }
+    }
 
     private async Task<SubscriptionBillingView> GetAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
     {
