@@ -141,6 +141,34 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
         Assert.Single(cut.FindComponents<SpaceDetail>()); // sheet stays open with the error
     }
 
+    // #4446 — the branch used to render straight off `_items`, bypassing the `Visible` search filter
+    // every other Visible-based branch (Slots, Bookings, ...) already applies.
+    [Fact]
+    public void SpacesGroup_Search_FiltersRowsByTitle()
+    {
+        var store = new SpacesOnlyFeedStore([Item("Morning Vinyasa", "Studio A"), Item("Evening Hatha", "Studio B")]);
+        var cut = RenderFeed(store, new FakeClaimScheduleClient());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd .fd-item").Count), Wait);
+
+        cut.Find(".ftb-icon").Click();
+        cut.Find(".ftb-input").Input("Morning");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Morning Vinyasa", cut.Markup);
+            Assert.DoesNotContain("Evening Hatha", cut.Markup);
+        }, Wait);
+
+        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Morning Vinyasa", cut.Markup);
+            Assert.DoesNotContain("Evening Hatha", cut.Markup);
+        }, Wait);
+    }
+
     private static FeedEventItemDto Item(string title, string studioName) => new(
         Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         studioName, InstructorDisplayName: string.Empty, CapacityTotal: 10, StudioTenantId: TenantIdValue);

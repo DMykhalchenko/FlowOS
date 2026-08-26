@@ -172,11 +172,15 @@
                    rendering moved onto the shared vocabulary. Rows carry no special "greeted" tag —
                    FlowCard's only status slot is booking-specific (BookingId), which doesn't apply
                    here; the section header + collapsed-by-default state already communicate it. *@
-                var nsAll = _items.OfType<NewStudentFeedItem>().ToList();
+                @* #4446 — nsAll is drawn from Visible (search-filtered), not _items: matches every other
+                   Visible-based branch. The AllWelcomed empty message is gated on !Searching too — it is
+                   a genuine "nothing left to welcome" claim, and would otherwise fire on a
+                   search-filtered-to-zero result even though unwelcomed students still exist. *@
+                var nsAll = Visible.OfType<NewStudentFeedItem>().ToList();
                 var nsNew = nsAll.Where(x => !_welcomed.Contains(x.StudentId)).ToList();
                 var nsDone = nsAll.Where(x => _welcomed.Contains(x.StudentId)).ToList();
 
-                if (nsNew.Count == 0)
+                if (nsNew.Count == 0 && !Searching)
                 {
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["NewStudents.AllWelcomed"]</p>
@@ -254,7 +258,7 @@
                    drum wires only OpenItem → EventDetail, which a person row has no slot to drill into. No
                    «зараз» marker: it leads with people, and a person is not an event in time. *@
                 <div class="fd" role="list" aria-label="@Localizer["Feed.GroupFavorites"]" @ref="_drum">
-                    @{ var rows = _items.ToList(); }
+                    @{ var rows = Visible.ToList(); }
                     @for (var i = 0; i < rows.Count; i++)
                     {
                         var item = rows[i];
@@ -287,7 +291,7 @@
                 @* Same @ref as the generic drum below — only one branch ever renders, and the claim lens
                    is a forward-only feed like any other, so its «зараз» row centres the same way. *@
                 <div class="fd" role="list" aria-label="@Localizer["Feed.GroupSpaces"]" @ref="_drum">
-                    @{ var rows = _items.OfType<FeedEventItemDto>().Cast<IEventFeedItem>().ToList(); }
+                    @{ var rows = Visible.OfType<FeedEventItemDto>().Cast<IEventFeedItem>().ToList(); }
                     @for (var i = 0; i < rows.Count; i++)
                     {
                         var item = (FeedEventItemDto)rows[i];
@@ -339,7 +343,7 @@
                            OfType<PaymentFeedItem>() would have silently dropped every debt row here,
                            leaving the feed source's merge invisible. *@
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPayments"]" @ref="_drum">
-                            @{ var rows = _items.Where(i => i is PaymentFeedItem or DebtFeedItem).ToList(); }
+                            @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem).ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = rows[i];
@@ -386,7 +390,7 @@
                 else
                 {
                     <div class="fd" role="list" aria-label="@Localizer["Feed.GroupAchievements"]" @ref="_drum">
-                        @{ var rows = _items.OfType<AchievementFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                        @{ var rows = Visible.OfType<AchievementFeedItem>().Cast<IEventFeedItem>().ToList(); }
                         @for (var i = 0; i < rows.Count; i++)
                         {
                             var item = (AchievementFeedItem)rows[i];
@@ -422,7 +426,7 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupContent"]" @ref="_drum">
-                            @{ var rows = _items.OfType<ContentPageFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @{ var rows = Visible.OfType<ContentPageFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (ContentPageFeedItem)rows[i];
