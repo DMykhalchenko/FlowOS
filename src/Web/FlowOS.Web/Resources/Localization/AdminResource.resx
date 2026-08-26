@@ -91,17 +91,23 @@
   <data name="Plans.PurchaseAria" xml:space="preserve">
     <value>Purchase a plan</value>
   </data>
-  <data name="Plans.Starter.Name" xml:space="preserve">
-    <value>Starter</value>
+  <data name="Plans.Month.Name" xml:space="preserve">
+    <value>Monthly</value>
   </data>
-  <data name="Plans.Starter.Detail" xml:space="preserve">
-    <value>Accept online payments — card, Apple Pay, Google Pay.</value>
+  <data name="Plans.Month.Detail" xml:space="preserve">
+    <value>Billed every month.</value>
   </data>
-  <data name="Plans.Business.Name" xml:space="preserve">
-    <value>Business</value>
+  <data name="Plans.SixMonth.Name" xml:space="preserve">
+    <value>6 months</value>
   </data>
-  <data name="Plans.Business.Detail" xml:space="preserve">
-    <value>Everything in Growth, plus advanced analytics, an AI assistant, and the full integrations surface.</value>
+  <data name="Plans.SixMonth.Detail" xml:space="preserve">
+    <value>Billed once every six months.</value>
+  </data>
+  <data name="Plans.Year.Name" xml:space="preserve">
+    <value>Yearly</value>
+  </data>
+  <data name="Plans.Year.Detail" xml:space="preserve">
+    <value>Billed once a year.</value>
   </data>
   <data name="Plans.Buy" xml:space="preserve">
     <value>Subscribe</value>

@@ -82,7 +82,9 @@ public sealed class InitiateSubscriptionChargeHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var context = new BillingChargeContext(
-            Amount: _options.MonthlyPrice,
+            // Priced by the SUBJECT'S OWN period (DEC-093, #4531) — not a flat options-level amount, so a
+            // six-month subscription renews at the six-month price rather than the monthly one.
+            Amount: SubscriptionPlanPricing.PriceFor(subscription.Period),
             Description: _options.Description,
             OrderId: orderId,
             ServerCallbackUrl: _options.ServerCallbackUrl,

@@ -91,17 +91,23 @@
   <data name="Plans.PurchaseAria" xml:space="preserve">
     <value>Придбати план</value>
   </data>
-  <data name="Plans.Starter.Name" xml:space="preserve">
-    <value>Старт</value>
+  <data name="Plans.Month.Name" xml:space="preserve">
+    <value>Щомісяця</value>
   </data>
-  <data name="Plans.Starter.Detail" xml:space="preserve">
-    <value>Приймайте онлайн-оплату — картка, Apple Pay, Google Pay.</value>
+  <data name="Plans.Month.Detail" xml:space="preserve">
+    <value>Списання щомісяця.</value>
   </data>
-  <data name="Plans.Business.Name" xml:space="preserve">
-    <value>Бізнес</value>
+  <data name="Plans.SixMonth.Name" xml:space="preserve">
+    <value>6 місяців</value>
   </data>
-  <data name="Plans.Business.Detail" xml:space="preserve">
-    <value>Все з Розвитку, а також розширена аналітика, AI-асистент та повний набір інтеграцій.</value>
+  <data name="Plans.SixMonth.Detail" xml:space="preserve">
+    <value>Списання раз на шість місяців.</value>
+  </data>
+  <data name="Plans.Year.Name" xml:space="preserve">
+    <value>Щороку</value>
+  </data>
+  <data name="Plans.Year.Detail" xml:space="preserve">
+    <value>Списання раз на рік.</value>
   </data>
   <data name="Plans.Buy" xml:space="preserve">
     <value>Оформити підписку</value>

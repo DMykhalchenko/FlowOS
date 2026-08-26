@@ -3,17 +3,17 @@ using FlowOS.BuildingBlocks.Domain.Monetary;
 
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
-// The DEC-088 monthly price per plan (docs/domain/decision-log.md), read here rather than duplicated at
-// each caller — the same table SubscriptionPlan.cs's own doc comment states. The initial-purchase capture
-// (#4477) is the first caller; SubscriptionChargeOptions.MonthlyPrice stays the flat legacy Pro renewal
-// price the scheduler already uses and is untouched by this table.
+// DEC-093 (supersedes DEC-088, docs/domain/decision-log.md): there is ONE paid tier (Pro), priced by
+// BillingPeriod — not three plans. The same table drives both the initial purchase capture
+// (StartSubscriptionPurchaseHandler) and every renewal charge (InitiateSubscriptionChargeHandler), so a
+// six-month purchase renews at the six-month price, never falling back to a flat monthly amount (#4531).
 public static class SubscriptionPlanPricing
 {
-    public static Money MonthlyPriceFor(SubscriptionPlan plan) => plan switch
+    public static Money PriceFor(BillingPeriod period) => period switch
     {
-        SubscriptionPlan.Starter => Money.FromUah(500),
-        SubscriptionPlan.Pro => Money.FromUah(2500),
-        SubscriptionPlan.Business => Money.FromUah(5000),
-        _ => throw new InvalidOperationException($"platform.subscription.unmapped_plan_price:{plan}"),
+        BillingPeriod.Month => Money.FromUah(500),
+        BillingPeriod.SixMonth => Money.FromUah(2700),
+        BillingPeriod.Year => Money.FromUah(5000),
+        _ => throw new InvalidOperationException($"platform.subscription.unmapped_period_price:{period}"),
     };
 }

@@ -99,6 +99,23 @@ public sealed class ReconcileBillingWebhookHandlerTests
         Assert.Equal(0, sub.DunningAttempt);
     }
 
+    // #4531 (DEC-093) — the period-end regression: a Year subscription's renewal must advance
+    // CurrentPeriodEndsAt by twelve months, not the platform-wide one-month default.
+    [Fact]
+    public async Task RenewalSuccess_OnAYearSubscription_AdvancesThePeriodByTwelveMonths()
+    {
+        var trial = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Year, DateTimeOffset.UtcNow.AddYears(-1), TimeSpan.FromDays(14));
+        trial.Activate(KnownPeriodEnd.AddDays(-30), KnownPeriodEnd);
+        var env = Env(trial);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+
+        var before = DateTimeOffset.UtcNow;
+        await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
+
+        Assert.True(trial.CurrentPeriodEndsAt >= before.AddMonths(12));
+        Assert.True(trial.CurrentPeriodEndsAt < before.AddMonths(13));
+    }
+
     [Fact]
     public async Task RenewalFailure_EntersDunning()
     {
@@ -209,7 +226,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         // A subscription exists, but for a DIFFERENT subject — so FindBySubject(order.Subject) returns null.
         var otherSubject = SubscriptionSubject.Studio(new TenantId(Guid.NewGuid()));
-        var otherSub = Subscription.StartTrial(otherSubject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
+        var otherSub = Subscription.StartTrial(otherSubject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
         var env = Env(otherSub);
         var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
 
@@ -249,12 +266,12 @@ public sealed class ReconcileBillingWebhookHandlerTests
     // --- helpers ---
 
     private static Subscription TrialingSubscription()
-        => Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
+        => Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
 
     // A trial whose 14 days have already elapsed — the state a conversion charge's callback finds it in
     // (the scheduler only fires a conversion charge once TrialEndsAt<=now).
     private static Subscription TrialEndedSubscription()
-        => Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddDays(-15), TimeSpan.FromDays(14));
+        => Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow.AddDays(-15), TimeSpan.FromDays(14));
 
     // A distinctive, clearly-in-the-past period end so a Renew (which advances CurrentPeriodEndsAt to a
     // now-based future value) is unmistakably distinguishable from a no-op that leaves it untouched. Note:

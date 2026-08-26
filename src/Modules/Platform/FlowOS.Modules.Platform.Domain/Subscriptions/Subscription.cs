@@ -23,6 +23,11 @@ public sealed class Subscription : IHasDomainEvents
     public SubscriptionSubject Subject { get; private set; }
     public SubscriptionPlan Plan { get; private set; }
     public SubscriptionStatus Status { get; private set; }
+
+    // The billing cadence this subject bought (DEC-093, #4531) — set once at StartTrial and read by every
+    // renewal (InitiateSubscriptionChargeHandler's amount, ReconcileBillingWebhookHandler's period-end),
+    // so a six-month purchase keeps renewing six-monthly rather than drifting to a flat monthly charge.
+    public BillingPeriod Period { get; private set; }
     public DateTimeOffset StartedAt { get; private set; }
 
     // Set while Trialing — the instant the trial stops granting Pro unless a payment has moved it to Active.
@@ -78,7 +83,8 @@ public sealed class Subscription : IHasDomainEvents
     // is a composition decision, #3180 — the aggregate only needs it to be positive). One subscription per
     // subject is a cross-row rule the aggregate cannot see — the application checks the repository first
     // and a DB unique index on (subject_kind, subject_id) is the hard backstop.
-    public static Subscription StartTrial(SubscriptionSubject subject, SubscriptionPlan plan, DateTimeOffset now, TimeSpan trialLength)
+    public static Subscription StartTrial(
+        SubscriptionSubject subject, SubscriptionPlan plan, BillingPeriod period, DateTimeOffset now, TimeSpan trialLength)
     {
         if (trialLength <= TimeSpan.Zero)
             throw new InvalidOperationException("platform.subscription.trial_length_invalid");
@@ -86,6 +92,7 @@ public sealed class Subscription : IHasDomainEvents
         var subscription = new Subscription(SubscriptionId.New(), subject, plan, now)
         {
             Status = SubscriptionStatus.Trialing,
+            Period = period,
             TrialEndsAt = now + trialLength,
         };
         subscription._domainEvents.Add(new SubscriptionTrialStarted(subscription.Id, subject, plan, now, subscription.TrialEndsAt!.Value));

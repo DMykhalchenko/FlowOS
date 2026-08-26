@@ -56,7 +56,8 @@ public sealed class PricingCatalogueOptions
     // a config naming one fails startup instead of being silently dropped by a page that would not
     // render it. This matches what the code has always actually done — every gate calls
     // IProEntitlementQuery.IsProAsync → Subscription.GrantsPro, which reads Status and never Plan, and
-    // renewals charge PlatformBillingOptions.MonthlyPriceUah flat for every plan. The tier-rank
+    // renewals price by BillingPeriod (SubscriptionPlanPricing.PriceFor, #4531), matching the period the
+    // subject purchased. The tier-rank
     // machinery (#4476) exists but has no call site, so no tier has ever granted more than another.
     private static readonly string[] KnownKeys = ["free", "pro"];
     private static readonly string[] KnownPeriods = ["month", "sixMonth", "year"];

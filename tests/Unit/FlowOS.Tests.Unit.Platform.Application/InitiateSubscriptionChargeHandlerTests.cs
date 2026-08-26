@@ -14,8 +14,7 @@ namespace FlowOS.Tests.Unit.Platform.Application;
 public sealed class InitiateSubscriptionChargeHandlerTests
 {
     private static readonly SubscriptionSubject Subject = SubscriptionSubject.Studio(new TenantId(Guid.NewGuid()));
-    private static readonly SubscriptionChargeOptions Options =
-        new(Money.FromUah(500m), "FlowOS Pro", "https://flowos/platform/billing/callback");
+    private static readonly SubscriptionChargeOptions Options = new("FlowOS Pro", "https://flowos/platform/billing/callback");
 
     [Fact]
     public async Task RenewalOnActiveWithCard_ArmsTheMarker_AndCharges()
@@ -74,7 +73,7 @@ public sealed class InitiateSubscriptionChargeHandlerTests
     [Fact]
     public async Task NoPaymentMethod_IsSkipped_WithoutArming()
     {
-        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddMonths(-1), TimeSpan.FromDays(14));
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow.AddMonths(-1), TimeSpan.FromDays(14));
         sub.Activate(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(-1)); // Active, no card
         var env = Env(sub, method: null, BillingTransportOutcome.Delivered);
 
@@ -104,6 +103,28 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         Assert.Equal(0, subs.SaveCount);    // nothing persisted
     }
 
+    // #4531 (DEC-093) — the regression this bug fix guards: a renewal must charge the SUBJECT'S OWN period
+    // price, not a flat platform-wide amount. Before the fix a six-month subscription renewed at 500 UAH
+    // (the flat monthly rate) instead of the 2 700 UAH it was actually sold at.
+    [Fact]
+    public async Task Renewal_ChargesTheSubscriptionsOwnPeriodPrice_NotAFlatAmount()
+    {
+        var method = AMethod();
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.SixMonth, DateTimeOffset.UtcNow.AddMonths(-7), TimeSpan.FromDays(14));
+        sub.AttachPaymentMethod(method.Id, DateTimeOffset.UtcNow.AddMonths(-6));
+        sub.Activate(DateTimeOffset.UtcNow.AddMonths(-6), DateTimeOffset.UtcNow.AddDays(-1)); // Active, NextChargeAt in the past
+        var subs = new FakeSubscriptionRepository(sub);
+        var provider = new RecordingProvider();
+        var transport = new RecordingTransport(BillingTransportOutcome.Delivered, subs, sub);
+        var handler = new InitiateSubscriptionChargeHandler(
+            subs, new FakeMethodRepository(method), provider, transport, new StubReceiptEmailResolver(), Options);
+
+        await handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.NotNull(provider.CapturedContext);
+        Assert.Equal(Money.FromUah(2700m), provider.CapturedContext!.Amount);
+    }
+
     [Fact]
     public async Task ARevokedCard_IsSkipped()
     {
@@ -122,7 +143,7 @@ public sealed class InitiateSubscriptionChargeHandlerTests
     private static (Subscription Sub, BillingPaymentMethod Method) ActiveWithCard()
     {
         var method = AMethod();
-        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddMonths(-1), TimeSpan.FromDays(14));
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow.AddMonths(-1), TimeSpan.FromDays(14));
         sub.AttachPaymentMethod(method.Id, DateTimeOffset.UtcNow.AddDays(-2));
         sub.Activate(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(-1)); // Active, NextChargeAt in the past
         return (sub, method);
@@ -131,7 +152,7 @@ public sealed class InitiateSubscriptionChargeHandlerTests
     private static (Subscription Sub, BillingPaymentMethod Method) TrialingWithCard()
     {
         var method = AMethod();
-        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddDays(-15), TimeSpan.FromDays(14)); // trial ended
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow.AddDays(-15), TimeSpan.FromDays(14)); // trial ended
         sub.AttachPaymentMethod(method.Id, DateTimeOffset.UtcNow.AddDays(-1)); // still Trialing, now carded
         return (sub, method);
     }
@@ -164,6 +185,23 @@ public sealed class InitiateSubscriptionChargeHandlerTests
     {
         public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("data", "sig");
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
+        public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
+    }
+
+    // Captures the charge context a renewal builds — RecordingProvider (not StubProvider) is what lets a
+    // test assert the AMOUNT the token-charge request was actually built with.
+    private sealed class RecordingProvider : IBillingProvider
+    {
+        public BillingChargeContext? CapturedContext { get; private set; }
+
+        public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("data", "sig");
+
+        public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context)
+        {
+            CapturedContext = context;
+            return new BillingProviderRequest("data", "sig");
+        }
+
         public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
     }
 

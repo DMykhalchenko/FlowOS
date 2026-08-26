@@ -176,8 +176,7 @@ public static class PlatformInfrastructureExtensions
         {
             var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
                 FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>>().Value;
-            return new FlowOS.Modules.Platform.Application.Billing.SubscriptionChargeOptions(
-                FlowOS.BuildingBlocks.Domain.Monetary.Money.FromUah(o.MonthlyPriceUah), o.Description, o.ServerCallbackUrl);
+            return new FlowOS.Modules.Platform.Application.Billing.SubscriptionChargeOptions(o.Description, o.ServerCallbackUrl);
         });
         services.AddHttpClient<FlowOS.Modules.Platform.Application.Billing.IBillingHttpTransport,
             FlowOS.Modules.Platform.Infrastructure.Billing.LiqPayBillingHttpTransport>((sp, client) =>
