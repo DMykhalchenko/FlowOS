@@ -1765,6 +1765,12 @@
   <data name="Feed.Practitioner.Standing.Paused" xml:space="preserve">
     <value>Призупинено</value>
   </data>
+  <data name="Feed.Practitioner.LinkInstructor.Label" xml:space="preserve">
+    <value>Це хтось із вашого розкладу?</value>
+  </data>
+  <data name="Feed.Practitioner.LinkInstructor.Placeholder" xml:space="preserve">
+    <value>Немає в розкладі</value>
+  </data>
   <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
     <value>Найближчих занять: {0}</value>
   </data>

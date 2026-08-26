@@ -17,6 +17,7 @@
 @using FlowOS.Web.Profile
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IFollowClient Follow
 @inject ICollaborationClient Collaborations
@@ -24,6 +25,7 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Scheduling.IStudioInstructorClient StudioInstructors
 @implements IDisposable
 
 <div class="prd-shell">
@@ -74,6 +76,21 @@
             </div>
         </div>
     </header>
+
+    @* #4468 — split out of #4456: if the host already pre-created this person as an unlinked
+       StudioInstructor placeholder (freelance-instructor flow), inviting them without saying so
+       creates a duplicate roster row on accept. Shown only when the roster actually has a candidate
+       (§ Empty state, component-canon §4) — an empty picker would just be a UI keyword. *@
+    @if (_unlinkedInstructors.Count > 0)
+    {
+        <FlowSelect Label="@Localizer["Feed.Practitioner.LinkInstructor.Label"]"
+                    Placeholder="@Localizer["Feed.Practitioner.LinkInstructor.Placeholder"]"
+                    Name="link-instructor"
+                    Value="@_selectedInstructorId"
+                    ValueChanged="@((string? v) => _selectedInstructorId = v)"
+                    ValueExpression="@(() => _selectedInstructorId)"
+                    Options="@_instructorOptions" />
+    }
 
     @* The classes are the reason to look at this person, and they arrive ON the row — no fetch here, no
        loading state (the family's law: SpaceDetail and StudentDetail render what the feed already knows).
@@ -133,6 +150,15 @@
     private bool _busy;
     private string? _notice;
 
+    // #4468 — unlinked (LinkedActorId == null) StudioInstructor placeholders on the inviting tenant's
+    // roster, and the one the host designated (if any). Guid, not the row itself: FlowSelect's Options
+    // are string value/label pairs (§2), and the id is all InviteAsync needs.
+    private IReadOnlyList<StudioInstructorDto> _unlinkedInstructors = [];
+    private string? _selectedInstructorId;
+
+    private IReadOnlyList<FlowSelectOption> _instructorOptions =>
+        [.. _unlinkedInstructors.Select(i => new FlowSelectOption(i.Id.ToString(), i.DisplayName))];
+
     private Guid _loadedActorId;
 
     // #2818 — the face, derived the same way FlowCard derives it for the row, so one person wears one
@@ -153,11 +179,27 @@
         _loadedActorId = Practitioner.ActorId;
         _notice = null;
         _busy = false;
+        _selectedInstructorId = null;
+        _unlinkedInstructors = [];
         BuildFace();
         await ResolveIdentityAsync();
         if (!IsStudio)
             await LoadFollowStateAsync();
+        else
+            await LoadUnlinkedInstructorsAsync();
         RefreshDock();
+    }
+
+    // #4468 — only when an invite is actually offerable (IsStudio branch, no live standing yet, a
+    // profile to invite). Not gated behind pressing «Запросити»: the whole point is the host sees and
+    // can set the designation BEFORE the invite fires, not in a second step after committing to it.
+    private async Task LoadUnlinkedInstructorsAsync()
+    {
+        if (StudioTenantId is not { } tenant || Practitioner.AlreadyEngaged || Practitioner.ProfileId is null)
+            return;
+
+        var roster = await StudioInstructors.GetInstructorsAsync(tenant, CancellationToken.None);
+        _unlinkedInstructors = [.. roster.Where(i => i.LinkedActorId is null)];
     }
 
     // AvatarRef is a raw media ref (the projection carries what the person owns, not a URL); the media
@@ -236,9 +278,10 @@
 
         try
         {
+            var targetStudioInstructorId = Guid.TryParse(_selectedInstructorId, out var linkedId) ? linkedId : (Guid?)null;
             await Collaborations.InviteAsync(
                 tenant, new PlatformActorId(Practitioner.ActorId),
-                PractitionerProfileId.From(profileId), CancellationToken.None);
+                PractitionerProfileId.From(profileId), CancellationToken.None, targetStudioInstructorId);
             await OnInvited.InvokeAsync();
         }
         catch (InvalidOperationException ex)
