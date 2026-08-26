@@ -128,6 +128,16 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `schedule.class_cancelled`
 
+### INV-SCH-003
+- Context: Scheduling
+- Aggregate: PractitionerAvailability
+- Rule: A practitioner's Unavailable ranges must be individually valid (Start < End) and pairwise
+  non-overlapping, enforced per PractitionerId across every studio the practitioner works with — not
+  per tenant. PractitionerAvailability is IPlatformOwned, not ITenantOwned (#4479).
+- Severity: High
+- Error Code: `scheduling.availability_range_overlap`, `scheduling.availability_invalid_range`,
+  `scheduling.availability_invalid_window`, `scheduling.availability_range_outside_window`
+
 ---
 
 ## Booking
