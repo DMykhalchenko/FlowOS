@@ -11,10 +11,18 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // #4531 (DEC-093) — the billing cadence a subscription renews on. Explicit backfill: every
-            // existing row predates this column and is a grandfathered trial that ran at the legacy flat
-            // monthly cadence (PlatformBillingOptions), so 0 = BillingPeriod.Month is the correct value for
-            // all of them, not an arbitrary default.
+            // #4531 (DEC-093) — the billing cadence a subscription renews on. Explicit backfill:
+            // 0 = BillingPeriod.Month for every pre-existing row is BEHAVIOUR-PRESERVING BY CONSTRUCTION,
+            // not merely a plausible default — and this holds regardless of which environment the row lives
+            // in (a staging row count is the wrong instrument for a claim about prod; peer review, #4531).
+            // Before this migration, every renewal charged the flat SubscriptionChargeOptions.MonthlyPrice
+            // for ANY plan (that flat charge, ignoring the period actually bought, is the bug #4531 fixes).
+            // After, PriceFor(Period=Month) is read instead. MonthlyPriceUah / the env override
+            // Platform__Billing__MonthlyPriceUah is unset in both this repo and flowos-ops (grepped), so
+            // that flat charge was always the 500m default — the exact figure SubscriptionPlanPricing.
+            // PriceFor(BillingPeriod.Month) returns. Old and new renewal amounts are identical for every
+            // row this backfill touches, whatever plan it holds — the claim is about the CHARGE FORMULA
+            // being unchanged for existing rows, not about how many rows currently exist.
             migrationBuilder.AddColumn<int>(
                 name: "period",
                 schema: "platform",
