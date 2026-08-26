@@ -31,8 +31,8 @@
             title: 'Цей Telegram ще не підключено',
             body: 'Ми не знаємо, кому з FlowOS належить цей Telegram, тож поки не можемо показати ваші ' +
                   'записи. Підключення робиться один раз і займає хвилину.',
-            hint: 'Відкрийте FlowOS у браузері → Налаштування → Сповіщення → «Підключити Telegram». ' +
-                  'Там зʼявиться кнопка, яка поверне вас у цей чат і завершить підключення.'
+            hint: 'Натисніть «Відкрити FlowOS» нижче — це відкриє розділ Сповіщення. Там натисніть ' +
+                  '«Підключити Telegram»: зʼявиться кнопка, яка поверне вас у цей чат і завершить підключення.'
         },
         empty: {
             title: 'Найближчих записів немає',
@@ -48,6 +48,14 @@
     // Same origin the bundle was served from, never a literal: this file ships to staging AND
     // production from one image, so a hardcoded host would send half the users to the wrong place.
     var WEB_URL = window.location.origin + '/';
+
+    // #4500 — the notLinked handoff's whole purpose is to reach the Telegram connect action, which
+    // lives on the notifications tab. `/me/settings` (not `/practitioner/settings` or `/admin/settings`)
+    // is the target because it is the one settings route with no role policy — [Authorize] only — so it
+    // resolves for a student, a practitioner or a host alike, before we know which one this person will
+    // turn out to be (that is exactly what "not linked yet" means). The site root left every visitor to
+    // find this tab by hand, on a phone, per #4500's own reproduction.
+    var NOTIFICATIONS_SETTINGS_URL = window.location.origin + '/me/settings?active=notifications';
     var SKELETON_DELAY_MS = 150;   // a fast response must never flash a skeleton
     var SKELETON_ROWS = 3;
 
@@ -82,13 +90,14 @@
         el.panel.hidden = false;
     }
 
-    function showWebLink(tg) {
+    function showWebLink(tg, targetUrl) {
+        var url = targetUrl || WEB_URL;
         el.openweb.hidden = false;
         el.openweb.addEventListener('click', function (e) {
             e.preventDefault();
             // openLink lets Telegram own the jump (external browser / its own webview, per client).
             // A bare href would navigate the Mini App's own frame away and strand the person.
-            if (tg && tg.openLink) tg.openLink(WEB_URL); else window.open(WEB_URL, '_blank');
+            if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank');
         });
     }
 
@@ -262,7 +271,7 @@
 
             if (!result.isLinked) {
                 showMessage(TEXT.notLinked.title, TEXT.notLinked.body, TEXT.notLinked.hint);
-                showWebLink(tg);
+                showWebLink(tg, NOTIFICATIONS_SETTINGS_URL);
                 return;
             }
 

@@ -61,7 +61,7 @@ Nine, and every one must be reachable and styled. The first four already exist i
 | `outsideTelegram` | no `Telegram.WebApp` / no `initData` | "Відкрийте це в Telegram" + why |
 | `misconfigured` | URL has no valid `?t=<guid>` | "Застосунок не налаштований" — names the studio-link problem, not the user's |
 | `authFailed` | `initData` HMAC rejected | "Не вдалося увійти" + retry affordance |
-| `notLinked` | authenticated but no active binding | current copy: how to link, from the web app |
+| `notLinked` | authenticated but no active binding | current copy: how to link, from the web app — its **Web handoff** link (below) opens `/me/settings?active=notifications` directly, not the site root |
 | **`list`** | linked, ≥1 commitment | **greeting line + the commitments** |
 | **`empty`** | linked, 0 commitments | "Найближчих записів немає" + web handoff — **not** an error, not a blank screen |
 | **`error`** | commitments fetch failed | "Не вдалося завантажити записи" + **Retry**, and the greeting still renders |
@@ -98,7 +98,7 @@ Almost none, by design.
 
 - **Open** → skeleton → list. One request, no interaction needed to see the answer.
 - **Retry** (error state only) → re-fetch, skeleton again. ≥44 px hit area.
-- **Web handoff** — one text link, "Відкрити FlowOS", using `tg.openLink` so Telegram handles the jump. Present in `empty`, `error` and below the list. It is the escape hatch the blueprint requires for everything this surface deliberately cannot do.
+- **Web handoff** — one text link, "Відкрити FlowOS", using `tg.openLink` so Telegram handles the jump. Present in `notLinked`, `empty`, `error` and below the list. It is the escape hatch the blueprint requires for everything this surface deliberately cannot do. The target differs by state: `notLinked` opens `/me/settings?active=notifications` directly — the one settings route reachable regardless of the eventual role, since which role this person turns out to be is exactly what linking will decide — everywhere else it opens the site root, since the person is already a known, linked account by then.
 - `tg.ready()` and `tg.expand()` on boot, as today.
 
 ## Deferred, with reasons
