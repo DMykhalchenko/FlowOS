@@ -16,4 +16,9 @@ public sealed record TelegramUpdate(
     // which is not necessarily the sender (Telegram lets a person forward someone else's contact card) —
     // a handler must compare it against FromUserId before trusting the phone as "this sender's own".
     string? ContactPhoneNumber = null,
-    long? ContactUserId = null);
+    long? ContactUserId = null,
+    // #4503 — a private notification chat must be bound only from a chat that belongs to exactly the
+    // bound person. Telegram's own values: "Private" (the only one that qualifies), "Group",
+    // "Supergroup", "Channel". Null for update types with no chat at all (e.g. a bare CallbackQuery
+    // carries its own message's chat separately and is out of scope here).
+    string? ChatType = null);

@@ -25,6 +25,10 @@ public sealed class TelegramBotStartCommandHandlerTests
     private static TelegramUpdate NonStartUpdate() =>
         new(1, "message", "/help", UserId, ChatId, null, null);
 
+    private static TelegramUpdate GroupStartUpdate(string? payload = null) =>
+        new(1, "message", payload is null ? "/start" : $"/start {payload}", UserId, ChatId, null, null,
+            ChatType: "Group");
+
     [Fact]
     public void CanHandle_StartMessage_ReturnsTrue()
     {
@@ -199,5 +203,46 @@ public sealed class TelegramBotStartCommandHandlerTests
         Assert.NotNull(binding);
         Assert.Equal(TelegramBindingStatus.Pending, binding!.Status);
         Assert.Null(binding.ActorId);
+    }
+
+    // #4503 — a /start typed in a GROUP must bind nothing: the group would otherwise become that
+    // person's notification chat, and their bookings and payments would be delivered in front of
+    // whoever else is in it. The bot's can_join_groups default makes this reachable without any
+    // FlowOS setting.
+    [Fact]
+    public async Task HandleAsync_StartInAGroup_BindsNothing_AndSendsWrongChatType()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var sender = Substitute.For<INotificationSender>();
+        var handler = BuildHandler(repo, sender);
+
+        await handler.HandleAsync(Tenant, GroupStartUpdate(), CancellationToken.None);
+
+        var binding = await repo.FindAsync(Tenant, UserId, CancellationToken.None);
+        Assert.Null(binding);
+        await sender.Received(1).SendAsync(
+            Tenant, ChatId, TelegramTemplateKeys.StartWrongChatType, null, Arg.Any<CancellationToken>());
+    }
+
+    // A deep-link payload does not earn an exception either — the group refusal comes first, before the
+    // link code is even looked at, so a valid code typed into a group still binds nobody.
+    [Fact]
+    public async Task HandleAsync_DeepLinkInAGroup_BindsNothing_AndDoesNotConsumeTheCode()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var codes = new FakeLinkCodeRepository();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        codes.Seed(TelegramLinkCode.Issue(Tenant, actorId, "code-abc", DateTimeOffset.UtcNow));
+        var sender = Substitute.For<INotificationSender>();
+        var handler = BuildHandler(repo, sender, codes);
+
+        await handler.HandleAsync(Tenant, GroupStartUpdate("code-abc"), CancellationToken.None);
+
+        var binding = await repo.FindAsync(Tenant, UserId, CancellationToken.None);
+        Assert.Null(binding);
+
+        // The code must still be redeemable afterward — the group attempt did not burn it.
+        var code = await codes.FindRedeemableForActorAsync(Tenant, actorId, DateTimeOffset.UtcNow, CancellationToken.None);
+        Assert.NotNull(code);
     }
 }

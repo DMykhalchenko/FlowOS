@@ -48,6 +48,14 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Підключено. Тепер ви отримуватимете тут сповіщення про бронювання та чергу очікування.",
             ["uk-UA"] = "Підключено. Тепер ви отримуватимете тут сповіщення про бронювання та чергу очікування.",
         },
+        // #4503 — connecting is personal, on purpose: this chat is about to receive booking and payment
+        // details for whoever types the command, so it must be a chat only they can read.
+        [TelegramTemplateKeys.StartWrongChatType] = new()
+        {
+            ["en"] = "Please message me privately to connect your account — a group chat can't be used for personal notifications.",
+            ["uk"] = "Напишіть мені особисто, щоб підключити обліковий запис — групу не можна використовувати для особистих сповіщень.",
+            ["uk-UA"] = "Напишіть мені особисто, щоб підключити обліковий запис — групу не можна використовувати для особистих сповіщень.",
+        },
         [TelegramTemplateKeys.ScheduleUpcomingSlots] = new()
         {
             ["en"] = "Here are the upcoming available sessions:",

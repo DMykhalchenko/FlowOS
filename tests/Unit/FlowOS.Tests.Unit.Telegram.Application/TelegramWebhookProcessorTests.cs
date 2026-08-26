@@ -54,6 +54,14 @@ public sealed class TelegramWebhookProcessorTests
      "contact":{"phone_number":"+380501234567","first_name":"Danylo","user_id":552210001}}}
     """;
 
+    /// <summary>/start typed in an ordinary GROUP, not a private chat with the bot. #4503.</summary>
+    private const string StartCommandInGroupJson = """
+    {"update_id":871350004,"message":{"message_id":14,"date":1770000000,
+     "chat":{"id":-100552210099,"type":"group","title":"Studio clients"},
+     "from":{"id":552210001,"is_bot":false,"first_name":"Danylo","language_code":"uk"},
+     "text":"/start"}}
+    """;
+
     private static (TelegramWebhookProcessor Processor, ITelegramUpdateHandler Handler) Build()
     {
         var configProvider = Substitute.For<ITelegramBotConfigurationProvider>();
@@ -132,6 +140,23 @@ public sealed class TelegramWebhookProcessorTests
         Assert.Equal(552210001L, update.ContactUserId);
         Assert.Equal(552210001L, update.FromUserId);
         Assert.Null(update.MessageText);
+    }
+
+    [Fact]
+    public async Task RawGroupStart_CarriesGroupChatType_NotPrivate()
+    {
+        var update = await CaptureAsync(StartCommandInGroupJson);
+
+        Assert.Equal("Group", update.ChatType);
+        Assert.Equal("/start", update.MessageText);
+    }
+
+    [Fact]
+    public async Task RawPrivateStart_CarriesPrivateChatType()
+    {
+        var update = await CaptureAsync(StartCommandJson);
+
+        Assert.Equal("Private", update.ChatType);
     }
 
     [Fact]

@@ -12,6 +12,10 @@ public static class TelegramTemplateKeys
     // greets someone whose binding is still Pending and therefore still receives nothing.
     public const string StartLinked = "telegram.command.start.linked";
 
+    // #4503 — a group's /start must not bind the group as anyone's private notification chat; this is
+    // what it says instead, to whoever typed it there.
+    public const string StartWrongChatType = "telegram.command.start.wrong_chat_type";
+
     public const string ScheduleUpcomingSlots = "telegram.schedule.upcoming_slots";
     public const string ScheduleNoSlots = "telegram.schedule.no_slots";
 
