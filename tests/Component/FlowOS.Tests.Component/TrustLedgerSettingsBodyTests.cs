@@ -103,6 +103,25 @@ public sealed class TrustLedgerSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #4499 — the summary plate carried an inner divider between its two cells, which component-canon
+    // §0.2 forbids by name ("no divider frames, no inner borders"). Structural guard against it coming
+    // back, the same shape as the numeric-leak guards above.
+    [Fact]
+    public void Summary_Renders_With_No_Inner_Divider_Element()
+    {
+        var actorId = Guid.NewGuid();
+        _client.Ledger = new TrustLedgerSummaryDto(Guid.NewGuid(), actorId, 137m, 3, 137m);
+        _client.Entries =
+        [
+            new TrustLedgerEntryDto(Guid.NewGuid(), "SessionCompleted", 88m,
+                new DateTimeOffset(2026, 3, 10, 9, 0, 0, TimeSpan.Zero)),
+        ];
+
+        var cut = RenderBody(actorId);
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("tl-summary-divider", cut.Markup));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(Guid actorId)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
