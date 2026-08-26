@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Integrations;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
@@ -60,20 +61,25 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
 
     private static SlotInstructorAssignedPractitionerCalendarSyncHandler InsertHandler(
         FakeScheduleSlotRepository slots, FakeStudioInstructorRepository instructors,
-        FakePractitionerIntegrationRepository integrations, FakePractitionerCalendarSyncRecordRepository records, StubAdapter adapter)
+        FakePractitionerIntegrationRepository integrations, FakePractitionerCalendarSyncRecordRepository records, StubAdapter adapter,
+        FakeEventPublisher? events = null)
         => new(
             new GetSlotForEditHandler(slots),
             new GetStudioInstructorsHandler(instructors),
             new PreparePractitionerCalendarSyncHandler(integrations, records, new StubEncryption(), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance),
             new CompletePractitionerCalendarSyncHandler(records),
-            adapter);
+            adapter,
+            events ?? new FakeEventPublisher());
 
     private static ClassCancelledPractitionerCalendarSyncHandler DeleteHandler(
-        FakePractitionerCalendarSyncRecordRepository records, FakePractitionerIntegrationRepository integrations, StubAdapter adapter)
+        FakePractitionerCalendarSyncRecordRepository records, FakePractitionerIntegrationRepository integrations, StubAdapter adapter,
+        FakeEventPublisher? events = null)
         => new(
             new PreparePractitionerCalendarDeleteHandler(records, integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance),
             new CompletePractitionerCalendarDeleteHandler(records),
-            adapter);
+            adapter,
+            integrations,
+            events ?? new FakeEventPublisher());
 
     [Fact]
     public async Task SlotInstructorAssigned_LinkedInstructor_ConnectedIntegration_InsertsAGoogleEvent_AndCreatesASyncedRecord()
@@ -89,7 +95,8 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var integrations = new FakePractitionerIntegrationRepository([integration]);
         var records = new FakePractitionerCalendarSyncRecordRepository();
         var adapter = new StubAdapter();
-        var handler = InsertHandler(slots, instructors, integrations, records, adapter);
+        var events = new FakeEventPublisher();
+        var handler = InsertHandler(slots, instructors, integrations, records, adapter, events);
 
         var domainEvent = new SlotInstructorAssigned(tenantId, slotId, instructorId, Now);
         await handler.HandleAsync(AnOutboxRowFor(domainEvent), CancellationToken.None);
@@ -100,6 +107,14 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var record = Assert.Single(records.All);
         Assert.Equal(CalendarSyncState.Synced, record.State);
         Assert.Equal(integration.Id, record.PractitionerIntegrationId);
+
+        var completed = Assert.Single(events.Completed);
+        Assert.Equal(actorId, completed.ActorId);
+        Assert.Equal(integration.Id, completed.IntegrationId);
+        Assert.Equal(1, completed.SessionsPushed);
+        Assert.Equal(0, completed.BusyBlocksDetected);
+        Assert.Equal(0, completed.ConflictsDetected);
+        Assert.Empty(events.Failed);
     }
 
     [Fact]
@@ -114,13 +129,16 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var integrations = new FakePractitionerIntegrationRepository([]);
         var records = new FakePractitionerCalendarSyncRecordRepository();
         var adapter = new StubAdapter();
-        var handler = InsertHandler(slots, instructors, integrations, records, adapter);
+        var events = new FakeEventPublisher();
+        var handler = InsertHandler(slots, instructors, integrations, records, adapter, events);
 
         var domainEvent = new SlotInstructorAssigned(tenantId, slotId, instructor.Id, Now);
         await handler.HandleAsync(AnOutboxRowFor(domainEvent), CancellationToken.None);
 
         Assert.Empty(adapter.InsertedPayloads);
         Assert.Empty(records.All);
+        Assert.Empty(events.Completed);
+        Assert.Empty(events.Failed);
     }
 
     [Fact]
@@ -136,13 +154,16 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var integrations = new FakePractitionerIntegrationRepository([]);
         var records = new FakePractitionerCalendarSyncRecordRepository();
         var adapter = new StubAdapter();
-        var handler = InsertHandler(slots, instructors, integrations, records, adapter);
+        var events = new FakeEventPublisher();
+        var handler = InsertHandler(slots, instructors, integrations, records, adapter, events);
 
         var domainEvent = new SlotInstructorAssigned(tenantId, slotId, instructorId, Now);
         await handler.HandleAsync(AnOutboxRowFor(domainEvent), CancellationToken.None);
 
         Assert.Empty(adapter.InsertedPayloads);
         Assert.Empty(records.All);
+        Assert.Empty(events.Completed);
+        Assert.Empty(events.Failed);
     }
 
     // Multi-studio aggregation onto the practitioner's single personal calendar (#4399): two different
@@ -188,7 +209,8 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var integrations = new FakePractitionerIntegrationRepository([integration]);
         var records = new FakePractitionerCalendarSyncRecordRepository();
         var adapter = StubAdapter.Failing();
-        var handler = InsertHandler(slots, instructors, integrations, records, adapter);
+        var events = new FakeEventPublisher();
+        var handler = InsertHandler(slots, instructors, integrations, records, adapter, events);
 
         await handler.HandleAsync(AnOutboxRowFor(new SlotInstructorAssigned(tenantId, slotId, instructorId, Now)), CancellationToken.None);
 
@@ -196,6 +218,12 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         Assert.Equal(CalendarSyncState.Failed, record.State);
         Assert.Equal(1, record.AttemptCount);
         Assert.Equal("google.insert_rejected", record.LastError);
+
+        var failed = Assert.Single(events.Failed);
+        Assert.Equal(actorId, failed.ActorId);
+        Assert.Equal(integration.Id, failed.IntegrationId);
+        Assert.Equal("google.insert_rejected", failed.Reason);
+        Assert.Empty(events.Completed);
     }
 
     [Fact]
@@ -212,13 +240,20 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         await records.AddAsync(record, CancellationToken.None);
         var integrations = new FakePractitionerIntegrationRepository([integration]);
         var adapter = new StubAdapter();
-        var handler = DeleteHandler(records, integrations, adapter);
+        var events = new FakeEventPublisher();
+        var handler = DeleteHandler(records, integrations, adapter, events);
 
         await handler.HandleAsync(
             AnOutboxRowFor(new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled")), CancellationToken.None);
 
         Assert.Equal(["google-event-1"], adapter.DeletedEventIds);
         Assert.Equal(CalendarSyncState.Deleted, record.State);
+
+        var completed = Assert.Single(events.Completed);
+        Assert.Equal(actorId, completed.ActorId);
+        Assert.Equal(integration.Id, completed.IntegrationId);
+        Assert.Equal(1, completed.SessionsPushed);
+        Assert.Empty(events.Failed);
     }
 
     [Fact]
@@ -227,12 +262,15 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var records = new FakePractitionerCalendarSyncRecordRepository();
         var integrations = new FakePractitionerIntegrationRepository([]);
         var adapter = new StubAdapter();
-        var handler = DeleteHandler(records, integrations, adapter);
+        var events = new FakeEventPublisher();
+        var handler = DeleteHandler(records, integrations, adapter, events);
 
         await handler.HandleAsync(
             AnOutboxRowFor(new ClassCancelled(TenantId.New(), new ScheduleSlotId(Guid.NewGuid()), Now, "host_cancelled")), CancellationToken.None);
 
         Assert.Empty(adapter.DeletedEventIds);
+        Assert.Empty(events.Completed);
+        Assert.Empty(events.Failed);
     }
 
     [Fact]
@@ -247,13 +285,16 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         await records.AddAsync(record, CancellationToken.None);
         var integrations = new FakePractitionerIntegrationRepository([]);
         var adapter = new StubAdapter();
-        var handler = DeleteHandler(records, integrations, adapter);
+        var events = new FakeEventPublisher();
+        var handler = DeleteHandler(records, integrations, adapter, events);
 
         await handler.HandleAsync(
             AnOutboxRowFor(new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled")), CancellationToken.None);
 
         Assert.Empty(adapter.DeletedEventIds);
         Assert.Equal(CalendarSyncState.Deleted, record.State);
+        Assert.Empty(events.Completed);
+        Assert.Empty(events.Failed);
     }
 
     private sealed class FakeScheduleSlotRepository(ScheduleSlot seeded) : IScheduleSlotRepository
@@ -322,6 +363,24 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         }
 
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakeEventPublisher : IPractitionerCalendarSyncEventPublisher
+    {
+        public List<PractitionerCalendarSyncCompleted> Completed { get; } = [];
+        public List<PractitionerCalendarSyncFailed> Failed { get; } = [];
+
+        public Task PublishAsync(PractitionerCalendarSyncCompleted syncCompleted, CancellationToken cancellationToken)
+        {
+            Completed.Add(syncCompleted);
+            return Task.CompletedTask;
+        }
+
+        public Task PublishAsync(PractitionerCalendarSyncFailed syncFailed, CancellationToken cancellationToken)
+        {
+            Failed.Add(syncFailed);
+            return Task.CompletedTask;
+        }
     }
 
     // A FAKE, not a mock — no live Google call is ever reachable from this test.

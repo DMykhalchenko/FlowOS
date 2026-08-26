@@ -5,6 +5,8 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Integrations;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
@@ -26,19 +28,22 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
     private readonly PreparePractitionerCalendarSyncHandler _prepare;
     private readonly CompletePractitionerCalendarSyncHandler _complete;
     private readonly IGoogleCalendarAdapter _adapter;
+    private readonly IPractitionerCalendarSyncEventPublisher _events;
 
     public SlotInstructorAssignedPractitionerCalendarSyncHandler(
         GetSlotForEditHandler slots,
         GetStudioInstructorsHandler instructors,
         PreparePractitionerCalendarSyncHandler prepare,
         CompletePractitionerCalendarSyncHandler complete,
-        IGoogleCalendarAdapter adapter)
+        IGoogleCalendarAdapter adapter,
+        IPractitionerCalendarSyncEventPublisher events)
     {
         _slots = slots;
         _instructors = instructors;
         _prepare = prepare;
         _complete = complete;
         _adapter = adapter;
+        _events = events;
     }
 
     public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.SlotInstructorAssigned";
@@ -96,6 +101,23 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
                 new CompletePractitionerCalendarSyncCommand(tenantId, prepared.IntegrationId, slot.Id, googleEventId, error),
                 cancellationToken)
             .ConfigureAwait(false);
+
+        // One outbox invocation of this handler is treated as one push-sync cycle (the event-driven push
+        // path has no natural batch window the way the 15-minute pull job does — see #4436's own DoD).
+        var now = DateTimeOffset.UtcNow;
+        var actorId = new PlatformActorId(linkedActorId);
+        if (googleEventId is not null)
+            await _events
+                .PublishAsync(
+                    new PractitionerCalendarSyncCompleted(actorId, prepared.IntegrationId, SessionsPushed: 1, BusyBlocksDetected: 0, ConflictsDetected: 0, now),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        else
+            await _events
+                .PublishAsync(
+                    new PractitionerCalendarSyncFailed(actorId, prepared.IntegrationId, error ?? "unknown_error", now),
+                    cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private sealed record SlotInstructorAssignedPayload(GuidValue? TenantId, GuidValue? SlotId, GuidValue? InstructorId, DateTimeOffset OccurredAtUtc);
@@ -110,15 +132,21 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
     private readonly PreparePractitionerCalendarDeleteHandler _prepare;
     private readonly CompletePractitionerCalendarDeleteHandler _complete;
     private readonly IGoogleCalendarAdapter _adapter;
+    private readonly IPractitionerIntegrationRepository _integrations;
+    private readonly IPractitionerCalendarSyncEventPublisher _events;
 
     public ClassCancelledPractitionerCalendarSyncHandler(
         PreparePractitionerCalendarDeleteHandler prepare,
         CompletePractitionerCalendarDeleteHandler complete,
-        IGoogleCalendarAdapter adapter)
+        IGoogleCalendarAdapter adapter,
+        IPractitionerIntegrationRepository integrations,
+        IPractitionerCalendarSyncEventPublisher events)
     {
         _prepare = prepare;
         _complete = complete;
         _adapter = adapter;
+        _integrations = integrations;
+        _events = events;
     }
 
     public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled";
@@ -158,6 +186,27 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
         await _complete
             .HandleAsync(new CompletePractitionerCalendarDeleteCommand(tenantId, payload.SlotId.Value, success, error), cancellationToken)
             .ConfigureAwait(false);
+
+        // ClassCancelled carries no actor id (see the payload record below), so it must be resolved from
+        // the integration this delete targeted — same lookup PreparePractitionerCalendarDeleteHandler
+        // already does internally, just re-read here since it never hands the actor back to this caller.
+        var integration = await _integrations.FindByIdAsync(prepared.IntegrationId, cancellationToken).ConfigureAwait(false);
+        if (integration is null)
+            return;
+
+        var now = DateTimeOffset.UtcNow;
+        if (success)
+            await _events
+                .PublishAsync(
+                    new PractitionerCalendarSyncCompleted(integration.ActorId, prepared.IntegrationId, SessionsPushed: 1, BusyBlocksDetected: 0, ConflictsDetected: 0, now),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        else
+            await _events
+                .PublishAsync(
+                    new PractitionerCalendarSyncFailed(integration.ActorId, prepared.IntegrationId, error ?? "unknown_error", now),
+                    cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private sealed record ClassCancelledPayload(GuidValue? TenantId, GuidValue? SlotId, DateTimeOffset CancelledAtUtc, string? ReasonCode);

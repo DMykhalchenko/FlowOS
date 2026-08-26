@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Integrations;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
@@ -24,6 +25,17 @@ namespace FlowOS.Tests.Component;
 public sealed class PractitionerCalendarPullSyncTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    // A conflicts handler wired to no commitments at all (GetTeacherCommitmentsHandler short-circuits on
+    // an empty instructor lookup before ever touching the slot repository) — good enough for the job
+    // tests below, which only care that a Completed/Failed event fires with the right BusyBlocksDetected
+    // count, not that conflict detection itself finds anything.
+    private static GetPractitionerCalendarConflictsHandler NoOpConflictsHandler(FakeBusyBlockRepository blocks) =>
+        new(
+            new GetPractitionerCalendarBusyBlocksHandler(blocks),
+            new GetTeacherCommitmentsHandler(
+                new FakeStudioInstructorRepository([]),
+                new FakeScheduleSlotRepository(ASlot(TenantId.New(), new StudioInstructorId(Guid.NewGuid()), Now.AddDays(1), Now.AddDays(1).AddHours(1)))));
 
     private static PractitionerIntegration Connected(PlatformActorId actorId)
     {
@@ -47,10 +59,13 @@ public sealed class PractitionerCalendarPullSyncTests
         var blocks = new FakeBusyBlockRepository();
         var adapter = StubAdapter.Returning(new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
 
+        var events = new FakeEventPublisher();
         var job = new PractitionerCalendarPullSyncJob(
             new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
+            NoOpConflictsHandler(blocks),
+            events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
         var synced = await job.RunAsync(Now, CancellationToken.None);
@@ -60,20 +75,33 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Equal(integration.Id, block.PractitionerIntegrationId);
         Assert.Equal(actorId, block.ActorId);
         Assert.Equal(Now.AddDays(1), block.StartUtc);
+
+        var completed = Assert.Single(events.Completed);
+        Assert.Equal(actorId, completed.ActorId);
+        Assert.Equal(integration.Id, completed.IntegrationId);
+        Assert.Equal(1, completed.BusyBlocksDetected);
+        Assert.Equal(0, completed.ConflictsDetected);
+        Assert.Empty(events.Failed);
     }
 
     [Fact]
     public async Task RunAsync_NoConnectedIntegrations_DoesNothing()
     {
+        var blocks = new FakeBusyBlockRepository();
+        var events = new FakeEventPublisher();
         var job = new PractitionerCalendarPullSyncJob(
             new PreparePractitionerCalendarPullSyncHandler(new FakeIntegrationRepository([]), new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
-            new CompletePractitionerCalendarPullSyncHandler(new FakeBusyBlockRepository()),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
             StubAdapter.Returning(),
+            NoOpConflictsHandler(blocks),
+            events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
         var synced = await job.RunAsync(Now, CancellationToken.None);
 
         Assert.Equal(0, synced);
+        Assert.Empty(events.Completed);
+        Assert.Empty(events.Failed);
     }
 
     // One integration's adapter failure must not abort the whole run.
@@ -87,11 +115,14 @@ public sealed class PractitionerCalendarPullSyncTests
         var integrations = new FakeIntegrationRepository([integrationA, integrationB]);
         var blocks = new FakeBusyBlockRepository();
         var adapter = StubAdapter.FailingFor(integrationA.Id, new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
+        var events = new FakeEventPublisher();
 
         var job = new PractitionerCalendarPullSyncJob(
             new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
+            NoOpConflictsHandler(blocks),
+            events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
         var synced = await job.RunAsync(Now, CancellationToken.None);
@@ -99,6 +130,11 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Equal(1, synced);
         var block = Assert.Single(blocks.All);
         Assert.Equal(integrationB.Id, block.PractitionerIntegrationId);
+
+        var failed = Assert.Single(events.Failed);
+        Assert.Equal(integrationA.Id, failed.IntegrationId);
+        var completed = Assert.Single(events.Completed);
+        Assert.Equal(integrationB.Id, completed.IntegrationId);
     }
 
     private static ScheduleSlot ASlot(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset start, DateTimeOffset end)
@@ -201,6 +237,24 @@ public sealed class PractitionerCalendarPullSyncTests
 
         Assert.True(violations.Count == 0,
             "StudioCalendarConflictDto must carry no personal-event content or reason fields: " + string.Join(", ", violations));
+    }
+
+    private sealed class FakeEventPublisher : IPractitionerCalendarSyncEventPublisher
+    {
+        public List<PractitionerCalendarSyncCompleted> Completed { get; } = [];
+        public List<PractitionerCalendarSyncFailed> Failed { get; } = [];
+
+        public Task PublishAsync(PractitionerCalendarSyncCompleted syncCompleted, CancellationToken cancellationToken)
+        {
+            Completed.Add(syncCompleted);
+            return Task.CompletedTask;
+        }
+
+        public Task PublishAsync(PractitionerCalendarSyncFailed syncFailed, CancellationToken cancellationToken)
+        {
+            Failed.Add(syncFailed);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeIntegrationRepository(IReadOnlyList<PractitionerIntegration> seeded) : IPractitionerIntegrationRepository
