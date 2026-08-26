@@ -40,6 +40,23 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         });
     }
 
+    [Fact]
+    public void Free_ShowsRecurringChargeDisclosure_BeforeThePurchaseCta()
+    {
+        // #4506 — recurringbytoken is unconditional for this purchase path, so the disclosure must
+        // always be visible next to the CTA, not only after a purchase is started.
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("save your card", visible);
+            Assert.Contains("Renews automatically", visible);
+        });
+    }
+
     [Theory]
     [InlineData(SubscriptionViewState.Trialing)]
     [InlineData(SubscriptionViewState.Active)]

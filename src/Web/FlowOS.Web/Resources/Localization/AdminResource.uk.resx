@@ -104,7 +104,10 @@
     <value>Все з Розвитку, а також розширена аналітика, AI-асистент та повний набір інтеграцій.</value>
   </data>
   <data name="Plans.Buy" xml:space="preserve">
-    <value>Купити</value>
+    <value>Оформити підписку</value>
+  </data>
+  <data name="Plans.RecurringDisclosure" xml:space="preserve">
+    <value>Картку буде збережено. Поновлюється автоматично. Скасування підписки припиняє наступні списання.</value>
   </data>
   <data name="Plans.CheckoutResultAria" xml:space="preserve">
     <value>Завершити покупку</value>
