@@ -137,6 +137,10 @@ public static class PlatformInfrastructureExtensions
         // trial. The Web composition root enumerates the affected subjects (cross-schema) and calls this.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>();
 
+        // #4482 — the self-service cancel action; SubscriptionBillingClient resolves this per-operation
+        // from a fresh scope (ADR-0014), so it is Scoped like every other handler here.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.RequestSubscriptionCancellationHandler>();
+
         // #3180c — the platform-billing LiqPay provider + its single merchant credential (config, not
         // per-tenant). Stateless (only IOptions), so a singleton; a separate context from client→studio Payments.
         services.Configure<FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>(

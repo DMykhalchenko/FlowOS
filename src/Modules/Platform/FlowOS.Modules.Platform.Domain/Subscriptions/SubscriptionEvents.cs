@@ -26,6 +26,12 @@ public sealed record SubscriptionSuspended(
 public sealed record SubscriptionCancelled(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
 
+// The subject requested cancellation (#4482) — access continues until EffectiveAt (the current paid
+// period's/trial's end), then SubscriptionBillingScheduler's finalize sweep calls Cancel(). Distinct from
+// SubscriptionCancelled: nothing has lapsed yet, this only stops the next renewal.
+public sealed record SubscriptionCancellationScheduled(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At, DateTimeOffset EffectiveAt);
+
 // The 14-day trial ended with no confirmed payment method → the subject lapsed to Suspended (#3180,
 // owner ruling 2026-07-21). Distinct from SubscriptionCancelled: nobody chose to leave, the trial simply
 // ran out unpaid.

@@ -1,10 +1,15 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Підписка» category body (#3221 / 3184a) — the subject's OWN platform subscription, read-only.
-   Platform billing only: page-canon §76 keeps this separate from the acquiring «Платіжна система» tab.
-   Server-authoritative (billing-subscription-ux §Lifecycle) — the UI reflects Subscription state, it never
-   infers it from a local payment result. Card safe-refs are brand + last-TWO (the LiqPay callback discloses
-   no more, and no expiry — premise-checked, #3221). Invoice history has no backing data yet → honest empty
-   (feature #334). Action CTAs (convert/fix/restore/reactivate/cancel) are slice b; this slice is read-only.
+@* «Підписка» category body (#3221/3184a/3184b, cancel action #4482) — the subject's OWN platform
+   subscription. Platform billing only: page-canon §76 keeps this separate from the acquiring «Платіжна
+   система» tab. Server-authoritative (billing-subscription-ux §Lifecycle) — the UI reflects Subscription
+   state, it never marks itself cancelled locally; a cancel request re-reads through the client afterward.
+   Card safe-refs are brand + last-TWO (the LiqPay callback discloses no more, and no expiry — premise-
+   checked, #3221). Invoice history has no backing data yet → honest empty (feature #334).
+
+   Cancellation is DEFERRED, not immediate (billing-subscription-ux §Renewals & Cancellations: "active
+   until <date>") — clicking Cancel schedules it (Subscription.ScheduleCancellation); Status stays
+   Trialing/Active and full access continues until the finalize sweep applies the terminal Cancel() at
+   period end. Convert/fix/restore and undoing a scheduled cancellation stay out of scope (#4482's own DoD).
    Reads through ISubscriptionBillingClient, which is IServiceScopeFactory-scoped (ADR-0014) so this body
    never races the circuit's PlatformDbContext with a sibling settings body (#2453). *@
 
@@ -47,6 +52,37 @@ else
                     <FlowIcon Name="warning-triangle" Size="16" />
                     <span>@Shared["Subscription.PastDue.FixHint"]</span>
                 </div>
+            }
+
+            @if ((view.State is SubscriptionViewState.Trialing or SubscriptionViewState.Active) && !view.CancelRequested)
+            {
+                @if (!_confirmingCancel)
+                {
+                    <button type="button" class="sub-cancel-link" @onclick="() => _confirmingCancel = true">
+                        <FlowIcon Name="cancel" Size="16" />
+                        <span>@Shared["Subscription.CancelAction"]</span>
+                    </button>
+                }
+                else
+                {
+                    <div class="sub-cancel-confirm" role="alertdialog" aria-label="@Shared["Subscription.CancelConfirm.Title"]">
+                        <p class="sub-cancel-confirm-title">@Shared["Subscription.CancelConfirm.Title"]</p>
+                        <p class="sub-cancel-confirm-body">@CancelConfirmBody(view)</p>
+                        <div class="sub-cancel-confirm-dock">
+                            <button type="button" class="sub-cancel-confirm-key" disabled="@_cancelling" @onclick="() => _confirmingCancel = false">
+                                @Shared["Subscription.CancelConfirm.Back"]
+                            </button>
+                            <button type="button" class="sub-cancel-confirm-key sub-cancel-confirm-key--danger" disabled="@_cancelling" @onclick="ConfirmCancelAsync">
+                                @(_cancelling ? Shared["Common.Loading"] : Shared["Subscription.CancelConfirm.Confirm"])
+                            </button>
+                        </div>
+                    </div>
+                }
+
+                @if (_cancelFailed)
+                {
+                    <p class="sub-muted sub-error" role="alert">@Shared["Subscription.CancelError"]</p>
+                }
             }
 
             @if (view.State == SubscriptionViewState.Free)
@@ -98,6 +134,9 @@ else
 
     private SubscriptionBillingView? _view;
     private BodyState _state = BodyState.Loading;
+    private bool _confirmingCancel;
+    private bool _cancelling;
+    private bool _cancelFailed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -147,22 +186,47 @@ else
 
     private static string TitleKey(SubscriptionViewState state) => $"Subscription.State.{state}";
 
-    private string StateMeta(SubscriptionBillingView view) => view.State switch
+    // #4482 — a CancelRequested Trialing/Active subject shows "active until <date>", not the normal
+    // renewal/trial copy, even though Status hasn't moved yet (deferred cancellation). Status == Cancelled
+    // is the row AFTER the finalize sweep has already run — access is off, not "until" anything, so it gets
+    // its own honest post-lapse copy (the pre-#4482 code wrongly showed "active until" here too, because
+    // nothing had ever exercised the actual terminal state).
+    private string StateMeta(SubscriptionBillingView view)
     {
-        SubscriptionViewState.Free => Shared["Subscription.Free.Meta"],
-        SubscriptionViewState.Trialing => view.TrialEndsAt is { } ends
-            ? string.Format(Shared["Subscription.Trialing.Meta"].Value, DaysLeft(ends), FormatDate(ends))
-            : Shared["Subscription.Trialing.MetaNoDate"],
-        SubscriptionViewState.Active => view.CurrentPeriodEndsAt is { } renews
-            ? string.Format(Shared["Subscription.Active.Meta"].Value, FormatDate(renews))
-            : Shared["Subscription.Active.MetaNoDate"],
-        SubscriptionViewState.PastDue => Shared["Subscription.PastDue.Meta"],
-        SubscriptionViewState.Suspended => Shared["Subscription.Suspended.Meta"],
-        SubscriptionViewState.Cancelled => view.CurrentPeriodEndsAt is { } until
-            ? string.Format(Shared["Subscription.Cancelled.Meta"].Value, FormatDate(until))
-            : Shared["Subscription.Cancelled.MetaNoDate"],
-        _ => string.Empty,
-    };
+        if (view.CancelRequested && view.State is SubscriptionViewState.Trialing or SubscriptionViewState.Active)
+        {
+            var effectiveAt = view.State == SubscriptionViewState.Trialing ? view.TrialEndsAt : view.CurrentPeriodEndsAt;
+            return effectiveAt is { } until
+                ? string.Format(Shared["Subscription.CancelScheduled.Meta"].Value, FormatDate(until))
+                : Shared["Subscription.CancelScheduled.MetaNoDate"];
+        }
+
+        return view.State switch
+        {
+            SubscriptionViewState.Free => Shared["Subscription.Free.Meta"],
+            SubscriptionViewState.Trialing => view.TrialEndsAt is { } ends
+                ? string.Format(Shared["Subscription.Trialing.Meta"].Value, DaysLeft(ends), FormatDate(ends))
+                : Shared["Subscription.Trialing.MetaNoDate"],
+            SubscriptionViewState.Active => view.CurrentPeriodEndsAt is { } renews
+                ? string.Format(Shared["Subscription.Active.Meta"].Value, FormatDate(renews))
+                : Shared["Subscription.Active.MetaNoDate"],
+            SubscriptionViewState.PastDue => Shared["Subscription.PastDue.Meta"],
+            SubscriptionViewState.Suspended => Shared["Subscription.Suspended.Meta"],
+            SubscriptionViewState.Cancelled => Shared["Subscription.Cancelled.Meta"],
+            _ => string.Empty,
+        };
+    }
+
+    // The confirm step's own body text — same "active until <date>" fact as StateMeta's CancelScheduled
+    // branch would show, but phrased as a forward-looking confirmation ("you'll keep... until") rather
+    // than a status readout.
+    private string CancelConfirmBody(SubscriptionBillingView view)
+    {
+        var effectiveAt = view.State == SubscriptionViewState.Trialing ? view.TrialEndsAt : view.CurrentPeriodEndsAt;
+        return effectiveAt is { } until
+            ? string.Format(Shared["Subscription.CancelConfirm.Body"].Value, FormatDate(until))
+            : Shared["Subscription.CancelConfirm.BodyNoDate"];
+    }
 
     // Whole days remaining, floored at 0 — a trial in its last hours reads "0 дн.", never a negative.
     private static int DaysLeft(DateTimeOffset ends)
@@ -173,6 +237,46 @@ else
 
     // Human date, current (uk) culture, no time-of-day, no ISO — e.g. "21 серпня".
     private static string FormatDate(DateTimeOffset value) => value.ToLocalTime().ToString("d MMMM");
+
+    // #4482 — server-authoritative even for the request itself: on success (or failure) the view is
+    // RE-READ through the client, never marked cancelled/left-as-was locally (billing-subscription-ux §39).
+    private async Task ConfirmCancelAsync()
+    {
+        _cancelling = true;
+        _cancelFailed = false;
+        try
+        {
+            var result = Tenant is { } tenant
+                ? await SubscriptionClient.RequestCancellationForTenantAsync(tenant, CancellationToken.None)
+                : await RequestCancellationForPractitionerAsync();
+
+            if (result.Success)
+            {
+                _view = await LoadAsync();
+                _confirmingCancel = false;
+            }
+            else
+            {
+                _cancelFailed = true;
+            }
+        }
+        catch (Exception)
+        {
+            _cancelFailed = true;
+        }
+        finally
+        {
+            _cancelling = false;
+        }
+    }
+
+    private async Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync()
+    {
+        var actorId = await GetActorIdAsync();
+        return actorId is null
+            ? new SubscriptionCancellationResult(false, null)
+            : await SubscriptionClient.RequestCancellationForPractitionerAsync(actorId.Value, CancellationToken.None);
+    }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {

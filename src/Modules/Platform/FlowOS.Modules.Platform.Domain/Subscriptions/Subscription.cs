@@ -33,6 +33,12 @@ public sealed class Subscription : IHasDomainEvents
 
     public DateTimeOffset? CancelledAt { get; private set; }
 
+    // Set by ScheduleCancellation (#4482) — the subject asked to leave but the current paid period/trial
+    // isn't over yet. Access continues (Status is untouched) until SubscriptionBillingScheduler's finalize
+    // sweep sees the period end has passed and calls Cancel(). Cleared once that happens (Cancel resets it
+    // implicitly by moving to the terminal Cancelled status, which ScheduleCancellation itself refuses).
+    public bool CancelRequested { get; private set; }
+
     // The running count of consecutive failed renewal charges (#3180). Reset to 0 on a successful Renew;
     // when it reaches the caller's dunning limit the subject is Suspended.
     public int DunningAttempt { get; private set; }
@@ -102,6 +108,7 @@ public sealed class Subscription : IHasDomainEvents
         // renewal after a trial-convert silently never happens (#3212 — a latent hole in shipped 3180a/b).
         NextChargeAt = currentPeriodEndsAt;
         CancelledAt = null;
+        CancelRequested = false;
         ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
     }
@@ -131,8 +138,10 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionSuspended(Id, Subject, now));
     }
 
-    // The subject cancels. Terminal for this row until they resubscribe (Activate). Cancelling an already
-    // cancelled subscription is refused.
+    // The subject cancels, right now. Terminal for this row until they resubscribe (Activate). Cancelling
+    // an already cancelled subscription is refused. Called directly for an immediate cancel (PastDue has no
+    // clean period-end left to honour — see ScheduleCancellation) and by the finalize sweep once a
+    // ScheduleCancellation's EffectiveAt has passed.
     public void Cancel(DateTimeOffset now)
     {
         if (Status == SubscriptionStatus.Cancelled)
@@ -140,9 +149,32 @@ public sealed class Subscription : IHasDomainEvents
 
         Status = SubscriptionStatus.Cancelled;
         CancelledAt = now;
+        CancelRequested = false;
         NextChargeAt = null;
         ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionCancelled(Id, Subject, now));
+    }
+
+    // The subject asks to leave (#4482) but keeps full access — Status is untouched, matching the
+    // blueprint's "active until <date>" contract — until SubscriptionBillingScheduler's finalize sweep sees
+    // EffectiveAt has passed and calls Cancel(). Only Active/Trialing are eligible: a PastDue subscription's
+    // last successful period already lapsed (that is why it is dunning), so there is no clean period-end
+    // left to honour — Cancel() directly is the right call there. Refused while a charge is in flight so
+    // this can never race the charge sweep's own reconcile.
+    public void ScheduleCancellation(DateTimeOffset now)
+    {
+        if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.Trialing))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (CancelRequested)
+            throw new InvalidOperationException("platform.subscription.cancellation_already_scheduled");
+        if (ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
+
+        var effectiveAt = Status == SubscriptionStatus.Trialing ? TrialEndsAt!.Value : CurrentPeriodEndsAt!.Value;
+        CancelRequested = true;
+        // No further renewal charge — the finalize sweep, not the charge sweep, is what ends this row now.
+        NextChargeAt = null;
+        _domainEvents.Add(new SubscriptionCancellationScheduled(Id, Subject, now, effectiveAt));
     }
 
     // The 14-day trial ended with no confirmed payment method → lapse to Suspended (data preserved,

@@ -60,6 +60,7 @@ internal sealed class SubscriptionBillingScheduler : PeriodicWorker
         await RunChargeSweepAsync(cancellationToken).ConfigureAwait(false);
         await RunExpireTrialSweepAsync(cancellationToken).ConfigureAwait(false);
         await RunStuckSweepAsync(cancellationToken).ConfigureAwait(false);
+        await RunFinalizeCancellationSweepAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunChargeSweepAsync(CancellationToken cancellationToken)
@@ -114,6 +115,46 @@ internal sealed class SubscriptionBillingScheduler : PeriodicWorker
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Failed to expire trial for {Kind}:{Id}", subject.Kind, subject.Id);
+            }
+        }
+    }
+
+    // Finalizes a scheduled cancellation (#4482) once the current period/trial has actually ended — the
+    // ONLY place Cancel() is called for a subject who asked to leave (RequestSubscriptionCancellationHandler
+    // itself only calls ScheduleCancellation, so access is never cut short of what was paid for).
+    private async Task RunFinalizeCancellationSweepAsync(CancellationToken cancellationToken)
+    {
+        var subjects = await SnapshotAsync(
+            (repo, now) => repo.FindDueForCancellationAsync(now, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+        foreach (var subject in subjects)
+        {
+            try
+            {
+                await using var scope = _scopeFactory.CreateAsyncScope();
+                var repo = scope.ServiceProvider.GetRequiredService<ISubscriptionRepository>();
+                var subscription = await repo.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
+                if (subscription is null || !subscription.CancelRequested)
+                    continue;
+
+                // Re-check after re-load (same shape as the trial-expire sweep, #3214): a charge that
+                // slipped in between the snapshot and now must not be clobbered by a cancel underneath it.
+                var now = DateTimeOffset.UtcNow;
+                var stillDue = subscription.Status switch
+                {
+                    SubscriptionStatus.Trialing => subscription.TrialEndsAt <= now,
+                    SubscriptionStatus.Active => subscription.CurrentPeriodEndsAt <= now,
+                    _ => false,
+                };
+                if (!stillDue || subscription.ChargeInitiatedAt is not null)
+                    continue;
+
+                subscription.Cancel(now);
+                await repo.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Failed to finalize scheduled cancellation for {Kind}:{Id}", subject.Kind, subject.Id);
             }
         }
     }

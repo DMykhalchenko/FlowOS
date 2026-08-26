@@ -270,5 +270,15 @@ public static class DomainErrorCodes
         // is missing — surfaced to a real user for the first time by #4477's purchase CTA, so it needs a
         // sentence too, not just its two siblings above.
         public const string ProviderNotConfigured = "platform.billing.provider_not_configured";
+
+        // #4482 — RequestSubscriptionCancellationHandler's own guard. Reachable by a real double-submit (a
+        // second click before the first request's response lands), so it gets a sentence like
+        // AlreadyExists, not just an internal caller-bug message.
+        public const string CancellationAlreadyScheduled = "platform.subscription.cancellation_already_scheduled";
+
+        // Caller-bug guard, not user-facing: RequestSubscriptionCancellationHandler is only ever reached
+        // from a surface that already loaded a subscription, so "no row" here means a stale UI call, not a
+        // real user scenario — no localization needed, same as the domain's own invalid_transition.
+        public const string NotFound = "platform.subscription.not_found";
     }
 }

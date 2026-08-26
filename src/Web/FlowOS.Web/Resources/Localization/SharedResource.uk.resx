@@ -1138,10 +1138,34 @@ Email: {Email}
     <value>Доступ до Pro вимкнено. Ваші дані збережено — нічого не видалено.</value>
   </data>
   <data name="Subscription.Cancelled.Meta" xml:space="preserve">
+    <value>Тепер ви на безкоштовному плані. Ваші дані збережено — нічого не видалено.</value>
+  </data>
+  <data name="Subscription.CancelScheduled.Meta" xml:space="preserve">
     <value>Активна до {0}, потім перехід на безкоштовний план.</value>
   </data>
-  <data name="Subscription.Cancelled.MetaNoDate" xml:space="preserve">
+  <data name="Subscription.CancelScheduled.MetaNoDate" xml:space="preserve">
     <value>Перехід на безкоштовний план наприкінці періоду.</value>
+  </data>
+  <data name="Subscription.CancelAction" xml:space="preserve">
+    <value>Скасувати підписку</value>
+  </data>
+  <data name="Subscription.CancelConfirm.Title" xml:space="preserve">
+    <value>Скасувати підписку?</value>
+  </data>
+  <data name="Subscription.CancelConfirm.Body" xml:space="preserve">
+    <value>Ви збережете доступ до Pro до {0}. Після цього перейдете на безкоштовний план — нічого не видаляється.</value>
+  </data>
+  <data name="Subscription.CancelConfirm.BodyNoDate" xml:space="preserve">
+    <value>Ви збережете доступ до Pro до кінця поточного періоду. Після цього перейдете на безкоштовний план — нічого не видаляється.</value>
+  </data>
+  <data name="Subscription.CancelConfirm.Confirm" xml:space="preserve">
+    <value>Так, скасувати</value>
+  </data>
+  <data name="Subscription.CancelConfirm.Back" xml:space="preserve">
+    <value>Залишити підписку</value>
+  </data>
+  <data name="Subscription.CancelError" xml:space="preserve">
+    <value>Не вдалося скасувати підписку. Спробуйте ще раз.</value>
   </data>
   <data name="PrivacySettings.CookiePreferences" xml:space="preserve">
     <value>Файли cookie</value>
