@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Practitioner;
 
@@ -14,19 +15,19 @@ namespace FlowOS.Web.Practitioner;
 // — no new Scheduling query type) — neither module may reference the other.
 //
 // SCOPE CUT (Q1, owner decision 2026-08-25, #4401/#4431): this surfaces a conflict indicator only. It
-// never writes an Unavailable range into Scheduling (no AvailabilityAggregate exists there today) and
-// never auto-cancels a session — booking-time enforcement is deferred to epic #4431.
+// never auto-cancels a session — hard booking-time enforcement is PractitionerAvailabilityGuard (#4480),
+// a separate write-path guard, not this read.
 //
-// Reconciliation with #4479/#4480 (epic acceptance criterion 5): this still composes on the raw
-// GetPractitionerCalendarBusyBlocksHandler read, NOT on #4479's PractitionerAvailability aggregate —
-// deliberately, not a divergence. #4480's booking-time enforcement (PractitionerAvailabilityGuard) reads
-// PractitionerAvailability, but nothing writes to it yet: wiring #4401's pull-sync to call
-// UpdateAvailabilityBlocksCommand is its own tracked follow-up task in epic #4431, out of #4480's scope.
-// Until that wiring lands, PractitionerAvailability holds no data, so #4480's guard never blocks the
-// enforcement path either — there is no live divergence between this indicator and that guard today,
-// only two readers of a model one of which (this query) is not yet populated. Re-review this comment
-// once the sync-wiring task exists: at that point this query should compose on PractitionerAvailability
-// directly instead of the raw busy-block read, so there is exactly one write-side truth.
+// Reconciliation with #4479/#4480/#4486 (epic #4431 acceptance criterion 5, resolved #4488 — PARTIAL
+// COMPOSE, owner decision 2026-08-26): HandleAsync (the practitioner's own view) deliberately stays
+// composed on the raw GetPractitionerCalendarBusyBlocksHandler read, not on PractitionerAvailability —
+// PractitionerAvailability.Ranges carries no attribution by design (RangesCarryNoAttributionField), so it
+// cannot supply this view's Title/Start/End detail, and the practitioner already sees their own calendar's
+// content elsewhere. HandleForStudioAsync (the studio-admin view, already only a bare Unavailable bool —
+// no Title, no detail) instead composes on PractitionerAvailability (#4479) via
+// IPractitionerAvailabilityRepository, now that #4486 wired #4401's pull-sync to actually populate it in
+// production. That is the one surface epic AC4/AC5 care about — cross-studio tenant isolation and a single
+// write-side truth — and the one that can be reconciled without a DTO shape change.
 public sealed record GetPractitionerCalendarConflictsQuery(PlatformActorId ActorId, DateTimeOffset From, DateTimeOffset To);
 
 // The practitioner's own view: which of their sessions conflict, and where — Title is the STUDIO's own
@@ -41,11 +42,16 @@ public sealed class GetPractitionerCalendarConflictsHandler
 {
     private readonly GetPractitionerCalendarBusyBlocksHandler _busyBlocks;
     private readonly GetTeacherCommitmentsHandler _commitments;
+    private readonly IPractitionerAvailabilityRepository _availability;
 
-    public GetPractitionerCalendarConflictsHandler(GetPractitionerCalendarBusyBlocksHandler busyBlocks, GetTeacherCommitmentsHandler commitments)
+    public GetPractitionerCalendarConflictsHandler(
+        GetPractitionerCalendarBusyBlocksHandler busyBlocks,
+        GetTeacherCommitmentsHandler commitments,
+        IPractitionerAvailabilityRepository availability)
     {
         _busyBlocks = busyBlocks;
         _commitments = commitments;
+        _availability = availability;
     }
 
     // The practitioner's own view — every conflicting session across every studio they collaborate with.
@@ -69,17 +75,27 @@ public sealed class GetPractitionerCalendarConflictsHandler
             .ToList();
     }
 
-    // The studio-admin view — filtered to ONE tenant (cross-tenant isolation, #4435 DoD: a busy block
-    // detected via one studio's session must never leak which OTHER studio caused it) and reduced to the
-    // minimal shape a studio may ever see.
+    // The studio-admin view — filtered to ONE tenant (cross-tenant isolation, #4435 DoD / epic #4431 AC4:
+    // an Unavailable range detected via one studio's session must never leak which OTHER studio caused it)
+    // and reduced to the minimal shape a studio may ever see. Composed on PractitionerAvailability (#4488),
+    // not the raw busy-block read: Overlaps returns a bare bool, so even this handler never learns WHICH
+    // range matched, only whether one did — the same privacy boundary PractitionerAvailabilityGuard (#4480)
+    // already enforces on the write side.
     public async Task<IReadOnlyList<StudioCalendarConflictDto>> HandleForStudioAsync(
         GetPractitionerCalendarConflictsQuery query, TenantId tenantId, CancellationToken cancellationToken)
     {
-        var conflicts = await HandleAsync(query, cancellationToken).ConfigureAwait(false);
+        var availability = await _availability.GetByActorAsync(query.ActorId, cancellationToken).ConfigureAwait(false);
+        if (availability is null)
+            return [];
 
-        return conflicts
-            .Where(c => c.TenantId == tenantId.Value)
-            .Select(c => new StudioCalendarConflictDto(c.SessionId, c.TenantId, c.StartUtc, c.EndUtc, Unavailable: true))
+        var sessions = await _commitments
+            .HandleAsync(new GetTeacherCommitmentsQuery(query.ActorId, query.From, query.To), cancellationToken)
+            .ConfigureAwait(false);
+
+        return sessions
+            .Where(s => s.TenantId == tenantId.Value)
+            .Where(s => availability.Overlaps(new TimeRange(s.StartUtc, s.EndUtc)))
+            .Select(s => new StudioCalendarConflictDto(s.Id, s.TenantId, s.StartUtc, s.EndUtc, Unavailable: true))
             .ToList();
     }
 

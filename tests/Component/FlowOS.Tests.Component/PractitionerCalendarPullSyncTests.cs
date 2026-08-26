@@ -36,7 +36,8 @@ public sealed class PractitionerCalendarPullSyncTests
             new GetPractitionerCalendarBusyBlocksHandler(blocks),
             new GetTeacherCommitmentsHandler(
                 new FakeStudioInstructorRepository([]),
-                new FakeScheduleSlotRepository(ASlot(TenantId.New(), new StudioInstructorId(Guid.NewGuid()), Now.AddDays(1), Now.AddDays(1).AddHours(1)))));
+                new FakeScheduleSlotRepository(ASlot(TenantId.New(), new StudioInstructorId(Guid.NewGuid()), Now.AddDays(1), Now.AddDays(1).AddHours(1)))),
+            new FakePractitionerAvailabilityRepository());
 
     private static PractitionerIntegration Connected(PlatformActorId actorId)
     {
@@ -286,7 +287,8 @@ public sealed class PractitionerCalendarPullSyncTests
 
         var handler = new GetPractitionerCalendarConflictsHandler(
             new GetPractitionerCalendarBusyBlocksHandler(busyBlockRepo),
-            new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository([instructor]), new FakeScheduleSlotRepository(slot)));
+            new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository([instructor]), new FakeScheduleSlotRepository(slot)),
+            new FakePractitionerAvailabilityRepository());
 
         var result = await handler.HandleAsync(
             new GetPractitionerCalendarConflictsQuery(actorId, Now, Now.AddDays(2)), CancellationToken.None);
@@ -310,7 +312,8 @@ public sealed class PractitionerCalendarPullSyncTests
 
         var handler = new GetPractitionerCalendarConflictsHandler(
             new GetPractitionerCalendarBusyBlocksHandler(busyBlockRepo),
-            new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository([instructor]), new FakeScheduleSlotRepository(slot)));
+            new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository([instructor]), new FakeScheduleSlotRepository(slot)),
+            new FakePractitionerAvailabilityRepository());
 
         var result = await handler.HandleAsync(
             new GetPractitionerCalendarConflictsQuery(actorId, Now, Now.AddDays(2)), CancellationToken.None);
@@ -318,8 +321,10 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Empty(result);
     }
 
-    // Cross-tenant isolation (#4435 DoD): a busy block detected via studio A's session must never leak
-    // which studio caused it when queried from studio B.
+    // #4488 — HandleForStudioAsync now composes on PractitionerAvailability (#4479), not the raw
+    // busy-block read: cross-tenant isolation (#4435 DoD / epic #4431 AC4) — the SAME actor's
+    // platform-wide Unavailable range must never leak which OTHER studio's session it collides with when
+    // queried from a different tenant.
     [Fact]
     public async Task Conflicts_ForStudio_OnlyReturnsThatTenants_AndNeverAnotherTenants()
     {
@@ -329,12 +334,16 @@ public sealed class PractitionerCalendarPullSyncTests
         var instructor = ALinkedInstructor(tenantA, actorId);
         var slot = ASlot(tenantA, instructor.Id, Now.AddDays(1), Now.AddDays(1).AddHours(1));
 
-        var busyBlockRepo = new FakeBusyBlockRepository();
-        busyBlockRepo.Seed(PractitionerCalendarBusyBlock.Create(actorId, PractitionerIntegrationId.New(), Now.AddDays(1), Now.AddDays(1).AddMinutes(30), Now));
+        var availability = new FakePractitionerAvailabilityRepository();
+        var unavailable = PractitionerAvailability.Create(actorId);
+        unavailable.ReplaceRangesInWindow(
+            Now, Now.AddDays(2), [new TimeRange(Now.AddDays(1), Now.AddDays(1).AddMinutes(30))], Now);
+        availability.Add(unavailable);
 
         var handler = new GetPractitionerCalendarConflictsHandler(
-            new GetPractitionerCalendarBusyBlocksHandler(busyBlockRepo),
-            new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository([instructor]), new FakeScheduleSlotRepository(slot)));
+            new GetPractitionerCalendarBusyBlocksHandler(new FakeBusyBlockRepository()),
+            new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository([instructor]), new FakeScheduleSlotRepository(slot)),
+            availability);
 
         var query = new GetPractitionerCalendarConflictsQuery(actorId, Now, Now.AddDays(2));
 
@@ -343,6 +352,43 @@ public sealed class PractitionerCalendarPullSyncTests
 
         Assert.Single(forA);
         Assert.Empty(forB);
+    }
+
+    // #4488 DoD: proves the reconciliation actually changed behavior — HandleForStudioAsync now finds a
+    // conflict PractitionerAvailability records even though the raw busy-block read (what it used to
+    // compose on) has nothing for this actor at all, e.g. because a pull-sync run already superseded the
+    // busy-block row for this window while its availability write landed.
+    [Fact]
+    public async Task Conflicts_ForStudio_FindsConflictFromAvailability_EvenWhenNoRawBusyBlockExists()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var instructor = ALinkedInstructor(tenantId, actorId);
+        var slot = ASlot(tenantId, instructor.Id, Now.AddDays(1), Now.AddDays(1).AddHours(1));
+
+        var availability = new FakePractitionerAvailabilityRepository();
+        var unavailable = PractitionerAvailability.Create(actorId);
+        unavailable.ReplaceRangesInWindow(
+            Now, Now.AddDays(2), [new TimeRange(Now.AddDays(1), Now.AddDays(1).AddMinutes(30))], Now);
+        availability.Add(unavailable);
+
+        // Deliberately empty — the old busy-block-based composition would have found nothing here.
+        var busyBlockRepo = new FakeBusyBlockRepository();
+
+        var handler = new GetPractitionerCalendarConflictsHandler(
+            new GetPractitionerCalendarBusyBlocksHandler(busyBlockRepo),
+            new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository([instructor]), new FakeScheduleSlotRepository(slot)),
+            availability);
+
+        var forStudio = await handler.HandleForStudioAsync(
+            new GetPractitionerCalendarConflictsQuery(actorId, Now, Now.AddDays(2)), tenantId, CancellationToken.None);
+        var forPractitioner = await handler.HandleAsync(
+            new GetPractitionerCalendarConflictsQuery(actorId, Now, Now.AddDays(2)), CancellationToken.None);
+
+        Assert.Single(forStudio);
+        // The practitioner's own view intentionally stays on the raw busy-block read (owner decision,
+        // partial compose) — it does NOT pick up the availability-only range.
+        Assert.Empty(forPractitioner);
     }
 
     // Structural enforcement (mirrors PractitionerCalendarBusyBlockTests.CarriesNoCalendarContentFields):
@@ -393,6 +439,20 @@ public sealed class PractitionerCalendarPullSyncTests
         public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(PractitionerIntegration integration, CancellationToken ct) => throw new NotSupportedException();
         public Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    // #4488 — a real (not throwing) fake so HandleForStudioAsync's PractitionerAvailability composition
+    // round-trips.
+    private sealed class FakePractitionerAvailabilityRepository : IPractitionerAvailabilityRepository
+    {
+        private readonly List<PractitionerAvailability> _store = [];
+
+        public Task<PractitionerAvailability?> GetByActorAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(a => a.ActorId == actorId));
+
+        public void Add(PractitionerAvailability availability) => _store.Add(availability);
+
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
