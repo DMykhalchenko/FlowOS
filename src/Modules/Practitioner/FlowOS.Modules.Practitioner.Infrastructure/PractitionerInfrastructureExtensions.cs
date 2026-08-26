@@ -4,11 +4,13 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Infrastructure.Feeds;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Feeds;
+using FlowOS.Modules.Practitioner.Application.Integrations;
 using FlowOS.Modules.Practitioner.Application.Ports;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Application.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Trust;
+using FlowOS.Modules.Practitioner.Infrastructure.Integrations;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
@@ -44,6 +46,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IPractitionerIntegrationRepository, EfPractitionerIntegrationRepository>();
         services.AddScoped<IPractitionerCalendarBusyBlockRepository, PractitionerCalendarBusyBlockRepository>();
         services.AddScoped<IPractitionerCalendarSyncRecordRepository, PractitionerCalendarSyncRecordRepository>();
+        services.AddScoped<IPractitionerCalendarSyncEventPublisher, OutboxPractitionerCalendarSyncEventPublisher>();
 
         // TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4416) — Pattern B's OAuth code->token
         // exchange. One shared FlowOS Google OAuth client (platform-scoped, no per-tenant credential).

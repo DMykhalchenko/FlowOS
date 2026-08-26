@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Integrations;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Practitioner;
@@ -21,17 +22,23 @@ public sealed class PractitionerCalendarPullSyncJob
     private readonly PreparePractitionerCalendarPullSyncHandler _prepare;
     private readonly CompletePractitionerCalendarPullSyncHandler _complete;
     private readonly IGoogleCalendarAdapter _adapter;
+    private readonly GetPractitionerCalendarConflictsHandler _conflicts;
+    private readonly IPractitionerCalendarSyncEventPublisher _events;
     private readonly ILogger<PractitionerCalendarPullSyncJob> _logger;
 
     public PractitionerCalendarPullSyncJob(
         PreparePractitionerCalendarPullSyncHandler prepare,
         CompletePractitionerCalendarPullSyncHandler complete,
         IGoogleCalendarAdapter adapter,
+        GetPractitionerCalendarConflictsHandler conflicts,
+        IPractitionerCalendarSyncEventPublisher events,
         ILogger<PractitionerCalendarPullSyncJob> logger)
     {
         _prepare = prepare;
         _complete = complete;
         _adapter = adapter;
+        _conflicts = conflicts;
+        _events = events;
         _logger = logger;
     }
 
@@ -59,6 +66,9 @@ public sealed class PractitionerCalendarPullSyncJob
             {
                 // One integration's failure must not abort the whole run — the next tick retries it.
                 _logger.LogWarning(ex, "Pull-sync ListBusyBlocksAsync failed for integration {IntegrationId}.", target.IntegrationId.Value);
+                await _events
+                    .PublishAsync(new PractitionerCalendarSyncFailed(target.ActorId, target.IntegrationId, ex.Message, now), cancellationToken)
+                    .ConfigureAwait(false);
                 continue;
             }
 
@@ -70,6 +80,19 @@ public sealed class PractitionerCalendarPullSyncJob
                     cancellationToken)
                 .ConfigureAwait(false);
             synced++;
+
+            // Conflicts are read back AFTER Complete has persisted this window's fresh busy-block set, so
+            // this run's own detections (not a stale prior run's) are what gets counted.
+            var conflicts = await _conflicts
+                .HandleAsync(new GetPractitionerCalendarConflictsQuery(target.ActorId, windowStart, windowEnd), cancellationToken)
+                .ConfigureAwait(false);
+
+            await _events
+                .PublishAsync(
+                    new PractitionerCalendarSyncCompleted(
+                        target.ActorId, target.IntegrationId, SessionsPushed: 0, BusyBlocksDetected: busyBlocks.Count, ConflictsDetected: conflicts.Count, now),
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
 
         return synced;
