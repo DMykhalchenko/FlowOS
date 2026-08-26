@@ -40,47 +40,30 @@ public static class MetaDataDeletionEndpoints
     {
         var logger = loggerFactory.CreateLogger(typeof(MetaDataDeletionEndpoints));
 
-        // #4318 — the endpoint is anonymous and internet-facing, so a request that is not form-encoded is
-        // ordinary traffic, not an incident. ReadFormAsync THROWS on a foreign Content-Type, which answered
-        // 500 and wrote an Error line into the prod journal (2026-08-22T05:43Z), and every such line pages
-        // the incidents topic via FlowOSProdAppErrors. The refusal body is the same one every other
-        // rejection returns, so this cannot become an oracle for which check failed.
-        if (!ctx.Request.HasFormContentType)
-        {
-            logger.LogWarning("Meta data-deletion callback rejected: request body was not form-encoded.");
-            return Results.BadRequest(new { error = "invalid_signed_request" });
-        }
-
-        // HasFormContentType above is necessary but NOT sufficient: it accepts any multipart/form-data
-        // media type without checking that a boundary is present, and ReadFormAsync then throws
-        // InvalidDataException — as it also does when a urlencoded body exceeds the FormOptions limits.
-        // Nothing catches that (DomainProblemDetailsMiddleware only handles dot-namespaced
-        // InvalidOperationException), so a header of `multipart/form-data` with no boundary would have
-        // answered 500 exactly like the Content-Type case this guard was added for.
-        IFormCollection form;
-        try
-        {
-            form = await ctx.Request.ReadFormAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (InvalidDataException)
-        {
-            logger.LogWarning("Meta data-deletion callback rejected: form body could not be read.");
-            return Results.BadRequest(new { error = "invalid_signed_request" });
-        }
-
-        var payload = MetaSignedRequest.Verify(
-            form["signed_request"].ToString(),
-            configuration["Auth:Social:Facebook:AppSecret"]);
+        var payload = await MetaCallbackRequest
+            .TryReadVerifiedPayloadAsync(ctx, configuration, logger, "data-deletion", cancellationToken)
+            .ConfigureAwait(false);
 
         if (payload is null)
-        {
-            // One response for every rejection reason. Telling the caller WHICH check failed would turn
-            // this into an oracle for probing the app secret.
-            logger.LogWarning("Meta data-deletion callback rejected: signed_request did not verify.");
-            return Results.BadRequest(new { error = "invalid_signed_request" });
-        }
+            return MetaCallbackRequest.Refused();
 
         var user = await userManager.FindByLoginAsync(SocialAuthSchemes.Facebook, payload.UserId).ConfigureAwait(false);
+
+        // #4521 — the login row may already be gone: Meta fires the deauthorize callback for the same app
+        // removal, in no guaranteed order, and that one unlinks. Without this fallback an erasure request
+        // arriving second would find nobody and open nothing, while still answering "accepted".
+        if (user is null)
+        {
+            user = userManager.Users
+                .FirstOrDefault(u => u.DeauthorizedFacebookUserId == payload.UserId);
+
+            if (user is not null)
+            {
+                // The retention existed to make this moment possible; it has no further purpose.
+                user.ClearFacebookDeauthorization();
+                await userManager.UpdateAsync(user).ConfigureAwait(false);
+            }
+        }
 
         // A signed request naming nobody we know is NOT an error: the person may have already been
         // deleted, or never linked this provider here at all. Meta gets a real confirmation either way —
