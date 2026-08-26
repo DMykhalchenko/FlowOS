@@ -22,7 +22,8 @@ internal static class TelegramUpdateMapper
                 CallbackQueryId: null,
                 CallbackData: null,
                 ContactPhoneNumber: update.Message?.Contact?.PhoneNumber,
-                ContactUserId: update.Message?.Contact?.UserId),
+                ContactUserId: update.Message?.Contact?.UserId,
+                ChatType: update.Message?.Chat.Type.ToString()),
 
             UpdateType.CallbackQuery => new TelegramUpdate(
                 UpdateId: update.Id,

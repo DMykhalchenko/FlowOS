@@ -65,6 +65,18 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
         if (update.FromUserId is not { } userId || update.ChatId is not { } chatId)
             return;
 
+        // #4503 — a private notification chat must be bound only from a chat that belongs to exactly
+        // the bound person. The bot's can_join_groups default makes it reachable in a group without any
+        // FlowOS setting, and this chat's id is exactly what would become the binding's TelegramChatId
+        // below — every one of that person's booking and payment notifications delivered in front of
+        // whoever else is in the group. Refuse before touching the link-code or the binding at all,
+        // regardless of what payload (if any) rode along with this /start.
+        if (update.ChatType is not null and not "Private")
+        {
+            await _sender.SendAsync(tenantId, chatId, TelegramTemplateKeys.StartWrongChatType, null, cancellationToken);
+            return;
+        }
+
         // The deep link's one-time code, redeemed here. Null when the person just messaged the bot with a
         // bare /start, or when the code is unknown / expired / already used — in which case we bind
         // nobody to them, exactly as before. A bad code must never produce a binding.
