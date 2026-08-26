@@ -66,12 +66,15 @@ public sealed class TelegramAnnouncementChannel : ITenantOwned, IHasDomainEvents
     }
 
     // Any host of the tenant may revoke — not only the one who registered it (owner-confirmed default).
+    // Idempotent on an already-revoked channel, matching every sibling Revoke() in this module
+    // (TelegramIdentityBinding.Revoke) — a double-click or a retried request must succeed harmlessly,
+    // not surface a domain error for doing the same thing twice.
     public void Revoke(PlatformActorId revokedByActorId, string reason, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
         if (Status == TelegramAnnouncementChannelStatus.Revoked)
-            throw new InvalidOperationException("telegram.announcement_channel.already_revoked");
+            return;
 
         Status = TelegramAnnouncementChannelStatus.Revoked;
         RevokedByActorId = revokedByActorId;

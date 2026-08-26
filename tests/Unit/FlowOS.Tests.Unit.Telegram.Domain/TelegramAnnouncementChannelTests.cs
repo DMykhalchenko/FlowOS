@@ -58,16 +58,20 @@ public sealed class TelegramAnnouncementChannelTests
         Assert.Equal(otherHost, channel.RevokedByActorId);
     }
 
+    // Matches every sibling Revoke() in this module (TelegramIdentityBinding.Revoke) — a double-click or
+    // a retried request must succeed harmlessly, not surface a domain error for doing the same thing twice.
     [Fact]
-    public void Revoke_AlreadyRevoked_Throws()
+    public void Revoke_AlreadyRevoked_IsIdempotent()
     {
         var host = new PlatformActorId(Guid.NewGuid());
         var channel = TelegramAnnouncementChannel.Register(TenantA, ChatId, "Studio Clients", host, Now);
         channel.Revoke(host, "first", Now.AddDays(1));
+        channel.ClearDomainEvents();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => channel.Revoke(host, "second", Now.AddDays(2)));
+        channel.Revoke(host, "second", Now.AddDays(2));
 
-        Assert.Equal("telegram.announcement_channel.already_revoked", ex.Message);
+        Assert.Equal("first", channel.RevocationReason);
+        Assert.Empty(channel.DomainEvents);
     }
 
     // Multiple Active channels per tenant are allowed by design — no revoke-on-register-new behavior
