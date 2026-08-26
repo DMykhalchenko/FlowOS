@@ -4,8 +4,10 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Scheduling;
@@ -55,7 +57,8 @@ public sealed class CollaborationActivatedInstructorRosterHandler : IOutboxEvent
 
         // Idempotency, scoped by actor+tenant like ClaimSlotHandler's own check — a redelivered message
         // must not create a second roster row for the same actor, and a practitioner already linked in
-        // ANOTHER tenant must still get their own row here.
+        // ANOTHER tenant must still get their own row here. Stays first: it covers both the targeted and
+        // untargeted paths below, since either one ends with this same actor linked in this tenant.
         var linkedElsewhere = await instructors.GetByLinkedActorIdsAsync([payload.PractitionerActorId], cancellationToken).ConfigureAwait(false);
         if (linkedElsewhere.Any(i => i.TenantId == payload.TenantId))
         {
@@ -63,6 +66,72 @@ public sealed class CollaborationActivatedInstructorRosterHandler : IOutboxEvent
                 "Actor {ActorId} already has a StudioInstructor row in tenant {TenantId}; skipping.",
                 payload.PractitionerActorId.Value, payload.TenantId.Value);
             return;
+        }
+
+        // #4456 — a host designated an existing, unlinked placeholder row at invite time: claim it
+        // instead of creating a duplicate. Falls through to the create-new path below (not a return)
+        // whenever the designation can no longer be honoured — a vanished/already-claimed placeholder is
+        // not a reason to fail the whole message, and the actor still needs a roster row either way.
+        if (payload.TargetStudioInstructorId is { } targetId)
+        {
+            var target = await instructors.FindAsync(new StudioInstructorId(targetId), payload.TenantId, cancellationToken).ConfigureAwait(false);
+
+            if (target is null)
+            {
+                _logger.LogWarning(
+                    "CollaborationActivated for actor {ActorId} in tenant {TenantId} designated StudioInstructor {TargetId}, which no longer exists; creating a new row instead.",
+                    payload.PractitionerActorId.Value, payload.TenantId.Value, targetId);
+            }
+            else if (target.LinkedActorId is { } linkedActorId && linkedActorId != payload.PractitionerActorId)
+            {
+                // Someone else already claimed this placeholder — never overwrite another practitioner's
+                // link. Fall through and give THIS actor their own row.
+                _logger.LogWarning(
+                    "CollaborationActivated for actor {ActorId} in tenant {TenantId} designated StudioInstructor {TargetId}, already linked to a different actor; creating a new row instead.",
+                    payload.PractitionerActorId.Value, payload.TenantId.Value, targetId);
+            }
+            else if (target.LinkedActorId == payload.PractitionerActorId)
+            {
+                // Exact-duplicate redelivery of an already-applied targeted link. In practice the
+                // linkedElsewhere check above already caught this; stated explicitly so this branch is
+                // self-contained rather than relying on evaluation order above it.
+                return;
+            }
+            else
+            {
+                var linkHandler = sp.GetRequiredService<LinkInstructorActorHandler>();
+                var raced = false;
+
+                try
+                {
+                    await linkHandler.HandleAsync(
+                        new LinkInstructorActorCommand(payload.TenantId, target.Id, payload.PractitionerActorId),
+                        cancellationToken).ConfigureAwait(false);
+                }
+                // Unfiltered, matching this handler's own class-level guarantee ("never throws back into
+                // the outbox drain") rather than naming just the one domain code expected here — the
+                // architecture suite's DomainRejectionGuardTests requires exactly this shape for any Web
+                // surface that filters on a specific code elsewhere, and a background consumer that leaks
+                // any InvalidOperationException abandons the whole outbox message needlessly.
+                catch (InvalidOperationException ex)
+                {
+                    // The expected race: a concurrent delivery for the same target got there first. If it
+                    // landed on THIS actor, the outcome is identical to what this delivery was trying to
+                    // do — treat as success. If it landed on someone else, or the failure was something
+                    // else entirely, this actor still needs a row — fall through and create one.
+                    var settled = await instructors.FindAsync(target.Id, payload.TenantId, cancellationToken).ConfigureAwait(false);
+                    if (settled?.LinkedActorId == payload.PractitionerActorId)
+                        return;
+
+                    raced = true;
+                    _logger.LogWarning(
+                        ex, "CollaborationActivated for actor {ActorId} in tenant {TenantId} could not link StudioInstructor {TargetId}; creating a new row instead.",
+                        payload.PractitionerActorId.Value, payload.TenantId.Value, targetId);
+                }
+
+                if (!raced)
+                    return; // linked successfully — nothing left to do.
+            }
         }
 
         // No status filter — FindByActorAsync, not GetByActorIdsAsync's Active-only query. Consent
@@ -94,5 +163,5 @@ public sealed class CollaborationActivatedInstructorRosterHandler : IOutboxEvent
         await instructors.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private sealed record CollaborationActivatedPayload(TenantId TenantId, PlatformActorId PractitionerActorId);
+    private sealed record CollaborationActivatedPayload(TenantId TenantId, PlatformActorId PractitionerActorId, Guid? TargetStudioInstructorId);
 }

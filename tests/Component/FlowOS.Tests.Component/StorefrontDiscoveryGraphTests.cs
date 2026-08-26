@@ -383,7 +383,9 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(Active);
         public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<CollaborationDto> InviteAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> InviteAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken,
+            Guid? targetStudioInstructorId = null) => throw new NotSupportedException();
         public Task<CollaborationDto> AcceptAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CollaborationDto> DeclineAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CollaborationDto> WithdrawAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();

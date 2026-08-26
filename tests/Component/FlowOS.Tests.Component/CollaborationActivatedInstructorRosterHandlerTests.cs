@@ -6,8 +6,10 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -119,6 +121,78 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         Assert.Empty(roster.All);
     }
 
+    // #4456 — a host designated an existing, unlinked placeholder at invite time: the handler must link
+    // THAT row (no new row) instead of running its usual create-a-new-row path.
+    [Fact]
+    public async Task HandleAsync_WithDesignatedUnlinkedPlaceholder_LinksThatRow_InsteadOfCreatingANewOne()
+    {
+        var actor = PlatformActorId.New();
+        var roster = new FakeStudioInstructorRepository();
+        var placeholder = StudioInstructor.Create(Tenant, "Placeholder Instructor");
+        roster.All.Add(placeholder);
+        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        using var _ = provider;
+
+        await handler.HandleAsync(Message(actor, placeholder.Id.Value), CancellationToken.None);
+
+        var row = Assert.Single(roster.All);
+        Assert.Same(placeholder, row);
+        Assert.Equal(actor, row.LinkedActorId);
+        Assert.Equal("Placeholder Instructor", row.DisplayName); // linking never renames the placeholder
+    }
+
+    [Fact]
+    public async Task HandleAsync_WithDesignatedPlaceholder_ThatNoLongerExists_FallsBackToCreatingANewRow()
+    {
+        var actor = PlatformActorId.New();
+        var roster = new FakeStudioInstructorRepository();
+        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        using var _ = provider;
+
+        await handler.HandleAsync(Message(actor, Guid.NewGuid()), CancellationToken.None);
+
+        var created = Assert.Single(roster.All);
+        Assert.Equal("Маргарита Михальченко", created.DisplayName);
+        Assert.Equal(actor, created.LinkedActorId);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WithDesignatedPlaceholder_AlreadyLinkedToADifferentActor_FallsBackToCreatingANewRow()
+    {
+        var actor = PlatformActorId.New();
+        var otherActor = PlatformActorId.New();
+        var roster = new FakeStudioInstructorRepository();
+        var placeholder = StudioInstructor.Create(Tenant, "Placeholder Instructor");
+        placeholder.LinkActor(otherActor);
+        roster.All.Add(placeholder);
+        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        using var _ = provider;
+
+        await handler.HandleAsync(Message(actor, placeholder.Id.Value), CancellationToken.None);
+
+        Assert.Equal(2, roster.All.Count); // the placeholder, untouched, plus a new row for `actor`
+        Assert.Equal(otherActor, placeholder.LinkedActorId); // never overwritten
+        var created = Assert.Single(roster.All, i => i != placeholder);
+        Assert.Equal(actor, created.LinkedActorId);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WithDesignatedPlaceholder_Redelivered_DoesNotThrow_OrCreateASecondRow()
+    {
+        var actor = PlatformActorId.New();
+        var roster = new FakeStudioInstructorRepository();
+        var placeholder = StudioInstructor.Create(Tenant, "Placeholder Instructor");
+        roster.All.Add(placeholder);
+        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        using var _ = provider;
+
+        await handler.HandleAsync(Message(actor, placeholder.Id.Value), CancellationToken.None);
+        await handler.HandleAsync(Message(actor, placeholder.Id.Value), CancellationToken.None);
+
+        Assert.Single(roster.All);
+        Assert.Equal(actor, placeholder.LinkedActorId);
+    }
+
     private static (CollaborationActivatedInstructorRosterHandler Handler, ServiceProvider Provider) Build(
         FakeStudioInstructorRepository roster, PlatformActorId actor, string? displayName, bool activate = true)
     {
@@ -141,6 +215,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         var services = new ServiceCollection();
         services.AddSingleton<IStudioInstructorRepository>(roster);
         services.AddSingleton(profiles);
+        services.AddScoped<LinkInstructorActorHandler>();
         var provider = services.BuildServiceProvider();
 
         var handler = new CollaborationActivatedInstructorRosterHandler(
@@ -150,7 +225,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         return (handler, provider);
     }
 
-    private static OutboxMessage Message(PlatformActorId actor) =>
+    private static OutboxMessage Message(PlatformActorId actor, Guid? targetStudioInstructorId = null) =>
         OutboxMessage.For(
             Tenant,
             "FlowOS.Modules.Practitioner.Domain.Events.CollaborationActivated",
@@ -159,6 +234,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
                 CollaborationId = new { Value = Guid.NewGuid() },
                 TenantId = new { Value = Tenant.Value },
                 PractitionerActorId = new { Value = actor.Value },
+                TargetStudioInstructorId = targetStudioInstructorId,
                 OccurredAt = DateTimeOffset.UtcNow,
             }),
             DateTimeOffset.UtcNow);

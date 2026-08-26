@@ -206,7 +206,8 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
             => Task.FromResult(!Own.Any(c => c.Status == "Active"));
 
         public Task<CollaborationDto> InviteAsync(
-            TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken)
+            TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken,
+            Guid? targetStudioInstructorId = null)
             => throw new NotSupportedException();
 
         public Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken) =>

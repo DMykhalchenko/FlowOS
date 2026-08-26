@@ -50,6 +50,49 @@ public sealed class StudioCollaborationTests
         Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationActivated>());
     }
 
+    // #4456 — the host designation travels from Invite to the CollaborationActivated event untouched, so
+    // the Web-layer outbox consumer can claim that specific placeholder row instead of creating a duplicate.
+    [Fact]
+    public void Invite_WithTargetStudioInstructorId_CarriesItOntoTheAggregate()
+    {
+        var targetId = Guid.NewGuid();
+
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, targetId);
+
+        Assert.Equal(targetId, collab.TargetStudioInstructorId);
+    }
+
+    [Fact]
+    public void Invite_WithoutTargetStudioInstructorId_LeavesItNull()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+
+        Assert.Null(collab.TargetStudioInstructorId);
+    }
+
+    [Fact]
+    public void Accept_WithDesignatedTarget_CarriesItOntoCollaborationActivated()
+    {
+        var targetId = Guid.NewGuid();
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, targetId);
+
+        collab.Accept();
+
+        var evt = Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationActivated>());
+        Assert.Equal(targetId, evt.TargetStudioInstructorId);
+    }
+
+    [Fact]
+    public void Accept_WithNoDesignatedTarget_CarriesNullOntoCollaborationActivated()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+
+        collab.Accept();
+
+        var evt = Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationActivated>());
+        Assert.Null(evt.TargetStudioInstructorId);
+    }
+
     [Fact]
     public void Accept_WhenNotInvited_Throws()
     {

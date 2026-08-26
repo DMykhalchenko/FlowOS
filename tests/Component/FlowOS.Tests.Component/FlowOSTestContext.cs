@@ -465,7 +465,9 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(true);
 
-        public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken)
+        public Task<CollaborationDto> InviteAsync(
+            TenantId tenantId, PlatformActorId actorId, FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken,
+            Guid? targetStudioInstructorId = null)
             => throw new NotSupportedException();
 
         public Task<CollaborationDto> AcceptAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken)

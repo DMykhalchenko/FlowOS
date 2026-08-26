@@ -17,6 +17,11 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     public PractitionerProfileId ProfileId { get; private set; }
     public CollaborationStatus Status { get; private set; }
     public bool PorukaGranted { get; private set; }
+    // #4456 — opaque, host-designated at invite time: "this invite is for that existing StudioInstructor
+    // placeholder row". Practitioner cannot reference Scheduling's StudioInstructorId, so this is a raw
+    // Guid the aggregate never interprets — it only carries it from Invite through to CollaborationActivated
+    // for the Web-layer composition root to resolve. Null = no placeholder designated (today's behaviour).
+    public Guid? TargetStudioInstructorId { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -30,22 +35,25 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
         CollaborationId id,
         TenantId tenantId,
         PlatformActorId practitionerActorId,
-        PractitionerProfileId profileId)
+        PractitionerProfileId profileId,
+        Guid? targetStudioInstructorId)
     {
         Id = id;
         TenantId = tenantId;
         PractitionerActorId = practitionerActorId;
         ProfileId = profileId;
         Status = CollaborationStatus.Invited;
+        TargetStudioInstructorId = targetStudioInstructorId;
     }
 
     public static StudioCollaboration Invite(
         TenantId tenantId,
         PlatformActorId practitionerActorId,
-        PractitionerProfileId profileId)
+        PractitionerProfileId profileId,
+        Guid? targetStudioInstructorId = null)
     {
         var collaboration = new StudioCollaboration(
-            CollaborationId.New(), tenantId, practitionerActorId, profileId);
+            CollaborationId.New(), tenantId, practitionerActorId, profileId, targetStudioInstructorId);
 
         collaboration.AddDomainEvent(new CollaborationInvited(
             collaboration.Id, tenantId, practitionerActorId, profileId, DateTimeOffset.UtcNow));
@@ -59,7 +67,8 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("studio_collaboration.not_invited");
 
         Status = CollaborationStatus.Active;
-        AddDomainEvent(new CollaborationActivated(Id, TenantId, PractitionerActorId, DateTimeOffset.UtcNow));
+        AddDomainEvent(new CollaborationActivated(
+            Id, TenantId, PractitionerActorId, TargetStudioInstructorId, DateTimeOffset.UtcNow));
     }
 
     public void Decline()
