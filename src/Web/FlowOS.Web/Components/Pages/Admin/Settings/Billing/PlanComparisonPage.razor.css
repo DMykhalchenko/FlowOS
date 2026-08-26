@@ -140,6 +140,10 @@
     flex: 1;
 }
 
+.pc-plan-disclosure {
+    font-size: var(--text-xs);
+}
+
 /* Honest interim notice — icon + text, never colour alone. A dashed border used the stroke itself as
    structure (component-canon §0.2 forbids a frame around content); a tonal plane is the canon
    inline-feedback pattern (§4) instead. */

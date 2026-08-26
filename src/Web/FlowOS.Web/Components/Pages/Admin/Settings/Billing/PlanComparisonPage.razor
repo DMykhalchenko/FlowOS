@@ -79,6 +79,10 @@
                         <span class="pc-plan-price">@option.Price</span>
                     </div>
                     <p class="pc-plan-detail">@Localizer[option.DetailKey]</p>
+                    @* #4506 — recurringbytoken is always 1 for this purchase path (LiqPayBillingProvider.BuildHostedCaptureRequest),
+                       so the disclosure is unconditional. Wording reuses the app's existing approved phrases (Subscription.Active.MetaNoDate,
+                       Pricing.Disclosure.RefundValue), not new legal copy — the settled text is the owner/legal's call under #1411. *@
+                    <p class="pc-plan-disclosure flow-muted">@Localizer["Plans.RecurringDisclosure"]</p>
                     <button type="button" class="flow-btn-publish" disabled="@(_pendingPlan is not null)" @onclick="() => PurchaseAsync(option.Plan)">
                         @(_pendingPlan == option.Plan ? Shared["Common.Loading"] : Localizer["Plans.Buy"])
                     </button>

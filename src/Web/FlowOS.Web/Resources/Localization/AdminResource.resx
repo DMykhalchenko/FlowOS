@@ -104,7 +104,10 @@
     <value>Everything in Growth, plus advanced analytics, an AI assistant, and the full integrations surface.</value>
   </data>
   <data name="Plans.Buy" xml:space="preserve">
-    <value>Buy</value>
+    <value>Subscribe</value>
+  </data>
+  <data name="Plans.RecurringDisclosure" xml:space="preserve">
+    <value>We'll save your card. Renews automatically. Cancelling a subscription stops any further charges.</value>
   </data>
   <data name="Plans.CheckoutResultAria" xml:space="preserve">
     <value>Complete the purchase</value>
