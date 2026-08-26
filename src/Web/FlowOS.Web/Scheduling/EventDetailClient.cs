@@ -162,6 +162,16 @@ public interface IEventDetailClient
     // the belt to that suspenders.
     Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
         Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
+
+    // #4471 — the practitioner's own conflict indicator (Feature #4401's read-only surfacing half):
+    // does this session overlap one of the instructor's personal-calendar busy blocks?
+    // GetPractitionerCalendarConflictsHandler.HandleAsync composes Practitioner (busy blocks) with
+    // Scheduling (this actor's own commitments) — neither module may reference the other, so the
+    // composition lives here in the Web layer, same as the handler's own doc comment says. Passing
+    // (startUtc, endUtc) as the query window is exact: GetByInstructorIdsAndDateRangeAsync matches
+    // StartUtc >= from && StartUtc < to, so this session's own [StartUtc, EndUtc) always includes itself.
+    Task<bool> HasCalendarConflictAsync(
+        Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken);
 }
 
 public sealed class EventDetailClient : IEventDetailClient
@@ -584,5 +594,17 @@ public sealed class EventDetailClient : IEventDetailClient
                 tenantId, new PaymentClientId(actor.Value), orderId,
                 detail.PriceKopecks.Value, detail.Title, callbackUrl, returnUrl),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> HasCalendarConflictAsync(
+        Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var conflicts = await sp.GetRequiredService<FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsHandler>()
+            .HandleAsync(new FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsQuery(instructorActorId, startUtc, endUtc), cancellationToken)
+            .ConfigureAwait(false);
+        return conflicts.Any(c => c.SessionId == slotId);
     }
 }

@@ -225,6 +225,16 @@
     padding: 8px 2px;
 }
 
+/* #4471 — same passive-status shape as .ev-banner--own (no fill, no pill, no border — it reports a
+   fact, not an action) but WARN tone (component-canon §4's Status colour, --ouchre-ink) for a personal-
+   calendar conflict: the practitioner is double-booked, which --sumi-3's neutral tone would understate. */
+.ev-banner--warn {
+    color: var(--ouchre-ink);
+    background: none;
+    border-radius: 0;
+    padding: 8px 2px;
+}
+
 /* states */
 .ev-msg { text-align: center; color: var(--sumi-3); font-size: 14px; padding: var(--space-6) 0; }
 .ev-retry {

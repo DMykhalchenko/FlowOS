@@ -410,6 +410,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         public Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<bool> HasCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
 
     private sealed class ConnectedOptionalPayments : IPaymentProviderConnectionsClient

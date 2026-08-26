@@ -481,5 +481,8 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
 
         public Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
             => Task.FromResult("/media/fake");
+
+        public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
 }

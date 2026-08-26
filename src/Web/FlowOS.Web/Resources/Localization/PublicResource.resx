@@ -1540,6 +1540,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Capacity</value>
   </data>
+  <data name="Slot.Unavailable" xml:space="preserve">
+    <value>Instructor unavailable</value>
+  </data>
   <data name="Feed.GroupBookings" xml:space="preserve">
     <value>Bookings</value>
   </data>
@@ -2224,6 +2227,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.ClassHasEnded" xml:space="preserve">
     <value>Class has finished</value>
+  </data>
+  <data name="Detail.CalendarConflict" xml:space="preserve">
+    <value>Conflicts with your personal calendar</value>
   </data>
   <data name="Detail.SignUps" xml:space="preserve">
     <value>Who signed up</value>
