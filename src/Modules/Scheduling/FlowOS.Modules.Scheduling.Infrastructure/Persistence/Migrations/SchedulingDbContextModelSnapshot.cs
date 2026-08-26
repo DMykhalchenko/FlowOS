@@ -208,6 +208,21 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("title");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Owner", "FlowOS.Modules.Scheduling.Domain.Entities.RecurringSchedule.Owner#SlotOwner", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("owner_id");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("owner_kind");
+                        });
+
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId")
@@ -292,6 +307,21 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Owner", "FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.Owner#SlotOwner", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("owner_id");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("owner_kind");
+                        });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "TimeRange", "FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.TimeRange#TimeRange", b1 =>
                         {

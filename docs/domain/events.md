@@ -140,7 +140,7 @@ Event rules:
 - Description: New schedule or schedule scope created.
 - Producer Context: Scheduling
 - Consumer Contexts: Booking, Analytics; Integrations (Google Calendar sync, #4397 tree — not yet wired)
-- Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Capacity, Title, StartUtc, EndUtc, Location
+- Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Capacity, Title, StartUtc, EndUtc, Location, Owner
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: idempotent by ScheduleId/version
 - Location-resolution mechanism (#4409): `Location` is a display string, resolved by the Application-layer
@@ -158,9 +158,35 @@ Event rules:
 - Description: Existing schedule changed.
 - Producer Context: Scheduling
 - Consumer Contexts: Booking, Notifications, Analytics
-- Required Data: TenantId, ScheduleId, ChangeSetVersion, UpdatedAtUtc
+- Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Title, StartUtc, EndUtc, Location, Owner
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: use monotonic version
+- The field list above was `ScheduleId, ChangeSetVersion, UpdatedAtUtc` until #4543 — none of the three
+  had ever existed on the record. Corrected here rather than in a separate pass because #4543 edits this
+  same contract line, and a list that is wrong about what an event carries cannot be trusted about the
+  one field being added to it.
+
+### RecurringSlotsMaterialised
+- Classification: Domain Event
+- Description: A RecurringSchedule template materialised a batch of concrete slots (DEC-034).
+- Producer Context: Scheduling
+- Consumer Contexts: none today
+- Required Data: TenantId, RecurringScheduleId, SlotCount, OccurredAtUtc, Owner
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by (RecurringScheduleId, materialisation window)
+
+### Ownership on Scheduling events (DEC-094 rule 1, #4543)
+The three events above carry an `Owner` — a `SlotOwner(Kind, Id)` naming either the studio (its
+`TenantId`) or a practitioner (their `PlatformActorId`). It exists so a consumer never infers the earner
+from `TenantId`, which is exactly the collapse DEC-094 names: the tenant says WHERE the class happens,
+the owner says WHO it belongs to, and under hoteling those are different parties. No consumer reads it
+yet — settlement (#4544) and the entitlement gate (#4545) are separate children of epic #4542.
+
+**One deliberate limit:** an outbox row written before this deploy deserialises with
+`Owner = default(SlotOwner)` (an empty Guid), because the field did not exist when the row was written.
+No consumer reads `Owner` today, so nothing observes it; the first consumer that does must treat an
+unowned payload as a pre-#4543 row rather than as a slot with no owner — the aggregate cannot produce
+the latter.
 
 ### InstructorAssigned
 - Classification: Integration Event

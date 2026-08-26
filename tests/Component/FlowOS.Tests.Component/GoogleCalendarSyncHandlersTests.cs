@@ -53,7 +53,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         var handler = new ScheduleCreatedGoogleCalendarSyncHandler(sync);
 
         var scheduleCreated = new ScheduleCreated(
-            tenantId, new ScheduleSlotId(sessionId), Now, 10, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio A");
+            tenantId, new ScheduleSlotId(sessionId), Now, 10, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio A", SlotOwner.Studio(tenantId));
 
         await handler.HandleAsync(AnOutboxRowFor(scheduleCreated), CancellationToken.None);
 
@@ -76,7 +76,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         var handler = new ScheduleCreatedGoogleCalendarSyncHandler(sync);
 
         var scheduleCreated = new ScheduleCreated(
-            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, 10, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Online");
+            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, 10, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Online", SlotOwner.Studio(tenantId));
 
         await handler.HandleAsync(AnOutboxRowFor(scheduleCreated), CancellationToken.None);
     }
@@ -133,7 +133,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         var handler = new ScheduleUpdatedGoogleCalendarSyncHandler(update);
 
         var scheduleUpdated = new ScheduleUpdated(
-            tenantId, new ScheduleSlotId(sessionId), Now, "Morning Vinyasa (rescheduled)", Now.AddDays(2), Now.AddDays(2).AddHours(1), "Studio B");
+            tenantId, new ScheduleSlotId(sessionId), Now, "Morning Vinyasa (rescheduled)", Now.AddDays(2), Now.AddDays(2).AddHours(1), "Studio B", SlotOwner.Studio(tenantId));
 
         await handler.HandleAsync(AnOutboxRowFor(scheduleUpdated), CancellationToken.None);
 
@@ -153,7 +153,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         var handler = new ScheduleUpdatedGoogleCalendarSyncHandler(update);
 
         var scheduleUpdated = new ScheduleUpdated(
-            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Online");
+            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Online", SlotOwner.Studio(tenantId));
 
         await handler.HandleAsync(AnOutboxRowFor(scheduleUpdated), CancellationToken.None);
     }

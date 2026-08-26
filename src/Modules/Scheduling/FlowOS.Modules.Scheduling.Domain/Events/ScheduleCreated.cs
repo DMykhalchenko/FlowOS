@@ -19,4 +19,7 @@ public sealed record ScheduleCreated(
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
-    string Location);
+    string Location,
+    // DEC-094 rule 1 (#4543) — the party that owns the event, carried so a consumer never has to infer
+    // the earner from TenantId. Under hoteling the venue and the owner are different parties.
+    SlotOwner Owner);

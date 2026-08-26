@@ -68,6 +68,16 @@ public sealed class SchedulingDbContext : DbContext
                 tr.Property(t => t.EndUtc).HasColumnName("end_utc");
             });
 
+            // DEC-094 rule 1 (#4543) — WHO owns the event, stored as an opaque (kind, id) rather than a
+            // foreign key: SlotOwnerKind.Practitioner keys a PlatformActorId, which lives in another
+            // DbContext this one must never join to. Kind is a STRING for the reason EventType is
+            // (#3330): an ordinal enum is append-only and a reorder silently relabels stored rows.
+            b.ComplexProperty(s => s.Owner, o =>
+            {
+                o.Property(x => x.Kind).HasColumnName("owner_kind").HasConversion<string>().HasMaxLength(32);
+                o.Property(x => x.Id).HasColumnName("owner_id");
+            });
+
             b.Ignore(s => s.DomainEvents);
 
             b.HasIndex(nameof(ScheduleSlot.TenantId)).HasDatabaseName("ix_schedule_slots_tenant_id");
@@ -122,6 +132,13 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(r => r.DayOfWeek).HasColumnName("day_of_week");
             b.Property(r => r.StartTime).HasColumnName("start_time");
             b.Property(r => r.Duration).HasColumnName("duration");
+
+            // #4543 — same shape and same reasoning as the slot's; every occurrence inherits this value.
+            b.ComplexProperty(r => r.Owner, o =>
+            {
+                o.Property(x => x.Kind).HasColumnName("owner_kind").HasConversion<string>().HasMaxLength(32);
+                o.Property(x => x.Id).HasColumnName("owner_id");
+            });
 
             b.Ignore(r => r.DomainEvents);
 

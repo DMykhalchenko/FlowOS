@@ -14,6 +14,12 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
 
     public RecurringScheduleId Id { get; private set; }
     public TenantId TenantId { get; private set; }
+    // DEC-094 rule 1 (#4543) — the owner every occurrence this template materialises inherits. It is
+    // here for the reason #2507 (discipline) and #2530 (hall) are: this aggregate mints slots, so any
+    // field ScheduleSlot requires and this one lacks makes every recurring class structurally defective
+    // — twice now, both found by a build error after the design was already settled. Ownership is the
+    // third instance of that same shape, so it is added in the same change as the slot's, not after it.
+    public SlotOwner Owner { get; private set; }
     public string Title { get; private set; } = string.Empty;
     // #2507 — a series carried NO discipline at all, so every slot it materialised was untagged and
     // therefore invisible to every student once discovery began filtering by discipline (#2500). This
@@ -40,6 +46,7 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
     private RecurringSchedule(
         RecurringScheduleId id,
         TenantId tenantId,
+        SlotOwner owner,
         string title,
         string discipline,
         int capacity,
@@ -51,6 +58,7 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
     {
         Id = id;
         TenantId = tenantId;
+        Owner = owner;
         Title = title;
         Discipline = discipline;
         Capacity = capacity;
@@ -70,7 +78,10 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
         DayOfWeek dayOfWeek,
         TimeSpan startTime,
         TimeSpan duration,
-        HallId hallId)
+        HallId hallId,
+        // DEC-094 rule 1 (#4543) — mirrors ScheduleSlot.Create's parameter exactly, default included:
+        // null means the studio owns the series, which is true of every series that exists today.
+        SlotOwner? ownedBy = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("scheduling.recurring_title_required");
@@ -87,7 +98,15 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
         if (duration <= TimeSpan.Zero)
             throw new InvalidOperationException("scheduling.recurring_duration_invalid");
 
-        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, title.Trim(), discipline.Trim(), capacity, instructorId, dayOfWeek, startTime, duration, hallId);
+        var resolvedOwner = ownedBy ?? SlotOwner.Studio(tenantId);
+
+        if (resolvedOwner.IsUnowned)
+            throw new InvalidOperationException("scheduling.recurring_owner_required");
+
+        if (!resolvedOwner.IsCoherentWith(tenantId))
+            throw new InvalidOperationException("scheduling.recurring_owner_tenant_mismatch");
+
+        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, resolvedOwner, title.Trim(), discipline.Trim(), capacity, instructorId, dayOfWeek, startTime, duration, hallId);
     }
 
     // Materialises concrete ScheduleSlot instances for each DayOfWeek occurrence in [from, to].
@@ -138,14 +157,17 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
                 // #3330 — every occurrence this materialises shares Id.Value as its RecurrenceGroupId, so
                 // it is always Series; ScheduleSlot's own guard would refuse any other EventType paired
                 // with a recurrence group.
-                slots.Add(ScheduleSlot.CreateHistoricalFixture(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value, eventType: ScheduleEventType.Series));
+                // #4543 — the occurrence inherits the SERIES's owner, not its tenant's identity: a practitioner
+                // running a weekly class in a rented hall owns every week of it, and re-deriving the owner
+                // from TenantId here would silently hand each occurrence back to the venue.
+                slots.Add(ScheduleSlot.CreateHistoricalFixture(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value, eventType: ScheduleEventType.Series, ownedBy: Owner));
             }
 
             current = current.AddDays(1);
         }
 
         if (slots.Count > 0)
-            AddDomainEvent(new RecurringSlotsMaterialised(TenantId, Id, slots.Count, DateTimeOffset.UtcNow));
+            AddDomainEvent(new RecurringSlotsMaterialised(TenantId, Id, slots.Count, DateTimeOffset.UtcNow, Owner));
 
         return slots.AsReadOnly();
     }
