@@ -17,6 +17,12 @@ public interface IClientRepository
     // page is empty for exactly the people who can actually receive notifications.
     Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken cancellationToken);
+
+    // #4513 — every non-erased client of this tenant whose normalized Phone matches, so the caller can
+    // tell an unambiguous hit from zero or several. An erased client's Phone is already wiped (see
+    // Client.Erase), so this excludes them without a separate filter, but IsErased is checked explicitly
+    // anyway — an intent this method's caller should not have to derive from a side effect elsewhere.
+    Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string normalizedPhone, CancellationToken cancellationToken);
     Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken cancellationToken);
 
     // Resolve a known SET of clients in one round-trip (#2506). A caller holding N client ids — a feed

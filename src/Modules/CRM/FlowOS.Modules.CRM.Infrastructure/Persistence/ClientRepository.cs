@@ -32,6 +32,12 @@ public sealed class ClientRepository : IClientRepository
     public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken cancellationToken)
         => _db.Clients.FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Email == email, cancellationToken);
 
+    public async Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string normalizedPhone, CancellationToken cancellationToken)
+        => await _db.Clients
+            .Where(c => c.TenantId == tenantId && !c.IsErased && c.Phone == normalizedPhone)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     // #2540 — the axis the roster never had. `RelationshipStartedAt` (#2542) is what makes this query
     // possible at all: before it, a client carried no time of any kind, so there was nothing to window by
     // and nothing to lay a feed on. Newest relationships first — the studio's question is "who joined".

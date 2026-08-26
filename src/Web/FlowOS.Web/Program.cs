@@ -129,6 +129,10 @@ builder.Services.AddScoped<ITelegramSchedulePort, TelegramScheduleAdapter>();
 builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
+// #4513 — reads CRM's Client (phone + LinkedActorId), so it lives here rather than inside the Telegram
+// module's own DI wiring (Telegram must not reference CRM directly, AGENTS.md) even though the interface
+// it implements — ITelegramUpdateHandler — is the same one the module's own handlers register below.
+builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.ITelegramUpdateHandler, TelegramContactSharedHandler>();
 builder.Services.AddHeartbeatWorker<TelegramNotificationDispatchWorker>(
     "notifications-telegram-dispatch", TelegramNotificationDispatchWorker.PollInterval);
 // #3710 — the Messenger channel's dispatcher. Registered here rather than in the module, like Telegram's:
