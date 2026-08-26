@@ -122,6 +122,72 @@ public sealed class TrustLedgerSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.DoesNotContain("tl-summary-divider", cut.Markup));
     }
 
+    // #4498 — FormatActType used to regex-humanise the raw PascalCase enum name ("AttendanceConfirmed"
+    // -> "Attendance Confirmed"), which is English regardless of locale since there was no resource key
+    // per act type. Asserting the localized value ("Attendance confirmed", lower-case "c") rather than
+    // the old regex form ("Attendance Confirmed") is what actually distinguishes the fix from the bug.
+    [Fact]
+    public void ActHistory_RendersTheLocalizedActTypeName_NotTheRawEnumName()
+    {
+        var actorId = Guid.NewGuid();
+        _client.Ledger = new TrustLedgerSummaryDto(Guid.NewGuid(), actorId, 1m, 1, 1m);
+        _client.Entries =
+        [
+            new TrustLedgerEntryDto(Guid.NewGuid(), "AttendanceConfirmed", 1m,
+                new DateTimeOffset(2026, 3, 10, 9, 0, 0, TimeSpan.Zero)),
+        ];
+
+        var cut = RenderBody(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Attendance confirmed", visible);
+            Assert.DoesNotContain("Attendance Confirmed", visible);
+        });
+    }
+
+    // #4498 — a single fixed resource string ("acts") followed every count, so English also read "1
+    // acts". Asserting the singular form distinguishes the fix; the fixed string alone would still pass
+    // a "contains 1 act" check since "act" is a substring of "acts", so this checks the exact phrase.
+    [Fact]
+    public void ByRoleBreakdown_UsesSingularActForACountOfOne()
+    {
+        var actorId = Guid.NewGuid();
+        _client.Ledger = new TrustLedgerSummaryDto(Guid.NewGuid(), actorId, 1m, 1, 1m);
+        _client.Breakdown =
+        [
+            new RoleTrustBreakdown(ActRole.Teacher, TrustEdgeKind.Knowledge, 1m, 1),
+        ];
+
+        var cut = RenderBody(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("1 act", visible);
+            Assert.DoesNotContain("1 acts", visible);
+        });
+    }
+
+    // #4498 — the "acts recorded" summary label was a single fixed string too, so a ledger with one
+    // entry read "1 Acts recorded". The label must agree in number with the count above it.
+    [Fact]
+    public void SummaryLabel_UsesSingularActRecordedForACountOfOne()
+    {
+        var actorId = Guid.NewGuid();
+        _client.Ledger = new TrustLedgerSummaryDto(Guid.NewGuid(), actorId, 1m, 1, 1m);
+
+        var cut = RenderBody(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Act recorded", visible);
+            Assert.DoesNotContain("Acts recorded", visible);
+        });
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(Guid actorId)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
