@@ -3571,15 +3571,99 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   The resolution is that those are two different buyers, not one mispriced tier. **500 ₴/month is honest
   for an INDEPENDENT PRACTITIONER** — it is EasyWeek Solo's level, and a solo earner pays it out of their
   own earnings. It is underpriced only when a **studio with many active earners** pays the same 500 ₴,
-  which under DEC-094's hoteling direction is a different product: venue operations (halls, roster,
-  schedule, rent), priced in the **1200–2000 ₴** band where the market sits. The practitioner's price is
-  therefore unchanged, and the studio-side product is named but not yet priced or built.
+  which under **DEC-094**'s hoteling direction is a different product: venue operations (halls, roster,
+  schedule, rent). The owner set it at **1500 ₴/month** on 2026-08-26. It is **not chargeable yet** —
+  billing prices by plan on the initial capture and by one flat constant on renewal, and reads the
+  subject kind nowhere (#4537) — so `/pricing` does not name it until it can be charged, which is the
+  same page-versus-charge rule that produced this DEC. The practitioner's price is unchanged.
 
 - **The period ladder, re-stepped 2026-08-26.** 2500 ₴/6 months and 5000 ₴/year were both **416.7 ₴ per
   month**, so a year of commitment bought nothing over six — while every comparator steps its discount
   (Appointer 15%→20%, Altegio +2 months→+6 months, Beauty Pro 17% on the year). Six months is now
   **2700 ₴** (−10%); the year stays **5000 ₴** (−16.7%, the industry's "two months free" norm). Shipped
   with #4402 / PR #4535.
+
+---
+
+## DEC-094
+- Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner direction and rulings, 2026-08-26)
+- Related: DEC-093 (one paid subscription), DEC-088 (superseded), DEC-041 (trust edge kinds),
+  DEC-032 (dual identity and consent), DEC-003 (PractitionerProfile is platform-scoped)
+- Context: DEC-093 corrected *what FlowOS sells*. This one settles *whom it sells to*, and the two are
+  linked: the price question DEC-093 left open could not be answered while it was unclear whether the
+  buyer is a studio or a person.
+- Decision — the direction: **FlowOS moves the market to a HOTELING model.** The teacher is independent
+  of the studio and is the **primary customer**; the studio rents out space. The primary audience is a
+  practitioner who may also wear the Host and Student facets — the reference case is Синтез, one person
+  who is both practitioner and studio owner.
+- Decision — the rules, as ruled by the owner on 2026-08-26:
+  1. **The owner of the event takes the payment.** Not the venue.
+  2. **An event may be created by a host, or by a teacher holding a temporary host role.**
+  3. **A teacher pays only to earn actively** — i.e. to receive online payments. Teaching itself, the
+     schedule, the client base, trust and taking money at the studio all stay free.
+  4. **The `Space` trust edge continues to point at the venue host**, unchanged. `Space` answers "clean,
+     safe, conditions honoured" (DEC-041), which is what a room's keeper answers for; the event's owner
+     earns `Knowledge` if they teach. The teacher↔host `Space` edge DEC-041 already models becomes the
+     reputational side of the rent relationship with no change at all.
+  5. **Hall rent is a fixed charge per slot** — not a share of the class and not per-head. The reason is
+     not simplicity: both alternatives require FlowOS to *observe the teacher's revenue*, which breaks
+     the "нуль відсотків" promise the product makes publicly and drags the platform into an acquiring
+     contour it deliberately stays out of. Fixed rent is an obligation between two parties that the
+     platform merely records.
+  6. **FlowOS does not become a marketplace or a merchant of record.** Each event owner connects their
+     OWN provider — which is already how credentials are held. A class's public offer is then the
+     owner's, and ПРРО is the owner's obligation; FlowOS's own offer covers the subscription alone.
+     This is what keeps #4294/#4295 inside their current scope rather than making FlowOS the seller of
+     other people's services.
+  7. **The entitlement gate reads the EVENT OWNER's subscription.** Not the venue's.
+- What already fits, measured 2026-08-26 — more of the model than one would expect:
+  - `TrustEdgeKind` (DEC-041) is literally the hoteling split of responsibility: `Knowledge` =
+    student↔teacher (was the practice real and valuable), `Space` = student↔host **or teacher↔host**
+    (conditions honoured). The rent relationship's reputational counterpart was modelled before the
+    relationship itself.
+  - `PractitionerProfile` is the only aggregate that is not `ITenantOwned` (DEC-003) — a portable
+    identity with its own slug and public page, existing independently of any studio.
+  - `StudioCollaboration` is a lifecycle (Invited → Active → Paused → Ended) with day/time scope: a
+    venue agreement in all but name.
+  - `StudioInstructor.LinkedActorId` is opt-in consent (DEC-032) — a studio cannot claim a teacher, the
+    teacher accepts. And an **unlinked instructor moves no trust**, structurally rather than by a filter:
+    a person with no `LinkedActorId` cannot be a `TrustSubjectRef` at all, so no `Teacher` part is laid
+    and no `Knowledge` edge is composed. The roster still names them, because silence would read as
+    "this class has no teacher".
+  - The facet model (active facet, not raw role) already treats one person as multi-role.
+- What contradicts it, measured the same day — this is the work:
+  1. **`ScheduleSlot` has no owner.** It carries `TenantId`, `InstructorId` (a tenant-scoped
+     `StudioInstructorId`, not a platform actor) and `PriceKopecks`. Where it happens, who teaches it and
+     who owns it are collapsed into the tenant. `ClaimByPractitioner` (#1904) is the nearest primitive and
+     runs the other way — claiming a *teaching* seat in a studio-owned slot.
+  2. **Settlement follows the venue:** `BookingPage.razor` resolves the payment connection by
+     `Slot.TenantId`, unconditionally, while the #4337 gate sits on `ConnectAsync`. So the paywall is on
+     *connecting a rail*, not on *earning* — which is not what rule 3 says.
+  3. **A practitioner's subscription is inert inside any tenant:** `PaymentsSettingsBody.razor` picks
+     `Studio(tenant)` whenever a tenant is present and never consults the person's own. Two consequences,
+     both landing on the target audience — one human needs two subscriptions, and a paying practitioner
+     teaching at a free studio cannot take online payments at all, which under hoteling is their normal
+     working day.
+  4. **`Client` is `ITenantOwned`.** Under hoteling the client relationship is the teacher's principal
+     portable asset. The landing already promises «база учнів — ваша» and no export exists either
+     (#4533): three promises, no mechanism.
+  5. **No rent context exists.** A sweep of `src/Modules` for `Rent`/`HallFee`/`RevenueShare`/`Commission`/
+     `Payout` returns nothing. Teacher→studio settlement for hall time is a missing bounded context, not
+     a missing field.
+  6. **There is no temporary host role.** `StudioCollaboration` is ongoing and `ClaimByPractitioner` fills
+     a teaching seat; a scoped, time-bound grant of "you may create events here and they are yours" is
+     neither. That grant *is* rule 5's lease.
+- Consequence for pricing, and why this DEC closes DEC-093's open question: with the practitioner as the
+  buyer, the price splits by **payer** rather than being raised. 500 ₴/month is honest for an independent
+  practitioner; a studio is a different product (venue operations) at 1500 ₴/month (owner, 2026-08-26),
+  which **cannot be charged yet** — billing has one flat renewal price for every subject (#4537). Синтез
+  is exempt as a related party, and the mechanism for that is a **discount**, of which a comp is the 100%
+  case — not a new `SubscriptionStatus`, which would fork every entitlement and billing read path forever.
+- Not decided here: the concrete shape of the rent aggregate and of the temporary-host-role grant, and
+  the sequencing against the studio-side product. Those are implementation slices, filed separately.
 
 ---
 
