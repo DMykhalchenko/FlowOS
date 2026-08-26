@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Application.Security;
+using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using Microsoft.Extensions.Logging;
 
@@ -76,9 +77,22 @@ public sealed class RemoveSessionFromCalendarHandler
                 catch (InvalidOperationException ex)
                 {
                     record.MarkFailed(ex.Message, now);
-                    _logger.LogWarning(
-                        ex, "Google Calendar delete failed for tenant {TenantId}/session {SessionId} — local record left Failed, not Deleted.",
-                        command.TenantId.Value, command.SessionId);
+
+                    // #4439 — same escalation as SyncSessionToCalendarHandler: Abandoned is terminal, the
+                    // retry sweep will not see this record again.
+                    if (record.State == CalendarSyncState.Abandoned)
+                    {
+                        _logger.LogError(
+                            ex, "Google Calendar delete abandoned for tenant {TenantId}/session {SessionId} after {AttemptCount} attempts — local record left Failed forever, Google-side event may still exist.",
+                            command.TenantId.Value, command.SessionId, record.AttemptCount);
+                    }
+                    else
+                    {
+                        _logger.LogWarning(
+                            ex, "Google Calendar delete failed for tenant {TenantId}/session {SessionId} — local record left Failed, not Deleted (attempt {AttemptCount} of {MaxAttempts}).",
+                            command.TenantId.Value, command.SessionId, record.AttemptCount, TenantCalendarSyncRecord.MaxAttempts);
+                    }
+
                     await _records.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                     return;
                 }

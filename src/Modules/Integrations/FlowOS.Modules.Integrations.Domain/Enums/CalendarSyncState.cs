@@ -10,4 +10,9 @@ public enum CalendarSyncState
     Synced = 1,
     Failed = 2,
     Deleted = 3,
+
+    // #4439 — terminal, distinct from Failed: a record whose retry sweep has exhausted
+    // TenantCalendarSyncRecord.MaxAttempts. Failed alone conflated "will be retried" with "gave up",
+    // so an operator reading the state column could not tell them apart.
+    Abandoned = 4,
 }

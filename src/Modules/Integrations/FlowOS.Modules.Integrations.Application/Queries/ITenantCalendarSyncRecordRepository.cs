@@ -15,6 +15,11 @@ public interface ITenantCalendarSyncRecordRepository
     Task<IReadOnlyList<TenantCalendarSyncRecord>> ListActiveByTenantIntegrationAsync(
         TenantIntegrationId tenantIntegrationId, CancellationToken cancellationToken);
 
+    // #4439 — every Failed record whose backoff has elapsed, for the retry sweep. Abandoned/Synced/
+    // Deleted/Pending are never selected — Pending is mid-flight within the same outbox tick and would
+    // race the handler that is already processing it.
+    Task<IReadOnlyList<TenantCalendarSyncRecord>> GetRetryEligibleAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     Task AddAsync(TenantCalendarSyncRecord record, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

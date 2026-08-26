@@ -15,6 +15,10 @@ namespace FlowOS.Modules.Integrations.Domain.Entities;
 // IHasDomainEvents is deliberately not implemented, unlike TenantIntegration/ExternalAccount above.
 public sealed class TenantCalendarSyncRecord : ITenantOwned
 {
+    // #4439 — the retry sweep's ceiling: a record that fails its MaxAttempts'th attempt goes Abandoned
+    // instead of Failed, so the sweep query (State == Failed) naturally stops selecting it.
+    public const int MaxAttempts = 5;
+
     public Guid Id { get; private set; }
     public TenantId TenantId { get; private set; }
     public TenantIntegrationId TenantIntegrationId { get; private set; }
@@ -25,6 +29,20 @@ public sealed class TenantCalendarSyncRecord : ITenantOwned
     public int AttemptCount { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    // #4439 — a snapshot of the create-event payload (ScheduleCreated's own Title/Start/End/Location),
+    // cached so a retry of a never-synced record does not need to re-query Scheduling (no
+    // Integrations -> Scheduling module edge exists, and none should be added for this). Null for a
+    // record that predates #4439 or that only ever went through the delete path — the retry sweep
+    // skips a create-retry it has no payload for rather than guessing.
+    public string? PendingTitle { get; private set; }
+    public DateTimeOffset? PendingStartUtc { get; private set; }
+    public DateTimeOffset? PendingEndUtc { get; private set; }
+    public string? PendingLocation { get; private set; }
+
+    // #4439 — when the retry sweep may next attempt this record; null once it leaves Failed (Synced,
+    // Deleted, or Abandoned all stop being retried).
+    public DateTimeOffset? NextRetryAtUtc { get; private set; }
 
     private TenantCalendarSyncRecord() { } // for EF Core materialisation
 
@@ -45,6 +63,20 @@ public sealed class TenantCalendarSyncRecord : ITenantOwned
         TenantId tenantId, TenantIntegrationId tenantIntegrationId, Guid sessionId, DateTimeOffset now)
         => new(Guid.NewGuid(), tenantId, tenantIntegrationId, sessionId, now);
 
+    // #4439 — refreshed on every SyncSessionToCalendarHandler invocation for this record (new or
+    // existing-Failed), so the retry sweep always has the payload the LATEST delivery carried, not
+    // whatever the first one did.
+    public void CachePendingPayload(string title, DateTimeOffset startUtc, DateTimeOffset endUtc, string location)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        ArgumentException.ThrowIfNullOrWhiteSpace(location);
+
+        PendingTitle = title;
+        PendingStartUtc = startUtc;
+        PendingEndUtc = endUtc;
+        PendingLocation = location;
+    }
+
     // A successful create/update against Google's API. GoogleEventId is set once, on the first success,
     // and never cleared by a later state change — a Failed transition after this point describes an
     // UPDATE attempt failing against an event that still exists, not the loss of the original one.
@@ -58,21 +90,42 @@ public sealed class TenantCalendarSyncRecord : ITenantOwned
         State = CalendarSyncState.Synced;
         LastError = null;
         AttemptCount = 0;
+        NextRetryAtUtc = null;
         UpdatedAt = now;
     }
 
-    // A create/update/delete attempt against Google's API failed. Retried by whatever schedule the
-    // outbox consumer runs, not by this entity — it only bookkeeps the count and the reason.
+    // A create/update/delete attempt against Google's API failed. AttemptCount below MaxAttempts stays
+    // Failed and schedules NextRetryAtUtc for the sweep (#4439's CalendarSyncRetryJob); the attempt that
+    // reaches MaxAttempts goes Abandoned instead — terminal, no further NextRetryAtUtc, and distinct
+    // from Failed so an operator reading the state column can tell "will retry" from "gave up".
     public void MarkFailed(string error, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(error);
         EnsureNotDeleted();
 
-        State = CalendarSyncState.Failed;
         LastError = error;
         AttemptCount++;
         UpdatedAt = now;
+
+        if (AttemptCount >= MaxAttempts)
+        {
+            State = CalendarSyncState.Abandoned;
+            NextRetryAtUtc = null;
+        }
+        else
+        {
+            State = CalendarSyncState.Failed;
+            NextRetryAtUtc = now + BackoffDelayFor(AttemptCount);
+        }
     }
+
+    // Exponential, doubling from a 5-minute base — short enough that a transient Google 5xx clears
+    // within the hour, long enough that a real outage does not turn into a tight poll loop. Indexed by
+    // the AttemptCount that just failed (1-based): attempt 1 waits 5m, attempt 2 waits 10m, attempt 3
+    // waits 20m, attempt 4 waits 40m; attempt 5 (== MaxAttempts) never reaches here — MarkFailed
+    // routes it to Abandoned instead.
+    private static TimeSpan BackoffDelayFor(int attemptCount)
+        => TimeSpan.FromMinutes(5) * Math.Pow(2, attemptCount - 1);
 
     // The session was cancelled and its Google event removed (or never existed to remove, for a
     // session that was Pending/Failed and never synced), or the owning TenantIntegration was disabled
@@ -87,6 +140,7 @@ public sealed class TenantCalendarSyncRecord : ITenantOwned
 
         GoogleEventId = null;
         State = CalendarSyncState.Deleted;
+        NextRetryAtUtc = null;
         UpdatedAt = now;
     }
 

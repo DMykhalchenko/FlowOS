@@ -156,6 +156,11 @@ public sealed class UpdateSessionCalendarEventHandlerTests
                 .Where(r => r.TenantIntegrationId == tenantIntegrationId && r.State != CalendarSyncState.Deleted)
                 .ToArray());
 
+        public Task<IReadOnlyList<TenantCalendarSyncRecord>> GetRetryEligibleAsync(DateTimeOffset now, CancellationToken cancellationToken)
+            => Task.FromResult((IReadOnlyList<TenantCalendarSyncRecord>)_store
+                .Where(r => r.State == CalendarSyncState.Failed && r.NextRetryAtUtc is not null && r.NextRetryAtUtc <= now)
+                .ToArray());
+
         public Task AddAsync(TenantCalendarSyncRecord record, CancellationToken cancellationToken)
         {
             _store.Add(record);

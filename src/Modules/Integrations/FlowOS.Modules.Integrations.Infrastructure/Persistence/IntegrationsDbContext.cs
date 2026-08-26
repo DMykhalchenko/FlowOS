@@ -150,6 +150,15 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.AttemptCount).HasColumnName("attempt_count");
             b.Property(e => e.CreatedAt).HasColumnName("created_at");
             b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+            // #4439 — retry sweep support.
+            b.Property(e => e.PendingTitle).HasColumnName("pending_title").HasMaxLength(512);
+            b.Property(e => e.PendingStartUtc).HasColumnName("pending_start_utc");
+            b.Property(e => e.PendingEndUtc).HasColumnName("pending_end_utc");
+            b.Property(e => e.PendingLocation).HasColumnName("pending_location").HasMaxLength(512);
+            b.Property(e => e.NextRetryAtUtc).HasColumnName("next_retry_at_utc");
+
+            b.HasIndex(nameof(TenantCalendarSyncRecord.State), nameof(TenantCalendarSyncRecord.NextRetryAtUtc))
+             .HasDatabaseName("ix_tenant_calendar_sync_records_state_next_retry_at_utc");
 
             // One calendar-sync record per (tenant, session) — the issue's own stated constraint.
             b.HasIndex(nameof(TenantCalendarSyncRecord.TenantId), nameof(TenantCalendarSyncRecord.SessionId))
