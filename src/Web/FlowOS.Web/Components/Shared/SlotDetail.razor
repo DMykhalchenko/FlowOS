@@ -116,9 +116,13 @@
         // instance across selections (#2532), so a fast A→B switch can leave two loads in flight and only
         // the newest may win, or B's row could render A's conflict flag.
         var gen = ++_gen;
+        // No .ConfigureAwait(false) here — unlike EventDetailClient's own internal awaits, THIS await
+        // must keep the Blazor renderer's SynchronizationContext so StateHasChanged() below can call
+        // directly, the same way EventDetail.LoadAsync's outer awaits do. Losing it threw "the current
+        // thread is not associated with the Dispatcher" live (#4471 self-review) — caught only by an
+        // actual click, exactly the class of bug a screenshot cannot catch.
         var unavailable = await ScheduleClient
-            .HasPractitionerUnavailableConflictAsync(new TenantId(TenantId), Slot.Id, CancellationToken.None)
-            .ConfigureAwait(false);
+            .HasPractitionerUnavailableConflictAsync(new TenantId(TenantId), Slot.Id, CancellationToken.None);
         if (gen != _gen) return;
 
         _isUnavailable = unavailable;
