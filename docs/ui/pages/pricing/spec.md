@@ -74,6 +74,25 @@ So a page rendering three tiers would have contradicted the charge on the one su
 purpose is that the page and the charge agree — the defect this spec's own Pro-list paragraph was
 already pinned against, reintroduced from the top.
 
+### What Free's client-base capability actually delivers (DEC-097, #4576)
+
+The free tier's «зв'язок з учнями» line is worded to match what `TeacherClientAct`
+(`Relationships.Domain`, DEC-097, shipped #4546) actually hands a teacher: a durable, teacher-owned,
+tamper-evident **record that a relationship was built** — who they taught, since when, how often,
+across how many studios — that survives leaving any given studio, plus a reconnection path once the
+client independently registers on the platform. It is **not** a raw exportable contact list: handing a
+teacher a studio's GDPR-consented client contact data with neither the studio's nor the client's own
+consent would be the anti-capture doctrine (DEC-032) applied in the other direction — the same rule
+`open-core-boundary-blueprint.md` §2 already draws for the platform/studio boundary, here drawn between
+teacher and studio instead. The prior copy («вивантажується за запитом» / "exportable on request")
+claimed exactly the mechanism DEC-097 ruled out and is corrected here. `Pricing.Free.Cap2` (uk/en) and
+the two `mockup.html` occurrences carry the correction; `Home.FaqA7`/`Home.HeroNote` on the landing page
+carry the same correction for the equivalent claim there (`docs/ui/pages/index/spec.md`).
+`Home.FaqQ3`/`Home.FaqA3` — "what happens to my students if I leave a studio" — were reviewed against
+this decision and already speak in the accurate terms (profile, history, Довіра travel with the
+teacher; never a raw list), so they are unchanged. `Home.HeroNote`'s own-data-export promise is generic
+(any person's own account data) and never names a student list, so it is unchanged too.
+
 ### What Pro actually unlocks
 
 | Capability | The gate that makes it true |
