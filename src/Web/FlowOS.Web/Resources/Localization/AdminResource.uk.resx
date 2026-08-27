@@ -3727,6 +3727,21 @@
   <data name="SubscriptionLedger.Replaces" xml:space="preserve">
     <value>Замінить чинну знижку — {0}% · {1}.</value>
   </data>
+  <data name="SubscriptionLedger.Remove" xml:space="preserve">
+    <value>Зняти</value>
+  </data>
+  <data name="SubscriptionLedger.RemoveConfirm" xml:space="preserve">
+    <value>Зняти знижку {0}% · {1}?</value>
+  </data>
+  <data name="SubscriptionLedger.RemoveConsequence" xml:space="preserve">
+    <value>Причина не зберігається — щоб повернути знижку, її доведеться надати заново.</value>
+  </data>
+  <data name="SubscriptionLedger.RemoveSubmit" xml:space="preserve">
+    <value>Зняти знижку</value>
+  </data>
+  <data name="SubscriptionLedger.ErrNoDiscount" xml:space="preserve">
+    <value>Ця підписка вже без знижки — можливо, її щойно зняв хтось інший.</value>
+  </data>
   <data name="SubscriptionLedger.Submit" xml:space="preserve">
     <value>Надати</value>
   </data>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
@@ -12,9 +13,10 @@ namespace FlowOS.Web.Billing;
 
 /// <summary>
 /// The platform operator's end of the subscription ledger — read every subscription, grant a discount on
-/// one (#4571). Separate from <see cref="ISubscriptionBillingClient"/>, which is a SUBJECT's read of its
-/// own subscription: mixing the two on one client would put a PlatformAdmin-only write next to a
-/// self-service read, the split <c>PrivacyRequestAdminClient</c> already draws for the same reason.
+/// one (#4571), and lift one (#4575). Separate from <see cref="ISubscriptionBillingClient"/>, which is a
+/// SUBJECT's read of its own subscription: mixing the two on one client would put a PlatformAdmin-only
+/// write next to a self-service read, the split <c>PrivacyRequestAdminClient</c> already draws for the
+/// same reason.
 /// </summary>
 public interface ISubscriptionAdminClient
 {
@@ -26,6 +28,11 @@ public interface ISubscriptionAdminClient
         int percentOff,
         string reason,
         int? validForPeriods,
+        CancellationToken cancellationToken);
+
+    Task<SubscriptionDiscountResult> RemoveDiscountAsync(
+        SubscriptionSubjectKind subjectKind,
+        Guid subjectId,
         CancellationToken cancellationToken);
 }
 
@@ -126,11 +133,43 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 .ConfigureAwait(false);
             return SubscriptionDiscountResult.Ok();
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             // platform.subscription.{not_found,invalid_transition,discount_percent_invalid,
             // discount_reason_required,discount_periods_invalid} reach the page as codes it localizes —
             // never as a raw exception message.
+            //
+            // FILTERED, not a bare catch of the type: EF's circuit-shared-DbContext failure ("A second
+            // operation was started on this context instance" — the #2453 hazard this class exists to
+            // avoid) and a failed GetRequiredService are BOTH InvalidOperationException, so catching the
+            // type turned a real database fault into a Fail() the page rendered as its generic error, and
+            // the page's own catch never ran, so Logger.LogError never did either. The predicate is the
+            // SHARED one (DomainErrorLocalizer, the HTTP net's twin), not a local prefix test — a local
+            // one drifts from what the rest of the app counts as a domain code, which is what
+            // DomainRejectionGuardTests refuses.
+            return SubscriptionDiscountResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionDiscountResult> RemoveDiscountAsync(
+        SubscriptionSubjectKind subjectKind,
+        Guid subjectId,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RemoveSubscriptionDiscountHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(
+                    new RemoveSubscriptionDiscountCommand(new SubscriptionSubject(subjectKind, subjectId)),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionDiscountResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{not_found,no_discount_to_remove} reach the page as codes it localizes.
             return SubscriptionDiscountResult.Fail(ex.Message);
         }
     }
