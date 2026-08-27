@@ -2,6 +2,8 @@
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Integrations;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Integrations;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using Microsoft.Extensions.Logging;
 
@@ -25,6 +27,7 @@ public sealed class PractitionerCalendarPullSyncJob
     private readonly IGoogleCalendarAdapter _adapter;
     private readonly GetPractitionerCalendarConflictsHandler _conflicts;
     private readonly UpdateAvailabilityBlocksHandler _availability;
+    private readonly IPractitionerIntegrationRepository _integrations;
     private readonly IPractitionerCalendarSyncEventPublisher _events;
     private readonly ILogger<PractitionerCalendarPullSyncJob> _logger;
 
@@ -34,6 +37,7 @@ public sealed class PractitionerCalendarPullSyncJob
         IGoogleCalendarAdapter adapter,
         GetPractitionerCalendarConflictsHandler conflicts,
         UpdateAvailabilityBlocksHandler availability,
+        IPractitionerIntegrationRepository integrations,
         IPractitionerCalendarSyncEventPublisher events,
         ILogger<PractitionerCalendarPullSyncJob> logger)
     {
@@ -42,6 +46,7 @@ public sealed class PractitionerCalendarPullSyncJob
         _adapter = adapter;
         _conflicts = conflicts;
         _availability = availability;
+        _integrations = integrations;
         _events = events;
         _logger = logger;
     }
@@ -59,6 +64,18 @@ public sealed class PractitionerCalendarPullSyncJob
 
         foreach (var target in targets)
         {
+            // Drive the aggregate's own Connected -> Syncing -> {Connected, Degraded} lifecycle
+            // (PractitionerIntegration.StartSync/MarkSyncCompleted/MarkDegraded) around every attempt.
+            // Before this, nothing in the pull path ever called these — a persistent provider failure
+            // (e.g. a 401 the practitioner's token can no longer clear) was logged at Warning and
+            // otherwise silently swallowed: the aggregate stayed Connected forever, Settings kept
+            // showing "connected", and the practitioner was never told to reconnect (#4525).
+            var integration = await _integrations.FindByIdAsync(target.IntegrationId, cancellationToken).ConfigureAwait(false);
+            if (integration is null)
+                continue; // revoked/deleted between Prepare's read and here — nothing left to update.
+
+            integration.StartSync();
+
             IReadOnlyList<GoogleCalendarBusyBlock> busyBlocks;
             try
             {
@@ -68,13 +85,21 @@ public sealed class PractitionerCalendarPullSyncJob
             }
             catch (InvalidOperationException ex)
             {
-                // One integration's failure must not abort the whole run — the next tick retries it.
+                // One integration's failure must not abort the whole run — the next tick retries it, but
+                // only while still Connected: MarkDegraded moves this one out of
+                // GetAllConnectedAsync's set, so a token that keeps failing stops being retried every 15
+                // minutes and instead waits for the practitioner to reconnect (Settings shows Degraded).
                 _logger.LogWarning(ex, "Pull-sync ListBusyBlocksAsync failed for integration {IntegrationId}.", target.IntegrationId.Value);
+                integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+                await _integrations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 await _events
                     .PublishAsync(new PractitionerCalendarSyncFailed(target.ActorId, target.IntegrationId, ex.Message, now), cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
+
+            integration.MarkSyncCompleted();
+            await _integrations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             await _complete
                 .HandleAsync(
