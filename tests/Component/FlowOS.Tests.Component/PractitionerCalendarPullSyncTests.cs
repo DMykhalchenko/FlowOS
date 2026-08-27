@@ -69,6 +69,7 @@ public sealed class PractitionerCalendarPullSyncTests
             adapter,
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
+            integrations,
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -79,6 +80,9 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Equal(integration.Id, block.PractitionerIntegrationId);
         Assert.Equal(actorId, block.ActorId);
         Assert.Equal(Now.AddDays(1), block.StartUtc);
+
+        // The aggregate resolves through Syncing back to Connected on a clean run, not stuck mid-cycle.
+        Assert.Equal(PractitionerIntegrationStatus.Connected, integration.Status);
 
         var completed = Assert.Single(events.Completed);
         Assert.Equal(actorId, completed.ActorId);
@@ -108,6 +112,7 @@ public sealed class PractitionerCalendarPullSyncTests
             StubAdapter.Returning(),
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            new FakeIntegrationRepository([]),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -137,6 +142,7 @@ public sealed class PractitionerCalendarPullSyncTests
             adapter,
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -150,6 +156,18 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Equal(integrationA.Id, failed.IntegrationId);
         var completed = Assert.Single(events.Completed);
         Assert.Equal(integrationB.Id, completed.IntegrationId);
+
+        // #4525 — the failing integration is no longer left silently "Connected" forever: it resolves to
+        // Degraded, and the one that synced cleanly resolves back to Connected.
+        Assert.Equal(PractitionerIntegrationStatus.Degraded, integrationA.Status);
+        Assert.Equal(PractitionerIntegrationStatus.Connected, integrationB.Status);
+
+        // A subsequent tick must not keep hammering a token already known to be failing — Degraded is
+        // excluded from GetAllConnectedAsync's set (PreparePractitionerCalendarPullSyncHandler), so only
+        // the still-Connected integrationB is attempted again.
+        var nextRunSynced = await job.RunAsync(Now.AddMinutes(15), CancellationToken.None);
+        Assert.Equal(1, nextRunSynced);
+        Assert.Equal(PractitionerIntegrationStatus.Degraded, integrationA.Status);
     }
 
     // #4486 DoD: an UpdateAvailabilityBlocksCommand failure for one target must not abort the run — the
@@ -173,6 +191,7 @@ public sealed class PractitionerCalendarPullSyncTests
             adapter,
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
+            integrations,
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -211,6 +230,7 @@ public sealed class PractitionerCalendarPullSyncTests
             adapter,
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
+            integrations,
             new FakeEventPublisher(),
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -245,6 +265,7 @@ public sealed class PractitionerCalendarPullSyncTests
             adapter,
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
+            integrations,
             new FakeEventPublisher(),
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -436,7 +457,8 @@ public sealed class PractitionerCalendarPullSyncTests
         public Task<IReadOnlyList<PractitionerIntegration>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerIntegration>> GetAllConnectedAsync(PractitionerIntegrationProvider provider, CancellationToken ct)
             => Task.FromResult((IReadOnlyList<PractitionerIntegration>)seeded.Where(i => i.Provider == provider && i.Status == PractitionerIntegrationStatus.Connected).ToList());
-        public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PractitionerIntegration?> FindByIdAsync(PractitionerIntegrationId id, CancellationToken ct)
+            => Task.FromResult(seeded.FirstOrDefault(i => i.Id == id));
         public Task AddAsync(PractitionerIntegration integration, CancellationToken ct) => throw new NotSupportedException();
         public Task DeleteCalendarDataAsync(PractitionerIntegrationId practitionerIntegrationId, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
