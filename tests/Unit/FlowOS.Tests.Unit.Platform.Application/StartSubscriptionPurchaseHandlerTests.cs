@@ -113,8 +113,20 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Equal(SubscriptionStatus.Trialing, stored.Status);
         Assert.Null(stored.PaymentMethodId);
 
-        var entitlements = new ProEntitlementQuery(subs);
+        // #4591 — the gate is given THIS test's clock. Before that was possible it read the wall clock, and
+        // since the bridge trial is one day long, the assertion below silently became "was this suite run
+        // within 24h of 2026-08-26T12:00Z" — true for a day, false forever after, and main went red at the
+        // crossing with no commit involved. The line is also its own control: the pinned moment is now in
+        // the real past, so it can only pass if the injected clock actually reaches GrantsPro, and the gap
+        // only widens with time.
+        var entitlements = new ProEntitlementQuery(subs, new FakeTimeProvider(Now));
         Assert.True(await entitlements.IsProAsync(new TenantId(Subject.Id), CancellationToken.None)); // via the trial, not yet a card
+
+        // The other side of the same boundary, which is what makes the injected clock worth having: one
+        // second past TrialEndsAt the trial stops granting Pro. Asserted here rather than left implicit,
+        // because a trial that never expires and a clock that is never read look identical from the line above.
+        var afterTrial = new ProEntitlementQuery(subs, new FakeTimeProvider(Now.AddDays(1).AddSeconds(1)));
+        Assert.False(await afterTrial.IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
 
         var reconcile = new ReconcileBillingWebhookHandler(
             new AcceptAllSignatureVerifier(), new StubTokenHasher(), subs, methods,
@@ -131,11 +143,18 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         // Six-month period advances CurrentPeriodEndsAt six months out, not one (#4531's own regression).
         Assert.True(stored.CurrentPeriodEndsAt >= beforeReconcile.AddMonths(6));
         Assert.True(stored.CurrentPeriodEndsAt < beforeReconcile.AddMonths(7));
-        Assert.True(await entitlements.IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
+        // Now Active, so entitlement no longer depends on the trial window at all — proved by asking with
+        // the clock set PAST the trial end, the exact moment that returned false a few lines above.
+        Assert.True(await afterTrial.IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
     }
 
     private static StartSubscriptionPurchaseHandler Handler(FakeSubscriptionRepository subs, IBillingProvider? provider = null)
         => new(subs, provider ?? new RecordingProvider(), new StubReceiptEmailResolver(), Options);
+
+    private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
     private sealed class RecordingProvider : IBillingProvider
     {

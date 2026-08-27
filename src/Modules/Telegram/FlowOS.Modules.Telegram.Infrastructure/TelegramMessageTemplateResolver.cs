@@ -56,6 +56,26 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Напишіть мені особисто, щоб підключити обліковий запис — групу не можна використовувати для особистих сповіщень.",
             ["uk-UA"] = "Напишіть мені особисто, щоб підключити обліковий запис — групу не можна використовувати для особистих сповіщень.",
         },
+        // #4527 — the inverse of #4503's StartWrongChatType: an announcement channel IS a group by
+        // definition, so /confirm refuses everywhere else instead of the other way around.
+        [TelegramTemplateKeys.ConfirmWrongChatType] = new()
+        {
+            ["en"] = "This command only works inside the group you want to register as an announcement channel.",
+            ["uk"] = "Ця команда працює лише в групі, яку ви хочете зареєструвати як канал оголошень.",
+            ["uk-UA"] = "Ця команда працює лише в групі, яку ви хочете зареєструвати як канал оголошень.",
+        },
+        [TelegramTemplateKeys.ConfirmSucceeded] = new()
+        {
+            ["en"] = "Done — this group is now registered to receive this studio's announcements.",
+            ["uk"] = "Готово — цю групу зареєстровано для отримання оголошень студії.",
+            ["uk-UA"] = "Готово — цю групу зареєстровано для отримання оголошень студії.",
+        },
+        [TelegramTemplateKeys.ConfirmFailed] = new()
+        {
+            ["en"] = "Couldn't confirm this group — the code may be wrong, expired, already used, or you may not be an admin here. Get a new code from Studio settings.",
+            ["uk"] = "Не вдалося підтвердити цю групу — код може бути неправильним, простроченим, вже використаним, або ви не є адміністратором тут. Отримайте новий код у налаштуваннях студії.",
+            ["uk-UA"] = "Не вдалося підтвердити цю групу — код може бути неправильним, простроченим, вже використаним, або ви не є адміністратором тут. Отримайте новий код у налаштуваннях студії.",
+        },
         [TelegramTemplateKeys.ScheduleUpcomingSlots] = new()
         {
             ["en"] = "Here are the upcoming available sessions:",

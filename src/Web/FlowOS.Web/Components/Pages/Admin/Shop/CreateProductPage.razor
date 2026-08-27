@@ -13,7 +13,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreateProductPage> Logger
 
-<PageTitle>@(IsEdit ? Localizer["EditProduct.PageTitle"] : Localizer["CreateProduct.PageTitle"]) - FlowOS</PageTitle>
+<PageTitle>@(IsEdit ? Localizer["EditProduct.PageTitle"] : Localizer["CreateProduct.PageTitle"]) — FlowOS</PageTitle>
 
 @* Ratified §4a create/edit surface (#1414). Edit mode (/admin/shop/products/{ProductId}/edit) prefills
    the same flat line-fields, retitles to «Редагувати товар», saves via UpdateProductAsync, and surfaces

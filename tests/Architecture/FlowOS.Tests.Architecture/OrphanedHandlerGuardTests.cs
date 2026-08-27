@@ -173,6 +173,18 @@ public sealed class OrphanedHandlerGuardTests
         // OTHER flow — GetStudentsForTeacherHandler/EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler
         // above — is a deliberately separate surface (DEC-094/DEC-097 owner ruling Q5) and stays orphaned
         // under #2559.
+
+        // #4527 (T2 of #4504, studio bot in groups) — Application layer only, deliberately ahead of its
+        // callers: T3 wires ConfirmTelegramAnnouncementChannelHandler (via GetChatMemberAsync/TelegramBot-
+        // ApiPort's real implementation) and the DI registrations, T4 wires IssueTelegramGroupLinkCodeHandler
+        // (Studio settings, issuing the code) and ListTelegramAnnouncementChannelsHandler/
+        // RevokeTelegramAnnouncementChannelHandler (the settings screen). ConfirmTelegramAnnouncementChannel-
+        // Handler itself is exercised only by TelegramConfirmAnnouncementCommandHandler, which is the ONE
+        // of the five with an ITelegramUpdateHandler shape but still needs T3's DI wiring to be dispatched.
+        ["IssueTelegramGroupLinkCodeHandler"] = "#4527 — Studio settings caller lands in a later slice (T4)",
+        ["ListTelegramAnnouncementChannelsHandler"] = "#4527 — Studio settings screen lands in a later slice (T4)",
+        ["RevokeTelegramAnnouncementChannelHandler"] = "#4527 — Studio settings screen lands in a later slice (T4)",
+        ["TelegramConfirmAnnouncementCommandHandler"] = "#4527 — needs T3's ITelegramUpdateHandler DI wiring",
     };
 
     [Fact]
