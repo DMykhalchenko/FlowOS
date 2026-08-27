@@ -45,8 +45,9 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
 ### Row anatomy
 
 ```
-[ Сінтез                    ● Активна · до 12 вересня        100% · партнерська угода · безстроково   Знижка ]
-[ oksana@example.com        ● Пробний · до 3 вересня                                                  Знижка ]
+[ Сінтез              ● Активна · до 12 вересня   100% · партнерська угода · безстроково   Зняти  Знижка ]
+[ oksana@example.com  ● Пробний · до 3 вересня                                                    Знижка ]
+[ Тиша (скасована)    ● Скасована · 4 серпня      50% · промо · ще 2 періоди                Зняти         ]
 ```
 
 - **Subject label is load-bearing** — a studio renders its **name**, a practitioner their **email**. A
@@ -59,11 +60,20 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
 - **Status is dot + text**, never colour alone: Пробний · Активна · Прострочена · Призупинена · Скасована.
 - **Discount line** — «100% · <причина> · безстроково» or «… · ще N періодів». Absent, not empty, on a row
   without one.
-- **One row action, «Знижка»**, which opens the inline form. A **Cancelled** row has no key at all:
-  `GrantDiscount` refuses that status (`platform.subscription.invalid_transition`), and offering an action
-  that can only fail is the #2520 defect.
+- **Two row actions, and each is gated on the guard of the method it calls** — the two guards are not the
+  same one, so the keys do not share a predicate:
+  - **«Знижка»** opens the inline form. A **Cancelled** row has no «Знижка» key at all: `GrantDiscount`
+    refuses that status (`platform.subscription.invalid_transition`), and offering an action that can only
+    fail is the #2520 defect.
+  - **«Зняти»** (#4575) appears on **every row that carries a discount, cancelled included**.
+    `Subscription.RemoveDiscount` guards on the discount's presence
+    (`platform.subscription.no_discount_to_remove`) and **not** on status — and a lingering comp on a
+    subject that has already left is precisely the row an operator needs to be able to clear. A row with
+    no discount has no «Зняти» key: same #2520 rule, read off the other guard.
+  - Order is **«Зняти» then «Знижка»**: the take-weighted key stays rightmost, at the end of the row's
+    reading flow, and the destructive one is not where the thumb lands by default.
 
-### Inline form (per row)
+### Inline form (per row) — «Знижка»
 
 Opens under its own row, not as a dialog — the operator is comparing this subject against the rest of the
 ledger, and taking the list away to type three fields is the wrong trade (privacy queue, same call).
@@ -79,6 +89,27 @@ ledger, and taking the list away to type three fields is the wrong trade (privac
 **Replacing, not stacking.** `GrantDiscount` overwrites any existing discount. On a row that already has
 one the form says so («Замінить чинну знижку») — the aggregate is the authority and the surface must not
 imply an add.
+
+### Inline confirm (per row) — «Зняти»
+
+Opens in the same place as the form, under its own row, and never as a dialog — the two row actions must
+not answer in two different places. It is a **confirm, not a form**: `RemoveSubscriptionDiscountCommand`
+takes nothing but the subject, so there is nothing to type.
+
+- **Copy names the resource and the consequence** (component-canon §4): «Зняти знижку 100% · партнерська
+  угода?» and, under it, «Причина не зберігається — щоб повернути знижку, її доведеться надати заново.»
+  That second line is why this action gets a confirm at all while granting does not: a grant can be
+  amended by another grant, but a removal discards the reason text that made the row an audit record.
+- **Dock: «Скасувати» · «Зняти знижку»**, the confirm key in `--ouchre-ink` (component-canon §4a's danger
+  ink, the text-safe twin — #3590), **not** the take fill. The take fill means «this is the move you came
+  for»; here it is the escape that is.
+- Both keys disabled while the mutation is in flight; opening one row's action closes any other row's.
+- **Failure** — the domain key, localized, inside the confirm, above its dock, for the same off-screen
+  reason the grant form's refusal is inside the form. `platform.subscription.no_discount_to_remove` is
+  reachable in exactly one way here — two operators on the same row — and reads as such rather than as a
+  generic error.
+- **After removing**, the row re-renders without its discount line and moves out of «Зі знижкою» on the
+  next load. No toast, same reason: the line *disappearing* is the feedback, where the operator is looking.
 
 ## Required states
 
@@ -113,16 +144,15 @@ imply an add.
 - **Sort** — discounted rows first (by percent desc, then label), then the rest by label. Not by date: the
   question is «хто зараз на знижці», which no date answers.
 - **Responsive** — one column at every width; the discount line drops under the label below 640px. Action
-  keys are ≥44px hit areas.
+  keys are ≥44px hit areas. **Below 640px the keys take their own line under the row's text** — with the
+  second key (#4575) the label was left too little width, and at 390px a studio name broke across three
+  lines while the status line split mid-date. A single key did not need this; the rule arrives with the
+  second one.
 - **After granting**, the row re-renders in place with its new discount line and moves into «Зі знижкою» on
   the next load. No toast: the line appearing *is* the feedback, and it is where the operator is looking.
 
 ## Discrepancies / backlog
 
-- **No «зняти знижку».** `Subscription.RemoveDiscount` exists in the domain but has no Application command,
-  so there is nothing for a key here to call — building one would be a new command, not a caller for an
-  existing handler, which is what #4571 is. A 1% discount is the workaround-shaped answer and a bad one;
-  the honest fix is a `RemoveSubscriptionDiscountCommand` — filed as #4575.
 - **No subject search.** With the ledger bounded at 200 rows the browser's own find is enough; a search
   field would be the first piece of a management console this surface should not become.
 - **No charge, refund, or status action.** Everything else about a subscription is the billing lifecycle's
