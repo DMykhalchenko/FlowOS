@@ -82,6 +82,8 @@
     <ProjectReference Include="..\..\Modules\Messenger\FlowOS.Modules.Messenger.Infrastructure\FlowOS.Modules.Messenger.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Media\FlowOS.Media\FlowOS.Media.csproj" />
     <ProjectReference Include="..\..\Modules\Relationships\FlowOS.Modules.Relationships.Infrastructure\FlowOS.Modules.Relationships.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Leasing\FlowOS.Modules.Leasing.Application\FlowOS.Modules.Leasing.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Leasing\FlowOS.Modules.Leasing.Infrastructure\FlowOS.Modules.Leasing.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

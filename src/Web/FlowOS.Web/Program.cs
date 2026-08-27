@@ -83,6 +83,8 @@ using FlowOS.Modules.Telegram.Application.MiniApp;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Messenger.Infrastructure;
 using FlowOS.Modules.Messenger.Infrastructure.Persistence;
+using FlowOS.Modules.Leasing.Infrastructure;
+using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Web.Messenger;
 using FlowOS.Web.Account;
 using FlowOS.Web.SEO;
@@ -128,6 +130,7 @@ builder.Services.AddPractitionerInfrastructure(builder.Configuration);
 builder.Services.AddRelationshipsInfrastructure(builder.Configuration);
 builder.Services.AddTelegramModule(builder.Configuration);
 builder.Services.AddMessengerModule(builder.Configuration);
+builder.Services.AddLeasingModule(builder.Configuration);
 builder.Services.AddScoped<ITelegramSchedulePort, TelegramScheduleAdapter>();
 builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
@@ -722,6 +725,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<TelegramDbContext>("telegram-db", tags: ["ready", "deep"])
     .AddDbContextCheck<LearningPathsDbContext>("learning-paths-db", tags: ["ready", "deep"])
     .AddDbContextCheck<RelationshipsDbContext>("relationships-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<LeasingDbContext>("leasing-db", tags: ["ready", "deep"])
     .AddCheck<FlowOS.Modules.Telegram.Infrastructure.TelegramWebhookHealthCheck>("telegram-webhook", tags: ["deep"]);
 
 var app = builder.Build();
@@ -777,6 +781,9 @@ if (applyMigrations)
     // belongs in this hand-maintained list like every other context that does — see #3837 above for
     // what happens to a migration with no caller.
     await sp.GetRequiredService<AnalyticsDbContext>().Database.MigrateAsync();
+    // #4625 — the Leasing context (DEC-096/DEC-098). Hand-maintained list, guarded by
+    // MigrationsAreAppliedForEveryRegisteredContextTests since #3837.
+    await sp.GetRequiredService<LeasingDbContext>().Database.MigrateAsync();
 
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)

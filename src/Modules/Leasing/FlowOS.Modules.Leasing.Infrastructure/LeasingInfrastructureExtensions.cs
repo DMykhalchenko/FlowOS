@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Leasing.Application.Commands;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.Leasing.Infrastructure;
+
+public static class LeasingInfrastructureExtensions
+{
+    public static IServiceCollection AddLeasingModule(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Leasing")
+            ?? configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Leasing' or fallback 'Platform' is required but not configured.");
+
+        services.AddDbContext<LeasingDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
+
+        services.AddScoped<IRentChargeRepository, RentChargeRepository>();
+        services.AddScoped<RecordRentChargeHandler>();
+        services.AddScoped<SettleRentChargeHandler>();
+        services.AddScoped<WaiveRentChargeHandler>();
+        services.AddScoped<CancelRentChargeHandler>();
+
+        return services;
+    }
+}

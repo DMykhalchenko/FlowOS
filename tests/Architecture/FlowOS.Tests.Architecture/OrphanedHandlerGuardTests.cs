@@ -182,6 +182,22 @@ public sealed class OrphanedHandlerGuardTests
         // RevokeTelegramAnnouncementChannelHandler through TelegramAdminClient into
         // TelegramSettingsBody's Announcement channels section — all three are registered and reached by
         // a real caller now, so all three come off this list.
+
+        // ── Leasing (#4625): the module was built domain-first, deliberately stopping short of a surface.
+        // DEC-096 says the whole of v1 is "recorded and visible to the two parties", so the surface is
+        // real work rather than a nicety — #4642 is open for it and names these three as what it wires.
+        // Its caller is the outbox handler that turns a rented occurrence into a charge, which needs the
+        // lease to read the rate from — HostLease is #4626, so nothing raises a charge yet. Listed rather
+        // than left to look reachable: a comment in LeasingDbContext naming this class was enough to make
+        // this guard read it as called, which is exactly the "dead code that looks alive" it exists for.
+        ["RecordRentChargeHandler"] =
+            "#4626 — the raiser needs HostLease (its rate and its authorisation), which is not built yet",
+        ["SettleRentChargeHandler"] =
+            "#4642 — only the landlord may settle (DEC-096) and no landlord-facing receivables view exists yet",
+        ["WaiveRentChargeHandler"] =
+            "#4642 — the waiver is the landlord's 100%-discount action, on the same unbuilt surface",
+        ["CancelRentChargeHandler"] =
+            "#4642 — raised when the occurrence never happened; nothing cancels an occurrence into Leasing yet",
     };
 
     [Fact]
