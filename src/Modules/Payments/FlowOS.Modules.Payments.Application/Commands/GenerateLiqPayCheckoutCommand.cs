@@ -12,6 +12,10 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 
 public sealed record GenerateLiqPayCheckoutCommand(
     TenantId TenantId,
+    // DEC-094 rule 1 (#4544) — the event's owner, who takes this money. Used only when no order exists
+    // yet under this reference; an existing order's own payee wins, because what is owed and to whom was
+    // fixed when the obligation was created.
+    ConnectionOwner Payee,
     PaymentClientId ClientId,
     string OrderId,
     long AmountKopecks,
@@ -50,17 +54,22 @@ public sealed class GenerateLiqPayCheckoutHandler
         // refusal stranded a Pending payment, and the next attempt then found that row and returned no
         // checkout at all: one misconfigured studio turned a loud, fixable error into a booking that
         // silently could not be paid, and reconnecting the provider did not clear it.
-        // #4545 — Studio(...) is today's routing unchanged: the credential is the VENUE's. #4544 makes
-        // this the event owner's.
-        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #4544 — the rail is the EVENT OWNER's, not the venue's (DEC-094 rule 1). Read off the order
+        // when one already exists, so a charge, its callback and any later refund all run through the one
+        // connection the obligation names; the command's payee is the fallback for the first attempt on a
+        // booking whose order has not been provisioned yet (the outbox handler may still be draining).
+        var existingOrder = await _orders.FindAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        var payee = existingOrder?.Payee ?? command.Payee;
+
+        var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
         {
             // The UI shows this refusal with the same copy as "never connected" (EventDetail.razor) — a
             // connection row that IS Connected but stores an incomplete/legacy-shape credential is
             // otherwise indistinguishable from that, and would leave no trace to tell them apart (#3668).
             _logger.LogWarning(
-                "Payments: tenant {TenantId} has a Connected LiqPay connection with no public key in its stored credential — refusing checkout",
-                command.TenantId.Value);
+                "Payments: payee {PayeeKind}:{PayeeId} (tenant {TenantId}) has a Connected LiqPay connection with no public key in its stored credential — refusing checkout",
+                payee.Kind, payee.Id, command.TenantId.Value);
             throw new InvalidOperationException("payment.liqpay_public_key_missing");
         }
 
@@ -73,8 +82,8 @@ public sealed class GenerateLiqPayCheckoutHandler
         if (LiqPayCredential.IsPlaceholderKey(credential.PublicKey))
         {
             _logger.LogInformation(
-                "Payments: tenant {TenantId} is connected to LiqPay with a seeded placeholder credential — refusing checkout (demo tenant)",
-                command.TenantId.Value);
+                "Payments: payee {PayeeKind}:{PayeeId} (tenant {TenantId}) is connected to LiqPay with a seeded placeholder credential — refusing checkout (demo tenant)",
+                payee.Kind, payee.Id, command.TenantId.Value);
             throw new InvalidOperationException(DomainErrorCodes.Payment.LiqPayDemoCredential);
         }
 
@@ -83,7 +92,7 @@ public sealed class GenerateLiqPayCheckoutHandler
         // Idempotent by subject ref (returns the existing order as-is if one is already there), so calling
         // it before we know whether this is a first attempt or a retry is harmless.
         var order = await _orders
-            .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .EnsureAsync(command.TenantId, payee, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
             .ConfigureAwait(false);
 
         // #3655 — refuse only a LIVE attempt UNDER THIS SUBJECT REF, not any attempt ever made under this

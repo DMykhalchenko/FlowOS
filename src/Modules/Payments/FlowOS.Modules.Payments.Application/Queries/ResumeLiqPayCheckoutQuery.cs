@@ -92,9 +92,10 @@ public sealed class ResumeLiqPayCheckoutHandler
         if (attempt is null || attempt.Status is not PaymentStatus.Pending)
             return null;
 
-        // #4545 — Studio(...) is today's routing unchanged: the credential is the VENUE's. #4544 makes
-        // this the event owner's.
-        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(query.TenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #4544 — the order's own payee (DEC-094 rule 1), which is what makes this the SAME charge rather
+        // than a second one: a resumed checkout re-signed with a different party's key would be a payload
+        // LiqPay cannot match to the attempt it already holds.
+        var credential = await _credentialResolver.ResolveAsync(order.Payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
             return null;
 
