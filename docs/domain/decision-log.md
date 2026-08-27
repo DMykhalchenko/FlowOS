@@ -3627,7 +3627,10 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   - `PractitionerProfile` is the only aggregate that is not `ITenantOwned` (DEC-003) — a portable
     identity with its own slug and public page, existing independently of any studio.
   - `StudioCollaboration` is a lifecycle (Invited → Active → Paused → Ended) with day/time scope: a
-    venue agreement in all but name.
+    venue agreement in all but name. **The day/time scope is not there — corrected by DEC-096,
+    measured 2026-08-27.** The lifecycle and the two parties are real; the scope was never built, and
+    the clause is left standing rather than edited away because #4547 and #4548 were both written on
+    it and a reader who meets the claim elsewhere needs to find the correction here.
   - `StudioInstructor.LinkedActorId` is opt-in consent (DEC-032) — a studio cannot claim a teacher, the
     teacher accepts. And an **unlinked instructor moves no trust**, structurally rather than by a filter:
     a person with no `LinkedActorId` cannot be a `TrustSubjectRef` at all, so no `Teacher` part is laid
@@ -3727,3 +3730,119 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - What it does not decide: whether a practitioner MAY hold a connection while inside a tenant they do
   not own. That is a permission question — the entitlement gate and #4548's temporary host grant — not
   an ownership one. This decision only makes the owner expressible.
+
+---
+
+## DEC-096
+- Title: The rent context — `RentCharge` in its own `Leasing` module, an obligation FlowOS records and never moves
+- Status: Decided (engineering shape, inside the commercial shape DEC-094 rule 5 already ruled)
+- Priority: P1
+- Owner: Zenbook (design, 2026-08-27, answering #4547 — the shape DEC-094 explicitly left open).
+  Two product questions are named at the bottom and are the owner's, not decided here.
+- Related: DEC-094 rules 4/5/6 (hoteling — the commercial shape and the reason for it), DEC-095 and
+  ADR-0019 (`ConnectionOwner` — the subject VO this one mirrors), ADR-0017 (order and settlement
+  ledger), DEC-041 (trust edge kinds), DEC-003 (`PractitionerProfile` is platform-scoped)
+- Context: DEC-094 fixed *what* hall rent is — a fixed charge per slot, never a share and never per
+  head — and said the shape of the aggregate recording it is not decided. A word-boundary sweep of
+  `src/Modules` for `Rent`/`HallFee`/`RevenueShare`/`Commission`/`Payout`, re-run 2026-08-27 outside
+  migrations, returns exactly one hit: `Payments.Domain.ValueObjects.PayoutDestination`, a masked
+  display descriptor that moves no money. The context is missing, as stated.
+
+- **A premise this entry corrects, because three documents repeat it.** DEC-094 describes
+  `StudioCollaboration` as "a lifecycle (Invited → Active → Paused → Ended) with day/time scope",
+  and #4547 and #4548 both repeat the day/time scope. Read 2026-08-27, the aggregate carries
+  `Id, TenantId, PractitionerActorId, ProfileId, Status, PorukaGranted, TargetStudioInstructorId`
+  and nothing else; a word-boundary sweep of the whole `Practitioner` domain for
+  `DayOfWeek`/`TimeOfDay`/`Scope`/`Availability` returns one comment about the trust ledger. **There
+  is no day/time scope anywhere in it.** This matters to the decision rather than being a footnote:
+  "extend the collaboration, it already has scope" is the obvious first proposal precisely because
+  everyone believes that clause, and the clause is false — extending it means adding the time bound,
+  the hall, the rate and the authority, i.e. building the lease inside an aggregate that answers a
+  different question.
+
+- Decision — where it lives: a **new bounded context, `src/Modules/Leasing/`**, holding the
+  teacher↔studio commercial relationship. DEC-094 already called this "a missing bounded context, not
+  a missing field", and the dependency graph says the cost of honouring that is zero. Read
+  2026-08-27, **every module references `BuildingBlocks` and nothing else** — the single exception in
+  the whole graph is `LearningPaths → Gamification` — and `Web` is the only project that references
+  modules. So `Leasing` is a peer with one edge to `BuildingBlocks`, adds no edge the architecture
+  tests would reject, and is composed in `Web` exactly as every other module is. The three homes that
+  were considered and rejected:
+  - **`Scheduling`** owns `ScheduleSlot`, the hall and (since #4543) `SlotOwner`, so per-slot rent
+    looks native there. Rejected: Scheduling answers *when and where an event happens* and is the
+    tenant-scoped calendar; an obligation between two parties, one of whom is not the tenant, is a
+    different subject, and putting it there would make the calendar the place where money is owed.
+  - **`Practitioner`** owns `StudioCollaboration`, the relationship the lease hangs off. Rejected:
+    that module is the practitioner's identity, trust and mastery — the *venue's* side of a commercial
+    agreement is not its subject, and the landlord is a tenant.
+  - **`Payments`** owns the ledger. Rejected as the *home*, kept as the *settlement rail* — see below.
+
+- Decision — the aggregate: **`RentCharge`**, one per rented occurrence, `ITenantOwned` on the
+  **landlord's** `TenantId` (the studio is the party owed, the hall is theirs, and tenant isolation
+  must not be weakened for a row that is fundamentally the studio's receivable). It carries the
+  payer as a **subject VO** — `RentPayer(Kind, Id)`, Studio or Practitioner, structurally identical to
+  `SlotOwner`, `ConnectionOwner` and `SubscriptionSubject` — and never a foreign key, for the reason
+  those three already give: a practitioner is a platform actor with no tenant (DEC-003) and cannot be
+  FK'd from a tenant-scoped row without crossing a context boundary. Beyond that it carries the
+  occurrence it is for as an **opaque ref** (`slot-<guid>` / `occurrence-<guid>`, the same opaque-string
+  discipline `Order.SubjectRefs` uses so Payments knows nothing about Booking), the fixed
+  `AmountKopecks`, and the lease it arose under.
+  - Lifecycle: `Due → Settled`, with `Waived` and `Cancelled` as the two other terminals — waived is
+    the landlord forgiving a charge (the 100% case of a discount, the same shape DEC-094 chose for
+    Синтез), cancelled is the occurrence never happening. Deliberately **not** `Overdue`: overdue is
+    a *reading* of `Due` plus a date, and storing it means a background job that can disagree with the
+    clock. Same reason ADR-0017 stores no paid-state.
+  - **Only the landlord settles.** The money arrives at the studio, so only the studio can attest that
+    it did; a teacher's "I sent it" is a claim, not a settlement, and if it were one the record would
+    assert something FlowOS cannot observe. If a teacher-side claim is ever wanted it is a hint on the
+    row, never a transition.
+
+- Decision — **FlowOS records the obligation and does not move the money.** This is DEC-094 rule 5
+  read literally ("an obligation between two parties that the platform merely records") and rule 6
+  applied: moving rent would make FlowOS the rail for a studio *selling hall time* to a teacher — a
+  second merchant relationship, a second public offer, and the studio's ПРРО obligation on it — which
+  is precisely the acquiring contour rule 6 keeps the platform out of, and it would do it for the one
+  relationship where the platform has no stake at all. A settled `RentCharge` therefore means *the
+  landlord says they were paid*, in whatever way the two parties actually transact.
+  - What is **not** foreclosed: if online rent is ever wanted, it needs no second ledger. A
+    `RentCharge` maps onto an `Order` whose payee is the studio — payee already generalised by #4544 to
+    `ConnectionOwner` — via an outbox handler in `Web`, exactly the shape `OrderOnBookingConfirmedHandler`
+    already is. One measured blocker stands in the way and is stated here so the next reader does not
+    discover it late: **`Order.ClientId` is a `PaymentClientId` and every read treats it as a CRM
+    client** — `OverSettledOrderHostAlertHandler` resolves it with `FindAsync(new ClientId(...), tenantId, …)`.
+    A practitioner actor id fits the Guid and resolves to nothing. So an online rent rail needs the
+    payer generalised to a subject VO first, the same move `Payee` already made. That is a separate
+    slice, not this one.
+
+- The **`Space` trust edge is untouched**, as DEC-094 rule 4 requires. `Space` answers "clean, safe,
+  conditions honoured" (DEC-041) and already points at the venue host, including on the teacher↔host
+  edge. Nothing in this decision reads, writes or gates on trust, and `RentCharge` raises no trust
+  event: whether the rent was paid is a commercial fact between two parties, and whether the room was
+  as promised is a reputational one. Collapsing them would make an unpaid invoice damage a studio's
+  `Space` score, or a bad room reduce what is owed — neither of which anyone asked for.
+
+- Alternatives rejected, with the reason, so they are not re-proposed:
+  - **A share of the class takings** and **a per-head fee** — rejected by DEC-094 rule 5, and the
+    reason is not simplicity: both require FlowOS to *observe the teacher's revenue*, which breaks the
+    public «нуль відсотків» promise and drags the platform into the acquiring contour of rule 6.
+  - **A `RentKopecks` field on `StudioCollaboration`** — the "missing field" reading DEC-094 rules out
+    by name. It also cannot express the thing: one collaboration spans many occurrences at different
+    rates, a rate changes over time, and a one-off rental has no collaboration at all.
+  - **A second ledger inside `Leasing`** — rejected. If rent ever settles online, ADR-0017's
+    order-and-settlement ledger is already exactly "what is owed, plus rows against it"; duplicating it
+    would give the product two answers to "is this paid".
+  - **Rent as a `Payments.Order` from day one** — rejected for now, not on principle but on the
+    measured blocker above: it would either mis-type a practitioner as a CRM client or force the payer
+    generalisation into a design task. Record-only needs neither.
+
+- **Not decided here — the owner's, asked separately:**
+  1. Does an unsettled `RentCharge` *do* anything — block the teacher creating further events at that
+     venue, or surface anywhere the venue can see it? The recommendation is **no** for v1: making the
+     platform the enforcer of a private obligation is the same overreach rule 5 declined, and a
+     landlord who wants leverage already holds the hall. Recorded-and-visible-to-the-two-parties is
+     the whole of v1.
+  2. Who may set the rate — the landlord alone, or does the teacher accept it? This is the consent
+     direction DEC-032 already governs on the collaboration side, and it is really a question about
+     #4548's grant, since the rate is a term of the lease.
+- Implementation is **not** in #4547. The build is a separate child of #4542, and the lease this charge
+  hangs from is #4548's shape to decide — the two entries are siblings and must be read together.
