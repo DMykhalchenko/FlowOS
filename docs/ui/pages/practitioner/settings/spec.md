@@ -32,6 +32,12 @@ STUDIO's credentials. `PaymentProviderConnection` could not express a practition
 unrepresentable below it. It now carries a `ConnectionOwner(Kind, Id)` (ADR-0019) and this instance
 reads and writes the practitioner's own connection.
 
+**This is DEC-094 rule 7's canon** (#4553): the entitlement gate reads the EVENT OWNER's subscription,
+not the venue's, and this screen is where that subject actually resolves for an independent
+practitioner. It settles rule 7 only for the settings surface — what governs a given class's own
+checkout is the event's owner as resolved in `docs/ui/pages/admin/schedule/new/spec.md`'s ownership
+note, which today is always the studio (no temporary-host-role grant exists yet).
+
 Two consequences visible on this screen. **A practitioner with no tenant claim now gets a working
 tab** — the body used to require both a tenant and an actor claim and returned early without either, so
 an independent practitioner (the only person this tab is offered to) saw every rail in the locked
