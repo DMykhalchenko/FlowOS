@@ -273,7 +273,10 @@ the latter.
 - Classification: Domain Event
 - Description: Reservation cancelled.
 - Producer Context: Booking
-- Consumer Contexts: Attendance, Notifications, Analytics
+- Consumer Contexts: Attendance, Notifications, Analytics; Booking (waitlist promotion, #2559);
+  Payments (refund obligation); Telegram (studio group announcement of a FREED SEAT, #4596 — the only
+  event that says a place opened up, which is why OpenPlaceAvailable hangs here and not on any
+  Scheduling event; announced only when the class was full and the seat was not offered to the queue)
 - Required Data: TenantId, BookingId, CancelledAtUtc, ReasonCode
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per booking
