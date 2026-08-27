@@ -17,6 +17,9 @@ public enum ChargeInitiationOutcome
     Delivered,
     TransportError,
     Skipped,
+    // A full (100%) discount — the acquirer was never contacted; the period advanced via
+    // RecordCompedRenewal instead (#4537).
+    Comped,
 }
 
 public sealed class InitiateSubscriptionChargeHandler
@@ -58,7 +61,24 @@ public sealed class InitiateSubscriptionChargeHandler
             SubscriptionStatus.Active or SubscriptionStatus.PastDue => BillingChargePurpose.Renewal,
             _ => (BillingChargePurpose?)null,
         };
-        if (purpose is not { } chargePurpose || subscription.PaymentMethodId is not { } methodId)
+        if (purpose is not { } chargePurpose)
+            return ChargeInitiationOutcome.Skipped;
+
+        // A fully-comped subject is never charged (#4537) — checked BEFORE the payment-method requirement
+        // below, because a comp is exactly the case where no card is expected to be on file. The acquirer is
+        // never contacted; the period advances the same way a paid renewal's would. Scoped to the Renewal
+        // purpose (Active/PastDue): RecordCompedRenewal requires that status, and a Trialing subject's first
+        // comp period is granted via GrantDiscount + Activate directly (see Application-layer wiring),
+        // never through this handler's Conversion path.
+        if (chargePurpose == BillingChargePurpose.Renewal && subscription.Discount is { IsFullComp: true })
+        {
+            var compNow = DateTimeOffset.UtcNow;
+            subscription.RecordCompedRenewal(compNow, compNow.AddMonths(subscription.Period.Months()));
+            await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return ChargeInitiationOutcome.Comped;
+        }
+
+        if (subscription.PaymentMethodId is not { } methodId)
             return ChargeInitiationOutcome.Skipped;
 
         var method = await _paymentMethods.FindByIdAsync(methodId, cancellationToken).ConfigureAwait(false);
@@ -81,10 +101,16 @@ public sealed class InitiateSubscriptionChargeHandler
         subscription.BeginCharge(orderId, chargePurpose, now);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        // The list price by the SUBJECT'S OWN period AND kind (DEC-093/#4531, #4537) — not a flat
+        // options-level amount, so a six-month subscription renews at the six-month price and a Studio
+        // subject pays the Studio rate rather than falling back to the Practitioner one. A partial (non-100%)
+        // discount reduces it; the discounted amount, never the list price, is what the subject is bound by
+        // (mirrors DEC-093/#4402's page-vs-charge rule). The 100% case never reaches this line (see above).
+        var listPrice = SubscriptionPlanPricing.PriceFor(subscription.Subject.Kind, subscription.Period);
+        var amount = subscription.Discount is { } discount ? discount.Apply(listPrice) : listPrice;
+
         var context = new BillingChargeContext(
-            // Priced by the SUBJECT'S OWN period (DEC-093, #4531) — not a flat options-level amount, so a
-            // six-month subscription renews at the six-month price rather than the monthly one.
-            Amount: SubscriptionPlanPricing.PriceFor(subscription.Period),
+            Amount: amount,
             Description: _options.Description,
             OrderId: orderId,
             ServerCallbackUrl: _options.ServerCallbackUrl,

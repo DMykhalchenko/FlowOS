@@ -196,6 +196,8 @@ public static class PlatformInfrastructureExtensions
         // capture request; reuses the same IBillingProvider/IBillingReceiptEmailResolver/SubscriptionChargeOptions
         // already registered above for the renewal scheduler.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.StartSubscriptionPurchaseHandler>();
+        // #4537 — grants/replaces a subject's discount (100% = comp); admin-only, gated at the caller.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.GrantSubscriptionDiscountHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
             "platform-subscription-billing",
             FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler.SweepInterval);

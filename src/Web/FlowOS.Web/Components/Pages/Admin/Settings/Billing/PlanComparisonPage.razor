@@ -172,10 +172,13 @@
 
     // Reads the SAME source `StartSubscriptionPurchaseHandler` charges (SubscriptionPlanPricing.PriceFor) —
     // never a literal price string — so a future re-price cannot leave the displayed amount and the actual
-    // LiqPay charge disagreeing (review finding on this diff, #4531).
+    // LiqPay charge disagreeing (review finding on this diff, #4531). This page always purchases FOR A
+    // TENANT (GetForTenantAsync/StartPurchaseForTenantAsync above) — a Studio subject — so it prices at the
+    // Studio rate (#4537); it would otherwise display the cheaper Practitioner amount while actually
+    // charging the Studio one.
     private static string FormatPrice(BillingPeriod period)
     {
-        var uah = SubscriptionPlanPricing.PriceFor(period).Uah;
+        var uah = SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Studio, period).Uah;
         return string.Create(CultureInfo.InvariantCulture, $"{uah:#,0}").Replace(",", " ") + " UAH";
     }
 

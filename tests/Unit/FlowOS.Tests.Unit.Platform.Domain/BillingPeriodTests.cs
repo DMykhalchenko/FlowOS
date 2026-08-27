@@ -29,6 +29,14 @@ public sealed class BillingPeriodTests
     [InlineData(BillingPeriod.Month, 500)]
     [InlineData(BillingPeriod.SixMonth, 2700)]
     [InlineData(BillingPeriod.Year, 5000)]
-    public void PriceFor_MatchesDec093(BillingPeriod period, decimal expectedUah)
-        => Assert.Equal(Money.FromUah(expectedUah), SubscriptionPlanPricing.PriceFor(period));
+    public void PriceFor_Practitioner_MatchesDec093(BillingPeriod period, decimal expectedUah)
+        => Assert.Equal(Money.FromUah(expectedUah), SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Practitioner, period));
+
+    // #4537 (owner decision 2026-08-27) — a Studio subject pays a flat 3x scale of the Practitioner table.
+    [Theory]
+    [InlineData(BillingPeriod.Month, 1500)]
+    [InlineData(BillingPeriod.SixMonth, 8100)]
+    [InlineData(BillingPeriod.Year, 15000)]
+    public void PriceFor_Studio_Is3xThePractitionerRate(BillingPeriod period, decimal expectedUah)
+        => Assert.Equal(Money.FromUah(expectedUah), SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Studio, period));
 }

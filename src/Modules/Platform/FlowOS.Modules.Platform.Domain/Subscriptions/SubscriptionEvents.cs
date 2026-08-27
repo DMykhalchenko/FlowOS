@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Monetary;
+
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // Raised on the Subscription aggregate as it moves through its lifecycle (#3178). The domain-event outbox
@@ -59,3 +61,30 @@ public sealed record SubscriptionPaymentMethodAttached(
 // was started.
 public sealed record SubscriptionChargeInitiated(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, string OrderId, BillingChargePurpose Purpose, DateTimeOffset At);
+
+// #4537 — a discount (percentage off the list price; 100% is a comp) was granted. Overwrites any prior
+// discount on this subject. RemainingPeriods is null for an indefinite discount (the Синтез related-party
+// case), or a positive count that AdvanceDiscountPeriod decrements on every period advance.
+public sealed record SubscriptionDiscountGranted(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, int PercentOff, string Reason,
+    int? RemainingPeriods, DateTimeOffset At);
+
+// A discount was removed before it ran out on its own (an operator correction, or the related-party
+// relationship ending) — distinct from SubscriptionDiscountExpired, which is the discount's own countdown
+// reaching zero.
+public sealed record SubscriptionDiscountRemoved(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
+
+// A period-limited discount's RemainingPeriods counted down to zero and was cleared — the next charge
+// resolves at the full list price again.
+public sealed record SubscriptionDiscountExpired(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
+
+// A billing period advanced with NO charge attempted, because the subject held a 100% discount (comp) at
+// the time (#4537). Amount is always zero UAH, carried explicitly rather than omitted so a settlement/
+// revenue consumer never has to special-case "no charge happened" as "nothing to record" — this is a
+// settlement of zero WITH a reason, not a silent gap. Distinct from SubscriptionRenewed, which always
+// implies a charge attempt succeeded.
+public sealed record SubscriptionRenewedWithoutCharge(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At,
+    DateTimeOffset CurrentPeriodEndsAt, Money Amount, string Reason);

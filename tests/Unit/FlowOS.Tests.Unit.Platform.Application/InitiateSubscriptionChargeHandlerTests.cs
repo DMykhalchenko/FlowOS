@@ -105,7 +105,9 @@ public sealed class InitiateSubscriptionChargeHandlerTests
 
     // #4531 (DEC-093) — the regression this bug fix guards: a renewal must charge the SUBJECT'S OWN period
     // price, not a flat platform-wide amount. Before the fix a six-month subscription renewed at 500 UAH
-    // (the flat monthly rate) instead of the 2 700 UAH it was actually sold at.
+    // (the flat monthly rate) instead of the six-month price it was actually sold at. Subject here is a
+    // Studio (see field above), so the six-month price is the Studio rate (8100 UAH, #4537), not the
+    // Practitioner one (2700 UAH).
     [Fact]
     public async Task Renewal_ChargesTheSubscriptionsOwnPeriodPrice_NotAFlatAmount()
     {
@@ -122,7 +124,41 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         await handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
 
         Assert.NotNull(provider.CapturedContext);
-        Assert.Equal(Money.FromUah(2700m), provider.CapturedContext!.Amount);
+        Assert.Equal(Money.FromUah(8100m), provider.CapturedContext!.Amount);
+    }
+
+    // #4537 — a fully-comped subject must never reach the acquirer. The period advances and the marker is
+    // never armed, even though the subject has a card on file.
+    [Fact]
+    public async Task ARenewalOnAFullyCompedSubject_NeverReachesTheAcquirer()
+    {
+        var (sub, method) = ActiveWithCard();
+        sub.GrantDiscount(100, "related party", null, DateTimeOffset.UtcNow);
+        var env = Env(sub, method, BillingTransportOutcome.Delivered);
+
+        var outcome = await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Equal(ChargeInitiationOutcome.Comped, outcome);
+        Assert.Null(sub.ChargeInitiatedAt);
+        Assert.Null(sub.PendingChargeOrderId);
+        Assert.Null(env.Transport.SaveCountAtPost); // PostAsync was never called — the acquirer was never reached
+    }
+
+    // #4537 — a partial discount reduces the charged amount below the list price.
+    [Fact]
+    public async Task ARenewalOnAPartiallyDiscountedSubject_ChargesTheDiscountedAmount()
+    {
+        var (sub, method) = ActiveWithCard(); // Studio subject, list price 1500 UAH/month
+        sub.GrantDiscount(50, "partner rate", null, DateTimeOffset.UtcNow);
+        var subs = new FakeSubscriptionRepository(sub);
+        var provider = new RecordingProvider();
+        var transport = new RecordingTransport(BillingTransportOutcome.Delivered, subs, sub);
+        var handler = new InitiateSubscriptionChargeHandler(
+            subs, new FakeMethodRepository(method), provider, transport, new StubReceiptEmailResolver(), Options);
+
+        await handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Equal(Money.FromUah(750m), provider.CapturedContext!.Amount);
     }
 
     [Fact]

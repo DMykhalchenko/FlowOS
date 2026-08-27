@@ -49,7 +49,7 @@ public sealed class StartSubscriptionPurchaseHandler
         var receiptEmail = await _receiptEmails.ResolveAsync(command.Subject, cancellationToken).ConfigureAwait(false);
         var orderId = BillingOrderReference.New(BillingChargePurpose.Capture, command.Subject).ToOrderId();
         var context = new BillingChargeContext(
-            Amount: SubscriptionPlanPricing.PriceFor(command.Period),
+            Amount: SubscriptionPlanPricing.PriceFor(command.Subject.Kind, command.Period),
             Description: _options.Description,
             OrderId: orderId,
             ServerCallbackUrl: _options.ServerCallbackUrl,

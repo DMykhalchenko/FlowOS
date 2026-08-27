@@ -34,10 +34,11 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Equal(1, subs.SaveCount);
     }
 
+    // Subject is a Studio (see field above), so this prices at the Studio rate (#4537).
     [Theory]
-    [InlineData(BillingPeriod.Month, 500)]
-    [InlineData(BillingPeriod.SixMonth, 2700)]
-    [InlineData(BillingPeriod.Year, 5000)]
+    [InlineData(BillingPeriod.Month, 1500)]
+    [InlineData(BillingPeriod.SixMonth, 8100)]
+    [InlineData(BillingPeriod.Year, 15000)]
     public async Task ReturnsAHostedCaptureRequest_PricedAtThePeriodsAmount(BillingPeriod period, decimal expectedUah)
     {
         var subs = new FakeSubscriptionRepository();
@@ -55,6 +56,25 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.True(BillingOrderReference.TryParse(provider.CapturedContext.OrderId, out var order));
         Assert.Equal(BillingChargePurpose.Capture, order.Purpose);
         Assert.Equal(Subject, order.Subject);
+    }
+
+    // #4537 — a Practitioner subject must price and pay a DIFFERENT (lower) amount than a Studio one at the
+    // same period, proving the two tables cannot collapse into each other.
+    [Theory]
+    [InlineData(BillingPeriod.Month, 500)]
+    [InlineData(BillingPeriod.SixMonth, 2700)]
+    [InlineData(BillingPeriod.Year, 5000)]
+    public async Task APractitionerSubject_IsPricedAtTheLowerPractitionerRate_NotTheStudioOne(BillingPeriod period, decimal expectedUah)
+    {
+        var practitioner = SubscriptionSubject.Practitioner(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+        var subs = new FakeSubscriptionRepository();
+        var provider = new RecordingProvider();
+        var handler = Handler(subs, provider);
+
+        await handler.HandleAsync(
+            new StartSubscriptionPurchaseCommand(practitioner, period, null), Now, CancellationToken.None);
+
+        Assert.Equal(Money.FromUah(expectedUah), provider.CapturedContext!.Amount);
     }
 
     [Fact]

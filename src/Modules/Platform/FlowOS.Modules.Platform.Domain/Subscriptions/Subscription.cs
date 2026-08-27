@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Monetary;
 
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -67,6 +68,11 @@ public sealed class Subscription : IHasDomainEvents
     public DateTimeOffset? ChargeInitiatedAt { get; private set; }
     public string? PendingChargeOrderId { get; private set; }
 
+    // #4537 — a percentage reduction off SubscriptionPlanPricing's list price; a 100% discount is a comp
+    // (entitled, never charged). Null means "no discount, pay list price". See SubscriptionDiscount for why
+    // this is Platform-only vocabulary, distinct from Booking/Payments' client-facing Discount concept.
+    public SubscriptionDiscount? Discount { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private Subscription() { }
@@ -117,6 +123,7 @@ public sealed class Subscription : IHasDomainEvents
         CancelledAt = null;
         CancelRequested = false;
         ClearInFlightCharge();
+        AdvanceDiscountPeriod(now);
         _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
     }
 
@@ -212,13 +219,39 @@ public sealed class Subscription : IHasDomainEvents
     {
         if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
             throw new InvalidOperationException("platform.subscription.invalid_transition");
+        // A real charge succeeded — a fully-comped subject must go through RecordCompedRenewal instead, so
+        // this path can never record a paid renewal for a subject that was never charged.
+        if (Discount is { IsFullComp: true })
+            throw new InvalidOperationException("platform.subscription.comped_subscription_no_charge");
 
         Status = SubscriptionStatus.Active;
         CurrentPeriodEndsAt = currentPeriodEndsAt;
         NextChargeAt = nextChargeAt;
         DunningAttempt = 0;
         ClearInFlightCharge();
+        AdvanceDiscountPeriod(now);
         _domainEvents.Add(new SubscriptionRenewed(Id, Subject, now, currentPeriodEndsAt));
+    }
+
+    // The comp-renewal counterpart to Renew (#4537): the billing period advances and dunning resets exactly
+    // as a paid renewal would, but NO charge was ever armed (ChargeInitiatedAt/PendingChargeOrderId stay
+    // untouched — they were never set, because the caller must route a full comp here instead of BeginCharge)
+    // and the settlement is recorded as zero WITH a reason rather than silently. Refused unless the subject
+    // actually holds a full (100%) discount — this is not a general "renew without charging" escape hatch.
+    public void RecordCompedRenewal(DateTimeOffset now, DateTimeOffset currentPeriodEndsAt)
+    {
+        if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (Discount is not { IsFullComp: true } discount)
+            throw new InvalidOperationException("platform.subscription.comp_requires_full_discount");
+
+        Status = SubscriptionStatus.Active;
+        CurrentPeriodEndsAt = currentPeriodEndsAt;
+        NextChargeAt = currentPeriodEndsAt;
+        DunningAttempt = 0;
+        AdvanceDiscountPeriod(now);
+        _domainEvents.Add(new SubscriptionRenewedWithoutCharge(
+            Id, Subject, now, currentPeriodEndsAt, Money.FromKopecks(0), discount.Reason));
     }
 
     // A recurring charge failed. The first failure moves an Active subscription into the PastDue dunning
@@ -234,6 +267,10 @@ public sealed class Subscription : IHasDomainEvents
             throw new InvalidOperationException("platform.subscription.invalid_transition");
         if (policy.MaxAttempts <= 0 || policy.RetryDelays.Count < policy.MaxAttempts - 1)
             throw new InvalidOperationException("platform.subscription.dunning_schedule_invalid");
+        // A fully-comped subject is never billed, so it can never fail a charge — this is the failure mode
+        // the comp mechanism exists to rule out: an exempt subject suspended for "non-payment" it never owed.
+        if (Discount is { IsFullComp: true })
+            throw new InvalidOperationException("platform.subscription.comped_subscription_no_charge");
 
         DunningAttempt++;
         _domainEvents.Add(new SubscriptionChargeFailed(Id, Subject, now, DunningAttempt));
@@ -281,6 +318,11 @@ public sealed class Subscription : IHasDomainEvents
             throw new InvalidOperationException("platform.subscription.invalid_transition");
         if (ChargeInitiatedAt is not null)
             throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
+        // A fully-comped subject must never reach the acquirer (#4537) — the caller's job is
+        // RecordCompedRenewal instead. This is a backstop against an application-layer bug routing a comp
+        // through the normal charge path, not the primary enforcement (the handler branches first).
+        if (Discount is { IsFullComp: true })
+            throw new InvalidOperationException("platform.subscription.comped_subscription_no_charge");
 
         ChargeInitiatedAt = now;
         PendingChargeOrderId = orderId;
@@ -304,6 +346,49 @@ public sealed class Subscription : IHasDomainEvents
     // enum's own ordinal. GrantsPro's callers are untouched: this is a new capability, not a replacement.
     public bool GrantsAtLeast(SubscriptionPlan minimumTier, DateTimeOffset now)
         => GrantsPro(now) && SubscriptionTierRank.IsAtLeast(Plan, minimumTier);
+
+    // Grants (or replaces) a percentage discount off the list price — a 100% discount is a comp (#4537).
+    // Refused only on a Cancelled subscription: a subject who has left has nothing left to discount. Callers
+    // (an admin-only Application command) supply the validated reason/period; SubscriptionDiscount.Create
+    // enforces the value's own invariants.
+    public void GrantDiscount(int percentOff, string reason, int? validForPeriods, DateTimeOffset now)
+    {
+        if (Status == SubscriptionStatus.Cancelled)
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+
+        Discount = SubscriptionDiscount.Create(percentOff, reason, validForPeriods);
+        _domainEvents.Add(new SubscriptionDiscountGranted(Id, Subject, Discount.Value.PercentOff, Discount.Value.Reason, Discount.Value.RemainingPeriods, now));
+    }
+
+    // An operator ends a discount before it ran out on its own — distinct from AdvanceDiscountPeriod's own
+    // expiry, which fires when a period-limited discount's counter reaches zero.
+    public void RemoveDiscount(DateTimeOffset now)
+    {
+        if (Discount is null)
+            throw new InvalidOperationException("platform.subscription.no_discount_to_remove");
+
+        Discount = null;
+        _domainEvents.Add(new SubscriptionDiscountRemoved(Id, Subject, now));
+    }
+
+    // Counts down a period-limited discount every time a paid period actually advances (Activate/Renew/
+    // RecordCompedRenewal) so a promo/partner rate self-expires rather than persisting forever. An
+    // indefinite discount (RemainingPeriods null — the related-party comp case) is untouched.
+    private void AdvanceDiscountPeriod(DateTimeOffset now)
+    {
+        if (Discount is not { RemainingPeriods: { } remaining } discount)
+            return;
+
+        if (remaining <= 1)
+        {
+            Discount = null;
+            _domainEvents.Add(new SubscriptionDiscountExpired(Id, Subject, now));
+        }
+        else
+        {
+            Discount = discount with { RemainingPeriods = remaining - 1 };
+        }
+    }
 
     // Resolves the in-flight-charge marker. Called by every terminal transition (Renew/Activate/
     // RecordChargeFailure/ExpireTrial, and Cancel/Suspend) so the row becomes sweep-eligible again once its
