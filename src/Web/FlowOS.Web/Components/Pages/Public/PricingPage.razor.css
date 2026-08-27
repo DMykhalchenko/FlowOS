@@ -92,6 +92,24 @@
     font-size: var(--text-sm);
 }
 
+/* Pricing by payer (#4572) — practitioner and studio stacks inside ONE card. The label is rendered only
+   when a second payer is priced, so a single-payer card keeps the spacing it had before this existed. */
+.pr-price-group {
+    margin: 0 0 16px;
+}
+
+.pr-price-for {
+    color: var(--sumi-3);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    margin: 0 0 6px;
+}
+
+.pr-price-group .pr-price-list,
+.pr-price-group .pr-price {
+    margin: 0;
+}
+
 /* Multi-period Pro pricing (#4166) — one row per configured period, in the same card as the
    capability list rather than a second card per period. */
 .pr-price-list {
