@@ -620,7 +620,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Is it free?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Yes, if you host it yourself: open source (MIT), free forever. The cloud version is a flat monthly fee. Never a percentage.</value>
+    <value>Self-hosting arrives with the open-core release: the code will be Apache-2.0 licensed, free forever. Until then, the cloud version is a flat monthly fee — never a percentage.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>What is Trust?</value>
