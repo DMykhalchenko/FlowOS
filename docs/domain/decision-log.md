@@ -3861,7 +3861,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ## DEC-097
 - Title: A client relationship is portable because it is DERIVED from an append-only chain of joint
   acts, not stored as a mutable edge
-- Status: Decided (engineering shape; open questions are the owner's, asked separately below)
+- Status: Decided (fully — owner ruled on all six open questions 2026-08-27, see below)
 - Priority: P2
 - Owner: Tesseract (design, 2026-08-27, answering #4546 — DEC-094 contradiction 4, the sharpest
   tenancy question in the epic). **Corrected same-day by the owner** after the first draft (a mutable
@@ -3974,25 +3974,26 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   is Open Question 1 below, not decided here.
 - Convergence with the no-studio `ClientBase` flow (`TeacherStudentEdge`) is a genuine open design
   question now, not a deferred technical blocker as the first draft framed it — see Open Question 5.
-- **Not decided here — the owner's, asked separately:**
-  1. **Reusing `StudentProfile` across the no-studio and studio-derived relationship paths** — does a
-     teacher's platform-portable "my students" identity silently include paying studio clients who
-     never opted into the platform-wide discovery surface, or does the studio-derived side need its
-     own, unshared name snapshot? Privacy/product boundary, not engineering.
-  2. **Second enforcement point for INV-REL-006** (no student↔student rows) — ADR-0012 decision 3 uses
-     defense-in-depth (aggregate `Seal()` + the M6 append contract) for the analogous trust-signal
-     case. Is the composing handler alone sufficient here, or does the domain layer need its own guard?
-  3. **Does the outbox-vs-participant-initiated restriction** that `TrustEligibilityLedgerComposer`
-     enforces for `TrustLedger.AppendActEntry` (background/outbox callers explicitly forbidden, #4370)
-     **extend to `TeacherClientAct`?** This store is relationship metadata, not an economically
-     consequential trust score, so an outbox-driven append looks safe on its face — but the precedent
-     in this exact codebase went the other way for the neighbouring case, so needs an explicit ruling.
-  4. **Visibility/hide UX** — per-client hide only, or a coarser toggle? Does hiding affect only the
-     teacher's own view (yes), or interact with any other surface?
-  5. **Should a studio-derived joint act also establish/refresh a `TeacherStudentEdge`**, unifying the
-     teacher's cross-studio portable client list with the no-studio `ClientBase` flow, or are the two
-     deliberately kept separate (studio clients vs. platform-discovered students)?
-  6. **Landing/`/pricing`/FAQ copy correction** — in #4546 itself, or filed separately.
+- **Owner ruling, 2026-08-27 — agreed with all six proposals as put to them:**
+  1. **`StudentProfile` is NOT reused for studio-derived clients.** A separate, unshared name snapshot
+     backs the studio-derived side — a client never explicitly chose platform-wide visibility, only
+     studio-local consent, so the two must not be folded into one public identity by default.
+  2. **A second enforcement point for INV-REL-006 is required** — the domain layer (the point where a
+     `TeacherClientAct` row is constructed) guards against a student↔student pair itself, not only the
+     composing Web handler, mirroring ADR-0012 decision 3's defense-in-depth for the analogous
+     trust-signal case.
+  3. **The outbox-vs-participant-initiated restriction does NOT extend to `TeacherClientAct`.** This
+     store is relationship metadata, not an economically consequential trust score (unlike
+     `TrustLedger.AppendActEntry`, #4370) — an outbox-driven append on `OccurrenceSealed` is the
+     decided mechanism, not a background-caller violation.
+  4. **Visibility/hide is per-client**, not a coarser toggle. Affects only the teacher's own view of
+     `GetClientRelationshipsForTeacherQuery`'s result; no other surface is touched.
+  5. **A studio-derived joint act does NOT establish or refresh a `TeacherStudentEdge`.** The two stay
+     deliberately separate — `TeacherStudentEdge` carries the channel-right (a registered, consented
+     platform relationship), and a studio act must never manufacture the appearance of that right.
+     Convergence, if ever wanted, is a distinct future decision, not a side effect of this one.
+  6. **Landing/`/pricing`/FAQ copy correction is filed separately**, not folded into #4546's engineering
+     scope — see the follow-up Task filed alongside this ruling.
 - Implementation is #4546. Confirm `GetActOccurrenceQuery`/`IActOccurrenceRepository` actually exposes
   sealed `Parts` queryable by `OccurrenceId` before building the composing handler (inferred from call
   sites, not directly opened in this design pass). Regenerate `.tmp/flowos/diagrams/modules/
