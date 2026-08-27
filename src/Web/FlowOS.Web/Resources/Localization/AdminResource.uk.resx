@@ -3760,4 +3760,7 @@
   <data name="SubscriptionLedger.ErrNotFound" xml:space="preserve">
     <value>У цього суб'єкта немає підписки.</value>
   </data>
+  <data name="SubscriptionLedger.CountTruncated" xml:space="preserve">
+    <value>показано перші 200, є ще</value>
+  </data>
 </root>

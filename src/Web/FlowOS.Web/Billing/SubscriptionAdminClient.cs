@@ -18,7 +18,7 @@ namespace FlowOS.Web.Billing;
 /// </summary>
 public interface ISubscriptionAdminClient
 {
-    Task<IReadOnlyList<SubscriptionLedgerRow>> ListAsync(CancellationToken cancellationToken);
+    Task<SubscriptionLedgerView> ListAsync(CancellationToken cancellationToken);
 
     Task<SubscriptionDiscountResult> GrantDiscountAsync(
         SubscriptionSubjectKind subjectKind,
@@ -28,6 +28,13 @@ public interface ISubscriptionAdminClient
         int? validForPeriods,
         CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// The ledger rows, and whether the query's bound cut the list short — carried through rather than
+/// dropped here, so the page can say «showing the first N» instead of reporting a truncated count as a
+/// total (a dropped row is most likely an old comp).
+/// </summary>
+public sealed record SubscriptionLedgerView(IReadOnlyList<SubscriptionLedgerRow> Rows, bool Truncated);
 
 /// <summary>Either the grant landed, or the aggregate's own dot-namespaced key the page localizes.</summary>
 public sealed record SubscriptionDiscountResult(bool Success, string? ErrorCode)
@@ -69,14 +76,19 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
 
     public SubscriptionAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<IReadOnlyList<SubscriptionLedgerRow>> ListAsync(CancellationToken cancellationToken)
+    public async Task<SubscriptionLedgerView> ListAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ListSubscriptionsQueryHandler>();
-        var items = await handler.HandleAsync(new ListSubscriptionsQuery(), cancellationToken).ConfigureAwait(false);
+        var ledger = await handler.HandleAsync(new ListSubscriptionsQuery(), cancellationToken).ConfigureAwait(false);
 
-        var rows = new List<SubscriptionLedgerRow>(items.Count);
-        foreach (var item in items)
+        // One label lookup per row, sequentially — the DbContext in this scope is not concurrent, so
+        // these cannot be fanned out, and a batched read would mean a new method on ITenantRepository
+        // (eleven implementations, most of them test fakes) to save round-trips on a page bounded at 200
+        // rows that only a platform operator opens. Stated rather than silently accepted: if this ledger
+        // ever grows a pagination story, batch the labels in the same change.
+        var rows = new List<SubscriptionLedgerRow>(ledger.Items.Count);
+        foreach (var item in ledger.Items)
         {
             rows.Add(new SubscriptionLedgerRow(
                 item.SubjectKind,
@@ -91,7 +103,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 item.DiscountRemainingPeriods));
         }
 
-        return rows;
+        return new SubscriptionLedgerView(rows, ledger.Truncated);
     }
 
     public async Task<SubscriptionDiscountResult> GrantDiscountAsync(

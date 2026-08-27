@@ -15,6 +15,18 @@ namespace FlowOS.Modules.Platform.Application.Subscriptions;
 /// </remarks>
 public sealed record ListSubscriptionsQuery;
 
+/// <summary>
+/// The ledger, and whether it is the WHOLE ledger.
+/// </summary>
+/// <remarks>
+/// A bound that truncates silently is worse here than a bound that refuses: the rows dropped are the
+/// oldest-STARTED ones, which is exactly where a long-standing partner comp lives — and the surface's own
+/// argument is that a comp nobody can see is a cost nobody can stop. So the handler reads one row past
+/// its limit purely to answer this, and the page says so instead of reporting the truncated count as the
+/// total.
+/// </remarks>
+public sealed record SubscriptionLedger(IReadOnlyList<SubscriptionLedgerItem> Items, bool Truncated);
+
 public sealed record SubscriptionLedgerItem(
     SubscriptionSubjectKind SubjectKind,
     Guid SubjectId,
@@ -36,12 +48,14 @@ public sealed class ListSubscriptionsQueryHandler
 
     public ListSubscriptionsQueryHandler(ISubscriptionRepository subscriptions) => _subscriptions = subscriptions;
 
-    public async Task<IReadOnlyList<SubscriptionLedgerItem>> HandleAsync(
+    public async Task<SubscriptionLedger> HandleAsync(
         ListSubscriptionsQuery query, CancellationToken cancellationToken)
     {
-        var subscriptions = await _subscriptions.ListAllAsync(Limit, cancellationToken).ConfigureAwait(false);
+        // One past the limit, so "there are more" is a fact this read established rather than a guess.
+        var subscriptions = await _subscriptions.ListAllAsync(Limit + 1, cancellationToken).ConfigureAwait(false);
+        var truncated = subscriptions.Count > Limit;
 
-        return [.. subscriptions.Select(s => new SubscriptionLedgerItem(
+        return new SubscriptionLedger([.. subscriptions.Take(Limit).Select(s => new SubscriptionLedgerItem(
             s.Subject.Kind,
             s.Subject.Id,
             s.Status,
@@ -50,6 +64,6 @@ public sealed class ListSubscriptionsQueryHandler
             s.CancelledAt,
             s.Discount?.PercentOff,
             s.Discount?.Reason,
-            s.Discount?.RemainingPeriods))];
+            s.Discount?.RemainingPeriods))], truncated);
     }
 }

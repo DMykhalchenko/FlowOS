@@ -201,6 +201,12 @@
     margin: 0 0 10px;
 }
 
+/* The grant form's own refusal — mirrors app.css .flow-inline-message-error, placed inside the form so
+   an operator working a row far down the ledger reads it where they are looking. */
+.sb-warn {
+    margin: 0 0 12px;
+}
+
 .sb-fld {
     display: block;
     padding: 8px 0;

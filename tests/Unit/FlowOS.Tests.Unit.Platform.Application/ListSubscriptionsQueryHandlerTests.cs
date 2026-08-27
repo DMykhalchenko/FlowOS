@@ -23,7 +23,7 @@ public sealed class ListSubscriptionsQueryHandlerTests
 
         var handler = new ListSubscriptionsQueryHandler(new FakeSubscriptionRepository(comped, plain));
 
-        var rows = await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None);
+        var rows = (await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None)).Items;
 
         var studioRow = rows.Single(r => r.SubjectKind == SubscriptionSubjectKind.Studio);
         Assert.Equal(studio.Id, studioRow.SubjectId);
@@ -47,7 +47,7 @@ public sealed class ListSubscriptionsQueryHandlerTests
 
         var handler = new ListSubscriptionsQueryHandler(new FakeSubscriptionRepository(sub));
 
-        var row = Assert.Single(await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None));
+        var row = Assert.Single((await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None)).Items);
         Assert.Equal(50, row.DiscountPercentOff);
         Assert.Equal(3, row.DiscountRemainingPeriods);
     }
@@ -57,6 +57,44 @@ public sealed class ListSubscriptionsQueryHandlerTests
     {
         var handler = new ListSubscriptionsQueryHandler(new FakeSubscriptionRepository());
 
-        Assert.Empty(await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None));
+        var ledger = await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None);
+        Assert.Empty(ledger.Items);
+        Assert.False(ledger.Truncated);
+    }
+
+    /// <summary>
+    /// The bound drops the oldest-STARTED rows — where a long-standing partner comp lives — so the ledger
+    /// must SAY it was cut rather than let the page report the truncated count as the total.
+    /// </summary>
+    [Fact]
+    public async Task ALedgerLongerThanTheBound_ReportsThatItWasCut()
+    {
+        var many = Enumerable.Range(0, 205)
+            .Select(i => Subscription.StartTrial(
+                SubscriptionSubject.Studio(new TenantId(Guid.NewGuid())), SubscriptionPlan.Pro,
+                BillingPeriod.Month, Now.AddDays(-i), TimeSpan.FromDays(14)))
+            .ToArray();
+
+        var handler = new ListSubscriptionsQueryHandler(new FakeSubscriptionRepository(many));
+
+        var ledger = await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None);
+        Assert.Equal(200, ledger.Items.Count);
+        Assert.True(ledger.Truncated);
+    }
+
+    [Fact]
+    public async Task ALedgerExactlyAtTheBound_IsNotReportedAsCut()
+    {
+        var exactly = Enumerable.Range(0, 200)
+            .Select(i => Subscription.StartTrial(
+                SubscriptionSubject.Studio(new TenantId(Guid.NewGuid())), SubscriptionPlan.Pro,
+                BillingPeriod.Month, Now.AddDays(-i), TimeSpan.FromDays(14)))
+            .ToArray();
+
+        var handler = new ListSubscriptionsQueryHandler(new FakeSubscriptionRepository(exactly));
+
+        var ledger = await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None);
+        Assert.Equal(200, ledger.Items.Count);
+        Assert.False(ledger.Truncated);
     }
 }

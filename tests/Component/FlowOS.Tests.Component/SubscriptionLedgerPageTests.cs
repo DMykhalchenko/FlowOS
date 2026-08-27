@@ -229,6 +229,59 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.DoesNotContain("flow-inline-message-error", cut.Markup);
     }
 
+    /// <summary>
+    /// A failed read leaves the list empty too, so the empty state must not claim there are no
+    /// subscriptions — that is a false statement made to the one person who would act on it (spec →
+    /// Required states lists empty and error as two states).
+    /// </summary>
+    [Fact]
+    public void AFailedLoad_ShowsTheError_AndNotTheEmptyGoodState()
+    {
+        _client.ListThrows = true;
+
+        var cut = RenderLedger();
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.DoesNotContain("No subscriptions yet", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The 200-row bound drops the oldest-STARTED subscriptions — where a long-standing partner comp
+    /// lives. Reporting the truncated count as the total would hide exactly the row this page exists for.
+    /// </summary>
+    [Fact]
+    public void ATruncatedLedger_SaysSo_InsteadOfReportingTheCutCountAsTheTotal()
+    {
+        _client.Rows = [Row("Сінтез", SubscriptionViewState.Active)];
+        _client.Truncated = true;
+
+        var cut = RenderLedger();
+
+        cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
+        Assert.Contains("there are more", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// A refusal painted at the top of a 200-row ledger is a refusal the operator never sees — the form
+    /// simply appears to do nothing. It belongs inside the form they are typing in.
+    /// </summary>
+    [Fact]
+    public void ARefusal_IsRenderedInsideTheForm_NotAtTheTopOfThePage()
+    {
+        _client.Rows = [Row("Сінтез", SubscriptionViewState.Active)];
+        _client.GrantResult = SubscriptionDiscountResult.Fail("platform.subscription.discount_reason_required");
+
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
+        cut.Find("button.sb-act").Click();
+        cut.WaitForAssertion(() => Assert.Contains("sb-form", cut.Markup));
+        cut.Find("button.sb-key-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        var error = cut.Find(".flow-inline-message-error");
+        Assert.NotNull(error.Closest(".sb-form"));
+    }
+
     private static void Type(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string labelFragment, string value) =>
         Field(cut, labelFragment).Input(value);
 
@@ -266,14 +319,18 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
     private sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
     {
         public IReadOnlyList<SubscriptionLedgerRow> Rows { get; set; } = [];
+        public bool Truncated { get; set; }
+        public bool ListThrows { get; set; }
         public int ListCalls { get; private set; }
         public List<(SubscriptionSubjectKind Kind, Guid SubjectId, int PercentOff, string Reason, int? ValidForPeriods)> Granted { get; } = [];
         public SubscriptionDiscountResult GrantResult { get; set; } = SubscriptionDiscountResult.Ok();
 
-        public Task<IReadOnlyList<SubscriptionLedgerRow>> ListAsync(CancellationToken cancellationToken)
+        public Task<SubscriptionLedgerView> ListAsync(CancellationToken cancellationToken)
         {
             ListCalls++;
-            return Task.FromResult(Rows);
+            if (ListThrows)
+                throw new InvalidOperationException("the ledger could not be read");
+            return Task.FromResult(new SubscriptionLedgerView(Rows, Truncated));
         }
 
         public Task<SubscriptionDiscountResult> GrantDiscountAsync(

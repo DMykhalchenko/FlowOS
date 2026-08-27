@@ -86,8 +86,13 @@ imply an add.
 
 - **empty** — no subscriptions exist at all (a fresh platform). «Ще немає жодної підписки», no call to
   action: a subscription is created by a subject buying one, never by an operator here.
-- **mutation failure** — the domain's dot-namespaced key, localized, inline above the form's dock; the
-  form keeps what was typed so the operator can fix the percent rather than retype the reason.
+- **mutation failure** — the domain's dot-namespaced key, localized, **inside the form**, above its dock;
+  the form keeps what was typed so the operator can fix the percent rather than retype the reason. Not at
+  the top of the page: a row opened far down a 200-row ledger would put the refusal off-screen, and the
+  form would simply appear to do nothing.
+- **error** — a failed READ is distinct from `empty`, and the empty copy is suppressed while it shows.
+  Both leave the list with no rows, and «Ще немає жодної підписки» is then a false statement made to the
+  one person who would act on it.
 - **permission-denied** — a signed-in Host reaching the route. Same reasoning and same back-link as both
   siblings: the platform, not the studio, owns these subscriptions — and a Host who could comp their own
   studio's subscription is the authorization twin of the missing `TenantId` (DEC-075).
@@ -101,6 +106,10 @@ imply an add.
 - **Data** — `ListSubscriptionsQuery`, one page, no pagination, bounded at 200. FlowOS sells one paid tier
   to a subject count that is small by construction (DEC-093); when it is not, that bound is where
   pagination gets added, not a filter row bolted on now.
+- **The bound announces itself.** The rows it drops are the oldest-**started** ones, which is exactly
+  where a long-standing partner comp lives — so the count line ends «показано перші 200, є ще» rather
+  than reporting the truncated count as the total. A silent cap on this surface contradicts its own
+  argument: a comp nobody can see is a cost nobody can stop.
 - **Sort** — discounted rows first (by percent desc, then label), then the rest by label. Not by date: the
   question is «хто зараз на знижці», which no date answers.
 - **Responsive** — one column at every width; the discount line drops under the label below 640px. Action
@@ -113,7 +122,7 @@ imply an add.
 - **No «зняти знижку».** `Subscription.RemoveDiscount` exists in the domain but has no Application command,
   so there is nothing for a key here to call — building one would be a new command, not a caller for an
   existing handler, which is what #4571 is. A 1% discount is the workaround-shaped answer and a bad one;
-  the honest fix is a `RemoveSubscriptionDiscountCommand` in its own issue.
+  the honest fix is a `RemoveSubscriptionDiscountCommand` — filed as #4575.
 - **No subject search.** With the ledger bounded at 200 rows the browser's own find is enough; a search
   field would be the first piece of a management console this surface should not become.
 - **No charge, refund, or status action.** Everything else about a subscription is the billing lifecycle's

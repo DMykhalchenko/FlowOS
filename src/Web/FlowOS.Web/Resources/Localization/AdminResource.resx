@@ -3760,4 +3760,7 @@
   <data name="SubscriptionLedger.ErrNotFound" xml:space="preserve">
     <value>This subject has no subscription.</value>
   </data>
+  <data name="SubscriptionLedger.CountTruncated" xml:space="preserve">
+    <value>the first 200 shown, there are more</value>
+  </data>
 </root>

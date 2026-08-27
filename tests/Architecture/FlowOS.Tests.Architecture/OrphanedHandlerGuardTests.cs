@@ -167,7 +167,6 @@ public sealed class OrphanedHandlerGuardTests
         ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
         ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
 
-
         // DEC-097 (#4546) — the derived read over the append-only TeacherClientAct chain, and the
         // per-client hide preference. The write side (AppendTeacherClientActHandler) IS reachable, from
         // OccurrenceSealedTeacherClientActHandler on OccurrenceSealed — only the teacher-facing READ/

@@ -53,12 +53,16 @@
     }
     else
     {
-        @if (!string.IsNullOrWhiteSpace(_message))
+        @if (!string.IsNullOrWhiteSpace(_loadMessage))
         {
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_loadMessage</p>
         }
 
-        @if (_rows.Count == 0)
+        @* Guarded on the load message, because a failed read also leaves the list empty — and «Ще немає
+           жодної підписки» is then a factual claim that is false, told to the one person who would act on
+           it. empty and error are two states (spec → Required states), and the guard is what keeps them
+           two. *@
+        @if (_rows.Count == 0 && _loadMessage is null)
         {
             @* No call to action: a subscription is created by a subject buying one, never by an operator. *@
             <div class="sb-state" role="status">
@@ -67,22 +71,22 @@
             </div>
         }
 
-        @if (Discounted.Count > 0)
+        @if (_discounted.Count > 0)
         {
             <h2 class="sb-group">@Localizer["SubscriptionLedger.GroupDiscounted"]</h2>
             <ul class="sb-rows" role="list">
-                @foreach (var row in Discounted)
+                @foreach (var row in _discounted)
                 {
                     @RenderRow(row)
                 }
             </ul>
         }
 
-        @if (Rest.Count > 0)
+        @if (_rest.Count > 0)
         {
             <h2 class="sb-group">@Localizer["SubscriptionLedger.GroupRest"]</h2>
             <ul class="sb-rows" role="list">
-                @foreach (var row in Rest)
+                @foreach (var row in _rest)
                 {
                     @RenderRow(row)
                 }
@@ -96,8 +100,15 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private readonly List<SubscriptionLedgerRow> _rows = [];
+    // Grouped once per load rather than per access: each group is read twice per render (.Count, then the
+    // foreach) and the page re-renders on every keystroke in the form, so a computed property would sort
+    // — and localize every null label it compares — thousands of times while somebody types a reason.
+    private List<SubscriptionLedgerRow> _discounted = [];
+    private List<SubscriptionLedgerRow> _rest = [];
+    private bool _truncated;
     private ListState _state = ListState.Loading;
-    private string? _message;
+    private string? _loadMessage;
+    private string? _grantMessage;
     private bool _isMutating;
     private string? _grantingKey;
     private string _percent = DefaultPercent;
@@ -106,14 +117,6 @@
 
     // The comp is the case this surface exists for; a partner rate is the rarer one (spec).
     private const string DefaultPercent = "100";
-
-    private List<SubscriptionLedgerRow> Discounted =>
-        [.. _rows.Where(r => r.HasDiscount)
-            .OrderByDescending(r => r.DiscountPercentOff)
-            .ThenBy(LabelOf, StringComparer.CurrentCultureIgnoreCase)];
-
-    private List<SubscriptionLedgerRow> Rest =>
-        [.. _rows.Where(r => !r.HasDiscount).OrderBy(LabelOf, StringComparer.CurrentCultureIgnoreCase)];
 
     protected override async Task OnInitializedAsync()
     {
@@ -164,6 +167,13 @@
             @* Inline, under its own row — not a dialog: the operator is comparing this subject against
                the rest of the ledger. *@
             <div class="sb-form">
+                @if (!string.IsNullOrWhiteSpace(_grantMessage))
+                {
+                    @* In the FORM, not at the top of the page: the operator opened this row somewhere down
+                       a 200-row ledger, and a refusal painted above the group headings is a refusal they
+                       never see — the form just appears to do nothing (spec → Required states). *@
+                    <p class="sb-warn flow-inline-message flow-inline-message-error" role="alert">@_grantMessage</p>
+                }
                 @if (row.HasDiscount)
                 {
                     @* GrantDiscount REPLACES; saying so keeps the form from implying an add. *@
@@ -201,22 +211,37 @@
 
     private async Task LoadAsync()
     {
-        _message = null;
+        _loadMessage = null;
         _rows.Clear();
+        _truncated = false;
 
         try
         {
-            _rows.AddRange(await Subscriptions.ListAsync(CancellationToken.None));
+            var view = await Subscriptions.ListAsync(CancellationToken.None);
+            _rows.AddRange(view.Rows);
+            _truncated = view.Truncated;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Loading the subscription ledger failed");
-            _message = Shared["Common.UnexpectedError"];
+            _loadMessage = Shared["Common.UnexpectedError"];
         }
         finally
         {
+            Regroup();
             _state = ListState.Ready;
         }
+    }
+
+    private void Regroup()
+    {
+        _discounted =
+        [
+            .. _rows.Where(r => r.HasDiscount)
+                .OrderByDescending(r => r.DiscountPercentOff)
+                .ThenBy(LabelOf, StringComparer.CurrentCultureIgnoreCase),
+        ];
+        _rest = [.. _rows.Where(r => !r.HasDiscount).OrderBy(LabelOf, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     private void BeginGrant(SubscriptionLedgerRow row)
@@ -227,12 +252,13 @@
         _percent = row.DiscountPercentOff?.ToString(CultureInfo.InvariantCulture) ?? DefaultPercent;
         _reason = row.DiscountReason ?? string.Empty;
         _periods = row.DiscountRemainingPeriods?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
-        _message = null;
+        _grantMessage = null;
     }
 
     private void CancelGrant()
     {
         _grantingKey = null;
+        _grantMessage = null;
         _percent = DefaultPercent;
         _reason = string.Empty;
         _periods = string.Empty;
@@ -247,7 +273,7 @@
         // message the domain's own range refusal produces, since the operator's mistake is the same one.
         if (!int.TryParse(_percent, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percentOff))
         {
-            _message = Localizer["SubscriptionLedger.ErrPercentInvalid"];
+            _grantMessage = Localizer["SubscriptionLedger.ErrPercentInvalid"];
             return;
         }
 
@@ -256,7 +282,7 @@
         {
             if (!int.TryParse(_periods, NumberStyles.Integer, CultureInfo.InvariantCulture, out var periods))
             {
-                _message = Localizer["SubscriptionLedger.ErrPeriodsInvalid"];
+                _grantMessage = Localizer["SubscriptionLedger.ErrPeriodsInvalid"];
                 return;
             }
 
@@ -264,7 +290,7 @@
         }
 
         _isMutating = true;
-        _message = null;
+        _grantMessage = null;
 
         try
         {
@@ -279,13 +305,13 @@
             }
             else
             {
-                _message = MapError(result.ErrorCode);
+                _grantMessage = MapError(result.ErrorCode);
             }
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Granting a subscription discount failed");
-            _message = Shared["Common.UnexpectedError"];
+            _grantMessage = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -378,6 +404,11 @@
         var discounted = _rows.Count(r => r.HasDiscount);
         if (discounted > 0)
             parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.CountDiscounted"], discounted));
+
+        // The bound drops the oldest-started rows, which is where a long-standing comp lives. Reporting
+        // the truncated count as the total would hide exactly the row this surface exists to surface.
+        if (_truncated)
+            parts.Add(Localizer["SubscriptionLedger.CountTruncated"].Value);
 
         return string.Join(" · ", parts);
     }
