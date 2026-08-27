@@ -584,6 +584,20 @@ public sealed class ScheduleSlotTests
         Assert.Equal("Online", updated.Location);
     }
 
+    // #4598 — sibling of UpdateTimeRange_ResubmittingTheSameRange_RaisesNoScheduleUpdated: the edit form
+    // resubmits every field, unchanged, so saving without touching anything must not push a needless
+    // ScheduleUpdated to the Google Calendar and studio-group-announcement consumers.
+    [Fact]
+    public void UpdateDetails_ResubmittingUnchangedFields_RaisesNoScheduleUpdated()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Same", ValidRange(), 8, "Hatha", Space, description: "Blurb");
+        slot.ClearDomainEvents();
+
+        slot.UpdateDetails("Same", "Hatha", Space, 8, null, null, "Blurb");
+
+        Assert.Empty(slot.DomainEvents.OfType<ScheduleUpdated>());
+    }
+
     [Fact]
     public void OpenBooking_WhenCancelled_ThrowsCancelledError()
     {

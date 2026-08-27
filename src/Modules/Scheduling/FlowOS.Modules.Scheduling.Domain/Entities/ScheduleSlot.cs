@@ -383,21 +383,36 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
 
+        var normalizedTitle = title.Trim();
+        var normalizedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
 
         if (normalizedDescription is { Length: > 2000 })
             throw new InvalidOperationException("schedule.slot_description_too_long");
 
-        Title = title.Trim();
-        Discipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        // #4598 — mirrors UpdateTimeRange's own no-op guard: the edit form resubmits every field
+        // unchanged, so saving without touching anything must not push a needless ScheduleUpdated to
+        // consumers that cannot filter it (the Google Calendar re-PUT and the studio-group broadcast).
+        var changed = normalizedTitle != Title
+            || normalizedDiscipline != Discipline
+            || hallId != HallId
+            || capacity != Capacity
+            || priceKopecks != PriceKopecks
+            || normalizedDescription != Description;
+
+        Title = normalizedTitle;
+        Discipline = normalizedDiscipline;
         HallId = hallId;
         Capacity = capacity;
         PriceKopecks = priceKopecks;
         Description = normalizedDescription;
         Touch();
 
-        AddDomainEvent(new ScheduleUpdated(
-            TenantId, Id, DateTimeOffset.UtcNow, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner));
+        if (changed)
+        {
+            AddDomainEvent(new ScheduleUpdated(
+                TenantId, Id, DateTimeOffset.UtcNow, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner));
+        }
     }
 
     // Mirrors CreateCore's own fallback (#4409) so ScheduleUpdated always carries a display-ready
