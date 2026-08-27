@@ -205,6 +205,19 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Must not own: content authoring (Content Hub); gamification points/achievements (Gamification consumes its events).
 - Blueprint: `architecture/domain/content-hub-blueprint.md` (TRC-CONTENT-HUB-001).
 
+## Leasing
+- Status: **decided, not built** (DEC-096, 2026-08-27). Nothing under `src/Modules/Leasing/` exists yet; this section records the shape so the next reader does not re-derive it. The build is a separate child of #4542.
+- Purpose: the teacher↔studio commercial relationship under hoteling (DEC-094) — a venue grants a teacher the right to hold events in its hall and own them, in exchange for a fixed charge per occurrence.
+- Core responsibilities: the rent obligation's lifecycle and the lease it arises under. FlowOS **records** the obligation and never moves the money (DEC-094 rules 5/6).
+- Main concepts: RentCharge, RentPayer (subject VO: Studio | Practitioner), the lease/grant (#4548 decides its shape).
+- Owned entities: RentCharge (aggregate). Tenant-scoped (`ITenantOwned`) on the **landlord's** TenantId — the studio is the party owed.
+- Scope: the payer is carried as an opaque `(Kind, Id)` subject, never a foreign key — a practitioner is a platform actor with no tenant (DEC-003). Structurally identical to `SlotOwner`, `ConnectionOwner` and `SubscriptionSubject`, deliberately.
+- External dependencies: none at project level. Like every module it references `BuildingBlocks` alone; the occurrence it charges for is an opaque ref (`slot-<guid>`), and any composition with Scheduling or Payments happens in `Web`.
+- Events published: RentChargeRaised, RentChargeSettled, RentChargeWaived, RentChargeCancelled.
+- Events consumed: none mandatory.
+- Must not own: the calendar (Scheduling owns the slot and the hall); the settlement ledger (Payments owns ADR-0017's Order/SettlementLine, should rent ever settle online); the practitioner's identity or the `Space` trust edge (Practitioner — DEC-094 rule 4 leaves that edge untouched).
+- Decision: `DEC-096`. Related: DEC-094 (hoteling), DEC-095/ADR-0019 (the subject-VO precedent), ADR-0017 (the ledger it does not duplicate).
+
 ## Boundary Rules
 - Do not merge Payments with Memberships.
 - Do not merge Commerce with Payments.
@@ -215,3 +228,4 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Do not expose internal entities across contexts directly.
 - Do not let Website own the content authoring lifecycle — Content Hub owns ContentPage; Website renders.
 - Do not merge Learning Paths with Content Hub — authoring vs. enrolment/progress are distinct contexts.
+- Do not merge Leasing with Payments — what is owed for hall time is an obligation between two parties FlowOS merely records; Payments owns money that actually moves on a rail (DEC-096).
