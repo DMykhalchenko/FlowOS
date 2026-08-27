@@ -11,7 +11,10 @@ public static class AnalyticsServiceCollectionExtensions
     {
         services.AddDbContext<AnalyticsDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<AnalyticsProjector>();
-        services.AddSingleton<IAnalyticsDimensionExtractor, PaymentsFunnelDimensionExtractor>();
+        // #4634 — IAnalyticsDimensionExtractor implementations are registered by the module that owns
+        // the events they classify (e.g. PaymentsInfrastructureExtensions registers
+        // PaymentsFunnelDimensionExtractor), not here: this shared-kernel extension must not reference a
+        // specific module's event taxonomy.
         services.AddHeartbeatWorker<AnalyticsProjectionWorker>(
             "analytics-projection", AnalyticsProjectionWorker.ProjectionInterval);
 
