@@ -125,6 +125,42 @@ public sealed class PersonalDataActorResolverTests : IClassFixture<OutboxFixture
         Assert.NotNull(record.ActorResolutionAttemptedAtUtc);
     }
 
+    // Client.Link(actorId) raises NO domain event, so nothing tells the projection that a client it
+    // already gave up on has just acquired an account. That looked like a hole worth closing with a new
+    // event; it is not, and this test is why. The pass filters on ActorId == null and orders by attempt
+    // time, so a row it could not resolve comes back around rather than being retired — a link made
+    // afterwards is picked up on a later sweep, with no event and no backfill.
+    //
+    // The cost that remains is real and is not a correctness one: a client who never signs up is
+    // re-asked about forever, in rotation. If that load ever matters, the fix is an event on Link that
+    // resolves the client's rows on the spot and lets this pass slow down — an optimisation, not a
+    // repair.
+    [Fact]
+    public async Task Resolve_PicksUpAnAccountLinkedAfterTheFirstAttemptFailed()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        var clientId = await SeedAsync(tenant, "crm.client");
+        var actor = PlatformActorId.New();
+
+        var unlinked = new Accounts([]);
+        await using (var log = Log())
+        {
+            await new PersonalDataActorResolver(log, unlinked, TimeProvider.System)
+                .ResolveAsync(50, CancellationToken.None);
+        }
+
+        Assert.Null(Assert.Single(await RecordsForAsync(tenant)).ActorId);
+
+        var linkedLater = new Accounts(new() { [clientId] = actor });
+        await using (var log = Log())
+        {
+            await new PersonalDataActorResolver(log, linkedLater, TimeProvider.System)
+                .ResolveAsync(50, CancellationToken.None);
+        }
+
+        Assert.Equal(actor, Assert.Single(await RecordsForAsync(tenant)).ActorId);
+    }
+
     // THE test for the attempt stamp. Ordered by id alone, the two unresolvable rows below would fill
     // every batch forever and the third would never be looked at — the pass still running, still
     // reporting no error, and permanently no longer catching up.
