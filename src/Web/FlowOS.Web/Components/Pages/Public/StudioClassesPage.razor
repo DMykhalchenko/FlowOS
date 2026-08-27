@@ -12,6 +12,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IConfiguration Configuration
+@inject FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe MapsKeyProbe
 
 <PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioClasses.ClassesSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -120,7 +121,7 @@ else
         @* #3518 — embedded studio-location map. Omitted cleanly (no broken/empty embed) when the tenant has
            no usable address or no platform Maps key is configured, the same omission posture as the
            LocalBusiness hasMap JSON-LD field above. lazy-loaded so it never blocks the rest of the page. *@
-        @if (MapEmbedUrl is { } mapUrl)
+        @if (_mapsKeyUsable && MapEmbedUrl is { } mapUrl)
         {
             <div class="cls-map">
                 <iframe
@@ -310,6 +311,10 @@ else
     private bool _loaded;
     private IReadOnlyList<PublicClassSlot> _slots = [];
     private string? _mapsApiKey;
+    // #4518 — optimistic default: only meaningful once GoogleMapsEmbedKeyProbe has actually run, which
+    // only happens when the other two MapEmbedUrl inputs (key + address) are both present. When either
+    // is missing, MapEmbedUrl is already null and this flag is never consulted.
+    private bool _mapsKeyUsable = true;
 
     private PublicCalendarView _view = PublicCalendarView.Agenda;
     private int _viewIndex = 2; // Список (agenda) — the default, and the only reachable state on mobile.
@@ -379,9 +384,10 @@ else
     }
 
     // #3518 — a Maps Embed API iframe URL, or null when either side is missing: no tenant address (nothing
-    // to show a map OF) or no platform browser key configured (the server-side gate for the "invalid/missing
-    // key" degrade case in the AC — an iframe cannot fire a script onerror the way a JS-API load can).
-    // Absent either input, the section is omitted rather than rendering a broken embed.
+    // to show a map OF) or no platform browser key configured. This is the PRESENCE check only — a key
+    // that exists but is refused still passes it, which is why the render guard below also consults
+    // _mapsKeyUsable (#4518, GoogleMapsEmbedKeyProbe): an iframe cannot fire a script onerror the way a
+    // JS-API load can, so that check has to happen server-side, ahead of render, instead.
     private string? MapEmbedUrl
     {
         get
@@ -422,6 +428,10 @@ else
         {
             StudioName = name;
             _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
+            // #4518 — synchronous and non-blocking (GoogleMapsEmbedKeyProbe never awaits network I/O
+            // itself): only worth calling when both other MapEmbedUrl inputs are present.
+            if (_mapsApiKey is { Length: > 0 } key && _nap?.StreetAddress is { Length: > 0 })
+                _mapsKeyUsable = MapsKeyProbe.IsUsable(key, Nav.BaseUri);
         }
 
         _loaded = true;
