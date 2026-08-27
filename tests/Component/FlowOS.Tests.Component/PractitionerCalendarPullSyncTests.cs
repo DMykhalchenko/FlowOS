@@ -40,6 +40,19 @@ public sealed class PractitionerCalendarPullSyncTests
                 new FakeScheduleSlotRepository(ASlot(TenantId.New(), new StudioInstructorId(Guid.NewGuid()), Now.AddDays(1), Now.AddDays(1).AddHours(1)))),
             new FakePractitionerAvailabilityRepository());
 
+    // #4570 — a connected integration whose stored expiry says the token is HEALTHY (an hour of life
+    // left) while Google answers 401 anyway. That disagreement is the whole subject of this task: #4562's
+    // proactive refresh reads the stored expiry, sees nothing wrong, and hands the dead token over.
+    private static PractitionerIntegration ConnectedWithLiveLookingToken(PlatformActorId actorId)
+    {
+        var integration = PractitionerIntegration.Create(actorId, PractitionerIntegrationProvider.GoogleCalendar);
+        integration.InitiateOAuth();
+        var payload = JsonSerializer.Serialize(
+            new { AccessToken = "stale-access-token", RefreshToken = "refresh-token", ExpiresAtUtc = Now.AddHours(1) });
+        integration.MarkConnected(OAuthCredential.From(new StubEncryption().Encrypt(payload, actorId)));
+        return integration;
+    }
+
     private static PractitionerIntegration Connected(PlatformActorId actorId)
     {
         var integration = PractitionerIntegration.Create(actorId, PractitionerIntegrationProvider.GoogleCalendar);
@@ -68,6 +81,7 @@ public sealed class PractitionerCalendarPullSyncTests
             new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
+            Calls(integrations),
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
             integrations,
@@ -102,6 +116,144 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Equal(Now.AddDays(1).AddHours(1), range.EndUtc);
     }
 
+    // #4570 — the REACTIVE half of the blueprint's "Google API 401 (token expired) | Attempt silent
+    // refresh; on failure -> Degraded". The stored expiry says the token is alive; Google says 401. Before
+    // this, that 401 was indistinguishable from a 500 at the call site (the status lived only in the
+    // exception's message text) and the integration went straight to Degraded.
+    [Fact]
+    public async Task RunAsync_Google401_RefreshesOnceAndRetries_StaysConnected()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedWithLiveLookingToken(actorId);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var adapter = StubAdapter.Unauthorized(1, new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
+        var oauth = new CountingGoogleOAuthClient();
+        var events = new FakeEventPublisher();
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            Calls(integrations, RefreshingTokens(integrations, oauth)),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            events,
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var synced = await job.RunAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, synced);
+        Assert.Equal(1, oauth.RefreshCalls);
+        Assert.Equal(2, adapter.CallCount);
+        Assert.Equal(PractitionerIntegrationStatus.Connected, integration.Status);
+        Assert.Single(blocks.All);
+        Assert.Empty(events.Failed);
+    }
+
+    // The other half of the same rule: a 401 that SURVIVES the refresh is not refreshed again. Without
+    // this the "one retry" above would be indistinguishable from a retry loop that merely happened to
+    // stop when the stub ran out of failures.
+    [Fact]
+    public async Task RunAsync_Google401Twice_DoesNotRefreshAgain_AndDegrades()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedWithLiveLookingToken(actorId);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var adapter = StubAdapter.Unauthorized(2, new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
+        var oauth = new CountingGoogleOAuthClient();
+        var events = new FakeEventPublisher();
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            Calls(integrations, RefreshingTokens(integrations, oauth)),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            events,
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var synced = await job.RunAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, synced);
+        Assert.Equal(1, oauth.RefreshCalls);
+        Assert.Equal(2, adapter.CallCount);
+        Assert.Equal(PractitionerIntegrationStatus.Degraded, integration.Status);
+        Assert.Empty(blocks.All);
+        Assert.Single(events.Failed);
+    }
+
+    // A 401 whose refresh Google itself refuses (consent withdrawn, secret rotated): one refresh attempt,
+    // no retry against Google at all, and Degraded — the case only a reconnect can clear.
+    [Fact]
+    public async Task RunAsync_Google401_RefreshRefused_DegradesWithoutRetrying()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedWithLiveLookingToken(actorId);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var adapter = StubAdapter.Unauthorized(1, new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
+        var oauth = new CountingGoogleOAuthClient(refusesRefresh: true);
+        var events = new FakeEventPublisher();
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            Calls(integrations, RefreshingTokens(integrations, oauth)),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            events,
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var synced = await job.RunAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, synced);
+        Assert.Equal(1, oauth.RefreshCalls);
+        Assert.Equal(1, adapter.CallCount);
+        Assert.Equal(PractitionerIntegrationStatus.Degraded, integration.Status);
+        Assert.Single(events.Failed);
+    }
+
+    // #4570 — the refresh SAVES, which commits the in-memory Syncing that StartSync set. So a retry that
+    // throws something the wrapper does not model (a transport fault, a malformed response) must not
+    // escape: the row would stay Syncing forever — invisible to GetAllConnectedAsync, refused by
+    // StartSync, and never reachable by MarkDegraded again, with Settings showing neither Connected nor
+    // Degraded. Degraded is recoverable by reconnecting; Syncing is recoverable by nothing.
+    [Fact]
+    public async Task RunAsync_Google401_ThenTransportFailureOnRetry_DegradesInsteadOfStrandingSyncing()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedWithLiveLookingToken(actorId);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var oauth = new CountingGoogleOAuthClient();
+        var events = new FakeEventPublisher();
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            StubAdapter.UnauthorizedThenNetworkFailure(),
+            Calls(integrations, RefreshingTokens(integrations, oauth)),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            events,
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var synced = await job.RunAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, synced);
+        Assert.Equal(1, oauth.RefreshCalls);
+        Assert.Equal(PractitionerIntegrationStatus.Degraded, integration.Status);
+        Assert.Single(events.Failed);
+    }
+
     [Fact]
     public async Task RunAsync_NoConnectedIntegrations_DoesNothing()
     {
@@ -112,6 +264,7 @@ public sealed class PractitionerCalendarPullSyncTests
             new PreparePractitionerCalendarPullSyncHandler(empty, Tokens(empty), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             StubAdapter.Returning(),
+            Calls(empty),
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             new FakeIntegrationRepository([]),
@@ -142,6 +295,7 @@ public sealed class PractitionerCalendarPullSyncTests
             new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
+            Calls(integrations),
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             integrations,
@@ -191,6 +345,7 @@ public sealed class PractitionerCalendarPullSyncTests
             new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
+            Calls(integrations),
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
             integrations,
@@ -230,6 +385,7 @@ public sealed class PractitionerCalendarPullSyncTests
             new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
+            Calls(integrations),
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
             integrations,
@@ -265,6 +421,7 @@ public sealed class PractitionerCalendarPullSyncTests
             new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
+            Calls(integrations),
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
             integrations,
@@ -594,13 +751,30 @@ public sealed class PractitionerCalendarPullSyncTests
     {
         private readonly IReadOnlyList<GoogleCalendarBusyBlock> _blocks;
         private readonly PractitionerIntegrationId? _failFor;
+        private readonly int _unauthorizedCalls;
+        private readonly bool _networkFailureAfterUnauthorized;
         private int _callCount;
 
-        private StubAdapter(IReadOnlyList<GoogleCalendarBusyBlock> blocks, PractitionerIntegrationId? failFor)
+        private StubAdapter(
+            IReadOnlyList<GoogleCalendarBusyBlock> blocks, PractitionerIntegrationId? failFor, int unauthorizedCalls = 0,
+            bool networkFailureAfterUnauthorized = false)
         {
             _blocks = blocks;
             _failFor = failFor;
+            _unauthorizedCalls = unauthorizedCalls;
+            _networkFailureAfterUnauthorized = networkFailureAfterUnauthorized;
         }
+
+        public int CallCount => _callCount;
+
+        // #4570 — answers 401 for the first <paramref name="calls"/> calls and succeeds afterwards, which
+        // is what lets one test express 401-then-success and another 401-then-401 against the same stub.
+        public static StubAdapter Unauthorized(int calls, params GoogleCalendarBusyBlock[] blocks) => new(blocks, null, calls);
+
+        // #4570 — 401 first, then a transport fault on the RETRY: the one path where the credential has
+        // already been rotated and saved (so Syncing is committed) and the second call still does not
+        // return. See the job's own catch for why that must not be allowed to escape.
+        public static StubAdapter UnauthorizedThenNetworkFailure() => new([], null, 1, networkFailureAfterUnauthorized: true);
 
         public static StubAdapter Returning(params GoogleCalendarBusyBlock[] blocks) => new(blocks, null);
 
@@ -619,6 +793,12 @@ public sealed class PractitionerCalendarPullSyncTests
             string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken ct)
         {
             _callCount++;
+            if (_callCount <= _unauthorizedCalls)
+                throw new GoogleCalendarApiException(401, "{\"error\":\"invalid_credentials\"}");
+
+            if (_networkFailureAfterUnauthorized)
+                throw new HttpRequestException("connection reset");
+
             if (_failFor is not null && _callCount == 1)
                 throw new InvalidOperationException("google.list_busy_blocks_rejected");
 
@@ -633,6 +813,46 @@ public sealed class PractitionerCalendarPullSyncTests
     private static PractitionerGoogleAccessTokens Tokens(IPractitionerIntegrationRepository integrations)
         => new(new StubEncryption(), new NoRefreshGoogleOAuthClient(), integrations,
             NullLogger<PractitionerGoogleAccessTokens>.Instance);
+
+    // #4570 — the one-refresh-one-retry wrapper the job now calls Google through. Built on the same
+    // NoRefreshGoogleOAuthClient as Tokens above, so any test that does NOT expect a refresh fails loudly
+    // if one happens; the 401 tests below pass their own refreshing client instead.
+    private static PractitionerGoogleCalendarCall Calls(IPractitionerIntegrationRepository integrations)
+        => Calls(integrations, Tokens(integrations));
+
+    private static PractitionerGoogleCalendarCall Calls(
+        IPractitionerIntegrationRepository integrations, PractitionerGoogleAccessTokens tokens)
+        => new(integrations, tokens, NullLogger<PractitionerGoogleCalendarCall>.Instance);
+
+    private static PractitionerGoogleAccessTokens RefreshingTokens(
+        IPractitionerIntegrationRepository integrations, CountingGoogleOAuthClient oauth)
+        => new(new StubEncryption(), oauth, integrations, NullLogger<PractitionerGoogleAccessTokens>.Instance);
+
+
+    // #4570 — a client that DOES refresh, and counts how often. "Exactly one refresh" is the property the
+    // 401 tests are really asserting; a counter is the only way to tell one refresh from a retry loop
+    // that happens to stop when the adapter runs out of failures.
+    private sealed class CountingGoogleOAuthClient : IGoogleOAuthClient
+    {
+        private readonly bool _refusesRefresh;
+
+        public CountingGoogleOAuthClient(bool refusesRefresh = false) => _refusesRefresh = refusesRefresh;
+
+        public int RefreshCalls { get; private set; }
+
+        public Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+        {
+            RefreshCalls++;
+            return _refusesRefresh
+                ? throw new InvalidOperationException("practitioner_integration.google_refresh_rejected")
+                : Task.FromResult(new GoogleOAuthTokenResult("refreshed-access-token", null, 3600));
+        }
+
+        public Task RevokeAsync(string token, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 
     private sealed class NoRefreshGoogleOAuthClient : IGoogleOAuthClient
     {

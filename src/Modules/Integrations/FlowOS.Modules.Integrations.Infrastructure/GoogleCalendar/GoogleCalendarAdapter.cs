@@ -184,7 +184,7 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
             return;
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        throw new InvalidOperationException($"{DomainErrorCodes.Integration.GoogleCalendarRequestFailed}: {(int)response.StatusCode} {body}");
+        throw new GoogleCalendarApiException((int)response.StatusCode, body);
     }
 
     private sealed record GoogleEventRequest(

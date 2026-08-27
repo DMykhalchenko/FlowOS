@@ -506,6 +506,10 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWor
 // ClassCancelled. Both outbox event types already have a handler above (the studio shared-calendar
 // consumer for ClassCancelled, none yet for SlotInstructorAssigned) — IOutboxEventHandler dispatch is by
 // array per event type, so registering a second handler for the same type is additive, not a replacement.
+// #4570 — the one-refresh-one-retry wrapper every practitioner-side Google Calendar call goes through:
+// a 401 on a token whose stored expiry still looks fine is refreshed once and retried once. Web-layer
+// because it composes Integrations' exception type with Practitioner's credential (AGENTS.md).
+builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGoogleCalendarCall>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.SlotInstructorAssignedPractitionerCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ClassCancelledPractitionerCalendarSyncHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off

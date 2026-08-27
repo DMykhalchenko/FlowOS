@@ -304,6 +304,15 @@ Per `integration-guidelines.md`:
 - Retry, backoff, and quota management are concerns of the adapter, not the domain.
 - Credentials are held only in the infrastructure layer; no credential material enters
   a domain event or command.
+- A provider refusal carries its HTTP status as a **field**, not as text inside a message
+  (`GoogleCalendarApiException`, #4570). The 401 row of the error table above is a branch a caller
+  has to take, and a caller that can only read the message text has to parse another module's error
+  vocabulary to take it. The type derives from `InvalidOperationException`, so a caller that does not
+  care about the status keeps catching what it always caught.
+- The silent refresh that row calls for is attempted **once** per call, in the Web layer
+  (`PractitionerGoogleCalendarCall`), which is the only place allowed to compose Integrations' adapter
+  with Practitioner's stored credential. A 401 that survives the refresh is recorded, never refreshed
+  again — the retry is one call, not a loop.
 
 ---
 

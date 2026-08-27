@@ -28,6 +28,7 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
     private readonly PreparePractitionerCalendarSyncHandler _prepare;
     private readonly CompletePractitionerCalendarSyncHandler _complete;
     private readonly IGoogleCalendarAdapter _adapter;
+    private readonly PractitionerGoogleCalendarCall _calls;
     private readonly IPractitionerCalendarSyncEventPublisher _events;
 
     public SlotInstructorAssignedPractitionerCalendarSyncHandler(
@@ -36,6 +37,7 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
         PreparePractitionerCalendarSyncHandler prepare,
         CompletePractitionerCalendarSyncHandler complete,
         IGoogleCalendarAdapter adapter,
+        PractitionerGoogleCalendarCall calls,
         IPractitionerCalendarSyncEventPublisher events)
     {
         _slots = slots;
@@ -43,6 +45,7 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
         _prepare = prepare;
         _complete = complete;
         _adapter = adapter;
+        _calls = calls;
         _events = events;
     }
 
@@ -83,18 +86,22 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
         // cross into the Google API call — no booking, student, or payment data has a field to travel in.
         var eventPayload = new GoogleCalendarEventPayload(slot.Title, slot.StartUtc, slot.EndUtc, location: "Online", publicDescription: null);
 
-        string? googleEventId = null;
-        string? error = null;
-        try
-        {
-            googleEventId = await _adapter
-                .InsertEventAsync(prepared.AccessToken, CalendarId, eventPayload, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (InvalidOperationException ex)
-        {
-            error = ex.Message;
-        }
+        // One outbox invocation of this handler is treated as one push-sync cycle (the event-driven push
+        // path has no natural batch window the way the 15-minute pull job does — see #4436's own DoD).
+        var now = DateTimeOffset.UtcNow;
+
+        // #4570 — a 401 gets exactly one silent refresh and one retry here too. Unlike the pull job this
+        // path records no Degraded of its own (the 15-minute sweep owns that lifecycle, see Prepare's
+        // remarks), so the outcome only decides what this cycle reports.
+        var call = await _calls
+            .ExecuteAsync(
+                prepared.IntegrationId, prepared.AccessToken,
+                (token, ct) => _adapter.InsertEventAsync(token, CalendarId, eventPayload, ct),
+                now, cancellationToken)
+            .ConfigureAwait(false);
+
+        var googleEventId = call.Outcome is PractitionerGoogleCallOutcome.Succeeded ? call.Value : null;
+        var error = call.Failure?.Message;
 
         await _complete
             .HandleAsync(
@@ -102,9 +109,6 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
                 cancellationToken)
             .ConfigureAwait(false);
 
-        // One outbox invocation of this handler is treated as one push-sync cycle (the event-driven push
-        // path has no natural batch window the way the 15-minute pull job does — see #4436's own DoD).
-        var now = DateTimeOffset.UtcNow;
         var actorId = new PlatformActorId(linkedActorId);
         if (googleEventId is not null)
             await _events
@@ -132,6 +136,7 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
     private readonly PreparePractitionerCalendarDeleteHandler _prepare;
     private readonly CompletePractitionerCalendarDeleteHandler _complete;
     private readonly IGoogleCalendarAdapter _adapter;
+    private readonly PractitionerGoogleCalendarCall _calls;
     private readonly IPractitionerIntegrationRepository _integrations;
     private readonly IPractitionerCalendarSyncEventPublisher _events;
 
@@ -139,12 +144,14 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
         PreparePractitionerCalendarDeleteHandler prepare,
         CompletePractitionerCalendarDeleteHandler complete,
         IGoogleCalendarAdapter adapter,
+        PractitionerGoogleCalendarCall calls,
         IPractitionerIntegrationRepository integrations,
         IPractitionerCalendarSyncEventPublisher events)
     {
         _prepare = prepare;
         _complete = complete;
         _adapter = adapter;
+        _calls = calls;
         _integrations = integrations;
         _events = events;
     }
@@ -168,20 +175,18 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
         if (prepared is null)
             return;
 
-        bool success;
-        string? error = null;
-        try
-        {
-            await _adapter
-                .DeleteEventAsync(prepared.AccessToken, CalendarId, prepared.GoogleEventId, cancellationToken)
-                .ConfigureAwait(false);
-            success = true;
-        }
-        catch (InvalidOperationException ex)
-        {
-            success = false;
-            error = ex.Message;
-        }
+        var now = DateTimeOffset.UtcNow;
+
+        // #4570 — same one-refresh-one-retry as the insert path above.
+        var call = await _calls
+            .ExecuteAsync(
+                prepared.IntegrationId, prepared.AccessToken,
+                (token, ct) => _adapter.DeleteEventAsync(token, CalendarId, prepared.GoogleEventId, ct),
+                now, cancellationToken)
+            .ConfigureAwait(false);
+
+        var success = call.Outcome is PractitionerGoogleCallOutcome.Succeeded;
+        var error = call.Failure?.Message;
 
         await _complete
             .HandleAsync(new CompletePractitionerCalendarDeleteCommand(tenantId, payload.SlotId.Value, success, error), cancellationToken)
@@ -194,7 +199,6 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
         if (integration is null)
             return;
 
-        var now = DateTimeOffset.UtcNow;
         if (success)
             await _events
                 .PublishAsync(
