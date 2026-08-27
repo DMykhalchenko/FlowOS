@@ -12,7 +12,20 @@ namespace FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 public sealed class ProEntitlementQuery : IProEntitlementQuery
 {
     private readonly ISubscriptionRepository _subscriptions;
-    public ProEntitlementQuery(ISubscriptionRepository subscriptions) => _subscriptions = subscriptions;
+    private readonly TimeProvider _clock;
+
+    // #4591 — the clock is a PARAMETER because "does this subscription grant Pro right now" is a question
+    // about a moment, and a caller that has pinned a moment must be able to say which one. Reading the
+    // ambient clock here made that impossible from the outside, and the cost was not hypothetical: a unit
+    // test pinned Now = 2026-08-26T12:00Z against a one-day bridge trial, the two clocks agreed for exactly
+    // 24 hours, and then main went red at 12:00Z on the 27th with no commit involved — taking out two
+    // unrelated PRs whose diffs contained no C# at all. Optional-defaulting-to-System, the same shape the
+    // Attendance handlers use, so production composition is unchanged and no DI registration is required.
+    public ProEntitlementQuery(ISubscriptionRepository subscriptions, TimeProvider? clock = null)
+    {
+        _subscriptions = subscriptions;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken)
         => IsProAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
@@ -23,7 +36,7 @@ public sealed class ProEntitlementQuery : IProEntitlementQuery
     private async Task<bool> IsProAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
     {
         var subscription = await _subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
-        return subscription is not null && subscription.GrantsPro(DateTimeOffset.UtcNow);
+        return subscription is not null && subscription.GrantsPro(_clock.GetUtcNow());
     }
 
     public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken)
@@ -35,7 +48,7 @@ public sealed class ProEntitlementQuery : IProEntitlementQuery
     private async Task<bool> IsAtLeastAsync(SubscriptionSubject subject, ProTier minimumTier, CancellationToken cancellationToken)
     {
         var subscription = await _subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
-        return subscription is not null && subscription.GrantsAtLeast(ToPlan(minimumTier), DateTimeOffset.UtcNow);
+        return subscription is not null && subscription.GrantsAtLeast(ToPlan(minimumTier), _clock.GetUtcNow());
     }
 
     // ProTier is the BuildingBlocks-facing rank (#4476); this is the one place it maps onto Platform's own
