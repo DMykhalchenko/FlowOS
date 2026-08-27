@@ -14,7 +14,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreateMembershipPage> Logger
 
-<PageTitle>@(IsEdit ? Localizer["EditMembership.PageTitle"] : Localizer["CreateMembership.PageTitle"]) - FlowOS</PageTitle>
+<PageTitle>@(IsEdit ? Localizer["EditMembership.PageTitle"] : Localizer["CreateMembership.PageTitle"]) — FlowOS</PageTitle>
 
 @* Ratified §4a create/edit surface (#1414). Edit mode (/admin/memberships/{MembershipId}/edit) prefills
    the plan/visits/kind/validity fields, hides the client-picker (the client is fixed on an existing
