@@ -17,6 +17,8 @@ public sealed class TelegramDbContext : DbContext
     public DbSet<TelegramIdentityBinding> TelegramIdentityBindings => Set<TelegramIdentityBinding>();
     public DbSet<TelegramBotConfig> TelegramBotConfigs => Set<TelegramBotConfig>();
     public DbSet<TelegramLinkCode> TelegramLinkCodes => Set<TelegramLinkCode>();
+    public DbSet<TelegramAnnouncementChannel> TelegramAnnouncementChannels => Set<TelegramAnnouncementChannel>();
+    public DbSet<TelegramGroupLinkCode> TelegramGroupLinkCodes => Set<TelegramGroupLinkCode>();
     internal DbSet<TelegramProcessedUpdate> TelegramProcessedUpdates => Set<TelegramProcessedUpdate>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -148,6 +150,75 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(x => x.TenantId)
              .IsUnique()
              .HasDatabaseName("IX_telegram_bot_configs_tenant_id");
+        });
+
+        // #4504/#4527/#4528 — a studio-owned group registered to receive the studio's own announcements.
+        // "One group serves at most one tenant" is enforced by a partial unique index on telegram_chat_id
+        // ALONE (not compound with tenant_id) WHERE status = 'Active' — the same shape as
+        // OneActiveTelegramBindingPerPerson, but cross-tenant on purpose: the invariant is that no two
+        // tenants can simultaneously claim the same chat, not merely that one tenant can't claim it twice.
+        builder.Entity<TelegramAnnouncementChannel>(b =>
+        {
+            b.ToTable("telegram_announcement_channels", "telegram");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id)
+             .HasConversion(id => id.Value, raw => new TelegramAnnouncementChannelId(raw))
+             .HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.TelegramChatId).HasColumnName("telegram_chat_id");
+            b.Property(x => x.ChatTitle).HasColumnName("chat_title").HasMaxLength(256);
+            b.Property(x => x.Status).HasColumnName("status");
+            b.Property(x => x.RegisteredByActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("registered_by_actor_id");
+            b.Property(x => x.RegisteredAtUtc).HasColumnName("registered_at_utc");
+            b.Property(x => x.RevokedByActorId)
+             .HasConversion(
+                 new ValueConverter<PlatformActorId?, Guid?>(
+                     id => id.HasValue ? id.Value.Value : default(Guid?),
+                     raw => raw.HasValue ? new PlatformActorId(raw.Value) : default(PlatformActorId?)))
+             .HasColumnName("revoked_by_actor_id")
+             .IsRequired(false);
+            b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
+            b.Property(x => x.RevocationReason).HasColumnName("revocation_reason");
+            b.Ignore(x => x.DomainEvents);
+
+            b.HasIndex(nameof(TelegramAnnouncementChannel.TelegramChatId))
+             .IsUnique()
+             .HasFilter($"status = {(int)TelegramAnnouncementChannelStatus.Active}")
+             .HasDatabaseName("IX_telegram_announcement_channels_chat_active");
+
+            b.HasIndex(nameof(TelegramAnnouncementChannel.TenantId))
+             .HasDatabaseName("IX_telegram_announcement_channels_tenant");
+        });
+
+        // #4504/#4527/#4528 — the proof a code holder is both a tenant host and (once confirmed live
+        // against Telegram) an admin of the target group. Same single-use/short-lived shape as
+        // TelegramLinkCode, including the xmin optimistic-concurrency token (#2591's contract, reused
+        // verbatim by ITelegramGroupLinkCodeRepository.SaveChangesAsync).
+        builder.Entity<TelegramGroupLinkCode>(b =>
+        {
+            b.ToTable("telegram_group_link_codes", "telegram");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.IssuedByActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("issued_by_actor_id");
+            b.Property(x => x.Code).HasColumnName("code").HasMaxLength(64).IsRequired();
+            b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            b.Property(x => x.ConsumedAtUtc).HasColumnName("consumed_at_utc");
+
+            b.HasIndex(nameof(TelegramGroupLinkCode.TenantId), nameof(TelegramGroupLinkCode.Code))
+             .IsUnique()
+             .HasDatabaseName("IX_telegram_group_link_codes_tenant_code");
+
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
         });
 
         builder.Entity<TelegramProcessedUpdate>(b =>

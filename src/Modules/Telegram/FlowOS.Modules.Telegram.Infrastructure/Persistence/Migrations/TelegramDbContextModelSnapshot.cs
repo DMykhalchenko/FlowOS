@@ -82,6 +82,62 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Telegram.Domain.Entities.TelegramAnnouncementChannel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ChatTitle")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("chat_title");
+
+                    b.Property<DateTimeOffset>("RegisteredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registered_at_utc");
+
+                    b.Property<Guid>("RegisteredByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registered_by_actor_id");
+
+                    b.Property<string>("RevocationReason")
+                        .HasColumnType("text")
+                        .HasColumnName("revocation_reason");
+
+                    b.Property<DateTimeOffset?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.Property<Guid?>("RevokedByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revoked_by_actor_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<long>("TelegramChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("telegram_chat_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TelegramChatId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_telegram_announcement_channels_chat_active")
+                        .HasFilter("status = 0");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("IX_telegram_announcement_channels_tenant");
+
+                    b.ToTable("telegram_announcement_channels", "telegram");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Telegram.Domain.Entities.TelegramBotConfig", b =>
                 {
                     b.Property<Guid>("Id")
@@ -145,6 +201,54 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_telegram_bot_configs_webhook_token");
 
                     b.ToTable("telegram_bot_configs", "telegram");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Telegram.Domain.Entities.TelegramGroupLinkCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<Guid>("IssuedByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issued_by_actor_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_telegram_group_link_codes_tenant_code");
+
+                    b.ToTable("telegram_group_link_codes", "telegram");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Telegram.Domain.Entities.TelegramIdentityBinding", b =>
