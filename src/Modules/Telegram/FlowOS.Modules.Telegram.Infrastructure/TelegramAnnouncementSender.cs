@@ -6,6 +6,7 @@ using FlowOS.Modules.Telegram.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Telegram.Bot;
+using Telegram.Bot.Exceptions;
 
 namespace FlowOS.Modules.Telegram.Infrastructure;
 
@@ -75,10 +76,39 @@ internal sealed class TelegramAnnouncementSender : ITelegramAnnouncementSender
             await botClient.SendMessage(telegramChatId, text, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
+        // #4599 — a per-chat 429 used to be caught by the generic handler below, logged, and dropped: the
+        // studio saw a burst, we saw nothing. Telegram's own RetryAfter names how long it wants us to wait,
+        // so ONE bounded retry turns "silently lost" into "delivered a few seconds late" for the ordinary
+        // case; a MaxRetryAfterWait cap keeps a large value from stalling this drain message indefinitely
+        // (the row is still safe to retry on a later drain — OutboxDrainer's normal failure path).
+        catch (ApiRequestException ex) when (ex.ErrorCode == 429 && ex.Parameters?.RetryAfter is > 0)
+        {
+            var wait = TimeSpan.FromSeconds(Math.Min(ex.Parameters!.RetryAfter!.Value, MaxRetryAfterWaitSeconds));
+
+            _logger.LogWarning(
+                "Telegram rate-limited announcement to chat {ChatId} for tenant {TenantId}; retrying once after {Wait}",
+                telegramChatId, tenantId, wait);
+
+            await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
+
+            try
+            {
+                await botClient.SendMessage(telegramChatId, text, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception retryEx)
+            {
+                _logger.LogError(retryEx,
+                    "Failed to send Telegram announcement to chat {ChatId} for tenant {TenantId} after one rate-limit retry",
+                    telegramChatId, tenantId);
+            }
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to send Telegram announcement to chat {ChatId} for tenant {TenantId}",
                 telegramChatId, tenantId);
         }
     }
+
+    private const int MaxRetryAfterWaitSeconds = 30;
 }

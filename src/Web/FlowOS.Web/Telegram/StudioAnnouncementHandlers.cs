@@ -115,6 +115,61 @@ public sealed class StudioAnnouncementFanOut
                 .ConfigureAwait(false);
         }
     }
+
+    // #4599 — the batch counterpart to AnnounceAsync: one message for a whole multi-occurrence series,
+    // named by its FIRST occurrence, instead of one per occurrence. Narrower than AnnounceAsync's guards
+    // in one way — a series is always freshly BookingOpen the moment this fires, never Draft, so there is
+    // no "was this ever published" question to ask — but NOT in the other: CreateSlotSeriesHandler's
+    // past-start guard only holds at CREATE time, not at DRAIN time. A drain delayed past the first
+    // occurrence's start (backlog, restart, requeue) would otherwise announce "starting {When}" about a
+    // class already under way, so this keeps AnnounceAsync's already-started check.
+    public async Task AnnounceSeriesAsync(
+        TenantId tenantId,
+        ScheduleSlotId firstSlotId,
+        string title,
+        DateTimeOffset firstOccurrenceStartUtc,
+        int occurrenceCount,
+        CancellationToken cancellationToken)
+    {
+        var slot = await _slots.FindAsync(firstSlotId, tenantId, cancellationToken).ConfigureAwait(false);
+
+        if (slot is null)
+        {
+            _logger.LogWarning(
+                "First slot {SlotId} of a series (tenant {TenantId}) is gone; series announcement suppressed",
+                firstSlotId.Value, tenantId.Value);
+            return;
+        }
+
+        if (firstOccurrenceStartUtc <= DateTimeOffset.UtcNow)
+        {
+            _logger.LogDebug(
+                "First slot {SlotId} of a series (tenant {TenantId}) has already started; series announcement suppressed",
+                firstSlotId.Value, tenantId.Value);
+            return;
+        }
+
+        var activeChannels = (await _channels.ListByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))
+            .Where(c => c.Status == TelegramAnnouncementChannelStatus.Active)
+            .ToList();
+
+        if (activeChannels.Count == 0)
+            return;
+
+        var parameters = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ClassName"] = title,
+            ["When"] = _studioTime.ToDisplay(firstOccurrenceStartUtc).ToString(WhenFormat, System.Globalization.CultureInfo.InvariantCulture),
+            ["Count"] = occurrenceCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        };
+
+        foreach (var channel in activeChannels)
+        {
+            await _sender
+                .SendAsync(tenantId, channel.TelegramChatId, TelegramAnnouncementTemplateKey.SeriesScheduled, parameters, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
 }
 
 // The three handlers below share one shape, and one rule that is a property of the DRAINER rather than a
@@ -191,12 +246,11 @@ public abstract class StudioAnnouncementHandlerBase : IOutboxEventHandler
     private sealed record GuidValue(Guid Value);
 }
 
-// KNOWN, TRACKED (#4599): CreateSlotSeriesCommand opens every occurrence of a series in one SaveChanges,
-// so an N-week series raises N BookingOpened events and this handler posts N messages in one drain. Not
-// collapsed here on purpose — suppressing recurring slots would silence most of a studio's schedule, and
-// which shape replaces it (collapse by RecurrenceGroupId, hang the series case on the batch-level
-// RecurringSlotsMaterialised, or a digest) changes what a group actually reads. It is unreachable until
-// #4529 gives a studio a way to register a channel.
+// #4599 — a multi-occurrence series no longer reaches this handler at all: CreateSlotSeriesHandler opens
+// every occurrence SILENTLY (ScheduleSlot.OpenBooking(silent: true)) and raises SlotSeriesOpened once
+// instead, handled below by SlotSeriesOpenedStudioAnnouncementHandler. This handler now only ever sees a
+// BookingOpened from a standalone slot (CreateScheduleSlotCommand, OpenSlotForBookingCommand) or a lone
+// series occurrence (count == 1), both of which still announce individually and unchanged.
 //
 // #4530 — NOT ScheduleCreated. ScheduleSlot.Create leaves the slot Draft and OpenBooking() is a separate
 // step (CreateScheduleSlotCommand calls it only when OpenForBooking is set, and SlotDetail.razor offers it
@@ -238,4 +292,65 @@ public sealed class ClassCancelledStudioAnnouncementHandler : StudioAnnouncement
     public override string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled";
 
     protected override TelegramAnnouncementTemplateKey TemplateKey => TelegramAnnouncementTemplateKey.ClassCancelled;
+}
+
+// #4599 — the batch counterpart to the three handlers above: one SlotSeriesOpened per multi-occurrence
+// series (never one per occurrence), so it does not share StudioAnnouncementHandlerBase's per-occurrence
+// SlotScopedPayload shape or its wasPublished guard (a series is always freshly BookingOpen, never
+// Draft) — see AnnounceSeriesAsync for its own already-started guard. Same drain-safety contract as the
+// other three: catch, log, let the drain continue.
+public sealed class SlotSeriesOpenedStudioAnnouncementHandler : IOutboxEventHandler
+{
+    private readonly StudioAnnouncementFanOut _fanOut;
+    private readonly ILogger<SlotSeriesOpenedStudioAnnouncementHandler> _logger;
+
+    public SlotSeriesOpenedStudioAnnouncementHandler(
+        StudioAnnouncementFanOut fanOut, ILogger<SlotSeriesOpenedStudioAnnouncementHandler> logger)
+    {
+        _fanOut = fanOut;
+        _logger = logger;
+    }
+
+    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.SlotSeriesOpened";
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<SeriesPayload>(message.Payload);
+
+        if (payload?.TenantId is null || payload.FirstSlotId is null || payload.Title is null || payload.OccurrenceCount is null)
+        {
+            _logger.LogError(
+                "Outbox message {OutboxId} carries no readable series payload; series announcement cannot be composed",
+                message.Id);
+            return;
+        }
+
+        try
+        {
+            await _fanOut.AnnounceSeriesAsync(
+                new TenantId(payload.TenantId.Value),
+                new ScheduleSlotId(payload.FirstSlotId.Value),
+                payload.Title,
+                payload.FirstOccurrenceStartUtc,
+                payload.OccurrenceCount.Value,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Could not announce a scheduled series to the studio's Telegram groups for outbox message " +
+                "{OutboxId}. Swallowed deliberately, matching the other StudioAnnouncementHandlerBase " +
+                "handlers: a failure here must never surface as a poisoned message.",
+                message.Id);
+        }
+    }
+
+    private sealed record SeriesPayload(GuidValue? TenantId, GuidValue? FirstSlotId, string? Title, DateTimeOffset FirstOccurrenceStartUtc, int? OccurrenceCount);
+
+    private sealed record GuidValue(Guid Value);
 }

@@ -11,4 +11,7 @@ public enum TelegramAnnouncementTemplateKey
     ClassChanged = 1,
     ClassCancelled = 2,
     OpenPlaceAvailable = 3,
+    // #4599 — a multi-occurrence series scheduled in one operation. Appended, never inserted: this enum is
+    // persisted by ordinal (AGENTS.md → Code Conventions).
+    SeriesScheduled = 4,
 }
