@@ -122,6 +122,8 @@ public sealed class InkContrastGuardTests
         "Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor.css|.pcf-arow-action:disabled",
         "Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor.css|.pcf-row-action:disabled",
         "Components/Shared/Settings/NotificationsSettingsBody.razor.css|.ns-row-action:disabled",
+        "Components/Shared/Settings/TelegramSettingsBody.razor.css|.tsb-row-action:disabled",
+        "Components/Shared/Settings/TelegramSettingsBody.razor.css|.tsb-confirm-acts button:disabled",
         "Components/Pages/Public/ConversionFormPage.razor.css|.cf-dock button:disabled",
         "Components/Pages/Public/FeedbackPage.razor.css|.fb-dock button:disabled",
         "Components/Pages/Public/PractitionerPublicProfilePage.razor.css|.pub-who-sep",

@@ -61,15 +61,16 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<DisconnectTelegramBotHandler>();
         services.AddScoped<GetTelegramBotStatusHandler>();
 
-        // #4527/#4528 — studio bot in groups. T4 (Studio settings screen) still needs to wire
-        // IssueTelegramGroupLinkCodeHandler, ListTelegramAnnouncementChannelsHandler and
-        // RevokeTelegramAnnouncementChannelHandler — see OrphanedHandlerGuardTests.KnownOrphans.
+        // #4527/#4528/#4529 — studio bot in groups.
         services.AddScoped<ITelegramAnnouncementChannelRepository, TelegramAnnouncementChannelRepository>();
         services.AddScoped<ITelegramGroupLinkCodeRepository, TelegramGroupLinkCodeRepository>();
         services.AddSingleton<ITelegramAnnouncementTemplateResolver, TelegramAnnouncementTemplateResolver>();
         services.AddScoped<ITelegramAnnouncementSender, TelegramAnnouncementSender>();
         services.AddScoped<ConfirmTelegramAnnouncementChannelHandler>();
         services.AddScoped<ITelegramUpdateHandler, TelegramConfirmAnnouncementCommandHandler>();
+        services.AddScoped<IssueTelegramGroupLinkCodeHandler>();
+        services.AddScoped<ListTelegramAnnouncementChannelsHandler>();
+        services.AddScoped<RevokeTelegramAnnouncementChannelHandler>();
         services.AddHeartbeatWorker<TelegramProcessedUpdateCleanupService>(
             "telegram-processed-update-cleanup", TelegramProcessedUpdateCleanupService.CleanupInterval);
         services.AddMemoryCache();

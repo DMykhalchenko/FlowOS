@@ -2239,6 +2239,72 @@
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Connection failed. Please check the token and try again.</value>
   </data>
+  <data name="TelegramSettings.AnnouncementChannelsAria" xml:space="preserve">
+    <value>Announcement channels</value>
+  </data>
+  <data name="TelegramSettings.AnnouncementChannelsHeading" xml:space="preserve">
+    <value>Announcement channels</value>
+  </data>
+  <data name="TelegramSettings.AnnouncementChannelsIntro" xml:space="preserve">
+    <value>Add this bot to a group your clients are already in, then confirm it here — the studio's own announcements (a new class, a schedule change, a free place) will reach the room.</value>
+  </data>
+  <data name="TelegramSettings.GenerateCode" xml:space="preserve">
+    <value>Generate code</value>
+  </data>
+  <data name="TelegramSettings.GeneratingCode" xml:space="preserve">
+    <value>Generating…</value>
+  </data>
+  <data name="TelegramSettings.GenerateCodeFailed" xml:space="preserve">
+    <value>Could not generate a code. Please try again.</value>
+  </data>
+  <data name="TelegramSettings.PasteCodeIntro" xml:space="preserve">
+    <value>Paste this into the group you want to register:</value>
+  </data>
+  <data name="TelegramSettings.CopyConfirmCommand" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="TelegramSettings.ConfirmCommandCopied" xml:space="preserve">
+    <value>Copied to clipboard.</value>
+  </data>
+  <data name="TelegramSettings.ChannelsLoading" xml:space="preserve">
+    <value>Loading channels…</value>
+  </data>
+  <data name="TelegramSettings.ChannelsLoadFailed" xml:space="preserve">
+    <value>Could not load registered channels.</value>
+  </data>
+  <data name="TelegramSettings.ChannelsEmpty" xml:space="preserve">
+    <value>No channels registered yet.</value>
+  </data>
+  <data name="TelegramSettings.UnknownChatTitle" xml:space="preserve">
+    <value>Telegram group</value>
+  </data>
+  <data name="TelegramSettings.ChannelRegisteredOn" xml:space="preserve">
+    <value>Registered {0}</value>
+  </data>
+  <data name="TelegramSettings.Revoke" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="TelegramSettings.Revoking" xml:space="preserve">
+    <value>Revoking…</value>
+  </data>
+  <data name="TelegramSettings.RevokeFailed" xml:space="preserve">
+    <value>Could not revoke this channel. Please try again.</value>
+  </data>
+  <data name="TelegramSettings.RevokeConfirmTitle" xml:space="preserve">
+    <value>Revoke "{0}"?</value>
+  </data>
+  <data name="TelegramSettings.RevokeConfirmBody" xml:space="preserve">
+    <value>This channel will stop receiving studio announcements. To register it again, the studio will need a new code.</value>
+  </data>
+  <data name="TelegramSettings.RevokeConfirmCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TelegramSettings.RevokeConfirmConfirm" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="TelegramSettings.ChannelRevoked" xml:space="preserve">
+    <value>"{0}" revoked.</value>
+  </data>
   <data name="PublicCalendarFeed.Heading" xml:space="preserve">
     <value>Public calendar feed</value>
   </data>

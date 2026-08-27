@@ -86,3 +86,193 @@
     display: flex;
     padding: 14px 0 4px;
 }
+
+/* ── Announcement channels (#4529) ── */
+
+.tsb-empty {
+    padding: 8px 0 4px;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+/* Generated code — inline, stays on screen to be copied (never a toast). */
+.tsb-code {
+    margin: 8px 0 4px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--paper-2);
+}
+
+.tsb-code p {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.tsb-code .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tsb-code code {
+    font-family: var(--num), monospace;
+    font-size: 13px;
+    color: var(--sumi);
+    background: var(--paper-1);
+    padding: 4px 8px;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+}
+
+.tsb-copy {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: var(--sumi-3);
+    cursor: pointer;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+@media (hover: hover) {
+    .tsb-copy:hover {
+        background: var(--paper-1);
+        color: var(--sumi);
+    }
+}
+
+.tsb-copy:active {
+    background: var(--paper-1);
+    color: var(--sumi);
+}
+
+.tsb-copy:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+/* Per-row destructive action — the twin of PublicCalendarFeedSettingsBody's .pcf-row-action. */
+.tsb-row-action {
+    min-height: 44px;
+    padding: 6px 4px;
+    border: none;
+    background: none;
+    color: var(--sumi-2);
+    font: 600 13px var(--sans);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .tsb-row-action:hover:not(:disabled) {
+        color: var(--sumi);
+    }
+}
+
+.tsb-row-action:active:not(:disabled) {
+    color: var(--sumi);
+}
+
+.tsb-row-action:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.tsb-row-action.destructive {
+    color: var(--rose-ink);
+}
+
+.tsb-row-action:disabled {
+    color: var(--sumi-4);
+    cursor: default;
+}
+
+/* Revoke confirm — a native <dialog>, promoted with showModal() (js/dialog.js). Component-canon
+   §4/§10: names the resource (title) and the consequence (body), never window.confirm.
+   Phone modals are bottom sheets, centered dialogs only from tablet up — the same
+   mobile-first-then-centre breakpoint FlowUpload's .fu-sheet crop step already establishes. */
+dialog.tsb-confirm {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto; /* the UA gives <dialog> both block insets; over-constrained resolves to `top` without this */
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    width: auto;
+    border: 0;
+    border-top: 1px solid var(--line-1);
+    border-radius: 14px 14px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    background: var(--paper-1);
+    color: var(--sumi);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, .25);
+}
+
+dialog.tsb-confirm::backdrop {
+    background: rgba(0, 0, 0, .4);
+}
+
+@media (min-width: 768px) {
+    dialog.tsb-confirm {
+        left: 50%;
+        right: auto;
+        bottom: 24px;
+        top: auto;
+        width: 360px;
+        transform: translateX(-50%);
+        border: 1px solid var(--line-1);
+        border-radius: 14px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, .25);
+    }
+}
+
+dialog.tsb-confirm h3 {
+    margin: 0 0 8px;
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 400;
+}
+
+dialog.tsb-confirm p {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: var(--sumi-2);
+    line-height: 1.5;
+}
+
+.tsb-confirm-acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 18px;
+}
+
+.tsb-confirm-acts button {
+    min-height: 44px;
+    padding: 8px 6px;
+    border: none;
+    background: none;
+    font: 600 14px var(--sans);
+    cursor: pointer;
+    color: var(--sumi-2);
+}
+
+.tsb-confirm-acts button.destructive {
+    color: var(--rose-ink);
+}
+
+.tsb-confirm-acts button:disabled {
+    color: var(--sumi-4);
+    cursor: default;
+}
+
+.tsb-confirm-acts button:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}

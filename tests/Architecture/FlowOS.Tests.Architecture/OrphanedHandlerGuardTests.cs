@@ -177,13 +177,11 @@ public sealed class OrphanedHandlerGuardTests
         // #4527 (T2 of #4504, studio bot in groups) — Application layer only, deliberately ahead of its
         // callers. #4528 (T3) wired ConfirmTelegramAnnouncementChannelHandler's real GetChatMemberAsync
         // implementation and the DI registrations — TelegramConfirmAnnouncementCommandHandler now reaches
-        // it through the registered ITelegramUpdateHandler, so both came off this list. T4 still owns
-        // IssueTelegramGroupLinkCodeHandler (Studio settings, issuing the code) and
-        // ListTelegramAnnouncementChannelsHandler/RevokeTelegramAnnouncementChannelHandler (the settings
-        // screen).
-        ["IssueTelegramGroupLinkCodeHandler"] = "#4527 — Studio settings caller lands in a later slice (T4)",
-        ["ListTelegramAnnouncementChannelsHandler"] = "#4527 — Studio settings screen lands in a later slice (T4)",
-        ["RevokeTelegramAnnouncementChannelHandler"] = "#4527 — Studio settings screen lands in a later slice (T4)",
+        // it through the registered ITelegramUpdateHandler, so both came off this list. #4529 (T4) wired
+        // IssueTelegramGroupLinkCodeHandler/ListTelegramAnnouncementChannelsHandler/
+        // RevokeTelegramAnnouncementChannelHandler through TelegramAdminClient into
+        // TelegramSettingsBody's Announcement channels section — all three are registered and reached by
+        // a real caller now, so all three come off this list.
     };
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.Queries;
@@ -6,6 +7,7 @@ using FlowOS.Modules.Messenger.Domain.Entities;
 using FlowOS.Modules.Messenger.Infrastructure;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
+using FlowOS.Modules.Telegram.Domain.ValueObjects;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components.Pages.Admin.Settings;
 using FlowOS.Web.Components.Pages.Admin.Settings.Telegram;
@@ -429,6 +431,15 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<DisconnectTelegramBotResult> DisconnectAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<string> IssueGroupLinkCodeAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<TelegramAnnouncementChannelDto>> ListAnnouncementChannelsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task RevokeAnnouncementChannelAsync(TenantId tenantId, TelegramAnnouncementChannelId channelId, PlatformActorId revokedByActorId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 }

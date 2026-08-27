@@ -2239,6 +2239,72 @@
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
   </data>
+  <data name="TelegramSettings.AnnouncementChannelsAria" xml:space="preserve">
+    <value>Канали для оголошень</value>
+  </data>
+  <data name="TelegramSettings.AnnouncementChannelsHeading" xml:space="preserve">
+    <value>Канали для оголошень</value>
+  </data>
+  <data name="TelegramSettings.AnnouncementChannelsIntro" xml:space="preserve">
+    <value>Додайте цього бота в групу, де вже є ваші клієнти, а потім підтвердьте це тут — оголошення студії (новий клас, зміна розкладу, вільне місце) надходитимуть у цю групу.</value>
+  </data>
+  <data name="TelegramSettings.GenerateCode" xml:space="preserve">
+    <value>Згенерувати код</value>
+  </data>
+  <data name="TelegramSettings.GeneratingCode" xml:space="preserve">
+    <value>Генерування…</value>
+  </data>
+  <data name="TelegramSettings.GenerateCodeFailed" xml:space="preserve">
+    <value>Не вдалося згенерувати код. Спробуйте ще раз.</value>
+  </data>
+  <data name="TelegramSettings.PasteCodeIntro" xml:space="preserve">
+    <value>Вставте це в групу, яку хочете зареєструвати:</value>
+  </data>
+  <data name="TelegramSettings.CopyConfirmCommand" xml:space="preserve">
+    <value>Копіювати</value>
+  </data>
+  <data name="TelegramSettings.ConfirmCommandCopied" xml:space="preserve">
+    <value>Скопійовано.</value>
+  </data>
+  <data name="TelegramSettings.ChannelsLoading" xml:space="preserve">
+    <value>Завантаження каналів…</value>
+  </data>
+  <data name="TelegramSettings.ChannelsLoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити зареєстровані канали.</value>
+  </data>
+  <data name="TelegramSettings.ChannelsEmpty" xml:space="preserve">
+    <value>Каналів ще не зареєстровано.</value>
+  </data>
+  <data name="TelegramSettings.UnknownChatTitle" xml:space="preserve">
+    <value>Telegram-група</value>
+  </data>
+  <data name="TelegramSettings.ChannelRegisteredOn" xml:space="preserve">
+    <value>Зареєстровано {0}</value>
+  </data>
+  <data name="TelegramSettings.Revoke" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="TelegramSettings.Revoking" xml:space="preserve">
+    <value>Відкликання…</value>
+  </data>
+  <data name="TelegramSettings.RevokeFailed" xml:space="preserve">
+    <value>Не вдалося відкликати канал. Спробуйте ще раз.</value>
+  </data>
+  <data name="TelegramSettings.RevokeConfirmTitle" xml:space="preserve">
+    <value>Відкликати «{0}»?</value>
+  </data>
+  <data name="TelegramSettings.RevokeConfirmBody" xml:space="preserve">
+    <value>Цей канал припинить отримувати оголошення студії. Щоб зареєструвати його знову, студії знадобиться новий код.</value>
+  </data>
+  <data name="TelegramSettings.RevokeConfirmCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="TelegramSettings.RevokeConfirmConfirm" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="TelegramSettings.ChannelRevoked" xml:space="preserve">
+    <value>«{0}» відкликано.</value>
+  </data>
   <data name="PublicCalendarFeed.Heading" xml:space="preserve">
     <value>Публічний календарний фід</value>
   </data>

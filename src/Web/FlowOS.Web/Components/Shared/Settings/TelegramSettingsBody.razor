@@ -1,16 +1,21 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Telegram category body (page-canon settings, component-canon §1.3/§2/§4a): bot connect/disconnect +
-   status on the flat/line canon — tonal-hairline sections + FlowLineField line-field, no boxed
-   .flow-panel form cards (the twin of StudioSettingsBody). Self-contained — loads/saves via
-   ITelegramAdminClient. Shared by the admin settings drum and the /admin/settings/telegram deep-link
-   fallback. *@
+   status + announcement channels on the flat/line canon — tonal-hairline sections + FlowLineField
+   line-field, no boxed .flow-panel form cards (the twin of StudioSettingsBody). Self-contained —
+   loads/saves via ITelegramAdminClient. Shared by the admin settings drum and the
+   /admin/settings/telegram deep-link fallback. Component-level canon:
+   docs/ui/components/TelegramSettingsBody/spec.md (#4529). *@
 
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Telegram.Application.Queries
+@using FlowOS.Modules.Telegram.Domain.Entities
+@using FlowOS.Modules.Telegram.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Telegram
 @inject ITelegramAdminClient TelegramClient
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -94,6 +99,84 @@ else
             </div>
         </section>
     }
+
+    @* Announcement channels (#4529) — only meaningful once the studio's own bot is connected: per
+       #4504 a group is registered by adding THAT bot to it, so an unconnected bot has nothing to
+       register. *@
+    @if (_status is { IsConnected: true })
+    {
+        <section class="tsb-grp" aria-label="@Localizer["TelegramSettings.AnnouncementChannelsAria"]">
+            <div class="tsb-grp-head">
+                <span class="lbl">@Localizer["TelegramSettings.AnnouncementChannelsHeading"]</span>
+                <span class="rule" aria-hidden="true"></span>
+            </div>
+            <p class="tsb-intro">@Localizer["TelegramSettings.AnnouncementChannelsIntro"]</p>
+
+            <div class="tsb-actions">
+                <FlowButton Text="@(_isIssuingCode ? Localizer["TelegramSettings.GeneratingCode"] : Localizer["TelegramSettings.GenerateCode"])"
+                            Icon="send"
+                            Disabled="@_isIssuingCode"
+                            Click="@GenerateCodeAsync" />
+            </div>
+
+            @if (_issuedCode is not null)
+            {
+                <div class="tsb-code">
+                    <p>@Localizer["TelegramSettings.PasteCodeIntro"]</p>
+                    <div class="row">
+                        <code>@ConfirmCommand(_issuedCode)</code>
+                        <button type="button" class="tsb-copy" title="@Localizer["TelegramSettings.CopyConfirmCommand"]" aria-label="@Localizer["TelegramSettings.CopyConfirmCommand"]" @onclick="CopyConfirmCommandAsync">⧉</button>
+                    </div>
+                </div>
+            }
+
+            @if (_channelsLoading)
+            {
+                <p class="tsb-loading" aria-busy="true">@Localizer["TelegramSettings.ChannelsLoading"]</p>
+            }
+            else if (_channelsLoadFailed)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["TelegramSettings.ChannelsLoadFailed"]</p>
+            }
+            else if (_channels is { Count: 0 })
+            {
+                <p class="tsb-empty">@Localizer["TelegramSettings.ChannelsEmpty"]</p>
+            }
+            else if (_channels is not null)
+            {
+                <div class="tsb-rows">
+                    @foreach (var channel in _channels)
+                    {
+                        <AssistRow Icon="bell" Title="@ChannelTitle(channel)" Detail="@ChannelDetail(channel)">
+                            <Trailing>
+                                <button type="button" class="tsb-row-action destructive" disabled="@IsRevoking(channel.Id)" @onclick="@(() => OpenRevokeConfirm(channel))">
+                                    @(IsRevoking(channel.Id) ? Localizer["TelegramSettings.Revoking"] : Localizer["TelegramSettings.Revoke"])
+                                </button>
+                            </Trailing>
+                        </AssistRow>
+                    }
+                </div>
+            }
+        </section>
+
+        @* Confirm-before-destructive (component-canon §4/§10): a native <dialog>, never window.confirm.
+           Revoke is not cheaply reversible by repeating the action (re-registering means physically
+           returning to the Telegram group and pasting a fresh code), so it earns the dialog rather than
+           the inline two-press warning PublicCalendarFeedSettingsBody's Regenerate uses. *@
+        <dialog class="tsb-confirm" id="@_confirmDialogId">
+            @if (_pendingRevoke is not null)
+            {
+                <h3>@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]</h3>
+                <p>@Localizer["TelegramSettings.RevokeConfirmBody"]</p>
+                <div class="tsb-confirm-acts">
+                    <button type="button" disabled="@IsRevoking(_pendingRevoke.Id)" @onclick="CloseRevokeConfirm">@Localizer["TelegramSettings.RevokeConfirmCancel"]</button>
+                    <button type="button" class="destructive" disabled="@IsRevoking(_pendingRevoke.Id)" @onclick="ConfirmRevokeAsync">
+                        @(IsRevoking(_pendingRevoke.Id) ? Localizer["TelegramSettings.Revoking"] : Localizer["TelegramSettings.RevokeConfirmConfirm"])
+                    </button>
+                </div>
+            }
+        </dialog>
+    }
 }
 
 @code {
@@ -101,12 +184,25 @@ else
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private TenantId? _tenantId;
+    private PlatformActorId? _actorId;
     private TelegramBotStatusDto? _status;
     private string _botToken = string.Empty;
     private string? _message;
     private bool _isError;
     private bool _isLoading;
     private bool _forbidden;
+
+    // Announcement channels (#4529). Unique per instance, matching FlowUpload's _sheetId — two
+    // category bodies mounted at once (unlikely here, but the drum is the shell's call, not this
+    // component's) must not fight over one dialog id.
+    private readonly string _confirmDialogId = $"tsb-confirm-{Guid.NewGuid():N}";
+    private string? _issuedCode;
+    private bool _isIssuingCode;
+    private IReadOnlyList<TelegramAnnouncementChannelDto>? _channels;
+    private bool _channelsLoading;
+    private bool _channelsLoadFailed;
+    private TelegramAnnouncementChannelDto? _pendingRevoke;
+    private Guid? _revokingChannelId;
 
     private bool CanConnect => !string.IsNullOrWhiteSpace(_botToken);
 
@@ -124,9 +220,13 @@ else
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
+        _actorId = await ResolveActorAsync();
         _forbidden = _tenantId is null;
         if (!_forbidden)
             await LoadStatusAsync();
+
+        if (_status is { IsConnected: true })
+            await LoadChannelsAsync();
     }
 
     private async Task LoadStatusAsync()
@@ -216,6 +316,126 @@ else
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
+
+    private async Task<PlatformActorId?> ResolveActorAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return Guid.TryParse(actorValue, out var actorId) ? new PlatformActorId(actorId) : null;
+    }
+
+    private async Task LoadChannelsAsync()
+    {
+        if (_tenantId is null) return;
+
+        _channelsLoading = true;
+        _channelsLoadFailed = false;
+        try
+        {
+            var channels = await TelegramClient.ListAnnouncementChannelsAsync(_tenantId.Value, CancellationToken.None);
+            // Active only — the query also returns revocation history, which this section does not
+            // show today (component spec, "Discrepancies": a future audit view could surface it).
+            _channels = channels.Where(c => c.Status == TelegramAnnouncementChannelStatus.Active).ToList();
+        }
+        catch
+        {
+            _channelsLoadFailed = true;
+        }
+        finally
+        {
+            _channelsLoading = false;
+        }
+    }
+
+    private async Task GenerateCodeAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || _actorId is null || _isIssuingCode) return;
+
+        _isIssuingCode = true;
+        try
+        {
+            _issuedCode = await TelegramClient.IssueGroupLinkCodeAsync(_tenantId.Value, _actorId.Value, CancellationToken.None);
+        }
+        catch
+        {
+            _message = Localizer["TelegramSettings.GenerateCodeFailed"];
+            _isError = true;
+        }
+        finally
+        {
+            _isIssuingCode = false;
+        }
+    }
+
+    private async Task CopyConfirmCommandAsync()
+    {
+        if (_issuedCode is null) return;
+
+        // Reuses the same shareOrCopy primitive PublicCalendarFeedSettingsBody's subscribe-URL copy
+        // already loads — no new clipboard mechanism for this second call site.
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        await using (module.ConfigureAwait(false))
+        {
+            var result = await module.InvokeAsync<string>("shareOrCopy", ConfirmCommand(_issuedCode), Localizer["TelegramSettings.AnnouncementChannelsHeading"].Value);
+            if (result is "copied" or "shared")
+                _message = Localizer["TelegramSettings.ConfirmCommandCopied"];
+        }
+    }
+
+    private async Task OpenRevokeConfirm(TelegramAnnouncementChannelDto channel)
+    {
+        _pendingRevoke = channel;
+        await JS.InvokeVoidAsync("flowosDialog.show", _confirmDialogId);
+    }
+
+    private async Task CloseRevokeConfirm()
+    {
+        _pendingRevoke = null;
+        await JS.InvokeVoidAsync("flowosDialog.close", _confirmDialogId);
+    }
+
+    private async Task ConfirmRevokeAsync()
+    {
+        if (_tenantId is null || _actorId is null || _pendingRevoke is null) return;
+
+        var channel = _pendingRevoke;
+        _revokingChannelId = channel.Id;
+        _message = null;
+
+        try
+        {
+            await TelegramClient.RevokeAnnouncementChannelAsync(
+                _tenantId.Value, new TelegramAnnouncementChannelId(channel.Id), _actorId.Value, CancellationToken.None);
+
+            _channels = _channels?.Where(c => c.Id != channel.Id).ToList();
+            _message = Localizer["TelegramSettings.ChannelRevoked", ChannelTitle(channel)];
+            _isError = false;
+            _pendingRevoke = null;
+            await JS.InvokeVoidAsync("flowosDialog.close", _confirmDialogId);
+        }
+        catch
+        {
+            // Keep the dialog open and the pending channel set — an inline error, not a crash, so the
+            // host can retry without re-opening the dialog (component-canon §4a mutation-failure state).
+            _message = Localizer["TelegramSettings.RevokeFailed"];
+            _isError = true;
+        }
+        finally
+        {
+            _revokingChannelId = null;
+        }
+    }
+
+    private bool IsRevoking(Guid channelId) => _revokingChannelId == channelId;
+
+    private static string ConfirmCommand(string code) => $"/confirm {code}";
+
+    private string ChannelTitle(TelegramAnnouncementChannelDto channel) =>
+        string.IsNullOrWhiteSpace(channel.ChatTitle) ? Localizer["TelegramSettings.UnknownChatTitle"] : channel.ChatTitle;
+
+    private string ChannelDetail(TelegramAnnouncementChannelDto channel) =>
+        Localizer["TelegramSettings.ChannelRegisteredOn", channel.RegisteredAtUtc.ToLocalTime().ToString("d MMM yyyy")];
 
     private string MapConnectError(string? errorCode) => errorCode switch
     {
