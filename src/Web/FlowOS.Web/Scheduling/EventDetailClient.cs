@@ -523,8 +523,12 @@ public sealed class EventDetailClient : IEventDetailClient
         // Same flow resolution BookingPage.razor uses (#2950/#2981) — the studio's payment-timing policy,
         // whether the class is priced, and whether an online provider can actually charge.
         var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
+        // #4544 — the timing policy is the VENUE's (which desk the money may be handed over at); the rail
+        // is the OWNER's (DEC-094 rules 1 and 6). BookingPage resolves the same pair the same way, and
+        // must: the two surfaces answering "can this class be paid online" differently is #3402's whole
+        // reason for sharing this read.
         var policy = await paymentsClient.GetPaymentTimingPolicyAsync(detail.TenantId, cancellationToken).ConfigureAwait(false);
-        var connections = await paymentsClient.GetConnectionsAsync(PaymentsSubject.Studio(detail.TenantId), cancellationToken).ConfigureAwait(false);
+        var connections = await paymentsClient.GetConnectionsAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
         var liqPayConnected = connections.Any(c => c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
         var flow = BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, liqPayConnected);
 
@@ -591,7 +595,8 @@ public sealed class EventDetailClient : IEventDetailClient
 
         return await sp.GetRequiredService<GenerateLiqPayCheckoutHandler>().HandleAsync(
             new GenerateLiqPayCheckoutCommand(
-                tenantId, new PaymentClientId(actor.Value), orderId,
+                // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
+                tenantId, detail.Owner.ToPayee(), new PaymentClientId(actor.Value), orderId,
                 detail.PriceKopecks.Value, detail.Title, callbackUrl, returnUrl),
             cancellationToken).ConfigureAwait(false);
     }

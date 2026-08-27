@@ -172,7 +172,7 @@ public sealed class CrossRoleConvergenceScenario
         var subjectRef = "booking-" + Guid.NewGuid();
         var clientId = new PaymentClientId(crmClientId);
         var order = await new OrderProvisioner(new OrderRepository(db))
-            .EnsureAsync(tenant, clientId, subjectRef, PriceKopecks, "Хатха-йога", CancellationToken.None);
+            .EnsureAsync(tenant, ConnectionOwner.Studio(tenant), clientId, subjectRef, PriceKopecks, "Хатха-йога", CancellationToken.None);
 
         var payment = Payment.Create(tenant, order.Id, clientId, subjectRef, PriceKopecks, "Хатха-йога");
         payment.MarkCompleted("{}", world.Clock.Now);

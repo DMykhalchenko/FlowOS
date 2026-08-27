@@ -19,11 +19,13 @@ public sealed record SettleRefundCommand(
 public sealed class SettleRefundHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly IRefundProvider _refundProvider;
 
-    public SettleRefundHandler(IPaymentRepository payments, IRefundProvider refundProvider)
+    public SettleRefundHandler(IPaymentRepository payments, IOrderRepository orders, IRefundProvider refundProvider)
     {
         _payments = payments;
+        _orders = orders;
         _refundProvider = refundProvider;
     }
 
@@ -64,7 +66,11 @@ public sealed class SettleRefundHandler
         await _payments.AddAsync(attempt, cancellationToken).ConfigureAwait(false);
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        var result = await _refundProvider.RefundAsync(command.TenantId, original.ProviderOrderRef, amount, cancellationToken)
+        // #4544 — through the order's payee, the party the charge itself ran through (DEC-094 rule 1).
+        var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.order_not_found");
+
+        var result = await _refundProvider.RefundAsync(order.Payee, original.ProviderOrderRef, amount, cancellationToken)
             .ConfigureAwait(false);
 
         switch (result.Outcome)

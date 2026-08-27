@@ -3670,11 +3670,20 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   | Contradiction | Slice |
   |---|---|
   | 1 — `ScheduleSlot` has no owner | #4543 |
-  | 2 — settlement follows the venue | #4544 |
+  | 2 — settlement follows the venue | #4544 — **shipped 2026-08-27**: an `Order` carries a `Payee` |
   | 3 — a practitioner's subscription is inert inside a tenant | #4545 |
   | 4 — `Client` is `ITenantOwned` | #4546 |
   | 5 — no rent context exists | #4547 (design only) |
   | 6 — there is no temporary host role | #4548 (design only) |
+
+  What #4544 settled, since a table row cannot: the party is recorded on the **`Order`** — fixed at
+  booking confirmation, alongside the amount — and every rail then reads it from there rather than from
+  the slot. A provider callback arrives knowing nothing but a reference, and a refund must go back
+  through the very connection that took the money, so the payee has to be readable from the obligation
+  itself. Two things stayed the VENUE's deliberately, and are rulings rather than omissions: the payment
+  **timing policy** (online vs at the desk — a question about whose desk it is), and the **POS terminal**,
+  which is a card reader standing in the studio (rule 3 — taking money at the studio is the free path).
+  What the owner is owed out of a desk collection is the rent relationship of #4547, not a rail.
 
   #4543 is the keystone: 2, 3 and 6 all read the owner it introduces. #4547 and #4548 are design tasks
   by construction — they are where the two shapes this DEC left open get decided, and neither is decided

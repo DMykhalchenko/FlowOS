@@ -160,6 +160,14 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(o => o.TenantId)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
+            // DEC-094 rule 1 (#4544) — who is PAID, next to the tenant that says where. Same complex
+            // property shape and same string-valued Kind as the connection's own owner above, so the two
+            // compare column-for-column when a settlement is traced back to the rail it ran through.
+            b.ComplexProperty(o => o.Payee, o =>
+            {
+                o.Property(x => x.Kind).HasColumnName("payee_kind").HasConversion<string>().HasMaxLength(32);
+                o.Property(x => x.Id).HasColumnName("payee_id");
+            });
             b.Property(o => o.ClientId)
              .HasConversion(id => id.Value, raw => new PaymentClientId(raw))
              .HasColumnName("client_id");

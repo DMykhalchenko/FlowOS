@@ -70,6 +70,10 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
         // the existing order untouched, so a replay writes nothing rather than a second debt.
         await _provisioner.EnsureAsync(
             tenantId,
+            // #4544 — a membership is sold BY THE STUDIO: it is a plan on the studio's own catalogue,
+            // redeemable across its classes whoever teaches them, so the venue is the payee and this is
+            // not the hoteling case (DEC-094 rule 1 is about the owner of an EVENT).
+            ConnectionOwner.Studio(tenantId),
             new PaymentClientId(payer),
             MembershipPurchaseOrderId.For(payload.PurchaseId.Value),
             payload.PriceKopecks,

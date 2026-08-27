@@ -19,8 +19,15 @@ public sealed class OrderProvisioner
 
     public OrderProvisioner(IOrderRepository orders) => _orders = orders;
 
+    // The order as it already stands, or null. Callers that must know WHO the money is owed to before
+    // they are willing to create anything (a checkout resolves its provider credential first — #3408)
+    // read the payee from here rather than re-deriving it: the payee was fixed with the amount when the
+    // obligation was created, and a later read of the slot can disagree with it.
+    public Task<Order?> FindAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken)
+        => _orders.FindBySubjectRefAsync(tenantId, subjectRef, cancellationToken);
+
     public async Task<Order> EnsureAsync(
-        TenantId tenantId, PaymentClientId clientId, string subjectRef,
+        TenantId tenantId, ConnectionOwner payee, PaymentClientId clientId, string subjectRef,
         long amountDueKopecks, string description, CancellationToken cancellationToken)
     {
         // An existing order is returned AS IT STANDS — the amount due is fixed when the order is created
@@ -30,7 +37,7 @@ public sealed class OrderProvisioner
         if (existing is not null)
             return existing;
 
-        var order = Order.Create(tenantId, clientId, subjectRef, amountDueKopecks, description, DateTimeOffset.UtcNow);
+        var order = Order.Create(tenantId, payee, clientId, subjectRef, amountDueKopecks, description, DateTimeOffset.UtcNow);
         await _orders.AddAsync(order, cancellationToken).ConfigureAwait(false);
         return order;
     }

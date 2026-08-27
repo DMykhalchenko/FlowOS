@@ -75,11 +75,19 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         var amountDueKopecks = 0L;
         var description = "Booking";
 
+        // #4544 — WHO the order is owed to, fixed here with the amount and for the same reason: this is
+        // the moment the obligation comes into being, and re-deriving the party later from a slot that
+        // may have been edited or deleted would let a charge and its refund resolve differently
+        // (DEC-094 rule 1). A slot that cannot be read falls back to the studio — the pre-hoteling rule
+        // and what every existing slot means anyway.
+        var slotForOwner = await _slots
+            .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        var payee = slotForOwner?.Owner.ToPayee() ?? ConnectionOwner.Studio(tenantId);
+
         if (payload.MembershipId is null && !payload.IsTrial)
         {
-            var slot = await _slots
-                .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
-                .ConfigureAwait(false);
+            var slot = slotForOwner;
 
             // The price is read HERE, at confirmation, and fixed on the order. A later edit to the class
             // price must not silently restate what someone already owes — OrderProvisioner returns an
@@ -112,6 +120,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         // the existing order untouched, so a replay writes nothing rather than a second debt.
         await _provisioner.EnsureAsync(
             tenantId,
+            payee,
             new PaymentClientId(payer),
             BookingPaymentOrderId.For(payload.BookingId.Value),
             amountDueKopecks,

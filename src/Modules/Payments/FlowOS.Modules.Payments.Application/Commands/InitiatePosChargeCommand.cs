@@ -39,9 +39,11 @@ public sealed class InitiatePosChargeHandler
     public async Task<PaymentId> HandleAsync(InitiatePosChargeCommand command, CancellationToken cancellationToken)
     {
         var connection = await _connections
-            // #4545 — Studio(tenantId) preserves EXACTLY today's routing: the rail is still the VENUE's.
-            // Making it the event owner's is #4544 — the owner had to become expressible before the
-            // money could be made to follow it.
+            // #4544 — this one stays the VENUE's, and that is the ruling rather than an omission. A POS
+            // terminal is a physical card reader standing at the studio's desk (DEC-094 rule 3: taking
+            // money at the studio is the free path, in plastic instead of cash). The money genuinely does
+            // arrive in the venue's terminal; what the owner is owed from it is the rent relationship
+            // between the two parties (#4547), not a rail this module can re-point.
             .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.PrivatBankTerminal, cancellationToken)
             .ConfigureAwait(false);
 
@@ -56,7 +58,7 @@ public sealed class InitiatePosChargeHandler
             throw new InvalidOperationException("payment.order_already_recorded");
 
         var order = await _orders
-            .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
             .ConfigureAwait(false);
 
         // A Charge, not Cash: the terminal is a bank-confirmed collection, settled by check.php and not by

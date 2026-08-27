@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Payments.Application;
+
+// #4544 / DEC-094 rule 1 — the owner of the event takes the payment, not the venue. Until this, every
+// payment read and write resolved by the slot's TenantId unconditionally, so a practitioner teaching in
+// someone else's studio was paid into that studio's merchant account by construction.
+//
+// What these tests assert is the ROUTING, in the two places it can diverge and cause real damage: the
+// key a charge is signed with, and the account a refund is sent back through. A charge signed with one
+// party's credential and reversed through another's does not merely go to the wrong place — it fails at
+// the provider, leaving a student out of pocket with FlowOS's records saying they were refunded.
+public sealed class BookingSettlesToTheEventOwnerTests
+{
+    private static readonly TenantId Venue = TenantId.New();
+    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PlatformActorId Teacher = PlatformActorId.New();
+
+    [Fact]
+    public async Task Checkout_SignsWithThePractitionersCredential_WhenThePractitionerOwnsTheClass()
+    {
+        var orders = new SeededOrders();
+        var practitioner = ConnectionOwner.Practitioner(Teacher);
+        orders.Seed(Order.Create(Venue, practitioner, Client, "booking-1", 25_000, "Хатха-йога", DateTimeOffset.UtcNow));
+
+        var resolver = new RecordingCredentialResolver();
+        await NewCheckoutHandler(orders, resolver).HandleAsync(
+            new GenerateLiqPayCheckoutCommand(
+                Venue, ConnectionOwner.Studio(Venue), Client, "booking-1", 25_000, "Хатха-йога", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        // The command's own payee says the venue — deliberately, because the caller that opens a checkout
+        // is not always the one that decided who is owed. The ORDER wins, so who is paid cannot be
+        // changed by whichever surface happens to open the checkout.
+        Assert.Equal(practitioner, resolver.LastOwner);
+    }
+
+    [Fact]
+    public async Task Checkout_StillSignsWithTheStudiosCredential_ForAStudioOwnedClass()
+    {
+        var orders = new SeededOrders();
+        var venue = ConnectionOwner.Studio(Venue);
+        orders.Seed(Order.Create(Venue, venue, Client, "booking-2", 25_000, "Хатха-йога", DateTimeOffset.UtcNow));
+
+        var resolver = new RecordingCredentialResolver();
+        await NewCheckoutHandler(orders, resolver).HandleAsync(
+            new GenerateLiqPayCheckoutCommand(
+                Venue, venue, Client, "booking-2", 25_000, "Хатха-йога", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        // The control: every slot that existed before #4543 is studio-owned, so this is the routing of
+        // every order already in the database, unchanged. Without it the test above would also pass on a
+        // handler that simply always resolved the practitioner.
+        Assert.Equal(venue, resolver.LastOwner);
+    }
+
+    [Fact]
+    public async Task Checkout_ProvisionsTheOrderWithTheCommandsPayee_WhenNoOrderExistsYet()
+    {
+        var orders = new SeededOrders();
+        var practitioner = ConnectionOwner.Practitioner(Teacher);
+
+        await NewCheckoutHandler(orders, new RecordingCredentialResolver()).HandleAsync(
+            new GenerateLiqPayCheckoutCommand(
+                Venue, practitioner, Client, "booking-3", 25_000, "Хатха-йога", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        // The outbox handler that normally provisions the order may still be draining when a student
+        // presses Pay; the checkout must not fall back to the venue in that window.
+        var order = await orders.FindBySubjectRefAsync(Venue, "booking-3", CancellationToken.None);
+        Assert.Equal(practitioner, order!.Payee);
+    }
+
+    [Fact]
+    public async Task Refund_GoesBackThroughTheRailTheChargeRanThrough()
+    {
+        var practitioner = ConnectionOwner.Practitioner(Teacher);
+        var order = Order.Create(Venue, practitioner, Client, "booking-4", 25_000, "Хатха-йога", DateTimeOffset.UtcNow);
+
+        var payments = new SeededPayments();
+        var charge = Payment.Create(Venue, order.Id, Client, "booking-4", 25_000, "Хатха-йога", provider: PaymentProvider.LiqPay);
+        charge.MarkCompleted("callback", DateTimeOffset.UtcNow);
+        charge.MarkRefundOwed("booking.cancelled", DateTimeOffset.UtcNow);
+        await payments.AddAsync(charge, CancellationToken.None);
+
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindAsync(order.Id, Venue, Arg.Any<CancellationToken>()).Returns(order);
+
+        var provider = Substitute.For<IRefundProvider>();
+        provider.RefundAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
+
+        await new SettleRefundHandler(payments, orders, provider).HandleAsync(
+            new SettleRefundCommand(Venue, charge.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+
+        await provider.Received(1).RefundAsync(practitioner, charge.ProviderOrderRef, 25_000, Arg.Any<CancellationToken>());
+        await provider.DidNotReceive().RefundAsync(
+            ConnectionOwner.Studio(Venue), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+    }
+
+    private static GenerateLiqPayCheckoutHandler NewCheckoutHandler(SeededOrders orders, IPaymentProviderCredentialResolver resolver)
+        => new(new SeededPayments(), new OrderProvisioner(orders), new PassThroughSignature(), resolver,
+            NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+}
+
+// Records what the handler asked for rather than what it did with the answer: the defect this issue
+// closes is entirely about WHICH party is resolved, and a resolver that returns one usable credential
+// for everyone cannot tell a correct routing from a wrong one.
+internal sealed class RecordingCredentialResolver : IPaymentProviderCredentialResolver
+{
+    public ConnectionOwner? LastOwner { get; private set; }
+
+    public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
+    {
+        LastOwner = owner;
+        return Task.FromResult(new ResolvedProviderCredential("credential", IsPlatformFallback: false, PublicKey: "public-key"));
+    }
+}
+
+internal sealed class PassThroughSignature : ILiqPaySignatureService
+{
+    public string EncodeData(object payload) => "data";
+    public string ComputeSignature(string data, string privateKey) => "signature";
+    public bool VerifySignature(string data, string signature, string privateKey) => true;
+}
+
+internal sealed class SeededOrders : IOrderRepository
+{
+    private readonly List<Order> _store = [];
+    public void Seed(Order order) => _store.Add(order);
+    public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
+    public Task<Order?> FindBySubjectRefAsync(TenantId tenantId, string subjectRef, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.TenantId == tenantId && o.SubjectRefs.Contains(subjectRef)));
+    public Task<IReadOnlyList<Order>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>([]);
+    public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId).ToList());
+    public Task<IReadOnlyList<Order>> GetUnattemptedAsync(
+        DateTimeOffset createdBefore, IReadOnlyList<string> subjectPrefixes, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>([]);
+    public Task AddAsync(Order order, CancellationToken ct) { _store.Add(order); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+internal sealed class SeededPayments : IPaymentRepository
+{
+    private readonly List<Payment> _store = [];
+    public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef));
+    public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.TenantId == tenantId && p.OrderId == orderId).ToList());
+    public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct)
+        => Task.FromResult<Payment?>(null);
+    public Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
+        => Task.FromResult(0);
+    public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct)
+        => Task.FromResult(0);
+    public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.Provider == provider && p.Status == PaymentStatus.Pending));
+    public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task AddAsync(Payment payment, CancellationToken ct) { _store.Add(payment); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}

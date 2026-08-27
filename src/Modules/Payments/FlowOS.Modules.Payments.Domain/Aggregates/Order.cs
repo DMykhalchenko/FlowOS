@@ -21,6 +21,16 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
 
     public OrderId Id { get; private set; }
     public TenantId TenantId { get; private set; }
+
+    // DEC-094 rule 1 (#4544) — WHO is owed this money, which under hoteling is not the venue it is owed
+    // AT. TenantId stays the isolation boundary and answers where the class happens; this answers whose
+    // provider connection every settlement, callback and refund on this order must run through.
+    //
+    // It lives on the ORDER rather than on each Payment because a callback arrives from the provider
+    // knowing nothing but a reference, and a refund must go back through the very rail that took the
+    // money — so the party has to be readable from the obligation itself, once, rather than re-derived
+    // per settlement from a slot that may since have been edited or deleted.
+    public ConnectionOwner Payee { get; private set; }
     public PaymentClientId ClientId { get; private set; }
     public long AmountDueKopecks { get; private set; }
     public string Description { get; private set; } = string.Empty;
@@ -44,26 +54,40 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private Order() { }
 
-    private Order(OrderId id, TenantId tenantId, PaymentClientId clientId, string subjectRef,
+    private Order(OrderId id, TenantId tenantId, ConnectionOwner payee, PaymentClientId clientId, string subjectRef,
         long amountDueKopecks, string description, DateTimeOffset createdAt)
     {
-        Id = id; TenantId = tenantId; ClientId = clientId;
+        Id = id; TenantId = tenantId; Payee = payee; ClientId = clientId;
         AmountDueKopecks = amountDueKopecks; Description = description; CreatedAt = createdAt;
         _subjectRefs.Add(subjectRef);
     }
 
-    public static Order Create(TenantId tenantId, PaymentClientId clientId, string subjectRef,
+    public static Order Create(TenantId tenantId, ConnectionOwner payee, PaymentClientId clientId, string subjectRef,
         long amountDueKopecks, string description, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(subjectRef);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
+
+        // A payee is required rather than defaulted to the tenant. Defaulting is precisely the bug this
+        // change removes — an order that silently pays the venue because nobody said otherwise — and it
+        // would read as deliberate at every call site that simply never thought about it.
+        if (payee.IsUnowned)
+            throw new InvalidOperationException("payment.order_payee_missing");
+
+        // A STUDIO payee can only be the studio the order belongs to: naming another tenant as the party
+        // paid for this order would route money out of the venue that hosts it, and nothing downstream
+        // could tell that from a legitimate value. A PRACTITIONER payee is unconstrained by design — a
+        // platform actor has no tenant (DEC-003), and being paid while teaching in someone else's studio
+        // is exactly what hoteling is. Same rule as Scheduling's SlotOwner.IsCoherentWith, deliberately.
+        if (payee.Kind == ConnectionOwnerKind.Studio && payee.Id != tenantId.Value)
+            throw new InvalidOperationException("payment.order_payee_foreign_studio");
 
         // Zero is legitimate — a free class is an order that owes nothing, and it still needs to exist so
         // a comp against it can be recorded. Negative is not.
         if (amountDueKopecks < 0)
             throw new InvalidOperationException("payment.amount_invalid");
 
-        var order = new Order(OrderId.New(), tenantId, clientId, subjectRef, amountDueKopecks, description, now);
+        var order = new Order(OrderId.New(), tenantId, payee, clientId, subjectRef, amountDueKopecks, description, now);
         order._events.Add(new OrderCreated(tenantId, order.Id, clientId, subjectRef, amountDueKopecks, description, now));
         return order;
     }

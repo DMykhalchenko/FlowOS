@@ -125,7 +125,7 @@ public sealed class PaymentHostNotificationHandlerTests
             DateTimeOffset.UtcNow);
 
     private static Order AnOrder(TenantId tenantId) =>
-        Order.Create(tenantId, new PaymentClientId(Guid.NewGuid()), "booking-1", 50000, "Yoga class", DateTimeOffset.UtcNow);
+        Order.Create(tenantId, ConnectionOwner.Studio(tenantId), new PaymentClientId(Guid.NewGuid()), "booking-1", 50000, "Yoga class", DateTimeOffset.UtcNow);
 
     private static Payment ASettledPayment(TenantId tenantId, Order order, Route route)
     {

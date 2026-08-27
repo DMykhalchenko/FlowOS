@@ -33,15 +33,11 @@ public sealed class RotatePaymentProviderCredentialHandler
         // INV-PAY-012: rotating mid-flight would break signature verification for a callback still in
         // transit (it resolves the credential fresh at verification time). Scoped to THIS provider
         // (#4073): a pending payment under a different provider has no dependency on this one's credential.
-        // INV-PAY-012's guard counts PAYMENTS, and a Payment is tenant-owned — so it can only be
-        // asked about a studio. A practitioner-owned connection has no pending payments to protect
-        // because nothing routes money to one yet: BookingPage still resolves the rail by
-        // Slot.TenantId, and changing that is #4544. When #4544 lands this must count by the
-        // connection's OWNER instead of returning zero, or a practitioner's credential becomes
-        // rotatable mid-flight — the exact hazard this guard exists to prevent.
-        var pendingCount = command.Owner.AsStudioTenantId is { } studioTenantId
-            ? await _payments.CountByTenantAndProviderAsync(studioTenantId, command.Provider, PaymentStatus.Pending, cancellationToken).ConfigureAwait(false)
-            : 0;
+        // #4544 — counted by the connection's OWNER, closing the hole #4545 pinned: money now routes to a
+        // practitioner's rail, so "no pending payments because a Payment cannot belong to a practitioner"
+        // stopped being true the moment a booking could settle to one.
+        var pendingCount = await _payments
+            .CountPendingForPayeeAsync(command.Owner, command.Provider, cancellationToken).ConfigureAwait(false);
         if (pendingCount > 0)
             throw new InvalidOperationException("payment.provider_disconnect_blocked_pending_payments");
 

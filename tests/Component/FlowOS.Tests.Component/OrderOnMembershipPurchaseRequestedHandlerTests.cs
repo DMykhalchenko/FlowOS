@@ -67,7 +67,7 @@ public sealed class OrderOnMembershipPurchaseRequestedHandlerTests
         var purchase = Purchase("Безліміт на місяць", priceKopecks: 180000);
         var subjectRef = MembershipPurchaseOrderId.For(purchase.Id.Value);
         var existing = Order.Create(
-            _tenant, new PaymentClientId(_clientId), subjectRef, 180000, "Безліміт на місяць", DateTimeOffset.UtcNow);
+            _tenant, ConnectionOwner.Studio(_tenant), new PaymentClientId(_clientId), subjectRef, 180000, "Безліміт на місяць", DateTimeOffset.UtcNow);
 
         var orders = OrderRepository();
         orders.FindBySubjectRefAsync(_tenant, subjectRef, Arg.Any<CancellationToken>()).Returns(existing);

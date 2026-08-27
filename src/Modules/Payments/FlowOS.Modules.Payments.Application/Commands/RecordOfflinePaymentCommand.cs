@@ -40,7 +40,11 @@ public sealed class RecordOfflinePaymentHandler
             throw new InvalidOperationException("payment.order_already_recorded");
 
         var order = await _orders
-            .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            // #4544 — an existing order keeps the payee it was created with, so cash taken at the desk
+            // for a practitioner's class still settles THEIR obligation. Studio(...) applies only when this
+            // receipt is the first thing to name the order at all, which is a host recording a collection
+            // of the venue's own (DEC-094 rule 3 — money at the studio is the free path).
+            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
             .ConfigureAwait(false);
 
         var payment = Payment.Create(

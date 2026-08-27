@@ -26,7 +26,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
     private readonly Order _order;
 
     public PaymentRefundOwedOnBookingCancellationHandlerTests()
-        => _order = Order.Create(_tenant, _client, SubjectRef, 10000, "Class", DateTimeOffset.UtcNow);
+        => _order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, SubjectRef, 10000, "Class", DateTimeOffset.UtcNow);
 
     [Fact]
     public async Task CompletedPayment_TransitionsToRefundOwed()

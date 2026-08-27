@@ -14,11 +14,13 @@ public sealed record ReconcileStuckRefundsCommand(DateTimeOffset Now, TimeSpan G
 public sealed class ReconcileStuckRefundsHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly IRefundProvider _refundProvider;
 
-    public ReconcileStuckRefundsHandler(IPaymentRepository payments, IRefundProvider refundProvider)
+    public ReconcileStuckRefundsHandler(IPaymentRepository payments, IOrderRepository orders, IRefundProvider refundProvider)
     {
         _payments = payments;
+        _orders = orders;
         _refundProvider = refundProvider;
     }
 
@@ -43,8 +45,16 @@ public sealed class ReconcileStuckRefundsHandler
                 ? await _payments.FindAsync(originalId, attempt.TenantId, cancellationToken).ConfigureAwait(false)
                 : null;
 
+            // #4544 — the order names the party the charge ran through, and a status query must ask the
+            // same provider account the refund was dispatched to (DEC-094 rule 1). A row whose order has
+            // gone is left for the next sweep rather than queried against the venue as a guess: asking the
+            // wrong account returns "no such transaction", which reads exactly like a rejected refund.
+            var order = await _orders.FindAsync(attempt.OrderId, attempt.TenantId, cancellationToken).ConfigureAwait(false);
+            if (order is null)
+                continue;
+
             var result = await _refundProvider
-                .CheckStatusAsync(attempt.TenantId, original?.ProviderOrderRef ?? attempt.ProviderOrderRef, cancellationToken)
+                .CheckStatusAsync(order.Payee, original?.ProviderOrderRef ?? attempt.ProviderOrderRef, cancellationToken)
                 .ConfigureAwait(false);
 
             switch (result.Outcome)

@@ -49,7 +49,10 @@ public sealed class CreateMonobankInvoiceHandler
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
 
         var order = await _orders
-            .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            // #4544 — an order that already exists keeps the payee it was created with (the event's owner,
+            // for a booking). Studio(...) is only the fallback for an order this call is the first to
+            // provision, which on this rail is a tenant-admin charge and is the venue's by definition.
+            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
             .ConfigureAwait(false);
 
         var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
@@ -57,9 +60,9 @@ public sealed class CreateMonobankInvoiceHandler
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        // #4545 — Studio(...) is today's routing unchanged: the credential is the VENUE's. #4544 makes
-        // this the event owner's.
-        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
+        // #4544 — the order's payee (DEC-094 rule 1), which is the event's owner and not the venue it
+        // happens in.
+        var credential = await _credentialResolver.ResolveAsync(order.Payee, PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
         var (invoiceId, pageUrl) = await _api.CreateInvoiceAsync(
             command.AmountKopecks, command.Description, command.OrderId,
             command.WebHookUrl, command.RedirectUrl, credential.PlaintextCredential,
@@ -71,10 +74,9 @@ public sealed class CreateMonobankInvoiceHandler
         // means the credential came from the platform-wide dev fallback (ADR-0009), which belongs to no
         // tenant connection — nothing to stamp.
         var connection = await _connections
-            // #4545 — Studio(tenantId) preserves EXACTLY today's routing: the rail is still the VENUE's.
-            // Making it the event owner's is #4544 — the owner had to become expressible before the
-            // money could be made to follow it.
-            .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.Monobank, cancellationToken)
+            // #4544 — the same party whose token monobank just accepted, so the stamp lands on the rail
+            // that took the money.
+            .FindAsync(order.Payee, PaymentProvider.Monobank, cancellationToken)
             .ConfigureAwait(false);
 
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })

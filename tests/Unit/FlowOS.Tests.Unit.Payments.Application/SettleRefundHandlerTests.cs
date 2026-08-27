@@ -28,6 +28,10 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult(0);
     public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(0);
+    // #4544 — answered from the store rather than a flat zero: a fake that always says "nothing is in
+    // flight" silently disarms the INV-PAY-012 guard for every test that uses it.
+    public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.Provider == provider && p.Status == PaymentStatus.Pending));
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
@@ -48,6 +52,16 @@ file sealed class FakePaymentRepository : IPaymentRepository
 // AGENTS.md) and real aggregates/fakes for everything else.
 public sealed class SettleRefundHandlerTests
 {
+    // #4544 — the handler resolves the refund's rail from the order's payee, so every case needs the
+    // order readable. A substitute rather than a fake store: what is under test is the refund transition,
+    // and the only thing asked of the repository here is "give me this order".
+    private static IOrderRepository Orders(Order order)
+    {
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindAsync(order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(order);
+        return orders;
+    }
+
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly PaymentClientId Client = new(Guid.NewGuid());
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
@@ -56,7 +70,7 @@ public sealed class SettleRefundHandlerTests
     public async Task ConfirmedSuccess_MarksAttemptCompleted_AndFlipsOriginalToRefunded_WhenFullyOutstanding()
     {
         var payments = new FakePaymentRepository();
-        var order = Order.Create(Tenant, Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
         var original = Payment.Create(Tenant, order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога",
             provider: PaymentProvider.LiqPay);
         original.MarkCompleted("callback", Now);
@@ -64,10 +78,10 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        provider.RefundAsync(Tenant, original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
+        provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
-        var handler = new SettleRefundHandler(payments, provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), provider);
         var attempt = await handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
@@ -81,7 +95,7 @@ public sealed class SettleRefundHandlerTests
     public async Task ConfirmedRejected_MarksAttemptRefundFailed_AndLeavesOriginalRefundOwed()
     {
         var payments = new FakePaymentRepository();
-        var order = Order.Create(Tenant, Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
         var original = Payment.Create(Tenant, order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога",
             provider: PaymentProvider.LiqPay);
         original.MarkCompleted("callback", Now);
@@ -89,10 +103,10 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        provider.RefundAsync(Tenant, original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
+        provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedRejected, "insufficient_funds")));
 
-        var handler = new SettleRefundHandler(payments, provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), provider);
         var attempt = await handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
@@ -105,7 +119,7 @@ public sealed class SettleRefundHandlerTests
     {
         // Ruling #6 — never retried inline, never guessed into a status.
         var payments = new FakePaymentRepository();
-        var order = Order.Create(Tenant, Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
         var original = Payment.Create(Tenant, order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога",
             provider: PaymentProvider.LiqPay);
         original.MarkCompleted("callback", Now);
@@ -113,10 +127,10 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        provider.RefundAsync(Tenant, original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
+        provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.Unknown)));
 
-        var handler = new SettleRefundHandler(payments, provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), provider);
         var attempt = await handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
@@ -129,7 +143,7 @@ public sealed class SettleRefundHandlerTests
     {
         // Ruling #4 — the app-layer half of the idempotency guard.
         var payments = new FakePaymentRepository();
-        var order = Order.Create(Tenant, Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
         var original = Payment.Create(Tenant, order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога",
             provider: PaymentProvider.LiqPay);
         original.MarkCompleted("callback", Now);
@@ -140,7 +154,7 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(pendingAttempt, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        var handler = new SettleRefundHandler(payments, provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), provider);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
@@ -151,14 +165,14 @@ public sealed class SettleRefundHandlerTests
     public async Task OriginalNotRefundOwed_Throws()
     {
         var payments = new FakePaymentRepository();
-        var order = Order.Create(Tenant, Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
         var original = Payment.Create(Tenant, order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога",
             provider: PaymentProvider.LiqPay);
         original.MarkCompleted("callback", Now);
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        var handler = new SettleRefundHandler(payments, provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), provider);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));

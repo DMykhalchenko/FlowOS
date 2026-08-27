@@ -185,7 +185,7 @@ public sealed class PaymentRefundOwedOnSettlementOfVoidedOrderHandlerTests
     {
         var subjectRef = MembershipPurchaseOrderId.For(Guid.NewGuid());
         var order = Order.Create(
-            _tenant, new PaymentClientId(_clientId), subjectRef, 180000, "Безліміт на місяць", DateTimeOffset.UtcNow);
+            _tenant, ConnectionOwner.Studio(_tenant), new PaymentClientId(_clientId), subjectRef, 180000, "Безліміт на місяць", DateTimeOffset.UtcNow);
         var payment = Payment.Create(
             _tenant, order.Id, new PaymentClientId(_clientId), subjectRef, amountKopecks,
             "Безліміт на місяць", kind);

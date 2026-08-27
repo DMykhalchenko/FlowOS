@@ -68,6 +68,14 @@ from the balance and is never stored.**
   Booking. It carries the tenant, the client, the amount due, a description, and an
   **append-only list of opaque subject references** (today `"booking-<guid>"` strings). A
   reschedule *appends* the new booking's key; the order does not move.
+- **#4544 (DEC-094) — the order also carries a `Payee`**: the party the money is owed TO, a
+  `ConnectionOwner(Kind, Id)` that is a studio or a practitioner. Recorded when the order is created,
+  beside the amount and for the same reason, and read by every rail afterwards — the credential a
+  checkout signs with, the key a callback is verified against, the account a refund is returned
+  through. It lives here rather than on each `Payment` because a provider callback arrives knowing
+  only a reference, and a refund must run through the very connection that took the money: the party
+  has to be readable from the obligation itself, once, not re-derived per settlement from a slot that
+  may since have been edited or deleted.
 - **`Payment`** becomes one settlement row against an `Order`, keeping its own unique
   provider-facing reference so callback matching is unchanged. Settlement kinds: online charge,
   cash/desk receipt, comp, refund, write-off.

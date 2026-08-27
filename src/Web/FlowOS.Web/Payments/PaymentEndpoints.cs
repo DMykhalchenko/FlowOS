@@ -48,7 +48,11 @@ internal static class PaymentEndpoints
             // reviewing #3881, which read this endpoint as answering 500 to a domain refusal — it does not.
             var result = await handler.HandleAsync(
                 new GenerateLiqPayCheckoutCommand(
-                    tenantId, new PaymentClientId(request.ClientId), request.OrderId,
+                    // #4544 — a tenant-admin checkout names the studio as payee. It is the venue's own
+                    // charge unless an order already exists under this reference, in which case that
+                    // order's payee wins (the handler reads it) — so a booking opened for a
+                    // practitioner-owned class still charges through the practitioner's rail.
+                    tenantId, ConnectionOwner.Studio(tenantId), new PaymentClientId(request.ClientId), request.OrderId,
                     request.AmountKopecks, request.Description,
                     request.CallbackUrl, request.ReturnUrl, request.SaveCard), ct);
             return Results.Ok(result);

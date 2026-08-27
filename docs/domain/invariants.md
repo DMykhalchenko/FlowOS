@@ -356,6 +356,7 @@ This is a source of truth for:
 - Severity: Critical
 - Error Code: `payment.provider_disconnect_blocked_pending_payments`
 - Note (ADR-0017, #3442): since `Payment` became one **settlement row** against an `Order`, "any `Pending` `Payment` for the tenant" reads as "any pending settlement row". The rule is unchanged and deliberately so — an in-flight attempt is exactly what must not lose its credential, and an order is never itself `Pending` (it has no status at all; its state is the balance of its rows).
+- Note (DEC-094, #4544): the count is now taken **by the order's `Payee`**, not by tenant. A `Payment` is tenant-owned, so the tenant-scoped count could only ever protect a *studio's* rail; a practitioner-owned connection skipped the guard entirely, which #4545 pinned as a known hole — correct only while nothing routed money to a practitioner. #4544 routes money to one. Counting by payee is also strictly more precise for a studio: a charge in flight for a practitioner-owned class held in that studio depends on the *practitioner's* credential, so blocking the venue's rotation on it would refuse a rotation that is perfectly safe.
 
 ### INV-PAY-013
 - Context: Payments

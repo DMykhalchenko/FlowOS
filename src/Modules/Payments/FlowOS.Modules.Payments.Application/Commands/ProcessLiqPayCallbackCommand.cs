@@ -47,14 +47,27 @@ public sealed class ProcessLiqPayCallbackHandler
 
     public async Task<PaymentDto> HandleAsync(ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
     {
-        // #4545 — Studio(...) is today's routing unchanged: the credential is the VENUE's. #4544 makes
-        // this the event owner's.
-        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #4544 — the callback must be verified with the key the CHARGE was signed with, which is the
+        // order's payee (DEC-094 rule 1) and no longer the venue by default. The provider knows only its
+        // own reference, so the row is looked up FIRST and the party read off the obligation behind it.
+        //
+        // The lookup moving ahead of the signature check does not weaken the gate: nothing is mutated
+        // before it, and the two refusals keep their original precedence — an unsigned caller is told
+        // `payment.invalid_signature` whether or not the reference it guessed exists, so this is no more
+        // of an existence oracle than it was before. A reference with no row falls back to the venue's
+        // key purely so that ordering can be preserved.
+        var payment = await _repository.FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        var payeeOrder = payment is null
+            ? null
+            : await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
+        var payee = payeeOrder?.Payee ?? ConnectionOwner.Studio(command.TenantId);
+
+        var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (!_signatureService.VerifySignature(command.Data, command.Signature, credential.PlaintextCredential))
             throw new InvalidOperationException("payment.invalid_signature");
 
-        var payment = await _repository.FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("payment.not_found");
+        if (payment is null)
+            throw new InvalidOperationException("payment.not_found");
 
         var now = DateTimeOffset.UtcNow;
 
@@ -64,10 +77,9 @@ public sealed class ProcessLiqPayCallbackHandler
         // tenant connection. Stamped after the payment lookup so it shares that lookup's commit; a stamp
         // that never reaches SaveChanges is proof thrown away.
         var connection = await _connections
-            // #4545 — Studio(tenantId) preserves EXACTLY today's routing: the rail is still the VENUE's.
-            // Making it the event owner's is #4544 — the owner had to become expressible before the
-            // money could be made to follow it.
-            .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.LiqPay, cancellationToken)
+            // #4544 — the same party whose key just verified the signature, so the stamp lands on the rail
+            // that actually took the money rather than on the venue's.
+            .FindAsync(payee, PaymentProvider.LiqPay, cancellationToken)
             .ConfigureAwait(false);
 
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })

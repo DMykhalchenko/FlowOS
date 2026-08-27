@@ -20,7 +20,7 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
     private readonly Order _order;
 
     public PaymentRefundOwedOnOrderVoidedHandlerTests()
-        => _order = Order.Create(_tenant, _client, "order-3699", 10000, "Class", DateTimeOffset.UtcNow);
+        => _order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "order-3699", 10000, "Class", DateTimeOffset.UtcNow);
 
     [Fact]
     public async Task CompletedPayment_TransitionsToRefundOwed()

@@ -3,6 +3,7 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Xunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Tests.Unit.Payments.Domain;
 
@@ -16,7 +17,7 @@ public sealed class OrderTests
     private static readonly DateTimeOffset Now = new(2026, 7, 30, 12, 0, 0, TimeSpan.Zero);
 
     private static Order NewOrder(long amountDueKopecks = 30000, string subjectRef = "booking-1")
-        => Order.Create(Tenant, Client, subjectRef, amountDueKopecks, "Хатха-йога", Now);
+        => Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, subjectRef, amountDueKopecks, "Хатха-йога", Now);
 
     private static SettlementLine Line(SettlementKind kind, long kopecks, PaymentStatus status)
         => new(kind, kopecks, status);
@@ -387,5 +388,46 @@ public sealed class OrderTests
 
         var announced = Assert.Single(order.DomainEvents.OfType<OrderAbandonedWithoutAttempt>());
         Assert.Equal("booking-2", announced.SubjectRef);
+    }
+
+    // #4544 / DEC-094 rule 1 — an order names who is OWED it, and the two ways that can be wrong are
+    // "nobody" and "a studio that is not this one". Both are refused at construction, so neither state is
+    // reachable rather than merely unlikely.
+    [Fact]
+    public void Create_WithNoPayee_IsRefused()
+    {
+        var tenant = TenantId.New();
+
+        var refusal = Assert.Throws<InvalidOperationException>(() =>
+            Order.Create(tenant, default, new PaymentClientId(Guid.NewGuid()), "booking-1", 10_000, "Class", DateTimeOffset.UtcNow));
+
+        Assert.Equal("payment.order_payee_missing", refusal.Message);
+    }
+
+    [Fact]
+    public void Create_PaidToAStudioThatIsNotThisOrdersTenant_IsRefused()
+    {
+        var tenant = TenantId.New();
+
+        var refusal = Assert.Throws<InvalidOperationException>(() =>
+            Order.Create(tenant, ConnectionOwner.Studio(TenantId.New()), new PaymentClientId(Guid.NewGuid()),
+                "booking-1", 10_000, "Class", DateTimeOffset.UtcNow));
+
+        Assert.Equal("payment.order_payee_foreign_studio", refusal.Message);
+    }
+
+    // The hoteling case, and the one the whole change exists for: a practitioner is paid for a class held
+    // in a studio they do not own. Unconstrained by design — a platform actor has no tenant (DEC-003).
+    [Fact]
+    public void Create_PaidToAPractitionerTeachingInSomeoneElsesStudio_IsAllowed()
+    {
+        var tenant = TenantId.New();
+        var teacher = ConnectionOwner.Practitioner(PlatformActorId.New());
+
+        var order = Order.Create(tenant, teacher, new PaymentClientId(Guid.NewGuid()),
+            "booking-1", 10_000, "Class", DateTimeOffset.UtcNow);
+
+        Assert.Equal(teacher, order.Payee);
+        Assert.Equal(tenant, order.TenantId);
     }
 }
