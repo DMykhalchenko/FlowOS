@@ -527,6 +527,16 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWor
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGoogleCalendarCall>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.SlotInstructorAssignedPractitionerCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ClassCancelledPractitionerCalendarSyncHandler>();
+// #4530 — the trigger half of #4504: Scheduling's own events reach a studio's registered Telegram
+// announcement GROUPS. Registered AFTER the calendar consumers above on purpose — the drainer runs every
+// subscriber of a message inside one try, so the subscribers that keep a calendar truthful go first (see
+// StudioAnnouncementHandlerBase, which also swallows rather than poisons). ClassScheduled hangs on
+// BookingOpened, not ScheduleCreated, so a DRAFT class is never announced; OpenPlaceAvailable stays
+// unwired here — no Scheduling event says a seat was freed, that signal is Booking's (#4530's Phase 1).
+builder.Services.AddScoped<FlowOS.Web.Telegram.StudioAnnouncementFanOut>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingOpenedStudioAnnouncementHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ScheduleUpdatedStudioAnnouncementHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ClassCancelledStudioAnnouncementHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).
