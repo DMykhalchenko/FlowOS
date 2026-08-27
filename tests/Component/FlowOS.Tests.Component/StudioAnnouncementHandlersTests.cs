@@ -3,6 +3,9 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.Events;
@@ -10,12 +13,16 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Telegram;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
+// Scheduling's events are imported wholesale above and Booking has a same-named neighbourhood; the alias
+// says which module's BookingCancelled this file means.
+using BookingCancelled = FlowOS.Modules.Booking.Domain.Events.BookingCancelled;
 
 namespace FlowOS.Tests.Component;
 
@@ -278,6 +285,241 @@ public sealed class StudioAnnouncementHandlersTests
 
         await handler.HandleAsync(
             AnOutboxRowFor(new ScheduleUpdated(tenantId, past.Id, Now, past.Title, past.TimeRange.StartUtc, past.TimeRange.EndUtc, "Studio A", SlotOwner.Studio(tenantId))),
+            CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // #4596 — OpenPlaceAvailable. Its two gates are the decision the task existed to pin, so each is
+    // asserted on its own: a cancellation on a class that was NOT full says nothing, and a seat already
+    // offered to the waitlist says nothing either.
+    private static BookingCancelledStudioAnnouncementHandler FreedSeatHandler(
+        TenantId tenantId,
+        ScheduleSlot? slot,
+        IReadOnlyList<TelegramAnnouncementChannel> channels,
+        ITelegramAnnouncementSender sender,
+        int confirmedAfterCancellation,
+        WaitlistEntry? promotedForThisSeat = null)
+    {
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), tenantId, Arg.Any<CancellationToken>()).Returns(slot);
+
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.CountConfirmedForSlotAsync(tenantId, Arg.Any<SlotId>(), Arg.Any<CancellationToken>())
+            .Returns(confirmedAfterCancellation);
+
+        var waitlist = Substitute.For<IWaitlistRepository>();
+        waitlist.FindPromotedForBookingAsync(tenantId, Arg.Any<BookingId>(), Arg.Any<CancellationToken>())
+            .Returns(promotedForThisSeat);
+
+        return new BookingCancelledStudioAnnouncementHandler(
+            FanOut(tenantId, slot, channels, sender),
+            new GetClassAvailabilityQueryHandler(slots),
+            bookings,
+            waitlist,
+            new SlotStartLookup(new GetSlotsByIdsQueryHandler(slots), slots),
+            NullLogger<BookingCancelledStudioAnnouncementHandler>.Instance);
+    }
+
+    private static OutboxMessage ACancellationOf(TenantId tenantId, ScheduleSlot slot, BookingId bookingId) =>
+        OutboxMessage.For(
+            null,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+            JsonSerializer.Serialize(new BookingCancelled(
+                tenantId, bookingId, ClientId.New(), new SlotId(slot.Id.Value), Now, "client_request")),
+            Now);
+
+    [Fact]
+    public async Task FreedSeat_OnAClassThatWasFull_AnnouncesTheOpenPlaceTemplate()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1), ARevokedChannel(tenantId, -100_3)], sender,
+            confirmedAfterCancellation: 9);
+
+        await handler.HandleAsync(ACancellationOf(tenantId, slot, BookingId.New()), CancellationToken.None);
+
+        await sender.Received(1).SendAsync(tenantId, -100_1, TelegramAnnouncementTemplateKey.OpenPlaceAvailable, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+        await sender.DidNotReceive().SendAsync(tenantId, -100_3, Arg.Any<TelegramAnnouncementTemplateKey>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    }
+
+    // The gate that keeps a client group from becoming a booking log: «Звільнилось місце» claims a place
+    // became available, which is only true of a class nobody could get into. Eight of ten booked means a
+    // place was available before this cancellation too.
+    [Fact]
+    public async Task FreedSeat_OnAClassThatWasNotFull_AnnouncesNothing()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 8);
+
+        await handler.HandleAsync(ACancellationOf(tenantId, slot, BookingId.New()), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // WaitlistPromotionOnCancellationHandler runs first and may have OFFERED this seat to the queue. A
+    // promotion takes no seat, so the count still reads free — announcing it would race a whole room
+    // against the one person who was promised it.
+    [Fact]
+    public async Task FreedSeat_AlreadyOfferedToTheWaitlist_AnnouncesNothing()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var cancelledBooking = BookingId.New();
+        var promoted = WaitlistEntry.Join(
+            tenantId, ClientId.New(), new SlotId(slot.Id.Value),
+            slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true,
+            nextPosition: 1, slotStartUtc: slot.TimeRange.StartUtc, nowUtc: Now);
+        promoted.TryPromote(membershipValid: true, promotedForBookingId: cancelledBooking);
+
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender,
+            confirmedAfterCancellation: 9, promotedForThisSeat: promoted);
+
+        await handler.HandleAsync(ACancellationOf(tenantId, slot, cancelledBooking), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // The same privacy invariant as the three #4530 handlers, on the one consumer that actually HOLDS
+    // person-shaped ids: the cancelled booking's id and the client's are read to decide WHETHER to speak,
+    // and must not reach WHAT is said.
+    [Fact]
+    public async Task FreedSeat_Parameters_CarryTheClassAndNothingThatNamesAPerson()
+    {
+        var tenantId = TenantId.New();
+        var instructor = StudioInstructor.Create(tenantId, "Instructor Name");
+        var slot = ScheduleSlot.Create(tenantId, "Ранкова Віньяса", AFutureRange, capacity: 10, discipline: "yoga", HallId.New(), instructor.Id);
+        slot.OpenBooking();
+
+        var channel = AnActiveChannel(tenantId, -100_1);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var cancelledBooking = BookingId.New();
+        var clientId = ClientId.New();
+        var handler = FreedSeatHandler(tenantId, slot, [channel], sender, confirmedAfterCancellation: 9);
+
+        await handler.HandleAsync(
+            OutboxMessage.For(
+                null,
+                "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+                JsonSerializer.Serialize(new BookingCancelled(
+                    tenantId, cancelledBooking, clientId, new SlotId(slot.Id.Value), Now, "client_request")),
+                Now),
+            CancellationToken.None);
+
+        var parameters = (IReadOnlyDictionary<string, string>)sender.ReceivedCalls().Single().GetArguments()[3]!;
+
+        Assert.Equal(["ClassName", "When"], parameters.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal("Ранкова Віньяса", parameters["ClassName"]);
+        Assert.Equal(ExpectedWhen, parameters["When"]);
+
+        string[] personShapedIds =
+        [
+            cancelledBooking.Value.ToString(),
+            clientId.Value.ToString(),
+            instructor.Id.Value.ToString(),
+            channel.RegisteredByActorId.Value.ToString(),
+            "Instructor Name",
+        ];
+
+        Assert.All(
+            parameters.Values,
+            value => Assert.All(personShapedIds, id => Assert.DoesNotContain(id, value, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    // A draft class has no clients to tell, and a class that has already started has no seat worth taking.
+    // Both guards live in the fan-out; this asserts the freed-seat consumer actually goes through it.
+    [Fact]
+    public async Task FreedSeat_OnADraftClass_AnnouncesNothing()
+    {
+        var tenantId = TenantId.New();
+        var draft = ScheduleSlot.Create(tenantId, "Not published yet", AFutureRange, capacity: 10, discipline: "yoga", HallId.New(), null);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = FreedSeatHandler(
+            tenantId, draft, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 9);
+
+        await handler.HandleAsync(ACancellationOf(tenantId, draft, BookingId.New()), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // BookingCancelled carries the waitlist offer and the refund obligation. Telegram being unreachable
+    // must cost the announcement and nothing else — a throw here skips them inside the drainer's one try.
+    [Fact]
+    public async Task FreedSeat_SenderFailure_IsSwallowed_SoTheDrainReachesTheOtherSubscribers()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        sender
+            .SendAsync(Arg.Any<TenantId>(), Arg.Any<long>(), Arg.Any<TelegramAnnouncementTemplateKey>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new HttpRequestException("telegram is down")));
+
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 9);
+
+        await handler.HandleAsync(ACancellationOf(tenantId, slot, BookingId.New()), CancellationToken.None);
+    }
+
+    // The gate the three #4530 handlers never needed: their Scheduling triggers cannot fire on a class that
+    // is already cancelled, and a Booking event can. CancelSlotHandler does not cascade-cancel the bookings
+    // on the class it cancels, so an unpaid hold lapsing afterwards raises BookingCancelled for a class
+    // that no longer exists — and the fan-out's own guard only asks whether the slot is a DRAFT.
+    [Fact]
+    public async Task FreedSeat_OnACancelledClass_AnnouncesNothing()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        slot.Cancel("host_request", Now);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 9);
+
+        await handler.HandleAsync(ACancellationOf(tenantId, slot, BookingId.New()), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // PINS A KNOWN LIMIT rather than a desired behaviour, so it is found by reading the suite instead of by
+    // a studio noticing the silence. Two seats freeing before the drain reaches either message — an
+    // ExpireStalePaymentsCommand sweep over one full class — leave both handlers reading the FINAL count
+    // (8 of 10), so both refuse. The event carries no "was full before" fact and nothing records one; the
+    // choice is under- or over-announcing, and a place that was never free is the message people act on.
+    [Fact]
+    public async Task FreedSeats_TwoInOneDrain_AnnounceNothing_KnownLimit()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 8);
+
+        await handler.HandleAsync(ACancellationOf(tenantId, slot, BookingId.New()), CancellationToken.None);
+        await handler.HandleAsync(ACancellationOf(tenantId, slot, BookingId.New()), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // A malformed payload must not propagate: the drainer would mark the message failed and replay it up to
+    // five times, re-running the waitlist and refund subscribers with it — the exact coupling the swallow
+    // exists to prevent.
+    [Fact]
+    public async Task FreedSeat_UnreadablePayload_IsSwallowed_AndSendsNothing()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 9);
+
+        await handler.HandleAsync(
+            OutboxMessage.For(null, "FlowOS.Modules.Booking.Domain.Events.BookingCancelled", "{not json", Now),
             CancellationToken.None);
 
         await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);

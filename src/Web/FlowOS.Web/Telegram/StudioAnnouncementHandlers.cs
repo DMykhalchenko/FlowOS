@@ -22,6 +22,10 @@ namespace FlowOS.Web.Telegram;
 // enter it: TelegramAnnouncementChannel.RegisteredByActorId is on the row this fans out to and is never
 // read, and no booking, payment, attendance or client id is in scope of any of these three handlers. The
 // enum key (T1) closes the same door on the template side.
+//
+// The fourth key, OpenPlaceAvailable, has its own file: its trigger is Booking's BookingCancelled, and it
+// carries two gates this shape has nowhere to put (BookingCancelledStudioAnnouncementHandler, #4596). It
+// reuses the fan-out below unchanged.
 public sealed class StudioAnnouncementFanOut
 {
     // Culture-INVARIANT on purpose: this dictionary is built before the sender resolves the channel's

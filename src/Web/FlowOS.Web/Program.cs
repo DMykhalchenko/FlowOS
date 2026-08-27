@@ -531,8 +531,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ClassCan
 // announcement GROUPS. Registered AFTER the calendar consumers above on purpose — the drainer runs every
 // subscriber of a message inside one try, so the subscribers that keep a calendar truthful go first (see
 // StudioAnnouncementHandlerBase, which also swallows rather than poisons). ClassScheduled hangs on
-// BookingOpened, not ScheduleCreated, so a DRAFT class is never announced; OpenPlaceAvailable stays
-// unwired here — no Scheduling event says a seat was freed, that signal is Booking's (#4530's Phase 1).
+// BookingOpened, not ScheduleCreated, so a DRAFT class is never announced.
+// #4596 — the fourth key, OpenPlaceAvailable, hangs on Booking's BookingCancelled: no Scheduling event
+// says a seat was freed. Registered after WaitlistPromotionOnCancellationHandler (above) for a reason its
+// second gate depends on — by the time it runs, the freed seat has either been offered to the queue or
+// not, and it must not announce a seat that was — and after the refund consumer for the drainer's
+// one-try-per-message rule, the same as the three above.
 builder.Services.AddScoped<FlowOS.Web.Telegram.StudioAnnouncementFanOut>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingOpenedStudioAnnouncementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ScheduleUpdatedStudioAnnouncementHandler>();
@@ -540,6 +544,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ClassCancell
 // #4599 — a multi-occurrence series's own batch event: one message per series instead of one per
 // occurrence (CreateSlotSeriesHandler now opens every occurrence silently and raises this once).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.SlotSeriesOpenedStudioAnnouncementHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingCancelledStudioAnnouncementHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).
