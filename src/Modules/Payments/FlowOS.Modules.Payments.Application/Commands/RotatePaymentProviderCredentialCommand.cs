@@ -36,8 +36,15 @@ public sealed class RotatePaymentProviderCredentialHandler
         // #4544 — counted by the connection's OWNER, closing the hole #4545 pinned: money now routes to a
         // practitioner's rail, so "no pending payments because a Payment cannot belong to a practitioner"
         // stopped being true the moment a booking could settle to one.
+        // #4601 — and only rows that could BE in flight. While the provider has never accepted this
+        // credential (LastVerifiedAt null), a LiqPay attempt it rejected at the door is indistinguishable
+        // from an abandoned one and carried no money either way, so it must not hold the lock on the very
+        // action that fixes the credential. The guard re-arms the moment the provider proves it took
+        // anything — MarkVerified stamps that, and rotation clears it again.
         var pendingCount = await _payments
-            .CountPendingForPayeeAsync(command.Owner, command.Provider, cancellationToken).ConfigureAwait(false);
+            .CountBlockingPendingForPayeeAsync(
+                command.Owner, command.Provider, connection.LastVerifiedAt is not null, cancellationToken)
+            .ConfigureAwait(false);
         if (pendingCount > 0)
             throw new InvalidOperationException("payment.provider_disconnect_blocked_pending_payments");
 

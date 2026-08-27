@@ -87,8 +87,10 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // #4544 — the guard counts by PAYEE now. This fixture's payments are all the tenant's own, so the
     // faithful answer is the same rows CountByTenantAndProviderAsync sees; answering a flat zero would
     // have silently disarmed every INV-PAY-012 test in this file.
-    public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken ct)
-        => Task.FromResult(_store.Count(p => p.Provider == provider && p.Status == PaymentStatus.Pending));
+    public Task<int> CountBlockingPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, bool credentialProven, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.Provider == provider && p.Status == PaymentStatus.Pending
+           && (credentialProven || p.MonobankInvoiceId is not null || p.PosOperationToken is not null
+       || p.Kind == SettlementKind.Refund)));
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
@@ -1081,6 +1083,16 @@ public sealed class PaymentApplicationTests
     // PROVIDER demonstrated it accepts the tenant's credential. The control cases are the point of the
     // field: a path that proves nothing must leave it null.
 
+    // #4601 — a connection whose credential the provider has demonstrably accepted (LastVerifiedAt set).
+    // The INV-PAY-012 guard speaks only for such a credential: while the provider has never taken
+    // anything, a Pending row it never acknowledged is not money in flight and must not hold the lock.
+    private static PaymentProviderConnection ProvenConnectionTo(PaymentProvider provider)
+    {
+        var connection = ConnectedTo(provider);
+        connection.MarkVerified(DateTimeOffset.UtcNow);
+        return connection;
+    }
+
     private static PaymentProviderConnection ConnectedTo(PaymentProvider provider) =>
         PaymentProviderConnection.Connect(
             ConnectionOwner.Studio(Tenant), provider, new ProviderCredential("ciphertext"), payoutDestination: null, Guid.NewGuid(), DateTimeOffset.UtcNow);
@@ -1257,7 +1269,7 @@ public sealed class PaymentApplicationTests
     public async Task StrandedPendingPayment_BlocksCredentialRotation_UntilItIsExpired()
     {
         var repo = new FakePaymentRepository();
-        var connections = new FakeProviderConnectionRepository(ConnectedTo(PaymentProvider.LiqPay));
+        var connections = new FakeProviderConnectionRepository(ProvenConnectionTo(PaymentProvider.LiqPay));
         await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-stranded");
 
         // The deadlock as #3408 found it.
@@ -1269,8 +1281,10 @@ public sealed class PaymentApplicationTests
         var expired = await new ExpireStalePaymentsHandler(repo).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
         Assert.Equal(1, expired);
 
-        // The guard is untouched (INV-PAY-012 still counts Pending tenant-wide) — the row simply stopped
-        // being Pending, which is the whole shape of the fix.
+        // The guard is untouched — the row simply stopped being Pending, which is the whole shape of the
+        // #3417 fix. (#4544 later scoped the count to the order's PAYEE and #4601 to the rows the provider
+        // could actually be holding money on; neither changes what this test asserts, because this
+        // credential is proven and this row is its own payee's.)
         await Rotate(repo, connections).HandleAsync(
             new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-key"), CancellationToken.None);
     }
@@ -1281,7 +1295,7 @@ public sealed class PaymentApplicationTests
     public async Task PaymentInsideItsWindow_IsNotExpired_AndStillBlocksRotation()
     {
         var repo = new FakePaymentRepository();
-        var connections = new FakeProviderConnectionRepository(ConnectedTo(PaymentProvider.LiqPay));
+        var connections = new FakeProviderConnectionRepository(ProvenConnectionTo(PaymentProvider.LiqPay));
         await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-in-flight");
 
         var expired = await new ExpireStalePaymentsHandler(repo).HandleAsync(
