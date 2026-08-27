@@ -206,17 +206,17 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Blueprint: `architecture/domain/content-hub-blueprint.md` (TRC-CONTENT-HUB-001).
 
 ## Leasing
-- Status: **decided, not built** (DEC-096, 2026-08-27). Nothing under `src/Modules/Leasing/` exists yet; this section records the shape so the next reader does not re-derive it. The build is a separate child of #4542.
+- Status: **decided, not built** (DEC-096/DEC-098, 2026-08-27). Nothing under `src/Modules/Leasing/` exists yet; this section records the shape so the next reader does not re-derive it. The build is a separate child of #4542.
 - Purpose: the teacher↔studio commercial relationship under hoteling (DEC-094) — a venue grants a teacher the right to hold events in its hall and own them, in exchange for a fixed charge per occurrence.
-- Core responsibilities: the rent obligation's lifecycle and the lease it arises under. FlowOS **records** the obligation and never moves the money (DEC-094 rules 5/6).
-- Main concepts: RentCharge, RentPayer (subject VO: Studio | Practitioner), the lease/grant (#4548 decides its shape).
-- Owned entities: RentCharge (aggregate). Tenant-scoped (`ITenantOwned`) on the **landlord's** TenantId — the studio is the party owed.
-- Scope: the payer is carried as an opaque `(Kind, Id)` subject, never a foreign key — a practitioner is a platform actor with no tenant (DEC-003). Structurally identical to `SlotOwner`, `ConnectionOwner` and `SubscriptionSubject`, deliberately.
-- External dependencies: none at project level. Like every module it references `BuildingBlocks` alone; the occurrence it charges for is an opaque ref (`slot-<guid>`), and any composition with Scheduling or Payments happens in `Web`.
-- Events published: RentChargeRaised, RentChargeSettled, RentChargeWaived, RentChargeCancelled.
+- Core responsibilities: the create-authorisation grant and its time bound (`HostLease`, DEC-098), and the rent obligation that arises under it (`RentCharge`, DEC-096). FlowOS **records** the obligation and never moves the money (DEC-094 rules 5/6).
+- Main concepts: RentCharge, RentPayer (subject VO: Studio | Practitioner), HostLease (the grant DEC-098 decided).
+- Owned entities: RentCharge and HostLease (both aggregates). Tenant-scoped (`ITenantOwned`) on the **landlord's** TenantId — the studio is the party owed / granting the space.
+- Scope: `RentCharge.RentPayer` is carried as an opaque `(Kind, Id)` subject, never a foreign key — a practitioner is a platform actor with no tenant (DEC-003). Structurally identical to `SlotOwner`, `ConnectionOwner` and `SubscriptionSubject`, deliberately. `HostLease.GranteeActorId` is a plain `PlatformActorId`, not generalised the same way — the venue side is always the tenant, so there is only one real shape for the other party (DEC-098). `RentCharge.LeaseId` references `HostLease` directly (same-module FK, not an opaque ref) — DEC-098 decided the lease *carries* the rate a charge copies at the point it is raised.
+- External dependencies: none at project level. Like every module it references `BuildingBlocks` alone; `RentCharge`'s occurrence is an opaque ref (`slot-<guid>`), and any composition with Scheduling or Payments happens in `Web` — including the `HostLease`-authorises-`SlotOwner` link, projected into a Scheduling-local read model via the outbox rather than a synchronous cross-module read (DEC-098, mirroring the existing `PractitionerAvailability` precedent).
+- Events published: RentChargeRaised, RentChargeSettled, RentChargeWaived, RentChargeCancelled; HostLeaseProposed, HostLeaseActivated, HostLeaseDeclined, HostLeaseWithdrawn, HostLeaseEnded.
 - Events consumed: none mandatory.
-- Must not own: the calendar (Scheduling owns the slot and the hall); the settlement ledger (Payments owns ADR-0017's Order/SettlementLine, should rent ever settle online); the practitioner's identity or the `Space` trust edge (Practitioner — DEC-094 rule 4 leaves that edge untouched).
-- Decision: `DEC-096`. Related: DEC-094 (hoteling), DEC-095/ADR-0019 (the subject-VO precedent), ADR-0017 (the ledger it does not duplicate).
+- Must not own: the calendar (Scheduling owns the slot and the hall); the settlement ledger (Payments owns ADR-0017's Order/SettlementLine, should rent ever settle online); the practitioner's identity, the ongoing collaboration relationship, or the `Space` trust edge (Practitioner — DEC-094 rule 4 leaves that edge untouched, and DEC-098 keeps `HostLease` uncoupled from `StudioCollaboration` by design).
+- Decision: `DEC-096`, `DEC-098`. Related: DEC-094 (hoteling), DEC-095/ADR-0019 (the subject-VO precedent), DEC-032 (consent direction — the studio proposes a lease, the practitioner accepts), ADR-0017 (the ledger it does not duplicate).
 
 ## Boundary Rules
 - Do not merge Payments with Memberships.

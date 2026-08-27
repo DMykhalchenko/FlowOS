@@ -3676,8 +3676,8 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   | 2 — settlement follows the venue | #4544 — **shipped 2026-08-27**: an `Order` carries a `Payee` |
   | 3 — a practitioner's subscription is inert inside a tenant | #4545 |
   | 4 — `Client` is `ITenantOwned` | #4546 |
-  | 5 — no rent context exists | #4547 (design only) |
-  | 6 — there is no temporary host role | #4548 (design only) |
+  | 5 — no rent context exists | #4547 — **decided 2026-08-27** (DEC-096): `RentCharge` in `Leasing` |
+  | 6 — there is no temporary host role | #4548 — **decided 2026-08-27** (DEC-098): `HostLease` in `Leasing` |
 
   What #4544 settled, since a table row cannot: the party is recorded on the **`Order`** — fixed at
   booking confirmation, alongside the amount — and every rail then reads it from there rather than from
@@ -4007,3 +4007,125 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   as raised today (`ClientDataErased(TenantId, ClientId, now)`) does not carry the erased client's
   `PlatformActorId`, so nothing can resolve which profile to scrub from it alone — a follow-up, not
   filed as of this entry.
+
+---
+
+## DEC-098
+- Title: `HostLease` — the temporary host role is a consent-gated, time-bound grant in `Leasing`, not an
+  extension of `StudioCollaboration`
+- Status: Decided (engineering shape, inside the commercial shape DEC-094 rules 2 and 5 already ruled)
+- Priority: P1
+- Owner: Tesseract (design, 2026-08-27, answering #4548 — the shape DEC-094 explicitly left open, sibling
+  of DEC-096/#4547).
+- Related: DEC-094 rules 2/4/5/6 (hoteling — a teacher holding a temporary host role, and the reason
+  rent is recorded-only), DEC-096 (`RentCharge`/`Leasing` — this entry decides what the charge "arose
+  under"), DEC-032 (dual identity and consent — a studio cannot claim, only propose), DEC-041 (trust
+  edge kinds), ADR-0019/DEC-095 (`ConnectionOwner`/subject-VO precedent), #4543 (`SlotOwner` — what a
+  granted create-right ultimately writes)
+- Context: DEC-094 rule 2 says an event may be created by a host, or by a teacher holding a temporary
+  host role; rule 6's contradiction list names the gap directly — `StudioCollaboration` is ongoing and
+  `ClaimByPractitioner` fills a teaching seat in a slot the studio already owns, and neither is a
+  scoped, time-bound grant of "you may create events here and they are yours". DEC-096 independently
+  re-measured `StudioCollaboration` on 2026-08-27 and corrected the standing premise that it already
+  carries day/time scope: read today it is `Id, TenantId, PractitionerActorId, ProfileId, Status,
+  PorukaGranted, TargetStudioInstructorId` and nothing else (`StudioCollaboration.cs`) — no time bound,
+  no hall, no rate, no create-authority. "Extend the collaboration, it already has scope" is the
+  obvious first proposal precisely because that clause was believed; it is false, so extending it means
+  building the entire lease inside an aggregate whose lifecycle (`Invited → Active → Paused → Ended`)
+  answers a different question — do we work together, and is there poruka — not a commercial grant with
+  a start and an end.
+- Decision — where it lives: **a new aggregate, `HostLease`, in the same `src/Modules/Leasing/` context
+  DEC-096 opened.** Rejected homes, for the same reasons DEC-096 already gives and does not need to
+  re-argue: `Practitioner` owns the practitioner's identity and the collaboration relationship, not a
+  venue's grant of space; `Scheduling` answers when and where an event happens, not who was authorised
+  to schedule it. Putting the grant beside `RentCharge` rather than in a third location matters
+  specifically because rule 5's charge and rule 2's grant are two views of one relationship: DEC-096
+  already states the charge carries "the lease it arose under", so the lease and the charge that hangs
+  off it living in different bounded contexts would make that field a cross-module reference. As one
+  peer module referencing only `BuildingBlocks` (per DEC-096's read of the dependency graph), adding
+  `HostLease` here introduces no edge the architecture tests would reject.
+- Decision — the aggregate shape:
+  - `HostLeaseId Id`, `TenantId TenantId` — `ITenantOwned` on the **studio granting the space**, the
+    same direction DEC-096 chose for `RentCharge`: the venue is the tenant-scoped party, the grantee is
+    not.
+  - `PlatformActorId GranteeActorId` — the practitioner the grant is for. Unlike `RentCharge`'s
+    `RentPayer`/`SlotOwner`/`ConnectionOwner` subject VOs, this is **not** generalised to `(Kind, Id)`:
+    a studio does not need a grant to create events at its own venue (it is the default `SlotOwner`
+    already), so the grantee of a `HostLease` is always a platform actor outside the tenant. Generalising
+    a field with one real value would be exactly the "missing field" shape DEC-096's rejected
+    alternatives warn against — an abstraction with no second case to justify it.
+  - `HallId? HallId` — the space the grant covers; null means every hall the studio holds. Scoping to a
+    hall rather than only to the tenant matters because a venue may want to lease one room to one
+    teacher without granting the whole address.
+  - `DateTimeOffset EffectiveFromUtc`, `DateTimeOffset EffectiveToUtc` — the time bound rule 2 requires.
+  - `long RateKopecks` — the rent term, **carried by the lease, not merely referenced** (answering
+    #4547/DEC-096's open DoD item directly): a `RentCharge` raised for an occurrence under this lease
+    reads `RateKopecks` once, at the point the charge is raised, and copies it — the same
+    fixed-at-the-moment-of-the-fact discipline `Order.Payee` uses (DEC-094 #4544) and the reason
+    `RentCharge` itself stores no live `Overdue` state. A later change to the lease's rate (there is no
+    mutator for it in v1 — the rate is fixed at `Propose` and does not change without ending the lease
+    and proposing a new one) therefore never retroactively alters a charge already issued.
+  - `HostLeaseStatus Status`: `Proposed → Active`, with `Declined`, `Withdrawn` (studio retracts before
+    acceptance) and `Ended(reasonCode)` as terminals — five states, deliberately smaller than
+    `StudioCollaboration`'s six (`Invited, Active, Paused, Declined, Withdrawn, Ended`). The consent
+    half is copied on purpose, since both answer "has this party agreed to something" and a reader who
+    already knows one lifecycle should recognise the other; `Paused`/`Resume()` is **not**, and the
+    reason is the fixed window: a collaboration has no end date and pausing lets it stand idle without
+    terminating an open-ended relationship, while a `HostLease` already has a natural end
+    (`EffectiveToUtc`), so suspending it early has the same effect as ending it now — `Ended(reasonCode)`
+    covers that case and a new lease can be proposed for whenever the venue is available again. Adding a
+    `Paused` state would be a second way to say the same thing. **Expiry is not a stored transition.** Whether a lease currently authorises anything is `Status == Active && now is within
+    [EffectiveFromUtc, EffectiveToUtc]` — a computed read, not a write — for the identical reason
+    DEC-096 declines to store `RentCharge.Overdue`: a background job that flips state on a clock can
+    disagree with the clock, and the fact is already derivable without one.
+- Decision — consent direction (DoD bullet 3, DEC-032): **the studio proposes, the practitioner
+  accepts**, mirroring `StudioCollaboration.Invite`/`Accept` exactly. A venue can no more impose a lease
+  on a teacher than a studio can claim one via `StudioInstructor.LinkedActorId` (DEC-032); a teacher
+  cannot self-grant a right to a venue's own space either, since the tenant that must accept the
+  obligation to honour the rate is the one proposing it. One `Accept()` accepts the whole grant — the
+  time window, the hall and the rate together — rather than splitting rate-consent from scope-consent
+  into a second state machine, because no requirement asks for partial acceptance and DEC-096 leaves
+  "who sets the rate" answered by this same acceptance.
+- Decision — relationship to `StudioCollaboration` (DoD bullet 2): **a separate aggregate, not an
+  extension**, for the reason stated in Context — extending it means building this entire shape inside
+  an aggregate that already answers a different question. `HostLease` carries no reference to
+  `CollaborationId`: a one-off venue rental can exist with no ongoing collaboration at all (a teacher
+  renting a room for a single masterclass need never be invited as `StudioInstructor`), and a
+  collaboration can exist with no lease (teaching a class the studio itself owns and pays for needs no
+  grant). The two aggregates correlate by sharing `(TenantId, PractitionerActorId)`, not by a foreign
+  key, matching the module-boundary discipline `RentCharge`'s opaque occurrence ref already uses.
+- Decision — interaction with #4543 / `SlotOwner` (DoD bullet 4): `Leasing` does not expose a
+  synchronous reader `Scheduling` calls at slot-creation time — no module in the graph reads another
+  module's repository directly today; `PractitionerAvailability` is Scheduling's **own** local aggregate
+  precisely so Scheduling never has to ask another module a question live. `HostLease` follows the same
+  discipline: `Active`/`Ended` transitions raise domain events through the outbox
+  (`HostLeaseActivated`/`HostLeaseEnded`), and a `Scheduling`-owned read model — local to that module,
+  the same shape as `PractitionerAvailability` — is kept current by an `IOutboxEventHandler` in
+  `src/Web` that answers exactly one question locally: is `(TenantId, ActorId, HallId, now)` currently
+  leased. `CreateScheduleSlotHandler` (a future implementation slice, not this task) consults that local
+  read model and, when it answers yes, passes `SlotOwner.Practitioner(actorId)` instead of defaulting to
+  `SlotOwner.Studio(tenantId)` — the write DEC-094 rule 2 exists to enable. **What happens to events
+  already created under the grant when it ends** (DoD bullet 1): nothing — `SlotOwner` is fixed at slot
+  creation exactly as `Order.Payee` is fixed at booking confirmation (#4544), so a lease ending, expiring
+  or being revoked strips no ownership already written; it only stops authorising the *next* create.
+- Decision — interaction with #4547/DEC-096 (DoD bullet 5): the grant **carries** the rent term rather
+  than merely referencing an externally-set price — see `RateKopecks` above. `RentCharge.LeaseId`
+  (`HostLeaseId`, same-module reference, not an opaque ref, since both aggregates live in `Leasing`)
+  records which lease it arose under, closing DEC-096's own forward reference to this entry.
+- The **`Space` trust edge is untouched**, as DEC-094 rule 4 requires and DEC-096 already restates for
+  `RentCharge`. `HostLease` raises no trust event and reads none: whether a teacher was authorised to
+  create events at a venue is a commercial fact, not a reputational one, and the existing teacher↔host
+  `Space` edge already carries "conditions honoured" with no change needed here.
+- Alternatives rejected, with the reason, so they are not re-proposed:
+  - **Extend `StudioCollaboration` with scope fields** — rejected in Context and Decision above: it
+    answers the wrong question and DEC-096 already found the "it already has scope" premise false.
+  - **A generic `(Kind, Id)` subject VO for the grantee** — rejected: the venue side of a `HostLease` is
+    always the tenant that owns it, so there is only one real case for the other party, and DEC-096's own
+    rejected-alternatives list warns against building for a second case nothing asks for.
+  - **A synchronous cross-module read from `Scheduling` into `Leasing`** — rejected as inconsistent with
+    the one precedent already in the codebase (`PractitionerAvailability`), which keeps a local
+    projection instead precisely so no module blocks a write on another module being reachable.
+  - **Storing `Expired` as a `Status` value** — rejected for the same reason DEC-096 declines to store
+    `RentCharge.Overdue`: it is a reading of `Active` plus the clock, not a fact anything writes.
+- Not decided here: the implementation (slice of #4542, not this task) and the exact outbox event
+  payload shape, which is an implementation detail of the read-model projection described above.
