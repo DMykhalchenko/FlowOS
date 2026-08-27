@@ -467,9 +467,11 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("schedule.slot_already_started");
         }
 
+        // Read BEFORE the overwrite — see ClassCancelled.WasBookingOpen for why it is on the event.
+        var wasBookingOpen = Status == ScheduleSlotStatus.BookingOpen;
         Status = ScheduleSlotStatus.Cancelled;
         Touch(nowUtc);
-        AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode));
+        AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode, wasBookingOpen));
     }
 
     private void EnsureNotCancelled()

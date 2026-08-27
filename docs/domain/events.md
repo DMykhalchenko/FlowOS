@@ -157,7 +157,8 @@ Event rules:
 - Classification: Domain Event
 - Description: Existing schedule changed.
 - Producer Context: Scheduling
-- Consumer Contexts: Booking, Notifications, Analytics
+- Consumer Contexts: Booking, Notifications, Analytics; Integrations (calendar sync, #4438); Telegram
+  (studio group announcement, #4530)
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Title, StartUtc, EndUtc, Location, Owner
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: use monotonic version
@@ -201,19 +202,33 @@ the latter.
 - Classification: Integration Event
 - Description: Slot opened for reservations.
 - Producer Context: Scheduling
-- Consumer Contexts: Booking, Website/Public Experience
+- Consumer Contexts: Booking, Website/Public Experience; Telegram (studio group announcement, #4530)
 - Required Data: TenantId, SlotId, OpenAtUtc, Capacity
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: repeat open events safe if state unchanged
+- Why the studio-announcement consumer (#4530) hangs here and NOT on `ScheduleCreated`: `ScheduleSlot.Create`
+  leaves the slot `Draft` and `OpenBooking()` is a separate step, so `ScheduleCreated` fires for classes the
+  studio has not published — announcing one to a client group would offer a class nobody can book. This is
+  the moment a class becomes actionable. On the ordinary create-open path both events are raised in the same
+  `SaveChanges`, so consuming the later one loses nothing. `OpenBooking()` has no idempotence guard, so a
+  second open on an already-open slot re-announces.
 
 ### ClassCancelled
 - Classification: Domain Event
 - Description: Scheduled class cancelled.
 - Producer Context: Scheduling
-- Consumer Contexts: Booking, Notifications, Analytics
-- Required Data: TenantId, SlotId, CancelledAtUtc, ReasonCode
+- Consumer Contexts: Booking, Notifications, Analytics; Integrations + Practitioner (calendar sync, #4412/#4434);
+  Telegram (studio group announcement, #4530)
+- Required Data: TenantId, SlotId, CancelledAtUtc, ReasonCode, WasBookingOpen
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation processed once per slot version
+- Carries no class facts (no `Title`, no `StartUtc`), unlike its `ScheduleCreated`/`ScheduleUpdated`
+  siblings (#4409/#4438); a consumer that needs them composes the slot read in the Web layer (#1904/#2517).
+- `WasBookingOpen` (#4530) is the one fact a follow-up query CANNOT recover, which is why it is on the
+  event rather than left to the consumer: `Cancel()` overwrites `Status`, so afterwards nothing
+  distinguishes a cancelled DRAFT — a class the studio never published — from a cancelled open one.
+  Announcing the former to a studio's client group tells a room about a class it was never told existed,
+  and `SlotDetail`'s «Скасувати» key is offered on a draft today.
 
 ### AvailabilityBlockRecorded
 - Classification: Domain Event

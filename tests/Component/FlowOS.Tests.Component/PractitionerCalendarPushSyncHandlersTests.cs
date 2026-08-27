@@ -305,7 +305,7 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var handler = DeleteHandler(records, integrations, adapter, events);
 
         await handler.HandleAsync(
-            AnOutboxRowFor(new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled")), CancellationToken.None);
+            AnOutboxRowFor(new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled", true)), CancellationToken.None);
 
         Assert.Equal(["google-event-1"], adapter.DeletedEventIds);
         Assert.Equal(CalendarSyncState.Deleted, record.State);
@@ -327,7 +327,7 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var handler = DeleteHandler(records, integrations, adapter, events);
 
         await handler.HandleAsync(
-            AnOutboxRowFor(new ClassCancelled(TenantId.New(), new ScheduleSlotId(Guid.NewGuid()), Now, "host_cancelled")), CancellationToken.None);
+            AnOutboxRowFor(new ClassCancelled(TenantId.New(), new ScheduleSlotId(Guid.NewGuid()), Now, "host_cancelled", true)), CancellationToken.None);
 
         Assert.Empty(adapter.DeletedEventIds);
         Assert.Empty(events.Completed);
@@ -350,7 +350,7 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         var handler = DeleteHandler(records, integrations, adapter, events);
 
         await handler.HandleAsync(
-            AnOutboxRowFor(new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled")), CancellationToken.None);
+            AnOutboxRowFor(new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled", true)), CancellationToken.None);
 
         Assert.Empty(adapter.DeletedEventIds);
         Assert.Equal(CalendarSyncState.Deleted, record.State);

@@ -95,7 +95,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         var remove = new RemoveSessionFromCalendarHandler(records, accounts, adapter, new StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
         var handler = new ClassCancelledGoogleCalendarSyncHandler(remove);
 
-        var classCancelled = new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled");
+        var classCancelled = new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled", true);
 
         await handler.HandleAsync(AnOutboxRowFor(classCancelled), CancellationToken.None);
 
@@ -111,7 +111,7 @@ public sealed class GoogleCalendarSyncHandlersTests
             new StubRecords(), new StubAccounts(), new StubAdapter(), new StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
         var handler = new ClassCancelledGoogleCalendarSyncHandler(remove);
 
-        var classCancelled = new ClassCancelled(tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, "host_cancelled");
+        var classCancelled = new ClassCancelled(tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, "host_cancelled", true);
 
         await handler.HandleAsync(AnOutboxRowFor(classCancelled), CancellationToken.None);
     }
