@@ -71,8 +71,38 @@ public sealed class PractitionerGoogleAccessTokens
     public async Task<GoogleAccessTokenResult> ResolveAsync(
         PractitionerIntegration integration, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (integration.Credential is not { } credential)
+        if (ReadCredential(integration) is not { } payload)
             return GoogleAccessTokenResult.Unreadable;
+
+        // A null ExpiresAtUtc means the exchange returned no expires_in, so the token's lifetime is
+        // UNKNOWN — and an unknown spent as "expired" would refresh on every single tick, burning the
+        // grant's quota for a token that may be perfectly good. Hand the stored one over; if it is in
+        // fact dead the adapter's own failure degrades the integration, which is #4525's path — or, since
+        // #4570, is answered by RefreshAsync below before it gets that far.
+        if (payload.ExpiresAtUtc is not { } expiresAt || expiresAt - ExpiryLeeway > now)
+            return GoogleAccessTokenResult.Available(payload.AccessToken);
+
+        return await RefreshCoreAsync(integration, payload, now, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #4570 — refresh REGARDLESS of what the stored expiry says, for the caller that has just been told
+    // 401 by Google on a token whose ExpiresAtUtc still looks fine. That disagreement is the whole point:
+    // clock skew, a grant the account revoked early, a client secret rotated server-side. ResolveAsync
+    // cannot cover it, because its question is "does the stored expiry say this is dead" and the stored
+    // expiry is exactly the thing that is wrong here.
+    public async Task<GoogleAccessTokenResult> RefreshAsync(
+        PractitionerIntegration integration, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (ReadCredential(integration) is not { } payload)
+            return GoogleAccessTokenResult.Unreadable;
+
+        return await RefreshCoreAsync(integration, payload, now, cancellationToken).ConfigureAwait(false);
+    }
+
+    private PractitionerGoogleCredentialPayload? ReadCredential(PractitionerIntegration integration)
+    {
+        if (integration.Credential is not { } credential)
+            return null;
 
         PractitionerGoogleCredentialPayload? payload;
         try
@@ -84,19 +114,16 @@ public sealed class PractitionerGoogleAccessTokens
         {
             _logger.LogWarning(
                 ex, "Stored credential for integration {IntegrationId} could not be read.", integration.Id.Value);
-            return GoogleAccessTokenResult.Unreadable;
+            return null;
         }
 
-        if (payload is null || string.IsNullOrWhiteSpace(payload.AccessToken))
-            return GoogleAccessTokenResult.Unreadable;
+        return payload is null || string.IsNullOrWhiteSpace(payload.AccessToken) ? null : payload;
+    }
 
-        // A null ExpiresAtUtc means the exchange returned no expires_in, so the token's lifetime is
-        // UNKNOWN — and an unknown spent as "expired" would refresh on every single tick, burning the
-        // grant's quota for a token that may be perfectly good. Hand the stored one over; if it is in
-        // fact dead the adapter's own failure degrades the integration, which is #4525's path.
-        if (payload.ExpiresAtUtc is not { } expiresAt || expiresAt - ExpiryLeeway > now)
-            return GoogleAccessTokenResult.Available(payload.AccessToken);
-
+    private async Task<GoogleAccessTokenResult> RefreshCoreAsync(
+        PractitionerIntegration integration, PractitionerGoogleCredentialPayload payload, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
         if (string.IsNullOrWhiteSpace(payload.RefreshToken))
         {
             // Google issues a refresh token only on the first consent. A credential without one cannot

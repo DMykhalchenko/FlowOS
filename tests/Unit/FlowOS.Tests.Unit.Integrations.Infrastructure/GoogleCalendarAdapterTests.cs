@@ -71,16 +71,41 @@ public sealed class GoogleCalendarAdapterTests
         Assert.EndsWith("/calendars/primary/events/evt-123", sent.RequestUri!.ToString());
     }
 
+    // #4570 — the status is a FIELD now, not a substring of the message. A caller that wants to answer a
+    // 401 differently from a 500 (the blueprint's "attempt silent refresh" row) had no way to ask before
+    // this except by parsing another module's error text.
     [Fact]
-    public async Task InsertEventAsync_OnFailureStatus_ThrowsWithErrorCode()
+    public async Task InsertEventAsync_OnFailureStatus_ThrowsWithTheProviderStatus()
     {
         var handler = StubHttpMessageHandler.Returning(HttpStatusCode.Unauthorized, """{"error":"invalid_token"}""");
         var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<GoogleCalendarApiException>(
             () => adapter.InsertEventAsync("expired-token", "primary", ValidPayload(), CancellationToken.None));
 
+        Assert.Equal(401, ex.StatusCode);
+        Assert.True(ex.IsUnauthorized);
+
+        // Still an InvalidOperationException, which is what leaves every existing catch site — both
+        // Pattern A tenant-calendar handlers and the practitioner paths — behaving exactly as before.
+        Assert.IsAssignableFrom<InvalidOperationException>(ex);
         Assert.Contains("integration.google_calendar_request_failed", ex.Message);
+    }
+
+    // The control for the test above: a non-401 refusal carries its own status and is NOT unauthorized,
+    // so "IsUnauthorized" is answering the status rather than answering "did anything fail".
+    [Fact]
+    public async Task ListBusyBlocksAsync_OnServerError_ThrowsWithThatStatus_NotUnauthorized()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.InternalServerError, "boom");
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var ex = await Assert.ThrowsAsync<GoogleCalendarApiException>(
+            () => adapter.ListBusyBlocksAsync(
+                "access-token", "primary", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), CancellationToken.None));
+
+        Assert.Equal(500, ex.StatusCode);
+        Assert.False(ex.IsUnauthorized);
     }
 
     [Theory]
@@ -113,7 +138,7 @@ public sealed class GoogleCalendarAdapterTests
         var handler = StubHttpMessageHandler.Returning(HttpStatusCode.InternalServerError, "boom");
         var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<GoogleCalendarApiException>(
             () => adapter.DeleteEventAsync("access-token", "primary", "evt-123", CancellationToken.None));
     }
 

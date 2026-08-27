@@ -25,6 +25,7 @@ public sealed class PractitionerCalendarPullSyncJob
     private readonly PreparePractitionerCalendarPullSyncHandler _prepare;
     private readonly CompletePractitionerCalendarPullSyncHandler _complete;
     private readonly IGoogleCalendarAdapter _adapter;
+    private readonly PractitionerGoogleCalendarCall _calls;
     private readonly GetPractitionerCalendarConflictsHandler _conflicts;
     private readonly UpdateAvailabilityBlocksHandler _availability;
     private readonly IPractitionerIntegrationRepository _integrations;
@@ -35,6 +36,7 @@ public sealed class PractitionerCalendarPullSyncJob
         PreparePractitionerCalendarPullSyncHandler prepare,
         CompletePractitionerCalendarPullSyncHandler complete,
         IGoogleCalendarAdapter adapter,
+        PractitionerGoogleCalendarCall calls,
         GetPractitionerCalendarConflictsHandler conflicts,
         UpdateAvailabilityBlocksHandler availability,
         IPractitionerIntegrationRepository integrations,
@@ -44,6 +46,7 @@ public sealed class PractitionerCalendarPullSyncJob
         _prepare = prepare;
         _complete = complete;
         _adapter = adapter;
+        _calls = calls;
         _conflicts = conflicts;
         _availability = availability;
         _integrations = integrations;
@@ -76,27 +79,56 @@ public sealed class PractitionerCalendarPullSyncJob
 
             integration.StartSync();
 
-            IReadOnlyList<GoogleCalendarBusyBlock> busyBlocks;
+            // #4570 — a 401 here gets exactly ONE silent refresh and one retry before anything is
+            // recorded, per google-calendar-blueprint.md's error table. #4562 covers the token whose
+            // stored expiry says it is dead; this covers the token whose stored expiry says it is fine
+            // and Google disagrees — the only authority on which is Google's own answer.
+            PractitionerGoogleCallResult<IReadOnlyList<GoogleCalendarBusyBlock>> call;
             try
             {
-                busyBlocks = await _adapter
-                    .ListBusyBlocksAsync(target.AccessToken, CalendarId, windowStart, windowEnd, cancellationToken)
+                call = await _calls
+                    .ExecuteAsync(
+                        target.IntegrationId, target.AccessToken,
+                        (token, ct) => _adapter.ListBusyBlocksAsync(token, CalendarId, windowStart, windowEnd, ct),
+                        now, cancellationToken)
                     .ConfigureAwait(false);
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // StartSync above is in memory only UNTIL something saves — and since #4570 a 401 refresh
+                // does save, committing Syncing. So an exception the wrapper does not model (a network
+                // fault, a malformed response) would leave the row Syncing FOREVER: GetAllConnectedAsync
+                // skips it, StartSync refuses it, and MarkDegraded is never reached again — Settings shows
+                // neither Connected nor Degraded. Any failure of this call is this integration's failure,
+                // recorded as one, and the run continues with the next practitioner.
+                call = new PractitionerGoogleCallResult<IReadOnlyList<GoogleCalendarBusyBlock>>(
+                    PractitionerGoogleCallOutcome.ProviderError, null, new InvalidOperationException(ex.Message, ex));
+            }
+
+            if (call.Outcome is not PractitionerGoogleCallOutcome.Succeeded)
             {
                 // One integration's failure must not abort the whole run — the next tick retries it, but
                 // only while still Connected: MarkDegraded moves this one out of
                 // GetAllConnectedAsync's set, so a token that keeps failing stops being retried every 15
                 // minutes and instead waits for the practitioner to reconnect (Settings shows Degraded).
-                _logger.LogWarning(ex, "Pull-sync ListBusyBlocksAsync failed for integration {IntegrationId}.", target.IntegrationId.Value);
-                integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+                var failure = call.Failure!;
+                _logger.LogWarning(failure, "Pull-sync ListBusyBlocksAsync failed for integration {IntegrationId}.", target.IntegrationId.Value);
+                // The reason is NOT persisted today — MarkDegraded uses it only to refuse TokenExpired, and
+                // nothing in Settings tells "reconnect required" from "Google is down". It is still named
+                // correctly at the one place that knows which happened, so recording it on the aggregate
+                // later is a domain change and not an archaeology exercise across three call sites.
+                integration.MarkDegraded(
+                    call.Outcome is PractitionerGoogleCallOutcome.RefreshFailed
+                        ? IntegrationFailureReason.RefreshFailed
+                        : IntegrationFailureReason.ProviderError);
                 await _integrations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 await _events
-                    .PublishAsync(new PractitionerCalendarSyncFailed(target.ActorId, target.IntegrationId, ex.Message, now), cancellationToken)
+                    .PublishAsync(new PractitionerCalendarSyncFailed(target.ActorId, target.IntegrationId, failure.Message, now), cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
+
+            var busyBlocks = call.Value!;
 
             integration.MarkSyncCompleted();
             await _integrations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

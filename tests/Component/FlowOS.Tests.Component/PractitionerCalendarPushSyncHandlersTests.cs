@@ -63,24 +63,84 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
     private static SlotInstructorAssignedPractitionerCalendarSyncHandler InsertHandler(
         FakeScheduleSlotRepository slots, FakeStudioInstructorRepository instructors,
         FakePractitionerIntegrationRepository integrations, FakePractitionerCalendarSyncRecordRepository records, StubAdapter adapter,
-        FakeEventPublisher? events = null)
+        FakeEventPublisher? events = null, PractitionerGoogleAccessTokens? tokens = null)
         => new(
             new GetSlotForEditHandler(slots),
             new GetStudioInstructorsHandler(instructors),
             new PreparePractitionerCalendarSyncHandler(integrations, records, Tokens(integrations), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance),
             new CompletePractitionerCalendarSyncHandler(records),
             adapter,
+            Calls(integrations, tokens ?? Tokens(integrations)),
             events ?? new FakeEventPublisher());
 
     private static ClassCancelledPractitionerCalendarSyncHandler DeleteHandler(
         FakePractitionerCalendarSyncRecordRepository records, FakePractitionerIntegrationRepository integrations, StubAdapter adapter,
-        FakeEventPublisher? events = null)
+        FakeEventPublisher? events = null, PractitionerGoogleAccessTokens? tokens = null)
         => new(
             new PreparePractitionerCalendarDeleteHandler(records, integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance),
             new CompletePractitionerCalendarDeleteHandler(records),
             adapter,
+            Calls(integrations, tokens ?? Tokens(integrations)),
             integrations,
             events ?? new FakeEventPublisher());
+
+    // #4570 — the push path gets the same one-refresh-one-retry as the pull job. It records no Degraded
+    // of its own (the 15-minute sweep owns that lifecycle), so what a 401 decides here is whether this
+    // cycle writes a Synced record or a Failed one.
+    [Fact]
+    public async Task SlotInstructorAssigned_Google401_RefreshesOnceAndRetries_RecordsSynced()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var instructor = ALinkedInstructor(tenantId, actorId, out var instructorId);
+        var slot = ASlot(tenantId, instructorId, out var slotId);
+        var integration = ConnectedIntegration(actorId);
+
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = StubAdapter.UnauthorizedInserts(1);
+        var oauth = new CountingGoogleOAuthClient();
+        var events = new FakeEventPublisher();
+        var handler = InsertHandler(
+            new FakeScheduleSlotRepository(slot), new FakeStudioInstructorRepository([instructor]),
+            integrations, records, adapter, events, RefreshingTokens(integrations, oauth));
+
+        await handler.HandleAsync(AnOutboxRowFor(new SlotInstructorAssigned(tenantId, slotId, instructorId, Now)), CancellationToken.None);
+
+        Assert.Equal(1, oauth.RefreshCalls);
+        Assert.Equal(2, adapter.InsertCalls);
+        Assert.Single(adapter.InsertedPayloads);
+        Assert.Equal(CalendarSyncState.Synced, Assert.Single(records.All).State);
+        Assert.Empty(events.Failed);
+    }
+
+    // A 401 that survives the refresh is reported, not refreshed a second time.
+    [Fact]
+    public async Task SlotInstructorAssigned_Google401Twice_DoesNotRefreshAgain_AndRecordsFailed()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var instructor = ALinkedInstructor(tenantId, actorId, out var instructorId);
+        var slot = ASlot(tenantId, instructorId, out var slotId);
+        var integration = ConnectedIntegration(actorId);
+
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = StubAdapter.UnauthorizedInserts(2);
+        var oauth = new CountingGoogleOAuthClient();
+        var events = new FakeEventPublisher();
+        var handler = InsertHandler(
+            new FakeScheduleSlotRepository(slot), new FakeStudioInstructorRepository([instructor]),
+            integrations, records, adapter, events, RefreshingTokens(integrations, oauth));
+
+        await handler.HandleAsync(AnOutboxRowFor(new SlotInstructorAssigned(tenantId, slotId, instructorId, Now)), CancellationToken.None);
+
+        Assert.Equal(1, oauth.RefreshCalls);
+        Assert.Equal(2, adapter.InsertCalls);
+        Assert.Empty(adapter.InsertedPayloads);
+        Assert.Equal(CalendarSyncState.Failed, Assert.Single(records.All).State);
+        Assert.Single(events.Failed);
+    }
 
     [Fact]
     public async Task SlotInstructorAssigned_LinkedInstructor_ConnectedIntegration_InsertsAGoogleEvent_AndCreatesASyncedRecord()
@@ -388,15 +448,29 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
     private sealed class StubAdapter : IGoogleCalendarAdapter
     {
         private readonly bool _insertThrows;
+        private readonly int _unauthorizedInserts;
         public List<GoogleCalendarEventPayload> InsertedPayloads { get; } = [];
         public List<string> DeletedEventIds { get; } = [];
+        public int InsertCalls { get; private set; }
 
-        private StubAdapter(bool insertThrows) => _insertThrows = insertThrows;
+        private StubAdapter(bool insertThrows, int unauthorizedInserts = 0)
+        {
+            _insertThrows = insertThrows;
+            _unauthorizedInserts = unauthorizedInserts;
+        }
+
         public StubAdapter() : this(false) { }
         public static StubAdapter Failing() => new(insertThrows: true);
 
+        // #4570 — answers 401 for the first <paramref name="calls"/> inserts, then succeeds.
+        public static StubAdapter UnauthorizedInserts(int calls) => new(insertThrows: false, unauthorizedInserts: calls);
+
         public Task<string> InsertEventAsync(string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken ct, bool tagAsFlowOsOwned = false)
         {
+            InsertCalls++;
+            if (InsertCalls <= _unauthorizedInserts)
+                throw new GoogleCalendarApiException(401, "{\"error\":\"invalid_credentials\"}");
+
             if (_insertThrows)
                 throw new InvalidOperationException("google.insert_rejected");
 
@@ -421,9 +495,38 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
     // #4562 — the credential read paths now resolve through PractitionerGoogleAccessTokens. The OAuth
     // client here has no refresh behaviour configured and THROWS if a refresh is attempted, so a test
     // covering a live (non-expired) token fails loudly if the resolver ever refreshes unconditionally.
+    // #4570 — the one-refresh-one-retry wrapper both push handlers now call Google through. Defaults to
+    // the NoRefreshGoogleOAuthClient-backed Tokens above, so a test that does not expect a refresh fails
+    // loudly if one happens.
+    private static PractitionerGoogleCalendarCall Calls(
+        IPractitionerIntegrationRepository integrations, PractitionerGoogleAccessTokens tokens)
+        => new(integrations, tokens, NullLogger<PractitionerGoogleCalendarCall>.Instance);
+
     private static PractitionerGoogleAccessTokens Tokens(IPractitionerIntegrationRepository integrations)
         => new(new StubEncryption(), new NoRefreshGoogleOAuthClient(), integrations,
             NullLogger<PractitionerGoogleAccessTokens>.Instance);
+
+    private static PractitionerGoogleAccessTokens RefreshingTokens(
+        IPractitionerIntegrationRepository integrations, CountingGoogleOAuthClient oauth)
+        => new(new StubEncryption(), oauth, integrations, NullLogger<PractitionerGoogleAccessTokens>.Instance);
+
+    // #4570 — see PractitionerCalendarPullSyncTests' copy: a client that refreshes and counts, because
+    // "exactly one refresh" is the property under test and only a counter can tell it from a loop.
+    private sealed class CountingGoogleOAuthClient : IGoogleOAuthClient
+    {
+        public int RefreshCalls { get; private set; }
+
+        public Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+        {
+            RefreshCalls++;
+            return Task.FromResult(new GoogleOAuthTokenResult("refreshed-access-token", null, 3600));
+        }
+
+        public Task RevokeAsync(string token, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 
     private sealed class NoRefreshGoogleOAuthClient : IGoogleOAuthClient
     {
