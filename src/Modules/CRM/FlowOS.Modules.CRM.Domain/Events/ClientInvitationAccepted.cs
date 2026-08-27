@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 
@@ -10,4 +11,13 @@ public sealed record ClientInvitationAccepted(
     ClientId ClientId,
     ClientInvitationId InvitationId,
     PlatformActorId AcceptedBy,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc) : ICarriesPersonalData
+{
+    // #4618 — what this event says about the CLIENT it concerns. Whether an account sits
+    // behind that client is CRM's own knowledge, resolved by a later pass, not stated here.
+    public void Describe(IPersonalDataWriter writer) =>
+        writer.About(PersonalDataSubject.Client(TenantId, ClientId.Value), "crm.invitation")
+              .Field("invitation_id", InvitationId.Value.ToString())
+              .Field("status", "Accepted")
+              .Field("occurred_at", OccurredAtUtc);
+}
