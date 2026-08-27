@@ -19,6 +19,10 @@ public sealed record PublicSlotDetail(
     int Available,
     string StudioName,
     TenantId TenantId,
+    // DEC-094 rule 1 (#4544) — who OWNS this class, and therefore who its money settles to. Distinct from
+    // TenantId, which says where it happens. Required and positional rather than trailing-optional: a
+    // default here would read as "the venue", which is the routing this field exists to end.
+    SlotOwner Owner,
     // #2950 — the class price: null = no price row, 0 = free, >0 = kopecks. The booking flow skips the
     // pay step entirely for a free class and uses this amount for the LiqPay checkout otherwise.
     long? PriceKopecks,
@@ -178,7 +182,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var imageUrl = slot.CoverImageUrl
             ?? (await sp.GetRequiredService<IHallRepository>().FindAsync(slot.HallId, tenant.Id, cancellationToken).ConfigureAwait(false))?.PhotoUrl;
 
-        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks, slot.Discipline, imageUrl);
+        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl);
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

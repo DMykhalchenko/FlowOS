@@ -48,6 +48,8 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult(status == PaymentStatus.Pending
             ? (PendingCountByProvider.TryGetValue(provider, out var count) ? count : PendingCount)
             : 0);
+    public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(PendingCountByProvider.TryGetValue(provider, out var payeeCount) ? payeeCount : PendingCount);
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
@@ -326,17 +328,16 @@ public sealed class PaymentProviderConnectionApplicationTests
 
         Assert.Null(result);
     }
-    // #4545 — PINS A KNOWN HOLE so its closing is visible rather than remembered. INV-PAY-012 refuses a
-    // rotate/disconnect while a payment is in flight, because the callback resolves the credential fresh
-    // at verification time. That guard counts PAYMENTS, and a Payment is tenant-owned, so it can only be
-    // asked about a studio — a practitioner-owned connection therefore skips it entirely.
+    // #4545 pinned this as a KNOWN HOLE and #4544 closed it — the test is kept, inverted, rather than
+    // deleted, because the hole and its closing are the same fact read from two sides.
     //
-    // That is CORRECT today only because nothing routes money to a practitioner rail: BookingPage still
-    // resolves by Slot.TenantId (#4544). The moment #4544 lands, this test starts asserting a real defect
-    // — a practitioner's credential rotatable mid-flight — and that is the point of writing it now. A
-    // comment saying "revisit in #4544" fails nobody; this fails whoever changes the routing.
+    // INV-PAY-012 refuses a rotate/disconnect while a payment is in flight, since the callback resolves
+    // the credential fresh at verification time. It used to count PAYMENTS by tenant, and a Payment is
+    // tenant-owned — so a practitioner-owned connection skipped the guard entirely. That was correct only
+    // while nothing routed money to a practitioner rail. #4544 routes money to one, so the guard now
+    // counts by the order's PAYEE and a practitioner's credential is protected exactly like a studio's.
     [Fact]
-    public async Task APractitionerOwnedConnection_CurrentlyBypassesThePendingPaymentGuard()
+    public async Task APractitionerOwnedConnection_IsRefusedARotateWhileItsOwnPaymentIsInFlight()
     {
         var practitioner = ConnectionOwner.Practitioner(PlatformActorId.New());
         var encryption = new FakeCredentialEncryptionService();
@@ -346,16 +347,39 @@ public sealed class PaymentProviderConnectionApplicationTests
             new ConnectPaymentProviderCommand(practitioner, PaymentProvider.LiqPay, "token", null, UserId),
             CancellationToken.None);
 
-        // A studio owner with the same in-flight payment WOULD be refused; this one is not, because the
-        // guard cannot see payments that do not belong to a tenant.
         var payments = new FakePaymentRepository { PendingCount = 1 };
 
-        await new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
-            new RotatePaymentProviderCredentialCommand(practitioner, PaymentProvider.LiqPay, "rotated"),
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
+                new RotatePaymentProviderCredentialCommand(practitioner, PaymentProvider.LiqPay, "rotated"),
+                CancellationToken.None));
+
+        Assert.Equal("payment.provider_disconnect_blocked_pending_payments", refusal.Message);
+
+        var connection = await repo.FindAsync(practitioner, PaymentProvider.LiqPay, CancellationToken.None);
+        Assert.Equal(1, connection!.CredentialVersion);
+    }
+
+    // The other half, and the reason the guard could not simply be widened to "any pending payment in
+    // this tenant": with nothing in flight ON THIS RAIL the rotation must still go through. A guard that
+    // refuses when it cannot tell is how a studio ends up unable to rotate a leaked secret.
+    [Fact]
+    public async Task APractitionerOwnedConnection_RotatesFreelyWhenNothingIsInFlightOnItsRail()
+    {
+        var practitioner = ConnectionOwner.Practitioner(PlatformActorId.New());
+        var encryption = new FakeCredentialEncryptionService();
+        var repo = new FakePaymentProviderConnectionRepository();
+
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(practitioner, PaymentProvider.LiqPay, "token", null, UserId),
             CancellationToken.None);
+
+        await new RotatePaymentProviderCredentialHandler(repo, encryption, new FakePaymentRepository { PendingCount = 0 })
+            .HandleAsync(
+                new RotatePaymentProviderCredentialCommand(practitioner, PaymentProvider.LiqPay, "rotated"),
+                CancellationToken.None);
 
         var connection = await repo.FindAsync(practitioner, PaymentProvider.LiqPay, CancellationToken.None);
         Assert.Equal(2, connection!.CredentialVersion);
     }
-
 }

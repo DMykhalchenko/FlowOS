@@ -205,7 +205,7 @@ public sealed class UnattemptedOrderSweepTests(SharedPostgresContainer postgres)
     }
 
     private Order OrderAt(DateTimeOffset createdAt, string subjectRef, long amountDueKopecks = 180000) =>
-        Order.Create(_tenant, _client, subjectRef, amountDueKopecks, "Безліміт на місяць", createdAt);
+        Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, subjectRef, amountDueKopecks, "Безліміт на місяць", createdAt);
 
     private async Task SeedAsync(Order order)
     {

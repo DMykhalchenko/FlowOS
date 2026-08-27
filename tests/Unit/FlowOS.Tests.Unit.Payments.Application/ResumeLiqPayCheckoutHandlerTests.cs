@@ -67,7 +67,7 @@ public sealed class ResumeLiqPayCheckoutHandlerTests
 
     private static Task<LiqPayCheckoutResult> AFirstCheckoutAsync(Harness h, long amountKopecks = 10000)
         => h.Generate.HandleAsync(
-            new GenerateLiqPayCheckoutCommand(Tenant, Client, OrderRef, amountKopecks, "Class", CallbackUrl, ReturnUrl),
+            new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, OrderRef, amountKopecks, "Class", CallbackUrl, ReturnUrl),
             CancellationToken.None);
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class ResumeLiqPayCheckoutHandlerTests
         // Nothing to resume is not the same as nothing to pay: this is the case the OPEN path covers, and
         // returning null here is what routes the caller to it.
         var h = NewHarness();
-        var order = Order.Create(Tenant, Client, OrderRef, 10000, "Class", DateTimeOffset.UtcNow);
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, OrderRef, 10000, "Class", DateTimeOffset.UtcNow);
         h.Orders.Seed(order);
 
         Assert.Null(await h.Resume.HandleAsync(h.Query(), CancellationToken.None));

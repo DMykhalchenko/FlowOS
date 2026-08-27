@@ -28,19 +28,20 @@ public sealed class LiqPayRefundProvider : IRefundProvider
         _credentialResolver = credentialResolver;
     }
 
-    public Task<RefundResult> RefundAsync(TenantId tenantId, string providerOrderRef, long amountKopecks, CancellationToken cancellationToken)
-        => CallAsync(tenantId, providerOrderRef, "refund", amountKopecks, cancellationToken);
+    public Task<RefundResult> RefundAsync(ConnectionOwner payee, string providerOrderRef, long amountKopecks, CancellationToken cancellationToken)
+        => CallAsync(payee, providerOrderRef, "refund", amountKopecks, cancellationToken);
 
-    public Task<RefundResult> CheckStatusAsync(TenantId tenantId, string providerOrderRef, CancellationToken cancellationToken)
-        => CallAsync(tenantId, providerOrderRef, "status", amountKopecks: null, cancellationToken);
+    public Task<RefundResult> CheckStatusAsync(ConnectionOwner payee, string providerOrderRef, CancellationToken cancellationToken)
+        => CallAsync(payee, providerOrderRef, "status", amountKopecks: null, cancellationToken);
 
     private async Task<RefundResult> CallAsync(
-        TenantId tenantId, string providerOrderRef, string action, long? amountKopecks, CancellationToken cancellationToken)
+        ConnectionOwner payee, string providerOrderRef, string action, long? amountKopecks, CancellationToken cancellationToken)
     {
-        // #4545 — a refund goes back through the rail that took the money, so this follows whatever the
-        // charge path resolved. That is the venue's today; #4544 moves both together, and they must move
-        // together — refunding through a different connection than the one charged fails at the provider.
-        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(tenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #4544 — a refund goes back through the rail that took the money, so this resolves the very party
+        // the charge path did: the order's payee (DEC-094 rule 1), no longer the venue by default. The two
+        // must move together — refunding through a different connection than the one charged fails at the
+        // provider, and where it did not fail it would be someone else's money.
+        var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
             throw new InvalidOperationException("payment.liqpay_public_key_missing");
 

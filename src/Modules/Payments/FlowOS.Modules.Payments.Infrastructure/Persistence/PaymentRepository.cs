@@ -58,6 +58,19 @@ public sealed class PaymentRepository : IPaymentRepository
         return query.CountAsync(cancellationToken);
     }
 
+    // #4544 — a join, because "is money in flight on this rail?" is a question about the ORDER's payee and
+    // the payment rows carry only a tenant. Kept as one query rather than two reads so a payment created
+    // between them cannot slip past the guard.
+    public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken cancellationToken)
+        => (from payment in _db.Payments
+            join order in _db.Orders on payment.OrderId equals order.Id
+            where payment.Provider == provider
+               && payment.Status == PaymentStatus.Pending
+               && order.Payee.Kind == payee.Kind
+               && order.Payee.Id == payee.Id
+            select payment.Id)
+           .CountAsync(cancellationToken);
+
     // Oldest first, and bounded: a backlog that has built up over an outage drains across several ticks
     // instead of loading every stale row of every tenant into one transaction.
     public async Task<IReadOnlyList<Payment>> GetStalePendingAsync(

@@ -30,6 +30,16 @@ public interface IPaymentRepository
     // on rotating or disconnecting provider B's credential.
     Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken cancellationToken);
 
+    // #4544 — the same INV-PAY-012 question asked of a PAYEE rather than a tenant, which is the only form
+    // of it that survives hoteling. A Payment is tenant-owned, so counting by tenant could only ever
+    // protect a studio's rail; a practitioner's connection was left unguarded and #4545 pinned that as a
+    // known hole, correct only while nothing routed money to one. This routes money to one.
+    //
+    // It is also STRICTLY MORE PRECISE for a studio: a payment in flight for a practitioner-owned class
+    // happening in that studio depends on the practitioner's credential, not the venue's, so counting it
+    // against the venue would block a rotation that is perfectly safe.
+    Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken cancellationToken);
+
     // #3417 — every tenant's stale Pending rows, for the expiry sweep. Cross-tenant BY DESIGN and the only
     // write path here that is: the sweep is a platform job with no tenant in context, the same shape as
     // FindByMonobankInvoiceIdAsync (a callback arrives naming an invoice, not a tenant). Every row it

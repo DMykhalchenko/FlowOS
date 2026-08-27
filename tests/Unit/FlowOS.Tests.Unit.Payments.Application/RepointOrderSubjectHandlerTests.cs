@@ -18,7 +18,7 @@ public sealed class RepointOrderSubjectHandlerTests
 
     private static Order SeedOrder(SeedableOrderRepository orders, string subjectRef, long amountDueKopecks = 10_000)
     {
-        var order = Order.Create(Tenant, Client, subjectRef, amountDueKopecks, "class", DateTimeOffset.UtcNow);
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, subjectRef, amountDueKopecks, "class", DateTimeOffset.UtcNow);
         orders.Seed(order);
         return order;
     }
@@ -128,7 +128,8 @@ public sealed class RepointOrderSubjectHandlerTests
     public async Task Repoint_AnotherTenantsOrder_IsNotReached()
     {
         var orders = new SeedableOrderRepository();
-        var other = Order.Create(TenantId.New(), Client, "booking-a", 10_000, "class", DateTimeOffset.UtcNow);
+        var otherTenant = TenantId.New();
+        var other = Order.Create(otherTenant, ConnectionOwner.Studio(otherTenant), Client, "booking-a", 10_000, "class", DateTimeOffset.UtcNow);
         orders.Seed(other);
 
         await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())

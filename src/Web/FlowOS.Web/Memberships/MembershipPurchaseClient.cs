@@ -267,7 +267,9 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         return await scope.ServiceProvider.GetRequiredService<GenerateLiqPayCheckoutHandler>()
             .HandleAsync(
                 new GenerateLiqPayCheckoutCommand(
-                    tenantId, new PaymentClientId(payer.Value), orderId, amountKopecks, description,
+                    // #4544 — a membership is the studio's own sale (see OrderOnMembershipPurchaseRequestedHandler);
+                    // its order is provisioned with the same payee, so this agrees with it rather than racing it.
+                    tenantId, ConnectionOwner.Studio(tenantId), new PaymentClientId(payer.Value), orderId, amountKopecks, description,
                     CallbackUrl: callbackUrl, ReturnUrl: returnUrl),
                 cancellationToken).ConfigureAwait(false);
     }

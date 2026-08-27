@@ -129,6 +129,21 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("subject_refs");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Payee", "FlowOS.Modules.Payments.Domain.Aggregates.Order.Payee#ConnectionOwner", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("payee_id");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("payee_kind");
+                        });
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt")

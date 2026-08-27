@@ -440,7 +440,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
         var order = await scope.ServiceProvider.GetRequiredService<OrderProvisioner>()
-            .EnsureAsync(tenant, clientId, orderId, 15000, "Test order", CancellationToken.None);
+            .EnsureAsync(tenant, ConnectionOwner.Studio(tenant), clientId, orderId, 15000, "Test order", CancellationToken.None);
         var payment = Payment.Create(tenant, order.Id, clientId, orderId, amountKopecks: 15000, description: "Test order");
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), "https://pay.mono/test", DateTimeOffset.UtcNow);
         await repo.AddAsync(payment, CancellationToken.None);
@@ -452,7 +452,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
         var order = await scope.ServiceProvider.GetRequiredService<OrderProvisioner>()
-            .EnsureAsync(tenant, clientId, orderId, 15000, "Test order", CancellationToken.None);
+            .EnsureAsync(tenant, ConnectionOwner.Studio(tenant), clientId, orderId, 15000, "Test order", CancellationToken.None);
         var payment = Payment.Create(tenant, order.Id, clientId, orderId, amountKopecks: 15000, description: "Test order");
         await repo.AddAsync(payment, CancellationToken.None);
         await repo.SaveChangesAsync(CancellationToken.None);

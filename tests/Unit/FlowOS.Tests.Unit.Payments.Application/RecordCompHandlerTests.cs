@@ -52,7 +52,7 @@ public sealed class RecordCompHandlerTests
     {
         var fixture = NewFixture();
         await new OrderProvisioner(fixture.Orders)
-            .EnsureAsync(Tenant, Client, "booking-a", 30_000, "Хатха-йога", CancellationToken.None);
+            .EnsureAsync(Tenant, ConnectionOwner.Studio(Tenant), Client, "booking-a", 30_000, "Хатха-йога", CancellationToken.None);
 
         var status = await fixture.Status.HandleAsync(
             new GetPaymentStatusByOrderIdQuery(Tenant, "booking-a"), CancellationToken.None);
@@ -100,7 +100,7 @@ public sealed class RecordCompHandlerTests
     {
         var fixture = NewFixture();
         await new OrderProvisioner(fixture.Orders)
-            .EnsureAsync(Tenant, Client, "booking-a", 45_000, "Хатха-йога", CancellationToken.None);
+            .EnsureAsync(Tenant, ConnectionOwner.Studio(Tenant), Client, "booking-a", 45_000, "Хатха-йога", CancellationToken.None);
 
         await fixture.Handler.HandleAsync(Comp("booking-a", amountKopecks: 30_000), CancellationToken.None);
 

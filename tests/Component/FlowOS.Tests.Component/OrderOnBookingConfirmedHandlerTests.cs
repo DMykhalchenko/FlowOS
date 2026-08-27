@@ -172,7 +172,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
     public async Task Replay_LeavesTheExistingOrderExactlyAsItStands()
     {
         var existing = Order.Create(
-            _tenant, new PaymentClientId(_clientId), BookingPaymentOrderId.For(_bookingId),
+            _tenant, ConnectionOwner.Studio(_tenant), new PaymentClientId(_clientId), BookingPaymentOrderId.For(_bookingId),
             25000, "Ранкова практика", DateTimeOffset.UtcNow);
 
         var orders = OrderRepository();
@@ -260,12 +260,42 @@ public sealed class OrderOnBookingConfirmedHandlerTests
             .First(c => c.GetMethodInfo().Name == nameof(IOrderRepository.AddAsync))
             .GetArguments()[0]!;
 
-    private ScheduleSlot? PricedSlot(long? priceKopecks)
+    // #4544 / DEC-094 rule 1 — the order records WHO is owed it, taken from the slot's owner and fixed
+    // here with the amount. It is fixed at confirmation for the same reason the price is: re-deriving the
+    // party later, from a slot that may since have been edited or deleted, is how a charge and its refund
+    // come to resolve different accounts.
+    [Fact]
+    public async Task PracticionerOwnedClass_ProvisionsAnOrderPayableToThePractitioner()
+    {
+        var teacher = PlatformActorId.New();
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000, SlotOwner.Practitioner(teacher))).HandleAsync(Message(), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(ConnectionOwner.Practitioner(teacher), order.Payee);
+    }
+
+    // The control — every slot that predates #4543 is studio-owned, and its order must still be the
+    // venue's. Without this the test above would also pass on a handler that named the practitioner
+    // unconditionally.
+    [Fact]
+    public async Task StudioOwnedClass_ProvisionsAnOrderPayableToTheStudio()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000)).HandleAsync(Message(), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(ConnectionOwner.Studio(_tenant), order.Payee);
+    }
+
+    private ScheduleSlot? PricedSlot(long? priceKopecks, SlotOwner? ownedBy = null)
     {
         var start = DateTimeOffset.UtcNow.AddDays(1);
         return ScheduleSlot.Create(
             _tenant, "Ранкова практика", new TimeRange(start, start.AddHours(1)), 10, "Hatha",
-            HallId.New(), priceKopecks: priceKopecks);
+            HallId.New(), priceKopecks: priceKopecks, ownedBy: ownedBy);
     }
 
     private Client LinkedClient(Guid actorId)

@@ -59,6 +59,7 @@ public sealed class GetEventDetailHandler
             slot.TimeRange.StartUtc,
             slot.TimeRange.EndUtc,
             slot.TenantId.Value,
+            slot.Owner,
             instructorName,
             instructorActorId?.Value,
             slot.Capacity,

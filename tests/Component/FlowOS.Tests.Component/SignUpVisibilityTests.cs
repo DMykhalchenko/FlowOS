@@ -3,6 +3,8 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Scheduling;
 using Xunit;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Tests.Component;
 
@@ -24,6 +26,7 @@ public sealed class SignUpVisibilityTests
         Title: "Ранкова Hatha",
         StartUtc: DateTimeOffset.UtcNow.AddDays(1),
         EndUtc: DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+        Owner: SlotOwner.Studio(new TenantId(Tenant)),
         TenantId: Tenant,
         InstructorDisplayName: "Олена",
         InstructorActorId: instructorActorId,

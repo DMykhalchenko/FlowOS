@@ -203,7 +203,7 @@ public sealed class PaymentHandoffScenario
         // handler does it; the booking key is the order's subject reference.
         var clientId = new PaymentClientId(Guid.NewGuid());
         var order = await new OrderProvisioner(new OrderRepository(db))
-            .EnsureAsync(tenant, clientId, orderId, PriceKopecks, "Хатха-йога", CancellationToken.None);
+            .EnsureAsync(tenant, ConnectionOwner.Studio(tenant), clientId, orderId, PriceKopecks, "Хатха-йога", CancellationToken.None);
 
         var payment = Payment.Create(tenant, order.Id, clientId, orderId, PriceKopecks, "Хатха-йога");
 

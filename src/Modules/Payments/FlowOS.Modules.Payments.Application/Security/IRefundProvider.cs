@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Security;
 
@@ -21,9 +21,13 @@ public sealed record RefundResult(RefundOutcome Outcome, string? FailureCode = n
 // docs; this interface is that seam, not a promise that a second implementation exists yet.
 public interface IRefundProvider
 {
-    Task<RefundResult> RefundAsync(TenantId tenantId, string providerOrderRef, long amountKopecks, CancellationToken cancellationToken);
+    // #4544 — the PAYEE, not the tenant: a refund must go back through the very connection that took the
+    // money (DEC-094 rule 1), and under hoteling that is the event's owner rather than the venue. Read it
+    // off the order the settlement belongs to; refunding through a different party's credential is
+    // refused by the provider, and would be a second party's money if it were not.
+    Task<RefundResult> RefundAsync(ConnectionOwner payee, string providerOrderRef, long amountKopecks, CancellationToken cancellationToken);
 
     // Ruling #6's query-before-retry policy: called by SettleRefundHandler when a duplicate attempt would
     // otherwise be blocked, and by the reconciliation worker for every row still Unknown.
-    Task<RefundResult> CheckStatusAsync(TenantId tenantId, string providerOrderRef, CancellationToken cancellationToken);
+    Task<RefundResult> CheckStatusAsync(ConnectionOwner payee, string providerOrderRef, CancellationToken cancellationToken);
 }

@@ -31,6 +31,10 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
         => Task.FromResult(0);
     public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(0);
+    // #4544 — answered from the store rather than a flat zero: a fake that always says "nothing is in
+    // flight" silently disarms the INV-PAY-012 guard for every test that uses it.
+    public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.Provider == provider && p.Status == PaymentStatus.Pending));
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
@@ -92,7 +96,7 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
         var payments = new SeedablePaymentRepository();
         var orders = new SeedableOrderRepository();
         var clientId = new PaymentClientId(Guid.NewGuid());
-        var order = Order.Create(Tenant, clientId, subjectRef, amountKopecks, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), clientId, subjectRef, amountKopecks, "Хатха-йога", DateTimeOffset.UtcNow);
         orders.Seed(order);
 
         if (withSettlement)

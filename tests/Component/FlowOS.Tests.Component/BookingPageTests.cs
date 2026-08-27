@@ -29,6 +29,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Tests.Component;
 
@@ -153,7 +154,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, FullPriceKopecks, Discipline);
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, nav) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
         cut.WaitForAssertion(() => Assert.Contains("/account/sign-in", nav.Uri));
@@ -371,7 +372,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         public Task<PublicSlotLookup> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult(new PublicSlotLookup(new PublicSlotDetail(
                 SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-                10, 5, "Demo Studio", Tenant, FullPriceKopecks, Discipline), AlreadyStarted: false));
+                10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline), AlreadyStarted: false));
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);

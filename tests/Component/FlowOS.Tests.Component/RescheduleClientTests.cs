@@ -454,7 +454,7 @@ public sealed class RescheduleClientTests
         public void Seed(TenantId tenantId, string orderId, PaymentStatus status, long amountKopecks)
         {
             var clientId = new PaymentClientId(Guid.NewGuid());
-            var order = Order.Create(tenantId, clientId, orderId, amountKopecks, "seed", DateTimeOffset.UtcNow);
+            var order = Order.Create(tenantId, ConnectionOwner.Studio(tenantId), clientId, orderId, amountKopecks, "seed", DateTimeOffset.UtcNow);
             Orders.Store.Add(order);
             var payment = Payment.Create(tenantId, order.Id, clientId, orderId, amountKopecks, "seed");
             if (status is PaymentStatus.Completed)
@@ -486,6 +486,10 @@ public sealed class RescheduleClientTests
         public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct) => throw new NotSupportedException();
+        // #4544 — answered from the store rather than a flat zero: a fake that always says "nothing is in
+        // flight" silently disarms the INV-PAY-012 guard for every test that uses it.
+        public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken ct)
+            => Task.FromResult(_byOrderId.Values.Count(p => p.Provider == provider && p.Status == PaymentStatus.Pending));
 
         public Task AddAsync(Payment payment, CancellationToken ct)
         {

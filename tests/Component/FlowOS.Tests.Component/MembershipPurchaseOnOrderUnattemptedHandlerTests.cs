@@ -184,7 +184,7 @@ public sealed class MembershipPurchaseOnOrderUnattemptedHandlerTests
 
     private Order OrderFor(MembershipPurchase purchase) =>
         Order.Create(
-            _tenant, new PaymentClientId(_clientId), MembershipPurchaseOrderId.For(purchase.Id.Value),
+            _tenant, ConnectionOwner.Studio(_tenant), new PaymentClientId(_clientId), MembershipPurchaseOrderId.For(purchase.Id.Value),
             180000, purchase.PlanName, DateTimeOffset.UtcNow);
 
     private OutboxMessage Message(Order order) =>

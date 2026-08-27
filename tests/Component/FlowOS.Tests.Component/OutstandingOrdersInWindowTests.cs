@@ -21,7 +21,7 @@ public sealed class OutstandingOrdersInWindowTests
     [Fact]
     public async Task AnOrderWithNoSettlements_IsOwedInFull()
     {
-        var order = Order.Create(_tenant, _client, "booking-1", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-1", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
 
         var result = await Handler(orders: [order], settlements: []).HandleAsync(Query(), CancellationToken.None);
 
@@ -36,7 +36,7 @@ public sealed class OutstandingOrdersInWindowTests
     [Fact]
     public async Task AFullySettledOrder_IsNotOwed()
     {
-        var order = Order.Create(_tenant, _client, "booking-2", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-2", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var paid = Settlement(order, 25000, SettlementKind.Cash, accepted: true);
 
         var result = await Handler(orders: [order], settlements: [paid]).HandleAsync(Query(), CancellationToken.None);
@@ -49,7 +49,7 @@ public sealed class OutstandingOrdersInWindowTests
     [Fact]
     public async Task ACompedOrder_IsNotOwed()
     {
-        var order = Order.Create(_tenant, _client, "booking-3", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-3", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var comp = Settlement(order, 25000, SettlementKind.Comp, accepted: true);
 
         var result = await Handler(orders: [order], settlements: [comp]).HandleAsync(Query(), CancellationToken.None);
@@ -60,7 +60,7 @@ public sealed class OutstandingOrdersInWindowTests
     [Fact]
     public async Task APartiallySettledOrder_IsOwedOnlyTheRemainder()
     {
-        var order = Order.Create(_tenant, _client, "booking-4", 90000, "Абонемент", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-4", 90000, "Абонемент", DateTimeOffset.UtcNow);
         var part = Settlement(order, 40000, SettlementKind.Cash, accepted: true);
 
         var result = await Handler(orders: [order], settlements: [part]).HandleAsync(Query(), CancellationToken.None);
@@ -76,7 +76,7 @@ public sealed class OutstandingOrdersInWindowTests
     [Fact]
     public async Task APendingAttempt_SettlesNothing()
     {
-        var order = Order.Create(_tenant, _client, "booking-5", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-5", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var pending = Settlement(order, 25000, SettlementKind.Charge, accepted: false);
 
         var result = await Handler(orders: [order], settlements: [pending]).HandleAsync(Query(), CancellationToken.None);
@@ -95,7 +95,7 @@ public sealed class OutstandingOrdersInWindowTests
     [Fact]
     public async Task AnOrderWithNoAttempt_IsNotReportedAsInFlight()
     {
-        var order = Order.Create(_tenant, _client, "booking-6", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-6", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
 
         var result = await Handler(orders: [order], settlements: []).HandleAsync(Query(), CancellationToken.None);
 
@@ -108,7 +108,7 @@ public sealed class OutstandingOrdersInWindowTests
     [Fact]
     public async Task AnEndedAttempt_IsNotInFlight()
     {
-        var order = Order.Create(_tenant, _client, "booking-7", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-7", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var expired = Settlement(order, 25000, SettlementKind.Charge, accepted: false);
         expired.Expire(DateTimeOffset.UtcNow);
 
@@ -124,7 +124,7 @@ public sealed class OutstandingOrdersInWindowTests
     [Fact]
     public async Task APendingRefund_IsNotASettlementAttempt()
     {
-        var order = Order.Create(_tenant, _client, "booking-8", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-8", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var refund = Settlement(order, 25000, SettlementKind.Refund, accepted: false);
 
         var result = await Handler(orders: [order], settlements: [refund]).HandleAsync(Query(), CancellationToken.None);

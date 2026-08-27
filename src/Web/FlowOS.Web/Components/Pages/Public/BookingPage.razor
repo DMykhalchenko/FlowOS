@@ -434,8 +434,13 @@ else
         // because the presence rule already omits the link without a usable address.
         _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
 
+        // The TIMING policy stays the VENUE's, deliberately: «оплата онлайн / у студії» is a question
+        // about the desk the money can be handed over at, which belongs to whoever keeps the room. What
+        // the class is paid THROUGH is the owner's, one line down.
         _policy = await Payments.GetPaymentTimingPolicyAsync(Slot.TenantId.Value, CancellationToken.None);
-        var connections = await Payments.GetConnectionsAsync(PaymentsSubject.Studio(Slot.TenantId.Value), CancellationToken.None);
+        // #4544 — the owner's rail (DEC-094 rules 1 and 6). Asking the venue here is what made a
+        // practitioner's own connection invisible on the page that decides whether they can be paid at all.
+        var connections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
         _liqPayConnected = connections.Any(c =>
             c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
 
@@ -677,7 +682,10 @@ else
             var baseUrl = Nav.BaseUri.TrimEnd('/');
             var orderId = BookingPaymentOrderId.For(booking.Id);
             _checkout = await CheckoutHandler.HandleAsync(new GenerateLiqPayCheckoutCommand(
-                Slot.TenantId, new PaymentClientId(actorGuid), orderId,
+                // #4544 — the money goes to whoever OWNS the class, not to the studio it happens in
+                // (DEC-094 rule 1). Every existing slot is studio-owned, so this is today's routing for
+                // all of them, and the practitioner case is the one that used to be unroutable.
+                Slot.TenantId, Slot.Owner.ToPayee(), new PaymentClientId(actorGuid), orderId,
                 amountDueKopecks, Slot.Title,
                 CallbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
                 // #2982 — return to THIS page carrying the booking, not to the class list. The old

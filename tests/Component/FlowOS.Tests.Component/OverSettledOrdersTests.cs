@@ -17,7 +17,7 @@ public sealed class OverSettledOrdersTests
     [Fact]
     public async Task AFullySettledOrder_IsNotOverSettled()
     {
-        var order = Order.Create(_tenant, _client, "booking-1", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-1", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var paid = Settlement(order, 25000, SettlementKind.Cash);
 
         var result = await Handler(orders: [order], settlements: [paid]).HandleAsync(Query(), CancellationToken.None);
@@ -28,7 +28,7 @@ public sealed class OverSettledOrdersTests
     [Fact]
     public async Task APartiallySettledOrder_IsNotOverSettled()
     {
-        var order = Order.Create(_tenant, _client, "booking-2", 90000, "Абонемент", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-2", 90000, "Абонемент", DateTimeOffset.UtcNow);
         var part = Settlement(order, 40000, SettlementKind.Cash);
 
         var result = await Handler(orders: [order], settlements: [part]).HandleAsync(Query(), CancellationToken.None);
@@ -42,7 +42,7 @@ public sealed class OverSettledOrdersTests
     [Fact]
     public async Task TwoSettlementsExceedingTheOrder_IsOverSettled()
     {
-        var order = Order.Create(_tenant, _client, "booking-3", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-3", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var online = Settlement(order, 25000, SettlementKind.Charge);
         var pos = Settlement(order, 25000, SettlementKind.Cash);
 
@@ -61,7 +61,7 @@ public sealed class OverSettledOrdersTests
     [Fact]
     public async Task ACompOnTopOfAFullPayment_IsOverSettled()
     {
-        var order = Order.Create(_tenant, _client, "booking-4", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-4", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var paid = Settlement(order, 25000, SettlementKind.Cash);
         var comp = Settlement(order, 25000, SettlementKind.Comp);
 
@@ -77,7 +77,7 @@ public sealed class OverSettledOrdersTests
     [Fact]
     public async Task AVoidedOrder_IsNeverOverSettled()
     {
-        var order = Order.Create(_tenant, _client, "booking-5", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var order = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-5", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
         var paid = Settlement(order, 25000, SettlementKind.Cash);
         order.Void([], "cancelled", DateTimeOffset.UtcNow);
 

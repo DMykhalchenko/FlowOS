@@ -47,7 +47,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
 
     public ReleaseSeatOnPaymentExpiryHandlerTests() =>
         _order = Order.Create(
-            SharedTenant, new PaymentClientId(Guid.NewGuid()), BookingPaymentOrderId.For(SharedBookingId),
+            SharedTenant, ConnectionOwner.Studio(SharedTenant), new PaymentClientId(Guid.NewGuid()), BookingPaymentOrderId.For(SharedBookingId),
             OrderKopecks, "Ранкова практика", DateTimeOffset.UtcNow);
 
     [Fact]

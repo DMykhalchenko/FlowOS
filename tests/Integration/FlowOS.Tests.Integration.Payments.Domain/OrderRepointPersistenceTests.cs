@@ -52,7 +52,7 @@ public sealed class OrderRepointPersistenceTests(SharedPostgresContainer postgre
         // A paid booking, written the way the checkout + callback path writes it.
         await using (var ctx = new PaymentsDbContext(Options()))
         {
-            var order = Order.Create(tenant, client, oldRef, 30000, "Хатха-йога", DateTimeOffset.UtcNow);
+            var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), client, oldRef, 30000, "Хатха-йога", DateTimeOffset.UtcNow);
             ctx.Orders.Add(order);
             var payment = Payment.Create(tenant, order.Id, client, oldRef, 30000, "Хатха-йога");
             payment.MarkCompleted("{}", DateTimeOffset.UtcNow);

@@ -44,7 +44,7 @@ public sealed class RefundIdempotencyIndexTests(SharedPostgresContainer postgres
 
         await using (var ctx = new PaymentsDbContext(Options()))
         {
-            var order = Order.Create(tenant, client, "booking-1", 10000, "Хатха-йога", DateTimeOffset.UtcNow);
+            var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), client, "booking-1", 10000, "Хатха-йога", DateTimeOffset.UtcNow);
             ctx.Orders.Add(order);
             original = Payment.Create(tenant, order.Id, client, "order-1", 10000, "Хатха-йога",
                 provider: PaymentProvider.LiqPay);
@@ -86,7 +86,7 @@ public sealed class RefundIdempotencyIndexTests(SharedPostgresContainer postgres
 
         await using (var ctx = new PaymentsDbContext(Options()))
         {
-            var order = Order.Create(tenant, client, "booking-2", 10000, "Хатха-йога", DateTimeOffset.UtcNow);
+            var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), client, "booking-2", 10000, "Хатха-йога", DateTimeOffset.UtcNow);
             ctx.Orders.Add(order);
             original = Payment.Create(tenant, order.Id, client, "order-2", 10000, "Хатха-йога",
                 provider: PaymentProvider.LiqPay);

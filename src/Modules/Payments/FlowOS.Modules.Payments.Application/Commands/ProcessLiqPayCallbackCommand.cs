@@ -57,10 +57,10 @@ public sealed class ProcessLiqPayCallbackHandler
         // of an existence oracle than it was before. A reference with no row falls back to the venue's
         // key purely so that ordering can be preserved.
         var payment = await _repository.FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
-        var order = payment is null
+        var payeeOrder = payment is null
             ? null
-            : await _orders.GetAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
-        var payee = order?.Payee ?? ConnectionOwner.Studio(command.TenantId);
+            : await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
+        var payee = payeeOrder?.Payee ?? ConnectionOwner.Studio(command.TenantId);
 
         var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (!_signatureService.VerifySignature(command.Data, command.Signature, credential.PlaintextCredential))
