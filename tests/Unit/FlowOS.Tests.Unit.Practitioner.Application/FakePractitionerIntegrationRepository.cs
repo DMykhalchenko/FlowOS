@@ -50,8 +50,13 @@ internal sealed class FakeGoogleOAuthClient : FlowOS.Modules.Practitioner.Applic
 {
     private readonly Func<string, string, FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult> _respond;
     private readonly bool _revokeThrows;
+    private Func<string, FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult>? _refresh;
 
     public List<string> RevokedTokens { get; } = [];
+
+    // #4562 — what the refresh grant was actually presented, so a test can assert the STORED refresh
+    // token was sent rather than merely that some refresh happened.
+    public List<string> RefreshedWith { get; } = [];
 
     public FakeGoogleOAuthClient(
         Func<string, string, FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult> respond,
@@ -67,12 +72,41 @@ internal sealed class FakeGoogleOAuthClient : FlowOS.Modules.Practitioner.Applic
     public static FakeGoogleOAuthClient Rejecting()
         => new((_, _) => throw new InvalidOperationException("practitioner.google_oauth_exchange_rejected"));
 
+    // #4562 — a refresh grant answers with a new access token and, normally, NO refresh token: Google
+    // returns one only when it rotates the grant. The default here mirrors that, because a fake that
+    // always hands back a refresh token would hide the exact bug of overwriting the stored one with null.
+    public FakeGoogleOAuthClient RefreshingTo(string accessToken, string? refreshToken = null, int expiresIn = 3600)
+    {
+        _refresh = _ => new FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult(accessToken, refreshToken, expiresIn);
+        return this;
+    }
+
+    public FakeGoogleOAuthClient RefreshRejecting()
+    {
+        _refresh = _ => throw new InvalidOperationException("practitioner.google_oauth_refresh_rejected");
+        return this;
+    }
+
     public static FakeGoogleOAuthClient RevokeFailing()
         => new((_, _) => throw new InvalidOperationException("practitioner.google_oauth_exchange_rejected"), revokeThrows: true);
 
     public Task<FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult> ExchangeCodeAsync(
         string code, string redirectUri, CancellationToken cancellationToken)
         => Task.FromResult(_respond(code, redirectUri));
+
+    public Task<FlowOS.Modules.Practitioner.Application.Ports.GoogleOAuthTokenResult> RefreshAsync(
+        string refreshToken, CancellationToken cancellationToken)
+    {
+        RefreshedWith.Add(refreshToken);
+
+        // No configured behaviour means the test did not expect a refresh at all — say so loudly rather
+        // than answering with a plausible token, which would let a test that silently refreshes on every
+        // call still pass.
+        if (_refresh is null)
+            throw new InvalidOperationException("FakeGoogleOAuthClient: RefreshAsync called but no refresh behaviour was configured.");
+
+        return Task.FromResult(_refresh(refreshToken));
+    }
 
     public Task RevokeAsync(string token, CancellationToken cancellationToken)
     {
@@ -88,4 +122,21 @@ internal sealed class FakePractitionerCredentialEncryptionService : FlowOS.Modul
 {
     public string Encrypt(string plaintext, PlatformActorId actorId) => $"enc:{plaintext}";
     public string Decrypt(string ciphertext, PlatformActorId actorId) => ciphertext[4..];
+}
+
+// #4562 — every credential read path now goes through PractitionerGoogleAccessTokens, so the tests build
+// one instead of handing an encryption service straight to a handler. The OAuth client defaults to a fake
+// with NO refresh behaviour configured, which THROWS if a refresh is attempted: that is deliberate, so a
+// test asserting the non-expired path fails loudly if the resolver ever starts refreshing unconditionally.
+internal static class TestGoogleAccessTokens
+{
+    public static FlowOS.Modules.Practitioner.Application.Integrations.PractitionerGoogleAccessTokens For(
+        FakePractitionerIntegrationRepository integrations,
+        FakeGoogleOAuthClient? oauth = null)
+        => new(
+            new FakePractitionerCredentialEncryptionService(),
+            oauth ?? FakeGoogleOAuthClient.Succeeding(),
+            integrations,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<
+                FlowOS.Modules.Practitioner.Application.Integrations.PractitionerGoogleAccessTokens>.Instance);
 }

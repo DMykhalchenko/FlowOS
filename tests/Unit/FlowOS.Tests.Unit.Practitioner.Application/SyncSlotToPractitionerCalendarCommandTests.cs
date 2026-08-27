@@ -31,7 +31,7 @@ public sealed class SyncSlotToPractitionerCalendarCommandTests
     {
         var handler = new PreparePractitionerCalendarSyncHandler(
             new FakePractitionerIntegrationRepository(), new FakePractitionerCalendarSyncRecordRepository(),
-            new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance);
+            TestGoogleAccessTokens.For(new FakePractitionerIntegrationRepository()), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance);
 
         var result = await handler.HandleAsync(new PreparePractitionerCalendarSyncCommand(ActorId, TenantId, Guid.NewGuid()), CancellationToken.None);
 
@@ -46,7 +46,7 @@ public sealed class SyncSlotToPractitionerCalendarCommandTests
         await repository.AddAsync(integration, CancellationToken.None);
         var handler = new PreparePractitionerCalendarSyncHandler(
             repository, new FakePractitionerCalendarSyncRecordRepository(),
-            new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance);
+            TestGoogleAccessTokens.For(repository), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance);
 
         var result = await handler.HandleAsync(new PreparePractitionerCalendarSyncCommand(ActorId, TenantId, Guid.NewGuid()), CancellationToken.None);
 
@@ -59,7 +59,7 @@ public sealed class SyncSlotToPractitionerCalendarCommandTests
         var (repository, integration) = await SeedConnectedAsync();
         var handler = new PreparePractitionerCalendarSyncHandler(
             repository, new FakePractitionerCalendarSyncRecordRepository(),
-            new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance);
+            TestGoogleAccessTokens.For(repository), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance);
 
         var result = await handler.HandleAsync(new PreparePractitionerCalendarSyncCommand(ActorId, TenantId, Guid.NewGuid()), CancellationToken.None);
 
@@ -80,7 +80,7 @@ public sealed class SyncSlotToPractitionerCalendarCommandTests
         await records.AddAsync(record, CancellationToken.None);
 
         var handler = new PreparePractitionerCalendarSyncHandler(
-            repository, records, new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance);
+            repository, records, TestGoogleAccessTokens.For(repository), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance);
 
         var result = await handler.HandleAsync(new PreparePractitionerCalendarSyncCommand(ActorId, TenantId, sessionId), CancellationToken.None);
 
@@ -126,7 +126,7 @@ public sealed class SyncSlotToPractitionerCalendarCommandTests
     {
         var handler = new PreparePractitionerCalendarDeleteHandler(
             new FakePractitionerCalendarSyncRecordRepository(), new FakePractitionerIntegrationRepository(),
-            new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance);
+            TestGoogleAccessTokens.For(new FakePractitionerIntegrationRepository()), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance);
 
         var result = await handler.HandleAsync(new PreparePractitionerCalendarDeleteCommand(TenantId, Guid.NewGuid()), CancellationToken.None);
 
@@ -143,7 +143,7 @@ public sealed class SyncSlotToPractitionerCalendarCommandTests
 
         var handler = new PreparePractitionerCalendarDeleteHandler(
             records, new FakePractitionerIntegrationRepository(),
-            new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance);
+            TestGoogleAccessTokens.For(new FakePractitionerIntegrationRepository()), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance);
 
         var result = await handler.HandleAsync(new PreparePractitionerCalendarDeleteCommand(TenantId, sessionId), CancellationToken.None);
 
@@ -162,7 +162,7 @@ public sealed class SyncSlotToPractitionerCalendarCommandTests
         await records.AddAsync(record, CancellationToken.None);
 
         var handler = new PreparePractitionerCalendarDeleteHandler(
-            records, repository, new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance);
+            records, repository, TestGoogleAccessTokens.For(repository), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance);
 
         var result = await handler.HandleAsync(new PreparePractitionerCalendarDeleteCommand(TenantId, sessionId), CancellationToken.None);
 

@@ -54,7 +54,7 @@ public sealed class PractitionerCalendarPullSyncJob
     // Returns the count of integrations successfully synced this run.
     public async Task<int> RunAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var targets = await _prepare.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(), cancellationToken).ConfigureAwait(false);
+        var targets = await _prepare.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(now), cancellationToken).ConfigureAwait(false);
         if (targets.Count == 0)
             return 0;
 

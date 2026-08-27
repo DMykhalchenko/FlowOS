@@ -19,6 +19,15 @@ public interface IGoogleOAuthClient
 {
     Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken);
 
+    // #4562 — the refresh grant. Without it a stored access token simply expires (Google's are ~1 hour)
+    // and every connection degrades within the hour of being made, so "reconnect" became the normal
+    // practitioner experience rather than an exceptional one.
+    //
+    // The result's RefreshToken is normally NULL here: Google returns a new one only when it rotates the
+    // grant, and a caller that overwrites its stored refresh token with that null has thrown away its
+    // only way to refresh again. Keep the existing one unless a new one actually arrives.
+    Task<GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
+
     // TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4417) — Google's revoke endpoint accepts
     // either an access or a refresh token and invalidates the whole grant either way. Best-effort from
     // the caller's point of view: the caller must clear its own local credential regardless of whether

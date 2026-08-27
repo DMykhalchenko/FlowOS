@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Security.Cryptography;
-using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Application.Integrations;
 using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
 using Microsoft.Extensions.Logging;
 
@@ -16,22 +14,22 @@ namespace FlowOS.Modules.Practitioner.Application.Commands;
 // Integrations module — Practitioner must not reference it. The Web-layer periodic job calls Prepare to
 // get every Connected integration + its decrypted access token, calls the adapter once per integration,
 // then calls Complete to persist the fresh busy-block set.
-public sealed record PreparePractitionerCalendarPullSyncCommand;
+public sealed record PreparePractitionerCalendarPullSyncCommand(DateTimeOffset NowUtc);
 
 public sealed record PractitionerCalendarPullSyncTarget(PractitionerIntegrationId IntegrationId, PlatformActorId ActorId, string AccessToken);
 
 public sealed class PreparePractitionerCalendarPullSyncHandler
 {
     private readonly IPractitionerIntegrationRepository _integrations;
-    private readonly ICredentialEncryptionService _encryption;
+    private readonly PractitionerGoogleAccessTokens _tokens;
     private readonly ILogger<PreparePractitionerCalendarPullSyncHandler> _logger;
 
     public PreparePractitionerCalendarPullSyncHandler(
-        IPractitionerIntegrationRepository integrations, ICredentialEncryptionService encryption,
+        IPractitionerIntegrationRepository integrations, PractitionerGoogleAccessTokens tokens,
         ILogger<PreparePractitionerCalendarPullSyncHandler> logger)
     {
         _integrations = integrations;
-        _encryption = encryption;
+        _tokens = tokens;
         _logger = logger;
     }
 
@@ -45,22 +43,33 @@ public sealed class PreparePractitionerCalendarPullSyncHandler
         var targets = new List<PractitionerCalendarPullSyncTarget>(connected.Count);
         foreach (var integration in connected)
         {
-            if (integration.Credential is not { } credential)
-                continue;
+            var token = await _tokens.ResolveAsync(integration, command.NowUtc, cancellationToken).ConfigureAwait(false);
 
-            try
+            switch (token.Outcome)
             {
-                var plaintext = _encryption.Decrypt(credential.EncryptedValue, integration.ActorId);
-                var payload = JsonSerializer.Deserialize<PractitionerCalendarCredentialPayload>(plaintext);
-                if (string.IsNullOrWhiteSpace(payload?.AccessToken))
-                    continue;
+                case GoogleAccessTokenOutcome.Available:
+                    targets.Add(new PractitionerCalendarPullSyncTarget(integration.Id, integration.ActorId, token.AccessToken!));
+                    break;
 
-                targets.Add(new PractitionerCalendarPullSyncTarget(integration.Id, integration.ActorId, payload.AccessToken));
-            }
-            catch (Exception ex) when (ex is CryptographicException or JsonException)
-            {
-                _logger.LogWarning(
-                    ex, "Stored credential for integration {IntegrationId} could not be read — skipping this pull-sync run.", integration.Id.Value);
+                // #4562 — a refusal here must DEGRADE, not skip. Skipping is what the old code did for an
+                // unreadable credential, and it leaves the integration Connected forever: Settings keeps
+                // saying "connected", the practitioner is never told to reconnect, and the next tick
+                // repeats the same refused refresh every 15 minutes. That silent-stuck state is exactly
+                // what #4525 fixed for adapter failures, and it would have been reintroduced here by the
+                // one path that never reaches the adapter at all.
+                case GoogleAccessTokenOutcome.RefreshFailed:
+                    integration.StartSync();
+                    integration.MarkDegraded(IntegrationFailureReason.RefreshFailed);
+                    await _integrations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                    _logger.LogWarning(
+                        "Integration {IntegrationId} degraded — its Google token could not be refreshed.", integration.Id.Value);
+                    break;
+
+                // Unreadable stays a SKIP: the blob is undecryptable or malformed, which no reconnect
+                // prompt can be derived from honestly — it is a data fault on our side, already logged by
+                // the resolver, and degrading on it would blame the practitioner for it.
+                default:
+                    break;
             }
         }
 
@@ -95,5 +104,6 @@ public sealed class CompletePractitionerCalendarPullSyncHandler
     }
 }
 
-// PractitionerCalendarCredentialPayload is defined in SyncSlotToPractitionerCalendarCommand.cs (#4434) —
-// same assembly, same "just the AccessToken" shape this handler needs off the same wire format.
+// The credential is no longer read here at all: PractitionerGoogleAccessTokens (#4562) owns decrypting
+// it, deciding whether it has expired, refreshing it and persisting the rotation, so all three read paths
+// answer that question the same way instead of three minimal payload shapes drifting apart.

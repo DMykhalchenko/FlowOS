@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Integrations;
+using FlowOS.Modules.Practitioner.Application.Ports;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
@@ -64,7 +65,7 @@ public sealed class PractitionerCalendarPullSyncTests
         var events = new FakeEventPublisher();
         var availability = new FakePractitionerAvailabilityRepository();
         var job = new PractitionerCalendarPullSyncJob(
-            new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
             NoOpConflictsHandler(blocks),
@@ -106,8 +107,9 @@ public sealed class PractitionerCalendarPullSyncTests
     {
         var blocks = new FakeBusyBlockRepository();
         var events = new FakeEventPublisher();
+        var empty = new FakeIntegrationRepository([]);
         var job = new PractitionerCalendarPullSyncJob(
-            new PreparePractitionerCalendarPullSyncHandler(new FakeIntegrationRepository([]), new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new PreparePractitionerCalendarPullSyncHandler(empty, Tokens(empty), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             StubAdapter.Returning(),
             NoOpConflictsHandler(blocks),
@@ -137,7 +139,7 @@ public sealed class PractitionerCalendarPullSyncTests
         var events = new FakeEventPublisher();
 
         var job = new PractitionerCalendarPullSyncJob(
-            new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
             NoOpConflictsHandler(blocks),
@@ -186,7 +188,7 @@ public sealed class PractitionerCalendarPullSyncTests
         var availability = new FailingPractitionerAvailabilityRepository(failFor: actorA);
 
         var job = new PractitionerCalendarPullSyncJob(
-            new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
             NoOpConflictsHandler(blocks),
@@ -225,7 +227,7 @@ public sealed class PractitionerCalendarPullSyncTests
         var availability = new FakePractitionerAvailabilityRepository();
 
         var job = new PractitionerCalendarPullSyncJob(
-            new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
             NoOpConflictsHandler(blocks),
@@ -260,7 +262,7 @@ public sealed class PractitionerCalendarPullSyncTests
         var availability = new FakePractitionerAvailabilityRepository();
 
         var job = new PractitionerCalendarPullSyncJob(
-            new PreparePractitionerCalendarPullSyncHandler(integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
             new CompletePractitionerCalendarPullSyncHandler(blocks),
             adapter,
             NoOpConflictsHandler(blocks),
@@ -622,6 +624,25 @@ public sealed class PractitionerCalendarPullSyncTests
 
             return Task.FromResult(_blocks);
         }
+    }
+
+
+    // #4562 — the credential read paths now resolve through PractitionerGoogleAccessTokens. The OAuth
+    // client here has no refresh behaviour configured and THROWS if a refresh is attempted, so a test
+    // covering a live (non-expired) token fails loudly if the resolver ever refreshes unconditionally.
+    private static PractitionerGoogleAccessTokens Tokens(IPractitionerIntegrationRepository integrations)
+        => new(new StubEncryption(), new NoRefreshGoogleOAuthClient(), integrations,
+            NullLogger<PractitionerGoogleAccessTokens>.Instance);
+
+    private sealed class NoRefreshGoogleOAuthClient : IGoogleOAuthClient
+    {
+        public Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+            => throw new NotSupportedException("A refresh was attempted where the test expected a live token.");
+
+        public Task RevokeAsync(string token, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class StubEncryption : ICredentialEncryptionService

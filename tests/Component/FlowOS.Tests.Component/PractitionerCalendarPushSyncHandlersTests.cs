@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Integrations;
+using FlowOS.Modules.Practitioner.Application.Ports;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
@@ -66,7 +67,7 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         => new(
             new GetSlotForEditHandler(slots),
             new GetStudioInstructorsHandler(instructors),
-            new PreparePractitionerCalendarSyncHandler(integrations, records, new StubEncryption(), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance),
+            new PreparePractitionerCalendarSyncHandler(integrations, records, Tokens(integrations), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance),
             new CompletePractitionerCalendarSyncHandler(records),
             adapter,
             events ?? new FakeEventPublisher());
@@ -75,7 +76,7 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         FakePractitionerCalendarSyncRecordRepository records, FakePractitionerIntegrationRepository integrations, StubAdapter adapter,
         FakeEventPublisher? events = null)
         => new(
-            new PreparePractitionerCalendarDeleteHandler(records, integrations, new StubEncryption(), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance),
+            new PreparePractitionerCalendarDeleteHandler(records, integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarDeleteHandler>.Instance),
             new CompletePractitionerCalendarDeleteHandler(records),
             adapter,
             integrations,
@@ -414,6 +415,25 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
             DeletedEventIds.Add(eventId);
             return Task.CompletedTask;
         }
+    }
+
+
+    // #4562 — the credential read paths now resolve through PractitionerGoogleAccessTokens. The OAuth
+    // client here has no refresh behaviour configured and THROWS if a refresh is attempted, so a test
+    // covering a live (non-expired) token fails loudly if the resolver ever refreshes unconditionally.
+    private static PractitionerGoogleAccessTokens Tokens(IPractitionerIntegrationRepository integrations)
+        => new(new StubEncryption(), new NoRefreshGoogleOAuthClient(), integrations,
+            NullLogger<PractitionerGoogleAccessTokens>.Instance);
+
+    private sealed class NoRefreshGoogleOAuthClient : IGoogleOAuthClient
+    {
+        public Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+            => throw new NotSupportedException("A refresh was attempted where the test expected a live token.");
+
+        public Task RevokeAsync(string token, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class StubEncryption : ICredentialEncryptionService
