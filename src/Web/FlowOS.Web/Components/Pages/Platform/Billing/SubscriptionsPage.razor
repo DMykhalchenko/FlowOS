@@ -14,7 +14,8 @@
 @inject ILogger<SubscriptionsPage> Logger
 
 @* The platform operator's subscription ledger and the only caller of GrantSubscriptionDiscountHandler
-   (spec: docs/ui/pages/platform/subscriptions/spec.md, #4571). A ledger with one action, not a form:
+   (#4571) and RemoveSubscriptionDiscountHandler (#4575)
+   (spec: docs/ui/pages/platform/subscriptions/spec.md). A ledger with row actions, not a form:
    the question an operator arrives with is «who is already comped, and on what grounds», and a
    write-only form would let the same partner be comped twice and show neither.
 
@@ -109,8 +110,10 @@
     private ListState _state = ListState.Loading;
     private string? _loadMessage;
     private string? _grantMessage;
+    private string? _removeMessage;
     private bool _isMutating;
     private string? _grantingKey;
+    private string? _removingKey;
     private string _percent = DefaultPercent;
     private string _reason = string.Empty;
     private string _periods = string.Empty;
@@ -153,12 +156,26 @@
                     <span class="sb-disc">@DiscountText(row)</span>
                 }
             </span>
-            @if (CanGrant(row) && _grantingKey != KeyOf(row))
+            @if (!IsOpen(row) && (CanRemove(row) || CanGrant(row)))
             {
-                <button type="button" class="sb-act" disabled="@_isMutating"
-                        @onclick="@(() => BeginGrant(row))">
-                    @Localizer["SubscriptionLedger.Grant"]
-                </button>
+                @* «Зняти» left of «Знижка»: the take-weighted key stays at the end of the row's reading
+                   flow, and the destructive one is not where the thumb lands by default. *@
+                <span class="sb-acts">
+                    @if (CanRemove(row))
+                    {
+                        <button type="button" class="sb-act" disabled="@_isMutating"
+                                @onclick="@(() => BeginRemove(row))">
+                            @Localizer["SubscriptionLedger.Remove"]
+                        </button>
+                    }
+                    @if (CanGrant(row))
+                    {
+                        <button type="button" class="sb-act" disabled="@_isMutating"
+                                @onclick="@(() => BeginGrant(row))">
+                            @Localizer["SubscriptionLedger.Grant"]
+                        </button>
+                    }
+                </span>
             }
         </div>
 
@@ -207,6 +224,33 @@
                 </div>
             </div>
         }
+
+        @if (_removingKey == KeyOf(row))
+        {
+            @* Same place as the grant form, under its own row — the two row actions must not answer in
+               two different places. A confirm, not a form: the command takes nothing but the subject. *@
+            <div class="sb-form">
+                @if (!string.IsNullOrWhiteSpace(_removeMessage))
+                {
+                    <p class="sb-warn flow-inline-message flow-inline-message-error" role="alert">@_removeMessage</p>
+                }
+                <p class="sb-note"><b>@RemoveConfirmText(row)</b></p>
+                @* Why this action confirms and the grant does not: a grant can be amended by another
+                   grant, but a removal discards the reason text that made the row an audit record. *@
+                <p class="sb-note">@Localizer["SubscriptionLedger.RemoveConsequence"]</p>
+                <div class="sb-dock">
+                    <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelRemove">
+                        @Shared["Common.Cancel"]
+                    </button>
+                    @* Danger ink, not the take fill: the take fill means «this is the move you came for»,
+                       and on a confirm it is the escape that is (component-canon §4a, #3590). *@
+                    <button type="button" class="sb-key sb-key-danger" disabled="@_isMutating"
+                            @onclick="@(() => RemoveAsync(row))">
+                        @Localizer["SubscriptionLedger.RemoveSubmit"]
+                    </button>
+                </div>
+            </div>
+        }
     </li>;
 
     private async Task LoadAsync()
@@ -246,6 +290,7 @@
 
     private void BeginGrant(SubscriptionLedgerRow row)
     {
+        CancelRemove();
         _grantingKey = KeyOf(row);
         // Prefilled from the row when replacing: an operator amending a period count should not have to
         // retype a reason that is already on the record.
@@ -319,8 +364,65 @@
         }
     }
 
+    private void BeginRemove(SubscriptionLedgerRow row)
+    {
+        CancelGrant();
+        _removingKey = KeyOf(row);
+        _removeMessage = null;
+    }
+
+    private void CancelRemove()
+    {
+        _removingKey = null;
+        _removeMessage = null;
+    }
+
+    private async Task RemoveAsync(SubscriptionLedgerRow row)
+    {
+        if (_isMutating) return;
+
+        _isMutating = true;
+        _removeMessage = null;
+
+        try
+        {
+            var result = await Subscriptions.RemoveDiscountAsync(row.SubjectKind, row.SubjectId, CancellationToken.None);
+            if (result.Success)
+            {
+                CancelRemove();
+                // The discount line DISAPPEARING is the feedback, where the operator is already looking.
+                await LoadAsync();
+            }
+            else if (result.ErrorCode == "platform.subscription.no_discount_to_remove")
+            {
+                // The one way this refusal is reachable is a second operator who removed it first, and the
+                // copy says so — but leaving the row showing the discount it no longer has makes the key
+                // fail forever, with no in-page way to learn the truth. So re-read: the row losing its
+                // discount line and its key is the honest state. The notice goes at PAGE level, against
+                // the spec's usual rule, precisely because the row-level anchor for it no longer exists.
+                CancelRemove();
+                await LoadAsync();
+                _loadMessage = MapError(result.ErrorCode);
+            }
+            else
+            {
+                _removeMessage = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Removing a subscription discount failed");
+            _removeMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
     private string MapError(string? errorCode) => errorCode switch
     {
+        "platform.subscription.no_discount_to_remove" => Localizer["SubscriptionLedger.ErrNoDiscount"],
         "platform.subscription.discount_percent_invalid" => Localizer["SubscriptionLedger.ErrPercentInvalid"],
         "platform.subscription.discount_reason_required" => Localizer["SubscriptionLedger.ErrReasonRequired"],
         "platform.subscription.discount_periods_invalid" => Localizer["SubscriptionLedger.ErrPeriodsInvalid"],
@@ -332,6 +434,19 @@
     // A Cancelled subscription refuses GrantDiscount (platform.subscription.invalid_transition), so it
     // gets no key at all rather than one that can only fail (#2520).
     private static bool CanGrant(SubscriptionLedgerRow row) => row.State != SubscriptionViewState.Cancelled;
+
+    // Deliberately NOT the same predicate: RemoveDiscount guards on the DISCOUNT's presence
+    // (platform.subscription.no_discount_to_remove), not on status — so a cancelled subject still
+    // carrying a comp keeps this key, which is exactly the row an operator needs to be able to clear.
+    private static bool CanRemove(SubscriptionLedgerRow row) => row.HasDiscount;
+
+    private bool IsOpen(SubscriptionLedgerRow row) => _grantingKey == KeyOf(row) || _removingKey == KeyOf(row);
+
+    private string RemoveConfirmText(SubscriptionLedgerRow row) => string.Format(
+        CultureInfo.CurrentCulture,
+        Localizer["SubscriptionLedger.RemoveConfirm"],
+        row.DiscountPercentOff,
+        row.DiscountReason);
 
     private static string KeyOf(SubscriptionLedgerRow row) => $"{row.SubjectKind}:{row.SubjectId}";
 

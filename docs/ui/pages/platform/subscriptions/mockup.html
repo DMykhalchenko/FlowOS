@@ -46,6 +46,16 @@
   .sb-act { flex:none; font:600 13px var(--sans); color:var(--sumi); background:var(--paper-2);
             border:1px solid var(--line-1); border-radius:var(--r-sm); padding:0 14px;
             min-height:44px; cursor:pointer; }
+  /* «Зняти» sits LEFT of «Знижка»: the take-weighted key stays at the end of the row's reading flow,
+     and the destructive one is not where the thumb lands by default. */
+  .sb-acts { flex:none; display:flex; gap:8px; }
+  /* Below 640px the keys take their own line: with two of them the label was left too little width
+     (measured at 390px — a studio name broke across three lines). Scoped to the narrow FRAME, not to a
+     @media: these frames are fixed-width elements inside an ordinary window, so a viewport query would
+     be inert at desktop width — showing the very layout this rule replaces — and would fire for the
+     720px .frame.wide at a narrow one. The shipped rule IS a @media (the app's row is the viewport). */
+  .frame:not(.wide) .sb-row { flex-direction:column; align-items:stretch; gap:10px; }
+  .frame:not(.wide) .sb-acts { justify-content:flex-end; }
 
   /* ── Inline grant form (component-canon §4a) ── */
   .sb-form { border-top:1px solid var(--line); padding:14px 0 4px; }
@@ -59,6 +69,9 @@
          border:1px solid var(--line-1); background:var(--paper-2); color:var(--sumi); cursor:pointer; }
   /* --take-dark, not --take: --ink-on-take on plain --take is 3.7:1 (#3393). */
   .key.primary { background:var(--take-dark); color:var(--ink-on-take); border-color:transparent; min-height:48px; }
+  /* The confirm of a removal is danger ink, never the take fill — the take fill means «this is the move
+     you came for», and here the escape is (component-canon §4a, #3590's text-safe twin). */
+  .key.danger { color:var(--ouchre-ink); }
 
   .state { font-size:14px; line-height:1.55; color:var(--sumi-2); }
   .state b { display:block; font:600 16px var(--serif); color:var(--sumi); margin-bottom:6px; }
@@ -91,7 +104,10 @@
           <span class="sb-sep">·</span><span class="sb-when">до 12 вересня</span>
           <span class="sb-disc">100% · партнерська угода · безстроково</span>
         </span>
-        <button class="sb-act">Знижка</button>
+        <span class="sb-acts">
+          <button class="sb-act">Зняти</button>
+          <button class="sb-act">Знижка</button>
+        </span>
       </div>
 
       <div class="sb-row">
@@ -102,7 +118,25 @@
           <span class="sb-sep">·</span><span class="sb-when">до 1 жовтня</span>
           <span class="sb-disc">50% · піврічна промо-ставка · ще 3 періоди</span>
         </span>
-        <button class="sb-act">Знижка</button>
+        <span class="sb-acts">
+          <button class="sb-act">Зняти</button>
+          <button class="sb-act">Знижка</button>
+        </span>
+      </div>
+
+      <!-- Cancelled, but still carrying a comp: «Знижка» is refused by the aggregate's status guard,
+           «Зняти» is not — RemoveDiscount guards on the DISCOUNT, not the status. The two keys read off
+           two different guards, which is why they do not share a predicate. -->
+      <div class="sb-row">
+        <span class="sb-main">
+          <span class="sb-who">Тиша</span>
+          <span class="pill"><i class="dot off"></i>Скасована</span>
+          <span class="sb-sep">·</span><span class="sb-when">4 серпня</span>
+          <span class="sb-disc">50% · промо · ще 2 періоди</span>
+        </span>
+        <span class="sb-acts">
+          <button class="sb-act">Зняти</button>
+        </span>
       </div>
 
       <p class="sb-group">Решта</p>
@@ -123,8 +157,8 @@
           <span class="pill"><i class="dot off"></i>Скасована</span>
           <span class="sb-sep">·</span><span class="sb-when">14 серпня</span>
         </span>
-        <!-- Cancelled: no key at all. GrantDiscount refuses that status, and an action that can only
-             fail is the #2520 defect. -->
+        <!-- Cancelled AND no discount: no key at all. GrantDiscount refuses that status and
+             RemoveDiscount has nothing to lift — an action that can only fail is the #2520 defect. -->
       </div>
     </div>
   </div>
@@ -177,7 +211,43 @@
           <span class="sb-sep">·</span><span class="sb-when">до 1 жовтня</span>
           <span class="sb-disc">50% · піврічна промо-ставка · ще 3 періоди</span>
         </span>
-        <button class="sb-act">Знижка</button>
+        <span class="sb-acts">
+          <button class="sb-act">Зняти</button>
+          <button class="sb-act">Знижка</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Removal confirm — same place as the form, under the row it belongs to. A confirm, not a form:
+       RemoveSubscriptionDiscountCommand takes nothing but the subject. -->
+  <div>
+    <p class="frame-note">Зняття знижки · підтвердження · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="sb-title">Підписки</h1>
+      <p class="sb-sub">4 підписки · 2 зі знижкою</p>
+
+      <p class="sb-group">Зі знижкою</p>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <span class="sb-who">Сінтез</span>
+          <span class="pill"><i class="dot active"></i>Активна</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 12 вересня</span>
+          <span class="sb-disc">100% · партнерська угода · безстроково</span>
+        </span>
+      </div>
+
+      <div class="sb-form">
+        <!-- Names the resource and the consequence (component-canon §4). The second line is why this
+             action confirms and the grant does not: a grant can be amended by another grant, a removal
+             discards the reason text that made the row an audit record. -->
+        <p class="sb-note"><b>Зняти знижку 100% · партнерська угода?</b></p>
+        <p class="sb-note">Причина не зберігається — щоб повернути знижку, її доведеться надати заново.</p>
+        <div class="dock">
+          <button class="key">Скасувати</button>
+          <button class="key danger">Зняти знижку</button>
+        </div>
       </div>
     </div>
   </div>

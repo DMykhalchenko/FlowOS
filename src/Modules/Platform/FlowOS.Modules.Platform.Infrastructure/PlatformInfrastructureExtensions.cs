@@ -198,6 +198,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.StartSubscriptionPurchaseHandler>();
         // #4537 — grants/replaces a subject's discount (100% = comp); admin-only, gated at the caller.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.GrantSubscriptionDiscountHandler>();
+        // #4575 — lifts one before it ran out on its own; without it a comp can be replaced but never ended.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.RemoveSubscriptionDiscountHandler>();
         // #4571 — the ledger the comp surface reads: every subscription and the discount on it.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ListSubscriptionsQueryHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(

@@ -173,6 +173,14 @@
     cursor: pointer;
 }
 
+/* Two keys on a row, «Зняти» left of «Знижка»: the take-weighted key stays at the end of the reading
+   flow and the destructive one is not where the thumb lands by default. */
+.sb-acts {
+    flex: none;
+    display: flex;
+    gap: 8px;
+}
+
 @media (hover: hover) {
     .sb-act:hover {
         background: var(--paper-3);
@@ -293,6 +301,13 @@
     min-height: 48px;
 }
 
+/* The confirm of a removal is danger ink, never the take fill — the take fill means «this is the move
+   you came for», and on a confirm it is the ESCAPE that is (component-canon §4a's --ouchre-ink, the
+   text-safe twin of --rose, #3590). */
+.sb-key-danger {
+    color: var(--ouchre-ink);
+}
+
 /* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */
 .sb-state {
     padding: 32px 20px 8px;
@@ -364,6 +379,22 @@
     margin-top: 8px;
     height: 9px;
     opacity: .5;
+}
+
+/* narrow: a SECOND key on the row leaves the label too little width — measured at 390px, the studio
+   name broke across three lines and the status line split mid-date. Below 640px the keys take their
+   own line instead, which keeps both 44px targets and gives the label the full column. One key alone
+   never needed this, which is why the rule arrives with the second one (#4575). */
+@media (max-width: 639px) {
+    .sb-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .sb-acts {
+        justify-content: flex-end;
+    }
 }
 
 /* wide: a comfortable master column, not full-bleed */
