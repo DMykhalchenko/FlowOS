@@ -78,7 +78,7 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Booking.Domain.Events.BookingCancelled";
+    public string EventType => typeof(FlowOS.Modules.Booking.Domain.Events.BookingCancelled).FullName!;
 
     // THIS HANDLER MUST NEVER THROW, and that is a property of the DRAINER, not a style preference.
     // OutboxDrainer runs every subscriber of one message inside a single try (OutboxDrainer.cs:68-78): there

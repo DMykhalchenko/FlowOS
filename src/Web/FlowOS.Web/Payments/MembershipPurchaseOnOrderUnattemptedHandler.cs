@@ -35,7 +35,7 @@ public sealed class MembershipPurchaseOnOrderUnattemptedHandler : MembershipPurc
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.OrderAbandonedWithoutAttempt";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.OrderAbandonedWithoutAttempt).FullName!;
 
     protected override string ReasonCode => "membership_purchase.checkout_never_started";
 

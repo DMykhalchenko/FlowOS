@@ -31,7 +31,7 @@ internal sealed class ConversionLeadNotificationHandler(
     PlatformAdminAlerter alerter,
     ILogger<ConversionLeadNotificationHandler> logger) : IOutboxEventHandler
 {
-    public string EventType => "FlowOS.Modules.Platform.Domain.Conversion.ConversionLeadCaptured";
+    public string EventType => typeof(FlowOS.Modules.Platform.Domain.Conversion.ConversionLeadCaptured).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

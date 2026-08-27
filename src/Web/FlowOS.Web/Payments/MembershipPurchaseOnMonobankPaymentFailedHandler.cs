@@ -20,7 +20,7 @@ public sealed class MembershipPurchaseOnMonobankPaymentFailedHandler : Membershi
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.MonobankPaymentFailed";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.MonobankPaymentFailed).FullName!;
 
     // The same reason as the LiqPay refusal, deliberately: the reason records what happened to the
     // PURCHASE, and "the payment was refused" is the same fact whichever provider refused it. The event

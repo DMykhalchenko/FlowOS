@@ -13,7 +13,7 @@ public sealed class AccountDeletionRequestedNotificationHandler : PrivacyRequest
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Platform.Domain.Privacy.AccountDeletionRequested";
+    public override string EventType => typeof(FlowOS.Modules.Platform.Domain.Privacy.AccountDeletionRequested).FullName!;
 
     protected override string TemplateKey => PrivacyNotificationTemplateKeys.DeletionRequested;
 }

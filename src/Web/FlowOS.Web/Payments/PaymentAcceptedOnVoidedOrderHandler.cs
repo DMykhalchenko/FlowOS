@@ -13,5 +13,5 @@ public sealed class PaymentAcceptedOnVoidedOrderHandler : PaymentRefundOwedOnSet
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.PaymentAccepted";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.PaymentAccepted).FullName!;
 }

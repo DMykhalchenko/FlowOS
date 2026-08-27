@@ -50,7 +50,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed";
+    public string EventType => typeof(FlowOS.Modules.Booking.Domain.Events.BookingConfirmed).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

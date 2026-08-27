@@ -34,7 +34,7 @@ public sealed class ReleaseSeatOnAbandonmentLapseHandler : SeatReleaseOnPaymentA
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed).FullName!;
 
     protected override string ReasonCode => "payment_failed";
 }

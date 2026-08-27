@@ -33,7 +33,7 @@ public sealed class PractitionerIntegrationGdprErasureHandler : IOutboxEventHand
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestCompleted";
+    public string EventType => typeof(FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestCompleted).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

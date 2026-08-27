@@ -21,7 +21,7 @@ public sealed class ScheduleCreatedGoogleCalendarSyncHandler : IOutboxEventHandl
 
     public ScheduleCreatedGoogleCalendarSyncHandler(SyncSessionToCalendarHandler sync) => _sync = sync;
 
-    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ScheduleCreated";
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ScheduleCreated).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
@@ -59,7 +59,7 @@ public sealed class ClassCancelledGoogleCalendarSyncHandler : IOutboxEventHandle
 
     public ClassCancelledGoogleCalendarSyncHandler(RemoveSessionFromCalendarHandler remove) => _remove = remove;
 
-    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled";
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
@@ -90,7 +90,7 @@ public sealed class ScheduleUpdatedGoogleCalendarSyncHandler : IOutboxEventHandl
 
     public ScheduleUpdatedGoogleCalendarSyncHandler(UpdateSessionCalendarEventHandler update) => _update = update;
 
-    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ScheduleUpdated";
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ScheduleUpdated).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

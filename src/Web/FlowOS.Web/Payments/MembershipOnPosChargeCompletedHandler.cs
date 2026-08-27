@@ -21,5 +21,5 @@ public sealed class MembershipOnPosChargeCompletedHandler : MembershipGrantOnSet
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.PosChargeCompleted";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.PosChargeCompleted).FullName!;
 }

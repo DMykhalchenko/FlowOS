@@ -22,5 +22,5 @@ public sealed class PaymentCompletedHostNotificationHandler : PaymentHostNotific
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.PaymentCompleted";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.PaymentCompleted).FullName!;
 }

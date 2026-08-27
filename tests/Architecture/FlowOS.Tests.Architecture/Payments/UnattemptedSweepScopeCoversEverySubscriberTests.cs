@@ -76,7 +76,9 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
         {
             var source = WithoutComments(File.ReadAllText(file));
 
-            if (!source.Contains($@"EventType => ""{UnattemptedEvent}""", StringComparison.Ordinal))
+            // #4632 replaced the hand-typed string literal with typeof(X).FullName! for compile-time
+            // safety; match the typeof(...) form instead of the quoted string.
+            if (!source.Contains($@"EventType => typeof({UnattemptedEvent}).FullName!", StringComparison.Ordinal))
                 continue;
 
             var handler = Regex.Match(source, @"class (\w+) :").Groups[1].Value;

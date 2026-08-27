@@ -48,7 +48,7 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Memberships.Domain.Events.MembershipPurchaseRequested";
+    public string EventType => typeof(FlowOS.Modules.Memberships.Domain.Events.MembershipPurchaseRequested).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

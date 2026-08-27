@@ -29,7 +29,7 @@ public sealed class CollaborationEndedInstructorUnlinkHandler : IOutboxEventHand
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Practitioner.Domain.Events.CollaborationEnded";
+    public string EventType => typeof(FlowOS.Modules.Practitioner.Domain.Events.CollaborationEnded).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
