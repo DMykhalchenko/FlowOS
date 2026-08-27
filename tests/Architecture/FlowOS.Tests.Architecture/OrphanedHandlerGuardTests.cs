@@ -171,6 +171,15 @@ public sealed class OrphanedHandlerGuardTests
         // are tested (SubscriptionTests, GrantSubscriptionDiscountHandlerTests); the admin surface that
         // would call it (an ops CLI verb or an admin Razor page) is deliberately a separate follow-up.
         ["GrantSubscriptionDiscountHandler"] = "#4571 — admin surface to grant a discount, not yet built",
+
+        // DEC-097 (#4546) — the derived read over the append-only TeacherClientAct chain, and the
+        // per-client hide preference. The write side (AppendTeacherClientActHandler) IS reachable, from
+        // OccurrenceSealedTeacherClientActHandler on OccurrenceSealed — only the teacher-facing READ/
+        // toggle surface has no caller yet. Same pre-existing gap as GetStudentsForTeacherHandler/
+        // EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler above: the whole "teacher's portable
+        // client/student base" UI has never been built in this product, for either flow.
+        ["GetClientRelationshipsForTeacherHandler"] = "#4577 — teacher-facing client-relationships UI, not yet built",
+        ["SetTeacherClientVisibilityHandler"] = "#4577 — same surface as above, the per-client hide toggle",
     };
 
     [Fact]

@@ -461,6 +461,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackSubm
 // marked handled-with-no-subscriber.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.OccurrenceSealedMasteryHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.DisciplineAddedMasteryHandler>();
+// DEC-097 — a second, independent subscriber on OccurrenceSealed: appends the append-only
+// TeacherClientAct chain a teacher's portable client relationships are derived from (#4546).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.OccurrenceSealedTeacherClientActHandler>();
 // #4377 — DEC-031/DEC-032: accepting a StudioCollaboration must create/link the StudioInstructor roster
 // row the practitioner just consented to. CollaborationActivated had zero subscribers before this.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.CollaborationActivatedInstructorRosterHandler>();

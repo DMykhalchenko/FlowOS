@@ -24,6 +24,7 @@ public static class RelationshipsInfrastructureExtensions
 
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
         services.AddScoped<IEdgeRepository, EfEdgeRepository>();
+        services.AddScoped<ITeacherClientRepository, EfTeacherClientRepository>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
@@ -45,6 +46,9 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IsFollowingHandler>();
         services.AddScoped<BlockFollowerHandler>();
         services.AddScoped<UnblockFollowerHandler>();
+        services.AddScoped<AppendTeacherClientActHandler>();
+        services.AddScoped<SetTeacherClientVisibilityHandler>();
+        services.AddScoped<GetClientRelationshipsForTeacherHandler>();
 
         return services;
     }
