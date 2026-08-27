@@ -1,3 +1,5 @@
+using System.Globalization;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Pricing;
 using Microsoft.Extensions.DependencyInjection;
@@ -211,7 +213,7 @@ public sealed class PricingPageTests : FlowOSTestContext
     {
         var options = new PricingCatalogueOptions
         {
-            Plans = [new PricingPlanOption { Key = key, Amount = 500m, Currency = "UAH", Period = "month" }]
+            Plans = [new PricingPlanOption { Key = key, Amount = MonthlyPrice, Currency = "UAH", Period = "month" }]
         };
 
         Assert.Contains(options.Validate(), f => f.Contains(key, StringComparison.OrdinalIgnoreCase));
@@ -230,12 +232,19 @@ public sealed class PricingPageTests : FlowOSTestContext
     {
         var options = new PricingCatalogueOptions
         {
-            Plans = [new PricingPlanOption { Key = "pro", Amount = 49m, Currency = "EUR", Period = "month" }]
+            // The amount is the charged one so that the control below isolates the CURRENCY: flipping to
+            // UAH must leave a catalogue that passes every other rule, the #4556 agreement one included.
+            Plans = [new PricingPlanOption { Key = "pro", Amount = MonthlyPrice, Currency = "EUR", Period = "month" }]
         };
 
         var failures = options.Validate().ToArray();
 
         Assert.Contains(failures, f => f.Contains("EUR", StringComparison.Ordinal));
+
+        // #4556 — and it must be the ONLY failure. The agreement rule is gated on the currency, because
+        // «re-price the domain table» is wrong advice for an entry whose actual fault is that it is
+        // priced in euro.
+        Assert.Single(failures);
 
         // The positive half, in the same test: the identical catalogue in UAH passes, so the rejection
         // above is about the currency and not about some other rule failing first.
@@ -265,8 +274,8 @@ public sealed class PricingPageTests : FlowOSTestContext
         {
             Plans =
             [
-                new PricingPlanOption { Key = "pro", Amount = 500m, Currency = "UAH", Period = "month" },
-                new PricingPlanOption { Key = "pro", Amount = 2500m, Currency = "UAH", Period = "sixMonth" }
+                new PricingPlanOption { Key = "pro", Amount = MonthlyPrice, Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" }
             ]
         };
 
@@ -298,7 +307,7 @@ public sealed class PricingPageTests : FlowOSTestContext
             [
                 new PricingPlanOption { Key = "pro", Amount = 5000m, Currency = "UAH", Period = "year" },
                 new PricingPlanOption { Key = "pro", Amount = 500m, Currency = "UAH", Period = "month" },
-                new PricingPlanOption { Key = "pro", Amount = 2500m, Currency = "UAH", Period = "sixMonth" }
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" }
             ]
         };
 
@@ -314,6 +323,237 @@ public sealed class PricingPageTests : FlowOSTestContext
         // ValidateOnStart must not refuse to boot a deployment nobody has priced yet.
         Assert.Empty(new PricingCatalogueOptions().Validate());
     }
+
+    // #4556 — the missing invariant. The catalogue and SubscriptionPlanPricing were two independently
+    // edited copies of the same number with no code path between them, and they drifted silently once
+    // already (six months moved 2500 -> 2700 in #4402/#4531; this file's own test still carried 2500 until
+    // this change). #4554 turned that from a marketing mismatch into a contract one: the public offer
+    // defers to /pricing for «the price in effect at the moment of charge».
+    [Theory]
+    [InlineData("month")]
+    [InlineData("sixMonth")]
+    [InlineData("year")]
+    public void AProAmountThatDisagreesWithTheChargedPrice_IsRefused(string period)
+    {
+        var charged = PriceFor(period switch
+        {
+            "month" => BillingPeriod.Month,
+            "sixMonth" => BillingPeriod.SixMonth,
+            _ => BillingPeriod.Year,
+        });
+
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "pro", Amount = charged + 1m, Currency = "UAH", Period = period }]
+        };
+
+        Assert.Contains(options.Validate(), f => f.Contains("SubscriptionPlanPricing", StringComparison.Ordinal));
+
+        // The control, in the same test: the identical catalogue at the charged price passes, so the
+        // refusal is about the amount disagreeing and not about some other rule failing first.
+        options.Plans[0].Amount = charged;
+        Assert.Empty(options.Validate());
+    }
+
+    // Omitting the price is still legal — that is the honest no-price state, and the rule above must not
+    // have turned an unpriced catalogue into a startup failure.
+    [Fact]
+    public void AProEntryWithNoAmount_IsStillAccepted()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "pro", Amount = null, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Empty(options.Validate());
+    }
+
+    // The free tier is not in the domain table — its 0 is a fact about the kernel, not a price the
+    // checkout charges — so the agreement rule must not reach it and refuse the one figure that is right.
+    [Fact]
+    public void TheFreeTierZero_IsNotComparedAgainstTheChargedPrice()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "free", Amount = 0m, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Empty(options.Validate());
+    }
+
+    // The rendered half of the same invariant (the shape suggested on #4556 by the #4554 review): what a
+    // visitor READS is the number the charge uses. A validator can agree with the domain table and the
+    // page still format or select the wrong entry.
+    [Fact]
+    public void TheRenderedPrices_AreThePricesThatAreCharged()
+    {
+        WireUp(new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Month), Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" },
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Year), Currency = "UAH", Period = "year" }
+            ]
+        });
+
+        var cut = Render<PricingPage>();
+        var rendered = cut.FindAll(".pr-amount").Select(e => Digits(e.TextContent)).ToList();
+
+        Assert.Equal(
+            new[] { BillingPeriod.Month, BillingPeriod.SixMonth, BillingPeriod.Year }
+                .Select(p => Digits(PriceFor(p).ToString("N0", CultureInfo.InvariantCulture))),
+            rendered);
+    }
+
+    // #4572 — the payer axis. Both payers priced: one labelled group each, inside the SAME card, with the
+    // capability list still singular. A second card would duplicate that list to say one different number.
+    [Fact]
+    public void WithBothPayersPriced_RendersALabelledGroupEach_InOneCard()
+    {
+        WireUp(BothPayersCatalogue());
+
+        var cut = Render<PricingPage>();
+
+        Assert.Equal(2, cut.FindAll(".pr-tier").Count);
+        Assert.Equal(2, cut.FindAll(".pr-price-group").Count);
+        Assert.Equal(2, cut.FindAll(".pr-price-for").Count);
+        Assert.Equal(6, cut.FindAll(".pr-amount").Count);
+
+        // The capabilities are not duplicated per payer — the whole reason this is one card.
+        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+    }
+
+    // With one payer the label would contrast with nothing, and this card carried no such line before the
+    // studio price existed — so the pre-#4572 rendering must be byte-for-byte what a one-payer catalogue
+    // still produces.
+    [Fact]
+    public void WithOnlyThePractitionerPriced_RendersNoPayerLabel()
+    {
+        WireUp(new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Month), Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" }
+            ]
+        });
+
+        var cut = Render<PricingPage>();
+
+        Assert.Empty(cut.FindAll(".pr-price-for"));
+        Assert.Equal(2, cut.FindAll(".pr-amount").Count);
+    }
+
+    // The defect #4572 closed, asserted as a number rather than as a rendering: a studio owner reading
+    // this page must meet 1500/8100/15000, the figures their checkout actually charges — not the
+    // practitioner's, which is what the page showed them from #4537 until #4572.
+    [Fact]
+    public void TheStudioPrices_AreTheOnesAStudioIsCharged()
+    {
+        WireUp(BothPayersCatalogue());
+
+        var cut = Render<PricingPage>();
+        var studio = cut.FindAll(".pr-price-group")[1];
+
+        Assert.Equal(
+            new[] { BillingPeriod.Month, BillingPeriod.SixMonth, BillingPeriod.Year }
+                .Select(p => Digits(StudioPriceFor(p).ToString("N0", CultureInfo.InvariantCulture))),
+            studio.QuerySelectorAll(".pr-amount").Select(e => Digits(e.TextContent)));
+    }
+
+    // An entry naming no payer is a practitioner one. Without that default every catalogue written before
+    // #4572 — including any deployment not yet re-written — would change meaning under its owner.
+    [Fact]
+    public void AnEntryWithNoSubject_IsPricedAsAPractitioner()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "pro", Amount = MonthlyPrice, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Empty(options.Validate());
+
+        var group = Assert.Single(options.FindPayerGroups("pro"));
+        Assert.Equal("practitioner", group.Subject);
+
+        // The control: the same amount declared as the STUDIO price is refused, so the assertion above is
+        // about the default payer and not about the amount passing whatever payer it is read as.
+        options.Plans[0].Subject = "studio";
+        Assert.Contains(options.Validate(), f => f.Contains("SubscriptionPlanPricing", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnUnknownSubject_IsRejected()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "pro", Subject = "franchise", Amount = MonthlyPrice, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Contains(options.Validate(), f => f.Contains("franchise", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("month")]
+    [InlineData("sixMonth")]
+    [InlineData("year")]
+    public void AStudioAmountThatDisagreesWithTheChargedPrice_IsRefused(string period)
+    {
+        var billingPeriod = period switch
+        {
+            "month" => BillingPeriod.Month,
+            "sixMonth" => BillingPeriod.SixMonth,
+            _ => BillingPeriod.Year,
+        };
+
+        var options = new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption
+                {
+                    Key = "pro",
+                    Subject = "studio",
+                    // The practitioner figure for the same period — the exact number this page showed a
+                    // studio owner before #4572, and the one a copy-paste of the row above reintroduces.
+                    Amount = PriceFor(billingPeriod),
+                    Currency = "UAH",
+                    Period = period
+                }
+            ]
+        };
+
+        Assert.Contains(options.Validate(), f => f.Contains("SubscriptionPlanPricing", StringComparison.Ordinal));
+
+        options.Plans[0].Amount = StudioPriceFor(billingPeriod);
+        Assert.Empty(options.Validate());
+    }
+
+    private static PricingCatalogueOptions BothPayersCatalogue() => new()
+    {
+        Plans =
+        [
+            new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Month), Currency = "UAH", Period = "month" },
+            new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" },
+            new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Year), Currency = "UAH", Period = "year" },
+            new PricingPlanOption { Key = "pro", Subject = "studio", Amount = StudioPriceFor(BillingPeriod.Month), Currency = "UAH", Period = "month" },
+            new PricingPlanOption { Key = "pro", Subject = "studio", Amount = StudioPriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" },
+            new PricingPlanOption { Key = "pro", Subject = "studio", Amount = StudioPriceFor(BillingPeriod.Year), Currency = "UAH", Period = "year" }
+        ]
+    };
+
+    private static decimal StudioPriceFor(BillingPeriod period) =>
+        SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Studio, period).Uah;
+
+    private static decimal MonthlyPrice => PriceFor(BillingPeriod.Month);
+
+    private static decimal PriceFor(BillingPeriod period) =>
+        SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Practitioner, period).Uah;
+
+    // The page formats with the AMBIENT culture and a thousands separator, so the assertion compares the
+    // digits rather than a separator this test would then be asserting the culture of.
+    private static string Digits(string text) => new(text.Where(char.IsDigit).ToArray());
 
     private void WireUp(PricingCatalogueOptions options) =>
         Services.AddSingleton<IOptions<PricingCatalogueOptions>>(Options.Create(options));

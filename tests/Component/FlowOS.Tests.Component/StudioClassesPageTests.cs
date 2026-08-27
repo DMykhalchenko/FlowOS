@@ -570,6 +570,30 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cls-map"));
     }
 
+    // #4518 — the bug this page's own comment used to describe as unreachable: a key that IS configured
+    // and the tenant DOES have an address, but the probe reports the key is refused. Before #4518 this
+    // combination rendered the iframe anyway and let Google's own error box reach the public visitor;
+    // now the section omits cleanly, same as the no-key/no-address cases above.
+    [Fact]
+    public void MapIsOmitted_WhenKeyIsConfiguredButProbeReportsRefused()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
+        Services.AddSingleton<FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe>(new RefusedGoogleMapsEmbedKeyProbe());
+        var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        Assert.Empty(cut.FindAll(".cls-map"));
+        // The directions deep-link shares only the address dependency (#3522), not the key/probe — it
+        // must keep rendering exactly as it does with no key configured at all.
+        Assert.Contains(cut.FindAll(".cls-studio-link"),
+            a => a.GetAttribute("href")?.StartsWith("https://www.google.com/maps/dir/") == true);
+    }
+
+    private sealed class RefusedGoogleMapsEmbedKeyProbe : FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe
+    {
+        public bool IsUsable(string apiKey, string refererOrigin) => false;
+    }
+
     // ── #3522: the Get-directions deep link ──
 
     [Fact]

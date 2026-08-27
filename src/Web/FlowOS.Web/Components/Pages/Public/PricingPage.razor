@@ -60,31 +60,43 @@
     <ul class="pr-tiers">
         @foreach (var tier in Tiers)
         {
-            var priced = PricedPlans(tier.Key);
+            var priced = Catalogue.FindPayerGroups(tier.Key);
             <li class="pr-tier @(tier.IsAccent ? "pr-tier-pro" : null)">
                 <h2 class="pr-tier-name">@Localizer[tier.NameKey]</h2>
                 <p class="pr-tier-note">@Localizer[tier.NoteKey]</p>
-                @if (priced.Count == 1)
+                @foreach (var group in priced)
                 {
-                    <p class="pr-price">
-                        <span class="pr-amount">@FormatAmount(priced[0])</span>
-                        <span class="pr-period">@FormatPeriod(priced[0])</span>
-                    </p>
-                }
-                else if (priced.Count > 1)
-                {
-                    @* Stacked periods, one card — the capability list and the disclosure block stay
-                       singular; only the price varies per period (#4166 AC: no duplication per period).
-                       DEC-088 prices every tier monthly, so no tier takes this branch today. *@
-                    <ul class="pr-price-list" aria-label="@Localizer[tier.PeriodsAriaKey]">
-                        @foreach (var plan in priced)
+                    <div class="pr-price-group">
+                        @if (priced.Count > 1)
                         {
-                            <li class="pr-price-option">
-                                <span class="pr-amount">@FormatAmount(plan)</span>
-                                <span class="pr-period">@FormatPeriod(plan)</span>
-                            </li>
+                            @* #4572 — the payer label appears ONLY when a second payer is priced. With one
+                               group it would contrast with nothing, and this card carried no such line
+                               before the studio price existed. *@
+                            <p class="pr-price-for">@Localizer[PayerNameKey(group.Subject)]</p>
                         }
-                    </ul>
+                        @if (group.Plans.Count == 1)
+                        {
+                            <p class="pr-price">
+                                <span class="pr-amount">@FormatAmount(group.Plans[0])</span>
+                                <span class="pr-period">@FormatPeriod(group.Plans[0])</span>
+                            </p>
+                        }
+                        else
+                        {
+                            @* Stacked periods, one card — the capability list and the disclosure block stay
+                               singular; only the price varies per period (#4166 AC: no duplication per
+                               period) and, since #4572, per payer. *@
+                            <ul class="pr-price-list" aria-label="@PeriodsAriaLabel(tier, group, priced.Count)">
+                                @foreach (var plan in group.Plans)
+                                {
+                                    <li class="pr-price-option">
+                                        <span class="pr-amount">@FormatAmount(plan)</span>
+                                        <span class="pr-period">@FormatPeriod(plan)</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
                 }
                 @if (tier.InheritsKey is not null)
                 {
@@ -234,6 +246,21 @@
     // one (DEC-088 prices each per month); more than one renders as a stacked period list.
     private IReadOnlyList<PricingPlanOption> PricedPlans(string key) =>
         Catalogue.FindPlans(key).Where(p => p.Amount is not null).ToList();
+
+    // #4572 — the payer's own name, as copy rather than the config token. "studio" is a configuration
+    // value; «Студія» is what a visitor reads (page-canon: no technical values on screen).
+    private static string PayerNameKey(string subject) =>
+        string.Equals(subject, "studio", StringComparison.OrdinalIgnoreCase)
+            ? "Pricing.Payer.Studio"
+            : "Pricing.Payer.Practitioner";
+
+    // With one payer the list keeps the label it always had. With two, the payer is folded in, because a
+    // screen reader meeting two identically-labelled price lists cannot tell which one it is in — the
+    // visible group heading above it is the only thing separating them for a sighted reader.
+    private string PeriodsAriaLabel(TierView tier, PricingPayerGroup group, int groupCount) =>
+        groupCount > 1
+            ? $"{Localizer[tier.PeriodsAriaKey]} — {Localizer[PayerNameKey(group.Subject)]}"
+            : Localizer[tier.PeriodsAriaKey];
 
     // The «ціни оголосимо» notice answers "is anything purchasable announced?", so it is about the PAID
     // tiers as a set — the free tier's 0 ₴ is not a price announcement. One priced paid tier alongside

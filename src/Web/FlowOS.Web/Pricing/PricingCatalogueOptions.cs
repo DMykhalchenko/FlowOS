@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Pricing;
@@ -45,6 +46,35 @@ public sealed class PricingCatalogueOptions
         return index < 0 ? KnownPeriods.Length : index;
     }
 
+    // #4572 — the priced payers for a key, practitioner before studio, each with that payer's own period
+    // stack. A payer is NOT a tier: the key, the capability list and the disclosure block stay singular,
+    // because #4537 split the PRICE by payer and not the product (every Pro gate calls the plan-agnostic
+    // GrantsPro, so both payers buy identically the same capabilities).
+    //
+    // One priced payer yields one group, which is how the card rendered before this existed — the caller
+    // decides from the group count whether a label would contrast with anything.
+    public IReadOnlyList<PricingPayerGroup> FindPayerGroups(string key) =>
+        FindPlans(key)
+            .Where(p => p.Amount is not null)
+            .GroupBy(p => NormaliseSubject(p.Subject), StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => SubjectRank(g.Key))
+            .Select(g => new PricingPayerGroup(g.Key, g.ToList()))
+            .ToList();
+
+    private static int SubjectRank(string subject)
+    {
+        var index = Array.IndexOf(KnownSubjects, subject);
+        return index < 0 ? KnownSubjects.Length : index;
+    }
+
+    // An entry that names no payer is a practitioner one. That default is what keeps every catalogue
+    // written before #4572 — and every deployment that has not been re-written since — meaning exactly
+    // what it meant then, rather than silently becoming an unpriced or unknown payer.
+    public const string DefaultSubject = "practitioner";
+
+    private static string NormaliseSubject(string? subject) =>
+        string.IsNullOrWhiteSpace(subject) ? DefaultSubject : subject;
+
     // The only currency this page can describe. The disclosure block states, as a fact an acquirer will
     // check, that the card is charged in hryvnia — so a plan priced in anything else would render an
     // amount three inches above a sentence contradicting it, on the one surface whose entire purpose is
@@ -62,6 +92,10 @@ public sealed class PricingCatalogueOptions
     // machinery (#4476) exists but has no call site, so no tier has ever granted more than another.
     private static readonly string[] KnownKeys = ["free", "pro"];
     private static readonly string[] KnownPeriods = ["month", "sixMonth", "year"];
+
+    // #4572 — WHO pays, mirroring SubscriptionSubjectKind. Ordered as the card renders them: the
+    // practitioner price is the smaller one and the one this page has always shown.
+    private static readonly string[] KnownSubjects = [DefaultSubject, "studio"];
 
     // Bound with ValidateOnStart: a malformed catalogue must fail the HOST, not the render. /pricing is
     // anonymous, so a lazily-thrown binding error would surface as a 500 on a public page — and on this
@@ -81,8 +115,67 @@ public sealed class PricingCatalogueOptions
 
             if (!KnownPeriods.Contains(plan.Period, StringComparer.OrdinalIgnoreCase))
                 yield return $"Pricing:Plans:{plan.Key} — Period '{plan.Period}' is not one of: {string.Join(", ", KnownPeriods)}.";
+
+            if (!KnownSubjects.Contains(NormaliseSubject(plan.Subject), StringComparer.OrdinalIgnoreCase))
+                yield return $"Pricing:Plans:{plan.Key} — Subject '{plan.Subject}' is not one of: {string.Join(", ", KnownSubjects)}. A payer is who the price is FOR, mirroring SubscriptionSubjectKind — not a tier.";
+
+            // #4556 — the amount announced here and the amount LiqPay charges are the same number, or the
+            // host does not start. They were two independently edited copies with no code path between
+            // them, and they drifted silently once already: the six-month price moved 2500 -> 2700 in
+            // #4402/#4531 (SubscriptionPlanPricing and the offer text) while this file's own comment still
+            // said 2500. #4554 made that more than a marketing mismatch — the public offer defers to
+            // /pricing for «the price in effect at the moment of charge», so a stale catalogue misstates a
+            // contract term.
+            //
+            // This does NOT hard-code the price here (canon: docs/ui/pages/pricing/spec.md — the catalogue
+            // stays owner-supplied configuration, and an OMITTED price is still legal, that being the
+            // honest no-price state). It only refuses a catalogue that CONTRADICTS the domain table both
+            // the initial purchase (StartSubscriptionPurchaseHandler) and every renewal
+            // (InitiateSubscriptionChargeHandler) read.
+            //
+            // #4572 — compared PER PAYER. Until that issue this rule only ever asked about the
+            // Practitioner, and so certified as agreeing a catalogue that quoted a studio 2 700 UAH for
+            // six months while the live studio checkout charged 8 100: a guard that measures one of two
+            // shipped subjects reports agreement it has not checked.
+            //
+            // Gated on the currency too, not only the key and the period: for a EUR entry the currency
+            // rule above has already named the real fault, and comparing its amount against a hryvnia
+            // figure would add a second failure whose advice («re-price the domain table») is wrong for it.
+            if (IsPaidKey(plan.Key)
+                && string.Equals(plan.Currency, SupportedCurrency, StringComparison.OrdinalIgnoreCase)
+                && plan.Amount is { } amount
+                && MapPeriod(plan.Period) is { } billingPeriod
+                && MapSubject(plan.Subject) is { } subjectKind)
+            {
+                var charged = SubscriptionPlanPricing.PriceFor(subjectKind, billingPeriod).Uah;
+
+                if (amount != charged)
+                    yield return $"Pricing:Plans:{plan.Key}:{NormaliseSubject(plan.Subject)}:{plan.Period} — Amount {amount} does not match {charged}, the price actually charged to that payer for that period (SubscriptionPlanPricing.PriceFor). /pricing is the page the public offer defers to for the price in effect at the moment of charge, so the two may not disagree — re-price the domain table and this catalogue in one change, or omit the amount to render the no-price state.";
+            }
         }
     }
+
+    private static bool IsPaidKey(string key) => string.Equals(key, "pro", StringComparison.OrdinalIgnoreCase);
+
+    // The config vocabulary ("sixMonth") is not the domain's (BillingPeriod.SixMonth), and it is bound
+    // from JSON, so it is matched rather than parsed. An unrecognised period returns null and is left to
+    // the KnownPeriods rule above to report — a period this cannot map has already failed.
+    // Same matching as MapPeriod, on the payer axis. An unrecognised payer returns null and is left to
+    // the KnownSubjects rule above to report.
+    private static SubscriptionSubjectKind? MapSubject(string? subject) => NormaliseSubject(subject).ToLowerInvariant() switch
+    {
+        DefaultSubject => SubscriptionSubjectKind.Practitioner,
+        "studio" => SubscriptionSubjectKind.Studio,
+        _ => null,
+    };
+
+    private static BillingPeriod? MapPeriod(string period) => period?.ToLowerInvariant() switch
+    {
+        "month" => BillingPeriod.Month,
+        "sixmonth" => BillingPeriod.SixMonth,
+        "year" => BillingPeriod.Year,
+        _ => null,
+    };
 }
 
 public sealed class PricingPlanOption
@@ -101,7 +194,16 @@ public sealed class PricingPlanOption
     // "month" | "sixMonth" | "year". Anything else renders no period suffix rather than echoing raw
     // config at a user (page-canon: no technical values on screen).
     public string Period { get; set; } = "month";
+
+    // #4572 — WHO this price is for: "practitioner" (the default, and what every pre-#4572 catalogue
+    // means) or "studio". It mirrors SubscriptionSubjectKind, which is what the charge is keyed on; it is
+    // not a tier, and the plan Key is unchanged by it.
+    public string Subject { get; set; } = PricingCatalogueOptions.DefaultSubject;
 }
+
+// One payer's price stack within a tier's card. Named rather than a tuple because the page renders the
+// Subject as a label and iterates Plans as rows, and a positional item would make both read as noise.
+public sealed record PricingPayerGroup(string Subject, IReadOnlyList<PricingPlanOption> Plans);
 
 public sealed class PricingMerchantOptions
 {
