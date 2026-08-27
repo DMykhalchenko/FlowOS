@@ -51,6 +51,7 @@ public static class PersonalDataProjectionModelBuilderExtensions
             b.Property(r => r.Fields).HasColumnName("fields").HasColumnType("jsonb").IsRequired();
             b.Property(r => r.Origin).HasColumnName("origin").HasConversion<string>().HasMaxLength(16);
             b.Property(r => r.OccurredAtUtc).HasColumnName("occurred_at_utc");
+            b.Property(r => r.ActorResolutionAttemptedAtUtc).HasColumnName("actor_resolution_attempted_at_utc");
 
             // The export read: one person's file, in the order things happened.
             b.HasIndex(nameof(PersonalDataRecord.ActorId), nameof(PersonalDataRecord.OccurredAtUtc))
@@ -59,7 +60,11 @@ public static class PersonalDataProjectionModelBuilderExtensions
             // The resolution pass's only query: rows still waiting to be attached to an account,
             // grouped by the client they name. Filtered, so it stays small however large the table
             // grows — in the steady state almost every row is already resolved.
+            // The resolution pass's only query: rows still waiting for an account, least-recently-tried
+            // first. The attempt stamp leads the index because that is what the pass orders by — a row
+            // that can never resolve must not hold the front of the queue against rows written after it.
             b.HasIndex(
+                 nameof(PersonalDataRecord.ActorResolutionAttemptedAtUtc),
                  nameof(PersonalDataRecord.SubjectTenantId),
                  nameof(PersonalDataRecord.SubjectId))
              .HasFilter("actor_id IS NULL")

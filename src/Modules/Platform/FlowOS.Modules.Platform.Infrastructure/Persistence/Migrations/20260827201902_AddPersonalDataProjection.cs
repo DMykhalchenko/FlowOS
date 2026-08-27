@@ -27,6 +27,7 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     section = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                     fields = table.Column<string>(type: "jsonb", nullable: false),
                     origin = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    actor_resolution_attempted_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     occurred_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
@@ -44,7 +45,7 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                 name: "ix_personal_data_records_unresolved",
                 schema: "flowos",
                 table: "personal_data_records",
-                columns: new[] { "subject_tenant_id", "subject_id" },
+                columns: new[] { "actor_resolution_attempted_at_utc", "subject_tenant_id", "subject_id" },
                 filter: "actor_id IS NULL");
         }
 

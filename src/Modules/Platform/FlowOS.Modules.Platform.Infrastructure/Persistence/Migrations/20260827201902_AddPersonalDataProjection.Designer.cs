@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20260827200409_AddPersonalDataProjection")]
+    [Migration("20260827201902_AddPersonalDataProjection")]
     partial class AddPersonalDataProjection
     {
         /// <inheritdoc />
@@ -96,6 +96,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
 
+                    b.Property<DateTimeOffset?>("ActorResolutionAttemptedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actor_resolution_attempted_at_utc");
+
                     b.Property<string>("Fields")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -136,7 +140,7 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.HasIndex("ActorId", "OccurredAtUtc")
                         .HasDatabaseName("ix_personal_data_records_actor_occurred");
 
-                    b.HasIndex("SubjectTenantId", "SubjectId")
+                    b.HasIndex("ActorResolutionAttemptedAtUtc", "SubjectTenantId", "SubjectId")
                         .HasDatabaseName("ix_personal_data_records_unresolved")
                         .HasFilter("actor_id IS NULL");
 

@@ -52,6 +52,15 @@ public sealed class PersonalDataRecord
 
     public PersonalDataRecordOrigin Origin { get; private set; }
 
+    // When the resolution pass last tried to attach this row to an account, and null until it has.
+    //
+    // It exists to stop the pass STARVING, which a batch ordered by id alone quietly does: a client who
+    // never signs up is unresolvable forever, so the oldest such rows would fill every batch and no row
+    // written afterwards would ever be looked at again. Nothing would fail; the projection would simply
+    // stop catching up. Ordering by this column, nulls first, puts a row that has been tried behind the
+    // rows that have not.
+    public DateTimeOffset? ActorResolutionAttemptedAtUtc { get; private set; }
+
     // When the DOMAIN says it happened, carried from the event rather than stamped on write: a record
     // written by a backfill must not date itself to the day the job ran.
     public DateTimeOffset OccurredAtUtc { get; private set; }
@@ -79,4 +88,8 @@ public sealed class PersonalDataRecord
     // is the ordinary case under a retry, and re-resolving to a DIFFERENT one would mean a client was
     // relinked, which CRM refuses outright (crm.client_already_linked_to_different_actor).
     public void ResolveActor(PlatformActorId actorId) => ActorId ??= actorId;
+
+    // Recorded whether or not the attempt found an account: an unresolvable row must move to the back
+    // of the queue exactly like a resolved one, or it keeps its place at the front forever.
+    public void RecordResolutionAttempt(DateTimeOffset now) => ActorResolutionAttemptedAtUtc = now;
 }
