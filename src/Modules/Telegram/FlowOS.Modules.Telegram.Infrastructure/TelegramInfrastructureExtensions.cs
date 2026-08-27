@@ -39,6 +39,9 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<IssueTelegramLinkCodeHandler>();
         services.AddScoped<ConsumeTelegramLinkCodeHandler>();
         services.AddScoped<BindTelegramIdentityHandler>();
+        services.AddScoped<ITelegramBindingAdoptionCodeRepository, TelegramBindingAdoptionCodeRepository>();
+        services.AddScoped<IssueTelegramBindingAdoptionCodeHandler>();
+        services.AddScoped<AdoptTelegramBindingHandler>();
         services.AddScoped<RevokeTelegramBindingHandler>();
         services.AddScoped<UpdateLastSeenHandler>();
         services.AddScoped<GetTelegramIdentityBindingHandler>();

@@ -450,6 +450,71 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.NotNull(disconnectButton);
     }
 
+    // #4514 — the second path into "connected": entering the code a bare /start reply carried, next to
+    // the Connect deep-link, not instead of it.
+    [Fact]
+    public void TelegramConnectable_ShowsEnterCodeAction()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+
+        var enterCodeButton = cut.FindAll("button.ns-row-action")
+            .FirstOrDefault(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(enterCodeButton);
+        // The input is not shown until the person asks for it.
+        Assert.Empty(cut.FindAll("input.ns-row-code-input"));
+    }
+
+    [Fact]
+    public void TelegramEnterCode_RevealsInputAndConfirmButton()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+
+        cut.FindAll("button.ns-row-action")
+            .First(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase))
+            .Click();
+
+        Assert.Single(cut.FindAll("input.ns-row-code-input"));
+        Assert.NotNull(cut.FindAll("button.ns-row-action")
+            .FirstOrDefault(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    // A wrong code must not connect anything, and the row stays connectable so the person can try again.
+    [Fact]
+    public void TelegramEnterCode_WithAWrongCode_ShowsAMessageAndStaysDisconnected()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+
+        cut.FindAll("button.ns-row-action")
+            .First(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase))
+            .Click();
+        cut.Find("input.ns-row-code-input").Change("WRONGCODE");
+        cut.FindAll("button.ns-row-action")
+            .First(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase))
+            .Click();
+
+        Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
+        Assert.Contains(cut.FindAll("a.ns-row-action"),
+            a => a.TextContent.Contains("Connect", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // The valid-code path: the row re-renders connected, the same outcome the Connect deep-link produces.
+    [Fact]
+    public void TelegramEnterCode_WithTheRightCode_ShowsConnected()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+
+        cut.FindAll("button.ns-row-action")
+            .First(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase))
+            .Click();
+        cut.Find("input.ns-row-code-input").Change("VALIDCODE");
+        cut.FindAll("button.ns-row-action")
+            .First(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase))
+            .Click();
+
+        Assert.Contains("Connected", cut.Markup);
+        Assert.Empty(cut.FindAll("input.ns-row-code-input"));
+    }
+
     // #3858 — three honest states again, same shape as Telegram: no studio Page/IG connection at all
     // means there is nothing to connect TO, so the row offers no action and no #3708 OAuth-era route.
     [Fact]
@@ -530,6 +595,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             => Task.FromResult(dto);
 
         public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken ct) => Task.FromResult(true);
+
+        public Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class FakeMessenger(FlowOS.Web.Messenger.MessengerConnectionDto dto) : FlowOS.Web.Messenger.IMessengerConnectClient
@@ -830,12 +897,30 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // #2860 — connected vs connectable Telegram, to exercise the channel-availability gating.
     private sealed class FakeTelegram(bool connected) : FlowOS.Web.Telegram.ITelegramConnectClient
     {
+        // #4514 — mutable so a test can drive AdoptAsync and observe the row re-render as connected.
+        private bool _connected = connected;
+
         public Task<FlowOS.Web.Telegram.TelegramConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken ct)
-            => Task.FromResult(connected
+            => Task.FromResult(_connected
                 ? new FlowOS.Web.Telegram.TelegramConnectionDto(true, null)
                 : new FlowOS.Web.Telegram.TelegramConnectionDto(false, "https://t.me/flowos_bot?start=x"));
 
-        public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+        {
+            _connected = false;
+            return Task.FromResult(true);
+        }
+
+        // Accepts exactly "VALIDCODE"; anything else throws the domain's dot-namespaced refusal, same
+        // shape AdoptTelegramBindingHandler actually throws.
+        public Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken ct)
+        {
+            if (code != "VALIDCODE")
+                throw new InvalidOperationException("telegram.binding_adoption_code.not_found");
+
+            _connected = true;
+            return Task.CompletedTask;
+        }
     }
 
     // #2659 — the settings page must address the recipient the SENDER uses: a studio-local CRM client.

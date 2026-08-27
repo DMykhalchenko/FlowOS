@@ -71,6 +71,29 @@ else
                     <a class="ns-row-action" href="@link" target="_blank" rel="noopener">
                         @Shared["Notifications.Telegram.Connect"]
                     </a>
+                    @* #4514 — the second path into "connected": a bare /start already reached the bot and
+                       carries a code, so this reveals an input rather than opening a fresh deep link. *@
+                    @if (_enteringTelegramCode)
+                    {
+                        <FlowInput Name="telegram-adoption-code"
+                                   Class="ns-row-code-input"
+                                   Placeholder="@Shared["Notifications.Telegram.CodePlaceholder"].Value"
+                                   Disabled="@_adoptBusy"
+                                   Value="@_telegramCode"
+                                   ValueExpression="@(() => _telegramCode)"
+                                   ValueChanged="@(v => _telegramCode = v ?? string.Empty)" />
+                        <button class="ns-row-action"
+                                disabled="@(_adoptBusy || string.IsNullOrWhiteSpace(_telegramCode))"
+                                @onclick="AdoptTelegramAsync">
+                            @Shared["Notifications.Telegram.Confirm"]
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="ns-row-action" @onclick="() => _enteringTelegramCode = true">
+                            @Shared["Notifications.Telegram.EnterCode"]
+                        </button>
+                    }
                 }
             </Trailing>
         </AssistRow>
@@ -266,6 +289,11 @@ else
     private bool _disconnecting;
     private bool _busy;
 
+    // #4514 — the code-entry affordance next to the Connect deep-link.
+    private bool _enteringTelegramCode;
+    private string _telegramCode = string.Empty;
+    private bool _adoptBusy;
+
     private MessengerConnectionDto? _messenger;
     private bool _messengerDisconnecting;
     private bool _messengerBusy;
@@ -341,6 +369,32 @@ else
             _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
         }
         finally { _busy = false; }
+    }
+
+    // #4514 — the code-entry twin of DisconnectAsync above: AdoptTelegramBindingHandler throws its
+    // dot-namespaced refusal straight through (unknown/expired/already-used/cross-tenant code, or a
+    // binding that is already Active), so it needs the same DomainAction.TryAsync net.
+    private async Task AdoptTelegramAsync()
+    {
+        if (_adoptBusy) return;
+        _adoptBusy = true;
+        _message = null;
+        try
+        {
+            var rejection = await DomainAction.TryAsync(
+                () => TelegramClient.AdoptAsync(_tenantId, _actorId, _telegramCode.Trim(), CancellationToken.None));
+
+            if (rejection is not null)
+            {
+                _message = rejection.IsKnown ? rejection.Message : Shared["Notifications.SaveFailed"].Value;
+                return;
+            }
+
+            _enteringTelegramCode = false;
+            _telegramCode = string.Empty;
+            _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+        }
+        finally { _adoptBusy = false; }
     }
 
     // #3708 — the disconnect twin of DisconnectAsync above, same shape: MessengerConnectClient does not

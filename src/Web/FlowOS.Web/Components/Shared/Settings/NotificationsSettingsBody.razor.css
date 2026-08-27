@@ -37,6 +37,14 @@
     cursor: not-allowed;
 }
 
+/* #4514 — the adoption-code input next to the Telegram row's Connect link. Narrow: the code is 8
+   unambiguous characters (TelegramCredentialCode.GenerateShort), not a full-width field. */
+.ns-row-code-input {
+    width: 96px;
+    flex: 0 0 auto;
+    text-transform: uppercase;
+}
+
 /* #2677 — `.ns-note` was used in the markup and DEFINED NOWHERE, so the sentence rendered as raw
    full-bleed body text: no gutter, no muted colour, sitting hard against both edges while every row above it
    kept a 16px inset. A class that does not exist fails silently — the browser drops the selector and renders

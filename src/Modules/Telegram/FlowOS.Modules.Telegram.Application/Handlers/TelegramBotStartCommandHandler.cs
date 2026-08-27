@@ -12,6 +12,7 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
     private readonly GetTelegramIdentityBindingHandler _getBinding;
     private readonly UpdateLastSeenHandler _updateLastSeen;
     private readonly ConsumeTelegramLinkCodeHandler _consumeLinkCode;
+    private readonly IssueTelegramBindingAdoptionCodeHandler _issueAdoptionCode;
     private readonly INotificationSender _sender;
 
     public TelegramBotStartCommandHandler(
@@ -19,12 +20,14 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
         GetTelegramIdentityBindingHandler getBinding,
         UpdateLastSeenHandler updateLastSeen,
         ConsumeTelegramLinkCodeHandler consumeLinkCode,
+        IssueTelegramBindingAdoptionCodeHandler issueAdoptionCode,
         INotificationSender sender)
     {
         _bind = bind;
         _getBinding = getBinding;
         _updateLastSeen = updateLastSeen;
         _consumeLinkCode = consumeLinkCode;
+        _issueAdoptionCode = issueAdoptionCode;
         _sender = sender;
     }
 
@@ -130,7 +133,19 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
             };
         }
 
-        await _sender.SendAsync(tenantId, chatId, templateKey, userLocale, cancellationToken);
+        // #4514 — the onboarding prompt is the ONLY reply that greets a still-Pending binding, so it is
+        // the one that carries the adoption code: whoever reads it can now name that exact binding from
+        // Notifications settings instead of only via the deep-link/web-handoff routes. Reusing the still-
+        // live code from an earlier /start rather than minting a new one on every redelivery/retry.
+        IReadOnlyDictionary<string, string>? parameters = null;
+        if (templateKey == TelegramTemplateKeys.StartOnboardingPrompt)
+        {
+            var code = await _issueAdoptionCode.HandleAsync(
+                new IssueTelegramBindingAdoptionCodeCommand(tenantId, userId), cancellationToken);
+            parameters = new Dictionary<string, string> { ["Code"] = code };
+        }
+
+        await _sender.SendAsync(tenantId, chatId, templateKey, userLocale, cancellationToken, parameters);
 
         await _updateLastSeen.HandleAsync(
             new UpdateLastSeenCommand(tenantId, userId), cancellationToken);

@@ -138,6 +138,57 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_announcement_channels", "telegram");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Telegram.Domain.Entities.TelegramBindingAdoptionCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<long>("TelegramUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("telegram_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_telegram_binding_adoption_codes_tenant_code");
+
+                    b.HasIndex("TenantId", "TelegramUserId")
+                        .HasDatabaseName("IX_telegram_binding_adoption_codes_tenant_telegram_user");
+
+                    b.ToTable("telegram_binding_adoption_codes", "telegram");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Telegram.Domain.Entities.TelegramBotConfig", b =>
                 {
                     b.Property<Guid>("Id")
