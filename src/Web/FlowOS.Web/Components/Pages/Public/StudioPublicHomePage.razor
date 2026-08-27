@@ -342,7 +342,7 @@ else
     private string SeatsLabel(int available) => available switch
     {
         <= 0 => Localizer["StudioClasses.FullJoinWaitlist"],
-        1 => Localizer["StudioClasses.SpotLeftSingular"],
+        1 => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotLeftSingular"], available),
         _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available)
     };
 }
