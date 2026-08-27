@@ -175,16 +175,15 @@ public sealed class OrphanedHandlerGuardTests
         // under #2559.
 
         // #4527 (T2 of #4504, studio bot in groups) — Application layer only, deliberately ahead of its
-        // callers: T3 wires ConfirmTelegramAnnouncementChannelHandler (via GetChatMemberAsync/TelegramBot-
-        // ApiPort's real implementation) and the DI registrations, T4 wires IssueTelegramGroupLinkCodeHandler
-        // (Studio settings, issuing the code) and ListTelegramAnnouncementChannelsHandler/
-        // RevokeTelegramAnnouncementChannelHandler (the settings screen). ConfirmTelegramAnnouncementChannel-
-        // Handler itself is exercised only by TelegramConfirmAnnouncementCommandHandler, which is the ONE
-        // of the five with an ITelegramUpdateHandler shape but still needs T3's DI wiring to be dispatched.
+        // callers. #4528 (T3) wired ConfirmTelegramAnnouncementChannelHandler's real GetChatMemberAsync
+        // implementation and the DI registrations — TelegramConfirmAnnouncementCommandHandler now reaches
+        // it through the registered ITelegramUpdateHandler, so both came off this list. T4 still owns
+        // IssueTelegramGroupLinkCodeHandler (Studio settings, issuing the code) and
+        // ListTelegramAnnouncementChannelsHandler/RevokeTelegramAnnouncementChannelHandler (the settings
+        // screen).
         ["IssueTelegramGroupLinkCodeHandler"] = "#4527 — Studio settings caller lands in a later slice (T4)",
         ["ListTelegramAnnouncementChannelsHandler"] = "#4527 — Studio settings screen lands in a later slice (T4)",
         ["RevokeTelegramAnnouncementChannelHandler"] = "#4527 — Studio settings screen lands in a later slice (T4)",
-        ["TelegramConfirmAnnouncementCommandHandler"] = "#4527 — needs T3's ITelegramUpdateHandler DI wiring",
     };
 
     [Fact]
