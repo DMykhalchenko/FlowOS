@@ -14,6 +14,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostCancelled] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
         [TelegramTemplateKeys.PaymentHostReceived] = ["Name", "Price"],
+        // #4514 — the adoption code a still-Pending binding's /start reply carries.
+        [TelegramTemplateKeys.StartOnboardingPrompt] = ["Code"],
     };
 
     private readonly ILogger<TelegramMessageTemplateResolver> _logger;
@@ -216,6 +218,15 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "A payment of {Price} from {Name} has arrived. See the details in FlowOS.",
             ["uk"] = "Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.",
             ["uk-UA"] = "Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.",
+        },
+        // #4514 — the parameterized companion of StartOnboardingPrompt above: this binding is Pending, and
+        // this code is how the signed-in person names it from Notifications settings without a fresh deep
+        // link. Valid for 15 minutes (TelegramLinkCode.Lifetime, reused by the adoption code).
+        [TelegramTemplateKeys.StartOnboardingPrompt] = new()
+        {
+            ["en"] = "Welcome! Your account has been created. To receive notifications here, enter this code in FlowOS → Notifications settings: {Code} (valid 15 minutes). Or use /help to see available commands.",
+            ["uk"] = "Ласкаво просимо! Ваш обліковий запис створено. Щоб отримувати тут сповіщення, введіть цей код у FlowOS → Налаштування сповіщень: {Code} (дійсний 15 хвилин). Або скористайтесь /help, щоб переглянути доступні команди.",
+            ["uk-UA"] = "Ласкаво просимо! Ваш обліковий запис створено. Щоб отримувати тут сповіщення, введіть цей код у FlowOS → Налаштування сповіщень: {Code} (дійсний 15 хвилин). Або скористайтесь /help, щоб переглянути доступні команди.",
         },
     };
 

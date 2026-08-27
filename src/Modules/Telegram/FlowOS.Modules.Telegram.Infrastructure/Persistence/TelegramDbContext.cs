@@ -19,6 +19,7 @@ public sealed class TelegramDbContext : DbContext
     public DbSet<TelegramLinkCode> TelegramLinkCodes => Set<TelegramLinkCode>();
     public DbSet<TelegramAnnouncementChannel> TelegramAnnouncementChannels => Set<TelegramAnnouncementChannel>();
     public DbSet<TelegramGroupLinkCode> TelegramGroupLinkCodes => Set<TelegramGroupLinkCode>();
+    public DbSet<TelegramBindingAdoptionCode> TelegramBindingAdoptionCodes => Set<TelegramBindingAdoptionCode>();
     internal DbSet<TelegramProcessedUpdate> TelegramProcessedUpdates => Set<TelegramProcessedUpdate>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -217,6 +218,35 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(nameof(TelegramGroupLinkCode.TenantId), nameof(TelegramGroupLinkCode.Code))
              .IsUnique()
              .HasDatabaseName("IX_telegram_group_link_codes_tenant_code");
+
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+        });
+
+        // #4514 — the reverse of TelegramLinkCode above: the BOT issues this on a bare /start, the WEB
+        // consumes it. Same single-use/short-lived/tenant-scoped shape, including the xmin optimistic-
+        // concurrency token (#2591's contract, reused verbatim by
+        // ITelegramBindingAdoptionCodeRepository.SaveChangesAsync).
+        builder.Entity<TelegramBindingAdoptionCode>(b =>
+        {
+            b.ToTable("telegram_binding_adoption_codes", "telegram");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.TelegramUserId).HasColumnName("telegram_user_id");
+            b.Property(x => x.Code).HasColumnName("code").HasMaxLength(16).IsRequired();
+            b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            b.Property(x => x.ConsumedAtUtc).HasColumnName("consumed_at_utc");
+
+            b.HasIndex(nameof(TelegramBindingAdoptionCode.TenantId), nameof(TelegramBindingAdoptionCode.Code))
+             .IsUnique()
+             .HasDatabaseName("IX_telegram_binding_adoption_codes_tenant_code");
+
+            b.HasIndex(
+                    nameof(TelegramBindingAdoptionCode.TenantId), nameof(TelegramBindingAdoptionCode.TelegramUserId))
+             .HasDatabaseName("IX_telegram_binding_adoption_codes_tenant_telegram_user");
 
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
         });

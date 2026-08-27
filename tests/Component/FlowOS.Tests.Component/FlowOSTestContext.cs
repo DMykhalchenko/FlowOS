@@ -584,6 +584,9 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(false);
+
+        public Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
     private sealed class NullMessengerConnectClient : FlowOS.Web.Messenger.IMessengerConnectClient
     {

@@ -46,6 +46,21 @@ Order, top to bottom:
      no separate FlowOS-branded bot; architecturally there cannot be one under the current one-bot-per-tenant
      design (`TelegramConnectClient.cs`, `NotificationsSettingsBody.razor` #2671 comment). Stating this
      inline is what makes the deep link legible instead of surprising the reader once the chat opens.
+     **A second path into the connectable state, "I already messaged the bot" (#4514).** A bare `/start`
+     against the studio's bot — sent from Telegram directly, with no deep link — already creates a
+     reachable-but-unnamed *Pending* binding, and until now the only way to name it was the Connect
+     deep-link above (which mints a *fresh* chat) or the full web handoff. The connectable state now also
+     shows a secondary, low-emphasis text action, **"Already messaged the bot? Enter the code"**
+     (`Notifications.Telegram.EnterCode`), that reveals a single text input + **Confirm** button (same
+     inline-reveal shape as the Disconnect confirm step, not a dialog). The code is the one the bot's
+     `/start` reply carries; entering it calls `ITelegramConnectClient.AdoptAsync`, which resolves the exact
+     Pending binding the code names and activates it for the signed-in actor — never "the one Pending
+     binding that happens to exist," because two people pressing Start on the same bot in the same window
+     must not let one claim the other's chat. An unknown, expired, already-used, or cross-tenant code
+     refuses via the same `_message` line `DisconnectAsync` already uses (`DomainAction.TryAsync` net), and
+     a **short, human-typable** alphabet (unambiguous, no 0/O/1/I/L) rather than the long link-code's
+     base64url — this one is read off a phone screen and typed, not tapped. Order of preference stays
+     Connect deep-link first (a single tap), this code second, the full web handoff last.
    - **Facebook/Instagram** `AssistRow` — **#3858 correction, restores the three honest states #3854
      temporarily collapsed to two.** #3708 shipped a "connectable" state that navigated to a plain Meta
      OAuth login (`/connect/messenger/{surface}/start`) and stored the login's `GET /me` id as the

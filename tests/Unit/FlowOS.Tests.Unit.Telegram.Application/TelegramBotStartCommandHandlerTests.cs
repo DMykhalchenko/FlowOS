@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Handlers;
+using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using NSubstitute;
@@ -57,8 +58,54 @@ public sealed class TelegramBotStartCommandHandlerTests
 
         Assert.NotNull(binding);
         Assert.Equal(TelegramBindingStatus.Pending, binding.Status);
+        // #4514 — the onboarding prompt now always carries an adoption-code parameter; see
+        // HandleAsync_NewUser_OnboardingPromptCarriesAnAdoptionCode below for that assertion.
         await sender.Received(1).SendAsync(
-            Tenant, ChatId, TelegramTemplateKeys.StartOnboardingPrompt, Arg.Any<string>(), Arg.Any<CancellationToken>());
+            Tenant, ChatId, TelegramTemplateKeys.StartOnboardingPrompt, Arg.Any<string>(), Arg.Any<CancellationToken>(),
+            Arg.Any<IReadOnlyDictionary<string, string>>());
+    }
+
+    // #4514 — the onboarding prompt is the reply that greets a still-Pending binding, so it is the one
+    // that must carry the adoption code: without it, Notifications settings has nothing for a person to
+    // type in.
+    [Fact]
+    public async Task HandleAsync_NewUser_OnboardingPromptCarriesAnAdoptionCode()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var sender = Substitute.For<INotificationSender>();
+        var adoptionCodes = new FakeAdoptionCodeRepository();
+        var handler = BuildHandler(repo, sender, adoptionCodes: adoptionCodes);
+
+        await handler.HandleAsync(Tenant, StartUpdate(), CancellationToken.None);
+
+        await sender.Received(1).SendAsync(
+            Tenant, ChatId, TelegramTemplateKeys.StartOnboardingPrompt, Arg.Any<string>(), Arg.Any<CancellationToken>(),
+            Arg.Is<IReadOnlyDictionary<string, string>>(p => p.ContainsKey("Code") && !string.IsNullOrEmpty(p["Code"])));
+
+        var stored = await adoptionCodes.FindRedeemableForTelegramUserAsync(
+            Tenant, UserId, DateTimeOffset.UtcNow, CancellationToken.None);
+        Assert.NotNull(stored);
+    }
+
+    // Telegram redelivers webhooks; a still-Pending account may also send /start twice on its own. Either
+    // way the second onboarding prompt must carry the SAME code the first one did, or a person reading an
+    // earlier reply would type a code Confirm no longer recognises.
+    [Fact]
+    public async Task HandleAsync_SecondBareStartForAStillPendingBinding_ReusesTheSameAdoptionCode()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var sender = Substitute.For<INotificationSender>();
+        var adoptionCodes = new FakeAdoptionCodeRepository();
+        var handler = BuildHandler(repo, sender, adoptionCodes: adoptionCodes);
+
+        await handler.HandleAsync(Tenant, StartUpdate(), CancellationToken.None);
+        await handler.HandleAsync(Tenant, StartUpdate(), CancellationToken.None);
+
+        var calls = sender.ReceivedCalls().ToList();
+        Assert.Equal(2, calls.Count);
+        var firstParams = (IReadOnlyDictionary<string, string>?)calls[0].GetArguments()[5];
+        var secondParams = (IReadOnlyDictionary<string, string>?)calls[1].GetArguments()[5];
+        Assert.Equal(firstParams!["Code"], secondParams!["Code"]);
     }
 
     [Fact]
@@ -98,14 +145,39 @@ public sealed class TelegramBotStartCommandHandlerTests
     private static TelegramBotStartCommandHandler BuildHandler(
         FakeTelegramBindingRepository repo,
         INotificationSender? sender = null,
-        ITelegramLinkCodeRepository? codes = null)
+        ITelegramLinkCodeRepository? codes = null,
+        ITelegramBindingAdoptionCodeRepository? adoptionCodes = null)
     {
         return new TelegramBotStartCommandHandler(
             new BindTelegramIdentityHandler(repo),
             new GetTelegramIdentityBindingHandler(repo),
             new UpdateLastSeenHandler(repo),
             new ConsumeTelegramLinkCodeHandler(codes ?? new FakeLinkCodeRepository(), TimeProvider.System),
+            new IssueTelegramBindingAdoptionCodeHandler(
+                adoptionCodes ?? new FakeAdoptionCodeRepository(), TimeProvider.System),
             sender ?? Substitute.For<INotificationSender>());
+    }
+
+    // #4514 — the bare-/start adoption code, in memory.
+    private sealed class FakeAdoptionCodeRepository : ITelegramBindingAdoptionCodeRepository
+    {
+        private readonly List<TelegramBindingAdoptionCode> _store = [];
+
+        public Task<TelegramBindingAdoptionCode?> FindByCodeAsync(TenantId tenantId, string code, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Code == code));
+
+        public Task<TelegramBindingAdoptionCode?> FindRedeemableForTelegramUserAsync(
+            TenantId tenantId, long telegramUserId, DateTimeOffset now, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(c =>
+                c.TenantId == tenantId && c.TelegramUserId == telegramUserId && c.IsRedeemable(now)));
+
+        public Task AddAsync(TelegramBindingAdoptionCode code, CancellationToken ct)
+        {
+            _store.Add(code);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> SaveChangesAsync(CancellationToken ct) => Task.FromResult(true);
     }
 
     // #2570 — the deep link's one-time code, in memory.

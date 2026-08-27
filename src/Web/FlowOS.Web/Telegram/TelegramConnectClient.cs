@@ -17,6 +17,11 @@ public interface ITelegramConnectClient
 
     /// Disconnects. Returns false when there was nothing to disconnect.
     Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken);
+
+    /// #4514 — the reverse of the Connect deep-link: adopts the Pending binding named by a code the
+    /// bot's own /start reply carried. Throws the domain's dot-namespaced rejection straight through
+    /// (unknown/expired/already-used/cross-tenant code) — same contract as DisconnectAsync above.
+    Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken cancellationToken);
 }
 
 // THE CALLER THE TELEGRAM MODULE NEVER HAD (#2570).
@@ -102,5 +107,22 @@ public sealed class TelegramConnectClient : ITelegramConnectClient
             .ConfigureAwait(false);
 
         return true;
+    }
+
+    // #4514 — the code names an exact Pending binding by TelegramUserId; AdoptTelegramBindingHandler
+    // resolves it and calls BindTelegramIdentityHandler with the caller's OWN actor, so a person can only
+    // adopt into their own account. Refusals (unknown/expired/already-used/wrong-tenant code, or a
+    // binding that is already Active) throw straight through, same as DisconnectAsync's revoke handler —
+    // the caller supplies its own DomainAction.TryAsync net.
+    public async Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var adopt = scope.ServiceProvider.GetRequiredService<AdoptTelegramBindingHandler>();
+        await adopt
+            .HandleAsync(
+                new AdoptTelegramBindingCommand(new TenantId(tenantId), code, new PlatformActorId(actorId)),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 }
