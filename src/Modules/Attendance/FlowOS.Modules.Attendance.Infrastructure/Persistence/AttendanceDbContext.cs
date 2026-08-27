@@ -33,6 +33,12 @@ public sealed class AttendanceDbContext : DbContext
             b.Property(r => r.BookingId)
              .HasConversion(id => id.Value, raw => new BookingId(raw))
              .HasColumnName("booking_id");
+            // #4639 — default(Guid) on rows written before this column existed (see the migration's
+            // backfill); AttendanceMarked.Describe treats that as PersonalDataSubject.IsUnknown and the
+            // projector drops it, rather than filing an empty-history entry for nobody.
+            b.Property(r => r.ClientId)
+             .HasConversion(id => id.Value, raw => new ClientId(raw))
+             .HasColumnName("client_id");
             b.Property(r => r.Status).HasColumnName("status");
             b.Ignore(r => r.DomainEvents);
 

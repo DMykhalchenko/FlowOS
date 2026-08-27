@@ -21,13 +21,14 @@ public sealed class AttendanceHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly BookingId Booking = BookingId.New();
+    private static readonly ClientId Client = new(Guid.NewGuid());
 
     [Fact]
     public async Task MarkPresent_CreatesRecordAndReturnsPresent()
     {
         var repo = new FakeAttendanceRepository();
         var dto = await new MarkAttendanceHandler(repo).HandleAsync(
-            new MarkAttendanceCommand(Tenant, Booking, AttendanceMark.Present), CancellationToken.None);
+            new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
 
         Assert.Equal("Present", dto.Status);
     }
@@ -37,8 +38,8 @@ public sealed class AttendanceHandlerTests
     {
         var repo = new FakeAttendanceRepository();
         var handler = new MarkAttendanceHandler(repo);
-        await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, AttendanceMark.Present), CancellationToken.None);
-        var dto = await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, AttendanceMark.Present), CancellationToken.None);
+        await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
+        var dto = await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
 
         Assert.Equal("Present", dto.Status);
     }
@@ -48,10 +49,10 @@ public sealed class AttendanceHandlerTests
     {
         var repo = new FakeAttendanceRepository();
         var handler = new MarkAttendanceHandler(repo);
-        await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, AttendanceMark.Present), CancellationToken.None);
+        await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, AttendanceMark.NoShow), CancellationToken.None));
+            handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.NoShow), CancellationToken.None));
     }
 
     [Fact]
@@ -59,7 +60,7 @@ public sealed class AttendanceHandlerTests
     {
         var repo = new FakeAttendanceRepository();
         await new MarkAttendanceHandler(repo).HandleAsync(
-            new MarkAttendanceCommand(Tenant, Booking, AttendanceMark.Present), CancellationToken.None);
+            new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
 
         var dto = await new GetAttendanceByBookingQueryHandler(repo).HandleAsync(
             new GetAttendanceByBookingQuery(Tenant, Booking), CancellationToken.None);
@@ -73,7 +74,7 @@ public sealed class AttendanceHandlerTests
     {
         var repo = new FakeAttendanceRepository();
         await new MarkAttendanceHandler(repo).HandleAsync(
-            new MarkAttendanceCommand(Tenant, Booking, AttendanceMark.Present), CancellationToken.None);
+            new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
 
         var dto = await new GetAttendanceByBookingQueryHandler(repo).HandleAsync(
             new GetAttendanceByBookingQuery(TenantId.New(), Booking), CancellationToken.None);

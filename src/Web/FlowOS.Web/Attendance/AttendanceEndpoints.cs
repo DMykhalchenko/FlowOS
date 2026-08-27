@@ -38,18 +38,19 @@ internal static class AttendanceEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
-            var record = await handler.HandleAsync(
-                new MarkAttendanceCommand(tenantId, new BookingId(request.BookingId), request.Mark), ct);
+            // #4639 — the command needs the client the attendance record is about; resolve it from the
+            // booking before marking, not only afterward for gamification's sake.
+            var booking = await bookingQuery.HandleAsync(
+                new FlowOS.Modules.Booking.Application.Queries.GetBookingByIdQuery(
+                    tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(request.BookingId)), ct);
+            if (booking is null)
+                return Results.BadRequest(new { error = "booking.not_found" });
 
-            // The attendance record is keyed by booking; resolve the client to award points.
+            var record = await handler.HandleAsync(
+                new MarkAttendanceCommand(tenantId, new BookingId(request.BookingId), new ClientId(booking.ClientId), request.Mark), ct);
+
             if (record.Status == AttendanceStatus.Present.ToString())
-            {
-                var booking = await bookingQuery.HandleAsync(
-                    new FlowOS.Modules.Booking.Application.Queries.GetBookingByIdQuery(
-                        tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(request.BookingId)), ct);
-                if (booking is not null)
-                    await gamification.OnAttendancePresentAsync(tenantId, booking.ClientId, request.BookingId, ct);
-            }
+                await gamification.OnAttendancePresentAsync(tenantId, booking.ClientId, request.BookingId, ct);
 
             return Results.Ok(record);
         });

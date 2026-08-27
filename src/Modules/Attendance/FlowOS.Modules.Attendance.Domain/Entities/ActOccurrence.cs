@@ -546,8 +546,13 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         // AttendanceMarked would have compiled, passed its tests, and silently never deducted a visit,
         // because no handler consumes it. To react, register an IOutboxEventHandler for it (or use the
         // direct composed path, as visit consumption does via ISealedVisitConsumptionPort).
+        // #4639 — this republish knows the present STUDENT as a TrustSubjectRef (an actor), never as a
+        // CRM ClientId (ADR-0016: a client row is not a person) — there is no client to name here, only
+        // an actor, which PersonalDataSubject cannot express either. ClientId stays default: the same
+        // IsUnknown convention the backfilled legacy rows use, so Describe correctly reports nobody
+        // rather than filing this under an invented or wrong client.
         foreach (var studentPart in _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present))
-            _domainEvents.Add(new AttendanceMarked(TenantId, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), SealedAt.Value, AttendanceStatus.Present));
+            _domainEvents.Add(new AttendanceMarked(TenantId, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), default, SealedAt.Value, AttendanceStatus.Present));
 
         if (assembled)
             EmitEdgeEligibilities();

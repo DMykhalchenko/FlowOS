@@ -20,12 +20,13 @@ public sealed class MembershipConsumptionIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(tenantId));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var booking = Booking.Create(tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
 
         var attendance = AttendanceRecord.Create(
             tenantId,
-            new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
+            new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value),
+            new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(booking.ClientId.Value));
         Assert.True(attendance.MarkPresent());
 
         var membership = MembershipConsumptionHarness.Start(tenantId, initialBalance: 2);
@@ -42,10 +43,11 @@ public sealed class MembershipConsumptionIntegrationTests
     public void DuplicateConsumption_IsPrevented()
     {
         var tenantId = TenantId.New();
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var booking = Booking.Create(tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         var attendance = AttendanceRecord.Create(
             tenantId,
-            new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
+            new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value),
+            new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(booking.ClientId.Value));
         attendance.MarkPresent();
 
         var membership = MembershipConsumptionHarness.Start(tenantId, initialBalance: 2);
@@ -63,10 +65,11 @@ public sealed class MembershipConsumptionIntegrationTests
     public void NegativeBalance_Protection_IsVerified()
     {
         var tenantId = TenantId.New();
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var booking = Booking.Create(tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         var attendance = AttendanceRecord.Create(
             tenantId,
-            new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
+            new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value),
+            new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(booking.ClientId.Value));
         attendance.MarkPresent();
 
         var membership = MembershipConsumptionHarness.Start(tenantId, initialBalance: 0);

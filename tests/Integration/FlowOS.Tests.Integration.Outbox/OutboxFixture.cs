@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Infrastructure.Analytics;
+using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
@@ -83,6 +84,28 @@ public sealed class OutboxFixture : IAsyncLifetime
             new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(ConnectionString).Options))
         {
             await payments.Database.MigrateAsync();
+        }
+
+        // Attendance: #4639's AttendanceMarked.ClientId projection test needs the real attendance_records
+        // table, migrated the same way every other module's is here.
+        //
+        // Unlike its siblings above, this one CANNOT use the bare default history-table location: the
+        // Attendance and CRM modules' very first migrations were both scaffolded in the same minute and
+        // are both literally named "20260602192611_InitialSchema" — distinct content, identical id. In
+        // production that collision is harmless because every module's history table lives in ITS OWN
+        // schema (AttendanceInfrastructureExtensions: "attendance"). Left on the shared default (public
+        // schema) here, CRM's migration above already wrote a row under that exact id, so Attendance's
+        // OWN pending-migrations check reads it as "already applied", skips InitialSchema — which is the
+        // migration that creates the "attendance" schema in the first place — and the next one fails with
+        // "schema \"attendance\" does not exist". Scoping the history table the same way production does
+        // is the fix, not a workaround: it is what makes THIS module's id collision-proof against every
+        // other module sharing this fixture's connection.
+        await using (var attendance = new AttendanceDbContext(
+            new DbContextOptionsBuilder<AttendanceDbContext>()
+                .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance"))
+                .Options))
+        {
+            await attendance.Database.MigrateAsync();
         }
 
         // Now, after every migration: no-op if a migration already owns the table, build it otherwise.

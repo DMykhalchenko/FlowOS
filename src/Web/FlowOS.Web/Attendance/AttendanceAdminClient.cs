@@ -118,10 +118,19 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var markAttendance = scope.ServiceProvider.GetRequiredService<MarkAttendanceHandler>();
 
+        // #4639 — the command needs the client the attendance record is about; resolve it from the
+        // booking before marking, same lookup AttendanceEndpoints uses, same DI scope as the mark itself.
+        var getBooking = scope.ServiceProvider.GetRequiredService<GetBookingByIdQueryHandler>();
+        var booking = await getBooking.HandleAsync(
+            new GetBookingByIdQuery(new TenantId(tenantId), new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(bookingId)),
+            cancellationToken).ConfigureAwait(false);
+        if (booking is null)
+            return AttendanceAdminResult.NotFound();
+
         try
         {
             var record = await markAttendance.HandleAsync(
-                new MarkAttendanceCommand(new TenantId(tenantId), new BookingId(bookingId), mark),
+                new MarkAttendanceCommand(new TenantId(tenantId), new BookingId(bookingId), new ClientId(booking.ClientId), mark),
                 cancellationToken).ConfigureAwait(false);
 
             return AttendanceAdminResult.Success(record);
