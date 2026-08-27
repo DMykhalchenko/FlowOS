@@ -3859,91 +3859,141 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ---
 
 ## DEC-097
-- Title: A client relationship is portable through a teacher-owned edge, not by relocating `Client`
-- Status: Decided (engineering shape; three product questions are the owner's, asked separately below)
+- Title: A client relationship is portable because it is DERIVED from an append-only chain of joint
+  acts, not stored as a mutable edge
+- Status: Decided (engineering shape; open questions are the owner's, asked separately below)
 - Priority: P2
 - Owner: Tesseract (design, 2026-08-27, answering #4546 — DEC-094 contradiction 4, the sharpest
-  tenancy question in the epic)
+  tenancy question in the epic). **Corrected same-day by the owner** after the first draft (a mutable
+  `ClientRelationshipEdge` with `Link`/`Unlink`) was recorded below this line: *"Идея была в том что
+  бы хранить цепочку совместных актов, и через них реализовывать связь"* — store the chain of joint
+  acts, and derive the relationship through them. This entry records the corrected shape directly
+  rather than layering a second entry, since the first draft never shipped code.
 - Related: DEC-094 rule/contradiction 4 (the promise and the gap this closes), DEC-003
-  (`PractitionerProfile` is platform-scoped — the exception family this edge joins), DEC-095
-  (`ConnectionOwner`), DEC-096 (`RentPayer` — the same subject-VO discipline, freshest sibling),
-  DEC-032 (anti-capture — a studio/teacher does not unilaterally claim a person), ADR-0010
-  (Relationships Platform Context — the module this edge lives in)
+  (`PractitionerProfile` is platform-scoped), DEC-095 (`ConnectionOwner`), DEC-096 (`RentPayer` —
+  the same opaque-reference discipline), DEC-032 (anti-capture), ADR-0010 (Relationships Platform
+  Context — the module this lives in), **ADR-0012 (Act & Proof-of-Participation)** — the direct
+  precedent this decision now follows: "Occurrence ≠ trust-movement" (decision 4) and "the occurrence
+  reads `Relationships` edge-eligibility for routing only; it never creates relationship edges — Edge
+  ≠ occurrence ≠ ledger — three independent stores; severing/anonymising never rewrites occurrence or
+  ledger history" (cross-context rules)
 - Context: under DEC-094, the teacher is the primary customer and the client relationship they built
-  is meant to travel with them when they stop renting a hall. Measured 2026-08-27:
-  `CRM.Client` is `sealed class Client : ITenantOwned` — it belongs to exactly one studio, forever,
-  and carries the GDPR consent basis, contact data and erasure state for that studio's own record of
-  the person. `Client.LinkedActorId` (DEC-032) is a **different, already-existing** mechanism — the
-  client's own optional link to their own platform identity, set by the client's own action. Neither
-  gives the teacher anything that survives leaving the tenant. The landing promises «база учнів —
-  ваша» and no export exists either (#4533/#4539): a promise with no mechanism, same shape DEC-094
-  named for four other contradictions.
-- Decision: the client relationship becomes portable through a **new, platform-scoped edge**,
-  `ClientRelationshipEdge` (`IPlatformOwned`, no `TenantId`), living in the existing **`Relationships`**
-  module beside `TeacherStudentEdge` — not a new module, not CRM, not a change to `Client` itself.
-  `Client` stays exactly `ITenantOwned`, unchanged. The edge carries the teacher (`PlatformActorId`,
-  its own owning subject), an opaque `ClientRef(TenantId, ClientId)` — a plain two-field VO, not a
-  discriminated `(Kind, Id)` one, because the referenced side is always a CRM client and no second
-  kind exists to discriminate — and a snapshot `DisplayLabel` that is captured once, is never
-  re-synced from CRM, and never carries email or phone (Article II — the same discipline
-  `RelationshipChannelRevoked` already keeps for the channel-right).
-  - New invariants, continuing the `Relationships` module's own family (`INV-REL-002` is the highest
-    today): **INV-REL-003** — the query that resolves a teacher's relationships joins only on
-    `TeacherId`; no code path in `Relationships` accepts a bare `TenantId` and returns clients.
-    **INV-REL-004** — the edge never stores contact data beyond the one-time snapshot label, and that
-    label is cleared, never repopulated, on `ClientDataErased`. **INV-REL-005** — ending the
-    underlying `StudioCollaboration`, or any other change to the teacher's standing in that tenant,
-    must never sever, hide or mutate an existing edge; portability is the entire point.
-  - New events: `ClientRelationshipLinked(EdgeId, TeacherId, ClientRef, DisplayLabel,
-    RelationshipStartedAt)`, raised on first creation; `ClientRelationshipUnlinked(EdgeId, TeacherId,
-    ClientRef, Reason)`, raised either on the teacher's own removal of their copy (their call alone,
-    symmetric to `TeacherStudentEdge.Sever`) or consumed from `ClientDataErased` (scrubs the label,
-    keeps the anonymized historical fact so relationship counts survive erasure the way `Order`
-    ledgers already survive `Client.Erase`).
+  is meant to travel with them when they stop renting a hall. `CRM.Client` is `sealed class Client :
+  ITenantOwned` — it belongs to exactly one studio, forever, and carries the GDPR consent basis,
+  contact data and erasure state for that studio's own record of the person. `Client.LinkedActorId`
+  (DEC-032) is a different, already-existing mechanism — the client's own optional link to their own
+  platform identity. Neither gives the teacher anything that survives leaving the tenant. The landing
+  promises «база учнів — ваша» and no export exists either (#4533/#4539). A sealed `ActOccurrence`
+  (ADR-0012, `Attendance` module) already proves, without inventing a new consent step, that a named
+  teacher/host and a named participant were both actually present — every participant on a sealed
+  occurrence is already a `TrustSubjectRef`/`PlatformActorId`-resolvable identity (`Client` with no
+  `LinkedActorId` can never appear on a roster at all, per `AttendanceAdminClient`'s own contract), so
+  the occurrence itself is the fact the relationship should be built from, exactly the way ADR-0012
+  already builds `TrustSignalIssued` from it rather than from a separately-declared state.
+- Decision: a **new, append-only, platform-scoped entity `TeacherClientAct`** (`Relationships.Domain`,
+  `IPlatformOwned`, no `TenantId`) — one immutable row per (teacher, client, occurrence). No
+  `ClientRelationshipEdge`, no `Link`/`Unlink` lifecycle: "the relationship" is a **derived read** over
+  the chain, never a stored state, mirroring ADR-0012 decision 4 at this smaller scale.
+  ```
+  TeacherClientAct                                   // IPlatformOwned, append-only, never mutated
+    Id            : TeacherClientActId
+    TeacherId     : PlatformActorId
+    ClientActorId : PlatformActorId   // opaque; bare — no (TenantId, ClientId) VO needed, see below
+    EdgeKind      : ActRole           // Teacher | Host — never Student (EDGE-001/DEC-042 analogue)
+    OccurrenceRef : Guid              // opaque = ActOccurrenceId.Value; never FK-joined, no TenantId
+    OccurredAtUtc : DateTimeOffset
+    Unique index: (TeacherId, ClientActorId, OccurrenceRef) — idempotent append on handler retry
+  ```
+  The client side needs **no** `(TenantId, ClientId)` VO (superseding the first draft's `ClientRef`):
+  a sealed occurrence's participants are already `PlatformActorId`-resolvable, so a bare
+  `PlatformActorId` is sufficient and matches `TeacherStudentEdge.StudentId`'s existing shape exactly.
+  - Trigger — **closes what the first draft left as Open Question 1**: `ActOccurrence.Seal()` raises
+    `OccurrenceSealed` (Attendance, tenant-scoped, already shipped); a **`Relationships`-owned**
+    `IOutboxEventHandler`-composed Web handler (never a direct Attendance→Relationships call, never a
+    project reference between the two) reads the sealed occurrence's parts, partitions them into
+    `{Host, Teacher}` vs `{Student}` (the same partition `TrustEligibilityLedgerComposer` already
+    performs), and appends one idempotent `AppendTeacherClientActCommand` per teacher-side/student-side
+    pair. Never Student↔Student (INV-REL-006 below).
+  - New invariants, continuing the `Relationships` module's family (`INV-REL-002` was highest before
+    this decision): **INV-REL-003** (isolation-by-construction) — the query resolving a teacher's
+    relationships joins only on `TeacherId`; no code path accepts a bare `TenantId`. **INV-REL-004**
+    (no PII) — a row carries zero PII by construction (two opaque ids, an opaque occurrence ref, a
+    timestamp); any display name lives on the pre-existing `StudentProfile` entity, never on the chain
+    row. **INV-REL-005** (survives tenant-relationship end) — `TeacherClientAct` rows carry no
+    reference to `StudioCollaboration` at all, so ending a collaboration or any tenant-side change
+    cannot even reach them to rewrite — stronger than a "must not mutate" rule on a row that could be
+    reached. **INV-REL-006** (no student↔student rows) — a row's two sides must come one from
+    `{Host, Teacher}` and one from `{Student}` of the same sealed occurrence; enforced at the
+    composing handler, mirroring DEC-042/EDGE-001's partition rule.
+  - New event: `TeacherClientActRecorded(TeacherClientActId, TeacherId, ClientActorId, EdgeKind,
+    OccurrenceRef, OccurredAtUtc)`, raised on append, for future read-model projections (the query
+    below can also be satisfied by a direct group-by, so this is for parity with the module's existing
+    event style, not a hard requirement).
+  - "Unlinking" has no natural meaning under an append-only chain — history is never rewritten
+    (ADR-0012's own rule). Recommended replacement: a separate, mutable, teacher-only
+    `TeacherClientVisibility(TeacherId, ClientActorId, Hidden)` preference that filters the *query*
+    result, never touches a `TeacherClientAct` row. Flagged as Open Question 4 below for exact UX.
 - Alternatives rejected, so they are not re-proposed:
-  - **Make `Client` platform-scoped, or otherwise not `ITenantOwned`.** Rejected — breaks the hard,
-    shared-database tenant-isolation invariant every module relies on (`AGENTS.md`). `Client`'s
-    subject is never a platform actor — it is always the tenant's own contact, the opposite shape
-    from the three recorded exceptions (`PractitionerProfile`, `Subscription`, `PaymentProviderConnection`),
-    all of which exist because *their* subject may be a platform actor instead of a tenant.
-    Portability belongs on a second, platform-scoped edge that references the client by opaque ID,
-    the same pattern `ConnectionOwner`/`SubscriptionSubject`/`RentPayer` already established three
-    times.
-  - **Add `PlatformActorId TaughtByActorId` directly on `Client`.** Rejected — one client can be
-    taught by more than one teacher over time; a scalar field cannot express that, and it would plant
-    a platform-scoped concern directly on a tenant aggregate, the exact thing keeping the edge on the
-    teacher's own side is meant to avoid.
-  - **Reuse `TeacherStudentEdge` by relaxing `StudentId` to accept an unregistered client.** Rejected
-    — that aggregate's whole model (the channel-right, `RelationshipChannelRevoked`, `StudentProfile`
-    symmetry) assumes a registered platform actor on both ends; weakening the type would let a
-    studio-only contact receive a channel-right delivery target that was never established by their
-    own consent — the opposite of what that model protects. A distinct aggregate keeps the two models
-    from being conflated; they can converge later (see below) without either compromising the other.
+  - **The first draft's own shape: a single mutable `ClientRelationshipEdge` with `Link`/`Unlink`.**
+    Rejected by the owner's correction — conflates "a relationship exists" (which should be derived)
+    with "an act occurred" (a fact), the exact anti-pattern ADR-0012 decision 4 already forbade for
+    occurrence vs. trust-movement at the larger scale.
+  - **The first draft's `ClientRef(TenantId, ClientId)` opaque VO for the client side.** Rejected on
+    rereading the code: no sealed occurrence can produce a participant without a `LinkedActorId`, so
+    the chain never needs a tenant-joinable identity for the client side at all.
+  - **Make `Client` platform-scoped, or otherwise not `ITenantOwned`.** Still rejected — breaks the
+    hard, shared-database tenant-isolation invariant every module relies on (`AGENTS.md`). `Client`'s
+    subject is never a platform actor, the opposite shape from the three recorded exceptions
+    (`PractitionerProfile`, `Subscription`, `PaymentProviderConnection`).
+  - **Add `PlatformActorId TaughtByActorId` directly on `Client`.** Still rejected — one client can be
+    taught by more than one teacher over time across many acts; a scalar cannot express a chain.
+  - **Reuse `TeacherStudentEdge` by relaxing `StudentId` to accept an unregistered client, or by
+    folding many-acts data into its single establish/sever lifecycle.** Still rejected — that
+    aggregate's whole model (channel-right, `RelationshipChannelRevoked`, `StudentProfile` symmetry)
+    assumes a registered actor and a single mutable edge; conflating it with an append-only chain would
+    make `Sever()` ambiguous about whether it retracts history, which it must not.
+  - **Extending `TeacherStudentEdge` to also record studio acts.** Rejected for the same reason: it is
+    a single mutable edge, the shape just rejected for this case.
 - What this does and does not deliver on the landing promise: it does **not** hand the teacher a raw
-  exportable contact list — that would mean extracting a studio's GDPR-consented data with neither
-  the studio's nor the client's own consent, the anti-capture doctrine (DEC-032) turned the other
-  direction. What it delivers is a durable, teacher-owned **record of the relationship** (that they
-  taught this person, since when, across how many studios) that survives leaving any studio, plus a
-  reconnection path once the client independently registers — the same portability model DEC-003
-  already gives the teacher's own trust identity, not a weaker-privacy mechanism invented for clients.
-  **The landing/`/pricing`/FAQ copy needs correcting to reflect this** (something closer to "your
-  relationship with your students stays with you" than an implied contact-list export) if it is not
-  corrected as part of #4546 itself — recorded here rather than decided, since copy is not an
-  engineering call.
-- Convergence, noted but explicitly out of scope here: once a `Client` sets `LinkedActorId` (the
-  client independently registers), `ClientRelationshipEdge` and `TeacherStudentEdge` should converge
-  onto the same teacher↔actor pair. Blocked on `Client.Link(PlatformActorId)` raising no domain event
-  today — `Relationships` has nothing to consume for this. Filed as a follow-up, not #4546's mechanism.
+  exportable contact list — that would mean extracting a studio's GDPR-consented data with neither the
+  studio's nor the client's own consent, the anti-capture doctrine (DEC-032) turned the other
+  direction. What it delivers is a durable, teacher-owned, tamper-evident **record that a relationship
+  was built** — that they taught this person, since when (min `OccurredAtUtc`), how often (row count),
+  across how many studios — that survives leaving any studio, plus a reconnection path once the client
+  independently registers. **The landing/`/pricing`/FAQ copy needs correcting to reflect this** (closer
+  to "your relationship with your students stays with you" than an implied contact-list export) if not
+  corrected as part of #4546 itself — recorded here, not decided, since copy is not an engineering call.
+- Display name: reconsidered under the chain model. No new snapshot field on `TeacherClientAct` — the
+  module already has `StudentProfile` (`Relationships.Domain.Aggregates`), a platform-scoped,
+  first-seen name snapshot keyed by `PlatformActorId`, already provisioned by the parallel no-studio
+  flow (`AddEventParticipantToClientBaseCommand` → `StudentProfile.Provision`). The studio-derived
+  handler should provision the same entity, idempotently, alongside the first `TeacherClientAct` row
+  for a given `ClientActorId`, rather than inventing a second snapshot — this also unifies the erasure
+  story (scrubbing on `ClientDataErased` touches `StudentProfile`, never the immutable chain). Whether
+  reusing `StudentProfile` across the no-studio and studio-derived paths is the right privacy boundary
+  is Open Question 1 below, not decided here.
+- Convergence with the no-studio `ClientBase` flow (`TeacherStudentEdge`) is a genuine open design
+  question now, not a deferred technical blocker as the first draft framed it — see Open Question 5.
 - **Not decided here — the owner's, asked separately:**
-  1. **Trigger for edge creation.** Recommended: automatic, from the first recorded attendance/
-     occurrence where this teacher is the instructor and this client is the participant — a copy of
-     a fact the tenant's own attendance record already asserts, not a new identity claim, so it needs
-     no fresh consent action. The alternative — an explicit teacher "add to my client base" action —
-     is equally defensible and is the owner's call.
-  2. **Whether `DisplayLabel` carries anything at all** before convergence (first name only, as
-     recommended, vs. no name — "N anonymous relationships since X" until the client independently
-     links) is a genuine privacy-vs-usefulness judgment, not an engineering one.
-  3. **Landing/`/pricing`/FAQ copy correction** — in #4546 itself, or filed separately.
-- Implementation is #4546. The convergence path above and the attendance-event wiring it depends on
-  (no qualifying domain event was located in this pass — needs identifying in Scheduling/Booking) are
-  follow-ups, not this slice.
+  1. **Reusing `StudentProfile` across the no-studio and studio-derived relationship paths** — does a
+     teacher's platform-portable "my students" identity silently include paying studio clients who
+     never opted into the platform-wide discovery surface, or does the studio-derived side need its
+     own, unshared name snapshot? Privacy/product boundary, not engineering.
+  2. **Second enforcement point for INV-REL-006** (no student↔student rows) — ADR-0012 decision 3 uses
+     defense-in-depth (aggregate `Seal()` + the M6 append contract) for the analogous trust-signal
+     case. Is the composing handler alone sufficient here, or does the domain layer need its own guard?
+  3. **Does the outbox-vs-participant-initiated restriction** that `TrustEligibilityLedgerComposer`
+     enforces for `TrustLedger.AppendActEntry` (background/outbox callers explicitly forbidden, #4370)
+     **extend to `TeacherClientAct`?** This store is relationship metadata, not an economically
+     consequential trust score, so an outbox-driven append looks safe on its face — but the precedent
+     in this exact codebase went the other way for the neighbouring case, so needs an explicit ruling.
+  4. **Visibility/hide UX** — per-client hide only, or a coarser toggle? Does hiding affect only the
+     teacher's own view (yes), or interact with any other surface?
+  5. **Should a studio-derived joint act also establish/refresh a `TeacherStudentEdge`**, unifying the
+     teacher's cross-studio portable client list with the no-studio `ClientBase` flow, or are the two
+     deliberately kept separate (studio clients vs. platform-discovered students)?
+  6. **Landing/`/pricing`/FAQ copy correction** — in #4546 itself, or filed separately.
+- Implementation is #4546. Confirm `GetActOccurrenceQuery`/`IActOccurrenceRepository` actually exposes
+  sealed `Parts` queryable by `OccurrenceId` before building the composing handler (inferred from call
+  sites, not directly opened in this design pass). Regenerate `.tmp/flowos/diagrams/modules/
+  Relationships.mmd` and `Attendance.mmd` once this lands — both gain new types this design introduces.
