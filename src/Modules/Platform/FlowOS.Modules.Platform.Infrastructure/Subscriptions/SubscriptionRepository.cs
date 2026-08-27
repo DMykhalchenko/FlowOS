@@ -49,6 +49,14 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
                     || (s.Status == SubscriptionStatus.Active && s.CurrentPeriodEndsAt <= now)))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    // Newest first (StartedAt) so a freshly created subscription is at the top of the operator ledger; the page
+    // re-groups by discount for display, which is a presentation choice and not this port's business.
+    public async Task<IReadOnlyList<Subscription>> ListAllAsync(int limit, CancellationToken cancellationToken)
+        => await _db.Subscriptions
+            .OrderByDescending(s => s.StartedAt)
+            .Take(limit)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         _db.Subscriptions.Add(subscription);

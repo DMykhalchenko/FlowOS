@@ -137,6 +137,9 @@ public sealed class InkContrastGuardTests
         // aria-hidden="true" in PrivacyRequestsPage.razor — the "·" between the status pill and the
         // age line, punctuation between two elements that each carry their own readable text.
         "Components/Pages/Platform/Privacy/PrivacyRequestsPage.razor.css|.pq-sep",
+        // aria-hidden="true" in SubscriptionsPage.razor — the same "·", between the status pill and the
+        // period-end date, punctuation between two elements that each carry their own readable text.
+        "Components/Pages/Platform/Billing/SubscriptionsPage.razor.css|.sb-sep",
     ];
 
     /// <summary>

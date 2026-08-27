@@ -340,6 +340,9 @@ builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestAdminClient, FlowOS
 // #4076 — the PlatformAdmin operator queue for conversion leads, same split shape as the privacy pair
 // above: no self-service client exists on the other side because a lead has no account to view it from.
 builder.Services.AddScoped<FlowOS.Web.Platform.IConversionLeadAdminClient, FlowOS.Web.Platform.ConversionLeadAdminClient>();
+// #4571 — the PlatformAdmin subscription ledger + comp surface. Same split again: the subject's own
+// read of its subscription is ISubscriptionBillingClient, and only this one may grant a discount.
+builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionAdminClient, FlowOS.Web.Billing.SubscriptionAdminClient>();
 builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
 
 // The domain-event outbox (ADR-0015, #2549). One open-generic registration attaches the drain

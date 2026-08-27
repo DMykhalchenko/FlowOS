@@ -167,11 +167,6 @@ public sealed class OrphanedHandlerGuardTests
         ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
         ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
 
-        // #4537 — grants/replaces a subscription discount (100% = comp). Domain model + Application command
-        // are tested (SubscriptionTests, GrantSubscriptionDiscountHandlerTests); the admin surface that
-        // would call it (an ops CLI verb or an admin Razor page) is deliberately a separate follow-up.
-        ["GrantSubscriptionDiscountHandler"] = "#4571 — admin surface to grant a discount, not yet built",
-
         // DEC-097 (#4546) — the derived read over the append-only TeacherClientAct chain, and the
         // per-client hide preference. The write side (AppendTeacherClientActHandler) IS reachable, from
         // OccurrenceSealedTeacherClientActHandler on OccurrenceSealed — only the teacher-facing READ/

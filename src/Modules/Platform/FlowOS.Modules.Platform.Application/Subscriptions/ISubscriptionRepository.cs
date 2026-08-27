@@ -35,6 +35,11 @@ public interface ISubscriptionRepository
     // construction: ScheduleCancellation refuses that status, so a PastDue+CancelRequested row cannot exist.
     Task<IReadOnlyList<Subscription>> FindDueForCancellationAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
+    // The operator ledger's whole read (#4571): every subscription, newest first, bounded. Unfiltered by
+    // design — the comp surface must show subjects WITHOUT a discount too, since those are the ones an
+    // operator comes to grant one to.
+    Task<IReadOnlyList<Subscription>> ListAllAsync(int limit, CancellationToken cancellationToken);
+
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

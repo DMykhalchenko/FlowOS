@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscription ledger &amp; comp — mockup</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+  /* Shared tokens, not a local :root — docs/ui/pages/README.md. Each frame carries its own
+     [data-theme], which the sheet scopes on, so light and dark render side by side. */
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--sans); background:var(--paper); color:var(--sumi);
+         -webkit-font-smoothing:antialiased; }
+  .stage { display:flex; flex-wrap:wrap; gap:28px; padding:28px; align-items:flex-start; }
+  /* color as well as background: a frame carries its own [data-theme], and text that only inherits
+     from <body> keeps the LIGHT ink inside the dark frame (the /platform/legal lesson). */
+  .frame { position:relative; width:390px; min-height:520px; border-radius:var(--r-lg);
+           background:var(--paper); color:var(--sumi); border:1px solid var(--line-1);
+           overflow:hidden; padding:20px 16px; }
+  .frame.wide { width:720px; }
+  .frame-note { font:600 12px var(--sans); color:var(--sumi-3); margin:0 0 8px; letter-spacing:.02em; }
+
+  /* ── Ledger ── */
+  .sb-title { font:600 20px var(--serif); margin:0 0 2px; }
+  .sb-sub { font-size:13px; color:var(--sumi-2); margin:0 0 22px; font-family:var(--num); }
+  .sb-group { font:600 13px var(--sans); color:var(--sumi-2); margin:18px 0 2px; letter-spacing:.02em; }
+  .sb-row { display:flex; align-items:flex-start; gap:12px; padding:13px 0; border-top:1px solid var(--line); }
+  .sb-row:first-of-type { border-top:none; }
+  .sb-main { flex:1; min-width:0; }
+  /* The subject label is the one field that makes the row actionable — an operator cannot tell which
+     studio they are comping from a GUID. --sumi, never --sumi-3. */
+  .sb-who { display:block; font:600 14px var(--sans); color:var(--sumi); margin-bottom:3px;
+            overflow-wrap:anywhere; }
+  .sb-who.gone { font-weight:400; font-style:italic; color:var(--sumi-2); }
+  /* The reason is shown, not hidden behind a click: it is what makes this an audit trail. */
+  .sb-disc { display:block; font-size:12px; line-height:1.5; color:var(--sumi-2); margin-top:5px;
+             padding-left:9px; border-left:2px solid var(--line-1); overflow-wrap:anywhere; }
+  .pill { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--sumi-2); }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-3); flex:none; }
+  .dot.active { background:var(--take); }
+  .dot.late   { background:var(--rose); }
+  .dot.off    { background:var(--sumi-4); }
+  .sb-when { font-size:13px; color:var(--sumi-2); font-family:var(--num); }
+  .sb-sep { color:var(--sumi-4); padding:0 2px; }
+
+  .sb-act { flex:none; font:600 13px var(--sans); color:var(--sumi); background:var(--paper-2);
+            border:1px solid var(--line-1); border-radius:var(--r-sm); padding:0 14px;
+            min-height:44px; cursor:pointer; }
+
+  /* ── Inline grant form (component-canon §4a) ── */
+  .sb-form { border-top:1px solid var(--line); padding:14px 0 4px; }
+  .fld { display:block; padding:8px 0; border-bottom:1px solid var(--line); }
+  .fld-label { display:block; font-size:12px; color:var(--sumi-2); margin-bottom:4px; }
+  .fld-in { width:100%; border:0; background:transparent; color:var(--sumi);
+            font:400 15px var(--sans); padding:2px 0; }
+  .fld-help { display:block; font-size:12px; color:var(--sumi-2); margin-top:6px; }
+  .dock { display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:16px; }
+  .key { font:600 14px var(--sans); border-radius:var(--r-sm); padding:11px 18px; min-height:44px;
+         border:1px solid var(--line-1); background:var(--paper-2); color:var(--sumi); cursor:pointer; }
+  /* --take-dark, not --take: --ink-on-take on plain --take is 3.7:1 (#3393). */
+  .key.primary { background:var(--take-dark); color:var(--ink-on-take); border-color:transparent; min-height:48px; }
+
+  .state { font-size:14px; line-height:1.55; color:var(--sumi-2); }
+  .state b { display:block; font:600 16px var(--serif); color:var(--sumi); margin-bottom:6px; }
+
+  /* Mirrors app.css .flow-inline-message-error — the domain's refusal, localized. */
+  .sb-warn { border:1px solid var(--rose); background:var(--rose-lo); border-radius:8px;
+             padding:10px 12px; font-size:13px; line-height:1.5; color:var(--sumi); margin:0 0 12px; }
+  /* GrantDiscount REPLACES; the notice says so rather than letting the form imply an add. */
+  .sb-note { font-size:12px; line-height:1.5; color:var(--sumi-2); margin:0 0 10px; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- Ledger — light, mobile -->
+  <div>
+    <p class="frame-note">Реєстр підписок · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="sb-title">Підписки</h1>
+      <p class="sb-sub">4 підписки · 2 зі знижкою</p>
+
+      <p class="sb-group">Зі знижкою</p>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <!-- A studio renders its NAME, never its TenantId. -->
+          <span class="sb-who">Сінтез</span>
+          <span class="pill"><i class="dot active"></i>Активна</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 12 вересня</span>
+          <span class="sb-disc">100% · партнерська угода · безстроково</span>
+        </span>
+        <button class="sb-act">Знижка</button>
+      </div>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <!-- A practitioner renders their email — the label Identity can give for a tenant-less actor. -->
+          <span class="sb-who">oksana@example.com</span>
+          <span class="pill"><i class="dot active"></i>Активна</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 1 жовтня</span>
+          <span class="sb-disc">50% · піврічна промо-ставка · ще 3 періоди</span>
+        </span>
+        <button class="sb-act">Знижка</button>
+      </div>
+
+      <p class="sb-group">Решта</p>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <span class="sb-who">Простір Тиша</span>
+          <span class="pill"><i class="dot"></i>Пробний</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 3 вересня</span>
+        </span>
+        <button class="sb-act">Знижка</button>
+      </div>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <!-- The subject's account is gone; the row stays, and never shows a raw GUID. -->
+          <span class="sb-who gone">видалений суб'єкт</span>
+          <span class="pill"><i class="dot off"></i>Скасована</span>
+          <span class="sb-sep">·</span><span class="sb-when">14 серпня</span>
+        </span>
+        <!-- Cancelled: no key at all. GrantDiscount refuses that status, and an action that can only
+             fail is the #2520 defect. -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Grant form open on a row that already has a discount — dark, wide -->
+  <div>
+    <p class="frame-note">Надання знижки · заміна чинної · dark · 720px</p>
+    <div class="frame wide" data-theme="dark">
+      <h1 class="sb-title">Підписки</h1>
+      <p class="sb-sub">4 підписки · 2 зі знижкою</p>
+
+      <p class="sb-group">Зі знижкою</p>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <span class="sb-who">Сінтез</span>
+          <span class="pill"><i class="dot active"></i>Активна</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 12 вересня</span>
+          <span class="sb-disc">100% · партнерська угода · безстроково</span>
+        </span>
+      </div>
+
+      <!-- Inline, under the row it belongs to — not a dialog: the operator is comparing this subject
+           against the rest of the ledger. -->
+      <div class="sb-form">
+        <p class="sb-note">Замінить чинну знижку — 100% · партнерська угода.</p>
+        <label class="fld">
+          <span class="fld-label">Відсоток</span>
+          <input class="fld-in" inputmode="numeric" value="100">
+        </label>
+        <label class="fld">
+          <span class="fld-label">Причина</span>
+          <input class="fld-in" value="партнерська угода">
+        </label>
+        <label class="fld">
+          <span class="fld-label">Періодів</span>
+          <input class="fld-in" inputmode="numeric" placeholder="">
+        </label>
+        <span class="fld-help">Порожньо — знижка діє безстроково.</span>
+        <div class="dock">
+          <button class="key">Скасувати</button>
+          <button class="key primary">Надати</button>
+        </div>
+      </div>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <span class="sb-who">oksana@example.com</span>
+          <span class="pill"><i class="dot active"></i>Активна</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 1 жовтня</span>
+          <span class="sb-disc">50% · піврічна промо-ставка · ще 3 періоди</span>
+        </span>
+        <button class="sb-act">Знижка</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mutation failure — the domain's own refusal, localized; typed values survive. -->
+  <div>
+    <p class="frame-note">Відмова домену · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="sb-title">Підписки</h1>
+      <p class="sb-sub">4 підписки · 2 зі знижкою</p>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <span class="sb-who">Простір Тиша</span>
+          <span class="pill"><i class="dot"></i>Пробний</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 3 вересня</span>
+        </span>
+      </div>
+
+      <div class="sb-form">
+        <p class="sb-warn">Відсоток має бути від 1 до 100.</p>
+        <label class="fld">
+          <span class="fld-label">Відсоток</span>
+          <input class="fld-in" inputmode="numeric" value="120">
+        </label>
+        <label class="fld">
+          <span class="fld-label">Причина</span>
+          <input class="fld-in" value="тестова студія команди">
+        </label>
+        <label class="fld">
+          <span class="fld-label">Періодів</span>
+          <input class="fld-in" inputmode="numeric" placeholder="">
+        </label>
+        <span class="fld-help">Порожньо — знижка діє безстроково.</span>
+        <div class="dock">
+          <button class="key">Скасувати</button>
+          <button class="key primary">Надати</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty — a fresh platform. No call to action: a subscription is created by a subject buying one. -->
+  <div>
+    <p class="frame-note">Порожньо · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="sb-title">Підписки</h1>
+      <p class="sb-sub">немає підписок</p>
+      <div class="sb-form" style="border-top:none;padding-top:26px;">
+        <p class="state"><b>Ще немає жодної підписки</b>
+          Коли студія або практик оформить Pro, підписка зʼявиться тут.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Permission denied — a signed-in Host. Not an error the user can fix. -->
+  <div>
+    <p class="frame-note">Немає доступу · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <h1 class="sb-title">Підписки</h1>
+      <div class="sb-form" style="border-top:none;padding-top:26px;">
+        <p class="state"><b>Доступ лише для платформи</b>
+          Підписками на FlowOS керує платформа, а не студія.</p>
+        <div class="dock" style="justify-content:flex-start;">
+          <a class="key" href="#">До стрічки</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

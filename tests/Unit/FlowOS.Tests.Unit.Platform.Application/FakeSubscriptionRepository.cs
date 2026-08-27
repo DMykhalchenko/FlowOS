@@ -43,6 +43,12 @@ internal sealed class FakeSubscriptionRepository : ISubscriptionRepository
                     || (s.Status == SubscriptionStatus.Active && s.CurrentPeriodEndsAt <= now)))
             .ToList());
 
+    public Task<IReadOnlyList<Subscription>> ListAllAsync(int limit, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Subscription>>(_stored
+            .OrderByDescending(s => s.StartedAt)
+            .Take(limit)
+            .ToList());
+
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         _stored.Add(subscription);

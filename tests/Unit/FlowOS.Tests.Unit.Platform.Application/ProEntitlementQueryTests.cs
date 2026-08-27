@@ -95,6 +95,8 @@ public sealed class ProEntitlementQueryTests
             => Task.FromResult<IReadOnlyList<Subscription>>([]);
         public Task<IReadOnlyList<Subscription>> FindDueForCancellationAsync(DateTimeOffset now, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<Subscription>>([]);
+        public Task<IReadOnlyList<Subscription>> ListAllAsync(int limit, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<Subscription>>(_subscription is null ? [] : [_subscription]);
         public Task AddAsync(Subscription subscription, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

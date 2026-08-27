@@ -3667,4 +3667,100 @@
   <data name="ImportSchedule.FileUnreadable" xml:space="preserve">
     <value>Не вдалося прочитати файл. Спробуйте ще раз або вставте рядки вище.</value>
   </data>
+  <data name="SubscriptionLedger.Heading" xml:space="preserve">
+    <value>Підписки</value>
+  </data>
+  <data name="SubscriptionLedger.CountTotal" xml:space="preserve">
+    <value>підписок: {0}</value>
+  </data>
+  <data name="SubscriptionLedger.CountDiscounted" xml:space="preserve">
+    <value>зі знижкою: {0}</value>
+  </data>
+  <data name="SubscriptionLedger.GroupDiscounted" xml:space="preserve">
+    <value>Зі знижкою</value>
+  </data>
+  <data name="SubscriptionLedger.GroupRest" xml:space="preserve">
+    <value>Решта</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectGone" xml:space="preserve">
+    <value>видалений суб'єкт</value>
+  </data>
+  <data name="SubscriptionLedger.StatusTrialing" xml:space="preserve">
+    <value>Пробний</value>
+  </data>
+  <data name="SubscriptionLedger.StatusActive" xml:space="preserve">
+    <value>Активна</value>
+  </data>
+  <data name="SubscriptionLedger.StatusPastDue" xml:space="preserve">
+    <value>Прострочена</value>
+  </data>
+  <data name="SubscriptionLedger.StatusSuspended" xml:space="preserve">
+    <value>Призупинена</value>
+  </data>
+  <data name="SubscriptionLedger.StatusCancelled" xml:space="preserve">
+    <value>Скасована</value>
+  </data>
+  <data name="SubscriptionLedger.Until" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="SubscriptionLedger.DiscountIndefinite" xml:space="preserve">
+    <value>безстроково</value>
+  </data>
+  <data name="SubscriptionLedger.DiscountPeriods" xml:space="preserve">
+    <value>ще періодів: {0}</value>
+  </data>
+  <data name="SubscriptionLedger.Grant" xml:space="preserve">
+    <value>Знижка</value>
+  </data>
+  <data name="SubscriptionLedger.PercentLabel" xml:space="preserve">
+    <value>Відсоток</value>
+  </data>
+  <data name="SubscriptionLedger.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodsLabel" xml:space="preserve">
+    <value>Періодів</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodsHelp" xml:space="preserve">
+    <value>Порожньо — знижка діє безстроково.</value>
+  </data>
+  <data name="SubscriptionLedger.Replaces" xml:space="preserve">
+    <value>Замінить чинну знижку — {0}% · {1}.</value>
+  </data>
+  <data name="SubscriptionLedger.Submit" xml:space="preserve">
+    <value>Надати</value>
+  </data>
+  <data name="SubscriptionLedger.EmptyHeading" xml:space="preserve">
+    <value>Ще немає жодної підписки</value>
+  </data>
+  <data name="SubscriptionLedger.EmptyBody" xml:space="preserve">
+    <value>Коли студія або практик оформить Pro, підписка зʼявиться тут.</value>
+  </data>
+  <data name="SubscriptionLedger.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="SubscriptionLedger.DeniedBody" xml:space="preserve">
+    <value>Підписками на FlowOS керує платформа, а не студія.</value>
+  </data>
+  <data name="SubscriptionLedger.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="SubscriptionLedger.ErrPercentInvalid" xml:space="preserve">
+    <value>Відсоток має бути від 1 до 100.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrReasonRequired" xml:space="preserve">
+    <value>Вкажіть причину — вона залишиться в записі.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrPeriodsInvalid" xml:space="preserve">
+    <value>Кількість періодів — щонайменше 1, або порожньо для безстрокової.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrCancelled" xml:space="preserve">
+    <value>Підписку скасовано — знижку на неї вже не надати.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrNotFound" xml:space="preserve">
+    <value>У цього суб'єкта немає підписки.</value>
+  </data>
+  <data name="SubscriptionLedger.CountTruncated" xml:space="preserve">
+    <value>показано перші 200, є ще</value>
+  </data>
 </root>
