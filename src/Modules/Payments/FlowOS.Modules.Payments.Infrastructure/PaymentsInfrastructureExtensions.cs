@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Infrastructure.Analytics;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Payments.Application.Audit;
+using FlowOS.Modules.Payments.Infrastructure.Analytics;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -156,6 +158,10 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<EraseStoredPaymentTokensHandler>();
         services.AddScoped<GetStoredPaymentMethodsByClientQueryHandler>();
         services.AddScoped<GetHasActiveStoredPaymentMethodQueryHandler>();
+
+        // #4634 — the Payments funnel provider/outcome classification lives here, next to the events it
+        // classifies, instead of in the shared-kernel analytics infrastructure that reads it.
+        services.AddSingleton<IAnalyticsDimensionExtractor, PaymentsFunnelDimensionExtractor>();
 
         return services;
     }

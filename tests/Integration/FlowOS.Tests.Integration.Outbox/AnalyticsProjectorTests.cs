@@ -31,7 +31,7 @@ public sealed class AnalyticsProjectorTests : IClassFixture<OutboxFixture>
 
     private static AnalyticsProjector Projector(
         AnalyticsDbContext db, params IAnalyticsDimensionExtractor[] extractors) =>
-        new(db, extractors.Length == 0 ? [new PaymentsFunnelDimensionExtractor()] : extractors,
+        new(db, extractors.Length == 0 ? [new TestFunnelExtractor()] : extractors,
             TimeProvider.System, NullLogger<AnalyticsProjector>.Instance);
 
     private async Task SeedAsync(TenantId? tenant, string eventType, DateTimeOffset occurredAtUtc, string payload = "{}")
@@ -39,6 +39,25 @@ public sealed class AnalyticsProjectorTests : IClassFixture<OutboxFixture>
         await using var log = Log();
         log.Messages.Add(OutboxMessage.For(tenant, eventType, payload, occurredAtUtc));
         await log.SaveChangesAsync();
+    }
+
+    // #4634 — a small local double standing in for the real PaymentsFunnelDimensionExtractor, which now
+    // lives in the Payments module next to the events it classifies (this project tests the generic
+    // AnalyticsProjector, not Payments-specific funnel logic, and must not depend on that module).
+    // Recognizes exactly the two event types the tests below seed.
+    private sealed class TestFunnelExtractor : IAnalyticsDimensionExtractor
+    {
+        public bool TryExtract(OutboxMessage message, out string provider, out string outcome)
+        {
+            (provider, outcome) = message.EventType switch
+            {
+                PaymentCompleted => ("LiqPay", "Completed"),
+                MonobankPaymentFailed => ("Monobank", "Failed"),
+                _ => (string.Empty, string.Empty),
+            };
+
+            return provider.Length > 0;
+        }
     }
 
     // A test double standing in for a future payload-reading extractor: it recognizes the marker event
