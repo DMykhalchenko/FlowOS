@@ -6,6 +6,27 @@ Depends on: scheduling-booking-blueprint.md, booking-flow-waitlist-availability.
 
 ---
 
+## Scope note (#4553) — this "hoteling" is not DEC-094's
+
+**DEC-094** (`docs/domain/decision-log.md`) later ratified a different, unrelated sense of the same
+word: the practitioner as customer, the event's owner (not the venue) taking the payment, and rent as
+a fixed per-slot charge between two parties. This document predates that decision (last touched by
+#3810) and never uses "hoteling" in that sense — across its 243 lines, event ownership, payment, rent
+and grants appear zero times. It is scoped to the **calendar-tile** sense only: a grid of studio
+tiles in a calendar view. For DEC-094's ownership model as it reaches the UI, see
+`docs/ui/pages/admin/schedule/new/spec.md` (event ownership, rule 2), the public booking page spec
+(seller/PRRO, rule 6), and `docs/ui/pages/practitioner/settings/spec.md` (entitlement subject, rule 7).
+Do not read this document as describing who owns an event or who gets paid.
+
+**Rule 5 (hall rent) has NO UI surface, in this milestone or any other planned one, and this is a
+statement, not a gap left open.** DEC-094 rule 5 makes rent a fixed per-slot charge between the event
+owner and the venue that FlowOS "merely records" — a real bounded context (teacher→studio settlement
+for hall time), and a sweep of `src/Modules` for it returns nothing (decision log, item 5). Epic
+#4542's own #4547 designs the domain context with **no UI slice at all**, and no other child of that
+epic claims one either. So: no page, no component, no mockup exists or is proposed for rent by this
+Feature — a future Feature that gives rent a surface starts from the domain design in #4547 and its
+own canon spec, not from anything in this document, which has never modelled money.
+
 ## Purpose
 
 Define the calendar (day/week/month) and the hoteling space-tile view for both

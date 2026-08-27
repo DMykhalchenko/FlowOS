@@ -15,6 +15,26 @@
 
 Create a new class slot: title, an optional description, an optional cover image, a start/end time range, and capacity. Returns to `/admin/schedule` on success.
 
+## Event ownership (DEC-094 rule 2, #4553) — named here as a gap, not implemented
+
+**DEC-094 rule 1: the owner of the event takes the payment, not the venue. Rule 2: an event may be
+created by a host, or by a teacher holding a TEMPORARY host role.** Today this form has no
+on-whose-behalf control at all — `CreateScheduleSlotCommand` carries no owner field, and every slot
+created here is implicitly owned by the tenant (the studio), because `PaymentProviderConnectionsClient`
+resolves the paying connection from `Slot.TenantId` unconditionally (decision log, DEC-094 "what
+contradicts it", item 2). A Teacher who creates a one-off class today (the existing Host-only /
+Teacher-with-one-option split above) is not thereby the event's *owner* in DEC-094's sense — ownership
+and who-may-create are two different questions this form currently answers with one control.
+
+The temporary host role (DEC-094's rule-5 "lease") that would let a teacher become the owner of an
+event they create inside someone else's studio **does not exist yet** — decision log item 6, and no
+child of epic #4542 builds it. So there is nothing for an on-whose-behalf control to select between
+today. When that grant exists, this form gains an owner picker (studio vs. the granted teacher)
+exactly where Викладач sits now, and the booking page (seller/PRRO, see its own spec) and the
+entitlement gate (`docs/ui/pages/practitioner/settings/spec.md`, #4545/DEC-095) both read whatever it
+resolves to. Until then: every event's owner is the studio, full stop, and this form should not be read
+as silently correct about ownership — it has no opinion on it.
+
 ## Component inventory
 
 `FlowCreatePanel` (title + breadcrumb back to `Nav.Schedule` / `/admin/schedule`) · `EditForm` + `DataAnnotationsValidator` · `FlowForm` · `FlowField` + `FlowInput` (title; start/end as paired `datetime-local` inputs in a `flow-field-range-group`; capacity as a number input) · `FlowIcon` (chevron between the start/end pair) · `FlowButton` (submit).

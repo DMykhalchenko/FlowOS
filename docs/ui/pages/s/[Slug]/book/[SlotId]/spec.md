@@ -15,6 +15,26 @@
 
 The conversion point of the public discovery funnel: an anonymous visitor browsing `/s/{slug}/classes` who taps "Book" lands here, is required to sign in (`ReturnUrl` round-trips back to this exact slot after auth), and confirms a booking. This is the closest implementation to page-canon §8a's **"Event detail + registration"** pattern, though narrower in scope (no payment step yet — see Discrepancies).
 
+## Who the seller is (DEC-094 rule 6, #4553)
+
+This page is a payment surface, and naming the wrong seller on one is a legal statement, not a copy
+bug. **The class's public offer is the event OWNER's, and ПРРО (fiscalization) is the owner's
+obligation — never FlowOS's.** FlowOS is not a marketplace or a merchant of record here: each event
+owner connects their own payment-provider credential (`PaymentProviderConnection`, ADR-0019), and the
+charge settles to that connection. The only offer FlowOS itself is party to is the platform
+subscription's own Публічна оферта, linked from the `/pricing` footer (`docs/ui/pages/pricing/spec.md`)
+— that document does not, and must not, cover this booking's class.
+
+**This page currently states none of this to the student**, and there is nothing to fix in the UI
+today: the checkout is LiqPay's hosted page (state 5, PayRedirect), so the seller-identity disclosure
+a card acceptor is required to show lives in *that* provider's own checkout, keyed to the owner's own
+merchant credential — not in FlowOS's booking flow. The canon obligation this section discharges is
+narrower and prior to any screen: **whoever owns the event, in DEC-094's sense (see
+`docs/ui/pages/admin/schedule/new/spec.md`'s ownership note), is the seller this page's payment step
+acts on behalf of.** Today that is always the studio (no temporary-host-role grant exists yet), so
+every booking on this page settles to the studio's own connection and the studio's own PRRO obligation
+— consistent with what ships, and revisited the day a teacher can own an event they didn't host.
+
 ## Domain grounding (do not invent entities)
 
 - Slot detail: `IPublicScheduleClient.GetSlotDetailAsync(Slug, SlotId)` → `PublicSlotDetail` (or `null` → not-found).
