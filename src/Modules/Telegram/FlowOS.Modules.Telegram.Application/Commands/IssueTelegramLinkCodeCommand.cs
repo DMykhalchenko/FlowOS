@@ -9,7 +9,7 @@ namespace FlowOS.Modules.Telegram.Application.Commands;
 public sealed record IssueTelegramLinkCodeCommand(TenantId TenantId, PlatformActorId ActorId);
 
 // Mints the one-time code a Telegram deep link carries (#2570). See TelegramCredentialCode for the
-// credential-strength rationale (shared with IssueTelegramGroupLinkCodeHandler, #4527).
+// credential-strength rationale (shared with the group-link code issuer, #4527).
 public sealed class IssueTelegramLinkCodeHandler
 {
     private readonly ITelegramLinkCodeRepository _codes;

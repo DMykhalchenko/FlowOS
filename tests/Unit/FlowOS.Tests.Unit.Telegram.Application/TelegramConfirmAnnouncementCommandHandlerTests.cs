@@ -55,7 +55,7 @@ public sealed class TelegramConfirmAnnouncementCommandHandlerTests
         await sender.Received(1).SendAsync(
             Tenant, ChatId, TelegramTemplateKeys.ConfirmWrongChatType, null, Arg.Any<CancellationToken>());
         // The wrong-chat-type refusal happens before the code is even looked at.
-        _ = botApi.DidNotReceive().GetChatMemberAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+        _ = botApi.DidNotReceive().GetChatMemberAsync(Arg.Any<TenantId>(), Arg.Any<long>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class TelegramConfirmAnnouncementCommandHandlerTests
         var channels = new FakeAnnouncementChannelRepository();
         var sender = Substitute.For<INotificationSender>();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Administrator);
         var handler = BuildHandler(codes, channels, sender, botApi);
 
@@ -84,7 +84,7 @@ public sealed class TelegramConfirmAnnouncementCommandHandlerTests
         codes.Seed(TelegramGroupLinkCode.Issue(Tenant, Host, "code-abc", DateTimeOffset.UtcNow));
         var channels = new FakeAnnouncementChannelRepository();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Administrator);
         var handler = BuildHandler(codes, channels, botApi: botApi);
 
@@ -101,7 +101,7 @@ public sealed class TelegramConfirmAnnouncementCommandHandlerTests
         var channels = new FakeAnnouncementChannelRepository();
         var sender = Substitute.For<INotificationSender>();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Member);
         var handler = BuildHandler(codes, channels, sender, botApi);
 

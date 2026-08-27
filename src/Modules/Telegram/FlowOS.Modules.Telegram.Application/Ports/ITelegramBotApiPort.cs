@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+
 namespace FlowOS.Modules.Telegram.Application.Ports;
 
 public interface ITelegramBotApiPort
@@ -29,8 +31,15 @@ public interface ITelegramBotApiPort
     // Null means "could not determine" (the bot is not in the chat, the API call failed, the user has
     // never been seen in it) and must be treated as NOT an admin — the whole point of this check is to
     // fail closed on the side of refusing a registration, never to register one on missing information.
+    //
+    // Takes TenantId, not a bot token (#4527/T3) — unlike the four methods above, which run during the
+    // Connect/Disconnect flow where the caller already holds a just-validated token in hand. This one
+    // runs from ordinary per-update dispatch, where the Application layer only ever carries a TenantId;
+    // making it resolve the token itself keeps the raw credential an Infrastructure-only concern instead
+    // of asking every future caller to thread a secret through Application code that has no other reason
+    // to see one.
     Task<TelegramChatMemberStatus?> GetChatMemberAsync(
-        long chatId, long telegramUserId, CancellationToken cancellationToken);
+        TenantId tenantId, long chatId, long telegramUserId, CancellationToken cancellationToken);
 }
 
 /// <summary>One row of the bot's command menu, as Telegram will render it.</summary>
