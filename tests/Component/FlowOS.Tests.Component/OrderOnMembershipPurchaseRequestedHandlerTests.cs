@@ -67,7 +67,7 @@ public sealed class OrderOnMembershipPurchaseRequestedHandlerTests
         var purchase = Purchase("Безліміт на місяць", priceKopecks: 180000);
         var subjectRef = MembershipPurchaseOrderId.For(purchase.Id.Value);
         var existing = Order.Create(
-            _tenant, ConnectionOwner.Studio(_tenant), new PaymentClientId(_clientId), subjectRef, 180000, "Безліміт на місяць", DateTimeOffset.UtcNow);
+            _tenant, ConnectionOwner.Studio(_tenant), PaymentClientId.ForCrmClient(_clientId), subjectRef, 180000, "Безліміт на місяць", DateTimeOffset.UtcNow);
 
         var orders = OrderRepository();
         orders.FindBySubjectRefAsync(_tenant, subjectRef, Arg.Any<CancellationToken>()).Returns(existing);
@@ -139,7 +139,7 @@ public sealed class OrderOnMembershipPurchaseRequestedHandlerTests
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(client);
 
         return new OrderOnMembershipPurchaseRequestedHandler(
-            orders, new OrderProvisioner(orders), clients,
+            orders, new OrderProvisioner(orders), new PaymentPayerResolver(clients),
             NullLogger<OrderOnMembershipPurchaseRequestedHandler>.Instance);
     }
 

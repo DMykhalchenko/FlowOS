@@ -170,7 +170,7 @@ public sealed class CrossRoleConvergenceScenario
     {
         await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
         var subjectRef = "booking-" + Guid.NewGuid();
-        var clientId = new PaymentClientId(crmClientId);
+        var clientId = PaymentClientId.ForCrmClient(crmClientId);
         var order = await new OrderProvisioner(new OrderRepository(db))
             .EnsureAsync(tenant, ConnectionOwner.Studio(tenant), clientId, subjectRef, PriceKopecks, "Хатха-йога", CancellationToken.None);
 

@@ -175,7 +175,7 @@ public sealed class RescheduleClient : IRescheduleClient
         // failure, so the worst case stays "pay key wrongly offered", never "reschedule silently didn't
         // happen".
         await RepointOrderToNewBookingAsync(
-                sp, tenantId, actor, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, cancellationToken)
+                sp, tenantId, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, cancellationToken)
             .ConfigureAwait(false);
 
         return RescheduleOutcome.Rescheduled;
@@ -193,15 +193,17 @@ public sealed class RescheduleClient : IRescheduleClient
     // presence of a row under a booking-derived key — the thing that decides the pay key on the new
     // booking.
     private async Task RepointOrderToNewBookingAsync(
-        IServiceProvider sp, TenantId tenantId, PlatformActorId actor, Guid originalBookingId, Guid newBookingId,
+        IServiceProvider sp, TenantId tenantId, Guid originalBookingId, Guid newBookingId,
         long newPriceKopecks, string newTitle, CancellationToken cancellationToken)
     {
         try
         {
+            // #4638 — no PaymentClientId is passed: the handler bills any credit row under the order's own
+            // ClientId, not a fresh one re-derived from the reschedule actor, so a reschedule can never
+            // flip an order's payer identity kind mid-lifecycle.
             await sp.GetRequiredService<RepointOrderSubjectHandler>().HandleAsync(
                 new RepointOrderSubjectCommand(
                     tenantId,
-                    new PaymentClientId(actor.Value),
                     BookingPaymentOrderId.For(originalBookingId),
                     BookingPaymentOrderId.For(newBookingId),
                     newPriceKopecks,

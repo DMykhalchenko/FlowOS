@@ -123,12 +123,12 @@ public sealed class OverSettledOrderHostAlertHandlerTests
             DateTimeOffset.UtcNow);
 
     private static Order AnOrder(TenantId tenantId) =>
-        Order.Create(tenantId, ConnectionOwner.Studio(tenantId), new PaymentClientId(Guid.NewGuid()), "booking-1", 50000, "Yoga class", DateTimeOffset.UtcNow);
+        Order.Create(tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 50000, "Yoga class", DateTimeOffset.UtcNow);
 
     private static Payment ASettlement(TenantId tenantId, Order order, SettlementKind kind, long kopecks, bool cash)
     {
         var payment = Payment.Create(
-            tenantId, order.Id, new PaymentClientId(Guid.NewGuid()), Guid.NewGuid().ToString(), kopecks, "Yoga class", kind);
+            tenantId, order.Id, PaymentClientId.ForCrmClient(Guid.NewGuid()), Guid.NewGuid().ToString(), kopecks, "Yoga class", kind);
 
         if (cash)
             payment.Accept("cash", DateTimeOffset.UtcNow);

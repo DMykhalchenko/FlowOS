@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Unit.Payments.Domain;
 public sealed class PaymentTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
     private static Payment Pending(long kopecks = 10000) =>

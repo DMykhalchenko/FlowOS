@@ -16,7 +16,7 @@ namespace FlowOS.Tests.Component;
 public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
 {
     private readonly TenantId _tenant = TenantId.New();
-    private readonly PaymentClientId _client = new(Guid.NewGuid());
+    private readonly PaymentClientId _client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private readonly Order _order;
 
     public PaymentRefundOwedOnOrderVoidedHandlerTests()

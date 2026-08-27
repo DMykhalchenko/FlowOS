@@ -264,12 +264,20 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         string callbackUrl, string returnUrl, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<GenerateLiqPayCheckoutHandler>()
+        var sp = scope.ServiceProvider;
+
+        // #4638 — through the shared policy (IPaymentPayerResolver), not a raw actor id: this must agree
+        // with whatever OrderOnMembershipPurchaseRequestedHandler resolved for the same person, or the
+        // order and its settlement would be filed under two different identity spaces.
+        var payerClientId = await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentPayerResolver>()
+            .ResolveFromActorAsync(tenantId, payer, cancellationToken).ConfigureAwait(false);
+
+        return await sp.GetRequiredService<GenerateLiqPayCheckoutHandler>()
             .HandleAsync(
                 new GenerateLiqPayCheckoutCommand(
                     // #4544 — a membership is the studio's own sale (see OrderOnMembershipPurchaseRequestedHandler);
                     // its order is provisioned with the same payee, so this agrees with it rather than racing it.
-                    tenantId, ConnectionOwner.Studio(tenantId), new PaymentClientId(payer.Value), orderId, amountKopecks, description,
+                    tenantId, ConnectionOwner.Studio(tenantId), payerClientId, orderId, amountKopecks, description,
                     CallbackUrl: callbackUrl, ReturnUrl: returnUrl),
                 cancellationToken).ConfigureAwait(false);
     }

@@ -85,6 +85,7 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         var clients = Substitute.For<IClientRepository>();
         Services.AddScoped(_ => clients);
+        Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
 
         Services.AddScoped(_ => new CreateBookingHandler(Substitute.For<IBookingRepository>()));
@@ -219,6 +220,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         clients.FindByLinkedActorAsync(Tenant, Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(linkedClient);
         Services.AddScoped(_ => clients);
+        Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.

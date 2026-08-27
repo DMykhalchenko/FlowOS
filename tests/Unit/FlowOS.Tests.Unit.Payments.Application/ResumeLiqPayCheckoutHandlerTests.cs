@@ -48,7 +48,7 @@ internal sealed class ResumeSignatureService : ILiqPaySignatureService
 public sealed class ResumeLiqPayCheckoutHandlerTests
 {
     private static readonly TenantId Tenant = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
-    private static readonly PaymentClientId Client = new(Guid.Parse("22222222-2222-2222-2222-222222222222"));
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.Parse("22222222-2222-2222-2222-222222222222"));
     private const string OrderRef = "booking-001f33db-7a2b-4eb3-a18a-160752aa1971";
     private const string CallbackUrl = "https://flowos.app/payments/callback?tenantId=t";
     private const string ReturnUrl = "https://flowos.app/s/syntez/book/slot?booked=b";

@@ -55,7 +55,7 @@ file sealed class FakeProviderTokenHasher : IProviderTokenHasher
 public sealed class StoredPaymentMethodHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private static readonly MaskedCardDisplay Display = new("Visa", "1902", null, null);
 
     private static SaveStoredPaymentMethodCommand SaveCmd(string token = "token-1", PaymentClientId? client = null) =>
@@ -91,7 +91,7 @@ public sealed class StoredPaymentMethodHandlerTests
     {
         var repo = new FakeStoredPaymentMethodRepository();
         var handler = Handler(repo);
-        var otherClient = new PaymentClientId(Guid.NewGuid());
+        var otherClient = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
         var first = await handler.HandleAsync(SaveCmd(), CancellationToken.None);
         var second = await handler.HandleAsync(SaveCmd(client: otherClient), CancellationToken.None);
@@ -105,7 +105,7 @@ public sealed class StoredPaymentMethodHandlerTests
         var repo = new FakeStoredPaymentMethodRepository();
         var handler = Handler(repo);
         var otherTenant = TenantId.New();
-        var otherClient = new PaymentClientId(Guid.NewGuid());
+        var otherClient = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
         await handler.HandleAsync(SaveCmd("token-a"), CancellationToken.None);
         await handler.HandleAsync(SaveCmd("token-b", otherClient), CancellationToken.None);
@@ -199,7 +199,7 @@ public sealed class StoredPaymentMethodHandlerTests
         // stored method just by knowing/guessing its id.
         var repo = new FakeStoredPaymentMethodRepository();
         var saved = await Handler(repo).HandleAsync(SaveCmd(), CancellationToken.None);
-        var otherClient = new PaymentClientId(Guid.NewGuid());
+        var otherClient = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RevokeStoredPaymentMethodHandler(repo).HandleAsync(

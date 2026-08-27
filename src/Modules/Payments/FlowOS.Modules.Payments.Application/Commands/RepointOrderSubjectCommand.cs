@@ -15,8 +15,14 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // move DOWN records the overpayment as an explicit CreditOwed line rather than absorbing it in silence —
 // that is the only settlement row minted here, and only when the order was actually settled before the
 // repoint (an unsettled order moving to a cheaper class simply owes less, nothing is owed BACK).
+//
+// #4638 — no ClientId parameter. The handler bills any CreditOwed row under order.ClientId, the order's
+// OWN authoritative payer, rather than trust a caller-supplied one: RescheduleClient's only candidate was
+// re-deriving a fresh id from the reschedule actor, which could silently rebill the credit under a
+// different identity space than the order it corrects, mid-lifecycle. The order already knows who it
+// bills; nothing else needs to say it again.
 public sealed record RepointOrderSubjectCommand(
-    TenantId TenantId, PaymentClientId ClientId, string FromSubjectRef, string ToSubjectRef,
+    TenantId TenantId, string FromSubjectRef, string ToSubjectRef,
     long NewAmountDueKopecks, string NewDescription);
 
 public sealed class RepointOrderSubjectHandler
@@ -59,7 +65,7 @@ public sealed class RepointOrderSubjectHandler
             var credit = Payment.Create(
                 command.TenantId,
                 order.Id,
-                command.ClientId,
+                order.ClientId,
                 command.ToSubjectRef,
                 -result.DeltaKopecks,
                 $"{command.NewDescription} — credit owed from reschedule",

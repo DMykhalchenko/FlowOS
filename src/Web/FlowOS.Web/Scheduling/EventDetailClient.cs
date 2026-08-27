@@ -593,10 +593,15 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!existing.CanOpenCheckout)
             return null;
 
+        // #4638 — through the shared policy, not a raw actor id: this must agree with whatever
+        // OrderOnBookingConfirmedHandler resolved for the same person when it provisioned this order.
+        var payerClientId = await sp.GetRequiredService<IPaymentPayerResolver>()
+            .ResolveFromActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
+
         return await sp.GetRequiredService<GenerateLiqPayCheckoutHandler>().HandleAsync(
             new GenerateLiqPayCheckoutCommand(
                 // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
-                tenantId, detail.Owner.ToPayee(), new PaymentClientId(actor.Value), orderId,
+                tenantId, detail.Owner.ToPayee(), payerClientId, orderId,
                 detail.PriceKopecks.Value, detail.Title, callbackUrl, returnUrl),
             cancellationToken).ConfigureAwait(false);
     }

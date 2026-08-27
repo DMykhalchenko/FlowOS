@@ -201,7 +201,7 @@ public sealed class PaymentHandoffScenario
         await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
         // ADR-0017 — the order comes first and the settlement row hangs off it, exactly as the checkout
         // handler does it; the booking key is the order's subject reference.
-        var clientId = new PaymentClientId(Guid.NewGuid());
+        var clientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
         var order = await new OrderProvisioner(new OrderRepository(db))
             .EnsureAsync(tenant, ConnectionOwner.Studio(tenant), clientId, orderId, PriceKopecks, "Хатха-йога", CancellationToken.None);
 

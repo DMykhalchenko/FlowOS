@@ -97,10 +97,6 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("attempt_lapsed_at");
 
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("client_id");
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -128,6 +124,21 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("subject_refs");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ClientId", "FlowOS.Modules.Payments.Domain.Aggregates.Order.ClientId#PaymentClientId", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("client_kind");
+
+                            b1.Property<Guid>("Value")
+                                .HasColumnType("uuid")
+                                .HasColumnName("client_id");
+                        });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Payee", "FlowOS.Modules.Payments.Domain.Aggregates.Order.Payee#ConnectionOwner", b1 =>
                         {
@@ -188,10 +199,6 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("client_display_name");
-
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("client_id");
 
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
@@ -290,6 +297,21 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ClientId", "FlowOS.Modules.Payments.Domain.Aggregates.Payment.ClientId#PaymentClientId", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("client_kind");
+
+                            b1.Property<Guid>("Value")
+                                .HasColumnType("uuid")
+                                .HasColumnName("client_id");
+                        });
 
                     b.HasKey("Id");
 
@@ -397,10 +419,6 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("client_id");
-
                     b.Property<int>("Provider")
                         .HasColumnType("integer")
                         .HasColumnName("provider");
@@ -432,6 +450,21 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("token_hash");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ClientId", "FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod.ClientId#PaymentClientId", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("client_kind");
+
+                            b1.Property<Guid>("Value")
+                                .HasColumnType("uuid")
+                                .HasColumnName("client_id");
+                        });
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Display", "FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod.Display#MaskedCardDisplay", b1 =>
                         {
                             b1.IsRequired();
@@ -458,14 +491,6 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         });
 
                     b.HasKey("Id");
-
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("ix_stored_payment_methods_tenant_client");
-
-                    b.HasIndex("TenantId", "ClientId", "Provider", "TokenHash")
-                        .IsUnique()
-                        .HasDatabaseName("uq_stored_payment_methods_active_token")
-                        .HasFilter("status = 0");
 
                     b.ToTable("stored_payment_methods", "payments");
                 });

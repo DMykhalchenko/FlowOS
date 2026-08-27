@@ -52,7 +52,7 @@ internal static class PaymentEndpoints
                     // charge unless an order already exists under this reference, in which case that
                     // order's payee wins (the handler reads it) — so a booking opened for a
                     // practitioner-owned class still charges through the practitioner's rail.
-                    tenantId, ConnectionOwner.Studio(tenantId), new PaymentClientId(request.ClientId), request.OrderId,
+                    tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(request.ClientId), request.OrderId,
                     request.AmountKopecks, request.Description,
                     request.CallbackUrl, request.ReturnUrl, request.SaveCard), ct);
             return Results.Ok(result);
@@ -123,7 +123,7 @@ internal static class PaymentEndpoints
 
             var result = await handler.HandleAsync(
                 new CreateMonobankInvoiceCommand(
-                    tenantId, new PaymentClientId(request.ClientId), request.OrderId,
+                    tenantId, PaymentClientId.ForCrmClient(request.ClientId), request.OrderId,
                     request.AmountKopecks, request.Description,
                     request.WebHookUrl, request.RedirectUrl, request.SaveCard, request.WalletId), ct);
             return Results.Ok(result);

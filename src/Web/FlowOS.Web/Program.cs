@@ -277,6 +277,8 @@ builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
 builder.Services.AddScoped<IMembershipPurchaseClient, MembershipPurchaseClient>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 builder.Services.AddScoped<IStudentPaymentMethodsClient, StudentPaymentMethodsClient>();
+// #4638 — the one policy that decides whether a payment bills a CRM client or its linked platform actor.
+builder.Services.AddScoped<FlowOS.Web.Payments.IPaymentPayerResolver, FlowOS.Web.Payments.PaymentPayerResolver>();
 builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student.StudentClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();

@@ -86,7 +86,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     public async Task MonobankCallback_ForgedSignature_Rejected_WithoutMutatingState()
     {
         var tenant = TenantId.New();
-        var clientId = new PaymentClientId(Guid.NewGuid());
+        var clientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
         const string invoiceId = "inv_forged";
         await SeedMonobankPaymentAsync(tenant, clientId, orderId: "order_mono_forged", invoiceId);
 
@@ -108,7 +108,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     public async Task LiqPayCallback_ForgedSignature_Rejected_WithoutMutatingState()
     {
         var tenant = TenantId.New();
-        var clientId = new PaymentClientId(Guid.NewGuid());
+        var clientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
         const string orderId = "order_liq_forged";
         await SeedLiqPayPaymentAsync(tenant, clientId, orderId);
 
@@ -154,7 +154,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     public async Task MonobankCallback_RedeliveredValidWebhook_IsIdempotent()
     {
         var tenant = TenantId.New();
-        var clientId = new PaymentClientId(Guid.NewGuid());
+        var clientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
         const string invoiceId = "inv_dup";
         await SeedMonobankPaymentAsync(tenant, clientId, orderId: "order_mono_dup", invoiceId);
 
@@ -177,7 +177,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     public async Task LiqPayCallback_RedeliveredValidWebhook_IsIdempotent()
     {
         var tenant = TenantId.New();
-        var clientId = new PaymentClientId(Guid.NewGuid());
+        var clientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
         const string orderId = "order_liq_dup";
         await SeedLiqPayPaymentAsync(tenant, clientId, orderId);
 
@@ -205,7 +205,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     {
         var tenant = TenantId.New();
         const string orderId = "order_liq_origin_present";
-        await SeedLiqPayPaymentAsync(tenant, new PaymentClientId(Guid.NewGuid()), orderId);
+        await SeedLiqPayPaymentAsync(tenant, PaymentClientId.ForCrmClient(Guid.NewGuid()), orderId);
 
         var data = LiqPayData(orderId, status: "success", token: "liq-origin-1", mask: "473118*50", brand: "visa");
         await PostLiqPayAsync(tenant, data, LiqPaySignature(data), new Dictionary<string, string>
@@ -224,7 +224,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     {
         var tenant = TenantId.New();
         const string orderId = "order_liq_origin_absent";
-        await SeedLiqPayPaymentAsync(tenant, new PaymentClientId(Guid.NewGuid()), orderId);
+        await SeedLiqPayPaymentAsync(tenant, PaymentClientId.ForCrmClient(Guid.NewGuid()), orderId);
 
         var data = LiqPayData(orderId, status: "success", token: "liq-origin-2", mask: "473118*50", brand: "visa");
         await PostLiqPayAsync(tenant, data, LiqPaySignature(data));
@@ -245,7 +245,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     {
         var tenant = TenantId.New();
         const string orderId = "order_liq_origin_clean";
-        await SeedLiqPayPaymentAsync(tenant, new PaymentClientId(Guid.NewGuid()), orderId);
+        await SeedLiqPayPaymentAsync(tenant, PaymentClientId.ForCrmClient(Guid.NewGuid()), orderId);
 
         var data = LiqPayData(orderId, status: "success", token: "liq-secret-token", mask: "473118*50", brand: "visa");
         var signature = LiqPaySignature(data);
@@ -275,7 +275,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     {
         var tenant = TenantId.New();
         const string orderId = "order_liq_origin_long";
-        await SeedLiqPayPaymentAsync(tenant, new PaymentClientId(Guid.NewGuid()), orderId);
+        await SeedLiqPayPaymentAsync(tenant, PaymentClientId.ForCrmClient(Guid.NewGuid()), orderId);
 
         var data = LiqPayData(orderId, status: "success", token: "liq-origin-3", mask: "473118*50", brand: "visa");
         var padded = new string('9', 4000);

@@ -13,7 +13,7 @@ namespace FlowOS.Tests.Unit.Payments.Domain;
 public sealed class OrderTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private static readonly DateTimeOffset Now = new(2026, 7, 30, 12, 0, 0, TimeSpan.Zero);
 
     private static Order NewOrder(long amountDueKopecks = 30000, string subjectRef = "booking-1")
@@ -399,7 +399,7 @@ public sealed class OrderTests
         var tenant = TenantId.New();
 
         var refusal = Assert.Throws<InvalidOperationException>(() =>
-            Order.Create(tenant, default, new PaymentClientId(Guid.NewGuid()), "booking-1", 10_000, "Class", DateTimeOffset.UtcNow));
+            Order.Create(tenant, default, PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 10_000, "Class", DateTimeOffset.UtcNow));
 
         Assert.Equal("payment.order_payee_missing", refusal.Message);
     }
@@ -410,7 +410,7 @@ public sealed class OrderTests
         var tenant = TenantId.New();
 
         var refusal = Assert.Throws<InvalidOperationException>(() =>
-            Order.Create(tenant, ConnectionOwner.Studio(TenantId.New()), new PaymentClientId(Guid.NewGuid()),
+            Order.Create(tenant, ConnectionOwner.Studio(TenantId.New()), PaymentClientId.ForCrmClient(Guid.NewGuid()),
                 "booking-1", 10_000, "Class", DateTimeOffset.UtcNow));
 
         Assert.Equal("payment.order_payee_foreign_studio", refusal.Message);
@@ -424,7 +424,7 @@ public sealed class OrderTests
         var tenant = TenantId.New();
         var teacher = ConnectionOwner.Practitioner(PlatformActorId.New());
 
-        var order = Order.Create(tenant, teacher, new PaymentClientId(Guid.NewGuid()),
+        var order = Order.Create(tenant, teacher, PaymentClientId.ForCrmClient(Guid.NewGuid()),
             "booking-1", 10_000, "Class", DateTimeOffset.UtcNow);
 
         Assert.Equal(teacher, order.Payee);

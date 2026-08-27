@@ -22,7 +22,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
     private static readonly Guid CancelledBookingId = Guid.NewGuid();
     private static readonly string SubjectRef = BookingPaymentOrderId.For(CancelledBookingId);
 
-    private readonly PaymentClientId _client = new(Guid.NewGuid());
+    private readonly PaymentClientId _client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private readonly Order _order;
 
     public PaymentRefundOwedOnBookingCancellationHandlerTests()

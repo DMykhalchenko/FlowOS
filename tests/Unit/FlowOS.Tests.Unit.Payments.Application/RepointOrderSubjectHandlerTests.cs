@@ -14,7 +14,7 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 public sealed class RepointOrderSubjectHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
     private static Order SeedOrder(SeedableOrderRepository orders, string subjectRef, long amountDueKopecks = 10_000)
     {
@@ -25,7 +25,7 @@ public sealed class RepointOrderSubjectHandlerTests
 
     private static RepointOrderSubjectCommand Command(
         string from, string to, long newAmountDueKopecks, string newDescription = "class")
-        => new(Tenant, Client, from, to, newAmountDueKopecks, newDescription);
+        => new(Tenant, from, to, newAmountDueKopecks, newDescription);
 
     [Fact]
     public async Task Repoint_MovesTheOrderToTheNewSubject_AndKeepsTheOldOneInTheTrail()
@@ -93,6 +93,12 @@ public sealed class RepointOrderSubjectHandlerTests
         // The credit line documents the obligation without itself moving the balance further — an
         // already-settled order stays settled, it does not read as newly overpaid on top of the drop.
         Assert.True(order.IsSettled(settlements.Select(SettlementLine.From)));
+
+        // #4638 — the credit is billed under the ORDER's own ClientId, never a value supplied by the
+        // command (which no longer carries one): the order is the one authoritative source of who it
+        // bills, so a caller re-deriving a payer from the reschedule actor cannot rebill it under a
+        // different identity space.
+        Assert.Equal(order.ClientId, credit.ClientId);
     }
 
     // The control: an UNSETTLED order moving to a cheaper class simply owes less. Nothing is owed BACK,

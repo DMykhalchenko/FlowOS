@@ -43,7 +43,7 @@ public sealed class BlockingPendingCountPersistenceTests(SharedPostgresContainer
 
         var tenant = TenantId.New();
         var payee = ConnectionOwner.Studio(tenant);
-        var client = new PaymentClientId(Guid.NewGuid());
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
         await using (var ctx = new PaymentsDbContext(Options()))
         {
@@ -116,7 +116,7 @@ public sealed class BlockingPendingCountPersistenceTests(SharedPostgresContainer
 
         var tenant = TenantId.New();
         var payee = ConnectionOwner.Studio(tenant);
-        var client = new PaymentClientId(Guid.NewGuid());
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
         await using (var ctx = new PaymentsDbContext(Options()))
         {

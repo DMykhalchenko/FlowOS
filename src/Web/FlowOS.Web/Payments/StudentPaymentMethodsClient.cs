@@ -105,12 +105,22 @@ public sealed class StudentPaymentMethodsClient : IStudentPaymentMethodsClient
         }
     }
 
+    // #4638 — must resolve through the SAME policy the write side uses (IPaymentPayerResolver), not a
+    // hand-built CRM-kind id: a payment billed via the actor-preferred branch (the common case, once this
+    // client has a linked actor) is written under a PlatformActor-kind PaymentClientId, and a CRM-kind
+    // lookup here could never find it. That mismatch was the live bug — cards paid for via checkout were
+    // invisible in this exact panel.
     private static async Task<(TenantId Tenant, PaymentClientId? ClientId)> ResolveClientAsync(
         AsyncServiceScope scope, Guid tenantId, Guid actorId, CancellationToken cancellationToken)
     {
         var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
         var tenant = new TenantId(tenantId);
         var linkedClient = await clients.FindByLinkedActorAsync(tenant, new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
-        return (tenant, linkedClient is null ? null : new PaymentClientId(linkedClient.Id.Value));
+        if (linkedClient is null)
+            return (tenant, null);
+
+        var payerResolver = scope.ServiceProvider.GetRequiredService<IPaymentPayerResolver>();
+        var clientId = await payerResolver.ResolveFromCrmClientAsync(tenant, linkedClient.Id.Value, cancellationToken).ConfigureAwait(false);
+        return (tenant, clientId);
     }
 }

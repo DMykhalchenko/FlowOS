@@ -12,7 +12,7 @@ namespace FlowOS.Tests.Component;
 public sealed class OverSettledOrdersTests
 {
     private readonly TenantId _tenant = TenantId.New();
-    private readonly PaymentClientId _client = new(Guid.NewGuid());
+    private readonly PaymentClientId _client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
     [Fact]
     public async Task AFullySettledOrder_IsNotOverSettled()

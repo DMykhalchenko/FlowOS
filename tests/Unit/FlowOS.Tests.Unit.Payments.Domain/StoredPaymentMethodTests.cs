@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Unit.Payments.Domain;
 public sealed class StoredPaymentMethodTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
     private static StoredPaymentMethod ActiveMethod(string token = "token-1", string tokenHash = "hash-1") =>

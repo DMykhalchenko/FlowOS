@@ -2,8 +2,6 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
-using FlowOS.Modules.CRM.Application.Queries;
-using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -30,7 +28,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     private readonly IOrderRepository _orders;
     private readonly OrderProvisioner _provisioner;
     private readonly IScheduleSlotRepository _slots;
-    private readonly IClientRepository _clients;
+    private readonly IPaymentPayerResolver _payerResolver;
     private readonly ITenantTrialPolicyRepository _trialPolicies;
     private readonly ILogger<OrderOnBookingConfirmedHandler> _logger;
 
@@ -38,14 +36,14 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         IOrderRepository orders,
         OrderProvisioner provisioner,
         IScheduleSlotRepository slots,
-        IClientRepository clients,
+        IPaymentPayerResolver payerResolver,
         ITenantTrialPolicyRepository trialPolicies,
         ILogger<OrderOnBookingConfirmedHandler> logger)
     {
         _orders = orders;
         _provisioner = provisioner;
         _slots = slots;
-        _clients = clients;
+        _payerResolver = payerResolver;
         _trialPolicies = trialPolicies;
         _logger = logger;
     }
@@ -114,14 +112,14 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             }
         }
 
-        var payer = await ResolvePayerAsync(tenantId, payload.ClientId.Value, cancellationToken).ConfigureAwait(false);
+        var payer = await _payerResolver.ResolveFromCrmClientAsync(tenantId, payload.ClientId.Value, cancellationToken).ConfigureAwait(false);
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
         await _provisioner.EnsureAsync(
             tenantId,
             payee,
-            new PaymentClientId(payer),
+            payer,
             BookingPaymentOrderId.For(payload.BookingId.Value),
             amountDueKopecks,
             description,
@@ -132,16 +130,6 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         _logger.LogInformation(
             "Order provisioned for confirmed booking {BookingId} on slot {SlotId}: {AmountKopecks} kopecks owed.",
             payload.BookingId.Value, payload.SlotId.Value, amountDueKopecks);
-    }
-
-    // Payments bills the claimed platform actor when the CRM client has one — the id the student's own
-    // booking flow uses — and the CRM id otherwise, which is the same rule the host-added settlement path
-    // follows (#3416). Choosing differently here would file a settlement and the order it settles under
-    // two different people.
-    private async Task<Guid> ResolvePayerAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-    {
-        var client = await _clients.FindAsync(new ClientId(clientId), tenantId, cancellationToken).ConfigureAwait(false);
-        return client?.LinkedActorId?.Value ?? clientId;
     }
 
     private sealed record BookingConfirmedPayload(
