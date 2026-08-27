@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -13,6 +14,11 @@ public sealed class OutboxDbContext : DbContext
     public OutboxDbContext(DbContextOptions<OutboxDbContext> options) : base(options) { }
 
     public DbSet<OutboxMessage> Messages => Set<OutboxMessage>();
+
+    // The personal-data projection is mapped alongside the log by AddOutbox, and read the same way and
+    // for the same reason: the background pass that attaches records to accounts, and the export that
+    // reads them, belong to no module either (#4618).
+    public DbSet<PersonalDataRecord> PersonalDataRecords => Set<PersonalDataRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Privacy;
+using FlowOS.BuildingBlocks.Infrastructure.Privacy;
+using FlowOS.Web.Privacy;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 using FlowOS.Web;
@@ -370,6 +373,16 @@ builder.Services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(
     ?? throw new InvalidOperationException("Connection string 'Platform' is required for the outbox drain.")));
 builder.Services.AddScoped<OutboxDrainer>();
 builder.Services.AddHeartbeatWorker<OutboxDrainWorker>("outbox-drain", OutboxDrainWorker.DrainInterval);
+
+// #4618 — the interceptor writes a projected record naming the CLIENT it concerns; this pass attaches
+// it to the account, out of band, because the lookup cannot happen inside the SaveChanges that wrote
+// it. The resolver is the only thing in the system that knows a projected record and a CRM client are
+// the same person, which is why it is registered here and nowhere else.
+builder.Services.AddScoped<IPersonalDataSubjectResolver, CrmPersonalDataSubjectResolver>();
+builder.Services.AddScoped<PersonalDataActorResolver>();
+builder.Services.AddScoped<PersonalDataEraser>();
+builder.Services.AddHeartbeatWorker<PersonalDataProjectionWorker>(
+    "personal-data-projection", PersonalDataProjectionWorker.ResolutionInterval);
 
 // The analytics projection worker (#4149): rolls up the same log into read models for Grafana
 // (flowos-ops#1176) and, later, the tenant statistics screen. Not an IOutboxEventHandler — it keeps its
