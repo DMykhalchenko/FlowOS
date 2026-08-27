@@ -55,11 +55,30 @@ public sealed class CreateMonobankInvoiceHandler
             .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
             .ConfigureAwait(false);
 
-        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
-            command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank);
-        await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
+        // #4605 — the invoice is minted BEFORE anything is written. The row used to come first, so a
+        // response that never arrived (timeout, cancellation, a crash before the second save) left a
+        // Pending row with no invoice id on a credential monobank had not yet proven — a row that
+        // satisfies neither half of the blocking predicate since #4601, while a live invoice is
+        // outstanding at the provider. Minting first removes both that case and its mirror, a token
+        // monobank REFUSES stranding a row that never carried a hryvnia: a refusal or a lost response
+        // now leaves nothing behind, because nothing has been written yet. Everything after this line
+        // is local state committed in one transaction (INV-PAY-012).
+        //
+        // Two costs, named here rather than left to be re-derived from an incident:
+        //
+        // 1. A duplicate OrderId submitted twice INSIDE the round trip: both callers pass the existence
+        //    check above and both mint, and the loser's insert then fails on uq_payments_tenant_order_id,
+        //    leaving an unreachable invoice to expire unpaid. That is money NOT taken, against money
+        //    taken and invisible — the trade the issue asks for. The loser's DbUpdateException surfaces
+        //    as a 500 rather than `payment.order_id_exists`; that was already true of this race before
+        //    the reorder (both callers reached SaveChanges), but the window it needs is now a network
+        //    round trip instead of microseconds — tracked as #4612.
+        // 2. No Pending row exists WHILE the invoice is being minted, so for the length of that call a
+        //    rotate/disconnect is no longer blocked — on a PROVEN credential the old row blocked it for
+        //    the whole round trip. Strictly narrower than the hole being closed: this window is one call
+        //    long and ends with either a row carrying the invoice id or nothing at all, where the old
+        //    one stayed open until the invoice expired at monobank.
+        //
         // #4544 — the order's payee (DEC-094 rule 1), which is the event's owner and not the venue it
         // happens in.
         var credential = await _credentialResolver.ResolveAsync(order.Payee, PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
@@ -68,7 +87,10 @@ public sealed class CreateMonobankInvoiceHandler
             command.WebHookUrl, command.RedirectUrl, credential.PlaintextCredential,
             command.SaveCard, command.WalletId, cancellationToken).ConfigureAwait(false);
 
+        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
+            command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank);
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);
+        await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 
         // monobank accepted the tenant's own token, which is what earns LastVerifiedAt (#3388). No row
         // means the credential came from the platform-wide dev fallback (ADR-0009), which belongs to no
@@ -76,13 +98,20 @@ public sealed class CreateMonobankInvoiceHandler
         var connection = await _connections
             // #4544 — the same party whose token monobank just accepted, so the stamp lands on the rail
             // that took the money.
-            .FindAsync(order.Payee, PaymentProvider.Monobank, cancellationToken)
+            // #4605 — CancellationToken.None, deliberately, for every call PAST the mint. `cancellationToken`
+            // is the request's own RequestAborted, and a client that drops on a mobile network mid-checkout
+            // is ordinary; honouring it here would abandon the write for an invoice monobank has already
+            // minted, leaving it live at the provider with no local row — invisible to INV-PAY-012 and
+            // silently ignored by ProcessMonobankCallbackHandler, which returns on an invoice id it cannot
+            // find. Reordering the mint earlier is what makes that state reachable at all, so the reorder
+            // owns the fix. The work left after the provider call is bounded and local.
+            .FindAsync(order.Payee, PaymentProvider.Monobank, CancellationToken.None)
             .ConfigureAwait(false);
 
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })
             connection.MarkVerified(DateTimeOffset.UtcNow);
 
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await _repository.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
 
         return new MonobankInvoiceResult(pageUrl, payment.Id.Value, invoiceId);
     }
