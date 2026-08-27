@@ -147,7 +147,12 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 > pre-existing bug in that aggregate's Host/Teacher-facet handling was also fixed in the same pass).
 > `spaces` **is resolved live** (#2322 — retires as a deep-link fallback to `/me/feed?group=spaces`, the new
 > «Простори» feed group). `trust` **is resolved live** (#2323 — retires as a deep-link fallback to
-> `/practitioner/settings?active=trust`, the new «Довіра» category). `media-library` **is resolved live**
+> `/practitioner/settings?active=trust`, the new «Довіра» category). `clients` — DEC-097's studio-derived
+> teacher↔client relationships — **ships directly as a settings category** (#4577, no orphaned route to
+> retire: `GetClientRelationshipsForTeacherHandler`/`SetTeacherClientVisibilityHandler` had no caller at
+> all until this task), the new «Клієнти» category (`ClientRelationshipsSettingsBody`, `/practitioner/settings?active=clients`)
+> mirroring «Довіра»'s precedent — a private, self-only depth view with no dock, each row's visibility
+> toggle saving itself inline (component-canon §6a). `media-library` **is resolved live**
 > (#2324 — retires as a deep-link fallback to `/practitioner/profile/edit?active=gallery`, the new
 > «Галерея» category in Profile's own §4a edit-form drum). `collaborations*` **is resolved live** (#2325 —
 > stays a dedicated route (does **not** retire — pause/resume/end/Poruka is ongoing relationship

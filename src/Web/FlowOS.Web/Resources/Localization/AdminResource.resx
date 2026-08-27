@@ -3763,4 +3763,34 @@
   <data name="SubscriptionLedger.CountTruncated" xml:space="preserve">
     <value>the first 200 shown, there are more</value>
   </data>
+  <data name="ClientRelationships.Loading" xml:space="preserve">
+    <value>Loading your clients…</value>
+  </data>
+  <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
+    <value>No client relationships yet</value>
+  </data>
+  <data name="ClientRelationships.EmptyHint" xml:space="preserve">
+    <value>A relationship appears here after your first class together, wherever it happens.</value>
+  </data>
+  <data name="ClientRelationships.VisibleToggleTitle" xml:space="preserve">
+    <value>Show in your client list</value>
+  </data>
+  <data name="ClientRelationships.ContactsSinceFallback.One" xml:space="preserve">
+    <value>{0} contact since {1}</value>
+  </data>
+  <data name="ClientRelationships.ContactsSinceFallback.Few" xml:space="preserve">
+    <value>{0} contacts since {1}</value>
+  </data>
+  <data name="ClientRelationships.ContactsSinceFallback.Many" xml:space="preserve">
+    <value>{0} contacts since {1}</value>
+  </data>
+  <data name="ClientRelationships.Detail.One" xml:space="preserve">
+    <value>Since {1} · last {2} · {0} act</value>
+  </data>
+  <data name="ClientRelationships.Detail.Few" xml:space="preserve">
+    <value>Since {1} · last {2} · {0} acts</value>
+  </data>
+  <data name="ClientRelationships.Detail.Many" xml:space="preserve">
+    <value>Since {1} · last {2} · {0} acts</value>
+  </data>
 </root>

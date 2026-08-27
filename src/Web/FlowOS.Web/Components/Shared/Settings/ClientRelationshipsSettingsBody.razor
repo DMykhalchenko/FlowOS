@@ -1,0 +1,109 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Client relationships category body (#4577) — the teacher-facing surface over DEC-097's derived,
+   studio-derived TeacherClientAct chain. Mirrors TrustLedgerSettingsBody's precedent: a private,
+   self-only depth view, shared by the practitioner settings ring, no standalone route. Rows use the
+   shared AssistRow row-law (component-canon §6a) with a FlowCheckbox trailing control — the same
+   inline-save shape NotificationsSettingsBody already uses for a per-row boolean preference. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Application.Queries
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Relationships
+@inject IClientRelationshipsClient RelationshipsClient
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (_loading)
+{
+    <p class="crs-empty" aria-busy="true">@Localizer["ClientRelationships.Loading"]</p>
+}
+else if (_relationships.Count == 0)
+{
+    <div class="crs-empty-state">
+        <p class="crs-muted">@Localizer["ClientRelationships.EmptyTitle"]</p>
+        <p class="crs-muted crs-empty-hint">@Localizer["ClientRelationships.EmptyHint"]</p>
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <p class="crs-message crs-message--error" role="alert">@_error</p>
+    }
+
+    <div class="crs-list">
+        @foreach (var r in _relationships)
+        {
+            <AssistRow Icon="clients" Title="@TitleOf(r)" Detail="@DetailOf(r)">
+                <Trailing>
+                    <FlowCheckbox Value="@(!r.Hidden)"
+                                  Disabled="@_saving.Contains(r.ClientActorId)"
+                                  Title="@Localizer["ClientRelationships.VisibleToggleTitle"]"
+                                  ValueChanged="@(v => OnToggleAsync(r, !v))" />
+                </Trailing>
+            </AssistRow>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<ClientRelationshipSummary> _relationships = [];
+    private readonly HashSet<PlatformActorId> _saving = [];
+    private bool _loading = true;
+    private string? _error;
+    private PlatformActorId? _teacherId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _teacherId = await GetActorIdAsync();
+        if (_teacherId is null) { _loading = false; return; }
+
+        _relationships = await RelationshipsClient.GetOwnRelationshipsAsync(_teacherId.Value, CancellationToken.None);
+        _loading = false;
+    }
+
+    private async Task OnToggleAsync(ClientRelationshipSummary r, bool hidden)
+    {
+        if (_teacherId is null || !_saving.Add(r.ClientActorId)) return;
+        _error = null;
+        try
+        {
+            await RelationshipsClient.SetVisibilityAsync(_teacherId.Value, r.ClientActorId, hidden, CancellationToken.None);
+            _relationships = _relationships
+                .Select(x => x.ClientActorId == r.ClientActorId ? x with { Hidden = hidden } : x)
+                .ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving.Remove(r.ClientActorId); }
+    }
+
+    // DoD: a display label, or "N contacts since <date>" when the teacher never set one (#4577).
+    private string TitleOf(ClientRelationshipSummary r) =>
+        string.IsNullOrWhiteSpace(r.DisplayLabel)
+            ? ContactsSinceFallback(r.ActCount, r.RelationshipStartedAt)
+            : r.DisplayLabel!;
+
+    // The act-count noun ({0}) drives the Slavic three-form pick; the two dates ({1}/{2}) ride along —
+    // same compound-template shape ContactsSinceFallback below uses.
+    private string DetailOf(ClientRelationshipSummary r) => ProfileMetaFormatter.Plural(
+        Localizer, "ClientRelationships.Detail", r.ActCount,
+        r.RelationshipStartedAt.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture),
+        r.LastActAt.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture));
+
+    private string ContactsSinceFallback(int actCount, DateTimeOffset since) => ProfileMetaFormatter.Plural(
+        Localizer, "ClientRelationships.ContactsSinceFallback", actCount,
+        since.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture));
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

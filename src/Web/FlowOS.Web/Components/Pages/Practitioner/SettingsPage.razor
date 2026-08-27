@@ -57,6 +57,9 @@
             case "trust":
                 <TrustLedgerSettingsBody />
                 break;
+            case "clients":
+                <ClientRelationshipsSettingsBody />
+                break;
             case "googleCalendar":
                 <GoogleCalendarSettingsBody />
                 break;
@@ -137,16 +140,20 @@
 
     private void RefreshCategories()
     {
-        // Ratified practitioner ring (#2132, +trust #2323, +Google Calendar #4399): Безпека · Роль і
-        // студії · Дисципліни · Практика · Довіра · Google Календар · [Платіжна система · Підписка ·
-        // Публічний фід — independent practitioners only, #2184/#4406] · Сповіщення · Приватність.
-        // (Контент-хаб removed.)
+        // Ratified practitioner ring (#2132, +trust #2323, +Google Calendar #4399, +clients #4577):
+        // Безпека · Роль і студії · Дисципліни · Практика · Довіра · Клієнти · Google Календар
+        // · [Платіжна система · Підписка · Публічний фід — independent practitioners only,
+        // #2184/#4406] · Сповіщення · Приватність. (Контент-хаб removed.)
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
             ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
             ("practice", Localizer["Disciplines.SectionPractice"]),
             ("trust", Localizer["Settings.Section.Trust"]),
+            // #4577 — DEC-097's derived, studio-derived client relationships. Visible to EVERY
+            // practitioner, like googleCalendar below and unlike Payments/Subscription/Публічний фід:
+            // the relationship chain is built from any class taught, independent of who pays for Pro.
+            ("clients", Localizer["Settings.Section.Clients"]),
             // #4399 — platform-scoped (follows the practitioner across every studio), unlike
             // Payments/Subscription/Публічний фід below: visible to EVERY practitioner, not gated on
             // independence. A studio-employed practitioner still keeps their own personal calendar.
