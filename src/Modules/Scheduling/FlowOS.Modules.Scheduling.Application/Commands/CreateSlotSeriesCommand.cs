@@ -136,10 +136,21 @@ public sealed class CreateSlotSeriesHandler
                 eventType: ScheduleEventType.Series,
                 location: hall.Name);
 
-            if (command.OpenForBooking)
-                slot.OpenBooking();
-
             slots.Add(slot);
+        }
+
+        // #4599 — a lone occurrence announces itself exactly as CreateScheduleSlotCommand's single slot
+        // does; two or more open SILENTLY and the first raises ONE SlotSeriesOpened for the whole group,
+        // so a studio's Telegram groups hear "N classes scheduled" instead of N separate messages.
+        if (command.OpenForBooking)
+        {
+            var announceIndividually = slots.Count <= 1;
+
+            foreach (var slot in slots)
+                slot.OpenBooking(silent: !announceIndividually);
+
+            if (!announceIndividually)
+                slots[0].RaiseSeriesOpened(slots.Count);
         }
 
         foreach (var slot in slots)

@@ -460,12 +460,34 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         Touch();
     }
 
-    public void OpenBooking()
+    // `silent`: the state transition without the individual announcement — for a caller that opens many
+    // occurrences in one operation and will raise ONE batch-level fact for the group instead (#4599,
+    // CreateSlotSeriesHandler + RaiseSeriesOpened below). Status still flips and Sequence still advances
+    // identically either way; only the event is withheld, because the caller already knows it will speak
+    // for this occurrence.
+    public void OpenBooking(bool silent = false)
     {
         EnsureNotCancelled();
         Status = ScheduleSlotStatus.BookingOpen;
         Touch();
-        AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity));
+        if (!silent)
+            AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity));
+    }
+
+    // #4599 — the batch-level companion to OpenBooking(silent: true): raised on the series' first
+    // occurrence once, after every occurrence has opened silently, so a fan-out consumer hears "N classes
+    // scheduled" instead of N near-identical "one class scheduled" messages. Refuses a lone occurrence
+    // (nothing to collapse) and a slot outside a series (RecurrenceGroupId is what makes "the group" mean
+    // anything).
+    public void RaiseSeriesOpened(int occurrenceCount)
+    {
+        if (RecurrenceGroupId is not { } groupId)
+            throw new InvalidOperationException("schedule.slot_not_in_series");
+
+        if (occurrenceCount < 2)
+            throw new InvalidOperationException("schedule.series_occurrence_count_invalid");
+
+        AddDomainEvent(new SlotSeriesOpened(TenantId, groupId, Id, Title, TimeRange.StartUtc, occurrenceCount, DateTimeOffset.UtcNow));
     }
 
     // A cancellation is exactly the kind of mutation other aggregates depend on — it refunds bookings,

@@ -48,8 +48,15 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult(status == PaymentStatus.Pending
             ? (PendingCountByProvider.TryGetValue(provider, out var count) ? count : PendingCount)
             : 0);
-    public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken ct)
-        => Task.FromResult(PendingCountByProvider.TryGetValue(provider, out var payeeCount) ? payeeCount : PendingCount);
+    // #4601 — the rows that still block an UNPROVEN credential: the ones the provider itself acknowledged
+    // (a Monobank invoice, a POS operation token) plus any refund attempt already dispatched to it. This
+    // fake counts them rather than holding rows; the predicate itself is asserted against a real database
+    // in BlockingPendingCountPersistenceTests, which is where a fake cannot speak.
+    public int AcknowledgedPendingCount { get; set; }
+    public Task<int> CountBlockingPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, bool credentialProven, CancellationToken ct)
+        => Task.FromResult(credentialProven
+            ? (PendingCountByProvider.TryGetValue(provider, out var payeeCount) ? payeeCount : PendingCount)
+            : AcknowledgedPendingCount);
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
@@ -211,6 +218,10 @@ public sealed class PaymentProviderConnectionApplicationTests
             new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, "token", null, UserId),
             CancellationToken.None);
 
+        // #4601 — the guard only speaks for a credential the provider has demonstrably accepted; that is
+        // what makes a Pending row evidence of money in flight rather than of an attempt refused at the door.
+        await MarkVerifiedAsync(repo, ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank);
+
         var payments = new FakePaymentRepository { PendingCount = 1 };
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -246,6 +257,8 @@ public sealed class PaymentProviderConnectionApplicationTests
         await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
             new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "old-token", null, UserId),
             CancellationToken.None);
+
+        await MarkVerifiedAsync(repo, ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay);
 
         var payments = new FakePaymentRepository { PendingCount = 1 };
 
@@ -347,6 +360,8 @@ public sealed class PaymentProviderConnectionApplicationTests
             new ConnectPaymentProviderCommand(practitioner, PaymentProvider.LiqPay, "token", null, UserId),
             CancellationToken.None);
 
+        await MarkVerifiedAsync(repo, practitioner, PaymentProvider.LiqPay);
+
         var payments = new FakePaymentRepository { PendingCount = 1 };
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -381,5 +396,109 @@ public sealed class PaymentProviderConnectionApplicationTests
 
         var connection = await repo.FindAsync(practitioner, PaymentProvider.LiqPay, CancellationToken.None);
         Assert.Equal(2, connection!.CredentialVersion);
+    }
+
+    // The provider's own acceptance of the stored credential — an inbound callback whose signature
+    // validated, or an API call it took (ProcessLiqPayCallbackHandler / CreateMonobankInvoiceHandler
+    // stamp it in production).
+    private static async Task MarkVerifiedAsync(
+        IPaymentProviderConnectionRepository repo, ConnectionOwner owner, PaymentProvider provider)
+    {
+        var connection = await repo.FindAsync(owner, provider, CancellationToken.None);
+        connection!.MarkVerified(DateTimeOffset.UtcNow);
+    }
+
+    // ── #4601: a credential the provider never accepted holds no lock ──────
+    //
+    // Live on staging 2026-08-27: a LiqPay key pair LiqPay does not recognise. The checkout form is
+    // generated (and the Pending row written) BEFORE LiqPay sees anything, so every attempt stranded a row
+    // that never carried a hryvnia, and the 24h expiry TTL then held the host out of the one screen that
+    // fixes the key — «Не можна змінити, поки триває оплата» on the credential that is itself the fault.
+
+    [Fact]
+    public async Task RotateCredential_UnverifiedCredentialWithStrandedLiqPayAttempts_Succeeds()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "rejected-key", null, UserId),
+            CancellationToken.None);
+
+        // Two Pending rows, none of them acknowledged by LiqPay — the shape the staging run produced.
+        var payments = new FakePaymentRepository { PendingCount = 2, AcknowledgedPendingCount = 0 };
+
+        await new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
+            new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "working-key"),
+            CancellationToken.None);
+
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, CancellationToken.None);
+        Assert.Equal(2, connection!.CredentialVersion);
+    }
+
+    [Fact]
+    public async Task Disconnect_UnverifiedCredentialWithStrandedLiqPayAttempts_Succeeds()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "rejected-key", null, UserId),
+            CancellationToken.None);
+
+        var payments = new FakePaymentRepository { PendingCount = 2, AcknowledgedPendingCount = 0 };
+
+        await new DisconnectPaymentProviderHandler(repo, payments).HandleAsync(
+            new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay), CancellationToken.None);
+
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, CancellationToken.None);
+        Assert.Equal(PaymentProviderConnectionStatus.Disconnected, connection!.Status);
+    }
+
+    // The half that keeps the relief honest: a charge the PROVIDER acknowledged — a Monobank invoice it
+    // minted, a POS token it issued — is money in flight whether or not a callback has ever validated
+    // against this credential, and still refuses. Without this, "unverified" would read as "unguarded".
+    [Fact]
+    public async Task RotateCredential_UnverifiedCredentialWithAProviderAcknowledgedCharge_Throws()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, "token", null, UserId),
+            CancellationToken.None);
+
+        var payments = new FakePaymentRepository { PendingCount = 1, AcknowledgedPendingCount = 1 };
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
+                new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, "new-token"),
+                CancellationToken.None));
+
+        Assert.Equal("payment.provider_disconnect_blocked_pending_payments", refusal.Message);
+
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, CancellationToken.None);
+        Assert.Equal(1, connection!.CredentialVersion);
+    }
+
+    // And the guard RE-ARMS the moment the provider proves it took something: the same stranded-looking
+    // Pending count blocks again once a callback has validated against this credential.
+    [Fact]
+    public async Task RotateCredential_VerifiedCredentialWithPendingAttempts_ThrowsAgain()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "working-key", null, UserId),
+            CancellationToken.None);
+
+        await MarkVerifiedAsync(repo, ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay);
+
+        var payments = new FakePaymentRepository { PendingCount = 1, AcknowledgedPendingCount = 0 };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RotatePaymentProviderCredentialHandler(repo, encryption, payments).HandleAsync(
+                new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "another-key"),
+                CancellationToken.None));
+
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, CancellationToken.None);
+        Assert.Equal(1, connection!.CredentialVersion);
     }
 }

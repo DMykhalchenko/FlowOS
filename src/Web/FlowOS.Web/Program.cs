@@ -541,6 +541,9 @@ builder.Services.AddScoped<FlowOS.Web.Telegram.StudioAnnouncementFanOut>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingOpenedStudioAnnouncementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ScheduleUpdatedStudioAnnouncementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ClassCancelledStudioAnnouncementHandler>();
+// #4599 — a multi-occurrence series's own batch event: one message per series instead of one per
+// occurrence (CreateSlotSeriesHandler now opens every occurrence silently and raises this once).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.SlotSeriesOpenedStudioAnnouncementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingCancelledStudioAnnouncementHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then

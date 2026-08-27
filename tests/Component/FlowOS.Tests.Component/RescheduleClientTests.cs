@@ -488,8 +488,10 @@ public sealed class RescheduleClientTests
         public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct) => throw new NotSupportedException();
         // #4544 — answered from the store rather than a flat zero: a fake that always says "nothing is in
         // flight" silently disarms the INV-PAY-012 guard for every test that uses it.
-        public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken ct)
-            => Task.FromResult(_byOrderId.Values.Count(p => p.Provider == provider && p.Status == PaymentStatus.Pending));
+        public Task<int> CountBlockingPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, bool credentialProven, CancellationToken ct)
+            => Task.FromResult(_byOrderId.Values.Count(p => p.Provider == provider && p.Status == PaymentStatus.Pending
+               && (credentialProven || p.MonobankInvoiceId is not null || p.PosOperationToken is not null
+       || p.Kind == SettlementKind.Refund)));
 
         public Task AddAsync(Payment payment, CancellationToken ct)
         {

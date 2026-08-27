@@ -622,6 +622,64 @@ public sealed class ScheduleSlotTests
         Assert.Equal(tenantId, opened.TenantId);
     }
 
+    // #4599 — the state transition CreateSlotSeriesHandler uses for every occurrence of a multi-occurrence
+    // series: the status still flips, but the individual announcement (BookingOpened) is withheld because
+    // the caller will raise one SlotSeriesOpened for the whole group instead.
+    [Fact]
+    public void OpenBooking_Silent_FlipsStatus_ButEmitsNoBookingOpened()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+
+        slot.OpenBooking(silent: true);
+
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, slot.Status);
+        Assert.Empty(slot.DomainEvents.OfType<BookingOpened>());
+    }
+
+    [Fact]
+    public void RaiseSeriesOpened_OnStandaloneSlot_ThrowsNotInSeries()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.RaiseSeriesOpened(3));
+
+        Assert.Equal("schedule.slot_not_in_series", ex.Message);
+    }
+
+    [Fact]
+    public void RaiseSeriesOpened_WithFewerThanTwoOccurrences_ThrowsInvalidCount()
+    {
+        var groupId = Guid.NewGuid();
+        var slot = ScheduleSlot.Create(
+            TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space, recurrenceGroupId: groupId,
+            eventType: ScheduleEventType.Series);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.RaiseSeriesOpened(1));
+
+        Assert.Equal("schedule.series_occurrence_count_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void RaiseSeriesOpened_OnSeriesSlot_EmitsSlotSeriesOpenedWithGroupAndCount()
+    {
+        var tenantId = TenantId.New();
+        var groupId = Guid.NewGuid();
+        var range = ValidRange();
+        var slot = ScheduleSlot.Create(
+            tenantId, "Flow", range, 8, "Hatha", Space, recurrenceGroupId: groupId,
+            eventType: ScheduleEventType.Series);
+
+        slot.RaiseSeriesOpened(4);
+
+        var raised = Assert.Single(slot.DomainEvents.OfType<SlotSeriesOpened>());
+        Assert.Equal(tenantId, raised.TenantId);
+        Assert.Equal(groupId, raised.RecurrenceGroupId);
+        Assert.Equal(slot.Id, raised.FirstSlotId);
+        Assert.Equal("Flow", raised.Title);
+        Assert.Equal(range.StartUtc, raised.FirstOccurrenceStartUtc);
+        Assert.Equal(4, raised.OccurrenceCount);
+    }
+
     [Fact]
     public void ClaimByPractitioner_WhenDraft_ThrowsNotOpenForClaim()
     {

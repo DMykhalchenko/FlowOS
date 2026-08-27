@@ -38,7 +38,29 @@ public interface IPaymentRepository
     // It is also STRICTLY MORE PRECISE for a studio: a payment in flight for a practitioner-owned class
     // happening in that studio depends on the practitioner's credential, not the venue's, so counting it
     // against the venue would block a rotation that is perfectly safe.
-    Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken cancellationToken);
+    //
+    // #4601 — and it counts only the rows that could ACTUALLY be carrying money on this credential.
+    // `credentialProven` is the connection's LastVerifiedAt: the provider has demonstrably accepted this
+    // credential at least once (a callback whose signature validated, an API call it took). While it has
+    // NOT, the only Pending rows that can be in flight are the ones the provider itself acknowledged —
+    // a Monobank invoice it minted, a POS operation token it issued — plus every `SettlementKind.Refund`
+    // row, which carries neither marker and is nonetheless a provider call already made (DEC-069-A).
+    // THE IMPLEMENTATION IS THOSE THREE, and a fake that reproduces only the two markers answers 0 where
+    // production answers 1, silently disarming this guard in every test that uses it.
+    //
+    // KNOWN, ACCEPTED EXPOSURE (#4601): a Monobank invoice minted by the provider whose RESPONSE was lost
+    // leaves a Pending row with no invoice id on a still-unproven credential — CreateMonobankInvoiceHandler
+    // writes the row, then calls the API, then stamps both. Such a row blocked before this change and does
+    // not now. It is narrow (first invoice after a connect or rotate, response lost, host rotating inside
+    // the hour monobank keeps the invoice alive) and it is the one case the "unproven ⇒ the provider took
+    // nothing" premise does not cover; the fix for it is ordering the mint before the row, not widening
+    // this count back to every Pending row. A LiqPay row carries no such marker
+    // by construction: it is written when the checkout form is generated, before LiqPay sees anything, so
+    // a key LiqPay rejects at the door strands a Pending row that never carried a hryvnia — and, counted
+    // as in-flight, held the credential lock for the full 24h expiry TTL, exactly when the broken
+    // credential was the thing the host was trying to fix.
+    Task<int> CountBlockingPendingForPayeeAsync(
+        ConnectionOwner payee, PaymentProvider provider, bool credentialProven, CancellationToken cancellationToken);
 
     // #3417 — every tenant's stale Pending rows, for the expiry sweep. Cross-tenant BY DESIGN and the only
     // write path here that is: the sweep is a platform job with no tenant in context, the same shape as

@@ -524,4 +524,65 @@ public sealed class StudioAnnouncementHandlersTests
 
         await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
     }
+
+    // #4599 — the batch path: CreateSlotSeriesHandler now raises exactly one SlotSeriesOpened for a
+    // multi-occurrence series, and this is the one message that reaches the studio's groups for it.
+    [Fact]
+    public async Task SlotSeriesOpened_AnnouncesOnceToEveryActiveChannel_WithTheOccurrenceCount()
+    {
+        var tenantId = TenantId.New();
+        var firstSlot = AnOpenSlot(tenantId, "Ранкова Віньяса");
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = new SlotSeriesOpenedStudioAnnouncementHandler(
+            FanOut(tenantId, firstSlot, [AnActiveChannel(tenantId, -100_1), AnActiveChannel(tenantId, -100_2), ARevokedChannel(tenantId, -100_3)], sender),
+            NullLogger<SlotSeriesOpenedStudioAnnouncementHandler>.Instance);
+
+        await handler.HandleAsync(
+            AnOutboxRowFor(new SlotSeriesOpened(tenantId, Guid.NewGuid(), firstSlot.Id, firstSlot.Title, ClassStart, OccurrenceCount: 4, Now)),
+            CancellationToken.None);
+
+        await sender.Received(1).SendAsync(
+            tenantId, -100_1, TelegramAnnouncementTemplateKey.SeriesScheduled,
+            Arg.Is<IReadOnlyDictionary<string, string>>(p => p["ClassName"] == "Ранкова Віньяса" && p["When"] == ExpectedWhen && p["Count"] == "4"),
+            Arg.Any<CancellationToken>());
+        await sender.Received(1).SendAsync(tenantId, -100_2, TelegramAnnouncementTemplateKey.SeriesScheduled, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+        await sender.DidNotReceive().SendAsync(tenantId, -100_3, Arg.Any<TelegramAnnouncementTemplateKey>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SlotSeriesOpened_MissingFirstSlot_SendsNothing_AndRaisesNoError()
+    {
+        var tenantId = TenantId.New();
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = new SlotSeriesOpenedStudioAnnouncementHandler(
+            FanOut(tenantId, slot: null, [AnActiveChannel(tenantId, -100_1)], sender),
+            NullLogger<SlotSeriesOpenedStudioAnnouncementHandler>.Instance);
+
+        await handler.HandleAsync(
+            AnOutboxRowFor(new SlotSeriesOpened(tenantId, Guid.NewGuid(), new ScheduleSlotId(Guid.NewGuid()), "Ранкова Віньяса", ClassStart, OccurrenceCount: 4, Now)),
+            CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // A drain delayed past the first occurrence's start (backlog, restart, requeue) must not announce
+    // "starting {When}" about a series whose first class has already begun — CreateSlotSeriesHandler's
+    // past-start guard only holds at CREATE time, not at DRAIN time. Mirrors StartedClass_IsNeverAnnounced
+    // for the batch path.
+    [Fact]
+    public async Task SlotSeriesOpened_FirstOccurrenceAlreadyStarted_IsNeverAnnounced()
+    {
+        var tenantId = TenantId.New();
+        var firstSlot = AnOpenSlot(tenantId, "Ранкова Віньяса");
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = new SlotSeriesOpenedStudioAnnouncementHandler(
+            FanOut(tenantId, firstSlot, [AnActiveChannel(tenantId, -100_1)], sender),
+            NullLogger<SlotSeriesOpenedStudioAnnouncementHandler>.Instance);
+
+        await handler.HandleAsync(
+            AnOutboxRowFor(new SlotSeriesOpened(tenantId, Guid.NewGuid(), firstSlot.Id, firstSlot.Title, Now.AddDays(-7), OccurrenceCount: 4, Now)),
+            CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
 }
