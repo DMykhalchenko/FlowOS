@@ -3993,8 +3993,17 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
      platform relationship), and a studio act must never manufacture the appearance of that right.
      Convergence, if ever wanted, is a distinct future decision, not a side effect of this one.
   6. **Landing/`/pricing`/FAQ copy correction is filed separately**, not folded into #4546's engineering
-     scope — see the follow-up Task filed alongside this ruling.
-- Implementation is #4546. Confirm `GetActOccurrenceQuery`/`IActOccurrenceRepository` actually exposes
-  sealed `Parts` queryable by `OccurrenceId` before building the composing handler (inferred from call
-  sites, not directly opened in this design pass). Regenerate `.tmp/flowos/diagrams/modules/
-  Relationships.mmd` and `Attendance.mmd` once this lands — both gain new types this design introduces.
+     scope — filed as **#4576**, blocked-by #4546 (do not start until the mechanism ships).
+- Implementation is #4546, shipped: `TeacherClientAct`/`TeacherClientProfile` (Relationships.Domain),
+  `AppendTeacherClientActHandler`/`SetTeacherClientVisibilityHandler`/
+  `GetClientRelationshipsForTeacherHandler` (Relationships.Application), and
+  `OccurrenceSealedTeacherClientActHandler` — the `IOutboxEventHandler` on `OccurrenceSealed` that
+  composes Attendance's sealed parts (confirmed: `GetActOccurrenceQuery` exposes `Parts` queryable by
+  `OccurrenceId`, per the working assumption above) with CRM's `IClientRepository.FindByLinkedActorAsync`
+  for a best-effort first-contact label. The teacher-facing READ/toggle UI has no caller yet — filed as
+  **#4577**, not blocking, same pre-existing gap as `GetStudentsForTeacherHandler`'s own unbuilt surface
+  (`OrphanedHandlerGuardTests.KnownOrphans`). `ClientDataErased`'s scrub-on-erasure wiring
+  (`TeacherClientProfile.ScrubOnClientDataErased`, method shipped) has no consumer yet either: the event
+  as raised today (`ClientDataErased(TenantId, ClientId, now)`) does not carry the erased client's
+  `PlatformActorId`, so nothing can resolve which profile to scrub from it alone — a follow-up, not
+  filed as of this entry.

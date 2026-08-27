@@ -197,6 +197,83 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                     b.ToTable("student_profiles", "relationships");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.TeacherClientAct", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_actor_id");
+
+                    b.Property<string>("EdgeKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("edge_kind");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<Guid>("OccurrenceRef")
+                        .HasColumnType("uuid")
+                        .HasColumnName("occurrence_ref");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_actor_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherId")
+                        .HasDatabaseName("ix_teacher_client_acts_teacher");
+
+                    b.HasIndex("TeacherId", "ClientActorId", "OccurrenceRef")
+                        .IsUnique()
+                        .HasDatabaseName("uq_teacher_client_acts_triple");
+
+                    b.ToTable("teacher_client_acts", "relationships");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.TeacherClientProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_actor_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DisplayLabel")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("display_label");
+
+                    b.Property<bool>("Hidden")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("hidden");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_actor_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherId", "ClientActorId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_teacher_client_profiles_pair");
+
+                    b.ToTable("teacher_client_profiles", "relationships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentEdge", b =>
                 {
                     b.Property<Guid>("Id")

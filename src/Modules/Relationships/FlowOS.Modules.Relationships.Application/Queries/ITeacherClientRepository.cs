@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+
+namespace FlowOS.Modules.Relationships.Application.Queries;
+
+public sealed record ClientRelationshipSummary(
+    PlatformActorId ClientActorId,
+    string? DisplayLabel,
+    bool Hidden,
+    DateTimeOffset RelationshipStartedAt,
+    DateTimeOffset LastActAt,
+    int ActCount);
+
+public interface ITeacherClientRepository
+{
+    // Idempotency check for the unique (TeacherId, ClientActorId, OccurrenceRef) pair — the composing
+    // handler checks before appending rather than relying on a caught DB exception (DEC-097).
+    Task<bool> ActExistsAsync(
+        PlatformActorId teacherId, PlatformActorId clientActorId, Guid occurrenceRef, CancellationToken cancellationToken);
+
+    Task AddActAsync(TeacherClientAct act, CancellationToken cancellationToken);
+
+    Task<TeacherClientProfile?> FindProfileAsync(
+        PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
+
+    Task AddProfileAsync(TeacherClientProfile profile, CancellationToken cancellationToken);
+
+    // The derived read (DEC-097) — groups the append-only chain by client, joined with the profile's
+    // label/Hidden preference. No stored relationship state; this IS the relationship.
+    Task<IReadOnlyList<ClientRelationshipSummary>> GetClientRelationshipsForTeacherAsync(
+        PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
