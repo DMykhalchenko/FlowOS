@@ -267,7 +267,7 @@ public sealed class BookingOpenedStudioAnnouncementHandler : StudioAnnouncementH
         StudioAnnouncementFanOut fanOut, ILogger<BookingOpenedStudioAnnouncementHandler> logger)
         : base(fanOut, logger) { }
 
-    public override string EventType => "FlowOS.Modules.Scheduling.Domain.Events.BookingOpened";
+    public override string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.BookingOpened).FullName!;
 
     protected override TelegramAnnouncementTemplateKey TemplateKey => TelegramAnnouncementTemplateKey.ClassScheduled;
 }
@@ -282,7 +282,7 @@ public sealed class ScheduleUpdatedStudioAnnouncementHandler : StudioAnnouncemen
         StudioAnnouncementFanOut fanOut, ILogger<ScheduleUpdatedStudioAnnouncementHandler> logger)
         : base(fanOut, logger) { }
 
-    public override string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ScheduleUpdated";
+    public override string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ScheduleUpdated).FullName!;
 
     protected override TelegramAnnouncementTemplateKey TemplateKey => TelegramAnnouncementTemplateKey.ClassChanged;
 }
@@ -293,7 +293,7 @@ public sealed class ClassCancelledStudioAnnouncementHandler : StudioAnnouncement
         StudioAnnouncementFanOut fanOut, ILogger<ClassCancelledStudioAnnouncementHandler> logger)
         : base(fanOut, logger) { }
 
-    public override string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled";
+    public override string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled).FullName!;
 
     protected override TelegramAnnouncementTemplateKey TemplateKey => TelegramAnnouncementTemplateKey.ClassCancelled;
 }
@@ -315,7 +315,7 @@ public sealed class SlotSeriesOpenedStudioAnnouncementHandler : IOutboxEventHand
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.SlotSeriesOpened";
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.SlotSeriesOpened).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

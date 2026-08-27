@@ -36,7 +36,7 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Booking.Domain.Events.WaitlistPromoted";
+    public string EventType => typeof(FlowOS.Modules.Booking.Domain.Events.WaitlistPromoted).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

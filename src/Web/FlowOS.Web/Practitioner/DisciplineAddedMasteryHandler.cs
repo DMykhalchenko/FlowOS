@@ -19,7 +19,7 @@ public sealed class DisciplineAddedMasteryHandler : IOutboxEventHandler
 
     public DisciplineAddedMasteryHandler(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public string EventType => "FlowOS.Modules.Practitioner.Domain.Events.DisciplineAdded";
+    public string EventType => typeof(FlowOS.Modules.Practitioner.Domain.Events.DisciplineAdded).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

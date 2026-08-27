@@ -22,7 +22,7 @@ public sealed class PrivacyRequestRejectedNotificationHandler : PrivacyRequestRe
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestRejected";
+    public override string EventType => typeof(FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestRejected).FullName!;
 
     protected override string? TemplateKeyFor(PrivacyRequestType requestType) => requestType switch
     {

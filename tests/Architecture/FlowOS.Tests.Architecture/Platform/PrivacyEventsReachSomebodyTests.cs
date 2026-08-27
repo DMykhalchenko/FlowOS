@@ -112,7 +112,9 @@ public sealed class PrivacyEventsReachSomebodyTests
         {
             var source = File.ReadAllText(file);
 
-            var eventType = Regex.Match(source, @"EventType => ""([^""]+)""");
+            // #4632 replaced the hand-typed string literal with typeof(X).FullName! for compile-time
+            // safety; this regex reads the typeof(...) argument instead of a quoted string.
+            var eventType = Regex.Match(source, @"EventType => typeof\(([\w.]+)\)\.FullName!");
             if (!eventType.Success)
                 continue;
 

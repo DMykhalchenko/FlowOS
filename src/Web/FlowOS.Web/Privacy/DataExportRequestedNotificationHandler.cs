@@ -13,7 +13,7 @@ public sealed class DataExportRequestedNotificationHandler : PrivacyRequestArriv
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Platform.Domain.Privacy.DataExportRequested";
+    public override string EventType => typeof(FlowOS.Modules.Platform.Domain.Privacy.DataExportRequested).FullName!;
 
     protected override string TemplateKey => PrivacyNotificationTemplateKeys.ExportRequested;
 }

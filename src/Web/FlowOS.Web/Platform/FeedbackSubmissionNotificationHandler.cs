@@ -15,7 +15,7 @@ internal sealed class FeedbackSubmissionNotificationHandler(
     PlatformAdminAlerter alerter,
     ILogger<FeedbackSubmissionNotificationHandler> logger) : IOutboxEventHandler
 {
-    public string EventType => "FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmissionCaptured";
+    public string EventType => typeof(FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmissionCaptured).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

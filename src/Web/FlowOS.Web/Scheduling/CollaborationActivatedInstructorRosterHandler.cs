@@ -43,7 +43,7 @@ public sealed class CollaborationActivatedInstructorRosterHandler : IOutboxEvent
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Practitioner.Domain.Events.CollaborationActivated";
+    public string EventType => typeof(FlowOS.Modules.Practitioner.Domain.Events.CollaborationActivated).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

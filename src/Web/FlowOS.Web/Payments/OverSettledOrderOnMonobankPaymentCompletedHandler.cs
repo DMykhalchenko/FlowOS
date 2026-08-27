@@ -21,5 +21,5 @@ public sealed class OverSettledOrderOnMonobankPaymentCompletedHandler : OverSett
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.MonobankPaymentCompleted";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.MonobankPaymentCompleted).FullName!;
 }

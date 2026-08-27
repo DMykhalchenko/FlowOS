@@ -381,11 +381,13 @@ public sealed class PaymentOutcomeConsumerCensusTests
                 $"{handler} is registered in Program.cs but its class file was not found under src/Web/FlowOS.Web.");
 
             var source = File.ReadAllText(file);
-            var eventType = Regex.Match(source, @"EventType\s*=>\s*""([^""]+)""");
+            var eventType = Regex.Match(source, @"EventType\s*=>\s*typeof\(([\w.]+)\)\.FullName!");
 
-            // An abstract base (no EventType literal of its own) is never registered directly, so a miss
-            // here means this registration names something else entirely — fail loudly rather than skip.
-            Assert.True(eventType.Success, $"{handler} declares no EventType literal.");
+            // An abstract base (no EventType declaration of its own) is never registered directly, so a
+            // miss here means this registration names something else entirely — fail loudly rather than
+            // skip. #4632 replaced the hand-typed string literal with typeof(X).FullName! for compile-time
+            // safety; this regex reads the typeof(...) argument instead of a quoted string.
+            Assert.True(eventType.Success, $"{handler} declares no EventType typeof(...) reference.");
 
             var raisedEvent = eventType.Groups[1].Value;
             if (!terminalEvents.Contains(raisedEvent))

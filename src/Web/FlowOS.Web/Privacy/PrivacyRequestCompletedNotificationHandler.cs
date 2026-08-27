@@ -21,7 +21,7 @@ public sealed class PrivacyRequestCompletedNotificationHandler : PrivacyRequestR
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestCompleted";
+    public override string EventType => typeof(FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestCompleted).FullName!;
 
     // An export completed and a deletion completed are different news, not one outcome with a noun
     // swapped: one says data is on its way to you, the other that an account is gone.

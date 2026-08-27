@@ -43,7 +43,7 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Booking.Domain.Events.BookingCreated";
+    public string EventType => typeof(FlowOS.Modules.Booking.Domain.Events.BookingCreated).FullName!;
 
     // Email is the always-works channel (#3671 — PO decision): it needs no binding, so it is requested
     // unconditionally. Telegram is requested alongside it only when the client can actually be reached on

@@ -49,7 +49,7 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
         _events = events;
     }
 
-    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.SlotInstructorAssigned";
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.SlotInstructorAssigned).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
@@ -156,7 +156,7 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
         _events = events;
     }
 
-    public string EventType => "FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled";
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

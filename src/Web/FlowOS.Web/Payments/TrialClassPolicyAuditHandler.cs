@@ -22,7 +22,7 @@ public sealed class TrialClassPolicyAuditHandler : IOutboxEventHandler
 
     public TrialClassPolicyAuditHandler(ITrialPolicyChangeAuditWriter audit) => _audit = audit;
 
-    public string EventType => "FlowOS.Modules.Payments.Domain.Events.TrialClassPolicySet";
+    public string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.TrialClassPolicySet).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

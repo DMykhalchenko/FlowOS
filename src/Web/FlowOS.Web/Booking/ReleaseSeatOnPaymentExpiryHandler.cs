@@ -26,7 +26,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandler : SeatReleaseOnPaymentAban
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.PaymentExpired";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.PaymentExpired).FullName!;
 
     protected override string ReasonCode => "payment_expired";
 }

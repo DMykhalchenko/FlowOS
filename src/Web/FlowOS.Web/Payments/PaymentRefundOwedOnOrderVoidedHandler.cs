@@ -20,7 +20,7 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandler : IOutboxEventHandler
 
     public PaymentRefundOwedOnOrderVoidedHandler(IPaymentRepository payments) => _payments = payments;
 
-    public string EventType => "FlowOS.Modules.Payments.Domain.Events.OrderVoided";
+    public string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.OrderVoided).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

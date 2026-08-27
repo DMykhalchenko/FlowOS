@@ -32,7 +32,7 @@ public sealed class OccurrenceSealedMasteryHandler : IOutboxEventHandler
         _logger = logger;
     }
 
-    public string EventType => "FlowOS.Modules.Attendance.Domain.Events.OccurrenceSealed";
+    public string EventType => typeof(FlowOS.Modules.Attendance.Domain.Events.OccurrenceSealed).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

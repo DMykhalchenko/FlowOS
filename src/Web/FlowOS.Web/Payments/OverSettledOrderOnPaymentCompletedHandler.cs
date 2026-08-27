@@ -21,5 +21,5 @@ public sealed class OverSettledOrderOnPaymentCompletedHandler : OverSettledOrder
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.PaymentCompleted";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.PaymentCompleted).FullName!;
 }

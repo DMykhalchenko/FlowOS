@@ -20,7 +20,7 @@ public sealed class MembershipPurchaseOnPosChargeFailedHandler : MembershipPurch
     {
     }
 
-    public override string EventType => "FlowOS.Modules.Payments.Domain.Events.PosChargeFailed";
+    public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.PosChargeFailed).FullName!;
 
     protected override string ReasonCode => "membership_purchase.payment_failed";
 }
