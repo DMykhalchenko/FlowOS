@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Ports;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -85,7 +86,9 @@ internal sealed class TelegramBotApiPort : ITelegramBotApiPort
 
     // #4527 (T2) added the port member; the real Bot API call is T3's scope — deliberately not
     // implemented here yet, only stubbed so the solution keeps compiling against the wider interface.
+    // Takes TenantId, not a bot token (see ITelegramBotApiPort) — T3's real implementation resolves the
+    // tenant's bot config itself.
     public Task<TelegramChatMemberStatus?> GetChatMemberAsync(
-        long chatId, long telegramUserId, CancellationToken cancellationToken) =>
+        TenantId tenantId, long chatId, long telegramUserId, CancellationToken cancellationToken) =>
         throw new NotSupportedException("GetChatMemberAsync is not implemented yet (#4527, Infrastructure slice T3).");
 }

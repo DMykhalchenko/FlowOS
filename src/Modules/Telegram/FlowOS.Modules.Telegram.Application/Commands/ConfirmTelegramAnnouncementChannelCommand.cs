@@ -49,7 +49,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandler
         // Verify group-admin-ness live, BEFORE touching the code at all: a refusal here must leave the
         // code untouched and still redeemable — e.g. so the host can hand it to the actual admin instead.
         var status = await _botApi
-            .GetChatMemberAsync(command.TelegramChatId, command.ConfirmingTelegramUserId, cancellationToken)
+            .GetChatMemberAsync(command.TenantId, command.TelegramChatId, command.ConfirmingTelegramUserId, cancellationToken)
             .ConfigureAwait(false);
 
         if (status is not (TelegramChatMemberStatus.Creator or TelegramChatMemberStatus.Administrator))

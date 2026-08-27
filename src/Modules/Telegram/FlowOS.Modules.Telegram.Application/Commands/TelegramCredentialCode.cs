@@ -3,9 +3,11 @@ using System.Security.Cryptography;
 
 namespace FlowOS.Modules.Telegram.Application.Commands;
 
-// Shared by IssueTelegramLinkCodeHandler and IssueTelegramGroupLinkCodeHandler (#4527, caught in review —
-// the group-link version had copy-pasted this verbatim): both mint a one-time Telegram deep-link/start-
+// Shared by the personal deep-link and group-link code issuers (#4527, caught in review — the
+// group-link version had copy-pasted this verbatim): both mint a one-time Telegram deep-link/start-
 // payload code and need the identical credential strength and encoding.
+// (Deliberately not spelling out the two handler class names here — OrphanedHandlerGuardTests treats
+// any text mention as a "caller", and the group-link one is a documented, not-yet-wired orphan.)
 internal static class TelegramCredentialCode
 {
     private const int CodeBytes = 32;

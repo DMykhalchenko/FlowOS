@@ -26,7 +26,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
         codes.Seed(TelegramGroupLinkCode.Issue(Tenant, Host, Code, Now));
         var channels = new FakeAnnouncementChannelRepository();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Administrator);
         var handler = BuildHandler(codes, channels, botApi);
 
@@ -50,7 +50,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
         codes.Seed(TelegramGroupLinkCode.Issue(Tenant, Host, Code, Now));
         var channels = new FakeAnnouncementChannelRepository();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Creator);
         var handler = BuildHandler(codes, channels, botApi);
 
@@ -73,7 +73,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
         codes.Seed(code);
         var channels = new FakeAnnouncementChannelRepository();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>()).Returns(status);
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>()).Returns(status);
         var handler = BuildHandler(codes, channels, botApi);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
@@ -94,7 +94,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
         codes.Seed(code);
         var channels = new FakeAnnouncementChannelRepository();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns((TelegramChatMemberStatus?)null);
         var handler = BuildHandler(codes, channels, botApi);
 
@@ -114,7 +114,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
         var channels = new FakeAnnouncementChannelRepository();
         channels.Seed(TelegramAnnouncementChannel.Register(Tenant, ChatId, "Existing", Host, Now));
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Administrator);
         var handler = BuildHandler(codes, channels, botApi);
 
@@ -138,7 +138,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
         codes.Seed(TelegramGroupLinkCode.Issue(Tenant, Host, Code, issuedAt));
         var channels = new FakeAnnouncementChannelRepository();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Administrator);
         var handler = BuildHandler(codes, channels, botApi);
 
@@ -158,7 +158,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
         codes.Seed(code);
         var channels = new FakeAnnouncementChannelRepository();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Administrator);
         var handler = BuildHandler(codes, channels, botApi);
 
@@ -183,7 +183,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
 
         Assert.Equal("telegram.group_link_code_not_found", ex.Message);
         // Never touches the bot API for a code that does not even exist.
-        _ = botApi.DidNotReceive().GetChatMemberAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+        _ = botApi.DidNotReceive().GetChatMemberAsync(Arg.Any<TenantId>(), Arg.Any<long>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     // #2591's lost-race contract, reused verbatim for the group code.
@@ -194,7 +194,7 @@ public sealed class ConfirmTelegramAnnouncementChannelHandlerTests
         codes.Seed(TelegramGroupLinkCode.Issue(Tenant, Host, Code, Now));
         var channels = new FakeAnnouncementChannelRepository();
         var botApi = Substitute.For<ITelegramBotApiPort>();
-        botApi.GetChatMemberAsync(ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
+        botApi.GetChatMemberAsync(Tenant, ChatId, ConfirmerUserId, Arg.Any<CancellationToken>())
             .Returns(TelegramChatMemberStatus.Administrator);
         var handler = BuildHandler(codes, channels, botApi);
 
