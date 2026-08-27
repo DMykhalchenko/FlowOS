@@ -372,7 +372,10 @@ else
         "booking.instructor_cannot_book_own_class" => Localizer["Booking.Error.InstructorOwnClass"],
         // #3637 — a resumed checkout refuses on the studio's credential just as a fresh one does, and to
         // the student the two are the same event: the studio cannot take the money online right now.
-        "payment.provider_not_connected" or "payment.liqpay_public_key_missing"
+        // #4564 — a lapsed Pro subject opening a NEW checkout refuses with this too: to the student it is
+        // indistinguishable from the credential being gone, and "try again" would be equally false either
+        // way — retrying changes nothing until the class owner renews.
+        "payment.provider_not_connected" or "payment.liqpay_public_key_missing" or "platform.pro_required"
             => Localizer["Booking.Error.PaymentUnavailable"],
         // #3881 — separate copy, because "not available right now" invites waiting for something that will
         // never happen. On a demo tenant nothing is broken and nothing will be fixed; say which it is.

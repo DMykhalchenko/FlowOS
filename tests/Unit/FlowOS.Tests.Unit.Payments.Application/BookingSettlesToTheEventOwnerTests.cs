@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -110,8 +111,13 @@ public sealed class BookingSettlesToTheEventOwnerTests
     }
 
     private static GenerateLiqPayCheckoutHandler NewCheckoutHandler(SeededOrders orders, IPaymentProviderCredentialResolver resolver)
-        => new(new SeededPayments(), new OrderProvisioner(orders), new PassThroughSignature(), resolver,
-            NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+    {
+        var entitlements = Substitute.For<IProEntitlementQuery>();
+        entitlements.IsProAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(true);
+        entitlements.IsProAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(true);
+        return new(new SeededPayments(), new OrderProvisioner(orders), new PassThroughSignature(), resolver,
+            entitlements, NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+    }
 }
 
 // Records what the handler asked for rather than what it did with the answer: the defect this issue

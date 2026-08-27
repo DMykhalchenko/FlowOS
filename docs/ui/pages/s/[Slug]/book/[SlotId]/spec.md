@@ -42,9 +42,12 @@ every booking on this page settles to the studio's own connection and the studio
 - Tenant suspension check: `ITenantStatusQuery.GetStatusAsync(Slot.TenantId)` is queried **at confirm time** (not at page load) and passed into the command as a `suspended` flag — the domain, not this page, decides what a suspended tenant means for the booking.
 - Domain error surface: `InvalidOperationException` with a dot-namespaced message key (per AGENTS.md domain-error convention) — `booking.class_is_full`, `booking.duplicate_active_booking`, `tenant.suspended`, and `booking.instructor_cannot_book_own_class` (#3006) are the four keys this page maps to localized copy; anything else falls to a generic error message.
 
-- **Payment refusals are mapped in three tiers, not two** (#3881). `payment.provider_not_connected` and
-  `payment.liqpay_public_key_missing` share one message — to a student the studio's missing credential and
-  its incomplete one are the same event. `payment.liqpay_demo_credential` gets its **own**: a seeded demo
+- **Payment refusals are mapped in three tiers, not two** (#3881). `payment.provider_not_connected`,
+  `payment.liqpay_public_key_missing`, and `platform.pro_required` (#4564 — a lapsed Pro subject opening a
+  brand-new checkout; an order already provisioned before the lapse is unaffected) share one message — to a
+  student the studio's missing credential, its incomplete one, and its lapsed subscription are the same
+  event: online payment cannot be taken right now, and retrying will not change that.
+  `payment.liqpay_demo_credential` gets its **own**: a seeded demo
   tenant (`demo-stand`, and the trial-class fixture) is publicly listable like any real studio, so an
   anonymous visitor does reach its checkout, and "not available right now" would invite them to wait for
   something that will never happen. Before this the page did not refuse at all: the placeholder key passed
