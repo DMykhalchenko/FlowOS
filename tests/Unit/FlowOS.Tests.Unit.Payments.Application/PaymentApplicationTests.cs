@@ -111,7 +111,14 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // branch is otherwise unfalsifiable: the assertions read the in-memory aggregate the handler already
     // mutated, so deleting that commit would leave every test green.
     public int SaveCount { get; private set; }
-    public Task SaveChangesAsync(CancellationToken ct) { SaveCount++; return Task.CompletedTask; }
+    // #4605 — a real SaveChanges honours its token, so this one must too: without the throw, a handler
+    // that passed a cancelled request token here would still look like it committed.
+    public Task SaveChangesAsync(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        SaveCount++;
+        return Task.CompletedTask;
+    }
 }
 
 // #2872 — a seedable connection store so a handler test can exercise "connection Connected" vs "no
@@ -133,11 +140,23 @@ file sealed class FakeMonobankApiClient : IMonobankApiClient
 {
     public string InvoiceId { get; set; } = "inv_fake";
     public string PageUrl { get; set; } = "https://pay.monobank.ua/inv_fake";
+    // #4605 — the two ways the call can end without an answer: monobank refuses the token, or it mints
+    // the invoice and the response is lost. From here they are the same throw; the property under test is
+    // that neither leaves a row behind, so one seam covers both.
+    public Exception? Throws { get; set; }
+    public int Calls { get; private set; }
+    // #4605 — stands in for the client dropping mid-checkout: monobank has minted, and the request token
+    // the handler was called with is now cancelled. Nothing past this point may honour it.
+    public CancellationTokenSource? CancelWhenCalled { get; set; }
     public Task<(string InvoiceId, string PageUrl)> CreateInvoiceAsync(
         long amountKopecks, string description, string orderId,
         string webHookUrl, string redirectUrl, string merchantToken,
         bool saveCard, string? walletId, CancellationToken ct)
-        => Task.FromResult((InvoiceId, PageUrl));
+    {
+        Calls++;
+        CancelWhenCalled?.Cancel();
+        return Throws is null ? Task.FromResult((InvoiceId, PageUrl)) : Task.FromException<(string, string)>(Throws);
+    }
 }
 
 file sealed class FakeStoredPaymentMethodRepository : IStoredPaymentMethodRepository
@@ -918,6 +937,72 @@ public sealed class PaymentApplicationTests
             handler.HandleAsync(
                 new CreateMonobankInvoiceCommand(Tenant, Client, "mono-dup", 10000, "Plan", "https://wh", "https://ret"),
                 CancellationToken.None));
+    }
+
+    // #4605 / INV-PAY-012 — the invoice is minted before the row is written, so a call that never comes
+    // back leaves NOTHING behind. Before this, the row was saved first: a lost response (or a refusal)
+    // stranded a Pending row with no invoice id on a credential monobank had not proven, which since
+    // #4601 satisfies neither half of the blocking predicate — the host could rotate or disconnect while
+    // a live invoice was outstanding at the provider, and the callback would then resolve a credential
+    // that had been replaced.
+    [Fact]
+    public async Task CreateMonobankInvoice_ProviderCallFails_WritesNoPaymentRow()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { Throws = new TimeoutException("response lost") };
+
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, "mono-lost", 10000, "Plan", "https://wh", "https://ret"),
+                CancellationToken.None));
+
+        Assert.Equal(1, api.Calls);
+        Assert.Equal(0, await repo.CountByTenantAsync(Tenant, null, CancellationToken.None));
+        Assert.Equal(0, repo.SaveCount);
+    }
+
+    // The other half of the same ordering: on success the row is written WITH its invoice id already
+    // attached, in one commit. Two saves would mean a window in which the row exists without the marker —
+    // the very state the test above proves is never reached by a failure.
+    [Fact]
+    public async Task CreateMonobankInvoice_CommitsTheRowWithItsInvoiceIdInOneSave()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-one-save", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.Equal(1, repo.SaveCount);
+        var saved = await repo.FindAsync(new PaymentId(result.PaymentId), Tenant, CancellationToken.None);
+        Assert.Equal(new MonobankInvoiceId("inv_fake"), saved!.MonobankInvoiceId);
+        // The row an unproven credential's guard can see (#4601): it carries the marker from the moment
+        // it exists, so rotation is blocked for as long as the invoice is outstanding.
+        Assert.Equal(1, await repo.CountBlockingPendingForPayeeAsync(
+            ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, credentialProven: false, CancellationToken.None));
+    }
+
+    // #4605 — the mint is irreversible, so nothing after it may honour the REQUEST's cancellation token.
+    // `ct` here is HttpContext.RequestAborted (PaymentEndpoints /mono/checkout), and a client dropping on
+    // a mobile network mid-checkout is ordinary. Abandoning the write would leave an invoice live at
+    // monobank with no local row at all — invisible to INV-PAY-012 and silently ignored by
+    // ProcessMonobankCallbackHandler, which returns on an invoice id it cannot find. Only reachable
+    // because the mint now comes first, so the reorder owns it.
+    [Fact]
+    public async Task CreateMonobankInvoice_ClientAbortsAfterTheMint_StillCommitsTheRow()
+    {
+        var repo = new FakePaymentRepository();
+        using var aborted = new CancellationTokenSource();
+        var api = new FakeMonobankApiClient { CancelWhenCalled = aborted };
+
+        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-aborted", 10000, "Plan", "https://wh", "https://ret"),
+            aborted.Token);
+
+        Assert.True(aborted.IsCancellationRequested);
+        Assert.Equal(1, repo.SaveCount);
+        var saved = await repo.FindAsync(new PaymentId(result.PaymentId), Tenant, CancellationToken.None);
+        Assert.Equal(new MonobankInvoiceId("inv_fake"), saved!.MonobankInvoiceId);
     }
 
     // ── ProcessMonobankCallbackHandler ────────────────────────────────────

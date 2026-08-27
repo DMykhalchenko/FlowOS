@@ -48,13 +48,13 @@ public interface IPaymentRepository
     // THE IMPLEMENTATION IS THOSE THREE, and a fake that reproduces only the two markers answers 0 where
     // production answers 1, silently disarming this guard in every test that uses it.
     //
-    // KNOWN, ACCEPTED EXPOSURE (#4601): a Monobank invoice minted by the provider whose RESPONSE was lost
-    // leaves a Pending row with no invoice id on a still-unproven credential — CreateMonobankInvoiceHandler
-    // writes the row, then calls the API, then stamps both. Such a row blocked before this change and does
-    // not now. It is narrow (first invoice after a connect or rotate, response lost, host rotating inside
-    // the hour monobank keeps the invoice alive) and it is the one case the "unproven ⇒ the provider took
-    // nothing" premise does not cover; the fix for it is ordering the mint before the row, not widening
-    // this count back to every Pending row. A LiqPay row carries no such marker
+    // The one case that premise did NOT cover was closed at its source in #4605, not here: a Monobank
+    // invoice whose response was lost used to leave a Pending row with no invoice id, because
+    // CreateMonobankInvoiceHandler wrote the row, then called the API, then stamped both. It now mints
+    // the invoice FIRST, so a lost response — or a token monobank refuses — leaves no row at all, and
+    // every Monobank row that exists on an unproven credential carries the invoice id this count reads.
+    // Widening the count back to every Pending row was rejected in both issues: it is what held the
+    // credential lock shut on the rows below. A LiqPay row carries no such marker
     // by construction: it is written when the checkout form is generated, before LiqPay sees anything, so
     // a key LiqPay rejects at the door strands a Pending row that never carried a hryvnia — and, counted
     // as in-flight, held the credential lock for the full 24h expiry TTL, exactly when the broken
