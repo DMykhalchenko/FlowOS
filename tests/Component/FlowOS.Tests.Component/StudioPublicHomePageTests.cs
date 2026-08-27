@@ -34,6 +34,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     private static AvailableSlotDto Slot(Guid id) =>
         new(id, "Ранкова практика", DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow.AddHours(3), 10, 4);
 
+    private static AvailableSlotDto SlotWithSeats(Guid id, int available) =>
+        new(id, "Ранкова практика", DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow.AddHours(3), 10, available);
+
     private static MembershipPlanDto Plan(Guid id, string name = "Абонемент 8", int visitCount = 8, bool isUnlimited = false, int validityDays = 60, long priceKopecks = 560000) =>
         new(id, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true);
 
@@ -227,6 +230,30 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             Assert.Contains("Абонемент 8", cut.Markup);
             Assert.Empty(cut.FindAll($"a[href='/s/{Slug}/buy/{planId}']"));
         });
+    }
+
+    // #4610 — the singular branch called the localizer with the key alone, so the indexer returned the
+    // resource string with its {0} intact and a visitor read the literal placeholder. The plural branch
+    // is the control: it shares the same localizer and the same row, so a lookup that broke for both
+    // would fail here too, and only the singular call site changed.
+    [Fact]
+    public void OneSeatLeft_RendersTheCount_NotTheRawPlaceholder()
+    {
+        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 1)]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var seats = cut.Find(".pub-fd-seats");
+            Assert.Equal("1 spot left", seats.TextContent);
+        });
+    }
+
+    [Fact]
+    public void SeveralSeatsLeft_RenderTheCount()
+    {
+        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 4)]);
+
+        cut.WaitForAssertion(() => Assert.Equal("4 spots left", cut.Find(".pub-fd-seats").TextContent));
     }
 
     private sealed class FakeStudioPublicHomeClient(
