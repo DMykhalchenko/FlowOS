@@ -12,11 +12,20 @@ namespace FlowOS.Tests.Unit.Practitioner.Application;
 // TRC-PRACTITIONER-CALENDAR-002/TRC-GOOGLE-CALENDAR-001/TRC-INTEGRATIONS-OWNERSHIP-001 (#4435).
 public sealed class PullSyncPractitionerCalendarCommandTests
 {
-    private static PractitionerIntegration Connected(PlatformActorId actorId)
+    // expiresAt defaults to null — the "no expires_in was returned" shape the pre-#4562 tests wrote, and
+    // the one case the resolver deliberately does NOT refresh, so every pre-existing test keeps meaning
+    // what it meant.
+    private static PractitionerIntegration Connected(
+        PlatformActorId actorId, DateTimeOffset? expiresAt = null, string? refreshToken = null)
     {
         var integration = PractitionerIntegration.Create(actorId, PractitionerIntegrationProvider.GoogleCalendar);
         integration.InitiateOAuth();
-        var payload = JsonSerializer.Serialize(new { AccessToken = "access-token" });
+        var payload = JsonSerializer.Serialize(new
+        {
+            AccessToken = "access-token",
+            RefreshToken = refreshToken,
+            ExpiresAtUtc = expiresAt,
+        });
         integration.MarkConnected(OAuthCredential.From(new FakePractitionerCredentialEncryptionService().Encrypt(payload, actorId)));
         return integration;
     }
@@ -25,10 +34,10 @@ public sealed class PullSyncPractitionerCalendarCommandTests
     public async Task Prepare_NoConnectedIntegrations_ReturnsEmpty()
     {
         var handler = new PreparePractitionerCalendarPullSyncHandler(
-            new FakePractitionerIntegrationRepository(), new FakePractitionerCredentialEncryptionService(),
+            new FakePractitionerIntegrationRepository(), TestGoogleAccessTokens.For(new FakePractitionerIntegrationRepository()),
             NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance);
 
-        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(), CancellationToken.None);
+        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(DateTimeOffset.UtcNow), CancellationToken.None);
 
         Assert.Empty(result);
     }
@@ -42,9 +51,9 @@ public sealed class PullSyncPractitionerCalendarCommandTests
         await repository.AddAsync(integration, CancellationToken.None);
 
         var handler = new PreparePractitionerCalendarPullSyncHandler(
-            repository, new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance);
+            repository, TestGoogleAccessTokens.For(repository), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance);
 
-        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(), CancellationToken.None);
+        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(DateTimeOffset.UtcNow), CancellationToken.None);
 
         var target = Assert.Single(result);
         Assert.Equal(integration.Id, target.IntegrationId);
@@ -66,11 +75,76 @@ public sealed class PullSyncPractitionerCalendarCommandTests
         await repository.AddAsync(integration, CancellationToken.None);
 
         var handler = new PreparePractitionerCalendarPullSyncHandler(
-            repository, new FakePractitionerCredentialEncryptionService(), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance);
+            repository, TestGoogleAccessTokens.For(repository), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance);
 
-        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(), CancellationToken.None);
+        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(DateTimeOffset.UtcNow), CancellationToken.None);
 
         Assert.Empty(result);
+    }
+
+    // #4562 — a refused refresh must DEGRADE, not skip. Skipping is what the old code did for an
+    // unreadable credential, and here it would leave the integration Connected forever: Settings keeps
+    // saying "connected", the practitioner is never told to reconnect, and every tick repeats the same
+    // refused refresh. That silent-stuck state is exactly what #4525 fixed for adapter failures — and
+    // this is the one path that never reaches the adapter, so nothing else would have caught it.
+    [Fact]
+    public async Task Prepare_RefreshRefusedByGoogle_DegradesTheIntegration_RatherThanSkippingIt()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var integration = Connected(actorId, expiresAt: DateTimeOffset.UtcNow.AddMinutes(-1), refreshToken: "refresh-token");
+        var repository = new FakePractitionerIntegrationRepository();
+        await repository.AddAsync(integration, CancellationToken.None);
+
+        var handler = new PreparePractitionerCalendarPullSyncHandler(
+            repository,
+            TestGoogleAccessTokens.For(repository, FakeGoogleOAuthClient.Succeeding().RefreshRejecting()),
+            NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance);
+
+        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Empty(result);
+        Assert.Equal(PractitionerIntegrationStatus.Degraded, integration.Status);
+        Assert.True(repository.SaveChangesCalled);
+    }
+
+    [Fact]
+    public async Task Prepare_ExpiredToken_RefreshesItAndReturnsTheFreshOne()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var integration = Connected(actorId, expiresAt: DateTimeOffset.UtcNow.AddMinutes(-1), refreshToken: "refresh-token");
+        var repository = new FakePractitionerIntegrationRepository();
+        await repository.AddAsync(integration, CancellationToken.None);
+
+        var handler = new PreparePractitionerCalendarPullSyncHandler(
+            repository,
+            TestGoogleAccessTokens.For(repository, FakeGoogleOAuthClient.Succeeding().RefreshingTo("fresh-access-token")),
+            NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance);
+
+        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Equal("fresh-access-token", Assert.Single(result).AccessToken);
+        Assert.Equal(PractitionerIntegrationStatus.Connected, integration.Status);
+    }
+
+    // An UNREADABLE credential still skips: it is a data fault on our side, not something a reconnect
+    // prompt can honestly be derived from, so it must not be folded into the degrade path above.
+    [Fact]
+    public async Task Prepare_UnreadableCredential_IsSkipped_WithoutDegrading()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var integration = PractitionerIntegration.Create(actorId, PractitionerIntegrationProvider.GoogleCalendar);
+        integration.InitiateOAuth();
+        integration.MarkConnected(OAuthCredential.From("enc:not-json"));
+        var repository = new FakePractitionerIntegrationRepository();
+        await repository.AddAsync(integration, CancellationToken.None);
+
+        var handler = new PreparePractitionerCalendarPullSyncHandler(
+            repository, TestGoogleAccessTokens.For(repository), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance);
+
+        var result = await handler.HandleAsync(new PreparePractitionerCalendarPullSyncCommand(DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Empty(result);
+        Assert.Equal(PractitionerIntegrationStatus.Connected, integration.Status);
     }
 
     [Fact]

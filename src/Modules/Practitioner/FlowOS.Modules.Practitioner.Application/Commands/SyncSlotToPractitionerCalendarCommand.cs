@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Security.Cryptography;
-using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Application.Integrations;
 using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Application.Security;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
 using Microsoft.Extensions.Logging;
 
@@ -29,18 +27,18 @@ public sealed class PreparePractitionerCalendarSyncHandler
 {
     private readonly IPractitionerIntegrationRepository _integrations;
     private readonly IPractitionerCalendarSyncRecordRepository _records;
-    private readonly ICredentialEncryptionService _encryption;
+    private readonly PractitionerGoogleAccessTokens _tokens;
     private readonly ILogger<PreparePractitionerCalendarSyncHandler> _logger;
 
     public PreparePractitionerCalendarSyncHandler(
         IPractitionerIntegrationRepository integrations,
         IPractitionerCalendarSyncRecordRepository records,
-        ICredentialEncryptionService encryption,
+        PractitionerGoogleAccessTokens tokens,
         ILogger<PreparePractitionerCalendarSyncHandler> logger)
     {
         _integrations = integrations;
         _records = records;
-        _encryption = encryption;
+        _tokens = tokens;
         _logger = logger;
     }
 
@@ -66,23 +64,21 @@ public sealed class PreparePractitionerCalendarSyncHandler
         if (existing is { State: CalendarSyncState.Synced })
             return null;
 
-        string accessToken;
-        try
+        // #4562 — refreshes the token first when it has expired, so a push triggered hours after the
+        // connect does not hand the adapter a dead credential. Both non-Available outcomes return null
+        // here, which is this handler's existing "no-op, do not call the adapter" contract: unlike the
+        // pull job, this path is driven by one outbox event and has no lifecycle of its own to drive. The
+        // 15-minute pull sweep is what records Degraded, off the same refusal.
+        var token = await _tokens.ResolveAsync(integration, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+        if (token.Outcome != GoogleAccessTokenOutcome.Available)
         {
-            var plaintext = _encryption.Decrypt(credential.EncryptedValue, command.ActorId);
-            var payload = JsonSerializer.Deserialize<PractitionerCalendarCredentialPayload>(plaintext);
-            if (string.IsNullOrWhiteSpace(payload?.AccessToken))
-                return null;
-
-            accessToken = payload.AccessToken;
-        }
-        catch (Exception ex) when (ex is CryptographicException or JsonException)
-        {
-            _logger.LogWarning(ex, "Stored credential for actor {ActorId} could not be read — skipping calendar sync.", command.ActorId.Value);
+            _logger.LogWarning(
+                "No usable Google access token for actor {ActorId} ({Outcome}) — skipping calendar sync.",
+                command.ActorId.Value, token.Outcome);
             return null;
         }
 
-        return new PractitionerCalendarSyncPreparation(integration.Id, accessToken);
+        return new PractitionerCalendarSyncPreparation(integration.Id, token.AccessToken!);
     }
 }
 
@@ -127,18 +123,18 @@ public sealed class PreparePractitionerCalendarDeleteHandler
 {
     private readonly IPractitionerCalendarSyncRecordRepository _records;
     private readonly IPractitionerIntegrationRepository _integrations;
-    private readonly ICredentialEncryptionService _encryption;
+    private readonly PractitionerGoogleAccessTokens _tokens;
     private readonly ILogger<PreparePractitionerCalendarDeleteHandler> _logger;
 
     public PreparePractitionerCalendarDeleteHandler(
         IPractitionerCalendarSyncRecordRepository records,
         IPractitionerIntegrationRepository integrations,
-        ICredentialEncryptionService encryption,
+        PractitionerGoogleAccessTokens tokens,
         ILogger<PreparePractitionerCalendarDeleteHandler> logger)
     {
         _records = records;
         _integrations = integrations;
-        _encryption = encryption;
+        _tokens = tokens;
         _logger = logger;
     }
 
@@ -175,26 +171,18 @@ public sealed class PreparePractitionerCalendarDeleteHandler
             return null;
         }
 
-        try
+        var token = await _tokens.ResolveAsync(integration, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+        if (token.Outcome != GoogleAccessTokenOutcome.Available)
         {
-            var plaintext = _encryption.Decrypt(credential.EncryptedValue, integration.ActorId);
-            var payload = JsonSerializer.Deserialize<PractitionerCalendarCredentialPayload>(plaintext);
-            if (string.IsNullOrWhiteSpace(payload?.AccessToken))
-            {
-                record.MarkFailed("practitioner_calendar_sync.credential_unreadable", DateTimeOffset.UtcNow);
-                await _records.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                return null;
-            }
-
-            return new PractitionerCalendarDeletePreparation(record.PractitionerIntegrationId, googleEventId, payload.AccessToken);
-        }
-        catch (Exception ex) when (ex is CryptographicException or JsonException)
-        {
-            _logger.LogWarning(ex, "Stored credential for integration {IntegrationId} could not be read — skipping calendar delete.", integration.Id.Value);
+            _logger.LogWarning(
+                "No usable Google access token for integration {IntegrationId} ({Outcome}) — skipping calendar delete.",
+                integration.Id.Value, token.Outcome);
             record.MarkFailed("practitioner_calendar_sync.credential_unreadable", DateTimeOffset.UtcNow);
             await _records.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return null;
         }
+
+        return new PractitionerCalendarDeletePreparation(record.PractitionerIntegrationId, googleEventId, token.AccessToken!);
     }
 }
 
@@ -225,8 +213,7 @@ public sealed class CompletePractitionerCalendarDeleteHandler
     }
 }
 
-// Reads only the field this module needs off the same wire shape HandlePractitionerOAuthCallbackHandler
-// writes (PractitionerGoogleCredentialPayload) — kept as its own minimal record here rather than a shared
-// reference, matching RevokePractitionerIntegrationCommand's RevocablePayload precedent: the coupling
-// between these handlers is "same JSON", not a type either should own on the other's behalf.
-internal sealed record PractitionerCalendarCredentialPayload(string? AccessToken);
+// The minimal `(string? AccessToken)` read shape that used to live here is gone (#4562). It was the
+// mechanism of the bug rather than an innocent simplification: reading ONLY the access token is what made
+// RefreshToken and ExpiresAtUtc write-only fields, so a credential's expiry was structurally unreadable
+// from every path that used it. PractitionerGoogleAccessTokens now owns the whole payload.

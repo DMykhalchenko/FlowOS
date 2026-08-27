@@ -131,6 +131,9 @@ public sealed class PractitionerIntegrationGdprErasureHandlerTests
         public Task<GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task RevokeAsync(string token, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 

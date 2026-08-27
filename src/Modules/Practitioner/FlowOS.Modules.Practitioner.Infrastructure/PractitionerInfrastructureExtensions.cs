@@ -142,6 +142,9 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<HandlePractitionerOAuthCallbackHandler>();
         services.AddScoped<RevokePractitionerIntegrationHandler>();
         services.AddScoped<GetPractitionerIntegrationStatusHandler>();
+        // #4562 — one resolver shared by all three credential read paths (pull prepare, push prepare,
+        // delete prepare), so "is this token still alive, and can it be refreshed?" is answered once.
+        services.AddScoped<PractitionerGoogleAccessTokens>();
         services.AddScoped<PreparePractitionerCalendarPullSyncHandler>();
         services.AddScoped<CompletePractitionerCalendarPullSyncHandler>();
         services.AddScoped<GetPractitionerCalendarBusyBlocksHandler>();

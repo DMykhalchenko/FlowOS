@@ -290,4 +290,59 @@ public sealed class PractitionerIntegrationTests
         var evt = Assert.Single(integration.DomainEvents.OfType<PractitionerIntegrationConnected>());
         Assert.DoesNotContain(credential.EncryptedValue, evt.ToString());
     }
+
+    // #4562 — a refreshed provider token replaces the credential WITHOUT moving the status, which is why
+    // it cannot reuse MarkConnected: that one demands Connecting (the OAuth callback's transition), while
+    // a refresh happens mid-life on a connection that is Connected, Syncing or Degraded.
+    [Theory]
+    [InlineData(PractitionerIntegrationStatus.Connected)]
+    [InlineData(PractitionerIntegrationStatus.Syncing)]
+    [InlineData(PractitionerIntegrationStatus.Degraded)]
+    public void RotateCredential_ReplacesTheCredential_WithoutChangingTheStatus(PractitionerIntegrationStatus status)
+    {
+        var integration = InStatus(status);
+        var rotated = OAuthCredential.From("rotated-blob");
+
+        integration.RotateCredential(rotated);
+
+        Assert.Equal(rotated, integration.Credential);
+        Assert.Equal(status, integration.Status);
+    }
+
+    // Refused where there is no credential to rotate: a rotation on a Disconnected record would resurrect
+    // a connection the practitioner — or a GDPR erasure — deliberately ended.
+    [Fact]
+    public void RotateCredential_OnADisconnectedIntegration_Throws()
+    {
+        var integration = CreateDisconnected();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => integration.RotateCredential(OAuthCredential.From("rotated-blob")));
+
+        Assert.Equal("practitioner_integration.cannot_rotate_credential", ex.Message);
+    }
+
+    [Fact]
+    public void RotateCredential_OnAFailedIntegration_Throws()
+    {
+        var integration = CreateDisconnected();
+        integration.InitiateOAuth();
+        integration.MarkOAuthFailed();
+
+        Assert.Throws<InvalidOperationException>(() => integration.RotateCredential(OAuthCredential.From("rotated-blob")));
+    }
+
+    private static PractitionerIntegration InStatus(PractitionerIntegrationStatus status)
+    {
+        var integration = CreateDisconnected();
+        integration.InitiateOAuth();
+        integration.MarkConnected(SomeCredential());
+
+        if (status is PractitionerIntegrationStatus.Syncing or PractitionerIntegrationStatus.Degraded)
+            integration.StartSync();
+
+        if (status == PractitionerIntegrationStatus.Degraded)
+            integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+
+        return integration;
+    }
 }

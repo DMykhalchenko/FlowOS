@@ -84,6 +84,22 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
         Touch();
     }
 
+    // #4562 — a refreshed provider token replaces the stored credential WITHOUT touching the status.
+    // Deliberately not MarkConnected: that one is the OAuth callback's transition and demands Connecting,
+    // whereas a refresh happens mid-life, on a connection that is Connected, Syncing or Degraded. Failed
+    // and Disconnected are refused because both have no credential to rotate — a rotation there would
+    // resurrect a connection the practitioner (or a GDPR erasure) ended.
+    public void RotateCredential(OAuthCredential credential)
+    {
+        if (Status is not (PractitionerIntegrationStatus.Connected
+            or PractitionerIntegrationStatus.Syncing
+            or PractitionerIntegrationStatus.Degraded))
+            throw new InvalidOperationException("practitioner_integration.cannot_rotate_credential");
+
+        Credential = credential;
+        Touch();
+    }
+
     // Connected -> Syncing (SyncTriggered).
     public void StartSync()
     {
