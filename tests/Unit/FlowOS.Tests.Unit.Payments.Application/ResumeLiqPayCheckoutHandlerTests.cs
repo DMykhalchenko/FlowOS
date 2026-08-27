@@ -1,3 +1,5 @@
+using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -15,6 +17,16 @@ internal sealed class ResumeCredentialResolver : IPaymentProviderCredentialResol
     public string? PublicKey { get; set; } = "pub-key";
     public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
         => Task.FromResult(new ResolvedProviderCredential("priv-key", IsPlatformFallback: false, PublicKey: PublicKey));
+}
+
+// #4564 — always-Pro: these tests are about resuming an existing checkout, not the entitlement gate,
+// which only fires for a brand-new order.
+internal sealed class ResumeAlwaysProEntitlement : IProEntitlementQuery
+{
+    public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(true);
 }
 
 internal sealed class ResumeSignatureService : ILiqPaySignatureService
@@ -48,7 +60,7 @@ public sealed class ResumeLiqPayCheckoutHandlerTests
         ResumeCredentialResolver Credential)
     {
         public GenerateLiqPayCheckoutHandler Generate =>
-            new(Payments, new OrderProvisioner(Orders), Signature, Credential, NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+            new(Payments, new OrderProvisioner(Orders), Signature, Credential, new ResumeAlwaysProEntitlement(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
 
         public ResumeLiqPayCheckoutHandler Resume =>
             new(Payments, Orders, Signature, Credential);

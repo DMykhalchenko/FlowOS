@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Bunit;
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -56,6 +57,16 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     private static ClaimsPrincipal AnonymousUser() => new(new ClaimsIdentity());
 
+    // #4564 — GenerateLiqPayCheckoutHandler's entitlement gate. Always-Pro, since none of these tests are
+    // about the gate itself; they predate it and exercise the booking flow around the checkout call.
+    private static IProEntitlementQuery AlwaysProEntitlement()
+    {
+        var entitlements = Substitute.For<IProEntitlementQuery>();
+        entitlements.IsProAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(true);
+        entitlements.IsProAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(true);
+        return entitlements;
+    }
+
     // #3794 — the only services a component's @inject properties strictly need registered are the ones
     // resolved by DI at construction; a NotFound/AlreadyStarted/redirect render never calls any of the
     // Ready-state handlers, so NotSupportedException-throwing fakes are enough to prove they're never hit.
@@ -82,6 +93,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             new OrderProvisioner(Substitute.For<IOrderRepository>()),
             Substitute.For<ILiqPaySignatureService>(),
             Substitute.For<IPaymentProviderCredentialResolver>(),
+            AlwaysProEntitlement(),
             NullLogger<GenerateLiqPayCheckoutHandler>.Instance));
         Services.AddScoped(_ => new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
@@ -216,6 +228,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             new OrderProvisioner(Substitute.For<IOrderRepository>()),
             Substitute.For<ILiqPaySignatureService>(),
             credentialResolver ?? Substitute.For<IPaymentProviderCredentialResolver>(),
+            AlwaysProEntitlement(),
             NullLogger<GenerateLiqPayCheckoutHandler>.Instance));
         Services.AddScoped(_ => new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));

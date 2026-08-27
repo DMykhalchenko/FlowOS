@@ -4129,3 +4129,48 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
     `RentCharge.Overdue`: it is a reading of `Active` plus the clock, not a fact anything writes.
 - Not decided here: the implementation (slice of #4542, not this task) and the exact outbox event
   payload shape, which is an implementation detail of the read-model projection described above.
+
+---
+
+## DEC-099
+- Title: A lapsed Pro subject may not open a new online checkout, but an order already provisioned before
+  the lapse stays payable
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-08-27, answering #4564 — option (в) of the three flowos-devops framed
+  on the issue, with flowos-devops's own reasoning adopted)
+- Related: DEC-094 rules 3/7 (a teacher pays to earn actively; the entitlement gate reads the event
+  owner), DEC-095 (`ConnectionOwner` — the payee a practitioner-owned connection has no tenant for),
+  #4337 (the connect-time gate this extends onto the charge path), #4544 (the order carries a fixed
+  `Payee`, which is what gives rule 7 a party to read)
+- Context: #4337 gates *connecting* a payment rail on Pro; #4544 then made a connection subject-owned
+  and put a fixed `Payee` on the `Order`. Measured 2026-08-27: nothing on the charge path
+  (`GenerateLiqPayCheckoutCommand` and the rest) reads entitlement at all, so what Pro actually prices
+  today is owning a connection, once, forever — a subject who connected while Pro and has since lapsed
+  keeps earning online indefinitely. flowos-devops framed three options on the issue: (а) refuse every
+  checkout for a lapsed subject, including one already owed by a client; (б) leave the charge path
+  ungated (status quo); (в) refuse a **new** checkout, but let an order **already provisioned** before
+  the lapse still be paid.
+- Decision: **(в)**. Reasoning adopted from flowos-devops's recommendation: (а) punishes the **client**,
+  not the lapsed subject — a booking already confirmed carries an obligation the client must be able to
+  discharge, and closing the only way to pay it stalls the money and forces the host to reconcile by
+  hand. (б) leaves rule 3 an empty promise: "you pay to earn actively" degrades to "you paid once to
+  connect". (в) is rule 3 read literally — new earning stops, obligations already taken on are honoured.
+- Decision — which order counts as "already provisioned": **the order's existence under this reference
+  at the time of the check**, not a comparison against a lapse timestamp. `OrderProvisioner.EnsureAsync`
+  is idempotent by subject ref, so `GenerateLiqPayCheckoutHandler` already computes `existingOrder` before
+  resolving the payee — the entitlement check therefore gates only when `existingOrder is null` (a
+  brand-new obligation). This was flagged on the issue as needing confirmation ("подтверждённое до лапсу
+  — рахуємо за станом бронювання на момент створення ордера, чи за датою самої події?") with a
+  recommendation to use the order's own state; adopted here for the same reason given there — it is
+  observable from the order alone and needs no calendar lookup.
+- Decision — implementation: the charge path reads the **order payee's** entitlement (rule 7), via
+  `IProEntitlementQuery` read on `ConnectionOwner.Kind` (Studio → `TenantId`, Practitioner →
+  `PlatformActorId`), and refuses with the same `platform.pro_required` vocabulary `PaymentProviderConnectionsClient.ConnectAsync`
+  (#4337) already uses — one refusal code across both gates. Scope stays **online-only** (rule 3): LiqPay
+  has no in-person rail, so `GenerateLiqPayCheckoutCommand` needs no separate online/offline branch the
+  way #4337's `ConnectAsync` needs one for PrivatBank's terminal — every LiqPay checkout this handler
+  issues is, by construction, the kind of earning rule 3 prices.
+- Not decided here: whether the Monobank invoice path or a future online rail needs the identical gate —
+  this decision and its implementation are scoped to `GenerateLiqPayCheckoutCommand` (the issue's own
+  Command/Query Scope), the only online-checkout command in play when #4544 made the payee expressible.

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -32,16 +34,19 @@ public sealed class GenerateLiqPayCheckoutHandler
     private readonly OrderProvisioner _orders;
     private readonly ILiqPaySignatureService _signature;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
+    private readonly IProEntitlementQuery _entitlements;
     private readonly ILogger<GenerateLiqPayCheckoutHandler> _logger;
 
     public GenerateLiqPayCheckoutHandler(
         IPaymentRepository repository, OrderProvisioner orders, ILiqPaySignatureService signature,
-        IPaymentProviderCredentialResolver credentialResolver, ILogger<GenerateLiqPayCheckoutHandler> logger)
+        IPaymentProviderCredentialResolver credentialResolver, IProEntitlementQuery entitlements,
+        ILogger<GenerateLiqPayCheckoutHandler> logger)
     {
         _repository = repository;
         _orders = orders;
         _signature = signature;
         _credentialResolver = credentialResolver;
+        _entitlements = entitlements;
         _logger = logger;
     }
 
@@ -60,6 +65,16 @@ public sealed class GenerateLiqPayCheckoutHandler
         // booking whose order has not been provisioned yet (the outbox handler may still be draining).
         var existingOrder = await _orders.FindAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
         var payee = existingOrder?.Payee ?? command.Payee;
+
+        // #4564 — DEC-094 rule 3/7 (owner ruling 2026-08-27, DEC-099): Pro prices EARNING online, not
+        // merely holding a connection. Gated only for a BRAND-NEW obligation (no order exists yet under
+        // this reference) — a lapsed payee cannot open a new one. An order that already exists is an
+        // obligation the client already owes; refusing to let it be paid strands the CLIENT; not the
+        // subject who lapsed, which is not what rule 3 asks for. LiqPay is an online-only rail by
+        // construction (there is no LiqPay POS terminal), so no separate online/offline branch is needed
+        // here the way ConnectAsync (#4337) needs one for PrivatBank's terminal.
+        if (existingOrder is null && !await IsProAsync(payee, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("platform.pro_required");
 
         var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
@@ -148,4 +163,11 @@ public sealed class GenerateLiqPayCheckoutHandler
 
         return new LiqPayCheckoutResult(data, sig, payment.Id.Value);
     }
+
+    // The ORDER PAYEE's entitlement (DEC-094 rule 7), not the tenant's — a practitioner-owned connection
+    // (DEC-095) has no tenant to read.
+    private Task<bool> IsProAsync(ConnectionOwner payee, CancellationToken cancellationToken) =>
+        payee.Kind == ConnectionOwnerKind.Studio
+            ? _entitlements.IsProAsync(new TenantId(payee.Id), cancellationToken)
+            : _entitlements.IsProAsync(new PlatformActorId(payee.Id), cancellationToken);
 }
