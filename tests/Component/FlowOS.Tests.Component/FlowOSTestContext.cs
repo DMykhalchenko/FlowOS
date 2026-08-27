@@ -104,6 +104,12 @@ public abstract class FlowOSTestContext : BunitContext
         // own IConfiguration with the key set (last registration wins).
         Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
 
+        // #4518 — StudioClassesPage also injects the probe that catches a configured-but-refused key.
+        // Default: always usable, so every existing map test (which is about the key+address presence
+        // guard, not the probe) keeps rendering the iframe unchanged; a test about the probe itself
+        // registers a fake that reports refused (last registration wins).
+        Services.AddSingleton<FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe>(new AlwaysUsableGoogleMapsEmbedKeyProbe());
+
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
 
@@ -266,6 +272,13 @@ public abstract class FlowOSTestContext : BunitContext
         public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
         // Unused by IsProduction()/layout rendering — never read in these tests.
         public IFileProvider ContentRootFileProvider { get; set; } = null!;
+    }
+
+    // #4518 — default double for IGoogleMapsEmbedKeyProbe: always reports usable, matching every other
+    // Null*/Always* default in this file (the quiet state, unchanged behaviour for tests not about it).
+    private sealed class AlwaysUsableGoogleMapsEmbedKeyProbe : FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe
+    {
+        public bool IsUsable(string apiKey, string refererOrigin) => true;
     }
 
     private sealed class NullPersonalNotificationsClient : IPersonalNotificationsClient

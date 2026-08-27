@@ -199,6 +199,14 @@ builder.Services.AddHttpClient<PhotonGeoSuggestionProvider>(client =>
     // fair-use consumer blocked. This names US, never the end user — that is the whole point of #3537.
     client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowOS/1.0 (+https://github.com/DMykhalchenko/FlowOS)");
 });
+// #4518 — probes the Maps Embed API server-side so a refused key degrades to "no map" instead of
+// Google's own error box reaching a public visitor. Singleton: the verdict is cached in-process, keyed
+// by nothing (one platform-wide key), so a scoped/transient client would just re-probe every request.
+builder.Services.AddHttpClient(FlowOS.Web.Maps.GoogleMapsEmbedKeyProbe.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+builder.Services.AddSingleton<FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe, FlowOS.Web.Maps.GoogleMapsEmbedKeyProbe>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.SeedRunner>();
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
