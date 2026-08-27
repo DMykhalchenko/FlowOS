@@ -746,7 +746,8 @@ if (applyMigrations)
     await ProCutoverGrandfatherBackfill.RunAsync(
         sp.GetRequiredService<GamificationDbContext>(),
         sp.GetRequiredService<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>(),
-        sp.GetRequiredService<TimeProvider>());
+        sp.GetRequiredService<TimeProvider>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.ProCutoverGrandfatherBackfill"));
 
     // #4018 — DisciplineMastery backfill: credits every sealed occurrence that predates
     // OccurrenceSealedMasteryHandler (#4008). Idempotent (the DB unique index on (ActorId, OccurrenceRef)

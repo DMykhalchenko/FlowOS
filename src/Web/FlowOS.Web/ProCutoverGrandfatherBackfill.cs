@@ -4,6 +4,7 @@ using FlowOS.Modules.Gamification.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace FlowOS.Web;
@@ -32,7 +33,13 @@ internal static class ProCutoverGrandfatherBackfill
     // genuine time-boxed trial rather than a permanent free tier.
     private static readonly TimeSpan TrialLength = TimeSpan.FromDays(14);
 
-    // (schema, table) pairs where the mere existence of a tenant_id row means that studio uses the feature.
+    // Where the mere existence of a row means that studio uses the feature — and, for each, the column
+    // that names the studio. That column is NOT always `tenant_id`: since #4545 a payment provider
+    // connection belongs to a SUBJECT (DEC-095/ADR-0019), so it names its owner as (owner_kind, owner_id)
+    // and only a `Studio` row is a studio's adoption at all. A practitioner's own connection must not
+    // grandfather any tenant — under hoteling it belongs to a person who may teach in several studios or
+    // none (DEC-094).
+    //
     // Every one is genuine adoption, not default-seeded: Shop products/orders and Gamification
     // achievements/points/rewards/grants are all created only by real host or client activity, and a payment
     // provider connection is a host typing a live merchant credential.
@@ -44,21 +51,38 @@ internal static class ProCutoverGrandfatherBackfill
     // no in-app path to Pro (PlanComparisonPage is a scaffold with no checkout, by design until #3184c).
     // The demo seed profile connects providers too, but that is dev-only; the reference profile that runs on
     // staging and production seeds no payment connection, so a row there is a real studio's own credential.
-    private static readonly (string Schema, string Table)[] UsageTables =
+    private static readonly UsageSource[] UsageTables =
     [
-        ("shop", "products"),
-        ("shop", "orders"),
-        ("gamification", "achievements"),
-        ("gamification", "point_transactions"),
-        ("gamification", "rewards"),
-        ("gamification", "reward_grants"),
-        ("payments", "payment_provider_connections"),
+        new("shop", "products", "tenant_id"),
+        new("shop", "orders", "tenant_id"),
+        new("gamification", "achievements", "tenant_id"),
+        new("gamification", "point_transactions", "tenant_id"),
+        new("gamification", "rewards", "tenant_id"),
+        new("gamification", "reward_grants", "tenant_id"),
+        new("payments", "payment_provider_connections", "owner_id", "owner_kind", "Studio"),
     ];
+
+    // A raw cross-schema read has no compiler behind it: the columns above are a contract with six
+    // migrations that nothing in this project checks. #4558 is what that costs — #4545 renamed
+    // `payments.tenant_id` to `owner_id`, this file kept reading the old name, and the app CRASHED AT
+    // STARTUP in a restart loop, taking staging down for hours over a one-time backfill that grants
+    // trials. `TableExistsAsync` was the only guard and it answers a different question: a missing TABLE
+    // is skipped, a missing COLUMN was fatal. So the column is checked too, and a source whose column has
+    // moved on is skipped with a loud error rather than killing the host it runs in — a backfill is not
+    // worth an outage, and the error names the exact (schema, table, column) to fix.
+    // The filter is (column, value) rather than a SQL fragment so that both columns this source depends
+    // on are named as data — ProCutoverGrandfatherBackfillSourceTests checks every one of them against the
+    // mapped EF model, which is what turns this list back into a contract a build can verify.
+    internal sealed record UsageSource(
+        string Schema, string Table, string TenantColumn, string? FilterColumn = null, string? FilterValue = null);
+
+    internal static IReadOnlyList<UsageSource> Sources => UsageTables;
 
     internal static async Task RunAsync(
         GamificationDbContext connectionSource,
         GrandfatherProTrialHandler handler,
         TimeProvider clock,
+        ILogger logger,
         CancellationToken cancellationToken = default)
     {
         // Any module context on the shared database works — used only for its connection string, not its model.
@@ -69,11 +93,23 @@ internal static class ProCutoverGrandfatherBackfill
         await conn.OpenAsync(cancellationToken);
 
         var tenantIds = new HashSet<Guid>();
-        foreach (var (schema, table) in UsageTables)
+        foreach (var source in UsageTables)
         {
-            if (!await TableExistsAsync(conn, schema, table, cancellationToken))
+            if (!await TableExistsAsync(conn, source.Schema, source.Table, cancellationToken))
                 continue; // module not migrated in this database yet — nothing to read.
-            await CollectTenantIdsAsync(conn, schema, table, tenantIds, cancellationToken);
+
+            if (!await ColumnExistsAsync(conn, source.Schema, source.Table, source.TenantColumn, cancellationToken)
+                || (source.FilterColumn is { } filterColumn
+                    && !await ColumnExistsAsync(conn, source.Schema, source.Table, filterColumn, cancellationToken)))
+            {
+                logger.LogError(
+                    "Pro cutover backfill: {Schema}.{Table} does not carry the column(s) this backfill reads ({Columns}) — the schema has moved on and this source is being SKIPPED. Studios that use only this feature will not be grandfathered until the list in ProCutoverGrandfatherBackfill is corrected (#4558).",
+                    source.Schema, source.Table,
+                    source.FilterColumn is null ? source.TenantColumn : $"{source.TenantColumn}, {source.FilterColumn}");
+                continue;
+            }
+
+            await CollectTenantIdsAsync(conn, source, tenantIds, cancellationToken);
         }
 
         if (tenantIds.Count == 0)
@@ -87,11 +123,13 @@ internal static class ProCutoverGrandfatherBackfill
     }
 
     private static async Task CollectTenantIdsAsync(
-        NpgsqlConnection conn, string schema, string table, HashSet<Guid> into, CancellationToken cancellationToken)
+        NpgsqlConnection conn, UsageSource source, HashSet<Guid> into, CancellationToken cancellationToken)
     {
-        // schema/table come only from the compile-time UsageTables list — never user input, no injection risk.
+        // schema/table/column/filter come only from the compile-time UsageTables list — never user input,
+        // no injection risk.
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT DISTINCT tenant_id FROM {schema}.{table}";
+        var where = source.FilterColumn is null ? string.Empty : $" WHERE {source.FilterColumn} = '{source.FilterValue}'";
+        cmd.CommandText = $"SELECT DISTINCT {source.TenantColumn} FROM {source.Schema}.{source.Table}{where}";
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -99,6 +137,22 @@ internal static class ProCutoverGrandfatherBackfill
             if (tenantId != Guid.Empty) // the platform sentinel is never a real studio subject.
                 into.Add(tenantId);
         }
+    }
+
+    private static async Task<bool> ColumnExistsAsync(
+        NpgsqlConnection conn, string schema, string table, string column, CancellationToken cancellationToken)
+    {
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = $1 AND table_name = $2 AND column_name = $3
+            )
+            """;
+        cmd.Parameters.AddWithValue(schema);
+        cmd.Parameters.AddWithValue(table);
+        cmd.Parameters.AddWithValue(column);
+        return (bool)(await cmd.ExecuteScalarAsync(cancellationToken))!;
     }
 
     private static async Task<bool> TableExistsAsync(
