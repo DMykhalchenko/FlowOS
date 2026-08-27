@@ -232,12 +232,19 @@ public sealed class PricingPageTests : FlowOSTestContext
     {
         var options = new PricingCatalogueOptions
         {
+            // The amount is the charged one so that the control below isolates the CURRENCY: flipping to
+            // UAH must leave a catalogue that passes every other rule, the #4556 agreement one included.
             Plans = [new PricingPlanOption { Key = "pro", Amount = MonthlyPrice, Currency = "EUR", Period = "month" }]
         };
 
         var failures = options.Validate().ToArray();
 
         Assert.Contains(failures, f => f.Contains("EUR", StringComparison.Ordinal));
+
+        // #4556 — and it must be the ONLY failure. The agreement rule is gated on the currency, because
+        // «re-price the domain table» is wrong advice for an entry whose actual fault is that it is
+        // priced in euro.
+        Assert.Single(failures);
 
         // The positive half, in the same test: the identical catalogue in UAH passes, so the rejection
         // above is about the currency and not about some other rule failing first.
@@ -300,7 +307,7 @@ public sealed class PricingPageTests : FlowOSTestContext
             [
                 new PricingPlanOption { Key = "pro", Amount = 5000m, Currency = "UAH", Period = "year" },
                 new PricingPlanOption { Key = "pro", Amount = 500m, Currency = "UAH", Period = "month" },
-                new PricingPlanOption { Key = "pro", Amount = 2500m, Currency = "UAH", Period = "sixMonth" }
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" }
             ]
         };
 

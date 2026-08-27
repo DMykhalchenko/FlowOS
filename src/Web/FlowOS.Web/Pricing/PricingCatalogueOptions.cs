@@ -100,7 +100,14 @@ public sealed class PricingCatalogueOptions
             // Priced against the Practitioner subject because that is the only subscription this page
             // names today; #4572 adds the Studio one, and the subject kind becomes the second axis here
             // when it does.
-            if (IsPaidKey(plan.Key) && plan.Amount is { } amount && MapPeriod(plan.Period) is { } billingPeriod)
+            //
+            // Gated on the currency too, not only the key and the period: for a EUR entry the currency
+            // rule above has already named the real fault, and comparing its amount against a hryvnia
+            // figure would add a second failure whose advice («re-price the domain table») is wrong for it.
+            if (IsPaidKey(plan.Key)
+                && string.Equals(plan.Currency, SupportedCurrency, StringComparison.OrdinalIgnoreCase)
+                && plan.Amount is { } amount
+                && MapPeriod(plan.Period) is { } billingPeriod)
             {
                 var charged = SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Practitioner, billingPeriod).Uah;
 
