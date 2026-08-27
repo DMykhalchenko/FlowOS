@@ -56,7 +56,6 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .opt { display:flex; align-items:center; justify-content:space-between; width:100%; border:none; background:transparent; border-bottom:1px solid var(--line); padding:12px 2px; font:14px var(--sans); color:var(--sumi); cursor:pointer; }
 .cancel-warn { font-size:12px; color:var(--ouchre); border-left:2px solid var(--ouchre); padding:8px 10px; margin-bottom:12px; }
 .reason { width:100%; border:none; border-bottom:1px solid var(--line); background:transparent; padding:8px 2px; font:14px var(--sans); margin-bottom:10px; }
-.notify { display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:14px; }
 .confirm-cancel { width:100%; border:none; background:transparent; color:var(--rose); font-weight:400; padding:10px; text-align:center; cursor:pointer; }
 
 /* Dock — ratified language */
@@ -116,9 +115,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="hero"><div class="hero-ctx">Йога-студія Ва</div><h1 class="hero-title">Вечірня йога</h1></div>
   </div>
   <div class="sheet">
-    <p class="cancel-warn">Скасування без причини може вплинути на довіру. Вкажіть причину — викладач отримає сповіщення.</p>
+    <p class="cancel-warn">Скасування без причини може вплинути на довіру. Вкажіть причину — вона зберігається в записі про бронювання.</p>
     <input class="reason" placeholder="Причина скасування">
-    <label class="notify"><input type="checkbox" checked> Повідомити викладача</label>
     <button class="confirm-cancel" disabled>Підтвердити скасування</button>
   </div>
 </div>
