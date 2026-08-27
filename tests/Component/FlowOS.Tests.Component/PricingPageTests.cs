@@ -406,6 +406,146 @@ public sealed class PricingPageTests : FlowOSTestContext
             rendered);
     }
 
+    // #4572 — the payer axis. Both payers priced: one labelled group each, inside the SAME card, with the
+    // capability list still singular. A second card would duplicate that list to say one different number.
+    [Fact]
+    public void WithBothPayersPriced_RendersALabelledGroupEach_InOneCard()
+    {
+        WireUp(BothPayersCatalogue());
+
+        var cut = Render<PricingPage>();
+
+        Assert.Equal(2, cut.FindAll(".pr-tier").Count);
+        Assert.Equal(2, cut.FindAll(".pr-price-group").Count);
+        Assert.Equal(2, cut.FindAll(".pr-price-for").Count);
+        Assert.Equal(6, cut.FindAll(".pr-amount").Count);
+
+        // The capabilities are not duplicated per payer — the whole reason this is one card.
+        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+    }
+
+    // With one payer the label would contrast with nothing, and this card carried no such line before the
+    // studio price existed — so the pre-#4572 rendering must be byte-for-byte what a one-payer catalogue
+    // still produces.
+    [Fact]
+    public void WithOnlyThePractitionerPriced_RendersNoPayerLabel()
+    {
+        WireUp(new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Month), Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" }
+            ]
+        });
+
+        var cut = Render<PricingPage>();
+
+        Assert.Empty(cut.FindAll(".pr-price-for"));
+        Assert.Equal(2, cut.FindAll(".pr-amount").Count);
+    }
+
+    // The defect #4572 closed, asserted as a number rather than as a rendering: a studio owner reading
+    // this page must meet 1500/8100/15000, the figures their checkout actually charges — not the
+    // practitioner's, which is what the page showed them from #4537 until #4572.
+    [Fact]
+    public void TheStudioPrices_AreTheOnesAStudioIsCharged()
+    {
+        WireUp(BothPayersCatalogue());
+
+        var cut = Render<PricingPage>();
+        var studio = cut.FindAll(".pr-price-group")[1];
+
+        Assert.Equal(
+            new[] { BillingPeriod.Month, BillingPeriod.SixMonth, BillingPeriod.Year }
+                .Select(p => Digits(StudioPriceFor(p).ToString("N0", CultureInfo.InvariantCulture))),
+            studio.QuerySelectorAll(".pr-amount").Select(e => Digits(e.TextContent)));
+    }
+
+    // An entry naming no payer is a practitioner one. Without that default every catalogue written before
+    // #4572 — including any deployment not yet re-written — would change meaning under its owner.
+    [Fact]
+    public void AnEntryWithNoSubject_IsPricedAsAPractitioner()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "pro", Amount = MonthlyPrice, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Empty(options.Validate());
+
+        var group = Assert.Single(options.FindPayerGroups("pro"));
+        Assert.Equal("practitioner", group.Subject);
+
+        // The control: the same amount declared as the STUDIO price is refused, so the assertion above is
+        // about the default payer and not about the amount passing whatever payer it is read as.
+        options.Plans[0].Subject = "studio";
+        Assert.Contains(options.Validate(), f => f.Contains("SubscriptionPlanPricing", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnUnknownSubject_IsRejected()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "pro", Subject = "franchise", Amount = MonthlyPrice, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Contains(options.Validate(), f => f.Contains("franchise", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("month")]
+    [InlineData("sixMonth")]
+    [InlineData("year")]
+    public void AStudioAmountThatDisagreesWithTheChargedPrice_IsRefused(string period)
+    {
+        var billingPeriod = period switch
+        {
+            "month" => BillingPeriod.Month,
+            "sixMonth" => BillingPeriod.SixMonth,
+            _ => BillingPeriod.Year,
+        };
+
+        var options = new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption
+                {
+                    Key = "pro",
+                    Subject = "studio",
+                    // The practitioner figure for the same period — the exact number this page showed a
+                    // studio owner before #4572, and the one a copy-paste of the row above reintroduces.
+                    Amount = PriceFor(billingPeriod),
+                    Currency = "UAH",
+                    Period = period
+                }
+            ]
+        };
+
+        Assert.Contains(options.Validate(), f => f.Contains("SubscriptionPlanPricing", StringComparison.Ordinal));
+
+        options.Plans[0].Amount = StudioPriceFor(billingPeriod);
+        Assert.Empty(options.Validate());
+    }
+
+    private static PricingCatalogueOptions BothPayersCatalogue() => new()
+    {
+        Plans =
+        [
+            new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Month), Currency = "UAH", Period = "month" },
+            new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" },
+            new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Year), Currency = "UAH", Period = "year" },
+            new PricingPlanOption { Key = "pro", Subject = "studio", Amount = StudioPriceFor(BillingPeriod.Month), Currency = "UAH", Period = "month" },
+            new PricingPlanOption { Key = "pro", Subject = "studio", Amount = StudioPriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" },
+            new PricingPlanOption { Key = "pro", Subject = "studio", Amount = StudioPriceFor(BillingPeriod.Year), Currency = "UAH", Period = "year" }
+        ]
+    };
+
+    private static decimal StudioPriceFor(BillingPeriod period) =>
+        SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Studio, period).Uah;
+
     private static decimal MonthlyPrice => PriceFor(BillingPeriod.Month);
 
     private static decimal PriceFor(BillingPeriod period) =>

@@ -3263,4 +3263,10 @@
   <data name="Feed.SlotsImportHint" xml:space="preserve">
     <value>Вставте таблицю з таблиць або Telegram</value>
   </data>
+  <data name="Pricing.Payer.Practitioner" xml:space="preserve">
+    <value>Практик</value>
+  </data>
+  <data name="Pricing.Payer.Studio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
 </root>

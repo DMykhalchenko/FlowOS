@@ -9,7 +9,7 @@
 | **Archetype** | Public-Marketing ([`../ARCHETYPES.md`](../ARCHETYPES.md)) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-PACKAGING-001 → [`../../blueprints/packaging-pricing-entitlement-ux.md`](../../blueprints/packaging-pricing-entitlement-ux.md) · TRC-OPEN-CORE-BOUNDARY-001 → [`../../../architecture/domain/open-core-boundary-blueprint.md`](../../../architecture/domain/open-core-boundary-blueprint.md) §2 |
-| **Status** | **shipped (#4151, multi-period #4166, online-payments capability + DEC-088 correction #4402, catalogue-vs-charge agreement #4556)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not, and refuses to boot on a catalogue that contradicts the charged price |
+| **Status** | **shipped (#4151, multi-period #4166, online-payments capability + DEC-088 correction #4402, catalogue-vs-charge agreement #4556, pricing by payer #4572)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not, and refuses to boot on a catalogue that contradicts the charged price |
 
 ## Purpose
 
@@ -178,6 +178,33 @@ priced out at an identical **416.7 ₴/month**, so a year bought nothing over si
 steps its discount (Appointer 15%→20%, Altegio +2 mo→+6 mo, Beauty Pro 17% on the year). Six months is
 now **2700 ₴** (−10%); the year stays 5000 ₴ (−16.7%, the industry's "two months free" norm).
 
+### Pricing by payer (#4572)
+
+The Studio subscription is the **same Pro product** at a different price, because #4537 split the price
+question by PAYER rather than by feature: 500 ₴/month is honest for an independent practitioner and only
+underpriced when a studio with many earners pays it. `SubscriptionPlanPricing.PriceFor` therefore keys on
+`(SubscriptionSubjectKind, BillingPeriod)` — 500/2700/5000 for a Practitioner, 1500/8100/15000 for a
+Studio — and both the initial capture and every renewal already read that one table.
+
+So a payer is **not** a third card. It is the multi-period mechanism above, one axis further:
+
+- `Pricing:Plans` entries carry a `Subject` (`practitioner` — the default — or `studio`). The key stays
+  `pro`: there is still ONE paid tier, and `KnownKeys` is unchanged.
+- **One payer priced** → the card renders exactly as it does today; no group label appears, because a
+  label that never contrasts with anything is noise.
+- **Both payers priced** → the card renders one labelled `.pr-price-group` per payer («Практик»,
+  «Студія»), each holding that payer's stacked `.pr-price-list`. The **capability list, tier note,
+  inherits line and disclosure block stay singular**, for the reason #4166 gave for periods and which
+  holds harder here: every Pro gate calls the plan-agnostic `GrantsPro`, so both payers buy *identically
+  the same capabilities*. A second card would duplicate that list to say one different number.
+
+Why this is not cosmetic. From #4537 shipping until #4572, `/pricing` announced 2 700 ₴ for six months
+while a studio buying six months at `/admin/settings/billing/plans` was charged **8 100 ₴** — and the
+page's own lead calls FlowOS «платформа для практиків **і студій**», so nothing scoped that figure to
+solo practitioners. #4554 makes this page the one the public offer defers to for «the price in effect at
+the moment of charge», which puts a mis-quote of that size inside the agreement rather than beside it.
+#4556's agreement rule now covers both payers, so the two cannot silently diverge again.
+
 ## Component inventory
 
 Public-Marketing archetype — custom public sections, no admin chrome, no nav-dock (the shell's dock
@@ -251,11 +278,12 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
   offers a real LiqPay checkout for `Starter` and `Business` (#4477, built against DEC-088) while Pro
   itself has no purchase path there. With DEC-088 corrected, that whole purchase list is wrong: filed
   separately (#4531), not fixed here.
-- **The venue product has no price yet** — DEC-093's price question was resolved by splitting it by
-  PAYER, not by raising the practitioner's: 500 ₴/month is honest for an independent practitioner (the
-  level of EasyWeek Solo, ~525 ₴) and is only underpriced when a studio with many earners pays it. The
-  studio-side product is a separate offering in the 1200–2000 ₴ band, and this page does not name it
-  until it exists.
+- ~~**The venue product has no price yet**~~ — **closed by #4537/#4572.** DEC-093's price question was
+  resolved by splitting it by PAYER, not by raising the practitioner's: 500 ₴/month is honest for an
+  independent practitioner (the level of EasyWeek Solo, ~525 ₴) and is only underpriced when a studio
+  with many earners pays it. The studio-side offering landed at **1500 ₴/month** — inside the 1200–2000 ₴
+  band this entry predicted — and billing can charge it (#4537), which is the condition this page set for
+  naming it. It is now named (§«Pricing by payer»).
 - **Owner-supplied catalogue** — until `Pricing:Plans` is configured in the deployed environment the
   page ships its honest no-price state. Prices, requisites and contacts are the owner's to provide
   (`open-core-boundary-blueprint.md` §7.2 remains open) — but a price that is provided must agree with

@@ -3263,4 +3263,10 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.SlotsImportHint" xml:space="preserve">
     <value>Paste a table from a spreadsheet or Telegram</value>
   </data>
+  <data name="Pricing.Payer.Practitioner" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="Pricing.Payer.Studio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
 </root>
