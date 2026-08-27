@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Pricing;
@@ -81,8 +82,46 @@ public sealed class PricingCatalogueOptions
 
             if (!KnownPeriods.Contains(plan.Period, StringComparer.OrdinalIgnoreCase))
                 yield return $"Pricing:Plans:{plan.Key} — Period '{plan.Period}' is not one of: {string.Join(", ", KnownPeriods)}.";
+
+            // #4556 — the amount announced here and the amount LiqPay charges are the same number, or the
+            // host does not start. They were two independently edited copies with no code path between
+            // them, and they drifted silently once already: the six-month price moved 2500 -> 2700 in
+            // #4402/#4531 (SubscriptionPlanPricing and the offer text) while this file's own comment still
+            // said 2500. #4554 made that more than a marketing mismatch — the public offer defers to
+            // /pricing for «the price in effect at the moment of charge», so a stale catalogue misstates a
+            // contract term.
+            //
+            // This does NOT hard-code the price here (canon: docs/ui/pages/pricing/spec.md — the catalogue
+            // stays owner-supplied configuration, and an OMITTED price is still legal, that being the
+            // honest no-price state). It only refuses a catalogue that CONTRADICTS the domain table both
+            // the initial purchase (StartSubscriptionPurchaseHandler) and every renewal
+            // (InitiateSubscriptionChargeHandler) read.
+            //
+            // Priced against the Practitioner subject because that is the only subscription this page
+            // names today; #4572 adds the Studio one, and the subject kind becomes the second axis here
+            // when it does.
+            if (IsPaidKey(plan.Key) && plan.Amount is { } amount && MapPeriod(plan.Period) is { } billingPeriod)
+            {
+                var charged = SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Practitioner, billingPeriod).Uah;
+
+                if (amount != charged)
+                    yield return $"Pricing:Plans:{plan.Key}:{plan.Period} — Amount {amount} does not match {charged}, the price actually charged for that period (SubscriptionPlanPricing.PriceFor). /pricing is the page the public offer defers to for the price in effect at the moment of charge, so the two may not disagree — re-price the domain table and this catalogue in one change, or omit the amount to render the no-price state.";
+            }
         }
     }
+
+    private static bool IsPaidKey(string key) => string.Equals(key, "pro", StringComparison.OrdinalIgnoreCase);
+
+    // The config vocabulary ("sixMonth") is not the domain's (BillingPeriod.SixMonth), and it is bound
+    // from JSON, so it is matched rather than parsed. An unrecognised period returns null and is left to
+    // the KnownPeriods rule above to report — a period this cannot map has already failed.
+    private static BillingPeriod? MapPeriod(string period) => period?.ToLowerInvariant() switch
+    {
+        "month" => BillingPeriod.Month,
+        "sixmonth" => BillingPeriod.SixMonth,
+        "year" => BillingPeriod.Year,
+        _ => null,
+    };
 }
 
 public sealed class PricingPlanOption

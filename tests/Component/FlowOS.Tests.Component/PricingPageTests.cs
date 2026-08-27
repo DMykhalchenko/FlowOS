@@ -1,3 +1,5 @@
+using System.Globalization;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Pricing;
 using Microsoft.Extensions.DependencyInjection;
@@ -211,7 +213,7 @@ public sealed class PricingPageTests : FlowOSTestContext
     {
         var options = new PricingCatalogueOptions
         {
-            Plans = [new PricingPlanOption { Key = key, Amount = 500m, Currency = "UAH", Period = "month" }]
+            Plans = [new PricingPlanOption { Key = key, Amount = MonthlyPrice, Currency = "UAH", Period = "month" }]
         };
 
         Assert.Contains(options.Validate(), f => f.Contains(key, StringComparison.OrdinalIgnoreCase));
@@ -230,7 +232,7 @@ public sealed class PricingPageTests : FlowOSTestContext
     {
         var options = new PricingCatalogueOptions
         {
-            Plans = [new PricingPlanOption { Key = "pro", Amount = 49m, Currency = "EUR", Period = "month" }]
+            Plans = [new PricingPlanOption { Key = "pro", Amount = MonthlyPrice, Currency = "EUR", Period = "month" }]
         };
 
         var failures = options.Validate().ToArray();
@@ -265,8 +267,8 @@ public sealed class PricingPageTests : FlowOSTestContext
         {
             Plans =
             [
-                new PricingPlanOption { Key = "pro", Amount = 500m, Currency = "UAH", Period = "month" },
-                new PricingPlanOption { Key = "pro", Amount = 2500m, Currency = "UAH", Period = "sixMonth" }
+                new PricingPlanOption { Key = "pro", Amount = MonthlyPrice, Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" }
             ]
         };
 
@@ -314,6 +316,97 @@ public sealed class PricingPageTests : FlowOSTestContext
         // ValidateOnStart must not refuse to boot a deployment nobody has priced yet.
         Assert.Empty(new PricingCatalogueOptions().Validate());
     }
+
+    // #4556 — the missing invariant. The catalogue and SubscriptionPlanPricing were two independently
+    // edited copies of the same number with no code path between them, and they drifted silently once
+    // already (six months moved 2500 -> 2700 in #4402/#4531; this file's own test still carried 2500 until
+    // this change). #4554 turned that from a marketing mismatch into a contract one: the public offer
+    // defers to /pricing for «the price in effect at the moment of charge».
+    [Theory]
+    [InlineData("month")]
+    [InlineData("sixMonth")]
+    [InlineData("year")]
+    public void AProAmountThatDisagreesWithTheChargedPrice_IsRefused(string period)
+    {
+        var charged = PriceFor(period switch
+        {
+            "month" => BillingPeriod.Month,
+            "sixMonth" => BillingPeriod.SixMonth,
+            _ => BillingPeriod.Year,
+        });
+
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "pro", Amount = charged + 1m, Currency = "UAH", Period = period }]
+        };
+
+        Assert.Contains(options.Validate(), f => f.Contains("SubscriptionPlanPricing", StringComparison.Ordinal));
+
+        // The control, in the same test: the identical catalogue at the charged price passes, so the
+        // refusal is about the amount disagreeing and not about some other rule failing first.
+        options.Plans[0].Amount = charged;
+        Assert.Empty(options.Validate());
+    }
+
+    // Omitting the price is still legal — that is the honest no-price state, and the rule above must not
+    // have turned an unpriced catalogue into a startup failure.
+    [Fact]
+    public void AProEntryWithNoAmount_IsStillAccepted()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "pro", Amount = null, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Empty(options.Validate());
+    }
+
+    // The free tier is not in the domain table — its 0 is a fact about the kernel, not a price the
+    // checkout charges — so the agreement rule must not reach it and refuse the one figure that is right.
+    [Fact]
+    public void TheFreeTierZero_IsNotComparedAgainstTheChargedPrice()
+    {
+        var options = new PricingCatalogueOptions
+        {
+            Plans = [new PricingPlanOption { Key = "free", Amount = 0m, Currency = "UAH", Period = "month" }]
+        };
+
+        Assert.Empty(options.Validate());
+    }
+
+    // The rendered half of the same invariant (the shape suggested on #4556 by the #4554 review): what a
+    // visitor READS is the number the charge uses. A validator can agree with the domain table and the
+    // page still format or select the wrong entry.
+    [Fact]
+    public void TheRenderedPrices_AreThePricesThatAreCharged()
+    {
+        WireUp(new PricingCatalogueOptions
+        {
+            Plans =
+            [
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Month), Currency = "UAH", Period = "month" },
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.SixMonth), Currency = "UAH", Period = "sixMonth" },
+                new PricingPlanOption { Key = "pro", Amount = PriceFor(BillingPeriod.Year), Currency = "UAH", Period = "year" }
+            ]
+        });
+
+        var cut = Render<PricingPage>();
+        var rendered = cut.FindAll(".pr-amount").Select(e => Digits(e.TextContent)).ToList();
+
+        Assert.Equal(
+            new[] { BillingPeriod.Month, BillingPeriod.SixMonth, BillingPeriod.Year }
+                .Select(p => Digits(PriceFor(p).ToString("N0", CultureInfo.InvariantCulture))),
+            rendered);
+    }
+
+    private static decimal MonthlyPrice => PriceFor(BillingPeriod.Month);
+
+    private static decimal PriceFor(BillingPeriod period) =>
+        SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Practitioner, period).Uah;
+
+    // The page formats with the AMBIENT culture and a thousands separator, so the assertion compares the
+    // digits rather than a separator this test would then be asserting the culture of.
+    private static string Digits(string text) => new(text.Where(char.IsDigit).ToArray());
 
     private void WireUp(PricingCatalogueOptions options) =>
         Services.AddSingleton<IOptions<PricingCatalogueOptions>>(Options.Create(options));

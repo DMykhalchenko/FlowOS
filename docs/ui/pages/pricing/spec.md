@@ -9,7 +9,7 @@
 | **Archetype** | Public-Marketing ([`../ARCHETYPES.md`](../ARCHETYPES.md)) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-PACKAGING-001 → [`../../blueprints/packaging-pricing-entitlement-ux.md`](../../blueprints/packaging-pricing-entitlement-ux.md) · TRC-OPEN-CORE-BOUNDARY-001 → [`../../../architecture/domain/open-core-boundary-blueprint.md`](../../../architecture/domain/open-core-boundary-blueprint.md) §2 |
-| **Status** | **shipped (#4151, multi-period #4166, online-payments capability + DEC-088 correction #4402)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not |
+| **Status** | **shipped (#4151, multi-period #4166, online-payments capability + DEC-088 correction #4402, catalogue-vs-charge agreement #4556)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not, and refuses to boot on a catalogue that contradicts the charged price |
 
 ## Purpose
 
@@ -126,6 +126,32 @@ STRUCTURE above is canon and lives in code; only the amounts and the merchant re
 A price the site cannot substantiate is worse than no price on an acquirer-reviewed surface: the
 reviewer checks that what the page promises matches what the checkout charges.
 
+### The catalogue may be silent, but it may not disagree (#4556)
+
+Owner-supplied does not mean unconstrained. `Pricing:Plans` and `SubscriptionPlanPricing.PriceFor` —
+the domain table `StartSubscriptionPurchaseHandler` and `InitiateSubscriptionChargeHandler` both charge
+from — were two independently edited copies of the same number with no code path between them, and they
+drifted silently once: the six-month price moved 2500 → 2700 in #4402/#4531, in the domain table and in
+the offer text, while nothing connected either to `appsettings.json`. #4554 turned that from a marketing
+mismatch into a **contract** one — the public offer defers to this page for «the price in effect at the
+moment of charge», so a stale catalogue misstates a term of the agreement a subscriber accepts.
+
+So the rule is asymmetric, and deliberately so:
+
+- **Omitting a paid amount stays legal** — that is the honest no-price state above, unchanged.
+- **Announcing an amount that is not the charged one fails the HOST**
+  (`PricingCatalogueOptions.Validate()`, same `ValidateOnStart` gate that refuses an unknown key or a
+  non-UAH currency). The page never renders a price it cannot substantiate, because the host carrying
+  that catalogue does not start.
+- The free tier's 0 ₴ is **not** compared — it is a fact about the kernel, not an amount the checkout
+  charges, and there is no domain entry to compare it against.
+
+Three guards, each proven to fail on the drift it names: `PricingPageTests`
+(`AProAmountThatDisagreesWithTheChargedPrice_IsRefused` — the validator;
+`TheRenderedPrices_AreThePricesThatAreCharged` — what a visitor actually reads) and
+`PricingCatalogueGuardTests` (the catalogue this repository *ships*, which neither of the other two can
+see — the same reason `MessengerTemplateCatalogueGuardTests` exists).
+
 ### Multi-period pricing (#4166)
 
 `Pricing:Plans` may carry more than one entry for the same plan key — one per billing period
@@ -232,7 +258,8 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
   until it exists.
 - **Owner-supplied catalogue** — until `Pricing:Plans` is configured in the deployed environment the
   page ships its honest no-price state. Prices, requisites and contacts are the owner's to provide
-  (`open-core-boundary-blueprint.md` §7.2 remains open).
+  (`open-core-boundary-blueprint.md` §7.2 remains open) — but a price that is provided must agree with
+  the charged one (§«The catalogue may be silent, but it may not disagree», #4556).
 - **Multi-period pricing shipped (#4166) and is the live shape** — Pro carries month/sixMonth/year
   entries (500₴ / 2700₴ / 5000₴; the amounts are owner-supplied 2026-08-18, the six-month figure
   re-priced 2026-08-26 so the ladder steps) rendered as a stacked period list inside one card.
