@@ -3,6 +3,10 @@ using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.Events;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +32,18 @@ public sealed class PersonalDataProjectionTests : IClassFixture<OutboxFixture>
 
     private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
         .UseNpgsql(_db.ConnectionString).Options);
+
+    private RelationshipsDbContext Relationships() => new(new DbContextOptionsBuilder<RelationshipsDbContext>()
+        .UseNpgsql(_db.ConnectionString).AddInterceptors(_interceptor).Options);
+
+    // Counted across the WHOLE table, not one tenant: the aggregate under the control is platform-owned
+    // and has no tenant to filter by, so a tenant-scoped count would read zero either way and prove
+    // nothing.
+    private async Task<int> CountAllRecordsAsync()
+    {
+        await using var log = Log();
+        return await log.PersonalDataRecords.CountAsync();
+    }
 
     private async Task<List<PersonalDataRecord>> RecordsForAsync(TenantId tenant)
     {
@@ -68,32 +84,39 @@ public sealed class PersonalDataProjectionTests : IClassFixture<OutboxFixture>
         Assert.True(fields.ContainsKey("created_at"));
     }
 
-    // The control. An aggregate whose events implement nothing must leave the projection empty while
-    // still reaching the outbox — otherwise the test above passes for a projector that files
-    // everything, and the interface would be doing no work at all.
+    // The control, and it needs one more property than it looks: the event it uses must be one that
+    // will STAY undescribed. The first version used ClientInactivated, and an hour later that event was
+    // taught to describe itself — the control then failed for the one reason a control must never fail,
+    // its own premise having quietly become false.
+    //
+    // So it uses a platform-owned aggregate from a module that describes nothing, and it asserts the
+    // premise out loud first. If somebody later teaches StudentProfileProvisioned to describe itself,
+    // this fails saying to pick another event, instead of failing mysteriously about a count.
     [Fact]
     public async Task EventCarryingNoPersonalData_ReachesTheOutboxAndNotTheProjection()
     {
-        var tenant = new TenantId(Guid.NewGuid());
+        Assert.False(
+            typeof(ICarriesPersonalData).IsAssignableFrom(typeof(StudentProfileProvisioned)),
+            $"{nameof(StudentProfileProvisioned)} now describes itself, so it can no longer serve as the "
+            + "control for a projector that files everything. Pick an event that describes nothing.");
 
-        await using (var db = Crm())
+        var actor = PlatformActorId.New();
+        var before = await CountAllRecordsAsync();
+
+        await using (var db = Relationships())
         {
-            var client = NewClient(tenant, $"{Guid.NewGuid():N}@example.com");
-            db.Clients.Add(client);
-            await db.SaveChangesAsync();
-
-            client.Inactivate();
+            db.StudentProfiles.Add(StudentProfile.Provision(actor, "Ніна"));
             await db.SaveChangesAsync();
         }
 
         await using var log = Log();
-        var eventTypes = await log.Messages
-            .Where(m => m.TenantId == tenant)
-            .Select(m => m.EventType)
-            .ToListAsync();
+        var reached = await log.Messages
+            // No StringComparison overload here: EF cannot translate it, and the sibling outbox
+            // tests use this plain form for the same reason.
+            .AnyAsync(m => m.EventType.EndsWith("StudentProfileProvisioned"));
 
-        Assert.Contains(eventTypes, t => t.EndsWith("ClientInactivated", StringComparison.Ordinal));
-        Assert.Single(await RecordsForAsync(tenant));
+        Assert.True(reached, "the event should still reach the outbox — only the projection is at issue");
+        Assert.Equal(before, await CountAllRecordsAsync());
     }
 
     // Same atomicity claim ADR-0015 makes for the log itself: a record of personal data exists if and
