@@ -82,4 +82,10 @@ internal sealed class TelegramBotApiPort : ITelegramBotApiPort
                 cancellationToken: cancellationToken);
         }
     }
+
+    // #4527 (T2) added the port member; the real Bot API call is T3's scope — deliberately not
+    // implemented here yet, only stubbed so the solution keeps compiling against the wider interface.
+    public Task<TelegramChatMemberStatus?> GetChatMemberAsync(
+        long chatId, long telegramUserId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("GetChatMemberAsync is not implemented yet (#4527, Infrastructure slice T3).");
 }

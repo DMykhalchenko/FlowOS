@@ -21,4 +21,8 @@ public sealed record TelegramUpdate(
     // bound person. Telegram's own values: "Private" (the only one that qualifies), "Group",
     // "Supergroup", "Channel". Null for update types with no chat at all (e.g. a bare CallbackQuery
     // carries its own message's chat separately and is out of scope here).
-    string? ChatType = null);
+    string? ChatType = null,
+    // #4527 — a studio's announcement channel is a GROUP, and TelegramAnnouncementChannel.Register wants
+    // its title. Telegram's message.chat.title for a Group/Supergroup; null for a Private chat (which has
+    // no title) or when the webhook mapper (Infrastructure, T3) has not populated it yet.
+    string? ChatTitle = null);
