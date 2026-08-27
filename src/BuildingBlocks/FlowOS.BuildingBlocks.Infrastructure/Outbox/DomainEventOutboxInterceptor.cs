@@ -109,6 +109,15 @@ public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
     // pass attaches it. See PersonalDataRecord.ActorId.
     private static void Project(DbContext context, object domainEvent, DateTimeOffset occurredAt)
     {
+        // The symmetric half. An aggregate that scrubs its own fields does not reach the projection's
+        // copy of them, so erasure has to be told. The instruction is written here, in the erasing
+        // transaction, and carried out by a sweep — deleting the records means querying for them, and a
+        // query inside SaveChanges runs on a context that is mid-save. Late, but never lost.
+        if (domainEvent is IErasesPersonalData eraser && !eraser.ErasedSubject.IsUnknown)
+        {
+            context.Add(PersonalDataErasure.Requested(eraser.ErasedSubject, occurredAt));
+        }
+
         if (domainEvent is not ICarriesPersonalData carrier)
         {
             return;

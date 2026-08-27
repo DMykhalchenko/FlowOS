@@ -380,8 +380,9 @@ builder.Services.AddHeartbeatWorker<OutboxDrainWorker>("outbox-drain", OutboxDra
 // the same person, which is why it is registered here and nowhere else.
 builder.Services.AddScoped<IPersonalDataSubjectResolver, CrmPersonalDataSubjectResolver>();
 builder.Services.AddScoped<PersonalDataActorResolver>();
-builder.Services.AddHeartbeatWorker<PersonalDataActorResolutionWorker>(
-    "personal-data-actor-resolution", PersonalDataActorResolutionWorker.ResolutionInterval);
+builder.Services.AddScoped<PersonalDataEraser>();
+builder.Services.AddHeartbeatWorker<PersonalDataProjectionWorker>(
+    "personal-data-projection", PersonalDataProjectionWorker.ResolutionInterval);
 
 // The analytics projection worker (#4149): rolls up the same log into read models for Grafana
 // (flowos-ops#1176) and, later, the tenant statistics screen. Not an IOutboxEventHandler — it keeps its

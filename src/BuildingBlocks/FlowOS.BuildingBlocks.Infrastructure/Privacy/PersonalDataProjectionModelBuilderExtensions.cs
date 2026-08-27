@@ -10,6 +10,7 @@ public static class PersonalDataProjectionModelBuilderExtensions
 {
     public const string Schema = "flowos";
     public const string Table = "personal_data_records";
+    public const string ErasureTable = "personal_data_erasures";
 
     // ONE table, mapped into every module's DbContext — the same arrangement as the outbox beside it,
     // for the same two reasons. It has to be one table, because an export is one person's file and
@@ -69,6 +70,35 @@ public static class PersonalDataProjectionModelBuilderExtensions
                  nameof(PersonalDataRecord.SubjectId))
              .HasFilter("actor_id IS NULL")
              .HasDatabaseName("ix_personal_data_records_unresolved");
+        });
+
+        builder.Entity<PersonalDataErasure>(b =>
+        {
+            b.ToTable(ErasureTable, Schema, t =>
+            {
+                if (!ownsMigration)
+                {
+                    t.ExcludeFromMigrations();
+                }
+            });
+
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            b.Property(e => e.SubjectKind).HasColumnName("subject_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(e => e.SubjectId).HasColumnName("subject_id");
+            b.Property(e => e.SubjectTenantId)
+             .HasConversion(new TenantIdNullableConverter())
+             .HasColumnName("subject_tenant_id")
+             .IsRequired(false);
+            b.Property(e => e.RequestedAtUtc).HasColumnName("requested_at_utc");
+            b.Property(e => e.CompletedAtUtc).HasColumnName("completed_at_utc");
+            b.Property(e => e.RemovedRecords).HasColumnName("removed_records");
+
+            // The sweep's only query: instructions not yet carried out, oldest first. Filtered, so it
+            // stays small forever — completed rows are kept as the audit trail and never scanned again.
+            b.HasIndex(nameof(PersonalDataErasure.RequestedAtUtc))
+             .HasFilter("completed_at_utc IS NULL")
+             .HasDatabaseName("ix_personal_data_erasures_pending");
         });
 
         return builder;
