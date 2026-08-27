@@ -3667,4 +3667,97 @@
   <data name="ImportSchedule.FileUnreadable" xml:space="preserve">
     <value>That file could not be read. Try again, or paste the rows above.</value>
   </data>
+  <data name="SubscriptionLedger.Heading" xml:space="preserve">
+    <value>Subscriptions</value>
+  </data>
+  <data name="SubscriptionLedger.CountTotal" xml:space="preserve">
+    <value>{0} subscriptions</value>
+  </data>
+  <data name="SubscriptionLedger.CountDiscounted" xml:space="preserve">
+    <value>{0} with a discount</value>
+  </data>
+  <data name="SubscriptionLedger.GroupDiscounted" xml:space="preserve">
+    <value>With a discount</value>
+  </data>
+  <data name="SubscriptionLedger.GroupRest" xml:space="preserve">
+    <value>Everyone else</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectGone" xml:space="preserve">
+    <value>deleted subject</value>
+  </data>
+  <data name="SubscriptionLedger.StatusTrialing" xml:space="preserve">
+    <value>Trial</value>
+  </data>
+  <data name="SubscriptionLedger.StatusActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="SubscriptionLedger.StatusPastDue" xml:space="preserve">
+    <value>Past due</value>
+  </data>
+  <data name="SubscriptionLedger.StatusSuspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="SubscriptionLedger.StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="SubscriptionLedger.Until" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="SubscriptionLedger.DiscountIndefinite" xml:space="preserve">
+    <value>indefinitely</value>
+  </data>
+  <data name="SubscriptionLedger.DiscountPeriods" xml:space="preserve">
+    <value>{0} periods left</value>
+  </data>
+  <data name="SubscriptionLedger.Grant" xml:space="preserve">
+    <value>Discount</value>
+  </data>
+  <data name="SubscriptionLedger.PercentLabel" xml:space="preserve">
+    <value>Percent</value>
+  </data>
+  <data name="SubscriptionLedger.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodsLabel" xml:space="preserve">
+    <value>Periods</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodsHelp" xml:space="preserve">
+    <value>Leave empty and the discount runs indefinitely.</value>
+  </data>
+  <data name="SubscriptionLedger.Replaces" xml:space="preserve">
+    <value>Replaces the current discount — {0}% · {1}.</value>
+  </data>
+  <data name="SubscriptionLedger.Submit" xml:space="preserve">
+    <value>Grant</value>
+  </data>
+  <data name="SubscriptionLedger.EmptyHeading" xml:space="preserve">
+    <value>No subscriptions yet</value>
+  </data>
+  <data name="SubscriptionLedger.EmptyBody" xml:space="preserve">
+    <value>When a studio or a practitioner takes Pro, their subscription appears here.</value>
+  </data>
+  <data name="SubscriptionLedger.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="SubscriptionLedger.DeniedBody" xml:space="preserve">
+    <value>FlowOS subscriptions are managed by the platform, not by a studio.</value>
+  </data>
+  <data name="SubscriptionLedger.DeniedBack" xml:space="preserve">
+    <value>To the feed</value>
+  </data>
+  <data name="SubscriptionLedger.ErrPercentInvalid" xml:space="preserve">
+    <value>The percent must be between 1 and 100.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrReasonRequired" xml:space="preserve">
+    <value>Add a reason — it stays on the record.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrPeriodsInvalid" xml:space="preserve">
+    <value>The number of periods must be at least 1, or empty for indefinitely.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrCancelled" xml:space="preserve">
+    <value>This subscription is cancelled — a discount can no longer be granted on it.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrNotFound" xml:space="preserve">
+    <value>This subject has no subscription.</value>
+  </data>
 </root>

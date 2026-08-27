@@ -1,0 +1,386 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/subscriptions"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.Modules.Platform.Domain.Subscriptions
+@using FlowOS.Web.Billing
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ISubscriptionAdminClient Subscriptions
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SubscriptionsPage> Logger
+
+@* The platform operator's subscription ledger and the only caller of GrantSubscriptionDiscountHandler
+   (spec: docs/ui/pages/platform/subscriptions/spec.md, #4571). A ledger with one action, not a form:
+   the question an operator arrives with is «who is already comped, and on what grounds», and a
+   write-only form would let the same partner be comped twice and show neither.
+
+   Not a feed cell: PlatformAdmin is authorization, not a facet, so there is no ring to put a cell in
+   (DEC-075) — the case page-canon §6 reserves for stating a reason. *@
+
+<PageTitle>@Localizer["SubscriptionLedger.Heading"] — FlowOS</PageTitle>
+
+<section class="sb" aria-labelledby="sb-region-title">
+    <header class="sb-head">
+        <h1 id="sb-region-title" class="sb-title">@Localizer["SubscriptionLedger.Heading"]</h1>
+        @if (_state == ListState.Ready)
+        {
+            <p class="sb-sub">@CountLine()</p>
+        }
+    </header>
+
+    @if (_state == ListState.Denied)
+    {
+        @* Not an error the user can fix — the platform, not the studio, owns these subscriptions. A Host
+           who could comp their own studio's subscription is the authorization twin of a missing TenantId. *@
+        <div class="sb-state" role="status">
+            <b>@Localizer["SubscriptionLedger.DeniedHeading"]</b>
+            <p>@Localizer["SubscriptionLedger.DeniedBody"]</p>
+            <a class="sb-back" href="/me/feed">@Localizer["SubscriptionLedger.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == ListState.Loading)
+    {
+        <div class="sb-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="sb-sk"><i class="sb-sk-a"></i><i class="sb-sk-b"></i></div>
+            }
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+        }
+
+        @if (_rows.Count == 0)
+        {
+            @* No call to action: a subscription is created by a subject buying one, never by an operator. *@
+            <div class="sb-state" role="status">
+                <b>@Localizer["SubscriptionLedger.EmptyHeading"]</b>
+                <p>@Localizer["SubscriptionLedger.EmptyBody"]</p>
+            </div>
+        }
+
+        @if (Discounted.Count > 0)
+        {
+            <h2 class="sb-group">@Localizer["SubscriptionLedger.GroupDiscounted"]</h2>
+            <ul class="sb-rows" role="list">
+                @foreach (var row in Discounted)
+                {
+                    @RenderRow(row)
+                }
+            </ul>
+        }
+
+        @if (Rest.Count > 0)
+        {
+            <h2 class="sb-group">@Localizer["SubscriptionLedger.GroupRest"]</h2>
+            <ul class="sb-rows" role="list">
+                @foreach (var row in Rest)
+                {
+                    @RenderRow(row)
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly List<SubscriptionLedgerRow> _rows = [];
+    private ListState _state = ListState.Loading;
+    private string? _message;
+    private bool _isMutating;
+    private string? _grantingKey;
+    private string _percent = DefaultPercent;
+    private string _reason = string.Empty;
+    private string _periods = string.Empty;
+
+    // The comp is the case this surface exists for; a partner rate is the rarer one (spec).
+    private const string DefaultPercent = "100";
+
+    private List<SubscriptionLedgerRow> Discounted =>
+        [.. _rows.Where(r => r.HasDiscount)
+            .OrderByDescending(r => r.DiscountPercentOff)
+            .ThenBy(LabelOf, StringComparer.CurrentCultureIgnoreCase)];
+
+    private List<SubscriptionLedgerRow> Rest =>
+        [.. _rows.Where(r => !r.HasDiscount).OrderBy(LabelOf, StringComparer.CurrentCultureIgnoreCase)];
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The route-level [Authorize(Policy = …)] would send a signed-in Host to /error/403, which reads
+        // as a failure the user can fix — the denied state above would be unreachable. The gate is the
+        // SAME evaluator (IPlatformAdminGate → IClientPermissionCheck → IAuthorizationService), applied
+        // before any data call and not merely before the render.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = ListState.Denied;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private RenderFragment RenderRow(SubscriptionLedgerRow row) => @<li class="sb-row-item">
+        <div class="sb-row">
+            <span class="sb-main">
+                <span class="sb-who @(row.SubjectLabel is null ? "gone" : "")">@LabelOf(row)</span>
+                <span class="sb-pill">
+                    <span class="sb-dot @DotClass(row.State)" aria-hidden="true"></span>
+                    @StatusName(row.State)
+                </span>
+                @if (WhenText(row) is { Length: > 0 } when)
+                {
+                    <span class="sb-sep" aria-hidden="true">·</span>
+                    <span class="sb-when">@when</span>
+                }
+                @if (row.HasDiscount)
+                {
+                    @* Shown, not hidden behind a click: the reason is what makes this an audit trail
+                       rather than a button. *@
+                    <span class="sb-disc">@DiscountText(row)</span>
+                }
+            </span>
+            @if (CanGrant(row) && _grantingKey != KeyOf(row))
+            {
+                <button type="button" class="sb-act" disabled="@_isMutating"
+                        @onclick="@(() => BeginGrant(row))">
+                    @Localizer["SubscriptionLedger.Grant"]
+                </button>
+            }
+        </div>
+
+        @if (_grantingKey == KeyOf(row))
+        {
+            @* Inline, under its own row — not a dialog: the operator is comparing this subject against
+               the rest of the ledger. *@
+            <div class="sb-form">
+                @if (row.HasDiscount)
+                {
+                    @* GrantDiscount REPLACES; saying so keeps the form from implying an add. *@
+                    <p class="sb-note">@ReplacesText(row)</p>
+                }
+                <label class="sb-fld">
+                    <span class="sb-fld-label">@Localizer["SubscriptionLedger.PercentLabel"]</span>
+                    <input class="sb-fld-in" inputmode="numeric" @bind="_percent" @bind:event="oninput"
+                           disabled="@_isMutating" maxlength="3" />
+                </label>
+                <label class="sb-fld">
+                    <span class="sb-fld-label">@Localizer["SubscriptionLedger.ReasonLabel"]</span>
+                    <input class="sb-fld-in" @bind="_reason" @bind:event="oninput"
+                           disabled="@_isMutating" maxlength="500" />
+                </label>
+                <label class="sb-fld">
+                    <span class="sb-fld-label">@Localizer["SubscriptionLedger.PeriodsLabel"]</span>
+                    <input class="sb-fld-in" inputmode="numeric" @bind="_periods" @bind:event="oninput"
+                           disabled="@_isMutating" maxlength="3" />
+                </label>
+                @* "Leave blank for forever" is not guessable — an indefinite comp is the common case. *@
+                <span class="sb-fld-help">@Localizer["SubscriptionLedger.PeriodsHelp"]</span>
+                <div class="sb-dock">
+                    <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelGrant">
+                        @Shared["Common.Cancel"]
+                    </button>
+                    <button type="button" class="sb-key sb-key-primary" disabled="@_isMutating"
+                            @onclick="@(() => GrantAsync(row))">
+                        @Localizer["SubscriptionLedger.Submit"]
+                    </button>
+                </div>
+            </div>
+        }
+    </li>;
+
+    private async Task LoadAsync()
+    {
+        _message = null;
+        _rows.Clear();
+
+        try
+        {
+            _rows.AddRange(await Subscriptions.ListAsync(CancellationToken.None));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the subscription ledger failed");
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _state = ListState.Ready;
+        }
+    }
+
+    private void BeginGrant(SubscriptionLedgerRow row)
+    {
+        _grantingKey = KeyOf(row);
+        // Prefilled from the row when replacing: an operator amending a period count should not have to
+        // retype a reason that is already on the record.
+        _percent = row.DiscountPercentOff?.ToString(CultureInfo.InvariantCulture) ?? DefaultPercent;
+        _reason = row.DiscountReason ?? string.Empty;
+        _periods = row.DiscountRemainingPeriods?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        _message = null;
+    }
+
+    private void CancelGrant()
+    {
+        _grantingKey = null;
+        _percent = DefaultPercent;
+        _reason = string.Empty;
+        _periods = string.Empty;
+    }
+
+    private async Task GrantAsync(SubscriptionLedgerRow row)
+    {
+        if (_isMutating) return;
+
+        // Parsed here, validated by the aggregate: a non-numeric percent is not a domain refusal (the
+        // command takes an int), so it is the one case the page must answer for itself — with the SAME
+        // message the domain's own range refusal produces, since the operator's mistake is the same one.
+        if (!int.TryParse(_percent, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percentOff))
+        {
+            _message = Localizer["SubscriptionLedger.ErrPercentInvalid"];
+            return;
+        }
+
+        int? validForPeriods = null;
+        if (!string.IsNullOrWhiteSpace(_periods))
+        {
+            if (!int.TryParse(_periods, NumberStyles.Integer, CultureInfo.InvariantCulture, out var periods))
+            {
+                _message = Localizer["SubscriptionLedger.ErrPeriodsInvalid"];
+                return;
+            }
+
+            validForPeriods = periods;
+        }
+
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            var result = await Subscriptions.GrantDiscountAsync(
+                row.SubjectKind, row.SubjectId, percentOff, _reason, validForPeriods, CancellationToken.None);
+            if (result.Success)
+            {
+                CancelGrant();
+                // The discount line appearing on the row IS the feedback, and it is where the operator is
+                // already looking — so no toast.
+                await LoadAsync();
+            }
+            else
+            {
+                _message = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Granting a subscription discount failed");
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private string MapError(string? errorCode) => errorCode switch
+    {
+        "platform.subscription.discount_percent_invalid" => Localizer["SubscriptionLedger.ErrPercentInvalid"],
+        "platform.subscription.discount_reason_required" => Localizer["SubscriptionLedger.ErrReasonRequired"],
+        "platform.subscription.discount_periods_invalid" => Localizer["SubscriptionLedger.ErrPeriodsInvalid"],
+        "platform.subscription.invalid_transition" => Localizer["SubscriptionLedger.ErrCancelled"],
+        "platform.subscription.not_found" => Localizer["SubscriptionLedger.ErrNotFound"],
+        _ => Shared["Common.UnexpectedError"],
+    };
+
+    // A Cancelled subscription refuses GrantDiscount (platform.subscription.invalid_transition), so it
+    // gets no key at all rather than one that can only fail (#2520).
+    private static bool CanGrant(SubscriptionLedgerRow row) => row.State != SubscriptionViewState.Cancelled;
+
+    private static string KeyOf(SubscriptionLedgerRow row) => $"{row.SubjectKind}:{row.SubjectId}";
+
+    // Never a raw GUID (page-canon §8): a subject whose studio or account is gone reads as such, and the
+    // row is still shown — a comp nobody can see is a cost nobody can stop.
+    private string LabelOf(SubscriptionLedgerRow row) =>
+        row.SubjectLabel ?? Localizer["SubscriptionLedger.SubjectGone"].Value;
+
+    private string StatusName(SubscriptionViewState state) => state switch
+    {
+        SubscriptionViewState.Trialing => Localizer["SubscriptionLedger.StatusTrialing"].Value,
+        SubscriptionViewState.Active => Localizer["SubscriptionLedger.StatusActive"].Value,
+        SubscriptionViewState.PastDue => Localizer["SubscriptionLedger.StatusPastDue"].Value,
+        SubscriptionViewState.Suspended => Localizer["SubscriptionLedger.StatusSuspended"].Value,
+        SubscriptionViewState.Cancelled => Localizer["SubscriptionLedger.StatusCancelled"].Value,
+        _ => Localizer["SubscriptionLedger.StatusActive"].Value,
+    };
+
+    private static string DotClass(SubscriptionViewState state) => state switch
+    {
+        SubscriptionViewState.Active => "active",
+        SubscriptionViewState.PastDue => "late",
+        SubscriptionViewState.Cancelled or SubscriptionViewState.Suspended => "off",
+        _ => string.Empty,
+    };
+
+    // The date each state is actually about: a trial ends, an active period renews, a cancellation
+    // happened. A state with no date of its own (Suspended) gets none rather than a borrowed one.
+    private string WhenText(SubscriptionLedgerRow row)
+    {
+        var when = row.State switch
+        {
+            SubscriptionViewState.Trialing => row.TrialEndsAt,
+            SubscriptionViewState.Active or SubscriptionViewState.PastDue => row.CurrentPeriodEndsAt,
+            SubscriptionViewState.Cancelled => row.CancelledAt,
+            _ => null,
+        };
+
+        if (when is not { } moment)
+            return string.Empty;
+
+        var date = moment.ToLocalTime().ToString("d MMMM", CultureInfo.CurrentCulture);
+        return row.State == SubscriptionViewState.Cancelled
+            ? date
+            : string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.Until"], date);
+    }
+
+    private string DiscountText(SubscriptionLedgerRow row)
+    {
+        var span = row.DiscountRemainingPeriods is { } remaining
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.DiscountPeriods"], remaining)
+            : Localizer["SubscriptionLedger.DiscountIndefinite"].Value;
+
+        return $"{row.DiscountPercentOff}% · {row.DiscountReason} · {span}";
+    }
+
+    private string ReplacesText(SubscriptionLedgerRow row) => string.Format(
+        CultureInfo.CurrentCulture,
+        Localizer["SubscriptionLedger.Replaces"],
+        row.DiscountPercentOff,
+        row.DiscountReason);
+
+    private string CountLine()
+    {
+        var parts = new List<string>
+        {
+            string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.CountTotal"], _rows.Count),
+        };
+
+        var discounted = _rows.Count(r => r.HasDiscount);
+        if (discounted > 0)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.CountDiscounted"], discounted));
+
+        return string.Join(" · ", parts);
+    }
+
+    private enum ListState { Loading, Ready, Denied }
+}

@@ -1,0 +1,368 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Subscription ledger & comp (spec: docs/ui/pages/platform/subscriptions).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
+   Status = coloured dot + text, never colour alone. Washi tokens only.
+   Sibling: ../Privacy/PrivacyRequestsPage.razor.css — same vocabulary, different grouping rule. */
+
+.sb {
+    display: block;
+    /* The shell's .flow-content carries the dock reserve (#3315); this is the list's own gutter. */
+    padding-bottom: 24px;
+}
+
+.sb-head {
+    padding: 2px 20px 12px;
+}
+
+.sb-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+/* The count line is the size of the comped set — money the platform is not collecting — so --sumi-2
+   (AA), not the decorative --sumi-3. */
+.sb-sub {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+.sb-group {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    margin: 22px 0 2px;
+    padding: 0 20px;
+}
+
+/* ── flat divided rows ──────────────────────────────────────────────────── */
+.sb-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sb-row-item {
+    margin: 0;
+}
+
+.sb-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 20px;
+    min-height: 44px;
+    position: relative;
+}
+
+.sb-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.sb-row-item:last-child .sb-row::after {
+    display: none;
+}
+
+.sb-main {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The subject label is the one field that makes the row actionable — it says WHOSE subscription this
+   is. It wraps rather than truncating: half a studio name identifies nobody. */
+.sb-who {
+    display: block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--sumi);
+    margin-bottom: 3px;
+    overflow-wrap: anywhere;
+}
+
+.sb-who.gone {
+    font-weight: 400;
+    font-style: italic;
+    color: var(--sumi-2);
+}
+
+/* The reason, shown and not hidden behind a click — it is what makes this an audit trail. */
+.sb-disc {
+    display: block;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    margin-top: 5px;
+    padding-left: 9px;
+    border-left: 2px solid var(--line-1);
+    overflow-wrap: anywhere;
+}
+
+.sb-when {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+}
+
+.sb-sep {
+    color: var(--sumi-4);
+    padding: 0 3px;
+    font-size: 11px;
+}
+
+/* ── status pill — dot + text (component-canon §Status) ─────────────────── */
+/* The DOT carries the state's colour and the text is always --sumi-2: a tinted status WORD fails AA
+   outright in this palette (measured at /platform/legal), and "never colour alone" is not satisfied
+   by text nobody can read. */
+.sb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--sumi-2);
+}
+
+.sb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--sumi-3);
+}
+
+.sb-dot.active {
+    background: var(--take);
+}
+
+.sb-dot.off {
+    background: var(--sumi-4);
+}
+
+/* --rose is this palette's negative ink (.flow-inline-message-error); there is no --danger token.
+   The word «прострочена» carries the same state in text — the colour is never alone. */
+.sb-dot.late {
+    background: var(--rose);
+}
+
+/* ── row action ─────────────────────────────────────────────────────────── */
+.sb-act {
+    flex: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    padding: 0 14px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .sb-act:hover {
+        background: var(--paper-3);
+    }
+}
+
+.sb-act:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.sb-act:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* ── inline grant form (component-canon §4a) ────────────────────────────── */
+.sb-form {
+    padding: 4px 20px 16px;
+}
+
+.sb-note {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    margin: 0 0 10px;
+}
+
+.sb-fld {
+    display: block;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.sb-fld-label {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    margin-bottom: 4px;
+}
+
+/* 16px on the input specifically: anything smaller triggers iOS auto-zoom on focus. */
+.sb-fld-in {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--sumi);
+    font-family: var(--sans);
+    font-size: 16px;
+    padding: 2px 0;
+    min-height: 32px;
+}
+
+.sb-fld-in:focus-visible {
+    outline: none;
+}
+
+.sb-fld:focus-within {
+    border-bottom-color: var(--take);
+}
+
+.sb-fld-help {
+    display: block;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    margin-top: 6px;
+}
+
+.sb-dock {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.sb-key {
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: var(--r-sm);
+    padding: 11px 18px;
+    min-height: 44px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-2);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .sb-key:hover {
+        background: var(--paper-3);
+    }
+}
+
+.sb-key:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.sb-key:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */
+.sb-key-primary {
+    background: var(--take-dark);
+    color: var(--ink-on-take);
+    border-color: transparent;
+    min-height: 48px;
+}
+
+/* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */
+.sb-state {
+    padding: 32px 20px 8px;
+    color: var(--sumi-2);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.sb-state b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.sb-state p {
+    margin: 0;
+}
+
+.sb-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.sb-back:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ── loading skeleton rows — same dimensions as a real row (zero shift) ─── */
+.sb-sk {
+    padding: 14px 20px;
+    position: relative;
+}
+
+.sb-sk::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.sb-sk-a,
+.sb-sk-b {
+    display: block;
+    height: 11px;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    opacity: .7;
+}
+
+.sb-sk-a {
+    width: 52%;
+}
+
+.sb-sk-b {
+    width: 34%;
+    margin-top: 8px;
+    height: 9px;
+    opacity: .5;
+}
+
+/* wide: a comfortable master column, not full-bleed */
+@media (min-width: 880px) {
+    .sb {
+        max-width: 720px;
+    }
+}
