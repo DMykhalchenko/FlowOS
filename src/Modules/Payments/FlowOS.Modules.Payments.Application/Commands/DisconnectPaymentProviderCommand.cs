@@ -36,8 +36,13 @@ public sealed class DisconnectPaymentProviderHandler
             // #4544 — counted by the connection's OWNER (see RotatePaymentProviderCredentialHandler): a
             // practitioner's rail can now have money in flight on it, so the tenant-scoped count that
             // could never see one is no longer the right question.
+            // #4601 — scoped to rows that could be carrying money (see
+            // RotatePaymentProviderCredentialHandler): a credential the provider has never accepted can
+            // only strand attempts it never took.
             var pendingCount = await _payments
-                .CountPendingForPayeeAsync(command.Owner, command.Provider, cancellationToken).ConfigureAwait(false);
+                .CountBlockingPendingForPayeeAsync(
+                    command.Owner, command.Provider, connection.LastVerifiedAt is not null, cancellationToken)
+                .ConfigureAwait(false);
             if (pendingCount > 0)
                 throw new InvalidOperationException("payment.provider_disconnect_blocked_pending_payments");
         }

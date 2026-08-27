@@ -61,11 +61,23 @@ public sealed class PaymentRepository : IPaymentRepository
     // #4544 — a join, because "is money in flight on this rail?" is a question about the ORDER's payee and
     // the payment rows carry only a tenant. Kept as one query rather than two reads so a payment created
     // between them cannot slip past the guard.
-    public Task<int> CountPendingForPayeeAsync(ConnectionOwner payee, PaymentProvider provider, CancellationToken cancellationToken)
+    public Task<int> CountBlockingPendingForPayeeAsync(
+        ConnectionOwner payee, PaymentProvider provider, bool credentialProven, CancellationToken cancellationToken)
         => (from payment in _db.Payments
             join order in _db.Orders on payment.OrderId equals order.Id
             where payment.Provider == provider
                && payment.Status == PaymentStatus.Pending
+               // #4601 — an UNPROVEN credential can only have money in flight on a row the provider itself
+               // acknowledged; both markers are stamped by the provider's own answer, never by us signing
+               // something locally. LiqPay has no such marker (its row predates any contact), which is the
+               // whole of the reported lockout.
+               && (credentialProven
+                    || payment.MonobankInvoiceId != null
+                    || payment.PosOperationToken != null
+                    // A refund attempt is a DIRECT provider call that has already been made (DEC-069-A);
+                    // it exists only because a charge settled, so it is money in flight whatever the
+                    // connection's current stamp says — rotation clears that stamp, the refund does not.
+                    || payment.Kind == SettlementKind.Refund)
                && order.Payee.Kind == payee.Kind
                && order.Payee.Id == payee.Id
             select payment.Id)
