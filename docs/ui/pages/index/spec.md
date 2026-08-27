@@ -98,9 +98,12 @@ stated precedence, that document governs; vision.md now carries a note pointing 
 5. **Steps** (`lp-steps`, unchanged) — three-step setup flow ("Start in an afternoon").
 6. **FAQ** (`lp-faq`, **new #3976**) — seven `<details>` accordion items: certification,
    discipline breadth, portability on leaving a studio, zero revenue cut, pricing/free tier, what
-   Довіра is, data export/MIT license. Native `<details>`/`<summary>` — no JS accordion component
-   exists for public pages and one is not warranted for seven static items. First item open by
-   default.
+   Довіра is, data export/self-hosting licence. Native `<details>`/`<summary>` — no JS accordion
+   component exists for public pages and one is not warranted for seven static items. First item
+   open by default. **Self-hosting FAQ answer (#4534, correcting a wrong MIT claim):** the code
+   will be Apache-2.0 licensed (the root LICENSE, per DEC-083) once the open-core release (#1080)
+   ships — the repo is private today, so the answer states the licence in future tense rather than
+   claiming self-hosting is available now.
 7. **Final CTA** (`lp-final`, unchanged) — repeats the hero's CTA pair.
 8. **Footer** (`lp-footer`, links extended #3976) — existing links (Create your practice, Sign in,
    Practitioners, Bring to city, Privacy, Terms, cookie manager) plus four added #3976: Pricing, FAQ
