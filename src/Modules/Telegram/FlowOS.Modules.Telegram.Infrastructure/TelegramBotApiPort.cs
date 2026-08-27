@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Modules.Telegram.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -10,6 +13,15 @@ namespace FlowOS.Modules.Telegram.Infrastructure;
 
 internal sealed class TelegramBotApiPort : ITelegramBotApiPort
 {
+    private readonly TelegramDbContext _db;
+    private readonly ILogger<TelegramBotApiPort> _logger;
+
+    public TelegramBotApiPort(TelegramDbContext db, ILogger<TelegramBotApiPort> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
+
     public async Task<TelegramBotInfo?> ValidateBotTokenAsync(string botToken, CancellationToken cancellationToken)
     {
         try
@@ -84,11 +96,47 @@ internal sealed class TelegramBotApiPort : ITelegramBotApiPort
         }
     }
 
-    // #4527 (T2) added the port member; the real Bot API call is T3's scope — deliberately not
-    // implemented here yet, only stubbed so the solution keeps compiling against the wider interface.
-    // Takes TenantId, not a bot token (see ITelegramBotApiPort) — T3's real implementation resolves the
-    // tenant's bot config itself.
-    public Task<TelegramChatMemberStatus?> GetChatMemberAsync(
-        TenantId tenantId, long chatId, long telegramUserId, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("GetChatMemberAsync is not implemented yet (#4527, Infrastructure slice T3).");
+    // #4527/#4528 — the live check a /confirm handler needs. Fails closed (null) on every path that
+    // does not positively resolve a status: no enabled bot config for the tenant, the bot has never seen
+    // this chat, or the Bot API call itself fails — a /confirm attempt must never be treated as
+    // admin-verified on missing information.
+    public async Task<TelegramChatMemberStatus?> GetChatMemberAsync(
+        TenantId tenantId, long chatId, long telegramUserId, CancellationToken cancellationToken)
+    {
+        var config = await _db.TelegramBotConfigs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.IsEnabled, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (config is null)
+        {
+            _logger.LogWarning("No active bot config for tenant {TenantId}; cannot check chat membership", tenantId);
+            return null;
+        }
+
+        try
+        {
+            var client = new TelegramBotClient(config.BotToken);
+            var member = await client.GetChatMember(chatId, telegramUserId, cancellationToken).ConfigureAwait(false);
+            return Map(member.Status);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex,
+                "GetChatMember failed for chat {ChatId}, user {UserId}, tenant {TenantId}",
+                chatId, telegramUserId, tenantId);
+            return null;
+        }
+    }
+
+    private static TelegramChatMemberStatus Map(ChatMemberStatus status) => status switch
+    {
+        ChatMemberStatus.Creator => TelegramChatMemberStatus.Creator,
+        ChatMemberStatus.Administrator => TelegramChatMemberStatus.Administrator,
+        ChatMemberStatus.Member => TelegramChatMemberStatus.Member,
+        ChatMemberStatus.Restricted => TelegramChatMemberStatus.Restricted,
+        ChatMemberStatus.Left => TelegramChatMemberStatus.Left,
+        ChatMemberStatus.Kicked => TelegramChatMemberStatus.Kicked,
+        _ => throw new InvalidOperationException($"telegram.unknown_chat_member_status.{status}"),
+    };
 }
