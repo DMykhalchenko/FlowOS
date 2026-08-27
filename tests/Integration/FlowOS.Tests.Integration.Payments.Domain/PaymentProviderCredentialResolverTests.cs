@@ -15,8 +15,8 @@ namespace FlowOS.Tests.Integration.Payments.Domain;
 
 file sealed class FakeEncryptionService : ICredentialEncryptionService
 {
-    public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{plaintext}";
-    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext.Replace("enc:", string.Empty);
+    public string Encrypt(string plaintext, ConnectionOwner owner) => $"enc:{plaintext}";
+    public string Decrypt(string ciphertext, ConnectionOwner owner) => ciphertext.Replace("enc:", string.Empty);
 }
 
 file sealed class FakeHostEnvironment : IHostEnvironment
@@ -65,7 +65,7 @@ public sealed class PaymentProviderCredentialResolverTests(SharedPostgresContain
         {
             var repo = new PaymentProviderConnectionRepository(ctx);
             var connection = PaymentProviderConnection.Connect(
-                tenant, PaymentProvider.Monobank, new ProviderCredential("enc:real-tenant-token"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+                ConnectionOwner.Studio(tenant), PaymentProvider.Monobank, new ProviderCredential("enc:real-tenant-token"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
             await repo.AddAsync(connection, CancellationToken.None);
             await repo.SaveChangesAsync(CancellationToken.None);
         }
@@ -75,7 +75,7 @@ public sealed class PaymentProviderCredentialResolverTests(SharedPostgresContain
             new PaymentProviderConnectionRepository(readCtx), new FakeEncryptionService(),
             ConfigWith("platform-fallback-token"), new FakeHostEnvironment(), NullLogger<PaymentProviderCredentialResolver>.Instance);
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.Monobank, CancellationToken.None);
 
         Assert.Equal("real-tenant-token", result.PlaintextCredential);
         Assert.False(result.IsPlatformFallback);
@@ -93,7 +93,7 @@ public sealed class PaymentProviderCredentialResolverTests(SharedPostgresContain
             new PaymentProviderConnectionRepository(readCtx), new FakeEncryptionService(),
             ConfigWith("platform-fallback-token"), new FakeHostEnvironment(), NullLogger<PaymentProviderCredentialResolver>.Instance);
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.Monobank, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.Monobank, CancellationToken.None);
 
         Assert.Equal("platform-fallback-token", result.PlaintextCredential);
         Assert.True(result.IsPlatformFallback);
@@ -116,7 +116,7 @@ public sealed class PaymentProviderCredentialResolverTests(SharedPostgresContain
         {
             var repo = new PaymentProviderConnectionRepository(ctx);
             var connection = PaymentProviderConnection.Connect(
-                tenant, PaymentProvider.LiqPay, new ProviderCredential($"enc:{encoded}"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+                ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, new ProviderCredential($"enc:{encoded}"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
             await repo.AddAsync(connection, CancellationToken.None);
             await repo.SaveChangesAsync(CancellationToken.None);
         }
@@ -126,7 +126,7 @@ public sealed class PaymentProviderCredentialResolverTests(SharedPostgresContain
             new PaymentProviderConnectionRepository(readCtx), new FakeEncryptionService(),
             ConfigWith("platform-fallback-token"), new FakeHostEnvironment(), NullLogger<PaymentProviderCredentialResolver>.Instance);
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, CancellationToken.None);
 
         Assert.Equal("sandbox_private_abc", result.PlaintextCredential);
         Assert.Equal("sandbox_public_xyz", result.PublicKey);
@@ -147,7 +147,7 @@ public sealed class PaymentProviderCredentialResolverTests(SharedPostgresContain
         {
             var repo = new PaymentProviderConnectionRepository(ctx);
             var connection = PaymentProviderConnection.Connect(
-                tenant, PaymentProvider.LiqPay, new ProviderCredential("enc:sandbox_demo_s10_private_key"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+                ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, new ProviderCredential("enc:sandbox_demo_s10_private_key"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
             await repo.AddAsync(connection, CancellationToken.None);
             await repo.SaveChangesAsync(CancellationToken.None);
         }
@@ -157,7 +157,7 @@ public sealed class PaymentProviderCredentialResolverTests(SharedPostgresContain
             new PaymentProviderConnectionRepository(readCtx), new FakeEncryptionService(),
             ConfigWith("platform-fallback-token"), new FakeHostEnvironment(), NullLogger<PaymentProviderCredentialResolver>.Instance);
 
-        var result = await resolver.ResolveAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        var result = await resolver.ResolveAsync(ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, CancellationToken.None);
 
         Assert.Equal("sandbox_demo_s10_private_key", result.PlaintextCredential);
         Assert.Equal(string.Empty, result.PublicKey);

@@ -155,6 +155,12 @@ else
 
     @* #2949 — studio-wide booking payment-timing policy (required/optional/off), placed after the
        per-provider connections. Kept a plain ps-grp section so it reads as one more settings group. *@
+@* #4545 — studio-only, gated like the billing-email group below. These write TenantPaymentPolicy and
+   TrialClassPolicy, both keyed by tenant, and both handlers UPSERT — so rendering them to a viewer with
+   no tenant let a single dropdown touch create a policy row owned by TenantId(Guid.Empty). Harmless-
+   looking until something reads policies back and finds one belonging to no studio. *@
+@if (Tenant is not null)
+{
     <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TimingHeading"]">
         <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TimingHeading"]</span><span class="rule" aria-hidden="true"></span></div>
         <p class="ps-intro">@Shared["PaymentsSettings.TimingIntro"]</p>
@@ -205,9 +211,7 @@ else
     @* #4304 — studio instance only (Tenant param set): where FlowOS's own platform-subscription fiscal
        receipt (LiqPay rro_info.delivery_emails) is mailed. Placed here, not on the read-only «Підписка»
        tab (docs/ui/pages/admin/settings/spec.md §Фіскальні чеки). *@
-    @if (Tenant is not null)
-    {
-        <section class="ps-grp" aria-label="@Shared["PaymentsSettings.BillingEmailHeading"]">
+    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.BillingEmailHeading"]">
             <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.BillingEmailHeading"]</span><span class="rule" aria-hidden="true"></span></div>
             <p class="ps-intro">@Shared["PaymentsSettings.BillingEmailIntro"]</p>
             @if (!string.IsNullOrWhiteSpace(_billingEmailMessage))
@@ -228,8 +232,8 @@ else
                             Disabled="@_billingEmailBusy"
                             Click="SaveBillingEmailAsync" />
             </div>
-        </section>
-    }
+    </section>
+}
 }
 
 @code {
@@ -298,9 +302,15 @@ else
         new(TrialDiscounted, Shared["PaymentsSettings.TrialDiscounted"]),
     ];
 
-    private PaymentsEntitlementSubject EntitlementSubject => Tenant is { } tenant
-        ? PaymentsEntitlementSubject.Studio(tenant.Value)
-        : PaymentsEntitlementSubject.Practitioner(_actorId);
+    // #4545 — ONE subject now answers both "who may take money" and "whose credentials are these".
+    // Until DEC-095 this governed only the entitlement while every credential read and write went to
+    // _tenantId, so on /practitioner/settings a practitioner passed the gate as themselves and then
+    // edited the STUDIO's credentials. Which page renders this body is the right signal — /admin/settings
+    // configures the studio's rail, /practitioner/settings configures the person's own — the defect was
+    // that the signal was consulted for one half of the work and ignored for the other.
+    private PaymentsSubject Subject => Tenant is { } tenant
+        ? PaymentsSubject.Studio(tenant.Value)
+        : PaymentsSubject.Practitioner(_actorId);
 
     // The upgrade destination has to be one the viewer can actually OPEN, or the locked row is the dead 403
     // the packaging blueprint forbids: /admin/settings/billing/plans inherits the admin area's StudioStaff
@@ -325,27 +335,46 @@ else
             ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
         var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
 
-        if (tenantValue is null || !Guid.TryParse(tenantValue, out _tenantId)
-            || actorValue is null || !Guid.TryParse(actorValue, out _actorId))
+        // #4545 — the ACTOR is what this body cannot work without; the tenant claim is optional. This used
+        // to demand both, so an independent practitioner — no tenant claim — fell through and got
+        // a permanently LOCKED screen: the provider rows still rendered (they are built before the
+        // early return, #2874) but no connection was ever loaded and the entitlement was never read, so
+        // _isPro stayed false and every rail showed the «Розблокувати Pro» lock — to a practitioner who
+        // may well be paying for Pro.
+        //
+        // The first draft of this comment said the page "rendered NOTHING AT ALL", and review caught that
+        // it does not: _providers/_rows are populated before the early return, deliberately. The narrower
+        // truth is the one worth writing down, because the wrong one had already been copied into DEC-095
+        // and ADR-0019 as a measured fact.
+        // A tenant claim is still parsed when present, because the studio-scoped policies below need it.
+        if (actorValue is null || !Guid.TryParse(actorValue, out _actorId))
         {
             _loading = false;
             return;
         }
 
-        _isPro = await PaymentsClient.IsProAsync(EntitlementSubject, CancellationToken.None);
+        var hasTenantClaim = tenantValue is not null && Guid.TryParse(tenantValue, out _tenantId);
 
-        var connections = await PaymentsClient.GetConnectionsAsync(_tenantId, CancellationToken.None);
+        _isPro = await PaymentsClient.IsProAsync(Subject, CancellationToken.None);
+
+        var connections = await PaymentsClient.GetConnectionsAsync(Subject, CancellationToken.None);
         foreach (var connection in connections)
             if (Enum.TryParse<PaymentProvider>(connection.Provider, out var provider) && _rows.TryGetValue(provider, out var row))
                 row.Connection = connection;
 
-        var policy = await PaymentsClient.GetPaymentTimingPolicyAsync(_tenantId, CancellationToken.None);
-        _timingValue = ((int)policy).ToString();
+        // The booking-payment-timing and trial-class policies are the STUDIO's rules for its own room, not
+        // properties of whoever holds the rail — so they are read only when there is a studio to read them
+        // for. A practitioner with no tenant keeps their defaults and the sections stay off.
+        if (hasTenantClaim)
+        {
+            var policy = await PaymentsClient.GetPaymentTimingPolicyAsync(_tenantId, CancellationToken.None);
+            _timingValue = ((int)policy).ToString();
 
-        var trial = await PaymentsClient.GetTrialClassPolicyAsync(_tenantId, CancellationToken.None);
-        _trialValue = !trial.Enabled ? TrialOff : trial.Mode == TrialPricingMode.Discounted ? TrialDiscounted : TrialFree;
-        if (trial.Mode == TrialPricingMode.Discounted && trial.DiscountedPriceKopecks is { } priceKopecks)
-            _trialPriceText = Money.FromKopecks(priceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+            var trial = await PaymentsClient.GetTrialClassPolicyAsync(_tenantId, CancellationToken.None);
+            _trialValue = !trial.Enabled ? TrialOff : trial.Mode == TrialPricingMode.Discounted ? TrialDiscounted : TrialFree;
+            if (trial.Mode == TrialPricingMode.Discounted && trial.DiscountedPriceKopecks is { } priceKopecks)
+                _trialPriceText = Money.FromKopecks(priceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+        }
 
         if (Tenant is { } tenant)
         {
@@ -444,7 +473,7 @@ else
         try
         {
             var result = await PaymentsClient.ConnectAsync(
-                _tenantId, provider, EncodeCredential(provider, row), _actorId, EntitlementSubject, CancellationToken.None);
+                Subject, provider, EncodeCredential(provider, row), _actorId, CancellationToken.None);
             if (result.Success)
             {
                 row.CredentialInput = string.Empty;
@@ -473,7 +502,7 @@ else
 
         try
         {
-            var result = await PaymentsClient.RotateAsync(_tenantId, provider, EncodeCredential(provider, row), CancellationToken.None);
+            var result = await PaymentsClient.RotateAsync(Subject, provider, EncodeCredential(provider, row), CancellationToken.None);
             if (result.Success)
             {
                 row.CredentialInput = string.Empty;
@@ -504,7 +533,7 @@ else
         try
         {
             var recipient = string.IsNullOrWhiteSpace(row.PayoutRecipientInput) ? null : row.PayoutRecipientInput;
-            var result = await PaymentsClient.UpdatePayoutAsync(_tenantId, provider, row.PayoutMaskedInput, recipient, CancellationToken.None);
+            var result = await PaymentsClient.UpdatePayoutAsync(Subject, provider, row.PayoutMaskedInput, recipient, CancellationToken.None);
             if (result.Success)
             {
                 row.ShowPayoutEditor = false;
@@ -532,7 +561,7 @@ else
 
         try
         {
-            var result = await PaymentsClient.DisconnectAsync(_tenantId, provider, CancellationToken.None);
+            var result = await PaymentsClient.DisconnectAsync(Subject, provider, CancellationToken.None);
             if (result.Success)
             {
                 await ReloadAsync();
@@ -551,7 +580,7 @@ else
 
     private async Task ReloadAsync()
     {
-        var connections = await PaymentsClient.GetConnectionsAsync(_tenantId, CancellationToken.None);
+        var connections = await PaymentsClient.GetConnectionsAsync(Subject, CancellationToken.None);
         foreach (var provider in _providers)
         {
             var row = _rows[provider];

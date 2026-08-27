@@ -39,7 +39,10 @@ public sealed class InitiatePosChargeHandler
     public async Task<PaymentId> HandleAsync(InitiatePosChargeCommand command, CancellationToken cancellationToken)
     {
         var connection = await _connections
-            .FindAsync(command.TenantId, PaymentProvider.PrivatBankTerminal, cancellationToken)
+            // #4545 — Studio(tenantId) preserves EXACTLY today's routing: the rail is still the VENUE's.
+            // Making it the event owner's is #4544 — the owner had to become expressible before the
+            // money could be made to follow it.
+            .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.PrivatBankTerminal, cancellationToken)
             .ConfigureAwait(false);
 
         if (connection is not { Status: PaymentProviderConnectionStatus.Connected })

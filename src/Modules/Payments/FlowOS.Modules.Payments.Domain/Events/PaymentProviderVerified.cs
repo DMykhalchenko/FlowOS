@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Domain.Events;
 
+// DEC-095/ADR-0019 (#4545) — carries the connection's OWNER, not a TenantId: the subject may be a
+// practitioner, who has no tenant (DEC-003). A consumer that needs the studio asks Owner for it
+// (ConnectionOwner.AsStudioTenantId) rather than assuming one exists.
 public sealed record PaymentProviderVerified(
-    TenantId TenantId, PaymentProviderConnectionId PaymentProviderConnectionId,
+    ConnectionOwner Owner, PaymentProviderConnectionId PaymentProviderConnectionId,
     PaymentProvider Provider, DateTimeOffset OccurredAt);

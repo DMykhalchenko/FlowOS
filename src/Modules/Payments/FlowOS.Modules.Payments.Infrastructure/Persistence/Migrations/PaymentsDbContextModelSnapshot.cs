@@ -338,13 +338,24 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Owner", "FlowOS.Modules.Payments.Domain.Aggregates.PaymentProviderConnection.Owner#ConnectionOwner", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("owner_id");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("owner_kind");
+                        });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "PayoutDestination", "FlowOS.Modules.Payments.Domain.Aggregates.PaymentProviderConnection.PayoutDestination#PayoutDestination", b1 =>
                         {
@@ -361,10 +372,6 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         });
 
                     b.HasKey("Id");
-
-                    b.HasIndex("TenantId", "Provider")
-                        .IsUnique()
-                        .HasDatabaseName("uq_payment_provider_connections_tenant_provider");
 
                     b.ToTable("payment_provider_connections", "payments");
                 });

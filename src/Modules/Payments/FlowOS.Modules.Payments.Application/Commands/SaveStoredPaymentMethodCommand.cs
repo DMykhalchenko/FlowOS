@@ -45,7 +45,11 @@ public sealed class SaveStoredPaymentMethodHandler
         if (existing is not null)
             return StoredPaymentMethodDto.From(existing);
 
-        var ciphertext = new ProviderToken(_encryption.Encrypt(command.Token.Value, command.TenantId));
+        // A stored payment method is the PAYER's card token, not a provider credential, and it is
+        // tenant-scoped in its own right. ConnectionOwner.Studio(tenant) reproduces the pre-#4545 purpose
+        // string byte for byte, so every card already saved keeps decrypting (proved by
+        // CredentialPurposeCompatibilityTests). It borrows this service; it does not acquire an owner.
+        var ciphertext = new ProviderToken(_encryption.Encrypt(command.Token.Value, ConnectionOwner.Studio(command.TenantId)));
         var method = StoredPaymentMethod.Save(
             command.TenantId, command.ClientId, command.Provider, ciphertext, tokenHash, command.Display, DateTimeOffset.UtcNow);
 

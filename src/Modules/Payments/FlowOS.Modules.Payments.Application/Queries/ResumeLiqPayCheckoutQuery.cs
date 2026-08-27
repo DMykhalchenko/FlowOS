@@ -92,7 +92,9 @@ public sealed class ResumeLiqPayCheckoutHandler
         if (attempt is null || attempt.Status is not PaymentStatus.Pending)
             return null;
 
-        var credential = await _credentialResolver.ResolveAsync(query.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #4545 — Studio(...) is today's routing unchanged: the credential is the VENUE's. #4544 makes
+        // this the event owner's.
+        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(query.TenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
             return null;
 

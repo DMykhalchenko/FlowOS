@@ -3689,3 +3689,41 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Escalate `P0` decisions blocking active milestone work.
 - Convert `Decided` items into ADRs when architectural impact is high.
 - Update impacted docs in same change when decision status changes.
+
+---
+
+## DEC-095
+- Title: A payment provider connection belongs to a subject, not to a tenant
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, 2026-08-27, answering the shape question raised while implementing #4545)
+- Related: DEC-094 (hoteling — this is what rule 6 needs to be true), DEC-003 (PractitionerProfile is
+  platform-scoped), ADR-0019 (the full argument and the rejected alternative)
+- Context: DEC-094 rule 6 states that each event owner connects their OWN provider, "which is already
+  how credentials are held". Measured 2026-08-27, that clause was false. `PaymentProviderConnection`
+  is `ITenantOwned` with a non-nullable `TenantId`; the repository keys every read by tenant; the Web
+  client's only entry point takes a tenant Guid; and `PaymentsSettingsBody.razor` returned early for a
+  viewer with no tenant claim, leaving an independent practitioner on a permanently LOCKED screen —
+  the provider rows rendered, but no connection was loaded and the entitlement was never read, so
+  every rail showed «Розблокувати Pro» to someone who may be paying for Pro. (First written here as
+  "renders nothing at all"; review measured it and corrected it. Recorded rather than quietly edited,
+  because a decision log is read as measurement.) A practitioner-owned connection was not merely unbuilt — it
+  was **inexpressible**. That is why #4544 (route the booking's money to the event owner) had nothing
+  to route to and was blocked on this.
+- Decision: the connection carries a `ConnectionOwner(Kind, Id)` — Studio keyed by `TenantId`,
+  Practitioner keyed by `PlatformActorId` — and stops implementing `ITenantOwned`.
+- The alternative that was rejected: a sibling `PractitionerPaymentConnection : IPlatformOwned`. It
+  breaks no invariant and moves no live credential, but every read path would then have to ask BOTH
+  aggregates, and a payment rail that is silently absent because the caller queried the wrong table is
+  the failure this decision exists to remove, reintroduced one layer up.
+- What this changes about the rules, stated rather than left implicit: `AGENTS.md`'s "every entity and
+  aggregate must implement `ITenantOwned`" now has a second **recorded** exception after DEC-003. It
+  already had a third, unrecorded one — `Platform.Domain.Subscriptions.Subscription` has never been
+  `ITenantOwned` and has always carried a `SubscriptionSubject(Kind, Id)` for exactly this reason.
+  That precedent is why this shape is the consistent choice and not a novel break: rule 7 says the
+  entitlement gate reads the event owner's subscription while rule 1 says the money goes to the event
+  owner's connection, and having the two aggregates answer "who is this" in different shapes is what
+  made rule 7 hard to state in code at all.
+- What it does not decide: whether a practitioner MAY hold a connection while inside a tenant they do
+  not own. That is a permission question — the entitlement gate and #4548's temporary host grant — not
+  an ownership one. This decision only makes the owner expressible.

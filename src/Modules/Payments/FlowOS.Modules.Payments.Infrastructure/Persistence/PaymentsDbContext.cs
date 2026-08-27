@@ -33,9 +33,14 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(c => c.Id)
              .HasConversion(id => id.Value, raw => new PaymentProviderConnectionId(raw))
              .HasColumnName("id");
-            b.Property(c => c.TenantId)
-             .HasConversion(id => id.Value, raw => new TenantId(raw))
-             .HasColumnName("tenant_id");
+            // DEC-095/ADR-0019 (#4545) — the owning SUBJECT, replacing tenant_id. Kind is a string for
+            // the same reason ScheduleEventType is (#3330); see ConnectionOwnerKind on why that is not a
+            // licence to reorder.
+            b.ComplexProperty(c => c.Owner, o =>
+            {
+                o.Property(x => x.Kind).HasColumnName("owner_kind").HasConversion<string>().HasMaxLength(32);
+                o.Property(x => x.Id).HasColumnName("owner_id");
+            });
             b.Property(c => c.Provider).HasColumnName("provider");
             b.Property(c => c.Status).HasColumnName("status");
             b.Property(c => c.CredentialRef)
@@ -55,9 +60,13 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(c => c.LastVerifiedAt).HasColumnName("last_verified_at");
             b.Ignore(c => c.DomainEvents);
 
-            b.HasIndex(nameof(PaymentProviderConnection.TenantId), nameof(PaymentProviderConnection.Provider))
-             .IsUnique()
-             .HasDatabaseName("uq_payment_provider_connections_tenant_provider");
+            // INV-PAY-009's cross-row half — one connection per (owner, provider) — is a UNIQUE INDEX
+            // created by the PaymentConnectionOwnerSubject migration, not declared here. EF cannot index
+            // the members of a complex property: `HasIndex("Owner_Kind", ...)` fails at model build with
+            // "no corresponding CLR property or field", because the members are not properties of this
+            // entity. The index is therefore owned by the migration and is invisible to the model
+            // snapshot — so a future `migrations add` will neither manage nor drop it. Anyone replacing
+            // this ComplexProperty with two scalar properties should move the index back up here.
         });
 
         builder.Entity<Payment>(b =>

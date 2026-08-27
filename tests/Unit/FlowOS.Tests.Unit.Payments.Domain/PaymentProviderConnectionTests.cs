@@ -15,7 +15,7 @@ public sealed class PaymentProviderConnectionTests
     private static ProviderCredential Credential(string cipherText = "ciphertext") => new(cipherText);
 
     private static PaymentProviderConnection Connected() =>
-        PaymentProviderConnection.Connect(Tenant, PaymentProvider.Monobank, Credential(), payoutDestination: null, UserId, Now);
+        PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, Credential(), payoutDestination: null, UserId, Now);
 
     [Fact]
     public void Connect_ValidInput_EmitsPaymentProviderConnected()
@@ -29,12 +29,12 @@ public sealed class PaymentProviderConnectionTests
     [Fact]
     public void Connect_EmptyCredential_Throws()
         => Assert.Throws<InvalidOperationException>(
-            () => PaymentProviderConnection.Connect(Tenant, PaymentProvider.Monobank, new ProviderCredential(""), null, UserId, Now));
+            () => PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, new ProviderCredential(""), null, UserId, Now));
 
     [Fact]
     public void Connect_PayoutDestinationWithEmptyDisplay_Throws()
         => Assert.Throws<InvalidOperationException>(
-            () => PaymentProviderConnection.Connect(Tenant, PaymentProvider.Monobank, Credential(),
+            () => PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, Credential(),
                 new PayoutDestination("", null), UserId, Now));
 
     [Fact]

@@ -170,7 +170,7 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
             new PaymentProviderConnectionRepository(db), new ScenarioEncryption());
 
         await handler.HandleAsync(new ConnectPaymentProviderCommand(
-            tenant, PaymentProvider.LiqPay, "test_private_key",
+            ConnectionOwner.Studio(tenant), PaymentProvider.LiqPay, "test_private_key",
             PayoutDestination: null, ConnectedByUserId: Guid.NewGuid()), CancellationToken.None);
     }
 
@@ -191,7 +191,7 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
             .HandleAsync(new GetPaymentTimingPolicyQuery(tenant), CancellationToken.None);
 
         var connections = await new GetPaymentProviderConnectionsQueryHandler(new PaymentProviderConnectionRepository(payments))
-            .HandleAsync(new GetPaymentProviderConnectionsQuery(tenant), CancellationToken.None);
+            .HandleAsync(new GetPaymentProviderConnectionsQuery(ConnectionOwner.Studio(tenant)), CancellationToken.None);
         // Compared as the booking page compares them — the DTO carries both as strings (#2950).
         var connected = connections.Any(c =>
             c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
@@ -205,6 +205,6 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
 // key vault into a test whose subject is whether a student sees a payment step.
 file sealed class ScenarioEncryption : ICredentialEncryptionService
 {
-    public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{plaintext}";
-    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext.Replace("enc:", string.Empty);
+    public string Encrypt(string plaintext, ConnectionOwner owner) => $"enc:{plaintext}";
+    public string Decrypt(string ciphertext, ConnectionOwner owner) => ciphertext.Replace("enc:", string.Empty);
 }

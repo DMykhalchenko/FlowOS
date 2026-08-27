@@ -626,24 +626,24 @@ public abstract class FlowOSTestContext : BunitContext
     {
         // #4337 — Pro, so this shared default keeps every surface that renders payment settings in the
         // state it had before the gate existed. A test about the LOCKED state says so explicitly.
-        public Task<bool> IsProAsync(PaymentsEntitlementSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
 
-        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([]);
 
         public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult(PaymentTimingPolicy.Off);
 
-        public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, PaymentsEntitlementSubject subject, CancellationToken cancellationToken)
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<PaymentsAdminResult> RotateAsync(Guid tenantId, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<PaymentsAdminResult> UpdatePayoutAsync(Guid tenantId, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<PaymentsAdminResult> DisconnectAsync(Guid tenantId, PaymentProvider provider, CancellationToken cancellationToken)
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)

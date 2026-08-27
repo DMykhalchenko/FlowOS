@@ -747,7 +747,7 @@
         try
         {
             _payPolicy = await Payments.GetPaymentTimingPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
-            var connections = await Payments.GetConnectionsAsync(_tenantId.Value.Value, CancellationToken.None);
+            var connections = await Payments.GetConnectionsAsync(PaymentsSubject.Studio(_tenantId.Value.Value), CancellationToken.None);
 
             // LiqPay SPECIFICALLY, mirroring BookingPage — not "any connected provider". The booking page
             // offers online prepay through LiqPay alone, so a studio with only Monobank connected would be

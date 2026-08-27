@@ -43,8 +43,8 @@ file sealed class FakeStoredPaymentMethodRepository : IStoredPaymentMethodReposi
 
 file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
 {
-    public string Encrypt(string plaintext, TenantId tenantId) => "enc:" + plaintext;
-    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext["enc:".Length..];
+    public string Encrypt(string plaintext, ConnectionOwner owner) => "enc:" + plaintext;
+    public string Decrypt(string ciphertext, ConnectionOwner owner) => ciphertext["enc:".Length..];
 }
 
 file sealed class FakeProviderTokenHasher : IProviderTokenHasher

@@ -65,7 +65,7 @@ internal static class DemoPlaceholderCredential
         try
         {
             publicKey = (await services.GetRequiredService<IPaymentProviderCredentialResolver>()
-                .ResolveAsync(tenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false)).PublicKey;
+                .ResolveAsync(ConnectionOwner.Studio(tenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false)).PublicKey;
         }
         catch (InvalidOperationException)
         {
@@ -95,12 +95,12 @@ internal static class DemoPlaceholderCredential
         }
 
         var repository = services.GetRequiredService<IPaymentProviderConnectionRepository>();
-        var connection = await repository.FindAsync(tenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        var connection = await repository.FindAsync(ConnectionOwner.Studio(tenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (connection is null)
             return;
 
         var plaintext = LiqPayCredential.Placeholder(placeholderLabel).Encode();
-        var ciphertext = services.GetRequiredService<ICredentialEncryptionService>().Encrypt(plaintext, tenantId);
+        var ciphertext = services.GetRequiredService<ICredentialEncryptionService>().Encrypt(plaintext, ConnectionOwner.Studio(tenantId));
 
         connection.RotateCredential(new ProviderCredential(ciphertext), DateTimeOffset.UtcNow);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

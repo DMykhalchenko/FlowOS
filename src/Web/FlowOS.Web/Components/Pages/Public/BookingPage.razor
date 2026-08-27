@@ -435,7 +435,7 @@ else
         _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
 
         _policy = await Payments.GetPaymentTimingPolicyAsync(Slot.TenantId.Value, CancellationToken.None);
-        var connections = await Payments.GetConnectionsAsync(Slot.TenantId.Value, CancellationToken.None);
+        var connections = await Payments.GetConnectionsAsync(PaymentsSubject.Studio(Slot.TenantId.Value), CancellationToken.None);
         _liqPayConnected = connections.Any(c =>
             c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
 

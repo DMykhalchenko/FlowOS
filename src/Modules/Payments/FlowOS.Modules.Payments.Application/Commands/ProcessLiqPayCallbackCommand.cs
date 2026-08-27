@@ -47,7 +47,9 @@ public sealed class ProcessLiqPayCallbackHandler
 
     public async Task<PaymentDto> HandleAsync(ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
     {
-        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #4545 — Studio(...) is today's routing unchanged: the credential is the VENUE's. #4544 makes
+        // this the event owner's.
+        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (!_signatureService.VerifySignature(command.Data, command.Signature, credential.PlaintextCredential))
             throw new InvalidOperationException("payment.invalid_signature");
 
@@ -62,7 +64,10 @@ public sealed class ProcessLiqPayCallbackHandler
         // tenant connection. Stamped after the payment lookup so it shares that lookup's commit; a stamp
         // that never reaches SaveChanges is proof thrown away.
         var connection = await _connections
-            .FindAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken)
+            // #4545 — Studio(tenantId) preserves EXACTLY today's routing: the rail is still the VENUE's.
+            // Making it the event owner's is #4544 — the owner had to become expressible before the
+            // money could be made to follow it.
+            .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.LiqPay, cancellationToken)
             .ConfigureAwait(false);
 
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })

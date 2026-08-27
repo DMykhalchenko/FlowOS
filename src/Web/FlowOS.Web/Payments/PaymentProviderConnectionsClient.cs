@@ -18,34 +18,49 @@ namespace FlowOS.Web.Payments;
 //
 // Deliberately not "Pro if either subject is Pro": a studio Host who personally holds practitioner Pro would
 // then unlock the STUDIO's payment acceptance, which is a different subject's entitlement.
-public readonly record struct PaymentsEntitlementSubject(bool IsPractitioner, Guid Id)
+//
+// #4545 — renamed from PaymentsSubject, because it now answers BOTH questions. Until DEC-095 it
+// governed only the entitlement while every credential read and write went to the tenant, so a practitioner
+// passed the gate as themselves and then edited the STUDIO's credentials. The type already carried the right
+// distinction; it simply was not consulted on the half that moves money, and a name saying "Entitlement"
+// is what made that split look intentional.
+public readonly record struct PaymentsSubject(bool IsPractitioner, Guid Id)
 {
-    public static PaymentsEntitlementSubject Studio(Guid tenantId) => new(false, tenantId);
+    public static PaymentsSubject Studio(Guid tenantId) => new(false, tenantId);
 
-    public static PaymentsEntitlementSubject Practitioner(Guid actorId) => new(true, actorId);
+    public static PaymentsSubject Practitioner(Guid actorId) => new(true, actorId);
+
+    // The Payments-domain owner this subject is. One conversion, in one place: a second mapping of
+    // (IsPractitioner, Id) onto a ConnectionOwner somewhere else is how the two halves drift apart again.
+    public ConnectionOwner ToConnectionOwner() => IsPractitioner
+        ? ConnectionOwner.Practitioner(new PlatformActorId(Id))
+        : ConnectionOwner.Studio(new TenantId(Id));
 }
 
 public interface IPaymentProviderConnectionsClient
 {
-    Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken);
+    // #4545 — every method that touches a CONNECTION takes the subject that owns it. The policy methods
+    // below deliberately keep taking a tenant: a booking-payment-timing policy and a trial-class policy are
+    // the studio's rules for its own room, not a property of whoever holds the rail.
+    Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken);
 
     // #4337 — taking money is a Pro capability (owner decision 2026-08-23, recorded on #4333). The settings
     // body asks this before rendering a provider's connect controls, so a Free subject sees the locked
     // «Розблокувати Pro» affordance instead. Routed through the client, like ShopAdminClient.IsProAsync
     // (#3181), so the entitlement read runs in a fresh child scope and never on the circuit DbContext (ADR-0014).
-    Task<bool> IsProAsync(PaymentsEntitlementSubject subject, CancellationToken cancellationToken);
+    Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken);
 
     Task<PaymentsAdminResult> ConnectAsync(
-        Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId,
-        PaymentsEntitlementSubject subject, CancellationToken cancellationToken);
+        PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId,
+        CancellationToken cancellationToken);
 
     Task<PaymentsAdminResult> RotateAsync(
-        Guid tenantId, PaymentProvider provider, string newCredential, CancellationToken cancellationToken);
+        PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken);
 
     Task<PaymentsAdminResult> UpdatePayoutAsync(
-        Guid tenantId, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken);
+        PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken);
 
-    Task<PaymentsAdminResult> DisconnectAsync(Guid tenantId, PaymentProvider provider, CancellationToken cancellationToken);
+    Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken);
 
     // #2949 — the studio's booking payment-timing policy (required/optional/off). Read defaults to Off.
     Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken);
@@ -116,14 +131,14 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         }
     }
 
-    public async Task<bool> IsProAsync(PaymentsEntitlementSubject subject, CancellationToken cancellationToken)
+    public async Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await IsProAsync(scope, subject, cancellationToken).ConfigureAwait(false);
     }
 
     private static Task<bool> IsProAsync(
-        AsyncServiceScope scope, PaymentsEntitlementSubject subject, CancellationToken cancellationToken)
+        AsyncServiceScope scope, PaymentsSubject subject, CancellationToken cancellationToken)
     {
         var entitlements = scope.ServiceProvider.GetRequiredService<IProEntitlementQuery>();
         return subject.IsPractitioner
@@ -131,16 +146,16 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
             : entitlements.IsProAsync(new TenantId(subject.Id), cancellationToken);
     }
 
-    public async Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPaymentProviderConnectionsQueryHandler>();
-        return await handler.HandleAsync(new GetPaymentProviderConnectionsQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new GetPaymentProviderConnectionsQuery(subject.ToConnectionOwner()), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PaymentsAdminResult> ConnectAsync(
-        Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId,
-        PaymentsEntitlementSubject subject, CancellationToken cancellationToken)
+        PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId,
+        CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
 
@@ -164,7 +179,7 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         try
         {
             await handler.HandleAsync(
-                new ConnectPaymentProviderCommand(new TenantId(tenantId), provider, credential, null, connectedByUserId),
+                new ConnectPaymentProviderCommand(subject.ToConnectionOwner(), provider, credential, null, connectedByUserId),
                 cancellationToken).ConfigureAwait(false);
             return PaymentsAdminResult.Ok();
         }
@@ -175,14 +190,14 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     }
 
     public async Task<PaymentsAdminResult> RotateAsync(
-        Guid tenantId, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+        PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RotatePaymentProviderCredentialHandler>();
         try
         {
             await handler.HandleAsync(
-                new RotatePaymentProviderCredentialCommand(new TenantId(tenantId), provider, newCredential),
+                new RotatePaymentProviderCredentialCommand(subject.ToConnectionOwner(), provider, newCredential),
                 cancellationToken).ConfigureAwait(false);
             return PaymentsAdminResult.Ok();
         }
@@ -193,14 +208,14 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     }
 
     public async Task<PaymentsAdminResult> UpdatePayoutAsync(
-        Guid tenantId, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+        PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdatePayoutDestinationHandler>();
         try
         {
             await handler.HandleAsync(
-                new UpdatePayoutDestinationCommand(new TenantId(tenantId), provider, new PayoutDestination(maskedAccountDisplay, recipientDisplayName)),
+                new UpdatePayoutDestinationCommand(subject.ToConnectionOwner(), provider, new PayoutDestination(maskedAccountDisplay, recipientDisplayName)),
                 cancellationToken).ConfigureAwait(false);
             return PaymentsAdminResult.Ok();
         }
@@ -210,14 +225,14 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         }
     }
 
-    public async Task<PaymentsAdminResult> DisconnectAsync(Guid tenantId, PaymentProvider provider, CancellationToken cancellationToken)
+    public async Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<DisconnectPaymentProviderHandler>();
         try
         {
             await handler.HandleAsync(
-                new DisconnectPaymentProviderCommand(new TenantId(tenantId), provider),
+                new DisconnectPaymentProviderCommand(subject.ToConnectionOwner(), provider),
                 cancellationToken).ConfigureAwait(false);
             return PaymentsAdminResult.Ok();
         }

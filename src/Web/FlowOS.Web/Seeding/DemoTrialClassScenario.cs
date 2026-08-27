@@ -188,7 +188,7 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
         await services.GetRequiredService<ConnectPaymentProviderHandler>()
             .HandleAsync(
                 new ConnectPaymentProviderCommand(
-                    tenantId,
+                    ConnectionOwner.Studio(tenantId),
                     PaymentProvider.LiqPay,
                     LiqPayCredential.Placeholder("demo_s10").Encode(),
                     new PayoutDestination("IBAN •• 0000 · Demo S10", "ФОП Демо С10"),

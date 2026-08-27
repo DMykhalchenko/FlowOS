@@ -32,13 +32,17 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
         _logger = logger;
     }
 
-    public async Task<ResolvedProviderCredential> ResolveAsync(TenantId tenantId, PaymentProvider provider, CancellationToken cancellationToken)
+    public async Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken cancellationToken)
     {
-        var connection = await _connections.FindAsync(tenantId, provider, cancellationToken).ConfigureAwait(false);
+        var connection = await _connections.FindAsync(owner, provider, cancellationToken).ConfigureAwait(false);
 
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })
         {
-            var plaintext = _encryption.Decrypt(connection.CredentialRef.CipherText, tenantId);
+            // Decrypted with the OWNER THE ROW ITSELF CARRIES, not with the owner that was asked for. The two
+            // agree on every path today, and the row is the authority if they ever stop agreeing: a
+            // credential belongs to whoever stored it, and decrypting under a caller-supplied identity is
+            // how a lookup bug turns into an unreadable credential rather than an empty result.
+            var plaintext = _encryption.Decrypt(connection.CredentialRef.CipherText, connection.Owner);
 
             // #3392 — LiqPay packs private+public key into one opaque string (LiqPayCredential.Encode),
             // the same trick PrivatBankTerminalCredential uses for its two-part secret. Every other
@@ -69,8 +73,8 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
             throw new InvalidOperationException("payment.provider_not_connected");
 
         _logger.LogWarning(
-            "Payments: tenant {TenantId} has no {Provider} connection — using platform-wide fallback credential (not a real merchant per ADR-0009)",
-            tenantId.Value, provider);
+            "Payments: owner {OwnerKind}/{OwnerId} has no {Provider} connection — using platform-wide fallback credential (not a real merchant per ADR-0009)",
+            owner.Kind, owner.Id, provider);
 
         var configKey = provider switch
         {

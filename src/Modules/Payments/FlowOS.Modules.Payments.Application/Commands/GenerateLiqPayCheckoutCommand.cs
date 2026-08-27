@@ -50,7 +50,9 @@ public sealed class GenerateLiqPayCheckoutHandler
         // refusal stranded a Pending payment, and the next attempt then found that row and returned no
         // checkout at all: one misconfigured studio turned a loud, fixable error into a booking that
         // silently could not be paid, and reconnecting the provider did not clear it.
-        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #4545 — Studio(...) is today's routing unchanged: the credential is the VENUE's. #4544 makes
+        // this the event owner's.
+        var credential = await _credentialResolver.ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
         {
             // The UI shows this refusal with the same copy as "never connected" (EventDetail.razor) — a

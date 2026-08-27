@@ -95,7 +95,7 @@ public class DemoPlaceholderCredentialTests
 
     private static PaymentProviderConnection ConnectedWith(LiqPayCredential credential)
         => PaymentProviderConnection.Connect(
-            Tenant, PaymentProvider.LiqPay, new ProviderCredential(Fake.Encode(credential.Encode())),
+            ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, new ProviderCredential(Fake.Encode(credential.Encode())),
             new PayoutDestination("IBAN •• 0000", "ФОП Демо"), Guid.NewGuid(), DateTimeOffset.UtcNow);
 
     private static IServiceProvider Services(
@@ -153,13 +153,13 @@ public class DemoPlaceholderCredentialTests
 
     private sealed class FakeEncryption : ICredentialEncryptionService
     {
-        public string Encrypt(string plaintext, TenantId tenantId) => Fake.Encode(plaintext);
-        public string Decrypt(string ciphertext, TenantId tenantId) => Fake.Decode(ciphertext);
+        public string Encrypt(string plaintext, ConnectionOwner owner) => Fake.Encode(plaintext);
+        public string Decrypt(string ciphertext, ConnectionOwner owner) => Fake.Decode(ciphertext);
     }
 
     private sealed class FakeResolver(string? publicKey, bool throws) : IPaymentProviderCredentialResolver
     {
-        public Task<ResolvedProviderCredential> ResolveAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
+        public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
             => throws
                 ? throw new InvalidOperationException("payment.provider_not_connected")
                 : Task.FromResult(new ResolvedProviderCredential("priv", IsPlatformFallback: false, PublicKey: publicKey));
@@ -167,12 +167,12 @@ public class DemoPlaceholderCredentialTests
 
     private sealed class FakeConnections(PaymentProviderConnection? connection) : IPaymentProviderConnectionRepository
     {
-        public Task<PaymentProviderConnection?> FindAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
+        public Task<PaymentProviderConnection?> FindAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
             => Task.FromResult(connection);
 
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 
-        public Task<IReadOnlyList<PaymentProviderConnection>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
+        public Task<IReadOnlyList<PaymentProviderConnection>> GetByOwnerAsync(ConnectionOwner owner, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task AddAsync(PaymentProviderConnection connection, CancellationToken ct)
