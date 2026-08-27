@@ -632,7 +632,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Can I take my data with me?</value>
   </data>
   <data name="Home.FaqA7" xml:space="preserve">
-    <value>Yes: request it any time from your Privacy settings, and we deliver your student list, your history, everything — within 30 days. It's a right built into the product, not something you have to argue for in a support ticket.</value>
+    <value>Yes: request it any time from your Privacy settings, and we deliver your data — your session history, your Trust record, and your connection with everyone you've taught: since when, how often, across how many studios — within 30 days. It's a right built into the product, not something you have to argue for in a support ticket.</value>
   </data>
   <data name="Home.Pricing" xml:space="preserve">
     <value>Pricing</value>
@@ -3105,7 +3105,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Practitioner profile — your page, your brand</value>
   </data>
   <data name="Pricing.Free.Cap2" xml:space="preserve">
-    <value>Your client base — yours, exportable on request</value>
+    <value>Your connection with students — stays with you, even if you leave the studio</value>
   </data>
   <data name="Pricing.Free.Cap3" xml:space="preserve">
     <value>Basic scheduling and bookings</value>
