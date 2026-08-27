@@ -36,7 +36,15 @@ public sealed class PublicOfferContentTests
         var text = ReadOffer(locale);
 
         foreach (var period in new[] { BillingPeriod.Month, BillingPeriod.SixMonth, BillingPeriod.Year })
-            Assert.Contains(FormatUah(SubscriptionPlanPricing.PriceFor(period).Uah, locale), text);
+        {
+            var price = SubscriptionPlanPricing.PriceFor(period);
+            // "#,0" rounds to whole hryvnia — silent for a value that is one today, but a future price
+            // with a fractional kopeck part (2700.50) would round to "2 700" and still match the document,
+            // masking the exact discrepancy this test exists to catch. Fail loudly on that instead of
+            // formatting past it (review finding on #4554).
+            Assert.True(price.Kopecks % 100 == 0, $"{period} priced at {price} has a fractional part FormatUah cannot represent — update this test's formatting before trusting it.");
+            Assert.Contains(FormatUah(price.Uah, locale), text);
+        }
     }
 
     private static string FormatUah(decimal uah, string locale)

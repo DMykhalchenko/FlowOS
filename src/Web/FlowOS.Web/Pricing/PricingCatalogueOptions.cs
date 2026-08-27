@@ -24,8 +24,9 @@ public sealed class PricingCatalogueOptions
     // filled, never which tiers exist. The tiers are canon; a config that names an unknown key is
     // refused by Validate() rather than silently matching nothing. A key may appear more than once, one
     // entry per period (#4166) — "pro" priced monthly and again for six/twelve months is multiple
-    // entries sharing a key, NOT a second tier. That distinction is the whole of #4402: 500/2500/5000
-    // are the three PERIODS of the one paid tier, and reading them as three tiers is what DEC-088 did.
+    // entries sharing a key, NOT a second tier. That distinction is the whole of #4402: 500/2700/5000
+    // (originally read as 500/2500/5000 under DEC-088) are the three PERIODS of the one paid tier, and
+    // reading them as three tiers is what DEC-088 did.
     public IList<PricingPlanOption> Plans { get; set; } = [];
 
     public PricingMerchantOptions Merchant { get; set; } = new();
