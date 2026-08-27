@@ -35,6 +35,12 @@ internal sealed class TelegramAnnouncementTemplateResolver : ITelegramAnnounceme
             ["uk"] = "🟢 Звільнилось місце: {ClassName}, {When}.",
             ["uk-UA"] = "🟢 Звільнилось місце: {ClassName}, {When}.",
         },
+        [TelegramAnnouncementTemplateKey.SeriesScheduled] = new()
+        {
+            ["en"] = "📅 New series scheduled: {ClassName}, {Count} classes starting {When}.",
+            ["uk"] = "📅 Заплановано серію занять: {ClassName}, {Count} занять, перше {When}.",
+            ["uk-UA"] = "📅 Заплановано серію занять: {ClassName}, {Count} занять, перше {When}.",
+        },
     };
 
     public string Resolve(

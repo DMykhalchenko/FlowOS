@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
 
@@ -422,6 +423,73 @@ public sealed class ScheduleSlotHandlerTests
             CancellationToken.None);
 
         Assert.All(result, dto => Assert.Equal("Draft", dto.Status));
+    }
+
+    // #4599 — the fix under test: every occurrence still transitions to BookingOpen (still individually
+    // bookable), but a multi-occurrence series raises exactly ONE SlotSeriesOpened (on the first
+    // occurrence, by start time) instead of one BookingOpened per occurrence — so a fan-out consumer
+    // hears "N classes scheduled" once, not N near-identical messages.
+    [Fact]
+    public async Task CreateSeries_MultipleOccurrences_RaisesOneSeriesEvent_AndNoIndividualBookingOpened()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        var start = Now.AddDays(30);
+        var result = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 4),
+            CancellationToken.None);
+
+        Assert.All(result, dto => Assert.Equal("BookingOpen", dto.Status));
+
+        var stored = await repo.GetByTenantAsync(Tenant, 0, 100, CancellationToken.None);
+        var allEvents = stored.SelectMany(s => s.DomainEvents).ToList();
+
+        Assert.Empty(allEvents.OfType<BookingOpened>());
+        var seriesEvent = Assert.Single(allEvents.OfType<SlotSeriesOpened>());
+        Assert.Equal(4, seriesEvent.OccurrenceCount);
+        Assert.Equal(start, seriesEvent.FirstOccurrenceStartUtc);
+
+        var firstOccurrence = stored.OrderBy(s => s.TimeRange.StartUtc).First();
+        Assert.Contains(seriesEvent, firstOccurrence.DomainEvents);
+    }
+
+    // A series command asked for exactly one occurrence must still behave like an ordinary single-slot
+    // create: its own BookingOpened, no batch event — nothing to collapse.
+    [Fact]
+    public async Task CreateSeries_SingleOccurrence_AnnouncesIndividuallyLikeBefore()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now.AddDays(30), Now.AddDays(30).AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 1),
+            CancellationToken.None);
+
+        var stored = await repo.GetByTenantAsync(Tenant, 0, 100, CancellationToken.None);
+        var allEvents = stored.SelectMany(s => s.DomainEvents).ToList();
+
+        Assert.Single(allEvents.OfType<BookingOpened>());
+        Assert.Empty(allEvents.OfType<SlotSeriesOpened>());
+    }
+
+    // Mirrors CreateSeries_MultipleOccurrences_... for the draft path: nothing opens for booking, so
+    // nothing should announce at all — neither per-occurrence nor as a batch.
+    [Fact]
+    public async Task CreateSeries_OpenForBookingFalse_RaisesNoBookingEventsAtAll()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now.AddDays(30), Now.AddDays(30).AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3, OpenForBooking: false),
+            CancellationToken.None);
+
+        var stored = await repo.GetByTenantAsync(Tenant, 0, 100, CancellationToken.None);
+        var allEvents = stored.SelectMany(s => s.DomainEvents).ToList();
+
+        Assert.Empty(allEvents.OfType<BookingOpened>());
+        Assert.Empty(allEvents.OfType<SlotSeriesOpened>());
     }
 
     [Fact]
