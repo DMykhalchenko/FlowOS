@@ -294,6 +294,14 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // separate aggregate (independent lifecycle), referenced by id like Booking.MembershipId.
             b.Property(s => s.PaymentMethodId).HasColumnName("payment_method_id")
              .HasConversion(new ValueConverter<BillingPaymentMethodId, Guid>(id => id.Value, raw => new BillingPaymentMethodId(raw)));
+            // #4537 — the optional discount (100% = comp). A nullable complex property: absent means "no
+            // discount, pay list price", never a zero-value row.
+            b.ComplexProperty(s => s.Discount, db =>
+            {
+                db.Property(x => x.PercentOff).HasColumnName("discount_percent_off");
+                db.Property(x => x.Reason).HasColumnName("discount_reason").HasMaxLength(500);
+                db.Property(x => x.RemainingPeriods).HasColumnName("discount_remaining_periods");
+            });
             b.Ignore(s => s.DomainEvents);
 
             // One subscription per subject (#3175) — a UNIQUE index on (subject_kind, subject_id). Created

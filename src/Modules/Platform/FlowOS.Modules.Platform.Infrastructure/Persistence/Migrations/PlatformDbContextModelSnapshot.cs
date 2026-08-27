@@ -487,6 +487,23 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("trial_ends_at");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Discount", "FlowOS.Modules.Platform.Domain.Subscriptions.Subscription.Discount#SubscriptionDiscount", b1 =>
+                        {
+                            b1.Property<int>("PercentOff")
+                                .HasColumnType("integer")
+                                .HasColumnName("discount_percent_off");
+
+                            b1.Property<string>("Reason")
+                                .IsRequired()
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("discount_reason");
+
+                            b1.Property<int?>("RemainingPeriods")
+                                .HasColumnType("integer")
+                                .HasColumnName("discount_remaining_periods");
+                        });
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Subject", "FlowOS.Modules.Platform.Domain.Subscriptions.Subscription.Subject#SubscriptionSubject", b1 =>
                         {
                             b1.IsRequired();

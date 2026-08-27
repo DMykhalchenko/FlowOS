@@ -37,7 +37,10 @@ public sealed class PublicOfferContentTests
 
         foreach (var period in new[] { BillingPeriod.Month, BillingPeriod.SixMonth, BillingPeriod.Year })
         {
-            var price = SubscriptionPlanPricing.PriceFor(period);
+            // The public offer covers the Practitioner subscription only (#4537's Studio rate is not yet
+            // publicly offered — billing can charge it, but /pricing and this legal document stay scoped to
+            // the practitioner subject until #4572 ships the studio offer).
+            var price = SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Practitioner, period);
             // "#,0" rounds to whole hryvnia — silent for a value that is one today, but a future price
             // with a fractional kopeck part (2700.50) would round to "2 700" and still match the document,
             // masking the exact discrepancy this test exists to catch. Fail loudly on that instead of

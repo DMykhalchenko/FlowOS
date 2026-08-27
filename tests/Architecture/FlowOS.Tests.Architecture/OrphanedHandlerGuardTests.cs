@@ -166,6 +166,11 @@ public sealed class OrphanedHandlerGuardTests
         // the iCal feed tasks above.
         ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
         ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
+
+        // #4537 — grants/replaces a subscription discount (100% = comp). Domain model + Application command
+        // are tested (SubscriptionTests, GrantSubscriptionDiscountHandlerTests); the admin surface that
+        // would call it (an ops CLI verb or an admin Razor page) is deliberately a separate follow-up.
+        ["GrantSubscriptionDiscountHandler"] = "#4571 — admin surface to grant a discount, not yet built",
     };
 
     [Fact]

@@ -41,9 +41,10 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
             // Displayed prices must read from SubscriptionPlanPricing.PriceFor — the same source
             // StartSubscriptionPurchaseHandler charges — never a literal that could drift from it (#4531).
-            Assert.Contains("500 UAH", visible);
-            Assert.Contains("2 700 UAH", visible);
-            Assert.Contains("5 000 UAH", visible);
+            // This page always purchases for a tenant (Studio subject), so it's the Studio rate (#4537).
+            Assert.Contains("1 500 UAH", visible);
+            Assert.Contains("8 100 UAH", visible);
+            Assert.Contains("15 000 UAH", visible);
         });
     }
 

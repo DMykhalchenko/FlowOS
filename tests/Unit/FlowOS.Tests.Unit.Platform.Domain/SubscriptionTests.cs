@@ -583,4 +583,206 @@ public sealed class SubscriptionTests
 
         Assert.False(sub.CancelRequested);
     }
+
+    // --- #4537 — SubscriptionDiscount / comp ---
+
+    [Fact]
+    public void GrantDiscount_SetsDiscount_AndRaisesAnEvent()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        sub.GrantDiscount(100, "related party", validForPeriods: null, Now);
+
+        Assert.NotNull(sub.Discount);
+        Assert.True(sub.Discount!.Value.IsFullComp);
+        Assert.Equal("related party", sub.Discount.Value.Reason);
+        Assert.Null(sub.Discount.Value.RemainingPeriods);
+        var e = Assert.IsType<SubscriptionDiscountGranted>(sub.DomainEvents.Last());
+        Assert.Equal(100, e.PercentOff);
+    }
+
+    [Fact]
+    public void GrantDiscount_OnACancelledSubscription_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        sub.Cancel(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.GrantDiscount(50, "promo", 3, Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(101)]
+    public void GrantDiscount_WithAnOutOfRangePercent_Throws(int percentOff)
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.GrantDiscount(percentOff, "promo", null, Now));
+        Assert.Equal("platform.subscription.discount_percent_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void GrantDiscount_WithABlankReason_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.GrantDiscount(50, "  ", null, Now));
+        Assert.Equal("platform.subscription.discount_reason_required", ex.Message);
+    }
+
+    [Fact]
+    public void GrantDiscount_WithANonPositivePeriodCount_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.GrantDiscount(50, "promo", 0, Now));
+        Assert.Equal("platform.subscription.discount_periods_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void RemoveDiscount_WithNoDiscount_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RemoveDiscount(Now));
+        Assert.Equal("platform.subscription.no_discount_to_remove", ex.Message);
+    }
+
+    [Fact]
+    public void RemoveDiscount_ClearsIt_AndRaisesAnEvent()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        sub.GrantDiscount(50, "promo", null, Now);
+
+        sub.RemoveDiscount(Now + TimeSpan.FromDays(1));
+
+        Assert.Null(sub.Discount);
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionDiscountRemoved);
+    }
+
+    [Fact]
+    public void APeriodLimitedDiscount_CountsDownOnEveryRenewal_AndExpiresAtZero()
+    {
+        var sub = Subscription.StartTrial(APractitioner(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        var periodEnd = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, periodEnd); // 1st period consumes one of the 2 remaining
+        sub.GrantDiscount(50, "promo", validForPeriods: 2, Now);
+
+        Assert.Equal(2, sub.Discount!.Value.RemainingPeriods);
+
+        sub.Renew(periodEnd, periodEnd + TimeSpan.FromDays(30), periodEnd + TimeSpan.FromDays(30));
+        Assert.Equal(1, sub.Discount!.Value.RemainingPeriods);
+
+        var secondRenewAt = periodEnd + TimeSpan.FromDays(30);
+        sub.Renew(secondRenewAt, secondRenewAt + TimeSpan.FromDays(30), secondRenewAt + TimeSpan.FromDays(30));
+        Assert.Null(sub.Discount);
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionDiscountExpired);
+    }
+
+    [Fact]
+    public void AnIndefiniteDiscount_NeverCountsDown()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        var periodEnd = Now + TimeSpan.FromDays(30);
+        sub.GrantDiscount(100, "related party", validForPeriods: null, Now);
+
+        sub.Activate(Now, periodEnd);
+        sub.RecordCompedRenewal(periodEnd, periodEnd + TimeSpan.FromDays(30));
+
+        Assert.NotNull(sub.Discount);
+        Assert.True(sub.Discount!.Value.IsFullComp);
+    }
+
+    [Fact]
+    public void RecordCompedRenewal_AdvancesThePeriod_ResetsDunning_AndRecordsAZeroSettlementWithReason()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        var periodEnd = Now + TimeSpan.FromDays(30);
+        sub.GrantDiscount(100, "related party", null, Now);
+        sub.Activate(Now, periodEnd);
+
+        var nextPeriodEnd = periodEnd + TimeSpan.FromDays(30);
+        sub.RecordCompedRenewal(periodEnd, nextPeriodEnd);
+
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.Equal(nextPeriodEnd, sub.CurrentPeriodEndsAt);
+        Assert.Equal(0, sub.DunningAttempt);
+        // Never armed a charge — a comped subject must never reach the acquirer.
+        Assert.Null(sub.ChargeInitiatedAt);
+        Assert.Null(sub.PendingChargeOrderId);
+        var e = Assert.IsType<SubscriptionRenewedWithoutCharge>(sub.DomainEvents.Last());
+        Assert.Equal(0, e.Amount.Kopecks);
+        Assert.Equal("related party", e.Reason);
+    }
+
+    [Fact]
+    public void RecordCompedRenewal_WithoutAFullDiscount_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        var periodEnd = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, periodEnd);
+        sub.GrantDiscount(50, "promo", null, Now); // partial, not a comp
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.RecordCompedRenewal(periodEnd, periodEnd + TimeSpan.FromDays(30)));
+        Assert.Equal("platform.subscription.comp_requires_full_discount", ex.Message);
+    }
+
+    [Fact]
+    public void BeginCharge_OnAFullyCompedSubscription_Throws_ItMustNeverReachTheAcquirer()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+        sub.GrantDiscount(100, "related party", null, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now));
+        Assert.Equal("platform.subscription.comped_subscription_no_charge", ex.Message);
+    }
+
+    [Fact]
+    public void Renew_OnAFullyCompedSubscription_Throws_UseRecordCompedRenewalInstead()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        var periodEnd = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, periodEnd);
+        sub.GrantDiscount(100, "related party", null, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.Renew(periodEnd, periodEnd + TimeSpan.FromDays(30), periodEnd + TimeSpan.FromDays(30)));
+        Assert.Equal("platform.subscription.comped_subscription_no_charge", ex.Message);
+    }
+
+    [Fact]
+    public void RecordChargeFailure_OnAFullyCompedSubscription_Throws_ItCanNeverFailAChargeItWasNeverSent()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.GrantDiscount(100, "related party", null, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(at, Dunning));
+        Assert.Equal("platform.subscription.comped_subscription_no_charge", ex.Message);
+    }
+
+    [Fact]
+    public void SubscriptionDiscount_Apply_ReducesTheListPriceByThePercentage()
+    {
+        var discount = SubscriptionDiscount.Create(25, "partner rate", 6);
+
+        var discounted = discount.Apply(FlowOS.BuildingBlocks.Domain.Monetary.Money.FromUah(500));
+
+        Assert.Equal(375m, discounted.Uah);
+    }
+
+    [Fact]
+    public void SubscriptionDiscount_FullComp_ReducesTheListPriceToZero()
+    {
+        var discount = SubscriptionDiscount.Create(100, "related party", null);
+
+        var discounted = discount.Apply(FlowOS.BuildingBlocks.Domain.Monetary.Money.FromUah(1500));
+
+        Assert.Equal(0m, discounted.Uah);
+    }
 }
