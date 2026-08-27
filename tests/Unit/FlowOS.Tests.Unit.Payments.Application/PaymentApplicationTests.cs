@@ -266,15 +266,72 @@ public sealed class PaymentApplicationTests
     public async Task MarkPosChargeCompleted_SettlesTheCharge()
     {
         var payments = new FakePaymentRepository();
-        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()))
+        var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
+        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
             .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-c", 85000, "Mat", PosToken), CancellationToken.None);
 
-        await new MarkPosChargeCompletedHandler(payments)
+        await new MarkPosChargeCompletedHandler(payments, connections)
             .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-77"), CancellationToken.None);
 
         var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
         Assert.Equal(PaymentStatus.Completed, payment!.Status);
         Assert.Equal("bank-ref-77", payment.CallbackData);
+    }
+
+    // #4606 — the rail could take money indefinitely and still read as never verified: MarkVerified had
+    // exactly two call sites, neither of them PrivatBank's. A confirmed check.php result is the bank
+    // accepting the tenant's own credential, which is what the stamp means (#3388).
+    [Fact]
+    public async Task MarkPosChargeCompleted_StampsTheTerminalConnectionAsVerified()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
+        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-v", 85000, "Mat", PosToken), CancellationToken.None);
+
+        var before = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, CancellationToken.None);
+        Assert.Null(before!.LastVerifiedAt);
+
+        await new MarkPosChargeCompletedHandler(payments, connections)
+            .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-88"), CancellationToken.None);
+
+        var after = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, CancellationToken.None);
+        Assert.NotNull(after!.LastVerifiedAt);
+    }
+
+    // The stamp must not outlive a transition that threw. Both repositories share one scoped
+    // PaymentsDbContext, so a connection mutated before the throw stays tracked and dirty and commits on
+    // the next SaveChanges in the circuit — recording the credential as provider-verified on the one path
+    // where the provider result was unusable.
+    [Fact]
+    public async Task MarkPosChargeCompleted_BlankBankReference_LeavesTheConnectionUnverified()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
+        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-nv", 85000, "Mat", PosToken), CancellationToken.None);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => new MarkPosChargeCompletedHandler(payments, connections)
+            .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "   "), CancellationToken.None));
+
+        var connection = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, CancellationToken.None);
+        Assert.Null(connection!.LastVerifiedAt);
+    }
+
+    // No row means the charge ran on a credential that belongs to no connection — nothing to stamp, and
+    // the settlement must still go through rather than throwing on the missing connection.
+    [Fact]
+    public async Task MarkPosChargeCompleted_NoConnection_StillSettles()
+    {
+        var payments = new FakePaymentRepository();
+        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()))
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-nc", 85000, "Mat", PosToken), CancellationToken.None);
+
+        await new MarkPosChargeCompletedHandler(payments, new FakeProviderConnectionRepository())
+            .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-99"), CancellationToken.None);
+
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
     }
 
     [Fact]
