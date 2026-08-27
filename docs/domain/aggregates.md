@@ -71,6 +71,27 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - DataExportRequested
   - AccountDeletionRequested
 
+### Aggregate: DataExportPackage
+- Purpose: the machine-assembled answer to a `DataExport` request — what was built, where it was stored, and the expiring link it was handed over through (#4539). This is the mechanism that replaces the manual fulfillment `PrivacyRequest` above was shipped with; the operator path remains as the fallback whenever assembly or delivery fails.
+- Scope: platform-scoped (`IPlatformOwned`, owns `PlatformActorId`), for the same reason `PrivacyRequest` is (DEC-003) — the dossier spans every tenant the actor takes part in, so no tenant owns it. Only the READ crosses tenants; ownership does not.
+- Deliberately holds no reference to `PrivacyRequest`: the two are joined by events over the outbox, which is what keeps the manual admin path working unchanged when the automated one fails.
+- Invariants:
+  - INV-PRIV-002: a package cannot be marked Delivered before it has been built — there is nothing to deliver, and the event raised on delivery is what completes the `PrivacyRequest`
+  - INV-PRIV-003: a delivery link cannot be consumed once expired or exhausted; enforced in the aggregate, not only at the download endpoint (ADR-0011 §3)
+  - at most one package per `PrivacyRequestId` — handler check plus a DB unique index as the hard backstop, the same shape INV-PRIV-001 uses
+  - a link that never passed through `DataExportDeliveryLink.Issue` cannot be attached to a package
+- Delivery link: 7 days, 5 uses — owner rulings recorded on #4539, held as constants on the value object rather than in configuration, so that changing a compliance-relevant window is a reviewed diff.
+- Typical behaviors:
+  - begin assembly, build with the stored archive and its link
+  - record that the link was delivered (the notification transport accepted it — not that the person opened it)
+  - consume the link on download
+  - fail, naming the module that did not answer, leaving the request open for the operator
+- Domain events:
+  - DataExportPackageBuilt
+  - DataExportPackageDelivered
+  - DataExportLinkConsumed
+  - DataExportPackageFailed
+
 ---
 
 ## Teacher
