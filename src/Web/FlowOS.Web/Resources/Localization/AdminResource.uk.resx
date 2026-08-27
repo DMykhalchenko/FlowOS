@@ -3763,4 +3763,34 @@
   <data name="SubscriptionLedger.CountTruncated" xml:space="preserve">
     <value>показано перші 200, є ще</value>
   </data>
+  <data name="ClientRelationships.Loading" xml:space="preserve">
+    <value>Завантажуємо ваших клієнтів…</value>
+  </data>
+  <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
+    <value>Поки що немає жодних стосунків із клієнтами</value>
+  </data>
+  <data name="ClientRelationships.EmptyHint" xml:space="preserve">
+    <value>Стосунки з'являться тут після першого спільного заняття, де б воно не відбулося.</value>
+  </data>
+  <data name="ClientRelationships.VisibleToggleTitle" xml:space="preserve">
+    <value>Показувати у вашому списку клієнтів</value>
+  </data>
+  <data name="ClientRelationships.ContactsSinceFallback.One" xml:space="preserve">
+    <value>{0} контакт з {1}</value>
+  </data>
+  <data name="ClientRelationships.ContactsSinceFallback.Few" xml:space="preserve">
+    <value>{0} контакти з {1}</value>
+  </data>
+  <data name="ClientRelationships.ContactsSinceFallback.Many" xml:space="preserve">
+    <value>{0} контактів з {1}</value>
+  </data>
+  <data name="ClientRelationships.Detail.One" xml:space="preserve">
+    <value>Відколи {1} · востаннє {2} · {0} дія</value>
+  </data>
+  <data name="ClientRelationships.Detail.Few" xml:space="preserve">
+    <value>Відколи {1} · востаннє {2} · {0} дії</value>
+  </data>
+  <data name="ClientRelationships.Detail.Many" xml:space="preserve">
+    <value>Відколи {1} · востаннє {2} · {0} дій</value>
+  </data>
 </root>

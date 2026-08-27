@@ -70,10 +70,22 @@ public static class ProfileMetaFormatter
     /// ledger's act count and act-history label, #4498).
     /// </summary>
     public static string Plural(IStringLocalizer localizer, string keyPrefix, int n)
+        => Plural(localizer, keyPrefix, n, []);
+
+    /// <summary>
+    /// Same three-form lookup, for a template that needs more than the count itself (e.g. "{0} contacts
+    /// since {1}", #4577) — <paramref name="n"/> is always format argument 0, <paramref name="extra"/>
+    /// fills 1.. onward. Kept as an overload rather than a second helper so a caller with a compound
+    /// template still shares the one Slavic form-selection rule.
+    /// </summary>
+    public static string Plural(IStringLocalizer localizer, string keyPrefix, int n, params object[] extra)
     {
         var form = UkrainianForm(n);
         var template = localizer[$"{keyPrefix}.{form}"].Value;
-        return string.Format(CultureInfo.CurrentCulture, template, n);
+        var args = new object[extra.Length + 1];
+        args[0] = n;
+        extra.CopyTo(args, 1);
+        return string.Format(CultureInfo.CurrentCulture, template, args);
     }
 
     // Picks one/few/many for the current UI culture. Ukrainian uses the Slavic 3-form rule;

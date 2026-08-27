@@ -167,14 +167,12 @@ public sealed class OrphanedHandlerGuardTests
         ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
         ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
 
-        // DEC-097 (#4546) — the derived read over the append-only TeacherClientAct chain, and the
-        // per-client hide preference. The write side (AppendTeacherClientActHandler) IS reachable, from
-        // OccurrenceSealedTeacherClientActHandler on OccurrenceSealed — only the teacher-facing READ/
-        // toggle surface has no caller yet. Same pre-existing gap as GetStudentsForTeacherHandler/
-        // EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler above: the whole "teacher's portable
-        // client/student base" UI has never been built in this product, for either flow.
-        ["GetClientRelationshipsForTeacherHandler"] = "#4577 — teacher-facing client-relationships UI, not yet built",
-        ["SetTeacherClientVisibilityHandler"] = "#4577 — same surface as above, the per-client hide toggle",
+        // #4577 shipped the teacher-facing READ/toggle surface (ClientRelationshipsSettingsBody, via
+        // IClientRelationshipsClient) — GetClientRelationshipsForTeacherHandler and
+        // SetTeacherClientVisibilityHandler have real callers now and are removed from this list. The
+        // OTHER flow — GetStudentsForTeacherHandler/EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler
+        // above — is a deliberately separate surface (DEC-094/DEC-097 owner ruling Q5) and stays orphaned
+        // under #2559.
     };
 
     [Fact]
