@@ -6,6 +6,10 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
+using FlowOS.BuildingBlocks.Domain.Privacy;
+
+using FlowOS.BuildingBlocks.Infrastructure.Privacy;
+
 namespace FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 // Drains every tracked aggregate's domain events into the outbox — INSIDE the same SaveChanges, and
@@ -74,14 +78,59 @@ public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
 
             foreach (var domainEvent in entry.Entity.DomainEvents)
             {
+                var occurredAt = OccurredAt(domainEvent, now);
+
                 context.Add(OutboxMessage.For(
                     tenant,
                     domainEvent.GetType().FullName ?? domainEvent.GetType().Name,
                     JsonSerializer.Serialize(domainEvent, domainEvent.GetType()),
-                    OccurredAt(domainEvent, now)));
+                    occurredAt));
+
+                Project(context, domainEvent, occurredAt);
             }
 
             entry.Entity.ClearDomainEvents();
+        }
+    }
+
+    // The personal-data projection (#4618, ruling on #4539). An event that carries personal data
+    // describes ITSELF into a sink; nothing here knows a single concrete event type, and no module's
+    // event shape is known outside that module.
+    //
+    // It happens HERE, and not on the drain, for a reason that only became visible when the drain was
+    // tried: OutboxDrainer dispatches by exact EventType STRING, so a generic reader would first have
+    // to turn that string back into a Type — reflection, a type map, and a new silent failure whenever
+    // resolution missed. At this point the event is still a live object, so `is ICarriesPersonalData`
+    // is a plain type test. The projection is also written in the aggregate's own transaction, which
+    // means it can never lag the data it describes: an export is never quietly out of date.
+    //
+    // Nothing here resolves the client onto an account. That needs a query, and a query inside
+    // SaveChanges runs on a context that is mid-save; the row is written unresolved and a background
+    // pass attaches it. See PersonalDataRecord.ActorId.
+    private static void Project(DbContext context, object domainEvent, DateTimeOffset occurredAt)
+    {
+        if (domainEvent is not ICarriesPersonalData carrier)
+        {
+            return;
+        }
+
+        var described = new DescribedPersonalData();
+        carrier.Describe(described);
+
+        foreach (var entry in described.Entries)
+        {
+            // Data about nobody has no file to go in, and filing it under a guess would put it in
+            // somebody else's. A describing event that produced no fields is likewise nothing to keep.
+            if (entry.Subject.IsUnknown || !entry.HasFields)
+            {
+                continue;
+            }
+
+            context.Add(PersonalDataRecord.Described(
+                entry.Subject,
+                entry.Section,
+                entry.ToJson(),
+                occurredAt));
         }
     }
 

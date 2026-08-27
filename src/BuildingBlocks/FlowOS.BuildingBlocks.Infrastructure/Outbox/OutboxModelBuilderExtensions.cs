@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -20,8 +21,15 @@ public static class OutboxModelBuilderExtensions
     //
     // Exactly one context owns the migration (`ownsMigration: true`); the rest map the same table
     // read/write but generate no DDL for it, or 16 migrations would each try to create it.
+    // The personal-data projection travels WITH the outbox rather than being a second call every
+    // context has to remember (#4618). Both tables are written by the same interceptor, in the same
+    // transaction, for the same reason; and a module that mapped one and forgot the other would lose
+    // that module's personal data from every export, silently and with nothing failing. Coupling them
+    // means a new DbContext cannot opt out of the projection by omission.
     public static ModelBuilder AddOutbox(this ModelBuilder builder, bool ownsMigration = false)
     {
+        builder.AddPersonalDataProjection(ownsMigration);
+
         builder.Entity<OutboxMessage>(b =>
         {
             b.ToTable(Table, Schema, t =>
