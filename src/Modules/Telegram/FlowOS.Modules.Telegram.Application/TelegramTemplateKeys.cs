@@ -48,4 +48,13 @@ public static class TelegramTemplateKeys
 
     public const string ErrorBindingRequired = "telegram.error.binding_required";
     public const string ErrorAccountNotLinked = "telegram.error.account_not_linked";
+
+    // #4527 — the /confirm side of studio-bot-in-groups. Mirrors #4503's StartWrongChatType, inverted:
+    // an announcement channel IS a group by definition, so /confirm refuses everywhere else instead.
+    public const string ConfirmWrongChatType = "telegram.command.confirm.wrong_chat_type";
+    public const string ConfirmSucceeded = "telegram.command.confirm.succeeded";
+    // One key for every refusal reason (bad/expired/reused code, non-admin confirmer, chat already
+    // registered) — same posture as BookingFailed above: the group admin gets an honest "did not work",
+    // not a raw domain error key, and Studio settings (where the code came from) is where they retry.
+    public const string ConfirmFailed = "telegram.command.confirm.failed";
 }

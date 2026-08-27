@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Security.Cryptography;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Queries;
@@ -9,16 +8,10 @@ namespace FlowOS.Modules.Telegram.Application.Commands;
 
 public sealed record IssueTelegramLinkCodeCommand(TenantId TenantId, PlatformActorId ActorId);
 
-// Mints the one-time code a Telegram deep link carries (#2570).
-//
-// The code is a CREDENTIAL — whoever holds it can point a Telegram account at this person's
-// notifications — so it is drawn from a cryptographic RNG, not Guid.NewGuid() and certainly not
-// Random. Telegram's start payload allows [A-Za-z0-9_-] and at most 64 characters; 32 bytes of
-// randomness in base64url is 43, comfortably inside that and far beyond guessing.
+// Mints the one-time code a Telegram deep link carries (#2570). See TelegramCredentialCode for the
+// credential-strength rationale (shared with the group-link code issuer, #4527).
 public sealed class IssueTelegramLinkCodeHandler
 {
-    private const int CodeBytes = 32;
-
     private readonly ITelegramLinkCodeRepository _codes;
     private readonly TimeProvider _clock;
 
@@ -40,7 +33,7 @@ public sealed class IssueTelegramLinkCodeHandler
         if (existing is not null)
             return existing.Code;
 
-        var code = Base64Url(RandomNumberGenerator.GetBytes(CodeBytes));
+        var code = TelegramCredentialCode.Generate();
 
         var linkCode = TelegramLinkCode.Issue(command.TenantId, command.ActorId, code, _clock.GetUtcNow());
 
@@ -49,9 +42,4 @@ public sealed class IssueTelegramLinkCodeHandler
 
         return code;
     }
-
-    // Telegram's payload alphabet — '+', '/' and '=' are not in it, so a plain Base64 string would be
-    // silently mangled by the link rather than rejected, and the code would simply never match.
-    private static string Base64Url(byte[] bytes) =>
-        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }
