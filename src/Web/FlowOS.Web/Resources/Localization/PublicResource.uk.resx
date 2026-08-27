@@ -1145,7 +1145,7 @@
     <value>Не вдалося змінити підписку. Спробуйте ще раз.</value>
   </data>
   <data name="Settings.PageTitle" xml:space="preserve">
-    <value>Налаштування акаунту — FlowOS</value>
+    <value>Налаштування акаунту</value>
   </data>
   <data name="Settings.Stub.Body" xml:space="preserve">
     <value>Розділ у розробці — детальний дизайн полів під час імплементації.</value>
