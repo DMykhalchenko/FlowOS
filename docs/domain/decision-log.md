@@ -3855,3 +3855,95 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
      #4548's grant, since the rate is a term of the lease.
 - Implementation is **not** in #4547. The build is a separate child of #4542, and the lease this charge
   hangs from is #4548's shape to decide — the two entries are siblings and must be read together.
+
+---
+
+## DEC-097
+- Title: A client relationship is portable through a teacher-owned edge, not by relocating `Client`
+- Status: Decided (engineering shape; three product questions are the owner's, asked separately below)
+- Priority: P2
+- Owner: Tesseract (design, 2026-08-27, answering #4546 — DEC-094 contradiction 4, the sharpest
+  tenancy question in the epic)
+- Related: DEC-094 rule/contradiction 4 (the promise and the gap this closes), DEC-003
+  (`PractitionerProfile` is platform-scoped — the exception family this edge joins), DEC-095
+  (`ConnectionOwner`), DEC-096 (`RentPayer` — the same subject-VO discipline, freshest sibling),
+  DEC-032 (anti-capture — a studio/teacher does not unilaterally claim a person), ADR-0010
+  (Relationships Platform Context — the module this edge lives in)
+- Context: under DEC-094, the teacher is the primary customer and the client relationship they built
+  is meant to travel with them when they stop renting a hall. Measured 2026-08-27:
+  `CRM.Client` is `sealed class Client : ITenantOwned` — it belongs to exactly one studio, forever,
+  and carries the GDPR consent basis, contact data and erasure state for that studio's own record of
+  the person. `Client.LinkedActorId` (DEC-032) is a **different, already-existing** mechanism — the
+  client's own optional link to their own platform identity, set by the client's own action. Neither
+  gives the teacher anything that survives leaving the tenant. The landing promises «база учнів —
+  ваша» and no export exists either (#4533/#4539): a promise with no mechanism, same shape DEC-094
+  named for four other contradictions.
+- Decision: the client relationship becomes portable through a **new, platform-scoped edge**,
+  `ClientRelationshipEdge` (`IPlatformOwned`, no `TenantId`), living in the existing **`Relationships`**
+  module beside `TeacherStudentEdge` — not a new module, not CRM, not a change to `Client` itself.
+  `Client` stays exactly `ITenantOwned`, unchanged. The edge carries the teacher (`PlatformActorId`,
+  its own owning subject), an opaque `ClientRef(TenantId, ClientId)` — a plain two-field VO, not a
+  discriminated `(Kind, Id)` one, because the referenced side is always a CRM client and no second
+  kind exists to discriminate — and a snapshot `DisplayLabel` that is captured once, is never
+  re-synced from CRM, and never carries email or phone (Article II — the same discipline
+  `RelationshipChannelRevoked` already keeps for the channel-right).
+  - New invariants, continuing the `Relationships` module's own family (`INV-REL-002` is the highest
+    today): **INV-REL-003** — the query that resolves a teacher's relationships joins only on
+    `TeacherId`; no code path in `Relationships` accepts a bare `TenantId` and returns clients.
+    **INV-REL-004** — the edge never stores contact data beyond the one-time snapshot label, and that
+    label is cleared, never repopulated, on `ClientDataErased`. **INV-REL-005** — ending the
+    underlying `StudioCollaboration`, or any other change to the teacher's standing in that tenant,
+    must never sever, hide or mutate an existing edge; portability is the entire point.
+  - New events: `ClientRelationshipLinked(EdgeId, TeacherId, ClientRef, DisplayLabel,
+    RelationshipStartedAt)`, raised on first creation; `ClientRelationshipUnlinked(EdgeId, TeacherId,
+    ClientRef, Reason)`, raised either on the teacher's own removal of their copy (their call alone,
+    symmetric to `TeacherStudentEdge.Sever`) or consumed from `ClientDataErased` (scrubs the label,
+    keeps the anonymized historical fact so relationship counts survive erasure the way `Order`
+    ledgers already survive `Client.Erase`).
+- Alternatives rejected, so they are not re-proposed:
+  - **Make `Client` platform-scoped, or otherwise not `ITenantOwned`.** Rejected — breaks the hard,
+    shared-database tenant-isolation invariant every module relies on (`AGENTS.md`). `Client`'s
+    subject is never a platform actor — it is always the tenant's own contact, the opposite shape
+    from the three recorded exceptions (`PractitionerProfile`, `Subscription`, `PaymentProviderConnection`),
+    all of which exist because *their* subject may be a platform actor instead of a tenant.
+    Portability belongs on a second, platform-scoped edge that references the client by opaque ID,
+    the same pattern `ConnectionOwner`/`SubscriptionSubject`/`RentPayer` already established three
+    times.
+  - **Add `PlatformActorId TaughtByActorId` directly on `Client`.** Rejected — one client can be
+    taught by more than one teacher over time; a scalar field cannot express that, and it would plant
+    a platform-scoped concern directly on a tenant aggregate, the exact thing keeping the edge on the
+    teacher's own side is meant to avoid.
+  - **Reuse `TeacherStudentEdge` by relaxing `StudentId` to accept an unregistered client.** Rejected
+    — that aggregate's whole model (the channel-right, `RelationshipChannelRevoked`, `StudentProfile`
+    symmetry) assumes a registered platform actor on both ends; weakening the type would let a
+    studio-only contact receive a channel-right delivery target that was never established by their
+    own consent — the opposite of what that model protects. A distinct aggregate keeps the two models
+    from being conflated; they can converge later (see below) without either compromising the other.
+- What this does and does not deliver on the landing promise: it does **not** hand the teacher a raw
+  exportable contact list — that would mean extracting a studio's GDPR-consented data with neither
+  the studio's nor the client's own consent, the anti-capture doctrine (DEC-032) turned the other
+  direction. What it delivers is a durable, teacher-owned **record of the relationship** (that they
+  taught this person, since when, across how many studios) that survives leaving any studio, plus a
+  reconnection path once the client independently registers — the same portability model DEC-003
+  already gives the teacher's own trust identity, not a weaker-privacy mechanism invented for clients.
+  **The landing/`/pricing`/FAQ copy needs correcting to reflect this** (something closer to "your
+  relationship with your students stays with you" than an implied contact-list export) if it is not
+  corrected as part of #4546 itself — recorded here rather than decided, since copy is not an
+  engineering call.
+- Convergence, noted but explicitly out of scope here: once a `Client` sets `LinkedActorId` (the
+  client independently registers), `ClientRelationshipEdge` and `TeacherStudentEdge` should converge
+  onto the same teacher↔actor pair. Blocked on `Client.Link(PlatformActorId)` raising no domain event
+  today — `Relationships` has nothing to consume for this. Filed as a follow-up, not #4546's mechanism.
+- **Not decided here — the owner's, asked separately:**
+  1. **Trigger for edge creation.** Recommended: automatic, from the first recorded attendance/
+     occurrence where this teacher is the instructor and this client is the participant — a copy of
+     a fact the tenant's own attendance record already asserts, not a new identity claim, so it needs
+     no fresh consent action. The alternative — an explicit teacher "add to my client base" action —
+     is equally defensible and is the owner's call.
+  2. **Whether `DisplayLabel` carries anything at all** before convergence (first name only, as
+     recommended, vs. no name — "N anonymous relationships since X" until the client independently
+     links) is a genuine privacy-vs-usefulness judgment, not an engineering one.
+  3. **Landing/`/pricing`/FAQ copy correction** — in #4546 itself, or filed separately.
+- Implementation is #4546. The convergence path above and the attendance-event wiring it depends on
+  (no qualifying domain event was located in this pass — needs identifying in Scheduling/Booking) are
+  follow-ups, not this slice.
