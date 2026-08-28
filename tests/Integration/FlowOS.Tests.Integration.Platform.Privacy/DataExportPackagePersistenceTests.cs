@@ -236,6 +236,75 @@ public sealed class DataExportPackagePersistenceTests(SharedPostgresContainer po
         }
     }
 
+    // #4666 — the sweep's own population query, against a REAL database rather than the in-memory fake:
+    // the expiry test reads DeliveryLink, a nullable complex property, and this is the one place that
+    // proves it actually translates into SQL rather than a query EF silently evaluates on the client (or
+    // cannot evaluate at all).
+    [Fact]
+    public async Task GetExpiredWithArtifactAsync_ReturnsOnlyThePackageWhoseLinkHasExpired()
+    {
+        // Both links are minted from the real clock (Build always reads DateTimeOffset.UtcNow), so the
+        // only reliable way to get one expired and one live is to read the FIRST package's actual expiry
+        // back and sweep one tick past it — strictly before the second package's own expiry, which was
+        // minted later still.
+        DateTimeOffset expiredLinkExpiresAt;
+
+        await using (var db = Db())
+        {
+            await BuildAsync(db, ARequest(), "expired-archive");
+            expiredLinkExpiresAt = (await db.DataExportPackages
+                    .SingleAsync(p => p.ArtifactRef == "expired-archive"))
+                .DeliveryLink!.Value.ExpiresAtUtc;
+        }
+
+        await using (var db = Db())
+            await BuildAsync(db, ARequest(), "live-archive");
+
+        await using var repository = Db();
+        var sweepAt = expiredLinkExpiresAt.AddTicks(1);
+        var expired = await new DataExportPackageRepository(repository)
+            .GetExpiredWithArtifactAsync(sweepAt, batchSize: 200, default);
+
+        var reference = Assert.Single(expired).ArtifactRef;
+        Assert.Equal("expired-archive", reference);
+    }
+
+    // The collection call itself, against a real row: the archive is gone, the reference cleared, and the
+    // row survives — status, the built stamp, everything — as the audit trail the task's DoD requires.
+    [Fact]
+    public async Task Collect_OnAnExpiredPackage_ClearsTheArtifactRefAndKeepsTheRow()
+    {
+        var request = ARequest();
+        DateTimeOffset linkExpiresAt;
+
+        await using (var db = Db())
+        {
+            await BuildAsync(db, request, "expired-archive");
+            linkExpiresAt = (await db.DataExportPackages.SingleAsync(p => p.PrivacyRequestId == request))
+                .DeliveryLink!.Value.ExpiresAtUtc;
+        }
+
+        var collectAt = linkExpiresAt.AddTicks(1);
+
+        await using (var db = Db())
+        {
+            var repository = new DataExportPackageRepository(db);
+            var expired = await repository.GetExpiredWithArtifactAsync(collectAt, batchSize: 200, default);
+            var package = Assert.Single(expired);
+
+            package.Collect(collectAt);
+            await repository.SaveChangesAsync(default);
+        }
+
+        await using (var verify = Db())
+        {
+            var stored = await verify.DataExportPackages.SingleAsync(p => p.PrivacyRequestId == request);
+            Assert.Null(stored.ArtifactRef);
+            Assert.Equal(DataExportPackageStatus.Built, stored.Status);
+            Assert.NotNull(stored.BuiltAtUtc);
+        }
+    }
+
     private async Task<int> CountConsumedEventsAsync()
     {
         await using var db = Db();

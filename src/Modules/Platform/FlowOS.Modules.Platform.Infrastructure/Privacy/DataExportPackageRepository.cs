@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -27,6 +28,33 @@ public sealed class DataExportPackageRepository : IDataExportPackageRepository
         _db.DataExportPackages.Add(package);
         return Task.CompletedTask;
     }
+
+    public async Task<IReadOnlyList<DataExportPackage>> GetExpiredWithArtifactAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        // ArtifactRef is a plain column and pushes down cleanly; the expiry test reads DeliveryLink, a
+        // nullable complex property, so it is evaluated here rather than risking a query EF cannot
+        // translate. The working set this loads is bounded by how many packages currently hold an
+        // uncollected archive at all — small by construction, since a collected or never-built package has
+        // no ArtifactRef and drops out of this query entirely.
+        var withArtifact = await _db.DataExportPackages
+            .Where(p => p.ArtifactRef != null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return withArtifact
+            .Where(p => p.DeliveryLink is { } link && link.IsExpired(now))
+            .OrderBy(p => p.DeliveryLink!.Value.ExpiresAtUtc)
+            .Take(batchSize)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<DataExportPackage>> GetWithArtifactByActorAsync(
+        PlatformActorId actorId, CancellationToken cancellationToken)
+        => await _db.DataExportPackages
+            .Where(p => p.ActorId == actorId && p.ArtifactRef != null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     public async Task<DataExportPackage?> ReReadAsync(DataExportPackage package, CancellationToken cancellationToken)
     {

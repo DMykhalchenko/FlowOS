@@ -42,3 +42,13 @@ public sealed record DataExportPackageFailed(
     PrivacyRequestId RequestId,
     string Reason,
     DateTimeOffset FailedAtUtc);
+
+// #4666 — the bytes are gone; the row stays as the audit trail that the obligation was met. Raised by
+// both DataExportPackage.Collect (the expiry sweep) and .Erase (an Art. 17 erasure collecting early), so a
+// consumer that only cares "is the archive gone" does not need to know which path took it.
+public sealed record DataExportPackageCollected(
+    PlatformActorId ActorId,
+    DataExportPackageId PackageId,
+    PrivacyRequestId RequestId,
+    string CollectedArtifactReference,
+    DateTimeOffset CollectedAtUtc);

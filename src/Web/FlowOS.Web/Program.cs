@@ -543,6 +543,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePriva
 // #4417 — the GDPR-erasure-triggered half of the Practitioner Google Calendar revoke flow: reacts to the
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
+// #4666 — the same event, filtered the same way, for the data-export archive: an erasure collects it right
+// away rather than waiting out its delivery link.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageGdprErasureHandler>();
 // #4412 — the studio shared Google Calendar sync's outbox consumers: creates a Google event on
 // ScheduleCreated, removes it on ClassCancelled. Last of the #4397 tree's four composed inputs
 // (#4408/#4409/#4410/#4411).

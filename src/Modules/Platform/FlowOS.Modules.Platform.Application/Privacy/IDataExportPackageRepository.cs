@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Privacy;
 
 namespace FlowOS.Modules.Platform.Application.Privacy;
@@ -17,6 +18,22 @@ public interface IDataExportPackageRepository
     Task<DataExportPackage?> FindByRequestAsync(PrivacyRequestId requestId, CancellationToken cancellationToken);
 
     Task AddAsync(DataExportPackage package, CancellationToken cancellationToken);
+
+    /// <summary>Every package still holding an archive whose delivery link has expired — the sweep's population (#4666).</summary>
+    /// <remarks>
+    /// Not a listing of the store, which <see cref="IPrivacyExportStore"/> deliberately has no operation
+    /// for (#4539) — the keys the sweep acts on come from this table, never from the bucket.
+    /// </remarks>
+    Task<IReadOnlyList<DataExportPackage>> GetExpiredWithArtifactAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+
+    /// <summary>Every package for one actor still holding an archive — the Art. 17 erasure population (#4666).</summary>
+    /// <remarks>
+    /// Unlike <see cref="GetExpiredWithArtifactAsync"/> this ignores link expiry: an actor being erased
+    /// takes their export with them whether or not its link has run out.
+    /// </remarks>
+    Task<IReadOnlyList<DataExportPackage>> GetWithArtifactByActorAsync(
+        PlatformActorId actorId, CancellationToken cancellationToken);
 
     /// <summary>Read the package again, as it now stands, discarding what the caller was holding.</summary>
     /// <remarks>

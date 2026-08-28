@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
 
@@ -86,5 +87,24 @@ internal sealed class FakeDataExportPackageRepository : IDataExportPackageReposi
 
         LoseNextSaves--;
         return Task.FromResult(false);
+    }
+
+    public Task<IReadOnlyList<DataExportPackage>> GetExpiredWithArtifactAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        var expired = _stored
+            .Where(p => p.ArtifactRef is not null && p.DeliveryLink is { } link && link.IsExpired(now))
+            .OrderBy(p => p.DeliveryLink!.Value.ExpiresAtUtc)
+            .Take(batchSize)
+            .ToList();
+
+        return Task.FromResult((IReadOnlyList<DataExportPackage>)expired);
+    }
+
+    public Task<IReadOnlyList<DataExportPackage>> GetWithArtifactByActorAsync(
+        PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var withArtifact = _stored.Where(p => p.ActorId == actorId && p.ArtifactRef is not null).ToList();
+        return Task.FromResult((IReadOnlyList<DataExportPackage>)withArtifact);
     }
 }
