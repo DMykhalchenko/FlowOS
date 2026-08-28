@@ -820,6 +820,18 @@
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Заняття завершено</value>
   </data>
+  <data name="Notifications.Type.SubscriptionChargeFailed" xml:space="preserve">
+    <value>Не вдалося списати оплату підписки</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionSuspended" xml:space="preserve">
+    <value>Вашу підписку призупинено</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionTrialExpired" xml:space="preserve">
+    <value>Ваш пробний період завершився</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionDiscountExpired" xml:space="preserve">
+    <value>Знижку на вашу підписку скасовано</value>
+  </data>
   <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
     <value>Заповніть профіль</value>
   </data>
@@ -978,6 +990,33 @@
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>Замовлення від {Name} оплачено двічі — лишився невирішений залишок {Price} на користь клієнта. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
+    <value>Не вдалося списати оплату підписки</value>
+  </data>
+  <data name="Email.platform.subscription.charge_failed.Body" xml:space="preserve">
+    <value>Не вдалося списати чергову оплату вашої підписки FlowOS. Що далі — дивіться в налаштуваннях.</value>
+  </data>
+  <data name="Email.platform.subscription.charge_failed.Body.Templated" xml:space="preserve">
+    <value>Спроба {DunningAttempt}: не вдалося списати {Price} за вашу підписку FlowOS. Що далі — дивіться в налаштуваннях.</value>
+  </data>
+  <data name="Email.platform.subscription.suspended.Subject" xml:space="preserve">
+    <value>Вашу підписку призупинено</value>
+  </data>
+  <data name="Email.platform.subscription.suspended.Body" xml:space="preserve">
+    <value>Вашу підписку FlowOS Pro призупинено через невдале списання. Ваші дані збережено — відновити підписку можна будь-коли в налаштуваннях.</value>
+  </data>
+  <data name="Email.platform.subscription.trial_expired.Subject" xml:space="preserve">
+    <value>Ваш пробний період завершився</value>
+  </data>
+  <data name="Email.platform.subscription.trial_expired.Body" xml:space="preserve">
+    <value>Ваш пробний період FlowOS Pro завершився без прив'язаного способу оплати. Ваші дані збережено — почати знову можна будь-коли в налаштуваннях.</value>
+  </data>
+  <data name="Email.platform.subscription.discount_expired.Subject" xml:space="preserve">
+    <value>Знижку на вашу підписку скасовано</value>
+  </data>
+  <data name="Email.platform.subscription.discount_expired.Body" xml:space="preserve">
+    <value>Термін дії знижки на вашу підписку FlowOS закінчився. Наступні списання будуть за повною ціною. Деталі — в налаштуваннях.</value>
   </data>
   <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
     <value>Місце на вашому занятті звільнилося</value>

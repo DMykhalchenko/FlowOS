@@ -45,6 +45,15 @@ internal static class EmailLetterMoodMap
         [ConversionNotificationTemplateKeys.LeadCaptured] = EmailLetterMood.Movement,
         [FeedbackNotificationTemplateKeys.SubmissionCaptured] = EmailLetterMood.Movement,
 
+        // #4631 — the three TERMINAL subscription transitions: something about the subject's OWN account
+        // moved, and a CTA (reactivate / review billing) is exactly what a Movement letter offers, unlike
+        // ЗВЕРШЕНО (which forbids one by rule). Suspended and TrialExpired both end in the same state
+        // (Pro off, data preserved, reactivatable) reached by different paths; DiscountExpired is the same
+        // shape at lower stakes (price only, not access).
+        [SubscriptionNotificationTemplateKeys.Suspended] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.TrialExpired] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.DiscountExpired] = EmailLetterMood.Movement,
+
         // 4 · ВІКНО — yours for a while.
         ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
         ["attendance.class.closed"] = EmailLetterMood.Window,
@@ -56,6 +65,11 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.ExportPendingReminder] = EmailLetterMood.Queue,
         [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = EmailLetterMood.Queue,
         ["payment.host_over_settled"] = EmailLetterMood.Queue,
+
+        // #4631 — a duty with a clock: fix the payment method before the next retry date, or before the
+        // dunning limit is reached and the subscription is suspended (that terminal outcome has its own
+        // Movement notice, above — this one is the warning, not the fact).
+        [SubscriptionNotificationTemplateKeys.ChargeFailed] = EmailLetterMood.Queue,
 
         // 6 · ВІДМОВА — we could not do what you asked.
         [PrivacyNotificationTemplateKeys.ExportRejected] = EmailLetterMood.Refusal,
