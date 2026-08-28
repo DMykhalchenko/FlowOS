@@ -510,6 +510,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("artifact_reference");
 
+                    b.Property<DateTimeOffset?>("EscalatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("escalated_at_utc");
+
                     b.Property<string>("RequestType")
                         .IsRequired()
                         .HasMaxLength(32)

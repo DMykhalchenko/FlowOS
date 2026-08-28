@@ -19,13 +19,16 @@ public sealed class PrivacyRequestAdminAlerter
 {
     private readonly PlatformAdminAlerter _alerter;
     private readonly MarkPrivacyRequestAlertedHandler _markAlerted;
+    private readonly MarkPrivacyRequestEscalatedHandler _markEscalated;
 
     public PrivacyRequestAdminAlerter(
         PlatformAdminAlerter alerter,
-        MarkPrivacyRequestAlertedHandler markAlerted)
+        MarkPrivacyRequestAlertedHandler markAlerted,
+        MarkPrivacyRequestEscalatedHandler markEscalated)
     {
         _alerter = alerter;
         _markAlerted = markAlerted;
+        _markEscalated = markEscalated;
     }
 
     /// <summary>
@@ -58,6 +61,37 @@ public sealed class PrivacyRequestAdminAlerter
 
         // Nobody was told: the request stays unstamped and the sweep will try again — which is the right
         // outcome even though it may refuse again. The reason it reached nobody is logged by the alerter.
+        return reached;
+    }
+
+    /// <summary>
+    /// Escalates <paramref name="requestId"/> to every current platform administrator, then records the
+    /// escalation if at least one of them was reached (#4621).
+    /// </summary>
+    /// <remarks>
+    /// The same fan-out as <see cref="AlertAsync"/> — an escalation is routed exactly like every other
+    /// platform alert, rather than being a second transport nobody has configured. What differs is the
+    /// stamp: <see cref="PrivacyRequest.EscalatedAtUtc"/> is what makes this fire once and never again,
+    /// and it is written only on a real delivery, so an escalation into an empty room stays owed.
+    /// </remarks>
+    /// <returns><c>true</c> when somebody was told.</returns>
+    public async Task<bool> EscalateAsync(
+        PrivacyRequestId requestId,
+        string templateKey,
+        string correlationKey,
+        CancellationToken cancellationToken)
+    {
+        var reached = await _alerter
+            .AlertAsync(templateKey, correlationKey, $"Privacy request {requestId.Value}", parameters: null, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (reached)
+        {
+            await _markEscalated
+                .HandleAsync(new MarkPrivacyRequestEscalatedCommand(requestId, DateTimeOffset.UtcNow), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         return reached;
     }
 }

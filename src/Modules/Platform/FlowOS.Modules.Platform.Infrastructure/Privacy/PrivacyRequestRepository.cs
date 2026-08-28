@@ -93,6 +93,25 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
         return [.. requests.Select(r => new UnalertedPrivacyRequest(r.Id, r.RequestType, r.RequestedAtUtc))];
     }
 
+    // #4621 — the escalation's selection. `EscalatedAtUtc == null` is the whole idempotency guard, and it
+    // is written as an equality for the same reason the reminder's null test is: `null < x` is null in
+    // SQL, so a comparison would silently drop every row that has never been escalated — which is every
+    // row this exists to find.
+    public async Task<IReadOnlyList<PrivacyRequestAwaitingEscalation>> GetAwaitingEscalationAsync(
+        DateTimeOffset requestedBefore, int limit, CancellationToken cancellationToken)
+    {
+        var requests = await _db.PrivacyRequests
+            .Where(r => r.Status == PrivacyRequestStatus.Requested)
+            .Where(r => r.EscalatedAtUtc == null)
+            .Where(r => r.RequestedAtUtc <= requestedBefore)
+            .OrderBy(r => r.RequestedAtUtc)
+            .Take(limit)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. requests.Select(r => new PrivacyRequestAwaitingEscalation(r.Id, r.RequestType, r.RequestedAtUtc))];
+    }
+
     public Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken)
     {
         _db.PrivacyRequests.Add(request);

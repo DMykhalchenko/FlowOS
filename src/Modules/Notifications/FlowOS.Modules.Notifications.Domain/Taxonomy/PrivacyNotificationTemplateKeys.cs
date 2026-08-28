@@ -36,6 +36,14 @@ public static class PrivacyNotificationTemplateKeys
     public const string ExportPendingReminder = "privacy.export_pending_reminder";
     public const string DeletionPendingReminder = "privacy.deletion_pending_reminder";
 
+    // #4621 — the escalation, three weeks in. Distinct keys again, and for a sharper reason than the
+    // reminder pair's: this message says something the reminder never says — that the promised month is
+    // about to run out. Reusing the reminder key would make the escalation indistinguishable from the
+    // fourth copy of a message the reader has already learned to skim, which is the whole failure mode a
+    // deadline alert has to avoid.
+    public const string ExportOverdueEscalation = "privacy.export_overdue_escalation";
+    public const string DeletionOverdueEscalation = "privacy.deletion_overdue_escalation";
+
     public static readonly IReadOnlyList<string> All =
     [
         ExportRequested,
@@ -47,5 +55,7 @@ public static class PrivacyNotificationTemplateKeys
         ExportReady,
         ExportPendingReminder,
         DeletionPendingReminder,
+        ExportOverdueEscalation,
+        DeletionOverdueEscalation,
     ];
 }

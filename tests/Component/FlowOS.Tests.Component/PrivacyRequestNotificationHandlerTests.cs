@@ -72,9 +72,13 @@ public sealed class PrivacyRequestNotificationHandlerTests
     // substitute because these tests are about who gets told what; the stamp it writes has its own tests.
     private static PrivacyRequestAdminAlerter AnAlerter(
         RequestNotificationHandler request, IPlatformAdminResolver admins, IPrivacyRequestRepository? repository = null)
-        => new(
+    {
+        var store = repository ?? Substitute.For<IPrivacyRequestRepository>();
+        return new(
             new PlatformAdminAlerter(request, admins, NullLogger<PlatformAdminAlerter>.Instance),
-            new MarkPrivacyRequestAlertedHandler(repository ?? Substitute.For<IPrivacyRequestRepository>()));
+            new MarkPrivacyRequestAlertedHandler(store),
+            new MarkPrivacyRequestEscalatedHandler(store));
+    }
 
     // #3915 — the subject's address as of NOW. Null is the ordinary case for every handler that does not
     // capture it, and the case that must stay harmless for the one that does.

@@ -805,6 +805,12 @@
   <data name="Notifications.Type.PrivacyDeletionPendingReminder" xml:space="preserve">
     <value>An account deletion request is still waiting</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportOverdueEscalation" xml:space="preserve">
+    <value>A data export request is running out of time</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionOverdueEscalation" xml:space="preserve">
+    <value>An account deletion request is running out of time</value>
+  </data>
   <data name="Notifications.Type.ConversionLeadCaptured" xml:space="preserve">
     <value>A practitioner asked for FlowOS in their city</value>
   </data>
@@ -1073,6 +1079,22 @@
   </data>
   <data name="Email.privacy.deletion_pending_reminder.Body" xml:space="preserve">
     <value>Someone's request to delete their account is still open. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see how long it has been waiting and to record what you did.</value>
+  </data>
+  <!-- #4621 — the day-21 escalation, sent once. The copy carries no placeholder for the same contract
+       the conversion-lead subject does: EmailTemplateResolver substitutes only on the fully-parameterised
+       branch, and this alert is requested with no parameters. The dates are therefore stated as the fixed
+       policy they are — three weeks waited, one month promised — not as a computed age. -->
+  <data name="Email.privacy.export_overdue_escalation.Subject" xml:space="preserve">
+    <value>A data export request is running out of time</value>
+  </data>
+  <data name="Email.privacy.export_overdue_escalation.Body" xml:space="preserve">
+    <value>Someone asked for a copy of their data three weeks ago and it is still open. The answer is due within one month of the day they asked, so there is about a week left. Open the privacy requests queue in FlowOS and finish it, or record why it cannot be finished. This message is sent once.</value>
+  </data>
+  <data name="Email.privacy.deletion_overdue_escalation.Subject" xml:space="preserve">
+    <value>An account deletion request is running out of time</value>
+  </data>
+  <data name="Email.privacy.deletion_overdue_escalation.Body" xml:space="preserve">
+    <value>Someone asked to delete their account three weeks ago and it is still open. The answer is due within one month of the day they asked, so there is about a week left. Open the privacy requests queue in FlowOS and finish it, or record why it cannot be finished. This message is sent once.</value>
   </data>
   <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
     <value>{Name}'s reservation in {ClassName} was not paid for in time, so the place is available again. See the details in FlowOS.</value>

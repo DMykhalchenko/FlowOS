@@ -26,6 +26,11 @@ public interface IPrivacyRequestRepository
     Task<IReadOnlyList<UnalertedPrivacyRequest>> GetUnalertedAsync(
         DateTimeOffset alertedBefore, int limit, CancellationToken cancellationToken);
 
+    // #4621 — still Requested, never escalated, and made before `requestedBefore`. Ordered oldest-first
+    // like everything else on this deadline: the request nearest the promise is the one to name first.
+    Task<IReadOnlyList<PrivacyRequestAwaitingEscalation>> GetAwaitingEscalationAsync(
+        DateTimeOffset requestedBefore, int limit, CancellationToken cancellationToken);
+
     Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
