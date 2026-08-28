@@ -65,7 +65,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _sendOpen || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedHostLease is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _sendOpen || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -95,7 +95,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -786,6 +786,43 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.HostLeases)
+            {
+                @* «Оренда» (#4646) — the studio's host leases (DEC-094 rule 2 / DEC-098). New, not a fold:
+                   #4626 shipped the aggregate with no surface at all, which left five application handlers
+                   reachable only from a test.
+                   No clock on the row: a lease carries a WINDOW, and neither end of it is the moment the
+                   lease happens — so the window is written into the detail line and ATTENTION orders the
+                   drum instead, «Тарифи»'s shape (#3731). Tap a row → HostLeaseDetail: «Відкликати»
+                   (Proposed) and «Завершити» (Active, reason first) are dock keys there. «Прийняти» is
+                   NOT — only the grantee answers (DEC-032/DEC-098), on /practitioner/host-leases. *@
+                <div class="fd-ct">
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.HostLeasesPropose"]" Href="/practitioner/host-leases/new" />
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.HostLeasesEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupHostLeases"]" @ref="_drum">
+                            @{ var rows = Visible.OfType<HostLeaseFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
+                            {
+                                var item = (HostLeaseFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenHostLease(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -866,6 +903,14 @@
                 <RentChargeDetail Charge="rentCharge" LandlordTenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                   OnResolved="@(() => RentChargeResolved(rentCharge))"
                                   OnClose="ClearSelection" />
+            }
+            else if (_selectedHostLease is { } hostLease)
+            {
+                @* #4646 — a lease is a PERMISSION, not money, so it is neither RentChargeDetail nor
+                   PaymentDetail: its next-move is withdraw/end (§6b's family law). *@
+                <HostLeaseDetail Lease="hostLease" StudioTenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                                 OnResolved="HostLeaseResolved"
+                                 OnClose="ClearSelection" />
             }
             else if (_selectedPayment is { } payment)
             {
@@ -1015,6 +1060,7 @@
     // #4642 — the rent-charge half of the «Оплати» cell's selection: a teacher's rent OBLIGATION to this
     // studio, a different aggregate from both a payment and a debt.
     private RentChargeFeedItem? _selectedRentCharge;
+    private HostLeaseFeedItem? _selectedHostLease;
     private string _query = string.Empty;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
@@ -1370,6 +1416,15 @@
                     // a withdrawn plan first (the operator has yet to deal with it), then alphabetical.
                     : _active.Role == FeedRole.MembershipPlans
                         ? [.. items.OrderByDescending(i => i is MembershipPlanFeedItem { NeedsAttention: true }).ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)]
+                    // Host leases (#4646): no time either (a lease has a window, not an instant), so
+                    // ATTENTION orders them — an unanswered proposal first, then live grants, then the
+                    // terminal ones; newest window first inside each band. The studio's question here is
+                    // «хто ще не відповів», and a proposal for a window three months out would otherwise
+                    // sit past the fold on the day it most needs a nudge.
+                    : _active.Role == FeedRole.HostLeases
+                        ? [.. items.OrderByDescending(i => i is HostLeaseFeedItem { NeedsAttention: true })
+                                   .ThenByDescending(i => i is HostLeaseFeedItem { IsLive: true })
+                                   .ThenByDescending(i => i is HostLeaseFeedItem l ? l.WindowStartUtc : DateTimeOffset.MinValue)]
                     // Notifications (#2514): the «Оплати» axis again — a REQUESTED notification is what the
                     // studio still owes its client (above «зараз»); sent and failed are history below.
                     : _active.Role == FeedRole.Notifications
@@ -1441,6 +1496,8 @@
                 FeedRole.Products => _items.FirstOrDefault(i => i is not ProductFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first ON-SALE plan — the top of the "nothing to do here" half.
                 FeedRole.MembershipPlans => _items.FirstOrDefault(i => i is not MembershipPlanFeedItem { NeedsAttention: true })?.Id,
+                // The boundary row: the first lease nobody is waiting on — the top of the settled half.
+                FeedRole.HostLeases => _items.FirstOrDefault(i => i is not HostLeaseFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first notification already dealt with (sent or failed).
                 FeedRole.Notifications => _items.FirstOrDefault(i => i is not NotificationFeedItem { IsRequested: true })?.Id,
                 // The boundary row: the first entry no longer waiting (promoted or removed).
@@ -1596,6 +1653,24 @@
         ClearSelection();
     }
 
+    // #4646 — a lease row opens HostLeaseDetail: a permission, not money, so neither money sheet fits.
+    private void OpenHostLease(HostLeaseFeedItem item) => _selectedHostLease = item;
+
+    // Withdraw/End make the lease terminal — and a terminal lease STAYS here, unlike a settled debt that
+    // leaves the money list: «Оренда» carries every status, and a landlord looking for the offer they
+    // just retracted must find it. So the row is REPLACED with the state the sheet read back (never a
+    // state invented here), and the next ordering pass drops it below «зараз» on its own.
+    private void HostLeaseResolved(HostLeaseDto lease)
+    {
+        // The same instant the open sheet was reading by, not a fresh one: expiry is a computed read
+        // (DEC-098), and re-reading the clock here would let one row of a screen disagree with the rest.
+        var now = _selectedHostLease?.NowUtc ?? DateTimeOffset.UtcNow;
+        var i = _items.FindIndex(x => x.Id == lease.Id);
+        if (i >= 0)
+            _items[i] = new HostLeaseFeedItem(lease, now);
+        ClearSelection();
+    }
+
     // The deep link, honoured once: /admin/crm/{id} redirects here with ?client={id}, and the card opens
     // as if the row had been tapped. A client outside the window simply does not open — the link names a
     // row the cell is not showing, and inventing one would be a lie about what is in the span.
@@ -1733,6 +1808,7 @@
         _selectedPayment = null;
         _selectedDebt = null;
         _selectedRentCharge = null;
+        _selectedHostLease = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
         // disjunction over every selection field, so a client left set here pins the whole detail pane open
         // for the rest of the circuit. A field added to the OR must be added here in the same change.

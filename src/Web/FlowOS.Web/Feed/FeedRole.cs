@@ -33,6 +33,11 @@ public enum FeedRole
     // relationship began.
     Clients,
 
+    // «Оренда» (#4646) — the host leases the studio has offered or granted: who may create events in
+    // its halls, until when, at what rate. A PERMISSION, not money — deliberately not folded into
+    // Payments beside the rent charges those leases go on to bill.
+    HostLeases,
+
     // #3183 — NOT a data cell. The single show-but-gate affordance: for a non-Pro studio, one ring cell
     // whose loader is always empty, so its §6a assist card IS the «Розблокувати Pro» upgrade prompt. Its
     // presence is the INVERSE of the Pro feature cells (Products/Orders/Achievements) — shown only when the

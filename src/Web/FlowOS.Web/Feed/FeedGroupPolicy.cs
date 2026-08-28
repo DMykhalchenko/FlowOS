@@ -36,6 +36,7 @@ public static class FeedGroupPolicy
     public const string SlotsId = "slots";
     public const string BookingsId = "bookings";
     public const string ClientsId = "clients";
+    public const string HostLeasesId = "host-leases";
     public const string ProUpgradeId = "pro-upgrade";
 
     // The Pro-gated cell ids (#3181/#3182) — DefaultActiveFeedStore.GetGroupsAsync only binds these when
@@ -158,6 +159,14 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients));
 
+        // «Оренда» (#4646) — the studio's host leases. HOST ONLY, like «Сповіщення» and «Практики»:
+        // leasing out the venue's space is the studio's act, and a Teacher facet on the same tenant must
+        // not acquire it silently. AllowsCreate stays FALSE for the same reason «Тарифи»/«Товари» keep it
+        // false — the cell's own create trigger routes to the propose FORM, not to the CreateMenu's
+        // event-creation sheet (a proposal takes four arguments; #3223).
+        if (roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(HostLeasesId, "Feed.GroupHostLeases", AllowsCreate: false, FeedRole.HostLeases));
+
         // #3183 — the show-but-gate affordance (owner ruling 2026-07-21). This descriptor is ALWAYS resolved
         // for a studio (Host); the store binds it ONLY for a non-Pro tenant (`!isProSubject`), the inverse of
         // the Pro feature cells. So a non-Pro studio's ring carries one «Розблокувати Pro» cell in place of
@@ -182,6 +191,14 @@ public static class FeedGroupPolicy
         ActualId, PaymentsId, ClientsId, SlotsId, StudioId, BookingsId, WaitlistId,
         OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId, NotificationsId, AchievementsId,
         PractitionersId, DiscoverId, FavoritesId,
+        // #4646 — at the back edge, one place before «pro-upgrade», which stays last: a lease is
+        // proposed occasionally, an upgrade nag is read never. Placed here rather than beside
+        // «Практики» (its nearest neighbour by subject) so the fan-out shifts as little as possible —
+        // but this is still an INSERTION, not the free append #3183 describes below: «pro-upgrade»
+        // keeps its rank and flips arms, from the ring's right seam to its left. Both stay at the wrap
+        // seam, which is ring-adjacent, so nothing moves in the reader's hands; every other cell keeps
+        // its exact position. FeedGroupOrderTests pins the resulting sequence.
+        HostLeasesId,
         // #3183 — LAST, deliberately: a persistent upgrade affordance is the lowest-frequency cell, so it
         // belongs at the ring's back edge (the wrap seam). Appending it (rather than inserting mid-list)
         // is also what keeps the fan-out stable — every existing cell keeps its exact position relative to

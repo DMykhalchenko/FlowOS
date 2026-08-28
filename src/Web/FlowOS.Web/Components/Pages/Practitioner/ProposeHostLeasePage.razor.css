@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #4646 — the rate field's hint. Declared here rather than borrowed: a Blazor stylesheet applies only
+   to the component that owns it (measured on this page's sibling, see HostLeasesPage.razor.css). */
+.phl-hint {
+    margin: 4px 0 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-3, #897e6c);
+}

@@ -1,0 +1,192 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/host-leases"
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Leasing.Domain.HostLeases
+@using FlowOS.Web.Components
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@inject IHostLeaseClient HostLeases
+@inject NavigationManager Navigation
+@inject TimeProvider Clock
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* The GRANTEE's half of DEC-098: the studio proposes, the practitioner answers. This is the only place
+   the answer can be given — Accept/DeclineHostLeaseHandler check the acting actor against
+   GranteeActorId, and the row is ITenantOwned on the STUDIO, so no tenant-scoped surface can express
+   the other party's consent. Canon: docs/ui/pages/practitioner/host-leases/spec.md.
+
+   Reuses CollaborationsPage's `.hl-*` classes, as RentChargesPage does — a parallel class set for a
+   third page of one family is the invented-pattern §4 forbids. *@
+
+<PageTitle>@Localizer["HostLeases.PageTitle"] — FlowOS</PageTitle>
+
+<div class="hl-shell">
+    <header class="hl-header">
+        <h1 class="hl-title">@Localizer["HostLeases.Title"]</h1>
+    </header>
+
+    @if (State == HostLeasesPageState.Loading)
+    {
+        <p class="hl-empty" aria-busy="true">@Localizer["HostLeases.Loading"]</p>
+    }
+    else if (State == HostLeasesPageState.Empty)
+    {
+        <div class="hl-empty-state">
+            <p class="hl-empty">@Localizer["HostLeases.EmptyTitle"]</p>
+            <p class="hl-empty-hint">@Localizer["HostLeases.EmptyHint"]</p>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="hl-message hl-message--@(_isSuccess ? "success" : "error")" role="@(_isSuccess ? "status" : "alert")">@_message</p>
+        }
+
+        <div class="hl-list">
+            @foreach (var lease in _leases)
+            {
+                var row = lease;
+                <div class="hl-card">
+                    <div class="hl-card-header">
+                        <div class="hl-studio-name">@StudioName(row)</div>
+                        <div class="hl-badges">
+                            <span class="hl-status-pill hl-status-pill--@row.Status.ToLowerInvariant()">
+                                @HostLeaseStateFormatter.StatusLabel(row, _now)
+                            </span>
+                        </div>
+                    </div>
+                    <div class="hl-empty-hint">
+                        @HostLeaseStateFormatter.Scope(row) · @HostLeaseStateFormatter.Window(row)
+                    </div>
+                    <div class="hl-empty-hint">@HostLeaseStateFormatter.Rate(row)</div>
+
+                    @* Offered on Proposed rows ONLY — HostLease.Accept/Decline both call RequireProposed(),
+                       so anywhere else these keys would be offered and then refused. *@
+                    @if (IsProposed(row))
+                    {
+                        <FlowPlate Class="hl-actions" Role="group" AriaLabel="@Localizer["HostLeases.Title"]">
+                            <button class="hl-btn hl-btn--primary" disabled="@IsBusy(row.Id)"
+                                    @onclick="@(() => AcceptAsync(row))">
+                                @ActionText(Localizer["HostLeases.Accept"], row.Id)
+                            </button>
+                            <button class="hl-btn hl-btn--secondary" disabled="@IsBusy(row.Id)"
+                                    @onclick="@(() => DeclineAsync(row))">
+                                @ActionText(Localizer["HostLeases.Decline"], row.Id)
+                            </button>
+                        </FlowPlate>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<HostLeaseDto> _leases = [];
+    private PlatformActorId? _actorId;
+    private string? _message;
+    private bool _isSuccess;
+    private Guid? _busyId;
+
+    // Read once per load and shared by every row: expiry is a computed read (DEC-098), and two rows of
+    // one screen must not disagree about whether the same instant has passed.
+    private DateTimeOffset _now;
+
+    private HostLeasesPageState State { get; set; } = HostLeasesPageState.Loading;
+
+    private bool IsBusy(Guid id) => _busyId == id;
+
+    private string ActionText(string label, Guid id) => _busyId == id ? Localizer["HostLeases.Saving"] : label;
+
+    private static bool IsProposed(HostLeaseDto lease) =>
+        string.Equals(lease.Status, "Proposed", StringComparison.Ordinal);
+
+    private string StudioName(HostLeaseDto lease) => string.IsNullOrEmpty(lease.StudioName)
+        ? Localizer["HostLeases.StudioFallback"].Value
+        : lease.StudioName;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _message = null;
+        State = HostLeasesPageState.Loading;
+        _now = Clock.GetUtcNow();
+
+        _actorId = await GetActorIdAsync();
+        if (_actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var list = await HostLeases.GetForGranteeAsync(_actorId.Value, CancellationToken.None);
+        _leases = Sort(list);
+        State = _leases.Count == 0 ? HostLeasesPageState.Empty : HostLeasesPageState.Loaded;
+    }
+
+    // Answer-first, not newest-first: an offer that expires unanswered is the failure this page exists to
+    // prevent, so what wants a decision leads, then live grants, then the terminal ones.
+    private static List<HostLeaseDto> Sort(IEnumerable<HostLeaseDto> leases) =>
+        [.. leases
+            .OrderByDescending(IsProposed)
+            .ThenByDescending(l => string.Equals(l.Status, "Active", StringComparison.Ordinal))
+            .ThenBy(l => l.EffectiveFromUtc)];
+
+    private Task AcceptAsync(HostLeaseDto lease) => RunTransitionAsync(
+        lease,
+        (actor, token) => HostLeases.AcceptAsync(
+            new TenantId(lease.StudioTenantId), HostLeaseId.From(lease.Id), actor, token),
+        Localizer["HostLeases.Accepted"]);
+
+    private Task DeclineAsync(HostLeaseDto lease) => RunTransitionAsync(
+        lease,
+        (actor, token) => HostLeases.DeclineAsync(
+            new TenantId(lease.StudioTenantId), HostLeaseId.From(lease.Id), actor, token),
+        Localizer["HostLeases.Declined"]);
+
+    private async Task RunTransitionAsync(
+        HostLeaseDto lease,
+        Func<PlatformActorId, CancellationToken, Task<HostLeaseDto>> transition,
+        string successMessage)
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        _busyId = lease.Id;
+        _message = null;
+        _isSuccess = false;
+
+        try
+        {
+            var updated = await transition(actor, CancellationToken.None);
+            var index = _leases.FindIndex(l => l.Id == lease.Id);
+            if (index >= 0)
+                _leases[index] = updated;
+            _leases = Sort(_leases);
+            _isSuccess = true;
+            _message = successMessage;
+        }
+        catch (InvalidOperationException ex)
+        {
+            // A domain refusal is shown, not swallowed, and the row's buttons come back: a transient
+            // refusal must stay retryable (#2487/#2492).
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally { _busyId = null; }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private enum HostLeasesPageState { Loading, Empty, Loaded }
+}
