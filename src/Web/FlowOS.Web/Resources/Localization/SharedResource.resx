@@ -820,6 +820,18 @@
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
   </data>
+  <data name="Notifications.Type.SubscriptionChargeFailed" xml:space="preserve">
+    <value>A subscription charge failed</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionSuspended" xml:space="preserve">
+    <value>Your subscription was suspended</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionTrialExpired" xml:space="preserve">
+    <value>Your trial ended</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionDiscountExpired" xml:space="preserve">
+    <value>Your subscription discount ended</value>
+  </data>
   <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
     <value>Complete your profile</value>
   </data>
@@ -980,6 +992,33 @@
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>An order from {Name} has been settled twice, leaving a credit of {Price} that hasn't been resolved. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
+    <value>A subscription charge failed</value>
+  </data>
+  <data name="Email.platform.subscription.charge_failed.Body" xml:space="preserve">
+    <value>A recurring charge for your FlowOS subscription failed. See Settings for what happens next.</value>
+  </data>
+  <data name="Email.platform.subscription.charge_failed.Body.Templated" xml:space="preserve">
+    <value>Attempt {DunningAttempt}: a charge of {Price} for your FlowOS subscription failed. See Settings for what happens next.</value>
+  </data>
+  <data name="Email.platform.subscription.suspended.Subject" xml:space="preserve">
+    <value>Your subscription was suspended</value>
+  </data>
+  <data name="Email.platform.subscription.suspended.Body" xml:space="preserve">
+    <value>Your FlowOS Pro subscription has been suspended after a failed charge. Your data is preserved — reactivate any time in Settings.</value>
+  </data>
+  <data name="Email.platform.subscription.trial_expired.Subject" xml:space="preserve">
+    <value>Your trial ended</value>
+  </data>
+  <data name="Email.platform.subscription.trial_expired.Body" xml:space="preserve">
+    <value>Your FlowOS Pro trial ended with no payment method on file. Your data is preserved — start again any time in Settings.</value>
+  </data>
+  <data name="Email.platform.subscription.discount_expired.Subject" xml:space="preserve">
+    <value>Your subscription discount ended</value>
+  </data>
+  <data name="Email.platform.subscription.discount_expired.Body" xml:space="preserve">
+    <value>The discount on your FlowOS subscription has ended. Future charges will be at the full price. See Settings for details.</value>
   </data>
   <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
     <value>A held place in your class was released</value>

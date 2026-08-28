@@ -108,6 +108,17 @@ public static class NotificationTaxonomy
         [NudgeTemplateKeys.TeacherCreateClass] = new(NotificationCategory.Operational, NotificationPriority.Low),
         [NudgeTemplateKeys.HostCreateClass] = new(NotificationCategory.Operational, NotificationPriority.Low),
         [NudgeTemplateKeys.HostInviteClients] = new(NotificationCategory.Operational, NotificationPriority.Low),
+
+        // #4631 — the subscription subject's own lifecycle notices. Operational/Normal, matching every
+        // other addressed-to-the-subject-not-a-receipt notice above (collaboration.invited,
+        // telegram.waitlist.promoted): useful and actionable, but not a legal deadline and not a receipt of
+        // the subject's own action, so a subject who mutes platform pings is entitled to mute these too.
+        // Quiet hours may defer a suspension notice to morning — losing a few hours of grace-period notice
+        // is a fair trade for not waking someone at 3 a.m. over a billing lapse.
+        [SubscriptionNotificationTemplateKeys.ChargeFailed] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.Suspended] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.TrialExpired] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.DiscountExpired] = new(NotificationCategory.Operational, NotificationPriority.Normal),
     };
 
     // The notification types the product sends today (the registered set) — for tests and admin surfaces.
