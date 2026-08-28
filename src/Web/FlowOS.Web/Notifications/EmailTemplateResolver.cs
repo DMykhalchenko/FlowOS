@@ -38,6 +38,12 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // to fall back to, so a static Body tells an administrator a submission exists and gives them no
         // way to read it.
         [FeedbackNotificationTemplateKeys.SubmissionCaptured] = ["Name", "Email", "Message", "SubmittedAt"],
+
+        // #4631 — only ChargeFailed's templated body names parameters (Price, DunningAttempt); it always
+        // supplies both (SubscriptionChargeFailedNotificationHandler re-reads the aggregate for the price).
+        // The other three subscription keys have no `.Body.Templated` at all — nothing here for them, same
+        // as the rest of this table's silent majority.
+        [SubscriptionNotificationTemplateKeys.ChargeFailed] = ["Price", "DunningAttempt"],
     };
 
     private readonly IStringLocalizer<SharedResource> _localizer;
