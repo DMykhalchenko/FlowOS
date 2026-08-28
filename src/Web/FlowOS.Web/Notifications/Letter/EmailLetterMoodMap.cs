@@ -55,6 +55,9 @@ internal static class EmailLetterMoodMap
         [SubscriptionNotificationTemplateKeys.DiscountExpired] = EmailLetterMood.Movement,
 
         // 4 · ВІКНО — yours for a while.
+        // #4619 — a link good for seven days and five uses is ВІКНО by definition, and the mood matters
+        // beyond the palette: ЗВЕРШЕНО forbids a call to action, and this letter is the call to action.
+        [PrivacyNotificationTemplateKeys.ExportReady] = EmailLetterMood.Window,
         ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
         ["attendance.class.closed"] = EmailLetterMood.Window,
         ["collaboration.invited"] = EmailLetterMood.Window,

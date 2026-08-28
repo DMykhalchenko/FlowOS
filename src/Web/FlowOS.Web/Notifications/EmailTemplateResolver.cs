@@ -44,6 +44,14 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // The other three subscription keys have no `.Body.Templated` at all — nothing here for them, same
         // as the rest of this table's silent majority.
         [SubscriptionNotificationTemplateKeys.ChargeFailed] = ["Price", "DunningAttempt"],
+
+        // #4619 — the ONE key here whose parameter is the message rather than a detail of it. The others
+        // enrich a body that is still true without them; an export-ready letter with no link hands over
+        // nothing, and its delivery is what completes a GDPR obligation. So the static Body below is
+        // written to stay honest when this falls back (it promises a link "in this letter", never "below"),
+        // and BeginDataExportPackageAssemblyHandler refuses to send at all when it cannot build the URL —
+        // the fallback is the last line of defence here, not the design.
+        [PrivacyNotificationTemplateKeys.ExportReady] = ["DownloadUrl"],
     };
 
     private readonly IStringLocalizer<SharedResource> _localizer;

@@ -1293,4 +1293,19 @@ Email: {Email}
   <data name="Email.Postscript.Refusal.Reply" xml:space="preserve">
     <value>Дайте відповідь на цей лист — і вам допоможе людина.</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportReady" xml:space="preserve">
+    <value>Ваша копія даних готова</value>
+  </data>
+  <data name="Email.privacy.export_ready.Subject" xml:space="preserve">
+    <value>Ваша копія даних готова</value>
+  </data>
+  <data name="Email.privacy.export_ready.Body" xml:space="preserve">
+    <value>Ваша копія даних, які FlowOS зберігає про вас, готова. Посилання — у цьому листі; воно діє сім днів і до п’яти завантажень. Якщо ви його не бачите або чогось бракує — дайте відповідь на цей лист, і вам допоможе людина.</value>
+  </data>
+  <data name="Email.privacy.export_ready.Cta" xml:space="preserve">
+    <value>Завантажити мої дані</value>
+  </data>
+  <data name="Email.privacy.export_ready.Body.Templated" xml:space="preserve">
+    <value>Ваша копія даних, які FlowOS зберігає про вас, готова. Завантажте її тут: {DownloadUrl} — посилання діє сім днів і до п’яти завантажень. Якщо чогось бракує або щось незрозуміло — дайте відповідь на цей лист, і вам допоможе людина.</value>
+  </data>
 </root>

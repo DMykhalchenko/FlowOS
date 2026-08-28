@@ -1,0 +1,456 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Privacy;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.BuildingBlocks.Infrastructure.Privacy;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.Events;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Modules.Platform.Domain.Privacy;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Privacy;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.TrustLedger;
+using FlowOS.Tests.TestKit;
+using FlowOS.Web.Privacy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Outbox;
+
+// #4619 — the automated data-export path, driven end to end over the REAL outbox: a person asks, and the
+// request comes back Completed with an artefact reference, with no operator having touched it.
+//
+// Against a real database because every hop's correctness lives there. The package is one row held by a
+// unique index; the privacy request's terminal guard is what makes a redelivery safe; and the events that
+// join the two aggregates are written by the interceptor inside the aggregates' own transactions. An
+// in-memory double would have all three and prove none of them.
+//
+// The Notifications module is the one faked boundary, at its repositories: its own delivery machinery is
+// a worker, a transport and a provider, and what this test is about is the CHOREOGRAPHY — that a
+// transport verdict, and nothing earlier, is what discharges the obligation.
+[Trait("Category", "RequiresContainer")]
+[Collection(OutboxContainerCollection.Name)]
+public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
+{
+    private readonly SharedPostgresContainer _postgres = new();
+    private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
+    private readonly Dictionary<string, byte[]> _archives = new(StringComparer.Ordinal);
+    private readonly List<NotificationRequest> _notifications = [];
+
+    private string _connectionString = "";
+    private bool _storeRefuses;
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_data_export_{Guid.NewGuid():N}";
+        await _postgres.InitializeAsync();
+        await _postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = _postgres.GetConnectionString(databaseName);
+
+        // PlatformDbContext owns the migrations for all three tables this exercises — the privacy request,
+        // the export package, and the outbox with the personal-data projection beside it.
+        await using var platform = Platform();
+        await platform.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => _postgres.DisposeAsync();
+
+    private PlatformDbContext Platform() => new(new DbContextOptionsBuilder<PlatformDbContext>()
+        .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
+        .AddInterceptors(_interceptor)
+        .Options);
+
+    private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
+        .UseNpgsql(_connectionString).Options);
+
+    // ---- the wiring under test -------------------------------------------------------------------
+
+    private INotificationRepository Notifications()
+    {
+        var repository = Substitute.For<INotificationRepository>();
+
+        repository.ExistsForCorrelationAsync(
+                Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(),
+                Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        repository.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                _notifications.Add(ci.ArgAt<NotificationRequest>(0));
+                return Task.FromResult(true);
+            });
+
+        repository.FindAsync(Arg.Any<NotificationId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                var id = ci.ArgAt<NotificationId>(0);
+                return Task.FromResult(_notifications.FirstOrDefault(n => n.Id == id));
+            });
+
+        return repository;
+    }
+
+    private RequestNotificationHandler RequestNotification(INotificationRepository notifications) => new(
+        notifications,
+        Substitute.For<INotificationPreferenceRepository>(),
+        Substitute.For<IPlatformNotificationPreferenceRepository>(),
+        Substitute.For<IQuietHoursRepository>(),
+        Substitute.For<IDigestPreferenceRepository>(),
+        Substitute.For<ITenantNotificationDefaultsRepository>());
+
+    private async Task<int> DrainAsync(params IOutboxEventHandler[] handlers)
+    {
+        await using var log = Log();
+        return await new OutboxDrainer(log, handlers, TimeProvider.System, NullLogger<OutboxDrainer>.Instance)
+            .DrainAsync(batchSize: 50, CancellationToken.None);
+    }
+
+    // Each hop is resolved against its own context, the way the drainer resolves a scoped handler per
+    // message — sharing one context across the chain would hide a change that only ever works because
+    // something upstream had already tracked the entity.
+    // The interceptor is what writes these in production; a test that publishes one by hand must use the
+    // same (event type name, JSON payload) shape, because that pair is the entire contract a handler reads.
+    private static OutboxMessage Published(object domainEvent) => OutboxMessage.For(
+        null,
+        domainEvent.GetType().FullName!,
+        JsonSerializer.Serialize(domainEvent, domainEvent.GetType()),
+        DateTimeOffset.UtcNow);
+
+    private async Task PublishAsync(object domainEvent)
+    {
+        await using var log = Log();
+        log.Messages.Add(Published(domainEvent));
+        await log.SaveChangesAsync();
+    }
+
+    private BeginDataExportPackageAssemblyHandler Assembly(
+        INotificationRepository notifications, string? baseUrl = "https://flowos.example")
+    {
+        var db = Platform();
+        var log = Log();
+
+        return new BeginDataExportPackageAssemblyHandler(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Account:BaseUrl"] = baseUrl })
+                .Build(),
+            new DataExportPackageAssembler(log, new ExportTrustHistoryHandler(new NoTrustLedger()), TimeProvider.System),
+            new RecordingStore(_archives, () => _storeRefuses),
+            new DataExportPackageRepository(db),
+            new BuildDataExportPackageHandler(new DataExportPackageRepository(db), new RecordingStore(_archives, () => false)),
+            // A REAL scope factory, because the handler creating its own child scope for the failure record
+            // is the fix for a defect a hand-written double would not have: the shared context still holds
+            // the uncommitted package, and the failing command must not be able to see it.
+            FailInItsOwnScope(),
+            RequestNotification(notifications),
+            NullLogger<BeginDataExportPackageAssemblyHandler>.Instance);
+    }
+
+    private IServiceScopeFactory FailInItsOwnScope() =>
+        new ServiceCollection()
+            .AddScoped<IDataExportPackageRepository>(_ => new DataExportPackageRepository(Platform()))
+            .AddScoped<FailDataExportPackageHandler>()
+            .BuildServiceProvider()
+            .GetRequiredService<IServiceScopeFactory>();
+
+    private DataExportPackageDeliveredHandler Delivered(INotificationRepository notifications) => new(
+        notifications,
+        new RecordDataExportPackageDeliveredHandler(new DataExportPackageRepository(Platform())),
+        NullLogger<DataExportPackageDeliveredHandler>.Instance);
+
+    private DataExportPackageUndeliverableHandler Undeliverable(INotificationRepository notifications) => new(
+        notifications,
+        new GetDataExportPackageByIdQueryHandler(new DataExportPackageRepository(Platform())),
+        new FailDataExportPackageHandler(new DataExportPackageRepository(Platform())),
+        NullLogger<DataExportPackageUndeliverableHandler>.Instance);
+
+    private CompletePrivacyRequestOnPackageDeliveryHandler Completion() => new(
+        new ResolvePrivacyRequestHandler(new PrivacyRequestRepository(Platform())),
+        NullLogger<CompletePrivacyRequestOnPackageDeliveryHandler>.Instance);
+
+    // ---- the scenario ----------------------------------------------------------------------------
+
+    // The person's own history, spread across two studios, so a tenant-scoped read anywhere in the chain
+    // would produce a plausible and incomplete dossier rather than a failure.
+    private async Task<PlatformActorId> AskForAnExportAsync()
+    {
+        var actor = PlatformActorId.New();
+
+        await using (var log = Log())
+        {
+            foreach (var (tenant, section) in new[]
+                     {
+                         (new TenantId(Guid.NewGuid()), "crm.client"),
+                         (new TenantId(Guid.NewGuid()), "booking.booking"),
+                     })
+            {
+                var record = PersonalDataRecord.Described(
+                    PersonalDataSubject.Client(tenant, Guid.NewGuid()),
+                    section,
+                    JsonSerializer.Serialize(new Dictionary<string, string> { ["email"] = "ніна@example.com" }),
+                    DateTimeOffset.UtcNow);
+                record.ResolveActor(actor);
+                log.PersonalDataRecords.Add(record);
+            }
+
+            await log.SaveChangesAsync();
+        }
+
+        await using var db = Platform();
+        db.Set<PrivacyRequest>().Add(PrivacyRequest.Request(actor, PrivacyRequestType.DataExport, DateTimeOffset.UtcNow));
+        await db.SaveChangesAsync();
+        return actor;
+    }
+
+    private async Task<PrivacyRequest> RequestOfAsync(PlatformActorId actor)
+    {
+        await using var db = Platform();
+        return await db.Set<PrivacyRequest>().AsNoTracking().SingleAsync(r => r.ActorId == actor);
+    }
+
+    private async Task<DataExportPackage?> PackageOfAsync(PlatformActorId actor)
+    {
+        await using var db = Platform();
+        return await db.Set<DataExportPackage>().AsNoTracking().SingleOrDefaultAsync(p => p.ActorId == actor);
+    }
+
+    // The transport accepted the message. This is the ONE fact the ruling on #4539 says discharges the
+    // obligation — not the enqueue two lines above it.
+    // The token is minted once and never read back out of the package, so the test recovers it the only
+    // way anything downstream can: from the message that was sent.
+    private static string TokenOf(NotificationRequest notification) =>
+        notification.Parameters![NotificationParameterKeys.TargetRoute].Split("token=")[1];
+
+    private async Task TransportAcceptsAsync(INotificationRepository notifications)
+    {
+        var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
+        email.MarkSent("attempt-1", "provider-message-1", DateTimeOffset.UtcNow);
+
+        await PublishAsync(email.DomainEvents.OfType<NotificationSent>().Single());
+        await DrainAsync(Delivered(notifications));
+    }
+
+    [Fact]
+    public async Task ARequestBecomesADeliveredExport_WithNoOperatorTouchingIt()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+
+        Assert.Equal(1, await DrainAsync(Assembly(notifications)));
+
+        // The archive was stored, the link was minted, and the person was written to on both channels.
+        var package = Assert.IsType<DataExportPackage>(await PackageOfAsync(actor));
+        Assert.Equal(DataExportPackageStatus.Built, package.Status);
+        Assert.Single(_archives);
+
+        // EMAIL ONLY. The in-app card its siblings send would carry a link the Blazor Router answers
+        // "page not found" for, and a channel with no transport verdict cannot close this loop.
+        var sent = Assert.Single(_notifications);
+        Assert.Equal(NotificationChannel.Email, sent.Channel);
+        Assert.Equal(PrivacyNotificationTemplateKeys.ExportReady, sent.TemplateKey);
+
+        // The link is in the BODY's parameters, not only in the letter's HTML button: a plain-text client,
+        // or a host with no origin configured, would otherwise receive a letter promising a link and
+        // carrying none — and the send would still complete the obligation.
+        Assert.Equal(
+            $"https://flowos.example/privacy/export/{package.Id.Value}?token={Uri.EscapeDataString(TokenOf(sent))}",
+            sent.Parameters!["DownloadUrl"]);
+
+        // Enqueued is not delivered: the request is still open at this point, which is the whole ruling.
+        Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
+
+        await TransportAcceptsAsync(notifications);
+
+        Assert.Equal(DataExportPackageStatus.Delivered, (await PackageOfAsync(actor))!.Status);
+
+        Assert.Equal(1, await DrainAsync(Completion()));
+
+        var request = await RequestOfAsync(actor);
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
+        Assert.Equal("system:data-export", request.ResolvedBy);
+
+        // The artefact points at the handover WITHOUT the credential: this value is rendered in the
+        // platform privacy queue, where a tokenised link would be a working key for every operator.
+        Assert.Equal($"/privacy/export/{package.Id.Value}", request.ArtifactReference);
+        Assert.DoesNotContain("token", request.ArtifactReference!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ARedeliveredRequest_AssemblesNothingASecondTime()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+
+        await DrainAsync(Assembly(notifications));
+
+        var package = (await PackageOfAsync(actor))!;
+
+        // Re-publish the very event the drain just handled, exactly as an at-least-once outbox does.
+        await PublishAsync(new DataExportRequested(actor, package.PrivacyRequestId, DateTimeOffset.UtcNow));
+
+        await DrainAsync(Assembly(notifications));
+
+        // One archive, one package, one message: a second dossier in the bucket is stored personal data
+        // nothing afterwards knows to collect.
+        Assert.Single(_archives);
+        Assert.Single(_notifications);
+        Assert.Equal(package.Id, (await PackageOfAsync(actor))!.Id);
+    }
+
+    [Fact]
+    public async Task AStoreThatRefuses_FailsThePackageAndLeavesTheRequestToAHuman()
+    {
+        var notifications = Notifications();
+        _storeRefuses = true;
+        var actor = await AskForAnExportAsync();
+
+        await DrainAsync(Assembly(notifications));
+
+        var package = (await PackageOfAsync(actor))!;
+        Assert.Equal(DataExportPackageStatus.Failed, package.Status);
+        Assert.Equal("privacy.export_assembly_failed", package.FailureReason);
+
+        // The fallback the owner ruling protects: untouched, so it is still in the operator queue.
+        Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
+        Assert.Empty(_notifications);
+    }
+
+    // The letter's link is built against a configured origin, and BOTH deploy composes declare
+    // `Account__BaseUrl: ${Account__BaseUrl:-}` — so a host whose .env omits it has the variable set to
+    // the empty string. Sending anyway would put a letter promising a link, and carrying none, in front
+    // of someone whose GDPR request the send then closes.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task WithNoConfiguredOrigin_NothingIsSent_AndThePackageFails(string? baseUrl)
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+
+        await DrainAsync(Assembly(notifications, baseUrl));
+
+        Assert.Empty(_notifications);
+        var package = (await PackageOfAsync(actor))!;
+        Assert.Equal(DataExportPackageStatus.Failed, package.Status);
+        Assert.Equal("privacy.export_no_delivery_origin", package.FailureReason);
+        Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
+    }
+
+    [Fact]
+    public async Task ANotificationTheTransportRejectsForGood_FailsThePackage_AndTheRequestStaysOpen()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+        await DrainAsync(Assembly(notifications));
+
+        var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
+        email.MarkFailed("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow, willRetry: false);
+
+        await PublishAsync(email.DomainEvents.OfType<NotificationFailed>().Last());
+
+        await DrainAsync(Undeliverable(notifications));
+
+        var package = (await PackageOfAsync(actor))!;
+        Assert.Equal(DataExportPackageStatus.Failed, package.Status);
+        Assert.Equal("privacy.export_notification_undeliverable", package.FailureReason);
+        Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
+    }
+
+    // The control for the test above, and the one that matters more: MarkFailed raises its event on EVERY
+    // attempt, so a tracker that acted on all of them would hand a request to a human the machine was
+    // about to finish.
+    [Fact]
+    public async Task ARetryableDeliveryFailure_DoesNotFailThePackage()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+        await DrainAsync(Assembly(notifications));
+
+        var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
+        email.MarkFailed("attempt-1", "smtp_timeout", DateTimeOffset.UtcNow, willRetry: true);
+
+        await PublishAsync(email.DomainEvents.OfType<NotificationFailed>().Last());
+
+        await DrainAsync(Undeliverable(notifications));
+
+        Assert.Equal(DataExportPackageStatus.Built, (await PackageOfAsync(actor))!.Status);
+    }
+
+    // The second control: these two handlers see EVERY notification the platform delivers, and a tracker
+    // that did not read the template key back would act on somebody's booking confirmation.
+    [Fact]
+    public async Task ADeliveredNotificationForSomethingElse_TouchesNoPackage()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+        await DrainAsync(Assembly(notifications));
+
+        var stranger = NotificationRequest.Create(
+            TenantId.Platform, NotificationChannel.Email, "booking.confirmed",
+            RecipientRef.ForActor(Guid.NewGuid()).ToString(),
+            (await PackageOfAsync(actor))!.Id.Value.ToString(),
+            channelConfigured: true,
+            duplicateRequest: false);
+        _notifications.Add(stranger);
+        stranger.MarkSent("attempt-1", "provider-message-9", DateTimeOffset.UtcNow);
+
+        await PublishAsync(stranger.DomainEvents.OfType<NotificationSent>().Single());
+
+        await DrainAsync(Delivered(notifications));
+
+        Assert.Equal(DataExportPackageStatus.Built, (await PackageOfAsync(actor))!.Status);
+    }
+
+    private sealed class RecordingStore : IPrivacyExportStore
+    {
+        private readonly Dictionary<string, byte[]> _stored;
+        private readonly Func<bool> _refuses;
+
+        public RecordingStore(Dictionary<string, byte[]> stored, Func<bool> refuses)
+        {
+            _stored = stored;
+            _refuses = refuses;
+        }
+
+        public Task PutAsync(string reference, byte[] content, CancellationToken cancellationToken = default)
+        {
+            if (_refuses())
+                throw new InvalidOperationException("the bucket is not there");
+
+            _stored[reference] = content;
+            return Task.CompletedTask;
+        }
+
+        public Task<byte[]?> GetAsync(string reference, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_stored.GetValueOrDefault(reference));
+
+        public Task DeleteAsync(string reference, CancellationToken cancellationToken = default)
+        {
+            _stored.Remove(reference);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class NoTrustLedger : ITrustLedgerRepository
+    {
+        public Task<TrustLedger?> FindAsync(TrustLedgerId id, CancellationToken cancellationToken) =>
+            Task.FromResult<TrustLedger?>(null);
+
+        public Task<TrustLedger?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+            Task.FromResult<TrustLedger?>(null);
+
+        public Task AddAsync(TrustLedger ledger, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}

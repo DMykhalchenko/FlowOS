@@ -528,6 +528,18 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportReq
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestRejectedNotificationHandler>();
+// #4619 — the automated data-export path, choreographed over the outbox: assemble on request, hand the
+// link over, record delivery only when the transport accepted the message, and complete the privacy
+// request off that. Each hop is its own consumer because each is triggered by a different fact.
+//
+// The two delivery trackers subscribe to NotificationSent/NotificationFailed, which EVERY notification in
+// the platform raises — they read the notification back and return immediately unless it is the
+// export-ready one. That is the price of taking the transport's own verdict rather than an enqueue.
+builder.Services.AddScoped<FlowOS.Web.Privacy.DataExportPackageAssembler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.BeginDataExportPackageAssemblyHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageDeliveredHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageUndeliverableHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePrivacyRequestOnPackageDeliveryHandler>();
 // #4417 — the GDPR-erasure-triggered half of the Practitioner Google Calendar revoke flow: reacts to the
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
@@ -949,10 +961,17 @@ app.UseMiddleware<PublicSurfaceExistenceMiddleware>();
 // TRC-ICAL-FEED-001 (#4405) — /feeds is the same case as /media and /api above: a calendar client
 // reads the status line, not an HTML body, and ical-feed-blueprint.md's 404/503 contract is meaningless
 // once this redirect rewrites either into a 302 -> /error/{0} -> 200 text/html.
+// #4619 — /privacy/export is /media's case exactly: it serves an archive, and its 404 is a SECURITY
+// answer. The endpoint renders an expired link, an exhausted one, a wrong token and an unknown package
+// as one flat 404 on purpose, so that none of them can be told apart; rewriting that into
+// 302 -> /error/404 -> 200 text/html would replace the one thing every refusal has in common with a
+// redirect to the admin shell — which an anonymous person following a link from their mail client has
+// no account to see (#3719's objection, arriving on a different route).
 app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/media")
             && !context.Request.Path.StartsWithSegments("/api")
             && !context.Request.Path.StartsWithSegments("/feeds")
+            && !context.Request.Path.StartsWithSegments("/privacy/export")
             && !context.Request.Path.StartsWithSegments("/s")
             && !context.Request.Path.StartsWithSegments("/p")
             && !context.Request.Path.StartsWithSegments("/pages"),
@@ -1019,6 +1038,7 @@ proGamification.MapAchievementEndpoints();
 proGamification.MapGamificationPointsEndpoints();
 app.MapShopEndpoints();
 app.MapGdprEndpoints();
+app.MapDataExportDownloadEndpoints();
 app.MapPractitionerEndpoints();
 app.MapPractitionerDiscoveryEndpoints();
 app.MapTrustLedgerEndpoints();

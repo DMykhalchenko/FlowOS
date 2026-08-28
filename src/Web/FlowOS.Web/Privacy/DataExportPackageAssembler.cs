@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.BuildingBlocks.Infrastructure.Privacy;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Web.Privacy;
+
+/// <summary>
+/// Builds the bytes of one person's data-export dossier: a ZIP of JSON files with a manifest (#4619).
+/// </summary>
+/// <remarks>
+/// <para>Web composition root, like every consumer in this folder — it reads the shared personal-data
+/// projection and asks a module for what the projection deliberately does not hold, and no module may do
+/// either (#1904).</para>
+///
+/// <para><b>It does not fan out across modules, and the rescope on #4619 is why.</b> The Task was written
+/// around an assembler that queried five modules and composed a manifest from the answers; #4618 replaced
+/// that with a projection every module writes into as its events drain, so assembly is one indexed read
+/// of one table. What survives of the old design is the failure rule, not the shape: any failure here
+/// fails the WHOLE package (the caller turns that into <c>Fail</c>), because an incomplete dossier handed
+/// over as a complete one is a compliance defect that looks exactly like success.</para>
+///
+/// <para><b>Practitioner's trust history is the one direct query</b> (DEC-089): it is a rollup computed
+/// from the ledger rather than a described fact an event could carry, and a raw entry names a second,
+/// non-consenting actor — which is why it is exported as the rollup that query returns and nothing
+/// else.</para>
+/// </remarks>
+public sealed class DataExportPackageAssembler
+{
+    // The projection is written inside the same transaction as the aggregate that raised the event, so it
+    // cannot lag the data (PersonalDataRecord). What CAN lag is the actor RESOLUTION: a row describing a
+    // studio's client is written with no actor and attached to the account by a background pass. So the
+    // manifest states its own high-water mark rather than implying the file is current — the freshness
+    // marker the #4619 rescope asked for.
+    private const string ManifestEntry = "manifest.json";
+    private const string TrustHistoryEntry = "practitioner.trust_history.json";
+    private const int SchemaVersion = 1;
+
+    // Indented and NOT \u-escaped. The default encoder escapes every non-ASCII character, so a Ukrainian
+    // name — most names in this product — would reach the person as \u043d\u0456\u043d\u0430 in a file
+    // they opened to read about themselves. UnicodeRanges.All keeps the HTML-sensitive characters escaped
+    // (this is not UnsafeRelaxed) while writing the alphabet out; the archive is downloaded, never
+    // embedded in a page, so nothing here is interpolated into markup.
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+    };
+
+    private readonly OutboxDbContext _projection;
+    private readonly ExportTrustHistoryHandler _trustHistory;
+    private readonly TimeProvider _clock;
+
+    public DataExportPackageAssembler(
+        OutboxDbContext projection,
+        ExportTrustHistoryHandler trustHistory,
+        TimeProvider clock)
+    {
+        _projection = projection;
+        _trustHistory = trustHistory;
+        _clock = clock;
+    }
+
+    /// <summary>The archive for one actor. Throws rather than returning a partial one.</summary>
+    public async Task<byte[]> AssembleAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        // Ordered the way a person reads their own history, and the way the index is laid out
+        // (ix_personal_data_records_actor_occurred).
+        var records = await _projection.PersonalDataRecords
+            .AsNoTracking()
+            .Where(r => r.ActorId == actorId)
+            .OrderBy(r => r.OccurredAtUtc)
+            .ThenBy(r => r.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var trustHistory = await _trustHistory
+            .HandleAsync(new ExportTrustHistoryQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        using var buffer = new MemoryStream();
+
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            var sections = new List<SectionManifest>();
+
+            foreach (var section in records.GroupBy(r => r.Section, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                var rows = section.Select(Render).ToList();
+                Write(archive, EntryNameFor(section.Key), JsonSerializer.Serialize(rows, Json));
+                sections.Add(new SectionManifest(section.Key, rows.Count));
+            }
+
+            if (trustHistory is not null)
+            {
+                Write(archive, TrustHistoryEntry, JsonSerializer.Serialize(trustHistory, Json));
+                sections.Add(new SectionManifest("practitioner.trust_history", 1));
+            }
+
+            Write(archive, ManifestEntry, JsonSerializer.Serialize(
+                new ExportManifest(
+                    SchemaVersion,
+                    actorId.Value,
+                    _clock.GetUtcNow(),
+                    records.Count == 0 ? null : records[^1].OccurredAtUtc,
+                    records.Count == 0 ? 0 : records.Max(r => r.Id),
+                    sections.OrderBy(s => s.Section, StringComparer.Ordinal).ToList()),
+                Json));
+        }
+
+        return buffer.ToArray();
+    }
+
+    // A section name comes out of a database column, and here it decides a file name inside the archive.
+    // Every writer today uses a dot-namespaced constant (crm.client, booking.booking), so this refuses
+    // rather than sanitises: a separator would silently nest the entry in a folder, and a section called
+    // "manifest" would collide with the file that describes the export. Both are defects in the
+    // describing event, and the caller turns this into a failed package with the request left to a human
+    // — which is the right outcome for a dossier we cannot lay out correctly.
+    private static string EntryNameFor(string section)
+    {
+        if (section.Contains('/') || section.Contains('\\') || section.Equals("manifest", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("privacy.export_section_name_unusable");
+
+        return $"{section}.json";
+    }
+
+    private static void Write(ZipArchive archive, string entryName, string content)
+    {
+        using var stream = archive.CreateEntry(entryName, CompressionLevel.Optimal).Open();
+        var bytes = Encoding.UTF8.GetBytes(content);
+        stream.Write(bytes, 0, bytes.Length);
+    }
+
+    // Fields is a jsonb column holding the object the describing event built, so it is spliced in as JSON
+    // rather than nested as a string — a person opening their own export should not have to unescape it.
+    // A row whose Fields cannot be parsed is a defect in the writer, and it throws: the caller fails the
+    // whole package, which is the ruling on #4539.
+    private static ExportedRecord Render(PersonalDataRecord record) => new(
+        record.OccurredAtUtc,
+        record.Section,
+        record.SubjectKind.ToString(),
+        record.SubjectId,
+        record.SubjectTenantId?.Value,
+        record.Origin.ToString(),
+        JsonNode.Parse(record.Fields) ?? throw new InvalidOperationException("privacy.export_record_unreadable"));
+
+    private sealed record ExportedRecord(
+        DateTimeOffset OccurredAtUtc,
+        string Section,
+        string SubjectKind,
+        Guid SubjectId,
+        Guid? TenantId,
+        string Origin,
+        JsonNode Fields);
+
+    private sealed record SectionManifest(string Section, int Records);
+
+    /// <param name="ProjectionHighWaterMark">
+    /// The id of the newest projected record this archive carries. It is the freshness marker: an export
+    /// states how current it is instead of implying it is current. A record written for this person after
+    /// this id — including one attached to their account later by the actor-resolution pass — is not in
+    /// this file, and a second export would carry it.
+    /// </param>
+    private sealed record ExportManifest(
+        int SchemaVersion,
+        Guid ActorId,
+        DateTimeOffset GeneratedAtUtc,
+        DateTimeOffset? NewestRecordAtUtc,
+        long ProjectionHighWaterMark,
+        IReadOnlyList<SectionManifest> Sections);
+}

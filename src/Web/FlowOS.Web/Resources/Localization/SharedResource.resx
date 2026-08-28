@@ -1305,4 +1305,19 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.Postscript.Refusal.Reply" xml:space="preserve">
     <value>Reply to this message and a person will help you.</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportReady" xml:space="preserve">
+    <value>Your data export is ready</value>
+  </data>
+  <data name="Email.privacy.export_ready.Subject" xml:space="preserve">
+    <value>Your copy of your data is ready</value>
+  </data>
+  <data name="Email.privacy.export_ready.Body" xml:space="preserve">
+    <value>Your copy of the data FlowOS holds about you is ready. The link is in this letter; it works for seven days and up to five downloads. If you cannot see it, or anything is missing or unclear, answer this message and a person will help.</value>
+  </data>
+  <data name="Email.privacy.export_ready.Cta" xml:space="preserve">
+    <value>Download my data</value>
+  </data>
+  <data name="Email.privacy.export_ready.Body.Templated" xml:space="preserve">
+    <value>Your copy of the data FlowOS holds about you is ready. Download it here: {DownloadUrl} — the link works for seven days and up to five downloads. If anything is missing or unclear, answer this message and a person will help.</value>
+  </data>
 </root>

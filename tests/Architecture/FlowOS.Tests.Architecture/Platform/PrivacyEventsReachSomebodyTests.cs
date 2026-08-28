@@ -79,13 +79,23 @@ public sealed class PrivacyEventsReachSomebodyTests
     /// subscribers" and "found every subscriber" look identical to an assertion phrased only as
     /// <c>Contains</c>.
     /// </summary>
+    /// <remarks>
+    /// It asserted that EVERY subscriber in this folder reads a privacy event, and that was true until
+    /// #4619: the automated export path is discharged by the NOTIFICATIONS module's own delivery verdict,
+    /// so two of the handlers here subscribe to <c>NotificationSent</c>/<c>NotificationFailed</c>. That is
+    /// the composition root doing its job, not a violation — the folder groups by the FEATURE, and the
+    /// events it reacts to were never all going to come from one module. What the control is actually for
+    /// survives unchanged: that the parse read real, namespace-qualified type names rather than matching
+    /// nothing (or matching every word in the file), and that the privacy events are among them.
+    /// </remarks>
     [Fact]
     public void TheSubscriberParse_ReadsRealEventTypes()
     {
         var subscribed = RegisteredPrivacySubscriberEventTypes();
 
         Assert.NotEmpty(subscribed);
-        Assert.All(subscribed, e => Assert.StartsWith(EventsNamespace, e, StringComparison.Ordinal));
+        Assert.All(subscribed, e => Assert.StartsWith("FlowOS.Modules.", e, StringComparison.Ordinal));
+        Assert.Contains(subscribed, e => e.StartsWith(EventsNamespace, StringComparison.Ordinal));
         Assert.DoesNotContain(EventsNamespace + "PrivacyRequestWithdrawn", subscribed);
     }
 

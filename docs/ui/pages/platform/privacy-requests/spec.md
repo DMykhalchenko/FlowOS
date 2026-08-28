@@ -236,12 +236,22 @@ who gets in touch. Both directions travel by outbox consumer, and they are not s
 
 - **No erasure, by design** (**#3878**). The erase-vs-anonymise ruling per module is the blocking
   prerequisite; this surface is what closes the legal exposure in the meantime.
-- **No export artefact — still, but the domain now refuses to forget that (#4533).** A `DataExport`
-  request is marked done by a human who produced the file out of band; the product neither builds nor
-  delivers it. What changed: `Complete()` on a `DataExport` row refuses without an artefact reference
-  (`privacy.export_artifact_required`), so the resolve form asks the operator **where the export was
-  delivered** — a link, shown only on a `DataExport` row and required only to complete it, not to
-  reject. The closed row then shows that link the same way it shows the resolution note. This closes
-  the shape that would have failed before: `Complete()` callable with nothing produced. It is not
-  automation — the file still has to exist before the operator pastes its link — see the public-copy
-  fix on `Home.razor`/`PricingPage.razor` for the other half of #4533.
+- **The export is automated now (#4619), and this queue is its FALLBACK rather than its path.** A
+  `DataExport` request assembles a dossier, stores it, and sends the person a link on its own; the
+  request then closes with `ResolvedBy = system:data-export` and `/privacy/export/{packageId}` as its
+  artefact reference. **Two consequences for this surface, both visible in the list.** A row can go
+  from «Відкрито» to «Виконано» with nobody having clicked anything, so an operator opening the queue
+  may find work already done — the resolver name is what says by whom. And the artefact link shown on
+  such a row **is not a working link**: it carries no token, deliberately, because this queue is read
+  by operators and a tokenised one would be a key to that person's complete dossier for every one of
+  them. Following it answers 404, which is the correct behaviour for both readers.
+- **When the automated path fails, the row simply stays open** — that is the whole design: the package
+  aggregate cannot reach `PrivacyRequest`, so a failed assembly or an undeliverable notification
+  leaves the request exactly where it was, in this queue, and the manual flow below is unchanged.
+- **The manual flow, still the one an operator uses for a fallback (#4533).** `Complete()` on a
+  `DataExport` row refuses without an artefact reference (`privacy.export_artifact_required`), so the
+  resolve form asks the operator **where the export was delivered** — a link, shown only on a
+  `DataExport` row and required only to complete it, not to reject. The closed row then shows that
+  link the same way it shows the resolution note. This closes the shape that would have failed before:
+  `Complete()` callable with nothing produced. See the public-copy fix on `Home.razor`/`PricingPage.razor`
+  for the other half of #4533.

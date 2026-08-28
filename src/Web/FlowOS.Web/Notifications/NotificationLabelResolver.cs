@@ -47,6 +47,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // is how booking.host_notified spent a release arriving as "Сповіщення".
             [PrivacyNotificationTemplateKeys.ExportRequested] = "Notifications.Type.PrivacyExportRequested",
             [PrivacyNotificationTemplateKeys.DeletionRequested] = "Notifications.Type.PrivacyDeletionRequested",
+            [PrivacyNotificationTemplateKeys.ExportReady] = "Notifications.Type.PrivacyExportReady",
             [PrivacyNotificationTemplateKeys.ExportCompleted] = "Notifications.Type.PrivacyExportCompleted",
             [PrivacyNotificationTemplateKeys.DeletionCompleted] = "Notifications.Type.PrivacyDeletionCompleted",
             [PrivacyNotificationTemplateKeys.ExportRejected] = "Notifications.Type.PrivacyExportRejected",

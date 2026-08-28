@@ -149,12 +149,6 @@ public sealed class OrphanedHandlerGuardTests
         // that caller.
         ["GetOverSettledOrdersQueryHandler"] = "#3782 — admin/support report surface, its intended caller not yet built",
 
-        // DEC-089 — the rollup query itself (#4360), scoped deliberately to the Application layer only.
-        // Its self-service surface pairs with the platform export-signing infrastructure (#4361, sibling
-        // task, keypair custody/rotation/verify endpoint) — issuing an unsigned "your trust history" isn't
-        // the export DEC-089 designed, so wiring a caller belongs with that task, not this one.
-        ["ExportTrustHistoryHandler"] = "#4361 — self-service surface pairs with export-signing infra, not yet built",
-
         // TRC-ICAL-FEED-001 (#4398) — the public iCal feed epic is four vertical Tasks: Scheduling flag +
         // query (#4403), token issuance (#4404), the Web .ics endpoint (#4405, shipped —
         // GetPublishedSessionsForFeedHandler's caller is FlowOS.Web.Integrations.IcalFeedEndpoints), and
@@ -194,21 +188,13 @@ public sealed class OrphanedHandlerGuardTests
         // ClassCancelled, sharing one idempotency key between the raiser and the canceller). All four now
         // have real callers — the Leasing section of this list is empty.
 
-        // ── Data export (#4617): the Platform half of the automated path — the package aggregate's five
-        // commands and the store behind them. Their caller is the Web orchestration that assembles the
-        // dossier and sends the link, which is #4619 and open. Listed rather than left to look reachable:
-        // this guard reads any file naming a handler as a caller, so a doc comment is enough to make an
-        // orphan read as wired — which is the one thing worse than an orphan.
-        ["BuildDataExportPackageHandler"] =
-            "#4619 — nothing assembles a dossier or stores one yet, so nothing has an artefact to record",
-        ["RecordDataExportPackageDeliveredHandler"] =
-            "#4619 — the notification carrying the link is what calls this, and it is not sent yet",
-        ["GetDataExportPackageByIdQueryHandler"] =
-            "#4619 — the download endpoint reads a package before serving it; the endpoint is unbuilt",
-        ["ConsumeDataExportLinkHandler"] =
-            "#4619 — the download endpoint is what presents a token, and there is no endpoint yet",
-        ["FailDataExportPackageHandler"] =
-            "#4619 — the assembler is what discovers a module did not answer, and it is unbuilt",
+        // ── Data export (#4617 + #4619): the whole automated path is wired now. #4619 built the Web
+        // orchestration these five were waiting for — BeginDataExportPackageAssemblyHandler assembles,
+        // stores and builds; the delivery trackers record the transport's verdict; the download endpoint
+        // presents the token — so all five come off this list. ExportTrustHistoryHandler comes off with
+        // them for a different reason than the one that put it here: DataExportPackageAssembler calls it
+        // as part of a person's own dossier, which is the self-service surface DEC-089 asked for, while
+        // the SIGNED portable export (#4361) is still unbuilt and unaffected by this.
     };
 
     [Fact]

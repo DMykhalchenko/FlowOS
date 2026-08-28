@@ -42,6 +42,9 @@
          not the database — it forced the outbox's key into a shape Postgres did not require and could
          not create RelationshipsDbContext at all ('[]'::jsonb). The cost is stated, not hidden: these
          tests carry RequiresContainer and run via ./dev.ps1 integration, not in the fast/ci gate. -->
+    <!-- #4619 — the data-export choreography ends at the Notifications module, whose six repositories
+         are interfaces; the archive, the package and the privacy request are all REAL here. -->
+    <PackageReference Include="NSubstitute" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>

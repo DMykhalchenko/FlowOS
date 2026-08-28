@@ -77,6 +77,10 @@ public static class NotificationTaxonomy
         [PrivacyNotificationTemplateKeys.ExportCompleted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionCompleted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.ExportRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #4619 — the export-ready handover. Transactional for a reason the six above only half share: it
+        // is not merely a receipt, it is the DELIVERY of a legal obligation, and an opt-out that silenced
+        // it would leave the platform owing a dossier it has assembled and cannot hand over.
+        [PrivacyNotificationTemplateKeys.ExportReady] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
         // #3915 — the reminder is Transactional for the same reason its arrival twin is: it is the
