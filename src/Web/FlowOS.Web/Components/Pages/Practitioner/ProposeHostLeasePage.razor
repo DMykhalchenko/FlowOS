@@ -72,10 +72,11 @@
                     <p class="flow-inline-message" role="status">@Localizer["ProposeHostLease.NoCandidates"]</p>
                 }
 
-                @* «вся студія» is the FIRST option and carries an empty value, submitted as HallId: null —
-                   the domain's own "every hall the studio holds" (HostLease.AuthorisesAt), so the option
-                   is the model rather than a UI convenience. A venue that has defined no hall yet can
-                   still lease. *@
+                @* «вся студія» is this field's PLACEHOLDER, not one of its Options: FlowSelect renders the
+                   empty-valued row itself, and an unset value submits HallId: null — the domain's own
+                   "every hall the studio holds" (HostLease.AuthorisesAt), so the empty choice is the model
+                   rather than a UI convenience. A venue that has defined no hall yet can still lease,
+                   because the placeholder is rendered whether or not Options is empty. *@
                 <FlowSelect Label="@Localizer["ProposeHostLease.Hall"]"
                             Placeholder="@Localizer["ProposeHostLease.WholeVenue"]"
                             Name="lease-hall"
@@ -138,11 +139,12 @@
     private IReadOnlyList<FlowSelectOption> GranteeOptions =>
         [.. _candidates.Select(c => new FlowSelectOption(c.ActorId.ToString(), c.DisplayName))];
 
-    // The empty-valued «вся студія» row leads, so the default reading of the field is the domain's own
-    // null rather than whichever hall happens to sort first.
+    // Real halls only. «вся студія» is the field's PLACEHOLDER and FlowSelect renders it itself — passing
+    // it here as well put it in the native select twice, and in the desktop listbox as a selectable row
+    // that renders checkmarked while nothing is chosen (#4679; the contract is stated in FlowSelect.razor).
+    // The default reading of the field is still the domain's own null: that is what an unset Value means.
     private IReadOnlyList<FlowSelectOption> HallOptions =>
     [
-        new FlowSelectOption(string.Empty, Localizer["ProposeHostLease.WholeVenue"].Value),
         .. _halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)),
     ];
 
