@@ -1,9 +1,11 @@
+using System.Diagnostics.Metrics;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -409,6 +411,76 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         await DrainAsync(Delivered(notifications));
 
         Assert.Equal(DataExportPackageStatus.Built, (await PackageOfAsync(actor))!.Status);
+    }
+
+    // #4678 — the request this scenario builds (AskForAnExportAsync) is exactly the orphan shape: a
+    // PrivacyRequest with no outbox delivery and no package. Where the tests above drive assembly via
+    // the outbox drain, this drives it via OrphanedDataExportRequestSweepWorker instead — proving the
+    // sweep reaches the SAME outcome for a request the automation never covered, reusing the identical
+    // AssembleForRequestAsync path the outbox handler above uses.
+    [Fact]
+    public async Task ASweptOrphanedRequest_GetsAssembledAndDelivered_JustLikeAnOutboxDelivery()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+
+        var worker = new OrphanedDataExportRequestSweepWorker(
+            SweepHeartbeatContext(), SweepScopeFactory(notifications), NullLogger<OrphanedDataExportRequestSweepWorker>.Instance);
+
+        await worker.RunCycleAsync(default);
+
+        var package = Assert.IsType<DataExportPackage>(await PackageOfAsync(actor));
+        Assert.Equal(DataExportPackageStatus.Built, package.Status);
+        Assert.Single(_archives);
+        Assert.Single(_notifications);
+    }
+
+    [Fact]
+    public async Task TheSweep_NeverTouchesARequestThatAlreadyHasAPackage()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+        await DrainAsync(Assembly(notifications));
+        var builtBySweep = (await PackageOfAsync(actor))!.Id;
+
+        var worker = new OrphanedDataExportRequestSweepWorker(
+            SweepHeartbeatContext(), SweepScopeFactory(notifications), NullLogger<OrphanedDataExportRequestSweepWorker>.Instance);
+
+        await worker.RunCycleAsync(default);
+
+        // One archive, one notification, the same package id: the sweep found nothing to do, because the
+        // query it reads from excludes a request that already has a package of any status (#4678).
+        Assert.Single(_archives);
+        Assert.Single(_notifications);
+        Assert.Equal(builtBySweep, (await PackageOfAsync(actor))!.Id);
+    }
+
+    private IServiceScopeFactory SweepScopeFactory(INotificationRepository notifications, string? baseUrl = "https://flowos.example")
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IPrivacyRequestRepository>(_ => new PrivacyRequestRepository(Platform()));
+        services.AddScoped<GetOrphanedDataExportRequestsQueryHandler>();
+        services.AddScoped(_ => Assembly(notifications, baseUrl));
+        return services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+    }
+
+    // The test drives RunCycleAsync directly, never the timer loop, so the heartbeat only has to satisfy
+    // PeriodicWorker's constructor — the same shape UnansweredPrivacyRequestSweepTests uses for its sibling.
+    private static WorkerHeartbeatContext SweepHeartbeatContext()
+    {
+        var registration = new WorkerHeartbeatRegistration(
+            typeof(OrphanedDataExportRequestSweepWorker),
+            "privacy-orphaned-export-request-sweep",
+            OrphanedDataExportRequestSweepWorker.SweepInterval,
+            WorkerHeartbeatServiceCollectionExtensions.StalenessThresholdFor(
+                OrphanedDataExportRequestSweepWorker.SweepInterval,
+                WorkerHeartbeatServiceCollectionExtensions.DefaultStalenessFactor));
+
+        var registry = new WorkerHeartbeatRegistry(
+            TimeProvider.System,
+            new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>());
+
+        return new WorkerHeartbeatContext(registry, [registration]);
     }
 
     private sealed class RecordingStore : IPrivacyExportStore

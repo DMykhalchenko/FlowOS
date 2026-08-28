@@ -94,9 +94,21 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
         if (payload?.ActorId is null || payload.RequestId is null)
             throw new InvalidOperationException("outbox.privacy_request_unreadable");
 
-        var actorId = new PlatformActorId(payload.ActorId.Value);
-        var requestId = new PrivacyRequestId(payload.RequestId.Value);
+        await AssembleForRequestAsync(
+                new PlatformActorId(payload.ActorId.Value), new PrivacyRequestId(payload.RequestId.Value), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
+    /// <summary>
+    /// The whole assembly attempt for one request — shared by the outbox delivery above and by
+    /// <see cref="OrphanedDataExportRequestSweepWorker"/> (#4678), which drives the same attempt for a
+    /// request whose <c>DataExportRequested</c> event was drained before this handler existed to catch it.
+    /// Both callers get the same redelivery guard, the same failure handling, and the same notification —
+    /// there is exactly one way a request becomes a built-and-delivered package.
+    /// </summary>
+    public async Task AssembleForRequestAsync(
+        PlatformActorId actorId, PrivacyRequestId requestId, CancellationToken cancellationToken)
+    {
         // The redelivery guard, and it is a guard against WORK, not against a wrong outcome: the build
         // handler already refuses to mint a second link and deletes the redundant archive. Asking first
         // is what stops a redelivery assembling and storing a whole second dossier to have it deleted a

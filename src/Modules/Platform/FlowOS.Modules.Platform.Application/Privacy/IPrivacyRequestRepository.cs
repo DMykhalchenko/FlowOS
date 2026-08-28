@@ -31,6 +31,11 @@ public interface IPrivacyRequestRepository
     Task<IReadOnlyList<PrivacyRequestAwaitingEscalation>> GetAwaitingEscalationAsync(
         DateTimeOffset requestedBefore, int limit, CancellationToken cancellationToken);
 
+    // #4678 — a DataExport request with no DataExportPackage row at all, of any status. Ordered
+    // oldest-first, same reasoning as every other deadline-driven selection here.
+    Task<IReadOnlyList<OrphanedDataExportRequest>> GetOrphanedDataExportRequestsAsync(
+        int limit, CancellationToken cancellationToken);
+
     Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
