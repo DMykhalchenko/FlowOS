@@ -72,6 +72,25 @@ public sealed class PersonalDataRecord
         string section,
         string fields,
         DateTimeOffset occurredAtUtc) =>
+        Create(subject, section, fields, occurredAtUtc, PersonalDataRecordOrigin.Event);
+
+    // The one-time backfill's half of Described (#4629): same shape, Origin=Backfill instead of Event.
+    // occurredAtUtc is the DOMAIN moment the aggregate reports for the state being described (e.g. a
+    // booking's RequestedAtUtc/ConfirmedAtUtc/CancelledAtUtc), never the day the job ran — see
+    // PersonalDataRecordOrigin.Backfill.
+    public static PersonalDataRecord Backfilled(
+        PersonalDataSubject subject,
+        string section,
+        string fields,
+        DateTimeOffset occurredAtUtc) =>
+        Create(subject, section, fields, occurredAtUtc, PersonalDataRecordOrigin.Backfill);
+
+    private static PersonalDataRecord Create(
+        PersonalDataSubject subject,
+        string section,
+        string fields,
+        DateTimeOffset occurredAtUtc,
+        PersonalDataRecordOrigin origin) =>
         new()
         {
             ActorId = subject.Kind == PersonalDataSubjectKind.Actor ? new PlatformActorId(subject.Id) : null,
@@ -80,7 +99,7 @@ public sealed class PersonalDataRecord
             SubjectTenantId = subject.TenantId,
             Section = section,
             Fields = fields,
-            Origin = PersonalDataRecordOrigin.Event,
+            Origin = origin,
             OccurredAtUtc = occurredAtUtc,
         };
 
