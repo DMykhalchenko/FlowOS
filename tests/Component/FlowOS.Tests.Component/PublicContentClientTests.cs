@@ -108,6 +108,84 @@ public sealed class PublicContentClientTests
         Assert.Empty(links);
     }
 
+    // #4593 — a CTA that addresses TenantFact.Telephone must resolve against the tenant's live
+    // Tenant.Telephone at render time, and must not surface the raw token to a caller.
+    [Fact]
+    public async Task GetPublishedPageBySlug_ResolvesTelephoneTenantFactCta()
+    {
+        var tenant = ActiveTenant();
+        var page = ContentPage.Create(
+            tenant.Id, Slug.Create("pershyi-vizyt"), "Перший візит",
+            [ContentBlock.CreateCta(0, CtaPayload.AddressingFact("Зателефонувати", TenantFact.Telephone))],
+            DateTimeOffset.UtcNow);
+        page.Publish(DateTimeOffset.UtcNow);
+
+        using var harness = Build(tenant, publishedPagesBySlug: new Dictionary<string, ContentPage> { ["pershyi-vizyt"] = page });
+
+        var result = await harness.Client.GetPublishedPageBySlugAsync(TenantSlug, "pershyi-vizyt", CancellationToken.None);
+
+        var block = Assert.Single(result!.Blocks);
+        Assert.Equal("tel:+380501234567", block.CtaUrl);
+    }
+
+    // The empty-value rule from DEC-100: no phone set on the tenant must never render a dead `tel:`
+    // link or a raw placeholder — resolving to null is what makes PublicContentPage.razor omit the
+    // whole Cta block (it already gates on `CtaUrl is not null`).
+    [Fact]
+    public async Task GetPublishedPageBySlug_ResolvesToNull_WhenTenantHasNoPhone()
+    {
+        var tenant = Tenant.Create(TenantId.New(), "Синтез", TenantSlug);
+        var page = ContentPage.Create(
+            tenant.Id, Slug.Create("pershyi-vizyt"), "Перший візит",
+            [ContentBlock.CreateCta(0, CtaPayload.AddressingFact("Зателефонувати", TenantFact.Telephone))],
+            DateTimeOffset.UtcNow);
+        page.Publish(DateTimeOffset.UtcNow);
+
+        using var harness = Build(tenant, publishedPagesBySlug: new Dictionary<string, ContentPage> { ["pershyi-vizyt"] = page });
+
+        var result = await harness.Client.GetPublishedPageBySlugAsync(TenantSlug, "pershyi-vizyt", CancellationToken.None);
+
+        var block = Assert.Single(result!.Blocks);
+        Assert.Null(block.CtaUrl);
+    }
+
+    [Fact]
+    public async Task GetPublishedPageBySlug_ResolvesScheduleUrlTenantFactCta_AgainstTheTenantsCurrentSlug()
+    {
+        var tenant = ActiveTenant();
+        var page = ContentPage.Create(
+            tenant.Id, Slug.Create("tsiny"), "Ціни",
+            [ContentBlock.CreateCta(0, CtaPayload.AddressingFact("Розклад", TenantFact.ScheduleUrl))],
+            DateTimeOffset.UtcNow);
+        page.Publish(DateTimeOffset.UtcNow);
+
+        using var harness = Build(tenant, publishedPagesBySlug: new Dictionary<string, ContentPage> { ["tsiny"] = page });
+
+        var result = await harness.Client.GetPublishedPageBySlugAsync(TenantSlug, "tsiny", CancellationToken.None);
+
+        var block = Assert.Single(result!.Blocks);
+        Assert.Equal($"/s/{TenantSlug}/classes", block.CtaUrl);
+    }
+
+    // A literal CTA (e.g. the Instagram link) must pass through resolution untouched.
+    [Fact]
+    public async Task GetPublishedPageBySlug_LeavesALiteralCtaUnchanged()
+    {
+        var tenant = ActiveTenant();
+        var page = ContentPage.Create(
+            tenant.Id, Slug.Create("pershyi-vizyt"), "Перший візит",
+            [ContentBlock.CreateCta(0, CtaPayload.Literal("Instagram", "https://www.instagram.com/syntez.yoga"))],
+            DateTimeOffset.UtcNow);
+        page.Publish(DateTimeOffset.UtcNow);
+
+        using var harness = Build(tenant, publishedPagesBySlug: new Dictionary<string, ContentPage> { ["pershyi-vizyt"] = page });
+
+        var result = await harness.Client.GetPublishedPageBySlugAsync(TenantSlug, "pershyi-vizyt", CancellationToken.None);
+
+        var block = Assert.Single(result!.Blocks);
+        Assert.Equal("https://www.instagram.com/syntez.yoga", block.CtaUrl);
+    }
+
     private static Tenant ActiveTenant()
     {
         var tenant = Tenant.Create(TenantId.New(), "Синтез", TenantSlug);
@@ -125,8 +203,9 @@ public sealed class PublicContentClientTests
         IReadOnlyList<ContentPage>? tenantPages = null,
         IReadOnlyList<StudioInstructor>? roster = null,
         IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
-        IReadOnlyList<ContentPageListItemDto>? platformPages = null)
-        => new(tenant, tenantPages, roster, profiles, platformPages);
+        IReadOnlyList<ContentPageListItemDto>? platformPages = null,
+        IReadOnlyDictionary<string, ContentPage>? publishedPagesBySlug = null)
+        => new(tenant, tenantPages, roster, profiles, platformPages, publishedPagesBySlug);
 
     // Same pattern StudioPublicHomeClientTests uses: real ServiceProvider, substituted repositories,
     // the client resolved from a child scope (ADR-0014) exactly as it resolves in production.
@@ -141,7 +220,8 @@ public sealed class PublicContentClientTests
             IReadOnlyList<ContentPage>? tenantPages,
             IReadOnlyList<StudioInstructor>? roster,
             IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
-            IReadOnlyList<ContentPageListItemDto>? platformPages)
+            IReadOnlyList<ContentPageListItemDto>? platformPages,
+            IReadOnlyDictionary<string, ContentPage>? publishedPagesBySlug = null)
         {
             var tenants = Substitute.For<ITenantRepository>();
             tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -151,6 +231,12 @@ public sealed class PublicContentClientTests
             contentPages.GetPagedAsync(
                     Arg.Any<TenantId>(), Arg.Any<ContentPageStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult(((IReadOnlyList<ContentPage>)(tenantPages ?? []), (tenantPages ?? []).Count)));
+            contentPages.FindBySlugAsync(Arg.Any<TenantId>(), Arg.Any<Slug>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult(
+                    publishedPagesBySlug is not null
+                    && publishedPagesBySlug.TryGetValue(((Slug)call[1]).Value, out var page)
+                        ? page
+                        : null));
 
             var instructors = Substitute.For<IStudioInstructorRepository>();
             instructors.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -180,6 +266,7 @@ public sealed class PublicContentClientTests
             services.AddScoped<GetTenantContentPagesQueryHandler>();
             services.AddScoped<GetStudioInstructorsHandler>();
             services.AddScoped<GetPlatformContentPagesQueryHandler>();
+            services.AddScoped<GetPublishedPageBySlugQueryHandler>();
 
             _provider = services.BuildServiceProvider();
             Client = new PublicContentClient(_provider.GetRequiredService<IServiceScopeFactory>());

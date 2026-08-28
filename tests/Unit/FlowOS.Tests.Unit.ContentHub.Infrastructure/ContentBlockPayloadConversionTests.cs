@@ -144,4 +144,62 @@ public sealed class ContentBlockPayloadConversionTests
         Assert.Equal("alt-1", restored.Value.AltText);
         Assert.Null(restored.Value.Caption);
     }
+
+    // #4593 — a CTA that addresses a tenant fact round-trips as the fact, never a resolved href: the
+    // whole point is that nothing is baked in until render time.
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Cta_RoundTrip_PreservesTenantFactAddress(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Cta));
+        CtaPayload? payload = CtaPayload.AddressingFact("Зателефонувати", TenantFact.Telephone);
+
+        var restored = (CtaPayload?)converter.ConvertFromProvider(converter.ConvertToProvider(payload));
+
+        Assert.NotNull(restored);
+        Assert.Equal(CtaHrefKind.TenantFact, restored.Value.HrefKind);
+        Assert.Equal(TenantFact.Telephone, restored.Value.Fact);
+        Assert.Null(restored.Value.Url);
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Cta_RoundTrip_PreservesLiteral(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Cta));
+        CtaPayload? payload = CtaPayload.Literal("Instagram", "https://www.instagram.com/syntez.yoga");
+
+        var restored = (CtaPayload?)converter.ConvertFromProvider(converter.ConvertToProvider(payload));
+
+        Assert.NotNull(restored);
+        Assert.Equal(CtaHrefKind.Literal, restored.Value.HrefKind);
+        Assert.Equal("https://www.instagram.com/syntez.yoga", restored.Value.Url);
+    }
+
+    // A row written before #4593 introduced the "url:"/"fact:" prefix has neither — it must still load
+    // (a public page must not 500 on an unconverted row) even though it happens to be exactly the
+    // shape INV-CONTENT-004 now forbids for a NEW write.
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Cta_ReadsLegacyRowPredatingThePrefix_EvenWhenItIsATelLiteral(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Cta));
+        const string legacyStored = "Зателефонувати\ntel:+380633401101";
+
+        var restored = (CtaPayload?)converter.ConvertFromProvider(legacyStored);
+
+        Assert.NotNull(restored);
+        Assert.Equal(CtaHrefKind.Literal, restored.Value.HrefKind);
+        Assert.Equal("tel:+380633401101", restored.Value.Url);
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Cta_NullPayload_StaysNull(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Cta));
+
+        Assert.Null(converter.ConvertToProvider(null));
+        Assert.Null(converter.ConvertFromProvider(null));
+    }
 }

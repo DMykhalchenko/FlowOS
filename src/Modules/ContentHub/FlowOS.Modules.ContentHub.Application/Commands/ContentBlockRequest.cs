@@ -12,6 +12,7 @@ public sealed record ContentBlockRequest(
     string? Markdown,
     string? CtaLabel,
     string? CtaUrl,
+    TenantFact? CtaTenantFact,
     string? EmbedUrl,
     string? EmbedCaption,
     string? ImageMediaRef,
@@ -26,7 +27,9 @@ public sealed record ContentBlockRequest(
         "RichText" => ContentBlock.CreateRichText(Order,
             new RichTextPayload(Markdown ?? string.Empty)),
         "Cta" => ContentBlock.CreateCta(Order,
-            new CtaPayload(CtaLabel ?? string.Empty, CtaUrl ?? string.Empty)),
+            CtaTenantFact is { } fact
+                ? CtaPayload.AddressingFact(CtaLabel ?? string.Empty, fact)
+                : CtaPayload.Literal(CtaLabel ?? string.Empty, CtaUrl ?? string.Empty)),
         "Embed" => ContentBlock.CreateEmbed(Order,
             new EmbedPayload(EmbedUrl ?? string.Empty, EmbedCaption)),
         "Image" => ContentBlock.CreateImage(Order,

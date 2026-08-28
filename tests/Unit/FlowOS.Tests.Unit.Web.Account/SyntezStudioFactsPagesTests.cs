@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Web.Studios;
 using Xunit;
 
@@ -65,26 +66,46 @@ public class SyntezStudioFactsPagesTests
         Assert.All(internalCtaUrls, url => Assert.StartsWith($"/s/{SyntezStudioFacts.Slug}/", url));
     }
 
+    // #4593 — a CTA's target is either a literal CtaUrl or a CtaTenantFact it addresses, never neither
+    // (the empty-value case is a render-time concern, resolved to "no block", not an authoring gap).
     [Fact]
-    public void EveryCta_CarriesBothALabelAndATarget()
+    public void EveryCta_CarriesALabelAndEitherALiteralUrlOrATenantFactAddress()
     {
         foreach (var cta in AllPages().SelectMany(p => p.Blocks).Where(b => b.BlockType == "Cta"))
         {
             Assert.False(string.IsNullOrWhiteSpace(cta.CtaLabel));
-            Assert.False(string.IsNullOrWhiteSpace(cta.CtaUrl));
+
+            var hasLiteralUrl = !string.IsNullOrWhiteSpace(cta.CtaUrl);
+            var hasTenantFact = cta.CtaTenantFact is not null;
+            Assert.True(hasLiteralUrl != hasTenantFact, "a CTA must have exactly one of CtaUrl or CtaTenantFact");
         }
     }
 
-    // The studio's published number is its single contact path until booking opens (#3662), so the page that
-    // offers "call us" must offer the number the settings carry — not a second copy that can drift from it.
+    // #4590/#4593 — the studio's published number is its single contact path until booking opens
+    // (#3662), so the page that offers "call us" must ADDRESS the tenant fact the settings carry,
+    // never store a second copy of it that can silently drift away.
     [Fact]
-    public void TheCallCta_DialsTheStudiosOwnPublishedNumber()
+    public void TheCallCta_AddressesTheStudiosTenantPhoneFact_NotALiteralCopy()
     {
         var telCta = AllPages()
             .SelectMany(p => p.Blocks)
-            .Single(b => b.BlockType == "Cta" && b.CtaUrl is not null && b.CtaUrl.StartsWith("tel:", StringComparison.Ordinal));
+            .Single(b => b.BlockType == "Cta" && b.CtaTenantFact == TenantFact.Telephone);
 
-        Assert.Equal($"tel:{SyntezStudioFacts.Telephone}", telCta.CtaUrl);
+        Assert.Null(telCta.CtaUrl);
+    }
+
+    // Guards the same drift the tel: CTA had, one abstraction later: nothing in TenantPages may hold a
+    // literal tel: string — the domain invariant (INV-CONTENT-004) forbids it at write time, but this
+    // pins the intent at the source that used to cause it.
+    [Fact]
+    public void NoInternalContentBlock_HoldsALiteralTelUrl()
+    {
+        var literalTelUrls = AllPages()
+            .SelectMany(p => p.Blocks)
+            .Where(b => b.BlockType == "Cta" && b.CtaUrl is not null)
+            .Select(b => b.CtaUrl!);
+
+        Assert.All(literalTelUrls, url => Assert.False(url.StartsWith("tel:", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static IEnumerable<SyntezStudioFacts.PageDefinition> AllPages() =>

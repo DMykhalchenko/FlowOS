@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+
 namespace FlowOS.Web.ContentHub;
 
 public sealed class ContentBlockEditorItem
@@ -22,6 +24,13 @@ public sealed class ContentBlockEditorItem
 
     public string? CtaLabel { get; set; }
     public string? CtaUrl { get; set; }
+
+    // #4593 — no editor affordance sets this yet (tracked as a follow-up: giving a host a picker to
+    // address a tenant fact instead of typing a URL is its own docs/ui-gated UI change). This exists so
+    // a CTA already addressing a fact (created by composition, e.g. SyntezStudioFacts) round-trips
+    // through an edit of some OTHER block on the same page without being silently flattened back into
+    // a literal with a null/empty href.
+    public TenantFact? CtaTenantFact { get; set; }
 
     public string? EmbedUrl { get; set; }
     public string? EmbedCaption { get; set; }

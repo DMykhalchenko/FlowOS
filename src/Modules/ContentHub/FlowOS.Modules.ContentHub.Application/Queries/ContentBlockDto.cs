@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
 namespace FlowOS.Modules.ContentHub.Application.Queries;
 
@@ -12,6 +13,7 @@ public sealed record ContentBlockDto(
     string? Markdown,
     string? CtaLabel,
     string? CtaUrl,
+    TenantFact? CtaTenantFact,
     string? EmbedUrl,
     string? EmbedCaption,
     string? ImageMediaRef,
@@ -28,6 +30,7 @@ public sealed record ContentBlockDto(
         block.RichText?.Markdown,
         block.Cta?.Label,
         block.Cta?.Url,
+        block.Cta?.Fact,
         block.Embed?.Url,
         block.Embed?.Caption,
         block.Image?.MediaRef,
