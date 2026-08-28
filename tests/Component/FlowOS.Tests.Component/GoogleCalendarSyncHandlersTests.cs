@@ -53,7 +53,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         var handler = new ScheduleCreatedGoogleCalendarSyncHandler(sync);
 
         var scheduleCreated = new ScheduleCreated(
-            tenantId, new ScheduleSlotId(sessionId), Now, 10, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio A", SlotOwner.Studio(tenantId));
+            tenantId, new ScheduleSlotId(sessionId), Now, 10, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio A", Guid.NewGuid(), SlotOwner.Studio(tenantId));
 
         await handler.HandleAsync(AnOutboxRowFor(scheduleCreated), CancellationToken.None);
 
@@ -76,7 +76,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         var handler = new ScheduleCreatedGoogleCalendarSyncHandler(sync);
 
         var scheduleCreated = new ScheduleCreated(
-            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, 10, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Online", SlotOwner.Studio(tenantId));
+            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, 10, "Morning Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Online", Guid.NewGuid(), SlotOwner.Studio(tenantId));
 
         await handler.HandleAsync(AnOutboxRowFor(scheduleCreated), CancellationToken.None);
     }

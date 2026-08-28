@@ -269,6 +269,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("projected_at_utc");
 
+                    b.Property<long>("RateKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("rate_kopecks");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");

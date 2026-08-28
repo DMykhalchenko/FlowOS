@@ -139,8 +139,8 @@ Event rules:
 - Classification: Domain Event
 - Description: New schedule or schedule scope created.
 - Producer Context: Scheduling
-- Consumer Contexts: Booking, Analytics; Integrations (Google Calendar sync, #4397 tree — not yet wired)
-- Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Capacity, Title, StartUtc, EndUtc, Location, Owner
+- Consumer Contexts: Booking, Analytics; Integrations (Google Calendar sync, #4397 tree — not yet wired); Leasing (rent raiser, #4647)
+- Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Capacity, Title, StartUtc, EndUtc, Location, HallId, Owner
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: idempotent by ScheduleId/version
 - Location-resolution mechanism (#4409): `Location` is a display string, resolved by the Application-layer
@@ -152,6 +152,19 @@ Event rules:
   not fixed by this task. **Known gap:** `ScheduleSlot.UpdateTimeRange`/`UpdateDetails` raise no domain
   event today, so a rescheduled or relocated session does not update a calendar-sync subscriber — accepted
   as out of scope for #4409, flagged for whoever builds the outbox consumer.
+- Why `HallId` is carried ALONGSIDE `Location` (#4647): they answer different questions. `Location` is a
+  display string for a calendar entry; the rent raiser has to find the `LeasedHostGrant` that authorised
+  this creation, and a grant may be scoped to ONE hall — a name cannot answer that, and two halls may
+  share one. Additive in the same shape and for the same reason as `Location` itself: the consumer would
+  otherwise need a follow-up query into another module's write model.
+- Rent raiser (#4647, DEC-094 rule 5): `RentChargeOnScheduleCreatedHandler` (Web) records one `RentCharge`
+  against the LANDLORD tenant when `Owner.Kind` is `Practitioner` and a live grant covers
+  `(TenantId, Owner.Id, HallId)` at **`OccurredAtUtc`** — the moment `CreateScheduleSlotHandler` itself
+  read to decide the slot was the practitioner's, so both reach the same grant, and a redelivery reaches
+  the same one as the first delivery. The rate is copied from the grant (DEC-098); a rate of zero records
+  nothing at all, because a free lease is not a forgiven one (DEC-096). Idempotent on the occurrence ref
+  `slot-<guid>`, held by `RecordRentChargeHandler`'s read and by a unique index beneath it.
+  `Owner.Kind` crosses the outbox wire as an **ordinal** — see `SlotOwnerKind`'s own note.
 
 ### ScheduleUpdated
 - Classification: Domain Event
@@ -218,12 +231,17 @@ the latter.
 - Description: Scheduled class cancelled.
 - Producer Context: Scheduling
 - Consumer Contexts: Booking, Notifications, Analytics; Integrations + Practitioner (calendar sync, #4412/#4434);
-  Telegram (studio group announcement, #4530)
+  Telegram (studio group announcement, #4530); Leasing (rent cancellation, #4647)
 - Required Data: TenantId, SlotId, CancelledAtUtc, ReasonCode, WasBookingOpen
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation processed once per slot version
 - Carries no class facts (no `Title`, no `StartUtc`), unlike its `ScheduleCreated`/`ScheduleUpdated`
   siblings (#4409/#4438); a consumer that needs them composes the slot read in the Web layer (#1904/#2517).
+- Rent cancellation (#4647, DEC-096): `RentChargeOnClassCancelledHandler` (Web) cancels the occurrence's
+  `RentCharge`, if it had one — a cancelled occurrence never happened, so nothing was ever owed for it.
+  **Cancel, never Waive**: a waiver forgives a real debt and keeps what was given up visible. A charge
+  that is already terminal (redelivery, or one the landlord has settled or waived) is left alone rather
+  than transitioned again, which the aggregate would refuse and so would wedge the drain on that row.
 - `WasBookingOpen` (#4530) is the one fact a follow-up query CANNOT recover, which is why it is on the
   event rather than left to the consumer: `Cancel()` overwrites `Status`, so afterwards nothing
   distinguishes a cancelled DRAFT — a class the studio never published — from a cancelled open one.

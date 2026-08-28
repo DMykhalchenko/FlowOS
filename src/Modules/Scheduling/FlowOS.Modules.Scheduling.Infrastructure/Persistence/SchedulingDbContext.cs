@@ -236,6 +236,7 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(g => g.HallId)
              .HasConversion(id => id.HasValue ? id.Value.Value : (Guid?)null, raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
              .HasColumnName("hall_id");
+            b.Property(g => g.RateKopecks).HasColumnName("rate_kopecks");
             b.Property(g => g.EffectiveFromUtc).HasColumnName("effective_from_utc");
             b.Property(g => g.EffectiveToUtc).HasColumnName("effective_to_utc");
             b.Property(g => g.ProjectedAtUtc).HasColumnName("projected_at_utc");

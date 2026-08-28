@@ -199,16 +199,13 @@ public sealed class OrphanedHandlerGuardTests
         // lease to read the rate from — HostLease is #4626, so nothing raises a charge yet. Listed rather
         // than left to look reachable: a comment in LeasingDbContext naming this class was enough to make
         // this guard read it as called, which is exactly the "dead code that looks alive" it exists for.
-        ["RecordRentChargeHandler"] =
-            "#4647 — HostLease exists now (#4626), so the raiser is unblocked but not yet written. Repointed "
-            + "off #4626 deliberately: an entry naming an issue that has already shipped is how an allowlist "
-            + "rots, and #4626 delivered the lease, not this caller",
+        // #4647 wired both the raiser (RentChargeOnScheduleCreatedHandler) and the canceller
+        // (RentChargeOnClassCancelledHandler), so RecordRentChargeHandler and CancelRentChargeHandler have
+        // real callers and come off this list.
         ["SettleRentChargeHandler"] =
             "#4642 — only the landlord may settle (DEC-096) and no landlord-facing receivables view exists yet",
         ["WaiveRentChargeHandler"] =
             "#4642 — the waiver is the landlord's 100%-discount action, on the same unbuilt surface",
-        ["CancelRentChargeHandler"] =
-            "#4642 — raised when the occurrence never happened; nothing cancels an occurrence into Leasing yet",
     };
 
     [Fact]

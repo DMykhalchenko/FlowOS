@@ -26,7 +26,7 @@ public sealed class LeasedHostSlotOwnershipTests
     }
 
     private static LeasedHostGrant Grant(HallId? hallId, DateTimeOffset from, DateTimeOffset to) =>
-        LeasedHostGrant.Project(Guid.NewGuid(), Tenant, Teacher, hallId, from, to, DateTimeOffset.UtcNow);
+        LeasedHostGrant.Project(Guid.NewGuid(), Tenant, Teacher, hallId, rateKopecks: 50_000, from, to, DateTimeOffset.UtcNow);
 
     private static async Task<ScheduleSlot> CreateAsync(
         FakeScheduleSlotRepository repo,
@@ -140,7 +140,7 @@ public sealed class LeasedHostSlotOwnershipTests
         var (repo, halls, hallId) = await SeedAsync();
         var grants = new FakeLeasedHostGrantRepository();
         grants.Add(LeasedHostGrant.Project(
-            Guid.NewGuid(), TenantId.New(), Teacher, hallId, Start.AddDays(-1), Start.AddDays(30), DateTimeOffset.UtcNow));
+            Guid.NewGuid(), TenantId.New(), Teacher, hallId, rateKopecks: 50_000, Start.AddDays(-1), Start.AddDays(30), DateTimeOffset.UtcNow));
 
         var slot = await CreateAsync(repo, halls, grants, Teacher);
 

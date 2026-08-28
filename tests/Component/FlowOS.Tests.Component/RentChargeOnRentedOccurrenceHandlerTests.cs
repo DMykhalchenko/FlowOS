@@ -1,0 +1,286 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Leasing.Application.Commands;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.RentCharges;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Leasing;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #4647 / DEC-094 rule 5 — a class created under a live host grant owes the venue its fixed rent.
+//
+// The payload is produced by SERIALIZING THE REAL ScheduleCreated, never by hand-writing the JSON this
+// handler happens to expect, for the reason LeasedHostGrantProjectionHandlerTests gives: the two sides
+// are a record in one module and a private decoder in another, connected by nothing the compiler checks.
+// This one has a sharper edge than most — SlotOwner.Kind crosses the wire as an ORDINAL, so a fixture
+// that hand-wrote "Practitioner" would pass while the live drain read Studio.
+public sealed class RentChargeOnRentedOccurrenceHandlerTests
+{
+    private readonly TenantId _landlord = TenantId.New();
+    private readonly PlatformActorId _teacher = PlatformActorId.New();
+    private readonly ScheduleSlotId _slotId = ScheduleSlotId.New();
+    private readonly Guid _hallId = Guid.NewGuid();
+    private readonly Guid _leaseId = Guid.NewGuid();
+    private readonly DateTimeOffset _createdAt = new(2026, 9, 10, 9, 0, 0, TimeSpan.Zero);
+
+    private OutboxMessage CreatedMessage(SlotOwner owner, Guid? hallId = null) =>
+        OutboxMessage.For(
+            _landlord,
+            typeof(ScheduleCreated).FullName!,
+            JsonSerializer.Serialize(new ScheduleCreated(
+                _landlord,
+                _slotId,
+                _createdAt,
+                Capacity: 12,
+                Title: "Ранкова практика",
+                StartUtc: _createdAt.AddDays(3),
+                EndUtc: _createdAt.AddDays(3).AddHours(1),
+                Location: "Велика зала",
+                HallId: hallId ?? _hallId,
+                Owner: owner)),
+            _createdAt);
+
+    private LeasedHostGrant Grant(long rateKopecks, Guid? hallId = null) =>
+        LeasedHostGrant.Project(
+            _leaseId, _landlord, _teacher,
+            hallId is null ? new HallId(_hallId) : new HallId(hallId.Value),
+            rateKopecks,
+            _createdAt.AddDays(-1),
+            _createdAt.AddDays(30),
+            _createdAt.AddDays(-1));
+
+    private (RentChargeOnScheduleCreatedHandler Handler, IRentChargeRepository Charges) Raiser(
+        params LeasedHostGrant[] grants)
+    {
+        var grantRepo = Substitute.For<ILeasedHostGrantRepository>();
+        grantRepo.ListForActorAsync(_landlord, _teacher, Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<LeasedHostGrant>)grants);
+
+        var charges = Substitute.For<IRentChargeRepository>();
+        charges.FindByOccurrenceAsync(_landlord, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns((RentCharge?)null);
+
+        return (new RentChargeOnScheduleCreatedHandler(
+            grantRepo,
+            new RecordRentChargeHandler(charges, TimeProvider.System),
+            NullLogger<RentChargeOnScheduleCreatedHandler>.Instance), charges);
+    }
+
+    private static RentCharge? Recorded(IRentChargeRepository charges) =>
+        charges.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name == nameof(IRentChargeRepository.AddAsync))
+            .Select(c => c.GetArguments()[0] as RentCharge)
+            .SingleOrDefault();
+
+    [Fact]
+    public async Task APractitionerClassUnderALiveGrant_RecordsOneChargeAtTheGrantsRate()
+    {
+        var (handler, charges) = Raiser(Grant(50_000));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        var charge = Recorded(charges);
+        Assert.NotNull(charge);
+        Assert.Equal(_landlord, charge.TenantId);
+        Assert.Equal(RentPayer.Practitioner(_teacher), charge.Payer);
+        Assert.Equal(HostLeaseId.From(_leaseId), charge.LeaseId);
+        Assert.Equal($"slot-{_slotId.Value}", charge.OccurrenceRef);
+        Assert.Equal(50_000, charge.AmountKopecks);
+        Assert.Equal(RentChargeStatus.Due, charge.Status);
+    }
+
+    // The venue and the earner are the same party, so a charge would be the studio invoicing itself.
+    [Fact]
+    public async Task AStudioOwnedClass_RecordsNothing()
+    {
+        var (handler, charges) = Raiser(Grant(50_000));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Studio(_landlord)), CancellationToken.None);
+
+        Assert.Null(Recorded(charges));
+    }
+
+    // A free lease is not a forgiven one (DEC-096): the absence of a charge IS the record of a free grant,
+    // and a zero-amount receivable could never be settled into anything.
+    [Fact]
+    public async Task AGrantWithARateOfZero_RecordsNothing()
+    {
+        var (handler, charges) = Raiser(Grant(0));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Null(Recorded(charges));
+    }
+
+    [Fact]
+    public async Task AGrantScopedToAnotherHall_RecordsNothing()
+    {
+        var (handler, charges) = Raiser(Grant(50_000, hallId: Guid.NewGuid()));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Null(Recorded(charges));
+    }
+
+    // The grant is read at the moment of CREATION, which is the moment CreateScheduleSlotHandler read to
+    // decide the slot was the practitioner's — not at the class's start. A class booked past the lease's
+    // end is still rented under the lease that authorised it.
+    [Fact]
+    public async Task AClassStartingAfterTheLeaseEnds_IsStillChargedUnderTheLeaseThatAuthorisedIt()
+    {
+        var expiringGrant = LeasedHostGrant.Project(
+            _leaseId, _landlord, _teacher, new HallId(_hallId), 50_000,
+            _createdAt.AddDays(-1), _createdAt.AddDays(1), _createdAt.AddDays(-1));
+        var (handler, charges) = Raiser(expiringGrant);
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Equal(50_000, Recorded(charges)?.AmountKopecks);
+    }
+
+    // The outbox delivers at least once. RecordRentChargeHandler is idempotent on the occurrence ref, so a
+    // redelivery must return the charge that exists rather than add a second receivable.
+    [Fact]
+    public async Task Redelivery_AddsNoSecondCharge()
+    {
+        var (handler, charges) = Raiser(Grant(50_000));
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        var first = Recorded(charges);
+        Assert.NotNull(first);
+        charges.FindByOccurrenceAsync(_landlord, $"slot-{_slotId.Value}", Arg.Any<CancellationToken>())
+            .Returns(first);
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        await charges.Received(1).AddAsync(Arg.Any<RentCharge>(), Arg.Any<CancellationToken>());
+    }
+
+    // A slot whose owner is a practitioner but whose grant the projection has since dropped: nothing to
+    // read a rate from, and DEC-098 forbids inventing one.
+    [Fact]
+    public async Task NoGrantAtAll_RecordsNothing()
+    {
+        var (handler, charges) = Raiser();
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Null(Recorded(charges));
+    }
+
+    private OutboxMessage CancelledMessage(string reasonCode = "instructor_ill") =>
+        OutboxMessage.For(
+            _landlord,
+            typeof(ClassCancelled).FullName!,
+            JsonSerializer.Serialize(new ClassCancelled(
+                _landlord, _slotId, _createdAt.AddDays(1), reasonCode, WasBookingOpen: true)),
+            _createdAt.AddDays(1));
+
+    private RentCharge DueCharge() =>
+        RentCharge.Record(
+            _landlord,
+            RentPayer.Practitioner(_teacher),
+            HostLeaseId.From(_leaseId),
+            $"slot-{_slotId.Value}",
+            50_000,
+            _createdAt);
+
+    private (RentChargeOnClassCancelledHandler Handler, IRentChargeRepository Charges) Canceller(RentCharge? existing)
+    {
+        var charges = Substitute.For<IRentChargeRepository>();
+        charges.FindByOccurrenceAsync(_landlord, $"slot-{_slotId.Value}", Arg.Any<CancellationToken>())
+            .Returns(existing);
+        if (existing is not null)
+            charges.FindAsync(_landlord, existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
+
+        return (new RentChargeOnClassCancelledHandler(
+            charges, new CancelRentChargeHandler(charges, TimeProvider.System)), charges);
+    }
+
+    // DEC-096 — the occurrence never happened, so nothing was ever owed. Cancel, never Waive.
+    [Fact]
+    public async Task CancellingTheClass_CancelsItsCharge()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge);
+
+        await handler.HandleAsync(CancelledMessage(), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
+        Assert.Equal("instructor_ill", charge.TerminalReasonCode);
+    }
+
+    // A second delivery must be a no-op, not the "rent_charge.already_terminal" the aggregate would throw.
+    [Fact]
+    public async Task CancellationRedelivery_LeavesTheChargeAloneInsteadOfThrowing()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge);
+        await handler.HandleAsync(CancelledMessage(), CancellationToken.None);
+
+        await handler.HandleAsync(CancelledMessage(), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
+    }
+
+    // A settled charge asserts something the landlord already said happened; cancelling it would rewrite
+    // that. The overwhelmingly common case is the one below it: a studio-owned class rented nothing.
+    [Fact]
+    public async Task ASettledCharge_IsLeftAlone()
+    {
+        var charge = DueCharge();
+        charge.Settle(_createdAt.AddHours(1));
+        var (handler, _) = Canceller(charge);
+
+        await handler.HandleAsync(CancelledMessage(), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Settled, charge.Status);
+    }
+
+    // ClassCancelled's ReasonCode is unbounded free text (the 120-char cap is client-side only) and
+    // RentCharge.TerminalReasonCode is varchar(256). Left unclamped, the overflow does not merely lose a
+    // reason: it fails the whole ClassCancelled MESSAGE, taking the calendar removal and the studio
+    // announcement down with it — OutboxDrainer runs a message's subscribers in one try block.
+    [Fact]
+    public async Task AReasonCodeLongerThanTheColumn_IsClampedInsteadOfPoisoningTheMessage()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge);
+
+        await handler.HandleAsync(CancelledMessage(new string('x', 400)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
+        Assert.Equal(256, charge.TerminalReasonCode?.Length);
+    }
+
+    // Blank is not a reason, and RentCharge.Cancel refuses one.
+    [Fact]
+    public async Task ABlankReasonCode_FallsBackToANamedOne()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge);
+
+        await handler.HandleAsync(CancelledMessage("   "), CancellationToken.None);
+
+        Assert.Equal("occurrence_cancelled", charge.TerminalReasonCode);
+    }
+
+    [Fact]
+    public async Task CancellingAClassThatRentedNothing_IsANoOp()
+    {
+        var (handler, charges) = Canceller(existing: null);
+
+        await handler.HandleAsync(CancelledMessage(), CancellationToken.None);
+
+        await charges.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+}

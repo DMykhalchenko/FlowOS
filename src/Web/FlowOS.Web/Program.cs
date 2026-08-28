@@ -472,6 +472,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnBooki
 // consults instead of asking Leasing at request time.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.LeasedHostGrantOnLeaseActivatedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.LeasedHostGrantOnLeaseEndedHandler>();
+// #4647 / DEC-094 rule 5 — the rent a rented occurrence owes the venue. The raiser reads the grant the
+// projection above keeps, so it never asks Leasing anything at drain time; the canceller is its other
+// half, because a cancelled occurrence never happened and so was never owed for (DEC-096).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnScheduleCreatedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnClassCancelledHandler>();
 // #3639 — the first Payments-to-Booking reaction: an expired online payment (tenant policy Required +
 // ReleaseOnExpiry) releases the seat it was holding instead of leaving it occupied forever.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
