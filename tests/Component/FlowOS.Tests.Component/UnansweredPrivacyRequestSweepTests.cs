@@ -30,9 +30,17 @@ public sealed class UnansweredPrivacyRequestSweepTests
     private sealed record Fixture(
         List<Attempt> Attempted,
         List<PrivacyRequest> Requests,
+        IPrivacyRequestRepository Repository,
         UnansweredPrivacyRequestSweepWorker Worker);
 
-    private static Fixture Build(params Guid[] admins)
+    private static Fixture Build(params Guid[] admins) => Build(throwOnTemplateKey: null, admins);
+
+    /// <param name="throwOnTemplateKey">
+    /// Make the notification store throw a NON-domain exception for this template — the shape
+    /// PlatformAdminAlerter does NOT swallow (it catches only a domain code), so it escapes mid-fan-out
+    /// after an earlier administrator was already told.
+    /// </param>
+    private static Fixture Build(string? throwOnTemplateKey, params Guid[] admins)
     {
         var attempted = new List<Attempt>();
         var stored = new List<PrivacyRequest>();
@@ -49,6 +57,8 @@ public sealed class UnansweredPrivacyRequestSweepTests
             .Returns(ci =>
             {
                 var n = ci.ArgAt<NotificationRequest>(0);
+                if (n.TemplateKey == throwOnTemplateKey)
+                    throw new InvalidOperationException("the database said no");
                 attempted.Add(new Attempt(n.RecipientRef, n.TemplateKey, n.CorrelationKey, n.Channel));
                 return Task.FromResult(existing.Add($"{n.TenantId}|{n.RecipientRef}|{n.CorrelationKey}|{n.Channel}|{n.TemplateKey}"));
             });
@@ -113,6 +123,7 @@ public sealed class UnansweredPrivacyRequestSweepTests
         return new Fixture(
             attempted,
             stored,
+            repository,
             new UnansweredPrivacyRequestSweepWorker(
                 HeartbeatContext(),
                 services.GetRequiredService<IServiceScopeFactory>(),
@@ -359,6 +370,41 @@ public sealed class UnansweredPrivacyRequestSweepTests
         // deadline is an alert raised after it is too late to act on.
         Assert.True(PrivacyResponseDeadlines.Escalation < PrivacyResponseDeadlines.FulfilmentPromise);
         Assert.True(PrivacyResponseDeadlines.RemainingAtEscalation >= TimeSpan.FromDays(7));
+    }
+
+    [Fact]
+    public async Task WhenTheEscalationSelectionFails_TheReminderPassStillRuns()
+    {
+        // The escalation is the NEWER pass, and a new pass must not be able to silence the one that was
+        // already load-bearing. Without its own catch, a DB blip in the escalation query propagates out
+        // of the tick and no reminder goes out that cycle.
+        var fixture = Build(Guid.NewGuid());
+        ARequestNotYetEscalatable(fixture, PrivacyRequestType.DataExport);
+        fixture.Repository
+            .GetAwaitingEscalationAsync(Arg.Any<DateTimeOffset>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns<Task<IReadOnlyList<PrivacyRequestAwaitingEscalation>>>(_ => throw new InvalidOperationException("the database said no"));
+
+        await fixture.Worker.RunCycleAsync(CancellationToken.None);
+
+        Assert.Equal(2, fixture.Attempted.Count);
+        Assert.All(fixture.Attempted, a =>
+            Assert.Equal(PrivacyNotificationTemplateKeys.ExportPendingReminder, a.TemplateKey));
+    }
+
+    [Fact]
+    public async Task WhenAnEscalationThrowsMidFanOut_TheSameRequestIsNotAlsoRemindedThisCycle()
+    {
+        // PlatformAdminAlerter swallows only a DOMAIN refusal, so a store failure escapes after the first
+        // administrator was already told — and the stamp is then skipped. If the reminder pass keyed only
+        // on that stamp, the same person would get a routine reminder about the same request minutes
+        // later: the duplicate the pass ordering exists to prevent, reached through a failure.
+        var fixture = Build(PrivacyNotificationTemplateKeys.ExportOverdueEscalation, Guid.NewGuid());
+        var request = ARequestMadeDaysAgo(fixture, 40, PrivacyRequestType.DataExport);
+
+        await fixture.Worker.RunCycleAsync(CancellationToken.None);
+
+        Assert.Null(request.EscalatedAtUtc);
+        Assert.Empty(fixture.Attempted);
     }
 
     private static PrivacyRequest ARequestMadeDaysAgo(Fixture fixture, int days, PrivacyRequestType requestType)

@@ -79,11 +79,19 @@ product provides is the record that the work was done:
   reading, and the overdue mark below only appears on the day the promise is already broken. The same
   sweep therefore runs a second pass: a request still `Requested` **21 days** after it was made, never
   escalated, raises `privacy.export_overdue_escalation` / `privacy.deletion_overdue_escalation` through
-  the same platform-admin fan-out (email + in-app) as every other platform alert, and logs a warning
-  naming the age, the promise and the days left. It fires **once** — guarded by `EscalatedAtUtc` on the
-  request, not by a correlation key, because the email channel's uniqueness index counts only a
-  still-`Requested` row and would let a second attempt through after the first was sent. The escalation
-  stamps the alert clock too, so a reminder does not arrive alongside it in the same cycle.
+  the same platform-admin fan-out (email + in-app) as every other platform alert, and logs a warning —
+  **after** the send and branched on whether anybody was reached, so an escalation into an empty room is
+  not recorded as one that happened. It fires **once** — guarded by `EscalatedAtUtc` on the request, not
+  by a correlation key, because the email channel's uniqueness index counts only a still-`Requested` row
+  and would let a second attempt through after the first was sent. The escalation stamps the alert clock
+  too, *and* the reminder pass is told which requests it touched, so a request whose stamp was lost to a
+  mid-fan-out failure still cannot draw a routine reminder in the same cycle.
+
+  There is no upper age bound, deliberately: the first tick after a deploy escalates the whole existing
+  backlog, which is the point. So the copy states the **policy** — open past three weeks, due within one
+  month of the request — and never the arithmetic; a body computing "about a week left" would tell an
+  operator in writing that a 200-day-old request had time on it. The age of the individual request lives
+  on the queue, which is where the message sends them.
 
 ### The deadline
 
