@@ -89,6 +89,13 @@ public static class NotificationTaxonomy
         [PrivacyNotificationTemplateKeys.ExportPendingReminder] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
+        // #4621 — the day-21 escalation. Transactional for the same reason as the reminder pair above, and
+        // Normal rather than Critical deliberately: Critical bypasses quiet hours, and waking somebody at
+        // 3 a.m. buys hours out of the nine days this signal exists to leave them. The urgency is carried
+        // by the message being DIFFERENT and arriving once, not by the hour it arrives at.
+        [PrivacyNotificationTemplateKeys.ExportOverdueEscalation] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
         // #3922 — a locale-density conversion lead arrived, addressed to the platform administrators.
         // Operational/Normal, deliberately NOT Transactional like its privacy neighbour: the privacy pair
         // is classified Transactional because it is the mechanism enforcing a legal deadline that the

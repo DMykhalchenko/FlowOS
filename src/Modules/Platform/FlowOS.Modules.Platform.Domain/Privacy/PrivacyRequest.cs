@@ -39,6 +39,15 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     // #3883 consumers, which is why the sweep that reads this needs no backfill migration.
     public DateTimeOffset? AdministratorsAlertedAtUtc { get; private set; }
 
+    // #4621 — when this request was escalated for being close to the promised fulfilment deadline, as
+    // opposed to the routine reminder cadence above. A separate field rather than a derived age test,
+    // because the escalation must fire ONCE: the notification module's duplicate guard is not equally
+    // strong on both channels — the email index only counts a still-Requested row, so a second attempt
+    // after the first was sent produces a second email — and the routine reminder would otherwise
+    // re-attempt the escalation on every window for the rest of the request's life. Null means "not
+    // escalated yet", which is the correct value for every existing row.
+    public DateTimeOffset? EscalatedAtUtc { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private PrivacyRequest() { }
@@ -86,6 +95,25 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     /// a background worker. Nothing downstream reads it on a resolved request.</para>
     /// </remarks>
     public void MarkAdministratorsAlerted(DateTimeOffset now) => AdministratorsAlertedAtUtc = now;
+
+    /// <summary>
+    /// The platform administrators were escalated to about this request approaching the fulfilment
+    /// deadline — at least one of them, on at least one channel (#4621).
+    /// </summary>
+    /// <remarks>
+    /// <para>Stamps <see cref="AdministratorsAlertedAtUtc"/> as well, because an escalation IS the
+    /// administrators being told: leaving it unstamped would let the routine reminder page the same
+    /// people about the same request the same day, and two messages arriving together read as a
+    /// duplicate rather than as an escalation.</para>
+    ///
+    /// <para>Called only when somebody was ACTUALLY notified, and unrestricted by status for the same
+    /// reasons as <see cref="MarkAdministratorsAlerted"/>.</para>
+    /// </remarks>
+    public void MarkEscalated(DateTimeOffset now)
+    {
+        EscalatedAtUtc = now;
+        AdministratorsAlertedAtUtc = now;
+    }
 
     /// <summary>
     /// The operator did the work the request asks for, and says so.

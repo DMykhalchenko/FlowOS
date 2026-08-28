@@ -54,6 +54,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [PrivacyNotificationTemplateKeys.DeletionRejected] = "Notifications.Type.PrivacyDeletionRejected",
             [PrivacyNotificationTemplateKeys.ExportPendingReminder] = "Notifications.Type.PrivacyExportPendingReminder",
             [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = "Notifications.Type.PrivacyDeletionPendingReminder",
+            [PrivacyNotificationTemplateKeys.ExportOverdueEscalation] = "Notifications.Type.PrivacyExportOverdueEscalation",
+            [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = "Notifications.Type.PrivacyDeletionOverdueEscalation",
 
             // #3922 — the conversion lead arrival, registered with the handler that dispatches it.
             [ConversionNotificationTemplateKeys.LeadCaptured] = "Notifications.Type.ConversionLeadCaptured",

@@ -28,6 +28,15 @@ namespace FlowOS.Web.Privacy;
 /// single key reused across reminders would be refused as a duplicate forever on the in-app channel
 /// (whose guard ignores status by design), and every reminder after the first would silently vanish.</para>
 ///
+/// <para><b>#4621 — one of the passes is not a reminder.</b> Everything above repeats on a cadence and
+/// says the same thing each time, which is what makes it easy to stop reading. The escalation pass says
+/// something the reminder never says — that the promised month is nearly gone — and it says it exactly
+/// once per request, guarded by <see cref="PrivacyRequest.EscalatedAtUtc"/> rather than by a correlation
+/// key, because the email channel's duplicate index only counts a still-Requested row and would let a
+/// repeat attempt through after the first was sent. It runs BEFORE the reminder pass so an escalated
+/// request is not also reminded about the same hour, which would read as a duplicate rather than as an
+/// escalation.</para>
+///
 /// <para>The sweep never stops nagging about a request that stays open, and that is deliberate: the thing
 /// it is counting down to is a legal deadline, and a reminder that gives up before the obligation does
 /// would be quiet at exactly the moment it matters most.</para>
@@ -44,6 +53,11 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
     // request that arrives into an empty room is heard about within a week of somebody holding the role,
     // with three more reminders before the deadline.
     internal static readonly TimeSpan ReminderInterval = TimeSpan.FromDays(7);
+
+    // #4621 — the age at which a request stops being a reminder and becomes an escalation, and the promise
+    // it protects. Both live in PrivacyResponseDeadlines with the operator queue's overdue mark, so the
+    // signal cannot drift away from the deadline it exists to stay ahead of.
+    internal static TimeSpan EscalationAge => PrivacyResponseDeadlines.Escalation;
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<UnansweredPrivacyRequestSweepWorker> _logger;
@@ -68,6 +82,19 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
         var sp = scope.ServiceProvider;
 
         var now = DateTimeOffset.UtcNow;
+
+        // Escalations first, and the reminder pass is told which requests they touched. The stamp alone
+        // is not enough: PlatformAdminAlerter only swallows a DOMAIN refusal, so a DbUpdateException on
+        // the second administrator's row escapes after the first was already told, the stamp is skipped,
+        // and the reminder pass would then send that same administrator a routine reminder about the
+        // request minutes later — the duplicate this ordering exists to prevent, arrived at by a failure.
+        var escalated = await EscalateAsync(sp, now, cancellationToken).ConfigureAwait(false);
+        await RemindAsync(sp, now, escalated, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RemindAsync(
+        IServiceProvider sp, DateTimeOffset now, IReadOnlySet<PrivacyRequestId> escalatedThisCycle, CancellationToken cancellationToken)
+    {
         var query = sp.GetRequiredService<GetUnalertedPrivacyRequestsQueryHandler>();
 
         var stale = await query
@@ -81,6 +108,8 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
 
         foreach (var request in stale)
         {
+            if (escalatedThisCycle.Contains(request.Id)) continue;
+
             var templateKey = TemplateKeyFor(request.RequestType);
             if (templateKey is null)
             {
@@ -119,6 +148,97 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
             stale.Count, alerted);
     }
 
+    /// <returns>The requests this pass acted on, whether or not the send succeeded.</returns>
+    private async Task<IReadOnlySet<PrivacyRequestId>> EscalateAsync(
+        IServiceProvider sp, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var touched = new HashSet<PrivacyRequestId>();
+
+        IReadOnlyList<PrivacyRequestAwaitingEscalation> overdue;
+        try
+        {
+            overdue = await sp.GetRequiredService<GetPrivacyRequestsAwaitingEscalationQueryHandler>()
+                .HandleAsync(new GetPrivacyRequestsAwaitingEscalationQuery(now - EscalationAge), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // The two passes are independent, and the escalation is the NEWER of them: a DB blip in its
+            // selection must not take the reminder sweep down with it for the cycle. Caught here rather
+            // than left to PeriodicWorker, which would abandon the whole tick.
+            _logger.LogError(ex, "The privacy escalation pass could not select; the reminder pass still runs.");
+            return touched;
+        }
+
+        if (overdue.Count == 0) return touched;
+
+        var alerter = sp.GetRequiredService<PrivacyRequestAdminAlerter>();
+
+        foreach (var request in overdue)
+        {
+            var templateKey = EscalationTemplateKeyFor(request.RequestType);
+            if (templateKey is null)
+            {
+                _logger.LogWarning(
+                    "Privacy request {RequestId} is {RequestType}, which the sweep has no escalation for — nobody was escalated to.",
+                    request.Id.Value, request.RequestType);
+                continue;
+            }
+
+            touched.Add(request.Id);
+
+            try
+            {
+                var reached = await alerter.EscalateAsync(
+                    request.Id,
+                    templateKey,
+                    EscalationCorrelationKey(request),
+                    cancellationToken).ConfigureAwait(false);
+
+                // Logged AFTER the send and branched on its outcome. A line written beforehand says
+                // "is being escalated to the platform administrators" for a request that reached an empty
+                // room — the silent-into-nobody state this whole feature exists to make visible, asserted
+                // in the log as though it had not happened.
+                //
+                // The age is stated and the remainder is not: for a request already past the promise the
+                // subtraction is negative, and "-10 day(s) remain" is a sentence about arithmetic rather
+                // than about the obligation. DaysOpen against PromiseDays says the same thing and stays
+                // true at every age.
+                var daysOpen = (int)(now - request.RequestedAtUtc).TotalDays;
+                var promiseDays = (int)PrivacyResponseDeadlines.FulfilmentPromise.TotalDays;
+
+                if (reached)
+                {
+                    _logger.LogWarning(
+                        "Privacy request {RequestId} has been open {DaysOpen} day(s) of the {PromiseDays}-day fulfilment "
+                        + "promise and was escalated to the platform administrators.",
+                        request.Id.Value, daysOpen, promiseDays);
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "Privacy request {RequestId} has been open {DaysOpen} day(s) of the {PromiseDays}-day fulfilment "
+                        + "promise and its escalation reached NOBODY — it stays owed and the next sweep tries again.",
+                        request.Id.Value, daysOpen, promiseDays);
+                }
+            }
+            catch (Exception ex)
+            {
+                // One request that cannot be escalated must not park the rest of the cycle behind it, and
+                // it stays unstamped — so the next tick tries again rather than losing the escalation.
+                _logger.LogError(ex, "Failed to escalate privacy request {RequestId}; continuing the sweep.", request.Id.Value);
+            }
+        }
+
+        return touched;
+    }
+
+    // No window number: this alert is sent once in the life of a request, and the stamp — not the key — is
+    // what enforces that. The suffix keeps it from ever colliding with the arrival alert (the bare id) or
+    // with a reminder (id:reminder:N).
+    private static string EscalationCorrelationKey(PrivacyRequestAwaitingEscalation request)
+        => $"{request.Id.Value}:escalation";
+
     // The window number since the request was made, not since the last alert: derived from two values
     // that never change, so two instances sweeping the same request at the same moment compute the same
     // key and collide on the database's unique index instead of sending two reminders.
@@ -127,6 +247,14 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
         var window = (int)((now - request.RequestedAtUtc).Ticks / ReminderInterval.Ticks);
         return $"{request.Id.Value}:reminder:{window}";
     }
+
+    /// <summary>The escalation for this obligation, or null for a request type with none written.</summary>
+    private static string? EscalationTemplateKeyFor(PrivacyRequestType requestType) => requestType switch
+    {
+        PrivacyRequestType.DataExport => PrivacyNotificationTemplateKeys.ExportOverdueEscalation,
+        PrivacyRequestType.AccountDeletion => PrivacyNotificationTemplateKeys.DeletionOverdueEscalation,
+        _ => null,
+    };
 
     /// <summary>The reminder for this obligation, or null for a request type with no reminder written.</summary>
     private static string? TemplateKeyFor(PrivacyRequestType requestType) => requestType switch

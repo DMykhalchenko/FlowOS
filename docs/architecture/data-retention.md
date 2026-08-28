@@ -74,6 +74,24 @@ product provides is the record that the work was done:
   requests still `Requested` whose `AdministratorsAlertedAtUtc` is null or older than a week, and alerts
   the current role holders. The stamp records that somebody was **actually told**, never that an attempt
   was made: an alert into an empty room must leave the request findable by the next sweep.
+- **A request three weeks old is escalated once, before the promise is missed** (#4621). The reminder
+  above repeats on a cadence and says the same thing each time, which is what makes it easy to stop
+  reading, and the overdue mark below only appears on the day the promise is already broken. The same
+  sweep therefore runs a second pass: a request still `Requested` **21 days** after it was made, never
+  escalated, raises `privacy.export_overdue_escalation` / `privacy.deletion_overdue_escalation` through
+  the same platform-admin fan-out (email + in-app) as every other platform alert, and logs a warning —
+  **after** the send and branched on whether anybody was reached, so an escalation into an empty room is
+  not recorded as one that happened. It fires **once** — guarded by `EscalatedAtUtc` on the request, not
+  by a correlation key, because the email channel's uniqueness index counts only a still-`Requested` row
+  and would let a second attempt through after the first was sent. The escalation stamps the alert clock
+  too, *and* the reminder pass is told which requests it touched, so a request whose stamp was lost to a
+  mid-fan-out failure still cannot draw a routine reminder in the same cycle.
+
+  There is no upper age bound, deliberately: the first tick after a deploy escalates the whole existing
+  backlog, which is the point. So the copy states the **policy** — open past three weeks, due within one
+  month of the request — and never the arithmetic; a body computing "about a week left" would tell an
+  operator in writing that a 200-day-old request had time on it. The age of the individual request lives
+  on the queue, which is where the message sends them.
 
 ### The deadline
 
@@ -81,6 +99,11 @@ GDPR Art. 12(3) — "without undue delay and in any event within one month". The
 request's age from `RequestedAtUtc` at render and marks it overdue past **30 days**. The threshold is
 deliberately not stored: a deadline recomputed from the request date cannot drift out of sync with it,
 and the policy can be amended without a migration.
+
+Both dates — the 30-day promise and the 21-day escalation that protects it — live together in
+`PrivacyResponseDeadlines` (#4621), so the signal and the deadline cannot drift apart. An alert fired
+*at* the deadline is an alert raised after it is too late to act on; nine days is what the escalation
+buys.
 
 ### Ruling — the subject's address is captured when a completed DELETION is handled (#3915)
 

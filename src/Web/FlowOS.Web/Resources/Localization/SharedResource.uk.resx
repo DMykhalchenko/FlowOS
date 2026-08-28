@@ -805,6 +805,12 @@
   <data name="Notifications.Type.PrivacyDeletionPendingReminder" xml:space="preserve">
     <value>Запит на видалення акаунта досі очікує</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportOverdueEscalation" xml:space="preserve">
+    <value>Час на запит експорту даних добігає кінця</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionOverdueEscalation" xml:space="preserve">
+    <value>Час на запит видалення акаунта добігає кінця</value>
+  </data>
   <data name="Notifications.Type.ConversionLeadCaptured" xml:space="preserve">
     <value>Практик просить FlowOS у своєму місті</value>
   </data>
@@ -1071,6 +1077,18 @@
   </data>
   <data name="Email.privacy.deletion_pending_reminder.Body" xml:space="preserve">
     <value>Чийсь запит на видалення акаунта досі відкритий. Закон дає один місяць від дня звернення. Відкрийте чергу запитів на приватність у FlowOS, щоб побачити, скільки він чекає, і записати, що ви зробили.</value>
+  </data>
+  <data name="Email.privacy.export_overdue_escalation.Subject" xml:space="preserve">
+    <value>Час на запит експорту даних добігає кінця</value>
+  </data>
+  <data name="Email.privacy.export_overdue_escalation.Body" xml:space="preserve">
+    <value>Запит людини на копію своїх даних відкритий уже понад три тижні. Відповісти треба протягом місяця від дня звернення. Відкрийте чергу запитів на приватність у FlowOS — там видно, скільки цей запит чекає — і завершіть його або запишіть, чому це неможливо. Цей лист надсилається один раз на запит.</value>
+  </data>
+  <data name="Email.privacy.deletion_overdue_escalation.Subject" xml:space="preserve">
+    <value>Час на запит видалення акаунта добігає кінця</value>
+  </data>
+  <data name="Email.privacy.deletion_overdue_escalation.Body" xml:space="preserve">
+    <value>Запит людини на видалення акаунта відкритий уже понад три тижні. Відповісти треба протягом місяця від дня звернення. Відкрийте чергу запитів на приватність у FlowOS — там видно, скільки цей запит чекає — і завершіть його або запишіть, чому це неможливо. Цей лист надсилається один раз на запит.</value>
   </data>
   <data name="Email.booking.host_seat_released.Body.Templated" xml:space="preserve">
     <value>Бронювання {Name} на {ClassName} не оплатили вчасно, тому місце знову доступне. Деталі — у FlowOS.</value>

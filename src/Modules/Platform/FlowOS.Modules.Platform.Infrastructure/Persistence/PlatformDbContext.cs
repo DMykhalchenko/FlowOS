@@ -181,6 +181,9 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // #3915 — null on every pre-existing row, and that is the correct value for them: nobody was
             // told about a request that predates the #3883 consumers. No backfill.
             b.Property(r => r.AdministratorsAlertedAtUtc).HasColumnName("administrators_alerted_at_utc");
+            // #4621 — null on every pre-existing row, and correct for them: a request that has never been
+            // escalated is exactly what the escalation sweep is looking for, whatever its age. No backfill.
+            b.Property(r => r.EscalatedAtUtc).HasColumnName("escalated_at_utc");
             b.Ignore(r => r.DomainEvents);
 
             // INV-PRIV-001 — at most one Requested request per (ActorId, RequestType); the

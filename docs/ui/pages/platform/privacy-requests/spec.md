@@ -228,6 +228,13 @@ who gets in touch. Both directions travel by outbox consumer, and they are not s
   next window gets a key of its own. A single reused key would be refused as a duplicate forever on the
   in-app channel, whose guard ignores status by design, and every reminder after the first would silently
   vanish.
+- **At 21 days the sweep escalates instead of reminding** (#4621), once per request. The overdue mark on
+  this page appears at 30 days — the day the promise is already broken — so it records a miss rather than
+  preventing one; the escalation is the signal that arrives while there is still a week to act. It is a
+  distinct pair of notification types (`privacy.*_overdue_escalation`), routed through the same
+  platform-admin fan-out as every other platform alert rather than being visible only on this queue, and
+  it is guarded by an escalation stamp on the request, so it cannot repeat. The 21 and the 30 are one
+  source (`PrivacyResponseDeadlines`), so this page's threshold and the escalation cannot drift apart.
 - **It never stops reminding** while a request stays open. The thing being counted down to is a legal
   deadline, and a reminder that gave up before the obligation did would fall silent exactly when it
   matters most.

@@ -114,6 +114,8 @@ public static class PlatformInfrastructureExtensions
         // alerting about the same one on every tick.
         services.AddScoped<GetUnalertedPrivacyRequestsQueryHandler>();
         services.AddScoped<MarkPrivacyRequestAlertedHandler>();
+        services.AddScoped<GetPrivacyRequestsAwaitingEscalationQueryHandler>();
+        services.AddScoped<MarkPrivacyRequestEscalatedHandler>();
 
         // #4617 — the automated data-export path: the package aggregate's persistence, and the store its
         // archive lives in. The commands are Scoped like every handler above; the store is stateless and

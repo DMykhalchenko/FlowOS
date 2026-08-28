@@ -67,6 +67,8 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.DeletionRequested] = EmailLetterMood.Queue,
         [PrivacyNotificationTemplateKeys.ExportPendingReminder] = EmailLetterMood.Queue,
         [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = EmailLetterMood.Queue,
+        [PrivacyNotificationTemplateKeys.ExportOverdueEscalation] = EmailLetterMood.Queue,
+        [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = EmailLetterMood.Queue,
         ["payment.host_over_settled"] = EmailLetterMood.Queue,
 
         // #4631 — a duty with a clock: fix the payment method before the next retry date, or before the

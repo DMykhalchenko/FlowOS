@@ -65,6 +65,21 @@ internal sealed class FakePrivacyRequestRepository : IPrivacyRequestRepository
                 .Select(r => new UnalertedPrivacyRequest(r.Id, r.RequestType, r.RequestedAtUtc))
         ]);
 
+    // #4621 — the escalation's selection, mirroring the real repository's filter: open, never escalated,
+    // old enough. The null test is an equality here for the same reason it is one there.
+    public Task<IReadOnlyList<PrivacyRequestAwaitingEscalation>> GetAwaitingEscalationAsync(
+        DateTimeOffset requestedBefore, int limit, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<PrivacyRequestAwaitingEscalation>>(
+        [
+            .. _stored
+                .Where(r => r.Status == PrivacyRequestStatus.Requested)
+                .Where(r => r.EscalatedAtUtc is null)
+                .Where(r => r.RequestedAtUtc <= requestedBefore)
+                .OrderBy(r => r.RequestedAtUtc)
+                .Take(limit)
+                .Select(r => new PrivacyRequestAwaitingEscalation(r.Id, r.RequestType, r.RequestedAtUtc))
+        ]);
+
     public Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken)
     {
         _stored.Add(request);
