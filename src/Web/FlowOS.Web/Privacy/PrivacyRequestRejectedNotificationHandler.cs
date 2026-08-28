@@ -24,7 +24,7 @@ public sealed class PrivacyRequestRejectedNotificationHandler : PrivacyRequestRe
 
     public override string EventType => typeof(FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestRejected).FullName!;
 
-    protected override string? TemplateKeyFor(PrivacyRequestType requestType) => requestType switch
+    protected override string? TemplateKeyFor(PrivacyRequestType requestType, string? resolvedBy) => requestType switch
     {
         PrivacyRequestType.DataExport => PrivacyNotificationTemplateKeys.ExportRejected,
         PrivacyRequestType.AccountDeletion => PrivacyNotificationTemplateKeys.DeletionRejected,

@@ -71,10 +71,15 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
     protected virtual bool CapturesSubjectAddress(PrivacyRequestType requestType) => false;
 
     /// <summary>
-    /// The notification type for this outcome and this obligation, or null for a request type this
-    /// handler has no message for.
+    /// The notification type for this outcome and this obligation, or null for a request type — or a
+    /// resolver — this handler has no message for.
     /// </summary>
-    protected abstract string? TemplateKeyFor(PrivacyRequestType requestType);
+    /// <param name="resolvedBy">
+    /// Who discharged the obligation: an operator's name, or one of the <c>system:</c> resolvers. It is
+    /// a ROUTING input and never message content — see the payload record below for why this one field
+    /// is declared while the rejection reason still is not.
+    /// </param>
+    protected abstract string? TemplateKeyFor(PrivacyRequestType requestType, string? resolvedBy);
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
@@ -91,14 +96,15 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
         if (payload?.ActorId is null || payload.RequestId is null || payload.RequestType is null)
             throw new InvalidOperationException("outbox.privacy_request_resolved_unreadable");
 
-        var templateKey = TemplateKeyFor(payload.RequestType.Value);
+        var templateKey = TemplateKeyFor(payload.RequestType.Value, payload.ResolvedBy);
         if (templateKey is null)
         {
-            // A request type added to the enum without a message for it. Logged rather than thrown: an
-            // outbox row that throws is redelivered forever, and no retry will write the missing template.
-            _logger.LogWarning(
-                "Privacy request {RequestId} resolved as {RequestType}, which {EventType} has no notification for — the subject was not told.",
-                payload.RequestId.Value, payload.RequestType, EventType);
+            // Either a request type added to the enum without a message for it, or a resolution whose
+            // own path already told the person (#4619). Logged rather than thrown either way: an outbox
+            // row that throws is redelivered forever, and no retry will write a missing template.
+            _logger.LogInformation(
+                "Privacy request {RequestId} resolved as {RequestType} by {ResolvedBy}, which {EventType} has no notification for.",
+                payload.RequestId.Value, payload.RequestType, payload.ResolvedBy, EventType);
             return;
         }
 
@@ -194,12 +200,25 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
         return new Dictionary<string, string> { [NotificationParameterKeys.RecipientAddress] = address };
     }
 
-    // Deliberately WITHOUT PrivacyRequestRejected.Reason and without ResolvedBy: neither is the person's
-    // to read, and a field this record does not declare cannot be put into a message by accident.
+    // Deliberately WITHOUT PrivacyRequestRejected.Reason: it is the operator's audit record, written as
+    // working shorthand and never the person's to read, and a field this record does not declare cannot
+    // be put into a message by accident.
+    //
+    // ResolvedBy IS declared, as of #4619, and the distinction is worth stating because the original
+    // omission lumped the two together. Reason is PROSE about this person's request; ResolvedBy is a
+    // resolver identity — an operator's name or a `system:` marker — and it is read here to decide
+    // WHETHER to send, never to compose what is sent. The automated export path discharges the request
+    // itself and has already sent the person the message that carries their archive; without this, the
+    // same minute brings a second one saying the request is closed.
+    //
     // Nullable on purpose, against the usual rule: this is a system boundary (JSON off a database row),
     // and the whole point is to be able to SEE an absent member rather than receive a default for it.
     private sealed record PrivacyRequestResolvedPayload(
-        GuidValue? ActorId, GuidValue? RequestId, PrivacyRequestType? RequestType, DateTimeOffset ResolvedAtUtc);
+        GuidValue? ActorId,
+        GuidValue? RequestId,
+        PrivacyRequestType? RequestType,
+        string? ResolvedBy,
+        DateTimeOffset ResolvedAtUtc);
 
     private sealed record GuidValue(Guid Value);
 }

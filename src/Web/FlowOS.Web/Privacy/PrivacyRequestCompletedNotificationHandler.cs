@@ -25,9 +25,18 @@ public sealed class PrivacyRequestCompletedNotificationHandler : PrivacyRequestR
 
     // An export completed and a deletion completed are different news, not one outcome with a noun
     // swapped: one says data is on its way to you, the other that an account is gone.
-    protected override string? TemplateKeyFor(PrivacyRequestType requestType) => requestType switch
+    //
+    // #4619 — and an export the MACHINE completed is not news at all. That path completes the request
+    // precisely because it already handed the person their archive, in a message they have just
+    // received; «ваш запит виконано» arriving a minute later says nothing they were not told and reads
+    // as a duplicate. So the automated resolver is silent here, and an OPERATOR completing the same
+    // request by hand — the fallback path, whenever assembly or delivery failed — still writes.
+    protected override string? TemplateKeyFor(PrivacyRequestType requestType, string? resolvedBy) => requestType switch
     {
-        PrivacyRequestType.DataExport => PrivacyNotificationTemplateKeys.ExportCompleted,
+        PrivacyRequestType.DataExport =>
+            resolvedBy == CompletePrivacyRequestOnPackageDeliveryHandler.ResolvedBy
+                ? null
+                : PrivacyNotificationTemplateKeys.ExportCompleted,
         PrivacyRequestType.AccountDeletion => PrivacyNotificationTemplateKeys.DeletionCompleted,
         _ => null,
     };

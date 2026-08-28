@@ -118,6 +118,11 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetSharedTrustEdgeHandler>();
         services.AddScoped<GetTrustByRoleHandler>();
         services.AddScoped<GetPracticeQualitiesHandler>();
+        // #4619 — the DEC-089 rollup, registered now that it has a caller: DataExportPackageAssembler
+        // reads it into the person's own dossier. It was written in #4360 with no caller and no
+        // registration, which is a pair worth noticing — a handler nothing resolves cannot fail to
+        // resolve, so the missing line was invisible until the day something asked for it.
+        services.AddScoped<ExportTrustHistoryHandler>();
 
         services.AddScoped<ActivateHostFacetForEventHandler>();
         services.AddScoped<RecordHostFacetConfirmationHandler>();

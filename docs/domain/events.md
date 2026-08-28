@@ -43,12 +43,48 @@ Event rules:
 
 ### DataExportRequested
 - Classification: Platform Event
-- Description: An authenticated user requested an export of their own account data (#2144). No fulfillment happens on this event in this pass — recorded for audit/ops follow-up only.
+- Description: An authenticated user requested an export of their own account data (#2144). Since #4619 this event is what STARTS fulfillment: the dossier is assembled from the personal-data projection, stored, and a delivery link is minted and sent. The platform administrators are still alerted on the same event, because the manual path remains the fallback whenever the automated one fails.
 - Producer Context: Platform / Privacy
-- Consumer Contexts: none yet (ops-manual fulfillment; a future Notifications consumer for an acknowledgment email is a deferred fast-follow, not part of this pass)
+- Consumer Contexts: Web composition — `DataExportRequestedNotificationHandler` (admin alert, #3883) and `BeginDataExportPackageAssemblyHandler` (assembly + handover, #4619)
 - Required Data: PlatformActorId (ActorId), PrivacyRequestId, RequestedAtUtc
 - Tenant Requirements: none — platform-scoped, no TenantId (a user's account spans tenants)
-- Idempotency Considerations: INV-PRIV-001 prevents a second `Requested` row per (ActorId, RequestType), so this event cannot fire twice for the same open request
+- Idempotency Considerations: INV-PRIV-001 prevents a second `Requested` row per (ActorId, RequestType), so this event cannot fire twice for the same open request — but the OUTBOX delivers at least once, so the assembling consumer checks for an existing package before it assembles anything, and a unique index on `privacy_request_id` is the backstop
+
+### DataExportPackageBuilt
+- Classification: Platform Event
+- Description: A dossier was assembled, stored under an opaque key, and a delivery link was minted for it (#4617).
+- Producer Context: Platform / Privacy (`DataExportPackage`)
+- Consumer Contexts: none — deliberately. The link's TOKEN is minted inside `Build`, returned once to its caller and never carried on this event or exposed by any read surface, so a consumer of this event could not address the link it announces. The message carrying the link is sent by the handler that built the package.
+- Required Data: PlatformActorId (ActorId), DataExportPackageId, PrivacyRequestId, ArtifactReference, BuiltAtUtc
+- Tenant Requirements: none — platform-scoped; the dossier spans every tenant the actor takes part in
+- Idempotency Considerations: `Build` refuses a second call outright — a second archive would orphan the first while a live link still addressed it
+
+### DataExportPackageDelivered
+- Classification: Platform Event
+- Description: The notification carrying the link was accepted by its transport, which per the owner ruling on #4539 is what "delivered" means — not that the person opened it (#4617).
+- Producer Context: Platform / Privacy (`DataExportPackage`)
+- Consumer Contexts: Web composition — `CompletePrivacyRequestOnPackageDeliveryHandler` (#4619), which completes the `PrivacyRequest` with `resolvedBy = system:data-export` and the untokenised portal link as its artefact reference
+- Required Data: PlatformActorId (ActorId), DataExportPackageId, PrivacyRequestId, ArtifactReference, DeliveredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: `RecordDelivered` is a no-op on a repeat, and `PrivacyRequest.Complete` refuses a second resolution (`privacy.request_already_resolved`), which the consumer swallows — an operator who finished the same request by hand keeps their record
+
+### DataExportPackageFailed
+- Classification: Platform Event
+- Description: Assembly, storage, or delivery did not work, and the request goes back to a human (#4617).
+- Producer Context: Platform / Privacy (`DataExportPackage`)
+- Consumer Contexts: none — and the absence is the mechanism. This aggregate cannot reach `PrivacyRequest`, so a failed package leaves the request untouched, open, and in the operator queue with a reason naming what went wrong.
+- Required Data: PlatformActorId (ActorId), DataExportPackageId, PrivacyRequestId, Reason, FailedAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: `Fail` is a no-op on a repeat and on an already-Delivered package, so a late failure cannot un-discharge an obligation that was met
+
+### DataExportLinkConsumed
+- Classification: Platform Event
+- Description: The delivery link was presented and one of its uses spent — the access audit trail (#4617).
+- Producer Context: Platform / Privacy (`DataExportPackage`)
+- Consumer Contexts: none yet
+- Required Data: PlatformActorId (ActorId), DataExportPackageId, PrivacyRequestId, UseCount, ConsumedAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: the use count is held by an `xmin` optimistic-concurrency token, so two simultaneous downloads cannot both write the same successor
 
 ### AccountDeletionRequested
 - Classification: Platform Event

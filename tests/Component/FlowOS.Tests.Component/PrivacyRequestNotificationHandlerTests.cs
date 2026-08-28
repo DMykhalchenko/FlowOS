@@ -115,6 +115,12 @@ public sealed class PrivacyRequestNotificationHandlerTests
             new PlatformActorId(actorId), new PrivacyRequestId(requestId), requestType,
             "operator@flowos.app", DateTimeOffset.UtcNow));
 
+    private static OutboxMessage ACompletedMessage(
+        Guid actorId, Guid requestId, PrivacyRequestType requestType, string resolvedBy) =>
+        AnOutboxRowFor(new PrivacyRequestCompleted(
+            new PlatformActorId(actorId), new PrivacyRequestId(requestId), requestType,
+            resolvedBy, DateTimeOffset.UtcNow));
+
     private static OutboxMessage ARejectedMessage(
         Guid actorId, Guid requestId, PrivacyRequestType requestType, string reason) =>
         AnOutboxRowFor(new PrivacyRequestRejected(
@@ -261,6 +267,59 @@ public sealed class PrivacyRequestNotificationHandlerTests
         await handler.HandleAsync(message, CancellationToken.None);
 
         Assert.Equal(2, attempted.Distinct().Count());
+    }
+
+    // #4619 — the automated export path completes the request ITSELF, after sending the person the
+    // message that carries their archive. A second «ваш запит виконано» a minute later tells them
+    // nothing new, so this handler is silent for that resolver and only for it.
+    [Fact]
+    public async Task AnExportTheMachineCompleted_SendsNothing_BecauseTheLinkAlreadyWent()
+    {
+        var (request, attempted, _) = BuildNotifications();
+        var handler = new PrivacyRequestCompletedNotificationHandler(
+            request, AddressIs(), NullLogger<PrivacyRequestCompletedNotificationHandler>.Instance);
+
+        await handler.HandleAsync(
+            ACompletedMessage(Guid.NewGuid(), Guid.NewGuid(), PrivacyRequestType.DataExport, "system:data-export"),
+            CancellationToken.None);
+
+        Assert.Empty(attempted);
+    }
+
+    // The control, and the one that matters: an OPERATOR completing the same request by hand is the
+    // fallback path — whenever assembly or delivery failed — and that person must still be told. Without
+    // this, "sends nothing" passes equally for a handler that has stopped sending anything at all.
+    [Fact]
+    public async Task AnExportAnOperatorCompleted_StillTellsTheSubject()
+    {
+        var (request, attempted, _) = BuildNotifications();
+        var handler = new PrivacyRequestCompletedNotificationHandler(
+            request, AddressIs(), NullLogger<PrivacyRequestCompletedNotificationHandler>.Instance);
+
+        await handler.HandleAsync(
+            ACompletedMessage(Guid.NewGuid(), Guid.NewGuid(), PrivacyRequestType.DataExport, "operator@flowos.app"),
+            CancellationToken.None);
+
+        Assert.Equal(2, attempted.Count);
+        Assert.All(attempted, a => Assert.Equal(PrivacyNotificationTemplateKeys.ExportCompleted, a.TemplateKey));
+    }
+
+    // A DELETION the machine could never complete — there is no automated deletion path — but the
+    // suppression is written as a switch arm on the export branch only, and an arm is exactly the kind of
+    // thing a later edit widens by accident.
+    [Fact]
+    public async Task ADeletionResolvedByASystemName_IsStillAnnounced()
+    {
+        var (request, attempted, _) = BuildNotifications();
+        var handler = new PrivacyRequestCompletedNotificationHandler(
+            request, AddressIs(), NullLogger<PrivacyRequestCompletedNotificationHandler>.Instance);
+
+        await handler.HandleAsync(
+            ACompletedMessage(Guid.NewGuid(), Guid.NewGuid(), PrivacyRequestType.AccountDeletion, "system:data-export"),
+            CancellationToken.None);
+
+        Assert.Equal(2, attempted.Count);
+        Assert.All(attempted, a => Assert.Equal(PrivacyNotificationTemplateKeys.DeletionCompleted, a.TemplateKey));
     }
 
     [Fact]

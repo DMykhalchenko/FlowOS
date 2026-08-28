@@ -27,6 +27,12 @@ public static class PrivacyNotificationTemplateKeys
     // «A data export request is waiting» is news on the day it arrives and a lie forty days later, when
     // what an administrator needs to hear is that one has been waiting all that time. Distinct keys also
     // keep the reminder's own correlation from ever colliding with the arrival alert's.
+    // #4619 — the automated export path's own message, and the one key here that CARRIES something: the
+    // link to the assembled archive. Distinct from ExportCompleted, which says the request is closed and
+    // is sent by the completion consumer afterwards — this one is what makes it closeable, and it is the
+    // message whose transport verdict decides whether the request completes at all.
+    public const string ExportReady = "privacy.export_ready";
+
     public const string ExportPendingReminder = "privacy.export_pending_reminder";
     public const string DeletionPendingReminder = "privacy.deletion_pending_reminder";
 
@@ -38,6 +44,7 @@ public static class PrivacyNotificationTemplateKeys
         DeletionCompleted,
         ExportRejected,
         DeletionRejected,
+        ExportReady,
         ExportPendingReminder,
         DeletionPendingReminder,
     ];
