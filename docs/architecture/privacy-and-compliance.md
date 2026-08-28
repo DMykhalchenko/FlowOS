@@ -19,7 +19,7 @@ Trace ID: TRC-PRIVACY-001
 ## GDPR Readiness
 
 - consent handling where required
-- data export capability planning
+- data export: **automated assembly and delivery, shipped** — see § Automated Data-Export Delivery below; manual admin fulfilment (#4533) remains the fallback
 - data deletion/anonymization workflows planning
 - retention policies by category
 - auditable access/change history
@@ -40,6 +40,75 @@ Trace ID: TRC-PRIVACY-001
 - tenant-scoped data access
 - security review for sensitive flows
 - periodic policy review and update
+
+## Automated Data-Export Delivery (Epic #4538 / Feature #4539)
+
+The public copy promises: *"request an export any time, and we deliver it within 30 days"*
+(`PublicResource` — `Resources/Localization/PublicResource.resx` / `.uk.resx`). `#2144` shipped the
+request record (`PrivacyRequest`, TRC-016, INV-PRIV-001); `#4619` shipped the mechanism that actually
+assembles and hands over the dossier, replacing what used to be a purely manual, ops-side fulfilment.
+
+**What happens on a request.** `DataExportRequested` (raised by `PrivacyRequest.Request`) drives a
+`DataExportPackage` (`Platform.Domain.Privacy`, `IPlatformOwned` — DEC-003, same reasoning as
+`PrivacyRequest`: the subject is a person, and the dossier spans every tenant that person takes part
+in, so no tenant owns it) through `Building → Built → Delivered`. Assembly reads an **actor-keyed
+projection** fed by the transactional outbox (ADR-0015) — not live cross-tenant module queries. That
+distinction is load-bearing, not a phrasing choice: querying five modules by `PlatformActorId` at
+request time turned out not to be implementable, because only two of the five (CRM, Practitioner) have
+any notion of "actor" at all — the rest identify a person only through a chain of module-local ids
+(`Booking.ClientId`, `AttendanceRecord.BookingId`, …) that the dependency graph does not let a module
+outside CRM resolve. The projection instead lets each event resolve its own personal-data fields
+in its own module's tenant scope, once, as it is drained — an ordinary in-scope read, never a
+cross-tenant one. The corresponding cost is stated rather than hidden: the outbox only exists from
+migration `20260712124900` (2026-07-12) onward, so the projection knows nothing about an aggregate
+that has not changed since, and a one-time backfill closes that gap under a controlled migration
+context — not a standing query surface.
+
+**The delivery link — 7 days, 5 uses.** Both figures are owner rulings on #4539, held as constants on
+`DataExportDeliveryLink` rather than in configuration, so that changing a compliance-relevant window is
+a reviewed diff, not a deployment variable. Seven days sits well inside the 30-day public promise,
+leaving room for a second attempt if the first is missed; five uses covers a re-download from another
+device or after a broken transfer, without the link behaving like a permanent URL — the project's other
+expiring credential (`TelegramLinkCode`, 15 minutes) is an interactive pairing code and is not a
+precedent for a link opened from a message hours later. `INV-PRIV-003` enforces expiry and exhaustion
+**inside the aggregate** (`DataExportDeliveryLink.Consume` / `DataExportPackage.ConsumeLink`), not only
+at the download endpoint — ADR-0011 §3's lesson, that an access rule checked only at the edge holds
+exactly until a second caller appears.
+
+**What "delivered" means — the notification was sent, not opened.** `RecordDelivered` (raised as
+`DataExportPackageDelivered`, `INV-PRIV-002`: unreachable before `Built`) fires when the notification
+transport carrying the link is *accepted*, and that event is what completes the `PrivacyRequest`
+(`Complete(resolvedBy: "system:data-export", …)`). Gating completion on the person actually opening the
+link was considered and rejected: it would leave every un-clicked request open forever, compounding
+into the admin queue and into the reminder sweep below as a stream of reminders about work that is in
+fact already finished. The asymmetry this ruling requires is enforced in code: a transport rejection
+(`NotificationFailed`, final attempt) calls `DataExportPackage.Fail`, which leaves `PrivacyRequest`
+untouched — the manual admin path stays open as the fallback whenever assembly or delivery does not
+complete, exactly as it was before #4619 shipped. `DataExportLinkConsumed` is still raised on every
+download and still recorded as the access audit trail; it is simply not the completion trigger.
+
+**The manual admin path is the exception path, not a parallel one.** The operator queue at
+`/platform/privacy-requests` (`docs/ui/pages/platform/privacy-requests/spec.md`) is unchanged by
+#4619 — it is where a request lands whenever the automated path fails to complete it, and `#4533`'s
+invariant (`PrivacyRequest.Complete()` on a `DataExport` request refuses without an
+`ArtifactReference`) still governs it. `DataExportPackage` deliberately holds no reference to
+`PrivacyRequest`; the two are joined only through outbox events, which is what keeps that fallback
+working unchanged regardless of what the automated path does.
+
+**The 30-day promise and the manual fallback.** The automated path is nowhere near the 30-day figure
+(a 7-day link window, assembled on request). For a request that falls back to the manual path, nothing
+in the code enforces the 30 days as a hard deadline today: the operator queue derives a request's age
+from `RequestedAtUtc` at render and marks it overdue past 30 days (`docs/architecture/data-retention.md`
+§ The deadline, tracking GDPR Art. 12(3)'s "within one month"), and a six-hourly sweep
+(`UnansweredPrivacyRequestSweepWorker`) re-alerts platform admins about requests still open — but an
+earlier escalation ahead of the deadline (proposed at day 21, so an alert exists before it is too late
+to act on it) is a recorded, agreed design that is **not yet built** (#4621). Until it ships, the
+30-day promise on the fallback path is backed by the overdue marker and the reminder sweep, not by a
+mechanism that forces resolution before the deadline.
+
+**Retention of the assembled archive is a recorded, accepted gap** — see § Export-archive retention
+under *Deferred Controls* below; nothing today deletes the stored bytes once the delivery link expires
+or the request completes.
 
 ### Who may amend a legal document
 
