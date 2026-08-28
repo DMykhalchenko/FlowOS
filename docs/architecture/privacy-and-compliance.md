@@ -230,3 +230,34 @@ broader, or moves the data off-surface, and the audit ships *with* that change, 
    intact. It is an audit of *access*, not of client data.
 4. **A refusal is not a disclosure.** `GetAsync` returns `null` for a viewer without standing and
    shows nothing; no row is written on that path. The write goes only where data is actually returned.
+
+### Export-archive retention (#4617, deferred by the design pass on #4539)
+
+**What it would collect.** An assembled data-export package is a **complete personal dossier**, and
+#4617 stores it under an opaque key behind `IPrivacyExportStore` — a private R2 bucket in production,
+the filesystem adapter in development. The delivery link expires after seven days and is spent after
+five uses (owner ruling, #4539), but **nothing deletes the bytes when it does**. Nothing enumerates
+them either: `IPrivacyExportStore` has put, get and delete and deliberately no listing operation, so
+an adapter cannot be asked to walk every stored dossier. That is also what makes a sweep something
+that has to be built rather than scripted — the keys live in `platform.data_export_packages`, and a
+collector reads them from there.
+
+**Why not now.** The same accepted-gap shape ADR-0011 records for `MediaAsset`, and one export
+outliving its link is a smaller exposure than the alternative failure: a collector that deletes a
+live package's archive turns a working link into a 404 with no way to tell the person why. The
+package row already carries what a collector needs — `built_at_utc`, and the link's expiry.
+
+**When it becomes required** — any one of these:
+
+- the **first production export is assembled** (until then the store is empty and there is nothing
+  to retain);
+- a **retention period** is stated to users anywhere in the public copy — a promise to delete is a
+  control, not a sentence;
+- an **Art. 17 erasure** lands for an actor who has an export on file: the dossier is a second copy
+  of exactly the data being erased, and the erasure is incomplete while it exists. This is the one
+  that makes the gap a defect rather than a cost.
+
+**What the control must be, when built:** a sweep over `platform.data_export_packages` deleting the
+archive for every package whose link has expired, and clearing `artifact_ref` in the same
+transaction — so the row survives as the audit trail of a request that was answered, while the bytes
+do not. Deleting the row instead would erase the evidence that the obligation was met.

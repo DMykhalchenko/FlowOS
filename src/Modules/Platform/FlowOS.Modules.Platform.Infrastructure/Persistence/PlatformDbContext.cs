@@ -30,6 +30,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
     public DbSet<PlaceCharacteristics> PlaceCharacteristics => Set<PlaceCharacteristics>();
     public DbSet<PrivacyRequest> PrivacyRequests => Set<PrivacyRequest>();
+    public DbSet<DataExportPackage> DataExportPackages => Set<DataExportPackage>();
     public DbSet<ConversionLead> ConversionLeads => Set<ConversionLead>();
     public DbSet<FeedbackSubmission> FeedbackSubmissions => Set<FeedbackSubmission>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
@@ -188,6 +189,71 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
              .IsUnique()
              .HasFilter("status = 'Requested'")
              .HasDatabaseName("uq_privacy_requests_actor_type_pending");
+        });
+
+        // #4617 — the automated answer to a DataExport request. Platform-scoped like the request it
+        // answers (DEC-003): the subject is a person, and the dossier spans every tenant that person takes
+        // part in, so there is no tenant that owns it.
+        builder.Entity<DataExportPackage>(b =>
+        {
+            b.ToTable("data_export_packages", "platform");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new DataExportPackageId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(p => p.PrivacyRequestId)
+             .HasConversion(id => id.Value, raw => new PrivacyRequestId(raw))
+             .HasColumnName("privacy_request_id");
+            // A STRING enum, matching its sibling PrivacyRequestStatus and the guarantee
+            // DataExportPackageStatus' own header states. Persisted by ordinal it would be append-only and
+            // would silently relabel stored rows the day a member was inserted.
+            b.Property(p => p.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            // The opaque storage key, never a URL — same shape and length as the media keys above.
+            b.Property(p => p.ArtifactRef).HasColumnName("artifact_ref").HasMaxLength(512);
+            b.Property(p => p.RequestedAtUtc).HasColumnName("requested_at_utc");
+            b.Property(p => p.BuiltAtUtc).HasColumnName("built_at_utc");
+            b.Property(p => p.DeliveredAtUtc).HasColumnName("delivered_at_utc");
+            b.Property(p => p.FailureReason).HasColumnName("failure_reason").HasMaxLength(1000);
+
+            // The delivery link: a nullable complex property, the same shape as Subscription.Discount
+            // above. Absent means "not built yet, nothing to hand over", never a zero-value link — which
+            // matters more here than there, because a zero-value link is one with no token, already
+            // expired and already exhausted, and DataExportPackage.Build refuses exactly that.
+            //
+            // Every column is nullable BECAUSE the link as a whole is optional, the token included. That
+            // is why DataExportDeliveryLink.Matches guards a null token rather than assuming the mapping
+            // rules one out: the guard is what turns a half-written row into a flat 404 instead of a 500
+            // out of the download endpoint.
+            b.ComplexProperty(p => p.DeliveryLink, link =>
+            {
+                link.Property(x => x.Token).HasColumnName("link_token").HasMaxLength(64);
+                link.Property(x => x.ExpiresAtUtc).HasColumnName("link_expires_at_utc");
+                link.Property(x => x.MaxUses).HasColumnName("link_max_uses");
+                link.Property(x => x.UseCount).HasColumnName("link_use_count");
+                link.Property(x => x.LastUsedAtUtc).HasColumnName("link_last_used_at_utc");
+            });
+
+            b.Ignore(p => p.DomainEvents);
+
+            // ConsumeLink is a read-modify-write of the use count, so two simultaneous downloads can both
+            // read UseCount = 4, both pass the budget check and both write 5 — overspending the ruled
+            // budget of five and under-counting the access audit trail. A shadow uint row-version is
+            // Npgsql's convention for redirecting storage to PostgreSQL's own `xmin` system column (no
+            // real column is created): the UPDATE becomes conditional on the row being unchanged since it
+            // was read, and the loser gets a DbUpdateConcurrencyException instead of silently double-
+            // spending. Same contract as TelegramLinkCode (#2591).
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            // At most one package per request — the rule DataExportPackage.Begin cannot see on its own.
+            // The assembling handler checks first; this is the hard backstop, because DataExportRequested
+            // is delivered at least once and two concurrent deliveries would otherwise each begin one and
+            // leave the actor with two assembled dossiers and two live links.
+            b.HasIndex(nameof(DataExportPackage.PrivacyRequestId))
+             .IsUnique()
+             .HasDatabaseName("uq_data_export_packages_privacy_request");
         });
 
         builder.Entity<ConversionLead>(b =>

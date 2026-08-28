@@ -115,6 +115,17 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<GetUnalertedPrivacyRequestsQueryHandler>();
         services.AddScoped<MarkPrivacyRequestAlertedHandler>();
 
+        // #4617 — the automated data-export path: the package aggregate's persistence, and the store its
+        // archive lives in. The commands are Scoped like every handler above; the store is stateless and
+        // holds one client, so it is a singleton.
+        services.AddScoped<IDataExportPackageRepository, DataExportPackageRepository>();
+        services.AddScoped<BuildDataExportPackageHandler>();
+        services.AddScoped<RecordDataExportPackageDeliveredHandler>();
+        services.AddScoped<ConsumeDataExportLinkHandler>();
+        services.AddScoped<FailDataExportPackageHandler>();
+        services.AddScoped<GetDataExportPackageByIdQueryHandler>();
+        services.AddPrivacyExportStore(configuration);
+
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();
         // #4076 — the operator queue and the terminal state it records.

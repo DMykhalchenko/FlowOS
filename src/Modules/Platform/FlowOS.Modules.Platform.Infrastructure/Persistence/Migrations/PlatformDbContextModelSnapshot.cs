@@ -409,6 +409,88 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("place_characteristics", "platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Privacy.DataExportPackage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ArtifactRef")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("artifact_ref");
+
+                    b.Property<DateTimeOffset?>("BuiltAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("built_at_utc");
+
+                    b.Property<DateTimeOffset?>("DeliveredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at_utc");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<Guid>("PrivacyRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("privacy_request_id");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "DeliveryLink", "FlowOS.Modules.Platform.Domain.Privacy.DataExportPackage.DeliveryLink#DataExportDeliveryLink", b1 =>
+                        {
+                            b1.Property<DateTimeOffset>("ExpiresAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("link_expires_at_utc");
+
+                            b1.Property<DateTimeOffset?>("LastUsedAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("link_last_used_at_utc");
+
+                            b1.Property<int>("MaxUses")
+                                .HasColumnType("integer")
+                                .HasColumnName("link_max_uses");
+
+                            b1.Property<string>("Token")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("link_token");
+
+                            b1.Property<int>("UseCount")
+                                .HasColumnType("integer")
+                                .HasColumnName("link_use_count");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrivacyRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_data_export_packages_privacy_request");
+
+                    b.ToTable("data_export_packages", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest", b =>
                 {
                     b.Property<Guid>("Id")
