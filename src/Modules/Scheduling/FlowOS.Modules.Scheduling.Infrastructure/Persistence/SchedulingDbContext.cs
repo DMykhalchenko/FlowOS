@@ -20,6 +20,7 @@ public sealed class SchedulingDbContext : DbContext
     public DbSet<RecurringSchedule> RecurringSchedules => Set<RecurringSchedule>();
     public DbSet<Hall> Halls => Set<Hall>();
     public DbSet<PractitionerAvailability> PractitionerAvailabilities => Set<PractitionerAvailability>();
+    public DbSet<LeasedHostGrant> LeasedHostGrants => Set<LeasedHostGrant>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -214,6 +215,34 @@ public sealed class SchedulingDbContext : DbContext
             b.HasIndex(nameof(PractitionerAvailability.ActorId))
              .IsUnique()
              .HasDatabaseName("ix_practitioner_availabilities_actor_id");
+        });
+
+        // #4626 / DEC-098 — the local copy of Leasing's live grants. A PROJECTION: written only by the
+        // outbox handler in Web, read only by slot creation, and owning no invariant of its own.
+        builder.Entity<LeasedHostGrant>(b =>
+        {
+            b.ToTable("leased_host_grants", "scheduling");
+            // Keyed by the LEASE, not a surrogate: the outbox delivers at least once, so a redelivered
+            // activation must land on the one row rather than adding a second, and an ending must find
+            // exactly what to remove.
+            b.HasKey(g => g.HostLeaseId);
+            b.Property(g => g.HostLeaseId).HasColumnName("host_lease_id");
+            b.Property(g => g.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(g => g.GranteeActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("grantee_actor_id");
+            b.Property(g => g.HallId)
+             .HasConversion(id => id.HasValue ? id.Value.Value : (Guid?)null, raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
+             .HasColumnName("hall_id");
+            b.Property(g => g.EffectiveFromUtc).HasColumnName("effective_from_utc");
+            b.Property(g => g.EffectiveToUtc).HasColumnName("effective_to_utc");
+            b.Property(g => g.ProjectedAtUtc).HasColumnName("projected_at_utc");
+
+            // The one query this table serves: "what does this actor hold at this venue".
+            b.HasIndex(nameof(LeasedHostGrant.TenantId), nameof(LeasedHostGrant.GranteeActorId))
+             .HasDatabaseName("ix_leased_host_grants_tenant_grantee");
         });
     }
 

@@ -240,7 +240,7 @@ public sealed class ScheduleImportHandlerTests
         // catch could not see. Never a domain error dressed up as one.
         var repo = new FakeScheduleSlotRepository { AddFailure = n => n == 2 ? new TimeoutException("storage timed out") : null };
         var handler = new ConfirmScheduleImportHandler(
-            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader()));
+            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository()));
 
         var now = DateTimeOffset.UtcNow.AddDays(30);
         var rows = new[]
@@ -265,7 +265,7 @@ public sealed class ScheduleImportHandlerTests
     {
         var repo = new FakeScheduleSlotRepository { AddFailure = n => n == 2 ? new OperationCanceledException() : null };
         var handler = new ConfirmScheduleImportHandler(
-            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader()));
+            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository()));
 
         var now = DateTimeOffset.UtcNow.AddDays(30);
         var rows = new[]
@@ -283,7 +283,7 @@ public sealed class ScheduleImportHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
         var handler = new ConfirmScheduleImportHandler(
-            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader()));
+            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository()));
 
         var now = DateTimeOffset.UtcNow.AddDays(30);
         var rows = new[]
@@ -303,7 +303,7 @@ public sealed class ScheduleImportHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
         var handler = new ConfirmScheduleImportHandler(
-            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader()));
+            new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository()));
 
         var now = DateTimeOffset.UtcNow.AddDays(30);
         var rows = new[]
@@ -328,7 +328,7 @@ public sealed class ScheduleImportHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
         var handler = new ConfirmScheduleImportHandler(
-            new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader()));
+            new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository()));
 
         var now = DateTimeOffset.UtcNow.AddDays(30);
         var rows = new[]

@@ -24,6 +24,12 @@ public static class LeasingInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IRentChargeRepository, RentChargeRepository>();
+        services.AddScoped<IHostLeaseRepository, HostLeaseRepository>();
+        services.AddScoped<ProposeHostLeaseHandler>();
+        services.AddScoped<AcceptHostLeaseHandler>();
+        services.AddScoped<DeclineHostLeaseHandler>();
+        services.AddScoped<WithdrawHostLeaseHandler>();
+        services.AddScoped<EndHostLeaseHandler>();
         services.AddScoped<RecordRentChargeHandler>();
         services.AddScoped<SettleRentChargeHandler>();
         services.AddScoped<WaiveRentChargeHandler>();

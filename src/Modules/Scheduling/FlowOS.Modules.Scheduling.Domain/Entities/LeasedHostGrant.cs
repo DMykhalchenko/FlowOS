@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Domain.Entities;
+
+// #4626 / DEC-098 — Scheduling's OWN copy of "this actor may create events here", kept current by an
+// outbox handler in Web from Leasing's HostLeaseActivated / HostLeaseEnded.
+//
+// A projection, not an aggregate: it decides nothing and enforces no invariant of its own. Leasing owns
+// the grant, its consent and its lifecycle; this row exists so that creating a slot never has to ask
+// another module a question live. That is the same discipline PractitionerAvailability already follows,
+// and DEC-098 chose it over a synchronous cross-module read for the reason that precedent gives — no
+// module in the graph blocks a write on another module being reachable.
+//
+// It carries the lease's id as its key, so a redelivered HostLeaseActivated updates the one row rather
+// than adding a second, and a HostLeaseEnded can find exactly what to remove.
+public sealed class LeasedHostGrant
+{
+    public Guid HostLeaseId { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public PlatformActorId GranteeActorId { get; private set; }
+
+    // Null = every hall the studio holds. Here it IS Scheduling's own HallId: the value arrives from
+    // Leasing as an opaque Guid and this module is the one entitled to say what it means.
+    public HallId? HallId { get; private set; }
+
+    public DateTimeOffset EffectiveFromUtc { get; private set; }
+    public DateTimeOffset EffectiveToUtc { get; private set; }
+    public DateTimeOffset ProjectedAtUtc { get; private set; }
+
+    // Required by EF Core for materialization.
+    private LeasedHostGrant() { }
+
+    private LeasedHostGrant(
+        Guid hostLeaseId,
+        TenantId tenantId,
+        PlatformActorId granteeActorId,
+        HallId? hallId,
+        DateTimeOffset effectiveFromUtc,
+        DateTimeOffset effectiveToUtc,
+        DateTimeOffset projectedAtUtc)
+    {
+        HostLeaseId = hostLeaseId;
+        TenantId = tenantId;
+        GranteeActorId = granteeActorId;
+        HallId = hallId;
+        EffectiveFromUtc = effectiveFromUtc;
+        EffectiveToUtc = effectiveToUtc;
+        ProjectedAtUtc = projectedAtUtc;
+    }
+
+    public static LeasedHostGrant Project(
+        Guid hostLeaseId,
+        TenantId tenantId,
+        PlatformActorId granteeActorId,
+        HallId? hallId,
+        DateTimeOffset effectiveFromUtc,
+        DateTimeOffset effectiveToUtc,
+        DateTimeOffset projectedAtUtc)
+        => new(hostLeaseId, tenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, projectedAtUtc);
+
+    // Idempotent re-projection: the outbox delivers at least once, so the same activation may arrive
+    // twice and must leave one row saying the same thing.
+    public void Refresh(HallId? hallId, DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, DateTimeOffset projectedAtUtc)
+    {
+        HallId = hallId;
+        EffectiveFromUtc = effectiveFromUtc;
+        EffectiveToUtc = effectiveToUtc;
+        ProjectedAtUtc = projectedAtUtc;
+    }
+
+    // The whole question this projection exists to answer. Expiry is read here rather than swept by a
+    // job, for the reason DEC-098 gives: a job that flips state on a clock can disagree with the clock.
+    public bool AuthorisesAt(DateTimeOffset nowUtc, HallId? hallId) =>
+        nowUtc >= EffectiveFromUtc
+        && nowUtc < EffectiveToUtc
+        && (HallId is null || HallId == hallId);
+}

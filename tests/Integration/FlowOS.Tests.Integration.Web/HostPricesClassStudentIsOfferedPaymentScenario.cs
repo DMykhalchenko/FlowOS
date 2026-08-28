@@ -140,7 +140,8 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
         await halls.SaveChangesAsync(CancellationToken.None);
 
         var handler = new CreateScheduleSlotHandler(
-            new ScheduleSlotRepository(db), halls, JsonDisciplineTaxonomyReader.FromJson(TaxonomyJson));
+            new ScheduleSlotRepository(db), halls, JsonDisciplineTaxonomyReader.FromJson(TaxonomyJson),
+            new LeasedHostGrantRepository(db));
 
         var slot = await handler.HandleAsync(new CreateScheduleSlotCommand(
             tenant, "Хатха-йога",

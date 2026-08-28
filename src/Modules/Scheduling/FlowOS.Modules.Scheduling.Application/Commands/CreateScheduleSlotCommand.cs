@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -38,19 +39,32 @@ public sealed record CreateScheduleSlotCommand(
     // default to stay true, which is the same defect in a new shape ("I filled it in and it's still a
     // draft, for a reason I have to remember"). `true` is a plain, unconditional default; a host who
     // wants a draft passes `false` via the form's explicit "Зберегти чернеткою" action.
-    bool OpenForBooking = true);
+    bool OpenForBooking = true,
+    // #4626 / DEC-094 rule 2 — WHO is creating this, when that is a platform actor rather than the studio
+    // itself. Null keeps every existing caller unchanged and the slot studio-owned; a value is looked up
+    // against this tenant's live HostLease grants, and an actor who holds one gets a slot owned by THEM.
+    //
+    // Passing an actor is not itself a claim of ownership: a studio host has an actor id too. Absent a
+    // grant the answer is the default, so this can never take a slot away from the venue by accident.
+    PlatformActorId? CreatedByActorId = null);
 
 public sealed class CreateScheduleSlotHandler
 {
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly ILeasedHostGrantRepository _grants;
 
-    public CreateScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy)
+    public CreateScheduleSlotHandler(
+        IScheduleSlotRepository repository,
+        IHallRepository halls,
+        IDisciplineTaxonomyReader taxonomy,
+        ILeasedHostGrantRepository grants)
     {
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
+        _grants = grants;
     }
 
     public async Task<ScheduleSlotDto> HandleAsync(
@@ -74,6 +88,8 @@ public sealed class CreateScheduleSlotHandler
             _repository, command.TenantId, command.StartUtc, command.EndUtc, hall.Id, command.InstructorId,
             excludeSlotId: null, cancellationToken).ConfigureAwait(false);
 
+        var owner = await ResolveOwnerAsync(command, hall.Id, cancellationToken).ConfigureAwait(false);
+
         var slot = ScheduleSlot.Create(
             command.TenantId,
             command.Title,
@@ -87,7 +103,8 @@ public sealed class CreateScheduleSlotHandler
             description: command.Description,
             coverImageUrl: command.CoverImageUrl,
             eventType: command.EventType,
-            location: hall.Name);
+            location: hall.Name,
+            ownedBy: owner);
 
         if (command.OpenForBooking)
             slot.OpenBooking();
@@ -96,6 +113,30 @@ public sealed class CreateScheduleSlotHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return ScheduleSlotDto.From(slot);
+    }
+
+    // DEC-094 rule 2 (#4626) — a practitioner holding a live HostLease for this venue and hall creates
+    // events that are THEIRS; everyone else creates the studio's. Read from Scheduling's own projection of
+    // Leasing's grants, never from Leasing itself: no module in this graph blocks a write on another module
+    // being reachable, which is why PractitionerAvailability is local too (DEC-098).
+    //
+    // Null, not SlotOwner.Studio(...), when there is no grant: ScheduleSlot.CreateCore is the one place
+    // ownership is decided, and letting it apply its own default keeps that true.
+    private async Task<SlotOwner?> ResolveOwnerAsync(
+        CreateScheduleSlotCommand command, HallId hallId, CancellationToken cancellationToken)
+    {
+        if (command.CreatedByActorId is not { } actorId)
+            return null;
+
+        var grants = await _grants
+            .ListForActorAsync(command.TenantId, actorId, cancellationToken)
+            .ConfigureAwait(false);
+
+        // The clock is read HERE rather than swept into the row: whether a grant authorises anything is
+        // Active plus the moment, and a job that writes that down can disagree with the clock (DEC-098).
+        return grants.Any(g => g.AuthorisesAt(DateTimeOffset.UtcNow, hallId))
+            ? SlotOwner.Practitioner(actorId)
+            : null;
     }
 
     // The named space, or the studio's own. A studio always has at least one (created with it, #2534) —
