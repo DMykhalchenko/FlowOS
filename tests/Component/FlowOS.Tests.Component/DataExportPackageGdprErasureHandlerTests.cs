@@ -117,6 +117,12 @@ public sealed class DataExportPackageGdprErasureHandlerTests
             => Task.FromResult((IReadOnlyList<DataExportPackage>)_store
                 .Where(p => p.ActorId == actorId && p.ArtifactRef is not null)
                 .ToList());
+
+        public Task<IReadOnlyList<DataExportPackage>> GetStalledBuiltAsync(
+            DateTimeOffset builtBefore, int batchSize, CancellationToken cancellationToken)
+            => Task.FromResult((IReadOnlyList<DataExportPackage>)_store
+                .Where(p => p.Status == DataExportPackageStatus.Built && p.BuiltAtUtc < builtBefore)
+                .ToList());
     }
 
     private sealed class StubPrivacyExportStore : IPrivacyExportStore

@@ -172,6 +172,14 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
             Task.FromResult<IReadOnlyList<DataExportPackage>>(
                 _packages.Values.Where(p => p.ActorId == actorId && p.ArtifactRef is not null).ToList());
 
+        public Task<IReadOnlyList<DataExportPackage>> GetStalledBuiltAsync(
+            DateTimeOffset builtBefore, int batchSize, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<DataExportPackage>>(
+                _packages.Values
+                    .Where(p => p.Status == DataExportPackageStatus.Built && p.BuiltAtUtc < builtBefore)
+                    .Take(batchSize)
+                    .ToList());
+
         public Task<DataExportPackage?> ReReadAsync(DataExportPackage package, CancellationToken cancellationToken) =>
             Task.FromResult(_packages.GetValueOrDefault(package.Id.Value));
 

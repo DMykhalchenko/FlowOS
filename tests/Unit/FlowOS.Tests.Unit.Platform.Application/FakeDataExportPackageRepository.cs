@@ -107,4 +107,17 @@ internal sealed class FakeDataExportPackageRepository : IDataExportPackageReposi
         var withArtifact = _stored.Where(p => p.ActorId == actorId && p.ArtifactRef is not null).ToList();
         return Task.FromResult((IReadOnlyList<DataExportPackage>)withArtifact);
     }
+
+    // #4668 — mirrors the real repository's filter exactly: Built, and built before the cutoff.
+    public Task<IReadOnlyList<DataExportPackage>> GetStalledBuiltAsync(
+        DateTimeOffset builtBefore, int batchSize, CancellationToken cancellationToken)
+    {
+        var stalled = _stored
+            .Where(p => p.Status == DataExportPackageStatus.Built && p.BuiltAtUtc < builtBefore)
+            .OrderBy(p => p.BuiltAtUtc)
+            .Take(batchSize)
+            .ToList();
+
+        return Task.FromResult((IReadOnlyList<DataExportPackage>)stalled);
+    }
 }
