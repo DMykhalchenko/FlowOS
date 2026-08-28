@@ -46,6 +46,7 @@ Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status bad
 - Studio name is rendered as the **real studio name** (`c.TenantName`, batch-resolved once per distinct tenant in `CollaborationClient.GetOwnCollaborationsAsync`, #1911) — falls back to a localized "unknown studio" label only if resolution somehow returns empty.
 - Poruka is shown as a **⭐ emoji badge** with a `title` tooltip, not a canon status dot+text — unchanged by #2325, not in that task's scope.
 - **#4642** — the header carries an always-visible link to `/practitioner/rent-charges` («Що ви винні»), next to the conditional «Запросити». Always visible (unlike Invite, which is Host-gated) because what a practitioner owes is a fact of their own leases, not a Host-only action. Placed here rather than folded into this list because it reads a different aggregate (`Leasing.RentCharge`, not `StudioCollaboration`) — see `docs/ui/pages/practitioner/rent-charges/spec.md`.
+- **#4646** — a second always-visible header link, to `/practitioner/host-leases` («Оренда залів»), beside the one above. Same reasoning and the same `.cl-secondary-link` class; the two are siblings — **a lease is the agreement, a rent charge is what the agreement has billed** — so they sit together rather than in two unrelated corners of the app. See `docs/ui/pages/practitioner/host-leases/spec.md`.
 
 ## Discrepancies / backlog
 

@@ -1,0 +1,271 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/host-leases/new"
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@inject IHostLeaseClient HostLeases
+@inject IHostCalendarClient HostCalendar
+@inject StudioTime StudioTime
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> Public
+@inject ILogger<ProposeHostLeasePage> Logger
+
+<PageTitle>@Localizer["ProposeHostLease.PageTitle"] — FlowOS</PageTitle>
+
+@* §4a create surface (#4646), mirroring CreateMembershipPlanPage: flat line-fields, the act on the
+   FlowCreatePanel dock. A FORM rather than a dock key on «Практики»'s detail — an invite takes no
+   arguments and can be a key; a lease proposal takes four (whom, which hall, which window, what rate).
+   Canon: docs/ui/pages/practitioner/host-leases/new/spec.md. *@
+
+<FlowCreatePanel Title="@Localizer["ProposeHostLease.Title"]"
+                 Subtitle="@Localizer["ProposeHostLease.Subtitle"]"
+                 ParentLabel="@Public["Feed.GroupHostLeases"]"
+                 ParentHref="@LeasesCellHref"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@Localizer["ProposeHostLease.Submit"]"
+                 CanSave="@CanSave">
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["ProposeHostLease.ForbiddenBody"]</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+        }
+
+        <section aria-label="@Localizer["ProposeHostLease.FormAria"]">
+            <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
+                <DataAnnotationsValidator />
+
+                <FlowSelect Label="@Localizer["ProposeHostLease.Grantee"]"
+                            Placeholder="@GranteePlaceholder"
+                            Name="lease-grantee"
+                            Disabled="@(_loading || _candidates.Count == 0)"
+                            Value="@_model.GranteeActorId"
+                            ValueChanged="@((string? v) => _model.GranteeActorId = v)"
+                            ValueExpression="@(() => _model.GranteeActorId)"
+                            Options="@GranteeOptions" />
+                @* FlowSelect does not render its own field messages the way FlowLineField does, so an
+                   unanswered required select would fail validation with nothing on screen — the dock key
+                   silently doing nothing, which is the defect this form exists to avoid. Found live, not
+                   in review: the first run of the propose flow submitted into silence. *@
+                <ValidationMessage For="@(() => _model.GranteeActorId)" />
+
+                @if (!_loading && _candidates.Count == 0)
+                {
+                    <p class="flow-inline-message" role="status">@Localizer["ProposeHostLease.NoCandidates"]</p>
+                }
+
+                @* «вся студія» is the FIRST option and carries an empty value, submitted as HallId: null —
+                   the domain's own "every hall the studio holds" (HostLease.AuthorisesAt), so the option
+                   is the model rather than a UI convenience. A venue that has defined no hall yet can
+                   still lease. *@
+                <FlowSelect Label="@Localizer["ProposeHostLease.Hall"]"
+                            Placeholder="@Localizer["ProposeHostLease.WholeVenue"]"
+                            Name="lease-hall"
+                            Disabled="@_loading"
+                            Value="@_model.HallId"
+                            ValueChanged="@((string? v) => _model.HallId = v)"
+                            ValueExpression="@(() => _model.HallId)"
+                            Options="@HallOptions" />
+
+                @* Native date inputs: on a phone this is the platform picker, never a desktop-style widget. *@
+                <FlowFieldRow>
+                    <FlowLineField Label="@Localizer["ProposeHostLease.From"]"
+                                   Name="lease-from"
+                                   Type="date"
+                                   @bind-Value="_model.FromDate" />
+                    <FlowLineField Label="@Localizer["ProposeHostLease.To"]"
+                                   Name="lease-to"
+                                   Type="date"
+                                   @bind-Value="_model.ToDate" />
+                </FlowFieldRow>
+
+                <FlowLineField Label="@Localizer["ProposeHostLease.RateUah"]"
+                               Name="lease-rate"
+                               Type="number"
+                               @bind-Value="_model.RateText" />
+                @* A field hint, in this page's own scoped stylesheet. It was `.flow-inline-message`
+                   first, which is a bordered MESSAGE box — seen live, a quiet "0 means free" read as an
+                   alert about the field above it, and §4a's form language has no bordered boxes in it.
+                   The hint is here at all because a zero rate is a real term (DEC-098) and a studio must
+                   not have to discover that an empty field and a free hall are different things. *@
+                <p class="phl-hint">@Localizer["ProposeHostLease.RateHint"]</p>
+            </EditForm>
+        </section>
+    }
+</FlowCreatePanel>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly ProposeLeaseModel _model = new();
+    private EditContext _editContext = default!;
+    private Guid? _tenantId;
+    private bool _forbidden;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _message;
+
+    private IReadOnlyList<LeaseCandidate> _candidates = [];
+    private IReadOnlyList<HallView> _halls = [];
+
+    private static string LeasesCellHref => $"/me/feed?group={FeedGroupPolicy.HostLeasesId}";
+
+    private bool CanSave => !_loading && !_busy && !_forbidden && _candidates.Count > 0;
+
+    private string GranteePlaceholder => _loading
+        ? Localizer["ProposeHostLease.Loading"].Value
+        : Localizer["ProposeHostLease.GranteePlaceholder"].Value;
+
+    private IReadOnlyList<FlowSelectOption> GranteeOptions =>
+        [.. _candidates.Select(c => new FlowSelectOption(c.ActorId.ToString(), c.DisplayName))];
+
+    // The empty-valued «вся студія» row leads, so the default reading of the field is the domain's own
+    // null rather than whichever hall happens to sort first.
+    private IReadOnlyList<FlowSelectOption> HallOptions =>
+    [
+        new FlowSelectOption(string.Empty, Localizer["ProposeHostLease.WholeVenue"].Value),
+        .. _halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)),
+    ];
+
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await ResolveTenantAsync();
+        if (_tenantId is null)
+        {
+            _forbidden = true;
+            _loading = false;
+            return;
+        }
+
+        _candidates = await HostLeases.GetLeaseCandidatesAsync(new TenantId(_tenantId.Value), CancellationToken.None);
+        _halls = await HostCalendar.GetHallsAsync(_tenantId.Value, CancellationToken.None);
+        _loading = false;
+    }
+
+    private async Task ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+        var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
+    }
+
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+        {
+            await SubmitAsync();
+            return;
+        }
+
+        // Never leave the dock key looking inert: per-field messages render below, and this says why
+        // nothing was sent for a reader whose eyes are on the key they just pressed.
+        _message = Localizer["ProposeHostLease.FixFields"];
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_busy || _tenantId is null || !CanSave)
+            return;
+
+        if (!Guid.TryParse(_model.GranteeActorId, out var granteeId))
+        {
+            _message = Localizer["ProposeHostLease.GranteeRequired"];
+            return;
+        }
+
+        if (!DateTime.TryParse(_model.FromDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fromDate)
+            || !DateTime.TryParse(_model.ToDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var toDate))
+        {
+            _message = Localizer["ProposeHostLease.WindowRequired"];
+            return;
+        }
+
+        // The studio's own day boundaries, not raw UTC: a lease read as «until 31 August» must not stop
+        // authorising at 03:00 local on the 31st. End-EXCLUSIVE at the start of the day after the last
+        // one, matching HostLease.AuthorisesAt's `now < EffectiveToUtc`.
+        var fromUtc = StudioTime.StartOfDay(fromDate.Date);
+        var toUtc = StudioTime.StartOfDay(toDate.Date.AddDays(1));
+        if (toUtc <= fromUtc)
+        {
+            _message = Localizer["ProposeHostLease.WindowInvalid"];
+            return;
+        }
+
+        if (!decimal.TryParse(_model.RateText, NumberStyles.Number, CultureInfo.InvariantCulture, out var rateUah)
+            || rateUah < 0)
+        {
+            // Zero is valid and means the venue hosts for free (DEC-098) — the floor is `< 0`, never `<= 0`.
+            _message = Localizer["ProposeHostLease.RateInvalid"];
+            return;
+        }
+
+        var hallId = Guid.TryParse(_model.HallId, out var parsedHall) ? parsedHall : (Guid?)null;
+
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            await HostLeases.ProposeAsync(
+                new TenantId(_tenantId.Value),
+                new PlatformActorId(granteeId),
+                hallId,
+                fromUtc,
+                toUtc,
+                Money.FromUah(rateUah).Kopecks,
+                CancellationToken.None);
+
+            Navigation.NavigateTo(LeasesCellHref);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Proposing a host lease for tenant {TenantId} failed", _tenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally { _busy = false; }
+    }
+
+    // No pre-filled default anywhere (the #3642 rule the plan form states): a seeded window or rate would
+    // be a term the studio never chose.
+    private sealed class ProposeLeaseModel
+    {
+        [Required] public string? GranteeActorId { get; set; }
+
+        public string? HallId { get; set; }
+
+        [Required] public string? FromDate { get; set; }
+
+        [Required] public string? ToDate { get; set; }
+
+        [Required] public string? RateText { get; set; }
+    }
+}

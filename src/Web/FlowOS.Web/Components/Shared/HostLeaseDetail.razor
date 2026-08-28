@@ -1,0 +1,246 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* HostLeaseDetail — the «Оренда» detail sheet for one host lease (#4646, canon
+   docs/ui/components/HostLeaseDetail). A sibling of RentChargeDetail, deliberately not that component:
+   a lease is a PERMISSION over a hall and a window (Leasing.HostLease, DEC-098), a rent charge is money
+   already billed under one — different aggregate, different next-move (withdraw/end vs settle/waive).
+
+   Same grammar as the family: no per-detail button row, «Назад»/«Відкликати»/«Завершити» live on the
+   always-present contextual nav-dock, and the end reason stays in the BODY because it is the
+   transition's input, not its trigger. Everything shown is already on the loaded row — no fetch.
+
+   Own `.hld-*` scoped classes rather than borrowing a sibling's `.pd-*`: component-canon §6b asks each
+   member for its own scoped shell, and Blazor scopes a stylesheet to the component that declares it —
+   markup that borrows another component's class name inherits the name and none of the rules. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Leasing.Domain.HostLeases
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@inject IHostLeaseClient HostLeases
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<HostLeaseDetail> Logger
+@implements IDisposable
+
+<div class="hld-shell">
+    <header class="hld-hero">
+        <div class="hld-hero-ctx">@HostLeaseStateFormatter.Scope(Lease.Lease)</div>
+        <h1 class="hld-hero-title">@GranteeName</h1>
+        <div class="hld-hero-sub">@HostLeaseStateFormatter.Window(Lease.Lease)</div>
+    </header>
+
+    <div class="hld-rows">
+        <div class="hld-row">
+            <span class="hld-row-tx">@AdminLocalizer["HostLease.RateLabel"]</span>
+            <span class="hld-row-rt">@HostLeaseStateFormatter.Rate(Lease.Lease)</span>
+        </div>
+        <div class="hld-row">
+            <span class="hld-row-tx">@StateLabel</span>
+            <span class="hld-row-rt">@StateDate</span>
+        </div>
+    </div>
+
+    @if (IsTerminal)
+    {
+        <p class="hld-outcome">
+            @OutcomeLabel
+            @if (!string.IsNullOrWhiteSpace(Lease.Lease.EndReasonCode))
+            {
+                <span> · @DomainErrorLocalizer.Localize(Lease.Lease.EndReasonCode!)</span>
+            }
+        </p>
+    }
+    else if (_ending)
+    {
+        <div class="hld-field">
+            <label class="hld-label" for="host-lease-end-reason">@AdminLocalizer["HostLease.EndReasonLabel"]</label>
+            <input id="host-lease-end-reason" class="hld-input" type="text" maxlength="256"
+                   placeholder="@AdminLocalizer["HostLease.EndReasonPlaceholder"]"
+                   value="@_reason"
+                   @oninput="@(e => SetReason(e.Value?.ToString()))" />
+            @* Ending stops authorising the NEXT create and touches nothing already created (DEC-098,
+               #4544). Said here, at the moment of the decision, so a landlord does not infer that
+               ending a lease unwinds a month of classes already on the schedule. *@
+            <p class="hld-note">@AdminLocalizer["HostLease.EndNote"]</p>
+        </div>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public HostLeaseFeedItem Lease { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid StudioTenantId { get; set; }
+
+    // Raised after a successful withdraw or end, carrying the state read BACK from the store — never one
+    // inferred here. The cell replaces the row in place: a terminal lease stays in «Оренда».
+    [Parameter] public EventCallback<HostLeaseDto> OnResolved { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _ending;
+    private string? _reason;
+    private bool _busy;
+    private string? _notice;
+    private Guid _loadedId;
+
+    private bool IsProposed => string.Equals(Lease.Lease.Status, "Proposed", StringComparison.Ordinal);
+
+    private bool IsActive => string.Equals(Lease.Lease.Status, "Active", StringComparison.Ordinal);
+
+    private bool IsTerminal => !IsProposed && !IsActive;
+
+    private string GranteeName => string.IsNullOrEmpty(Lease.Lease.GranteeDisplayName)
+        ? HostLeaseStateFormatter.GranteeFallback()
+        : Lease.Lease.GranteeDisplayName;
+
+    private string StateLabel => HostLeaseStateFormatter.StatusLabel(Lease.Lease, Lease.NowUtc);
+
+    // The instant that state was reached — proposed, accepted, or terminated. A lease's own dates are
+    // already the hero's sub-line, so this row answers "since when", not "for how long".
+    private string StateDate => (IsProposed ? Lease.Lease.ProposedAt
+        : IsActive ? Lease.Lease.AcceptedAt ?? Lease.Lease.ProposedAt
+        : Lease.Lease.TerminatedAt ?? Lease.Lease.ProposedAt).LocalDateTime.ToString("dd.MM.yyyy");
+
+    private string OutcomeLabel => Lease.Lease.Status switch
+    {
+        "Declined" => AdminLocalizer["HostLease.OutcomeDeclined"].Value,
+        "Withdrawn" => AdminLocalizer["HostLease.OutcomeWithdrawn"].Value,
+        "Ended" => AdminLocalizer["HostLease.OutcomeEnded"].Value,
+        _ => Lease.Lease.Status,
+    };
+
+    protected override void OnParametersSet()
+    {
+        // Same re-entrancy guard as its siblings: the feed's own re-renders must not clear an
+        // in-progress end prompt — only a real selection change resets the sheet.
+        if (Lease.Lease.Id == _loadedId)
+            return;
+
+        _loadedId = Lease.Lease.Id;
+        _ending = false;
+        _reason = null;
+        _notice = null;
+        _busy = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+
+        // ASK THE DOMAIN, do not invent the key. Withdraw calls RequireProposed(), so it is offered on a
+        // Proposed lease only — on an Active one it would be offered-then-refused, and the two acts are
+        // different to the other party anyway: retracting an offer nobody answered is not ending a grant
+        // somebody accepted and may already have built a schedule on.
+        if (IsProposed)
+        {
+            keys.Add(new DockKey(AdminLocalizer["HostLease.Withdraw"].Value, "cancel", WithdrawAsync,
+                DockKeyKind.Primary, Enabled: !_busy));
+        }
+        else if (IsActive)
+        {
+            if (_ending)
+            {
+                keys.Add(new DockKey(AdminLocalizer["HostLease.CancelEnd"].Value, "close", CancelEndAsync,
+                    DockKeyKind.Default, Enabled: !_busy));
+                // End refuses a blank reason at the domain (host_lease.reason_code_required), so the key
+                // waits on its own argument rather than being offered and then refused.
+                keys.Add(new DockKey(AdminLocalizer["HostLease.End"].Value, "cancel", EndAsync,
+                    DockKeyKind.Primary, Enabled: !string.IsNullOrWhiteSpace(_reason) && !_busy));
+            }
+            else
+            {
+                keys.Add(new DockKey(AdminLocalizer["HostLease.End"].Value, "cancel", StartEndAsync,
+                    DockKeyKind.Primary, Enabled: !_busy));
+            }
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void SetReason(string? value)
+    {
+        _reason = value;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task StartEndAsync()
+    {
+        _ending = true;
+        _reason = null;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task CancelEndAsync()
+    {
+        _ending = false;
+        _reason = null;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task WithdrawAsync()
+    {
+        if (_busy || !IsProposed)
+            return;
+
+        await RunAsync(token => HostLeases.WithdrawAsync(new TenantId(StudioTenantId), HostLeaseId.From(Lease.Lease.Id), token));
+    }
+
+    private async Task EndAsync()
+    {
+        if (_busy || !IsActive || string.IsNullOrWhiteSpace(_reason))
+            return;
+
+        var reason = _reason!;
+        await RunAsync(token => HostLeases.EndAsync(new TenantId(StudioTenantId), HostLeaseId.From(Lease.Lease.Id), reason, token));
+    }
+
+    private async Task RunAsync(Func<CancellationToken, Task<HostLeaseDto>> transition)
+    {
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var updated = await transition(CancellationToken.None);
+            _busy = false;
+            await OnResolved.InvokeAsync(updated);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Resolving host lease {HostLeaseId} failed", Lease.Lease.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

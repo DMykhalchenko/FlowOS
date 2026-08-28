@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Commands;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Leasing;
+
+// #4646 — the Web-layer reach into DEC-098's consent lifecycle. Leasing itself learns no display name
+// and no hall name: HallId travels through the aggregate as an opaque Guid (never Scheduling's HallId)
+// and the grantee is a bare PlatformActorId, so both are resolved HERE, in the composition root, the
+// same way RentChargeClient resolves a payer's name (#4642).
+public interface IHostLeaseClient
+{
+    // The GRANTING studio's own leases — tenant-scoped, so this is the landlord's whole view.
+    // Unwindowed on purpose: a venue holds a handful of leases, not the unbounded span a client
+    // roster has, and the repository carries no window of its own.
+    Task<IReadOnlyList<HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken);
+
+    // The GRANTEE's own view, across every venue that has offered them space — keyed on the actor and
+    // deliberately NOT on a tenant (a teacher leasing from three studios is the normal case).
+    Task<IReadOnlyList<HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken);
+
+    // Whom a studio can offer a hall to. The DOMAIN accepts any actor (HostLease.Propose requires no
+    // collaboration — #4626 was explicit that the two correlate without a foreign key); this narrowing
+    // to the studio's own collaborators is the FORM's, because a picker over every actor on the
+    // platform is not a picker.
+    Task<IReadOnlyList<LeaseCandidate>> GetLeaseCandidatesAsync(TenantId studioTenantId, CancellationToken cancellationToken);
+
+    Task ProposeAsync(
+        TenantId studioTenantId,
+        PlatformActorId granteeActorId,
+        Guid? hallId,
+        DateTimeOffset effectiveFromUtc,
+        DateTimeOffset effectiveToUtc,
+        long rateKopecks,
+        CancellationToken cancellationToken);
+
+    // Accept/Decline carry the ACTING actor, and the handler refuses a lease offered to anyone else
+    // (DEC-032/DEC-098). The row is tenant-owned by the studio, so tenant scope alone cannot express
+    // "the other party agreed" — passing the actor through is the enforcement, not a formality.
+    // Both return the row READ BACK after the transition, carrying the STUDIO's name — the grantee's
+    // surface renders whose venue it is, and that is the name it already had on screen.
+    Task<HostLeaseDto> AcceptAsync(TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken);
+
+    Task<HostLeaseDto> DeclineAsync(TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken);
+
+    // Withdraw/End are the STUDIO's, and tenant scope IS the whole authorisation there. Both return the
+    // row READ BACK after the transition (the RentChargeClient precedent), so the caller renders what the
+    // store holds rather than the outcome it expected.
+    Task<HostLeaseDto> WithdrawAsync(TenantId studioTenantId, HostLeaseId id, CancellationToken cancellationToken);
+
+    Task<HostLeaseDto> EndAsync(TenantId studioTenantId, HostLeaseId id, string reasonCode, CancellationToken cancellationToken);
+}
+
+// Each operation resolves its handlers/repository from a fresh DI child scope rather than
+// constructor-injecting them, so an overlapping call from the feed and its detail sheet never race on
+// the one circuit-scoped DbContext (ADR-0014, the #2453 hazard).
+public sealed class HostLeaseClient : IHostLeaseClient
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public HostLeaseClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<IReadOnlyList<HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var leases = scope.ServiceProvider.GetRequiredService<IHostLeaseRepository>();
+        var rows = await leases.ListForStudioAsync(studioTenantId, cancellationToken).ConfigureAwait(false);
+        if (rows.Count == 0) return [];
+
+        var halls = await ResolveHallNamesAsync(scope.ServiceProvider, studioTenantId, cancellationToken).ConfigureAwait(false);
+        var granteeNames = await ResolveGranteeNamesAsync(
+            scope.ServiceProvider, rows.Select(r => r.GranteeActorId).Distinct(), cancellationToken).ConfigureAwait(false);
+
+        return rows
+            .Select(r => ToDto(r, studioName: string.Empty, granteeNames.GetValueOrDefault(r.GranteeActorId.Value), HallName(halls, r.HallId)))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var leases = scope.ServiceProvider.GetRequiredService<IHostLeaseRepository>();
+        var rows = await leases.ListForGranteeAsync(granteeActorId, cancellationToken).ConfigureAwait(false);
+        if (rows.Count == 0) return [];
+
+        // Studio names batch-resolved once per distinct tenant, mirroring
+        // RentChargeClient.GetForPractitionerAsync / CollaborationClient (#1911).
+        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var studioNames = new Dictionary<Guid, string>();
+        var hallsByTenant = new Dictionary<Guid, IReadOnlyDictionary<Guid, string>>();
+        foreach (var tenantId in rows.Select(r => r.TenantId).Distinct())
+        {
+            var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            studioNames[tenantId.Value] = tenant?.Name ?? string.Empty;
+
+            // A hall belongs to the studio that owns it, so the lookup is per tenant — a grantee's rows
+            // span venues, and one flat hall dictionary would resolve a hall id against the wrong studio.
+            hallsByTenant[tenantId.Value] = await ResolveHallNamesAsync(scope.ServiceProvider, tenantId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return rows
+            .Select(r => ToDto(
+                r,
+                studioNames.GetValueOrDefault(r.TenantId.Value),
+                granteeName: string.Empty,
+                HallName(hallsByTenant[r.TenantId.Value], r.HallId)))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<LeaseCandidate>> GetLeaseCandidatesAsync(TenantId studioTenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var collaborations = scope.ServiceProvider.GetRequiredService<IStudioCollaborationRepository>();
+
+        // take: the page size the collaborations surface itself uses. A studio with more collaborators
+        // than this has a picker problem (search), not a paging one, and inventing paging on a select
+        // would be a surface nobody asked for.
+        var rows = await collaborations.GetByTenantAsync(studioTenantId, skip: 0, take: 200, cancellationToken).ConfigureAwait(false);
+        var active = rows.Where(c => c.Status == CollaborationStatus.Active).ToList();
+        if (active.Count == 0) return [];
+
+        var names = await ResolveGranteeNamesAsync(
+            scope.ServiceProvider, active.Select(c => c.PractitionerActorId).Distinct(), cancellationToken).ConfigureAwait(false);
+
+        return active
+            .Select(c => new LeaseCandidate(c.PractitionerActorId.Value, names.GetValueOrDefault(c.PractitionerActorId.Value) ?? string.Empty))
+            .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)
+            .ToList();
+    }
+
+    public async Task ProposeAsync(
+        TenantId studioTenantId,
+        PlatformActorId granteeActorId,
+        Guid? hallId,
+        DateTimeOffset effectiveFromUtc,
+        DateTimeOffset effectiveToUtc,
+        long rateKopecks,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ProposeHostLeaseHandler>();
+        await handler.HandleAsync(
+            new ProposeHostLeaseCommand(studioTenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<HostLeaseDto> AcceptAsync(TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<AcceptHostLeaseHandler>();
+        await handler.HandleAsync(new AcceptHostLeaseCommand(studioTenantId, id, granteeActorId), cancellationToken).ConfigureAwait(false);
+        return await ReadBackForGranteeAsync(scope.ServiceProvider, studioTenantId, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<HostLeaseDto> DeclineAsync(TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<DeclineHostLeaseHandler>();
+        await handler.HandleAsync(new DeclineHostLeaseCommand(studioTenantId, id, granteeActorId), cancellationToken).ConfigureAwait(false);
+        return await ReadBackForGranteeAsync(scope.ServiceProvider, studioTenantId, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<HostLeaseDto> WithdrawAsync(TenantId studioTenantId, HostLeaseId id, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<WithdrawHostLeaseHandler>();
+        await handler.HandleAsync(new WithdrawHostLeaseCommand(studioTenantId, id), cancellationToken).ConfigureAwait(false);
+        return await ReadBackAsync(scope.ServiceProvider, studioTenantId, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<HostLeaseDto> EndAsync(TenantId studioTenantId, HostLeaseId id, string reasonCode, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<EndHostLeaseHandler>();
+        await handler.HandleAsync(new EndHostLeaseCommand(studioTenantId, id, reasonCode), cancellationToken).ConfigureAwait(false);
+        return await ReadBackAsync(scope.ServiceProvider, studioTenantId, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The landlord's side, so the grantee's name and the hall's are resolved the same way the list does —
+    // the caller re-renders this row in place and must not lose the two names it was already showing.
+    private static async Task<HostLeaseDto> ReadBackAsync(
+        IServiceProvider services, TenantId studioTenantId, HostLeaseId id, CancellationToken cancellationToken)
+    {
+        var leases = services.GetRequiredService<IHostLeaseRepository>();
+        var lease = await leases.FindAsync(studioTenantId, id, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("host_lease.not_found");
+
+        var halls = await ResolveHallNamesAsync(services, studioTenantId, cancellationToken).ConfigureAwait(false);
+        var names = await ResolveGranteeNamesAsync(services, [lease.GranteeActorId], cancellationToken).ConfigureAwait(false);
+
+        return ToDto(lease, studioName: string.Empty, names.GetValueOrDefault(lease.GranteeActorId.Value), HallName(halls, lease.HallId));
+    }
+
+    // The grantee's side of the same read-back: the studio's name and the hall's, never the grantee's
+    // own (they know it), matching which half of the DTO GetForGranteeAsync populates.
+    private static async Task<HostLeaseDto> ReadBackForGranteeAsync(
+        IServiceProvider services, TenantId studioTenantId, HostLeaseId id, CancellationToken cancellationToken)
+    {
+        var leases = services.GetRequiredService<IHostLeaseRepository>();
+        var lease = await leases.FindAsync(studioTenantId, id, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("host_lease.not_found");
+
+        var tenants = services.GetRequiredService<ITenantRepository>();
+        var tenant = await tenants.FindAsync(studioTenantId, cancellationToken).ConfigureAwait(false);
+        var halls = await ResolveHallNamesAsync(services, studioTenantId, cancellationToken).ConfigureAwait(false);
+
+        return ToDto(lease, tenant?.Name, granteeName: string.Empty, HallName(halls, lease.HallId));
+    }
+
+    private static async Task<IReadOnlyDictionary<Guid, string>> ResolveHallNamesAsync(
+        IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var halls = services.GetRequiredService<GetHallsHandler>();
+        var rows = await halls.HandleAsync(new GetHallsQuery(tenantId), cancellationToken).ConfigureAwait(false);
+        return rows.ToDictionary(h => h.Id, h => h.Name);
+    }
+
+    private static async Task<Dictionary<Guid, string?>> ResolveGranteeNamesAsync(
+        IServiceProvider services, IEnumerable<PlatformActorId> actorIds, CancellationToken cancellationToken)
+    {
+        // The display-name-only query (#4642), not GetOwnPractitionerProfileQuery: a studio resolving a
+        // THIRD PARTY's identity has no business reading that person's bio, gallery or location.
+        var names = services.GetRequiredService<GetPractitionerDisplayNameHandler>();
+        var resolved = new Dictionary<Guid, string?>();
+        foreach (var actorId in actorIds)
+        {
+            resolved[actorId.Value] = await names
+                .HandleAsync(new GetPractitionerDisplayNameQuery(actorId), cancellationToken).ConfigureAwait(false);
+        }
+
+        return resolved;
+    }
+
+    // Null HallId is the domain's own "every hall the studio holds" (HostLease.AuthorisesAt), so it
+    // stays null here and the SURFACE names it — «вся студія» is a localized word, and this layer must
+    // not bake one language into a DTO. A hall id that resolves to nothing (deleted since the lease was
+    // proposed) is also null: the lease still authorises what it authorised, and the alternative is
+    // printing a GUID at a person.
+    private static string? HallName(IReadOnlyDictionary<Guid, string> halls, Guid? hallId) =>
+        hallId is { } id && halls.TryGetValue(id, out var name) ? name : null;
+
+    private static HostLeaseDto ToDto(HostLease lease, string? studioName, string? granteeName, string? hallName) => new(
+        lease.Id.Value,
+        lease.TenantId.Value,
+        studioName ?? string.Empty,
+        lease.GranteeActorId.Value,
+        granteeName ?? string.Empty,
+        lease.HallId,
+        hallName,
+        lease.EffectiveFromUtc,
+        lease.EffectiveToUtc,
+        lease.RateKopecks,
+        lease.Status.ToString(),
+        lease.ProposedAt,
+        lease.AcceptedAt,
+        lease.TerminatedAt,
+        lease.EndReasonCode);
+}
+
+// The Web-layer read shape of a HostLease. StudioName/GranteeDisplayName are populated by whichever
+// side asked (the studio already knows its own name; the grantee already knows theirs) — never both,
+// so a caller does not read a name nobody resolved as if it were real. Same rule RentChargeDto states.
+public sealed record HostLeaseDto(
+    Guid Id,
+    Guid StudioTenantId,
+    string StudioName,
+    Guid GranteeActorId,
+    string GranteeDisplayName,
+    Guid? HallId,
+    string? HallName,
+    DateTimeOffset EffectiveFromUtc,
+    DateTimeOffset EffectiveToUtc,
+    long RateKopecks,
+    string Status,
+    DateTimeOffset ProposedAt,
+    DateTimeOffset? AcceptedAt,
+    DateTimeOffset? TerminatedAt,
+    string? EndReasonCode);
+
+public sealed record LeaseCandidate(Guid ActorId, string DisplayName);
