@@ -16,7 +16,7 @@ namespace FlowOS.Modules.Scheduling.Domain.Entities;
 //
 // It carries the lease's id as its key, so a redelivered HostLeaseActivated updates the one row rather
 // than adding a second, and a HostLeaseEnded can find exactly what to remove.
-public sealed class LeasedHostGrant
+public sealed class LeasedHostGrant : ITenantOwned
 {
     public Guid HostLeaseId { get; private set; }
     public TenantId TenantId { get; private set; }
