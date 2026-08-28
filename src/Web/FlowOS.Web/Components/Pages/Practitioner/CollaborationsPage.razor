@@ -31,6 +31,13 @@
                 <FlowIcon Name="add" Size="16" />@Localizer["Collaborations.Invite"]
             </a>
         }
+        @* #4642 — the cross-venue rent obligations these collaborations sit alongside. Always visible
+           (unlike «Запросити»): what a practitioner owes is a fact of their own leases, not a Host-only
+           action. Placed here rather than folded into this list because it is a different aggregate
+           entirely (RentCharge, not StudioCollaboration) — see docs/ui/pages/practitioner/rent-charges. *@
+        <a class="cl-invite" href="/practitioner/rent-charges">
+            <FlowIcon Name="payment" Size="16" />@Localizer["RentCharges.Title"]
+        </a>
     </header>
 
     @if (State == CollaborationsPageState.Loading)

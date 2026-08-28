@@ -192,20 +192,11 @@ public sealed class OrphanedHandlerGuardTests
         ["WithdrawHostLeaseHandler"] = "#4646 — the studio retracting its own unanswered offer, same unbuilt surface",
         ["EndHostLeaseHandler"] = "#4646 — ending a live grant early, same unbuilt surface",
 
-        // ── Leasing (#4625): the module was built domain-first, deliberately stopping short of a surface.
-        // DEC-096 says the whole of v1 is "recorded and visible to the two parties", so the surface is
-        // real work rather than a nicety — #4642 is open for it and names these three as what it wires.
-        // Its caller is the outbox handler that turns a rented occurrence into a charge, which needs the
-        // lease to read the rate from — HostLease is #4626, so nothing raises a charge yet. Listed rather
-        // than left to look reachable: a comment in LeasingDbContext naming this class was enough to make
-        // this guard read it as called, which is exactly the "dead code that looks alive" it exists for.
-        // #4647 wired both the raiser (RentChargeOnScheduleCreatedHandler) and the canceller
-        // (RentChargeOnClassCancelledHandler), so RecordRentChargeHandler and CancelRentChargeHandler have
-        // real callers and come off this list.
-        ["SettleRentChargeHandler"] =
-            "#4642 — only the landlord may settle (DEC-096) and no landlord-facing receivables view exists yet",
-        ["WaiveRentChargeHandler"] =
-            "#4642 — the waiver is the landlord's 100%-discount action, on the same unbuilt surface",
+        // ── Leasing (#4625/#4642/#4647): SettleRentChargeHandler/WaiveRentChargeHandler were wired by
+        // #4642 (RentChargeDetail, on the landlord's «Оплати» feed cell), and RecordRentChargeHandler/
+        // CancelRentChargeHandler by #4647 (raised on a rented occurrence's ScheduleCreated, cancelled on
+        // ClassCancelled, sharing one idempotency key between the raiser and the canceller). All four now
+        // have real callers — the Leasing section of this list is empty.
     };
 
     [Fact]

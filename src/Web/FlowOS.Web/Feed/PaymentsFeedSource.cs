@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Leasing;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 
@@ -22,8 +23,13 @@ namespace FlowOS.Web.Feed;
 internal sealed class PaymentsFeedSource
 {
     private readonly IHostPaymentClient _payments;
+    private readonly IRentChargeClient _rentCharges;
 
-    public PaymentsFeedSource(IHostPaymentClient payments) => _payments = payments;
+    public PaymentsFeedSource(IHostPaymentClient payments, IRentChargeClient rentCharges)
+    {
+        _payments = payments;
+        _rentCharges = rentCharges;
+    }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
@@ -53,8 +59,19 @@ internal sealed class PaymentsFeedSource
         //
         // Nothing has to put the debt back: once the attempt expires or fails it settles nothing and is
         // no longer in flight, so the order returns to this list on the next read.
+        //
+        // #4642 — rent the studio is OWED, the landlord half of DEC-096. Merged the same way debts are:
+        // one list of what needs attention, not a separate place a receivable can go unnoticed.
+        // IRentChargeRepository carries no window of its own (a landlord's receivables are few enough
+        // that it lists all of them), so the window is applied here like every other merge in this cell.
+        var rentCharges = await _rentCharges
+            .GetForLandlordAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
         return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p)))
             .Concat(debts.Where(d => !d.HasSettlementInFlight).Select(d => (IEventFeedItem)new DebtFeedItem(d)))
+            .Concat(rentCharges
+                .Where(r => r.RecordedAt >= from && r.RecordedAt <= to)
+                .Select(r => (IEventFeedItem)new RentChargeFeedItem(r)))
             .OrderByDescending(i => i.FeedTime)
             .ToList();
     }

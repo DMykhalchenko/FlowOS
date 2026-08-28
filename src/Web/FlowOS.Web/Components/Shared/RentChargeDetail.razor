@@ -1,0 +1,212 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* RentChargeDetail — the «Оплати» detail sheet for a rent RECEIVABLE (#4642, canon
+   docs/ui/components/RentChargeDetail). A sibling of DebtDetail, deliberately not that component with a
+   flag: a debt is a client's unpaid ORDER, a rent charge is a teacher's rent OBLIGATION to the studio
+   that hosted them (DEC-096) — different aggregate, different next-move.
+
+   Same grammar as its siblings: no per-detail button row, «Назад»/«Списати»/«Отримано» live on the
+   always-present contextual nav-dock, and the waive reason stays in the BODY because it is the
+   transition's input, not its trigger. Everything shown is already on the loaded row — no fetch. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Leasing.Domain.RentCharges
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@inject IRentChargeClient RentCharges
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<RentChargeDetail> Logger
+@implements IDisposable
+
+<div class="pd-shell">
+    <header class="pd-hero">
+        <div class="pd-hero-ctx">@PayerName</div>
+        <h1 class="pd-hero-title">@Money.FromKopecks(Charge.Charge.AmountKopecks).ToDisplay()</h1>
+        <div class="pd-hero-sub">@AdminLocalizer["RentCharge.Subline"]</div>
+    </header>
+
+    @if (!IsDue)
+    {
+        <div class="pd-rows">
+            <div class="pd-row">
+                <span class="pd-row-tx">@OutcomeLabel</span>
+                @if (!string.IsNullOrWhiteSpace(Charge.Charge.TerminalReasonCode))
+                {
+                    <span class="pd-row-rt">@DomainErrorLocalizer.Localize(Charge.Charge.TerminalReasonCode!)</span>
+                }
+            </div>
+        </div>
+    }
+    else if (_waiving)
+    {
+        <div class="pd-field">
+            <label class="pd-label" for="rent-charge-waive-reason">@AdminLocalizer["RentCharge.WaiveReasonLabel"]</label>
+            <input id="rent-charge-waive-reason" class="pd-input" type="text"
+                   placeholder="@AdminLocalizer["RentCharge.WaiveReasonPlaceholder"]"
+                   value="@_reason"
+                   @oninput="@(e => SetReason(e.Value?.ToString()))" />
+        </div>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RentChargeFeedItem Charge { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid LandlordTenantId { get; set; }
+
+    // Raised after a successful settle or waive — the charge is terminal, so the feed drops the row and
+    // clears its selection.
+    [Parameter] public EventCallback OnResolved { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _waiving;
+    private string? _reason;
+    private bool _busy;
+    private string? _notice;
+    private Guid _loadedId;
+
+    private bool IsDue => string.Equals(Charge.Charge.Status, "Due", StringComparison.Ordinal);
+
+    private string PayerName => string.IsNullOrEmpty(Charge.Charge.PayerDisplayName)
+        ? RentChargeStateFormatter.PayerFallback()
+        : Charge.Charge.PayerDisplayName;
+
+    private string OutcomeLabel => Charge.Charge.Status switch
+    {
+        "Settled" => AdminLocalizer["RentCharge.OutcomeSettled"].Value,
+        "Waived" => AdminLocalizer["RentCharge.OutcomeWaived"].Value,
+        "Cancelled" => AdminLocalizer["RentCharge.OutcomeCancelled"].Value,
+        _ => Charge.Charge.Status,
+    };
+
+    protected override void OnParametersSet()
+    {
+        // Same re-entrancy guard as its siblings: the feed's own re-renders must not clear an in-progress
+        // waive prompt — only a real selection change resets the sheet.
+        if (Charge.Charge.Id == _loadedId)
+            return;
+
+        _loadedId = Charge.Charge.Id;
+        _waiving = false;
+        _reason = null;
+        _notice = null;
+        _busy = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+
+        if (IsDue)
+        {
+            if (_waiving)
+            {
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.CancelWaive"].Value, "close", CancelWaiveAsync,
+                    DockKeyKind.Default, Enabled: !_busy));
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "cancel", WaiveAsync,
+                    DockKeyKind.Primary, Enabled: !string.IsNullOrWhiteSpace(_reason) && !_busy));
+            }
+            else
+            {
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "cancel", StartWaiveAsync,
+                    DockKeyKind.Default, Enabled: !_busy));
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.Settle"].Value, "check", SettleAsync,
+                    DockKeyKind.Primary, Enabled: !_busy));
+            }
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void SetReason(string? value)
+    {
+        _reason = value;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task StartWaiveAsync()
+    {
+        _waiving = true;
+        _reason = null;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task CancelWaiveAsync()
+    {
+        _waiving = false;
+        _reason = null;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task SettleAsync()
+    {
+        if (_busy || !IsDue)
+            return;
+
+        await RunAsync(async () =>
+            await RentCharges.SettleAsync(
+                new TenantId(LandlordTenantId), RentChargeId.From(Charge.Charge.Id), CancellationToken.None));
+    }
+
+    private async Task WaiveAsync()
+    {
+        if (_busy || !IsDue || string.IsNullOrWhiteSpace(_reason))
+            return;
+
+        await RunAsync(async () =>
+            await RentCharges.WaiveAsync(
+                new TenantId(LandlordTenantId), RentChargeId.From(Charge.Charge.Id), _reason!, CancellationToken.None));
+    }
+
+    private async Task RunAsync(Func<Task<RentChargeDto>> transition)
+    {
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await transition();
+            _busy = false;
+            await OnResolved.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Resolving rent charge {RentChargeId} failed", Charge.Charge.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

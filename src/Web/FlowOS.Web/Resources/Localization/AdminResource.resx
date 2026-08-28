@@ -2956,6 +2956,63 @@
   <data name="Payments.ClientFallback" xml:space="preserve">
     <value>Client</value>
   </data>
+  <data name="RentCharge.Subline" xml:space="preserve">
+    <value>Rent charge</value>
+  </data>
+  <data name="RentCharge.Settle" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="RentCharge.Waive" xml:space="preserve">
+    <value>Waive</value>
+  </data>
+  <data name="RentCharge.CancelWaive" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="RentCharge.WaiveReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="RentCharge.WaiveReasonPlaceholder" xml:space="preserve">
+    <value>e.g. first month waived</value>
+  </data>
+  <data name="RentCharge.OutcomeSettled" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="RentCharge.OutcomeWaived" xml:space="preserve">
+    <value>Waived</value>
+  </data>
+  <data name="RentCharge.OutcomeCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="RentCharges.PageTitle" xml:space="preserve">
+    <value>Rent charges</value>
+  </data>
+  <data name="RentCharges.Title" xml:space="preserve">
+    <value>What you owe</value>
+  </data>
+  <data name="RentCharges.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="RentCharges.EmptyTitle" xml:space="preserve">
+    <value>Nothing owed</value>
+  </data>
+  <data name="RentCharges.EmptyHint" xml:space="preserve">
+    <value>Rent charges from the venues you teach at will appear here.</value>
+  </data>
+  <data name="RentCharges.LandlordFallback" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="RentCharges.StatusDue" xml:space="preserve">
+    <value>Due</value>
+  </data>
+  <data name="RentCharges.StatusSettled" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="RentCharges.StatusWaived" xml:space="preserve">
+    <value>Waived</value>
+  </data>
+  <data name="RentCharges.StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
   </data>
