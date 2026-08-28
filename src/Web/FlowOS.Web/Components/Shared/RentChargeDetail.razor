@@ -44,7 +44,7 @@
     {
         <div class="pd-field">
             <label class="pd-label" for="rent-charge-waive-reason">@AdminLocalizer["RentCharge.WaiveReasonLabel"]</label>
-            <input id="rent-charge-waive-reason" class="pd-input" type="text"
+            <input id="rent-charge-waive-reason" class="pd-input" type="text" maxlength="256"
                    placeholder="@AdminLocalizer["RentCharge.WaiveReasonPlaceholder"]"
                    value="@_reason"
                    @oninput="@(e => SetReason(e.Value?.ToString()))" />

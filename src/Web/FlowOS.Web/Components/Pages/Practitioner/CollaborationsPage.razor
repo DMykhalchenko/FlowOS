@@ -33,9 +33,12 @@
         }
         @* #4642 — the cross-venue rent obligations these collaborations sit alongside. Always visible
            (unlike «Запросити»): what a practitioner owes is a fact of their own leases, not a Host-only
-           action. Placed here rather than folded into this list because it is a different aggregate
-           entirely (RentCharge, not StudioCollaboration) — see docs/ui/pages/practitioner/rent-charges. *@
-        <a class="cl-invite" href="/practitioner/rent-charges">
+           action. A DIFFERENT class from «Запросити» on purpose — CollaborationsPageTests.cs selects
+           `.cl-invite` expecting exactly the Host-gated invite link, and this link's own tests would race
+           it if the two shared a class (#4642 review). Placed here rather than folded into this list
+           because it is a different aggregate entirely (RentCharge, not StudioCollaboration) — see
+           docs/ui/pages/practitioner/rent-charges. *@
+        <a class="cl-secondary-link" href="/practitioner/rent-charges">
             <FlowIcon Name="payment" Size="16" />@Localizer["RentCharges.Title"]
         </a>
     </header>

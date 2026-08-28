@@ -140,7 +140,8 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         public TenantId? LastLandlordTenantId { get; private set; }
         public string? LastWaiveReason { get; private set; }
 
-        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(
+            TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)

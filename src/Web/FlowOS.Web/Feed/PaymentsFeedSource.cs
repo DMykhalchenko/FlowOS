@@ -61,17 +61,16 @@ internal sealed class PaymentsFeedSource
         // no longer in flight, so the order returns to this list on the next read.
         //
         // #4642 — rent the studio is OWED, the landlord half of DEC-096. Merged the same way debts are:
-        // one list of what needs attention, not a separate place a receivable can go unnoticed.
-        // IRentChargeRepository carries no window of its own (a landlord's receivables are few enough
-        // that it lists all of them), so the window is applied here like every other merge in this cell.
+        // one list of what needs attention, not a separate place a receivable can go unnoticed. The
+        // window is applied INSIDE the client (it resolves payer names only for the windowed rows) —
+        // resolving a name for every row in the landlord's whole history before throwing most of them
+        // away would be real, avoidable work on every load.
         var rentCharges = await _rentCharges
-            .GetForLandlordAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            .GetForLandlordAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
         return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p)))
             .Concat(debts.Where(d => !d.HasSettlementInFlight).Select(d => (IEventFeedItem)new DebtFeedItem(d)))
-            .Concat(rentCharges
-                .Where(r => r.RecordedAt >= from && r.RecordedAt <= to)
-                .Select(r => (IEventFeedItem)new RentChargeFeedItem(r)))
+            .Concat(rentCharges.Select(r => (IEventFeedItem)new RentChargeFeedItem(r)))
             .OrderByDescending(i => i.FeedTime)
             .ToList();
     }

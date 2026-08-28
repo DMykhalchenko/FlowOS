@@ -5,7 +5,7 @@ using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Platform.Application.Tenants;
-using FlowOS.Web.Practitioner;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Leasing;
@@ -15,8 +15,12 @@ namespace FlowOS.Web.Leasing;
 // VO, per the module's own discipline), same shape CollaborationClient already uses for TenantName.
 public interface IRentChargeClient
 {
-    // The LANDLORD's receivables — one row per rented occurrence this studio is owed for.
-    Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
+    // The LANDLORD's receivables in the given window — one row per rented occurrence this studio is owed
+    // for. Windowed HERE (not by the caller after the fact): the repository carries no window of its own,
+    // and resolving a payer name for every row in the landlord's whole history before throwing most of
+    // them away is real, avoidable work every time the feed cell loads (#4642 review).
+    Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(
+        TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     // The PRACTITIONER's own obligations, across every venue they lease from (deliberately cross-tenant).
     Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
@@ -37,25 +41,35 @@ public sealed class RentChargeClient : IRentChargeClient
 
     public RentChargeClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(
+        TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var charges = scope.ServiceProvider.GetRequiredService<IRentChargeRepository>();
-        var rows = await charges.ListForLandlordAsync(landlordTenantId, cancellationToken).ConfigureAwait(false);
+        var all = await charges.ListForLandlordAsync(landlordTenantId, cancellationToken).ConfigureAwait(false);
 
+        // Filtered to the window BEFORE resolving any name — a landlord's history can span far more
+        // occurrences than one load's window, and a name resolved for a row about to be discarded is
+        // wasted work repeated on every load.
+        var rows = all.Where(r => r.RecordedAt >= from && r.RecordedAt <= to).ToList();
         if (rows.Count == 0) return [];
 
         // Only a Practitioner payer needs a name resolved (a Studio payer's own tenant is never this
-        // landlord — RentCharge.Record refuses that row, DEC-096 IsCoherentWith).
-        var practitioners = scope.ServiceProvider.GetRequiredService<IPractitionerClient>();
-        var names = new Dictionary<Guid, string>();
+        // landlord — RentCharge.Record refuses that row, DEC-096 IsCoherentWith). A dedicated
+        // display-name-only query, not GetOwnProfileAsync: that query is named and shaped for a
+        // practitioner reading THEIR OWN full profile (bio, gallery, disciplines, location) — reusing it
+        // here for a landlord resolving a THIRD PARTY's identity would both over-fetch and read past a
+        // caller who has no business seeing those fields (#4642 review).
+        var names = scope.ServiceProvider.GetRequiredService<GetPractitionerDisplayNameHandler>();
+        var resolved = new Dictionary<Guid, string>();
         foreach (var actorId in rows.Where(r => r.Payer.Kind == RentPayerKind.Practitioner).Select(r => r.Payer.Id).Distinct())
         {
-            var profile = await practitioners.GetOwnProfileAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
-            names[actorId] = profile?.DisplayName ?? string.Empty;
+            var name = await names.HandleAsync(new GetPractitionerDisplayNameQuery(new PlatformActorId(actorId)), cancellationToken)
+                .ConfigureAwait(false);
+            resolved[actorId] = name ?? string.Empty;
         }
 
-        return rows.Select(r => ToDto(r, names.GetValueOrDefault(r.Payer.Id), landlordName: string.Empty)).ToList();
+        return rows.Select(r => ToDto(r, resolved.GetValueOrDefault(r.Payer.Id), landlordName: string.Empty)).ToList();
     }
 
     public async Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)

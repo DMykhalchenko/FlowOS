@@ -140,23 +140,11 @@ public sealed class PaymentsFeedSourceTests
         Assert.Contains(items, i => i is RentChargeFeedItem);
     }
 
-    // A rent charge RECORDED OUTSIDE THE WINDOW must not appear — the repository carries no window of its
-    // own (a landlord's receivables are few), so the source is what has to filter, and this is the only
-    // test that would catch a missing filter.
+    // #4642 review — the window is filtered INSIDE RentChargeClient (it resolves a payer name only for
+    // rows inside it), never re-filtered here: this source's job is to pass the window through unchanged,
+    // and RentChargeClientTests owns proving the filter itself works.
     [Fact]
-    public async Task GetAsync_ExcludesRentChargesRecordedOutsideTheWindow()
-    {
-        var tooOld = RentCharge("Марта Дорошенко", 60000, recordedAt: From.AddDays(-1));
-        var client = new FakePaymentClient([]);
-        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([tooOld]));
-
-        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
-
-        Assert.Empty(items);
-    }
-
-    [Fact]
-    public async Task GetAsync_PassesTheLandlordTenant_ToTheRentChargeClient()
+    public async Task GetAsync_PassesTheLandlordTenantAndWindow_ToTheRentChargeClient()
     {
         var rentCharges = new FakeRentChargeClient([]);
         var client = new FakePaymentClient([]);
@@ -165,6 +153,8 @@ public sealed class PaymentsFeedSourceTests
         await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
         Assert.Equal(TenantId, rentCharges.LastLandlordTenantId);
+        Assert.Equal(From, rentCharges.LastFrom);
+        Assert.Equal(To, rentCharges.LastTo);
     }
 
     private static RentChargeDto RentCharge(string payerName, long amountKopecks, DateTimeOffset recordedAt) => new(
@@ -176,10 +166,15 @@ public sealed class PaymentsFeedSourceTests
     private sealed class FakeRentChargeClient(IReadOnlyList<RentChargeDto> charges) : IRentChargeClient
     {
         public TenantId? LastLandlordTenantId { get; private set; }
+        public DateTimeOffset? LastFrom { get; private set; }
+        public DateTimeOffset? LastTo { get; private set; }
 
-        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(
+            TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         {
             LastLandlordTenantId = landlordTenantId;
+            LastFrom = from;
+            LastTo = to;
             return Task.FromResult(charges);
         }
 

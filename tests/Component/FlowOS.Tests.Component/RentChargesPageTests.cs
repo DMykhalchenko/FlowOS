@@ -92,7 +92,8 @@ public sealed class RentChargesPageTests : FlowOSTestContext
 
     private sealed class FakeRentChargeClient(IReadOnlyList<RentChargeDto> forPractitioner) : IRentChargeClient
     {
-        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(
+            TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
