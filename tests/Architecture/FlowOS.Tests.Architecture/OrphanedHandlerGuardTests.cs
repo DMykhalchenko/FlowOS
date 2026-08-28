@@ -209,6 +209,10 @@ public sealed class OrphanedHandlerGuardTests
             "#4619 — the notification carrying the link is what calls this, and it is not sent yet",
         ["GetDataExportPackageByIdQueryHandler"] =
             "#4619 — the download endpoint reads a package before serving it; the endpoint is unbuilt",
+        ["ConsumeDataExportLinkHandler"] =
+            "#4619 — the download endpoint is what presents a token, and there is no endpoint yet",
+        ["FailDataExportPackageHandler"] =
+            "#4619 — the assembler is what discovers a module did not answer, and it is unbuilt",
     };
 
     [Fact]

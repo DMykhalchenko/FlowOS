@@ -39,6 +39,8 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 | `Auth__Social__Facebook__AppId` / `__AppSecret` | secret | `Auth:Social` | Facebook sign-in (see meta-integrations-setup.md) |
 | `Media__Store` | setting | `Media:Store` | `filesystem` (default) or `r2` |
 | `Media__R2__ServiceUrl` / `__BucketName` / `__AccessKeyId` / `__SecretAccessKey` | secret | `Media:R2` | R2 media store (#1197); ServiceUrl = account endpoint, no bucket suffix |
+| `Privacy__Export__Store` | setting | `Privacy:Export:Store` | `filesystem` (default) or `r2` — the store for assembled **data-export** packages (#4617). A separate port and bucket from `Media__*` above, because a personal dossier expires and is collected where an avatar is durable (owner ruling on #4539). **Set it on any container stand:** nothing mounts a volume at the filesystem adapter's root (measured on staging: the web container's only mounts are `/var/flowos/media` and `/var/flowos/dp-keys`), so an archive written there is gone on the next recreate while the person's download link stays live for the rest of its seven days. The app refuses to start if the four secrets below are filled and this is not `r2`. |
+| `Privacy__Export__R2__ServiceUrl` / `__BucketName` / `__AccessKeyId` / `__SecretAccessKey` | secret | `Privacy:Export:R2` | R2 data-export store (#4617); same account endpoint shape as `Media__R2__*`, its own bucket. Startup fails fast if `Privacy__Export__Store=r2` and any of the four is missing. |
 | `LiqPay__PrivateKey` | secret | `PaymentsInfrastructureExtensions` | LiqPay signing; empty ⇒ LiqPay unconfigured (liqpay-setup.md) |
 | `Monobank__Token` | secret | `PaymentsInfrastructureExtensions` | Monobank invoices; empty ⇒ unconfigured |
 | `PlatformBilling__LiqPayPublicKey` / `__LiqPayPrivateKey` | secret | `PlatformBillingOptions` (`PlatformBilling`) | The platform's **own** LiqPay merchant credential — the account studios pay their FlowOS Pro subscription INTO (#3180c). Distinct from `LiqPay__PrivateKey` above, which is the per-tenant client→studio Payments context; keeping platform billing separate from studio client payments is an `AGENTS.md` rule, not a preference. Empty is tolerated at bind time and throws a typed error only when a charge is attempted, so an unconfigured stand boots and fails at the charge rather than at start. Forwarded by both composes since flowos-ops#1123 — before that it appeared in no compose file, no `.env.example` and no secrets store, so the platform's own revenue path could not work in any deployed environment. |
@@ -110,6 +112,11 @@ Media__R2__ServiceUrl=https://<account-id>.r2.cloudflarestorage.com
 Media__R2__BucketName=flowos-media
 Media__R2__AccessKeyId=
 Media__R2__SecretAccessKey=
+Privacy__Export__Store=r2
+Privacy__Export__R2__ServiceUrl=https://<account-id>.r2.cloudflarestorage.com
+Privacy__Export__R2__BucketName=flowos-privacy-exports
+Privacy__Export__R2__AccessKeyId=
+Privacy__Export__R2__SecretAccessKey=
 LiqPay__PrivateKey=
 Monobank__Token=
 PlatformBilling__LiqPayPublicKey=

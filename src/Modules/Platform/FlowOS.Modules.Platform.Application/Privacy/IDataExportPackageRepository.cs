@@ -18,27 +18,38 @@ public interface IDataExportPackageRepository
 
     Task AddAsync(DataExportPackage package, CancellationToken cancellationToken);
 
-    /// <summary>Throw away everything a losing attempt produced, and re-read the package as it now is.</summary>
+    /// <summary>Read the package again, as it now stands, discarding what the caller was holding.</summary>
     /// <remarks>
-    /// <para>Exists for one caller: <see cref="ConsumeDataExportLinkHandler"/> retrying after it lost the
-    /// optimistic-concurrency race. It has to do BOTH halves. The loser must see the WINNER's use count —
-    /// asking the repository for the package again would hand back the same tracked instance with the same
-    /// stale count, and the retry would lose forever for the same reason.</para>
-    ///
-    /// <para>And the losing attempt already produced an event. The outbox interceptor drains domain events
-    /// during <c>SavingChanges</c>, so by the time the concurrency exception is raised the rows for the use
-    /// that did NOT happen are sitting in the change tracker, and the retry's commit would write them
-    /// alongside the real one — over-counting the very audit trail the retry exists to keep exact.</para>
-    ///
-    /// <para>It answers with a NEW package rather than refreshing the one it was given, and the caller has
-    /// to use what it hands back. Null means the row is gone.</para>
+    /// Exists for one caller: the consume handler retrying after it lost the optimistic-concurrency race.
+    /// The loser must see the WINNER's use count before it tries again — asking for the package a second
+    /// time would hand back the same tracked instance with the same stale count, and the retry would lose
+    /// forever for the same reason. It answers with a NEW package rather than refreshing the one it was
+    /// given, and the caller has to use what it hands back; null means the row is gone.
     /// </remarks>
-    Task<DataExportPackage?> DiscardFailedAttemptAsync(DataExportPackage package, CancellationToken cancellationToken);
+    Task<DataExportPackage?> ReReadAsync(DataExportPackage package, CancellationToken cancellationToken);
+
+    /// <summary>Commit, or throw. A lost optimistic-concurrency race throws like anything else.</summary>
+    /// <remarks>
+    /// The default, and what every caller but one wants. Each of those callers runs from an outbox handler,
+    /// and the outbox delivers at least once — so a throw is retried and the aggregate's own idempotence
+    /// makes the retry a no-op or a repeat of the same decision. Answering a lost race with a quiet
+    /// <c>false</c> nobody looks at is what would actually lose the write: the events raised for it went
+    /// into the same failed commit, the outbox marks the message handled, and a GDPR obligation stays open
+    /// with nothing anywhere recording that anything went wrong.
+    /// </remarks>
+    Task SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>Commit; <c>false</c> when the write lost the row's optimistic-concurrency race.</summary>
     /// <remarks>
-    /// The same contract <c>TelegramLinkCodeRepository</c> carries, and for the same reason: a lost race
-    /// is not an error, it is a fact the caller has to act on. Every other failure still throws.
+    /// <para>For the one caller that can do something better than fail: consuming a delivery link, where a
+    /// lost race means somebody else spent a use and the right answer is to re-read and ask again. The same
+    /// contract <c>TelegramLinkCodeRepository</c> carries. Every other failure still throws.</para>
+    ///
+    /// <para>A losing attempt has already produced events: the outbox interceptor drains them during
+    /// <c>SavingChanges</c>, so by the time the concurrency exception is raised, rows describing a use that
+    /// did NOT happen are sitting in the change tracker, and the next commit in this scope would write them
+    /// alongside the real one — over-counting the very audit trail the retry exists to keep exact. Dropping
+    /// them is part of answering <c>false</c>, not something the caller can be asked to remember.</para>
     /// </remarks>
-    Task<bool> SaveChangesAsync(CancellationToken cancellationToken);
+    Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken);
 }

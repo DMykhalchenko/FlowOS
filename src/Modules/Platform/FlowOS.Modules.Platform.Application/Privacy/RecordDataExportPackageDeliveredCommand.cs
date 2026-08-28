@@ -9,7 +9,9 @@ namespace FlowOS.Modules.Platform.Application.Privacy;
 /// <remarks>
 /// Per the owner ruling on #4539 this — not a click — is what completes the privacy request. "Accepted by
 /// its transport" is the tightening that ruling carries: a send that failed must reach
-/// <see cref="FailDataExportPackageHandler"/> instead, or a delivery failure would close the obligation.
+/// the failing command instead, or a delivery failure would close the obligation. It is named here in
+/// prose rather than by a cref on purpose: the orphaned-handler guard reads any mention of a handler as a
+/// caller, so a cross-reference would make that one read as wired while nothing calls it (#4619).
 /// </remarks>
 public sealed record RecordDataExportPackageDeliveredCommand(DataExportPackageId PackageId);
 

@@ -124,7 +124,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<ConsumeDataExportLinkHandler>();
         services.AddScoped<FailDataExportPackageHandler>();
         services.AddScoped<GetDataExportPackageByIdQueryHandler>();
-        AddPrivacyExportStore(services, configuration);
+        services.AddPrivacyExportStore(configuration);
 
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();
@@ -220,54 +220,6 @@ public static class PlatformInfrastructureExtensions
         AddSocialProviders(services, configuration);
 
         return services;
-    }
-
-    // #4617. Selected by Privacy:Export:Store — `r2` for the durable private bucket, the filesystem
-    // adapter otherwise. One line of config switches them; nothing above IPrivacyExportStore knows which
-    // is in place (ADR-0011's arrangement, applied to this feature's own port).
-    private static void AddPrivacyExportStore(IServiceCollection services, IConfiguration configuration)
-    {
-        if (!string.Equals(configuration["Privacy:Export:Store"], "r2", StringComparison.OrdinalIgnoreCase))
-        {
-            services.Configure<FilesystemPrivacyExportStoreOptions>(configuration.GetSection("Privacy:Export:Filesystem"));
-            services.AddSingleton<IPrivacyExportStore, FilesystemPrivacyExportStore>();
-            return;
-        }
-
-        var section = configuration.GetSection("Privacy:Export:R2");
-
-        // Fail fast at startup on an incomplete r2 selection rather than on the first export — which is a
-        // legal deadline, not a page view, and would fail hours after the misconfiguration was deployed.
-        var configured = section.Get<R2PrivacyExportStoreOptions>() ?? new R2PrivacyExportStoreOptions();
-        if (string.IsNullOrWhiteSpace(configured.ServiceUrl)
-            || string.IsNullOrWhiteSpace(configured.BucketName)
-            || string.IsNullOrWhiteSpace(configured.AccessKeyId)
-            || string.IsNullOrWhiteSpace(configured.SecretAccessKey))
-            throw new InvalidOperationException("privacy.export_r2_configuration_required");
-
-        services.Configure<R2PrivacyExportStoreOptions>(section);
-        services.AddSingleton<IPrivacyExportStore>(sp =>
-        {
-            var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<R2PrivacyExportStoreOptions>>();
-            var o = options.Value;
-            var config = new Amazon.S3.AmazonS3Config
-            {
-                ServiceURL = o.ServiceUrl,
-                ForcePathStyle = true,
-                // #2751 — the SDK's WHEN_SUPPORTED default streams PutObject with a trailing checksum,
-                // which R2 does not implement; every upload 500'd. WHEN_REQUIRED only sends one when the
-                // caller opts in, which this adapter never does.
-                RequestChecksumCalculation = Amazon.Runtime.RequestChecksumCalculation.WHEN_REQUIRED,
-            };
-
-            // The client is built HERE rather than resolved from the container: the media capability
-            // registers its own IAmazonS3 against its own bucket and credentials, and resolving that one
-            // would quietly write every personal dossier into the avatar bucket.
-            var client = new Amazon.S3.AmazonS3Client(
-                new Amazon.Runtime.BasicAWSCredentials(o.AccessKeyId, o.SecretAccessKey), config);
-
-            return new R2PrivacyExportStore(client, options);
-        });
     }
 
     private static void AddSocialProviders(IServiceCollection services, IConfiguration configuration)

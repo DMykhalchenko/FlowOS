@@ -113,6 +113,44 @@ public sealed class DataExportPackageHandlersTests
         Assert.Equal("privacy.export_artifact_ref_must_not_be_a_url", error.Message);
     }
 
+    // Fail is reachable from Built — a notification the transport rejected — so a failed package can be
+    // holding a perfectly well-formed link. Answering with it would put an automated re-send and the
+    // operator's own manual send in flight at once, which is the state the owner ruling removes.
+    [Fact]
+    public async Task Build_AfterADeliveryFailure_StillDeliversNothing()
+    {
+        var request = ARequest();
+        var built = await Build().HandleAsync(new BuildDataExportPackageCommand(Actor, request, "archive"), default);
+        await new FailDataExportPackageHandler(_packages)
+            .HandleAsync(new FailDataExportPackageCommand(Actor, request, "notification.rejected"), default);
+
+        var again = await Build().HandleAsync(new BuildDataExportPackageCommand(Actor, request, "second-archive"), default);
+
+        Assert.NotNull(built!.Token);
+        Assert.Null(again);
+        Assert.Equal(["second-archive"], _store.Deleted);
+    }
+
+    // The index fired: a concurrent delivery began its package between this handler's read and its write.
+    // Letting that propagate would strand THIS attempt's dossier in the bucket — the outbox retry assembles
+    // a third one under a new key, and only that one is ever recognised as redundant.
+    [Fact]
+    public async Task Build_LosingTheRaceToTheUniqueIndex_AnswersWithTheWinnerAndCollectsItsOwnArchive()
+    {
+        var request = ARequest();
+        var winner = await Build().HandleAsync(new BuildDataExportPackageCommand(Actor, request, "winner-archive"), default);
+
+        // The loser read before the winner committed, so it sees no package and goes on to insert.
+        _packages.HideNextFindByRequest = true;
+        _packages.FailNextSaveAsDuplicate = true;
+
+        var loser = await Build().HandleAsync(new BuildDataExportPackageCommand(Actor, request, "loser-archive"), default);
+
+        Assert.Equal(winner!.Token, loser!.Token);
+        Assert.Equal("winner-archive", loser.ArtifactRef);
+        Assert.Equal(["loser-archive"], _store.Deleted);
+    }
+
     [Fact]
     public async Task Build_WithoutAnArtifactReference_Refuses()
     {
@@ -234,7 +272,7 @@ public sealed class DataExportPackageHandlersTests
         Assert.Equal("privacy.export_link_contended", error.Message);
         // Three, not two: the attempt it gives up on is discarded as well, so no audit record for a
         // download nobody made is left behind for the next commit in this scope to write.
-        Assert.Equal(3, _packages.DiscardedAttempts);
+        Assert.Equal(3, _packages.ReReads);
     }
 
     [Fact]
@@ -247,7 +285,7 @@ public sealed class DataExportPackageHandlersTests
             .HandleAsync(new ConsumeDataExportLinkCommand(built!.PackageId, built.Token), default);
 
         Assert.Equal("archive", reference);
-        Assert.Equal(1, _packages.DiscardedAttempts);
+        Assert.Equal(1, _packages.ReReads);
     }
 
     // The token is minted once and afterwards only ever compared against. A read surface that returned it

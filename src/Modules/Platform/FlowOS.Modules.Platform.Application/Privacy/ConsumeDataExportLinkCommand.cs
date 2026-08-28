@@ -40,13 +40,14 @@ public sealed class ConsumeDataExportLinkHandler
         {
             package.ConsumeLink(command.Token, DateTimeOffset.UtcNow);
 
-            if (await _packages.SaveChangesAsync(cancellationToken).ConfigureAwait(false))
+            if (await _packages.TrySaveChangesAsync(cancellationToken).ConfigureAwait(false))
                 return package.ArtifactRef ?? throw new InvalidOperationException("privacy.export_link_invalid");
 
-            // Discard BEFORE deciding whether to give up. The events of an attempt that lost are dropped
-            // either way — left behind, the next commit anywhere in this scope would write an audit record
-            // for a download nobody made, long after this call has returned.
-            var reread = await _packages.DiscardFailedAttemptAsync(package, cancellationToken).ConfigureAwait(false);
+            // Re-read whether or not this was the last attempt: the events of the losing attempt were
+            // already dropped by TrySaveChangesAsync, and what is left is a tracked instance carrying a use
+            // that was never committed. Detaching it is what stops a later commit in this scope from
+            // writing it.
+            var reread = await _packages.ReReadAsync(package, cancellationToken).ConfigureAwait(false);
 
             if (attempt == Attempts)
                 throw new InvalidOperationException("privacy.export_link_contended");
