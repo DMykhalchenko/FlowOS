@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
+
+// #4631 — the subscription subject's own lifecycle notices. Named `platform.subscription.*`, matching the
+// domain error key prefix the Subscription aggregate already raises (e.g. "platform.subscription.
+// invalid_transition"), since these four keys track that same aggregate's transitions one-for-one.
+public static class SubscriptionNotificationTemplateKeys
+{
+    // A recurring charge failed. Sent before Suspend, at every dunning attempt (up to the policy limit) —
+    // so a subject in the PastDue grace was told why, rather than discovering it only by re-opening Settings.
+    public const string ChargeFailed = "platform.subscription.charge_failed";
+
+    // Dunning exhausted (or a billing suspension) — Pro access just turned off, data preserved. Distinct
+    // copy from ChargeFailed: this is the terminal notice, not a warning.
+    public const string Suspended = "platform.subscription.suspended";
+
+    // The trial ended with no confirmed payment method — nobody chose to leave, it simply lapsed.
+    public const string TrialExpired = "platform.subscription.trial_expired";
+
+    // A period-limited discount ran out — the next charge resolves at the full list price.
+    public const string DiscountExpired = "platform.subscription.discount_expired";
+}
