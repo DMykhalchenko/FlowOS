@@ -51,56 +51,19 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                 maxLength: 32,
                 nullable: true);
 
-            // Best-effort backfill: a row's client_id names a CRM client iff a crm.clients row with that
-            // id exists in the SAME tenant; otherwise it is treated as a platform actor id. This is not
-            // certain for every historical row — a CRM client later deleted or merged would misclassify —
-            // but it is correct for the overwhelming majority, and no other signal survives in this
-            // column alone. Known limitation, accepted for now (#4638 review): a manual audit of the
-            // ambiguous cases is a follow-up, not a blocker for shipping the type fix.
-            //
-            // The classifying half only runs where crm.clients EXISTS. A Payments migration reading
-            // another module's table is a boundary crossing that must at least not be fatal: this
-            // context migrates on its own in every integration world (PaymentWebhookEndpointTests
-            // migrates PaymentsDbContext and nothing else), so there the schema is simply absent and
-            // the plain UPDATE was failing the whole migration with 42P01 — 18 tests down in setup,
-            // none of them about payments. Program.cs migrates CRM before Payments, so a real
-            // environment takes the classifying branch; a payments-only database is a test world by
-            // construction and holds no CRM client to find.
-            //
-            // It has to be a DO block, and that is not a style choice: PostgreSQL resolves relations
-            // when it PARSES a statement, so `CASE WHEN to_regclass(...) IS NOT NULL AND EXISTS
-            // (SELECT ... FROM crm.clients)` still fails on a database without the table — the guard
-            // never gets to run. Inside PL/pgSQL the branch not taken is never parsed.
-            //
-            // Curing the crossing itself (a one-time backfill task in Web, the only layer entitled to
-            // read two contexts) is #4644, deliberately not this PR.
+            // #4644 — this migration no longer reads crm.clients: a Payments migration reaching into
+            // another module's schema is exactly the crossing #4638's review flagged (it also broke
+            // PaymentWebhookEndpointTests, which migrates PaymentsDbContext alone and has no crm schema
+            // to find). Every existing row is provisionally 'PlatformActor', the same default every row
+            // gets on a payments-only database; PersonalDataProjectionBackfillJob's sibling in Web —
+            // ClientKindClassificationBackfillJob — reclassifies to 'CrmClient' afterward, where reading
+            // both CrmDbContext and PaymentsDbContext together is legitimate. See
+            // MigrationSqlDoesNotCrossModuleSchemaGuardTests for the guard that keeps a future migration
+            // from reintroducing this crossing.
             migrationBuilder.Sql("""
-                DO $$
-                BEGIN
-                    IF to_regclass('crm.clients') IS NOT NULL THEN
-                        UPDATE payments.orders o
-                        SET client_kind = CASE
-                            WHEN EXISTS (SELECT 1 FROM crm.clients c WHERE c.id = o.client_id AND c.tenant_id = o.tenant_id)
-                            THEN 'CrmClient' ELSE 'PlatformActor' END
-                        WHERE client_kind IS NULL;
-
-                        UPDATE payments.payments p
-                        SET client_kind = CASE
-                            WHEN EXISTS (SELECT 1 FROM crm.clients c WHERE c.id = p.client_id AND c.tenant_id = p.tenant_id)
-                            THEN 'CrmClient' ELSE 'PlatformActor' END
-                        WHERE client_kind IS NULL;
-
-                        UPDATE payments.stored_payment_methods m
-                        SET client_kind = CASE
-                            WHEN EXISTS (SELECT 1 FROM crm.clients c WHERE c.id = m.client_id AND c.tenant_id = m.tenant_id)
-                            THEN 'CrmClient' ELSE 'PlatformActor' END
-                        WHERE client_kind IS NULL;
-                    ELSE
-                        UPDATE payments.orders SET client_kind = 'PlatformActor' WHERE client_kind IS NULL;
-                        UPDATE payments.payments SET client_kind = 'PlatformActor' WHERE client_kind IS NULL;
-                        UPDATE payments.stored_payment_methods SET client_kind = 'PlatformActor' WHERE client_kind IS NULL;
-                    END IF;
-                END $$;
+                UPDATE payments.orders SET client_kind = 'PlatformActor' WHERE client_kind IS NULL;
+                UPDATE payments.payments SET client_kind = 'PlatformActor' WHERE client_kind IS NULL;
+                UPDATE payments.stored_payment_methods SET client_kind = 'PlatformActor' WHERE client_kind IS NULL;
                 """);
 
             migrationBuilder.AlterColumn<string>(

@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("FlowOS.Tests.Component")]
 // #4629 — PersonalDataProjectionBackfillJobTests drives the real backfill job end-to-end against
 // Postgres, so it needs to see the (deliberately internal, Web-composition-root-only) job type.
+// #4644 — ClientKindClassificationBackfillJobTests calls its own internal backfill job the same way.
 [assembly: InternalsVisibleTo("FlowOS.Tests.Integration.Outbox")]
 // #3587 — the scope-isolation guard needs WebApplicationFactory<Program> to capture the REAL
 // registered ServiceCollection (registered lifetimes, not type-name suffixes).

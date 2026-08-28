@@ -17,6 +17,9 @@
     <ProjectReference Include="..\..\..\src\Modules\Scheduling\FlowOS.Modules.Scheduling.Infrastructure\FlowOS.Modules.Scheduling.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Attendance\FlowOS.Modules.Attendance.Infrastructure\FlowOS.Modules.Attendance.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Leasing\FlowOS.Modules.Leasing.Infrastructure\FlowOS.Modules.Leasing.Infrastructure.csproj" />
+    <!-- #4644 — ClientKindClassificationBackfillJobTests exercises the Web-layer backfill that reads
+         both CrmDbContext and PaymentsDbContext together. -->
+    <ProjectReference Include="..\..\..\src\Modules\Payments\FlowOS.Modules.Payments.Infrastructure\FlowOS.Modules.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
       <ProjectReference Include="..\..\FlowOS.Tests.TestKit\FlowOS.Tests.TestKit.csproj" />
 </ItemGroup>
