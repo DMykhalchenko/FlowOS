@@ -159,6 +159,19 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
             return Task.CompletedTask;
         }
 
+        public Task<IReadOnlyList<DataExportPackage>> GetExpiredWithArtifactAsync(
+            DateTimeOffset now, int batchSize, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<DataExportPackage>>(
+                _packages.Values
+                    .Where(p => p.ArtifactRef is not null && p.DeliveryLink is { } link && link.IsExpired(now))
+                    .Take(batchSize)
+                    .ToList());
+
+        public Task<IReadOnlyList<DataExportPackage>> GetWithArtifactByActorAsync(
+            PlatformActorId actorId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<DataExportPackage>>(
+                _packages.Values.Where(p => p.ActorId == actorId && p.ArtifactRef is not null).ToList());
+
         public Task<DataExportPackage?> ReReadAsync(DataExportPackage package, CancellationToken cancellationToken) =>
             Task.FromResult(_packages.GetValueOrDefault(package.Id.Value));
 
