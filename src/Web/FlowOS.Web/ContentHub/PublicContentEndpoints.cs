@@ -2,6 +2,7 @@
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 
 namespace FlowOS.Web.ContentHub;
 
@@ -32,7 +33,10 @@ internal static class PublicContentEndpoints
             }
 
             var page = await handler.HandleAsync(new GetPublishedPageBySlugQuery(tenant.Id, pageSlug), ct);
-            return page is null ? Results.NotFound() : Results.Ok(page);
+            // #4593 — this API must not hand out an unresolved TenantFact token (e.g. the studio phone)
+            // to a caller with no way to resolve it; the same resolution PublicContentClient applies for
+            // the Blazor page.
+            return page is null ? Results.NotFound() : Results.Ok(PublicContentClient.ResolveTenantFactCtas(page, tenant));
         });
 
         return app;

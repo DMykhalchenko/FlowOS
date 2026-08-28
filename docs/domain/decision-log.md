@@ -4174,3 +4174,55 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Not decided here: whether the Monobank invoice path or a future online rail needs the identical gate —
   this decision and its implementation are scoped to `GenerateLiqPayCheckoutCommand` (the issue's own
   Command/Query Scope), the only online-checkout command in play when #4544 made the payee expressible.
+
+---
+
+## DEC-100
+- Title: Content Hub CTA blocks may ADDRESS a tenant fact (phone, schedule URL) instead of storing a
+  literal copy — resolved at render time, never baked in at authoring time
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (ruling on #4590 requested this shape explicitly — rejects composing from
+  `tenant.Telephone` once at provisioning time as insufficient)
+- Related: #4590 (the incident — a production storefront and a Content Hub page showed two different
+  phone numbers for the same studio), #4593 (this task), INV-CONTENT-001..003 (existing ContentHub
+  invariants), DEC-047 (ContentHub v2 platform-scoped pages, no `TenantId`), the `TenantName`
+  composition pattern already live in `PublicContentClient.GetPublishedPageBySlugAsync`
+- Context: `SyntezStudioComposition.ApplyTenantPagesAsync` baked a CTA's `Url` as a literal string at
+  page-creation time and never re-synced it (guarded by slug existence, fires once). The storefront
+  renders `Tenant.Telephone` live. The two drifted. The owner's ruling on #4590 explicitly rejects a
+  "fresher snapshot at provisioning time" fix — a CTA must be able to ADDRESS the tenant fact, not copy
+  it.
+- Options:
+  - A: A distinct `TenantLinkCta` block type, separate from `Cta`.
+  - B: A discriminated `CtaPayload` (`CtaHrefKind`: `Literal` | `TenantFact`) on the existing `Cta`
+    block — same block type, same editor/renderer, extended payload (selected).
+  - C: Keep `CtaPayload.Url` a bare string, encode the token as a magic prefix (`tenant:telephone`)
+    with no domain-level discriminant, resolved ad hoc in the Web client.
+- Decision: **B**. A is unwarranted duplication of editor/renderer/persistence for a difference that
+  is only in href computation. C reintroduces exactly the stringly-typed, unguarded shape this
+  decision exists to retire — a magic string is not a domain type and cannot carry an aggregate-level
+  invariant.
+- Decision — resolution boundary: ContentHub's Domain/Application layers stay tenant-fact-ignorant
+  (no cross-module reference). Resolution happens in the Web-layer client that already composes
+  cross-module read data for public rendering (`PublicContentClient`, which already resolves
+  `TenantName` this way), not inside the ContentHub module.
+- Decision — guard: INV-CONTENT-004 (`docs/domain/invariants.md`) — a CTA's literal href may not use
+  the `tel:` scheme; a phone target must be `CtaHrefKind.TenantFact(TenantFact.Telephone)`. Enforced
+  in `CtaPayload.Literal`'s factory, so no caller (composition, admin editor, a future importer) can
+  reintroduce the class of bug — not merely the one file that caused #4590. A row written before this
+  invariant existed still loads (`CtaPayload.ReconstituteLegacyLiteral`, Infrastructure-only via
+  `InternalsVisibleTo`) rather than 500ing a page on view; it is re-validated normally the next time
+  that page is saved.
+- Decision — empty value: an unresolved/absent tenant fact renders as **no CTA block at all**
+  (`CtaUrl = null`), never a dead `tel:` link and never a raw placeholder string.
+  `PublicContentPage.razor` already omits a `Cta` block when `CtaUrl` is null, so this needed no Razor
+  change.
+- Decision — facts addressable now: `Telephone`, `ScheduleUrl` (the schedule/classes link — closes the
+  same class of bug the `tsiny` page's legacy-slug-via-redirect comment already documented).
+  `StreetAddress`/`AddressLocality` deferred — no existing CTA use-case; today they only ever appear in
+  RichText prose, a separate and already-known drift problem this decision does not solve.
+- Not decided here: platform-scoped (actor-owned) pages (e.g. the founder's own Content Hub page) have
+  no `Tenant` to resolve a `TenantFact` CTA against, so their CTAs stay literal for now (out of this
+  task's scope); and whether/how the admin `ContentBlockEditor` should gain a picker for choosing a
+  tenant-fact target is a separate, docs/ui-gated UI change, not part of this decision.

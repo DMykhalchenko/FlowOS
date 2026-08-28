@@ -5,6 +5,7 @@ using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -63,8 +64,32 @@ public sealed class PublicContentClient : IPublicContentClient
         var page = await handler.HandleAsync(
             new GetPublishedPageBySlugQuery(tenant.Id, pageSlug), cancellationToken).ConfigureAwait(false);
 
-        return page is null ? null : page with { TenantName = tenant.Name };
+        return page is null ? null : ResolveTenantFactCtas(page, tenant) with { TenantName = tenant.Name };
     }
+
+    // DEC-100 / #4593: a CTA block that ADDRESSES a tenant fact carries no href of its own — it is
+    // resolved here, at render time, against the tenant the page actually belongs to, never baked into
+    // the stored block. Kept in the Web layer deliberately: ContentHub's Domain/Application stay
+    // tenant-fact-ignorant (no cross-module reference), the same reason `TenantName` above is composed
+    // here rather than inside the ContentHub module.
+    internal static PublicContentPageDto ResolveTenantFactCtas(PublicContentPageDto page, Tenant tenant) =>
+        page with
+        {
+            Blocks = page.Blocks
+                .Select(block => block.CtaTenantFact is { } fact
+                    ? block with { CtaUrl = ResolveTenantFact(fact, tenant) }
+                    : block)
+                .ToList()
+        };
+
+    // Absent fact resolves to null, never a dead `tel:` link or a raw placeholder — PublicContentPage
+    // already omits a Cta block entirely when CtaUrl is null.
+    private static string? ResolveTenantFact(TenantFact fact, Tenant tenant) => fact switch
+    {
+        TenantFact.Telephone => string.IsNullOrWhiteSpace(tenant.Telephone) ? null : $"tel:{tenant.Telephone}",
+        TenantFact.ScheduleUrl => $"/s/{tenant.Slug}/classes",
+        _ => throw new InvalidOperationException("content.block.unknown_tenant_fact")
+    };
 
     // The storefront's "Сторінки" region (#3720). Two things here are load-bearing:
     //

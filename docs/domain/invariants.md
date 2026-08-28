@@ -849,6 +849,19 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 - Severity: High
 - Error Codes: `content.slug_invalid`, `content.slug_taken`
 
+### INV-CONTENT-004
+- Context: ContentHub
+- Aggregate: ContentBlock (via CtaPayload)
+- Rule: A CTA's literal href may not use the `tel:` scheme. A phone target must be expressed as
+  `CtaHrefKind.TenantFact(TenantFact.Telephone)`, resolved at render time — never stored as a literal
+  string. Enforced in `CtaPayload.Literal`'s factory, the one chokepoint every write path (composition,
+  the admin editor's save, a future importer) goes through. A row persisted before this invariant
+  existed is reconstituted as-is on read (never re-validated on view) and is only re-checked the next
+  time that page is saved.
+- Severity: High
+- Error Code: `content.block.cta_literal_tel_forbidden`
+- Related: DEC-100, #4590, #4593
+
 ---
 
 ## Usage Guidance

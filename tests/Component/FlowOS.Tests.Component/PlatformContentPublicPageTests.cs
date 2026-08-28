@@ -28,7 +28,7 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
     public void RichTextBlock_RendersMarkdownAsSafeHtml_NotRawSource()
     {
         _practitionerClient.Profile = MakeProfile("someone");
-        _contentClient.Page = MakePage([new ContentBlockDto(Guid.NewGuid(), 1, "RichText", null, null, "## Our story", null, null, null, null, null, null, null, null)]);
+        _contentClient.Page = MakePage([new ContentBlockDto(Guid.NewGuid(), 1, "RichText", null, null, "## Our story", null, null, null, null, null, null, null, null, null)]);
 
         var cut = Render<PlatformContentPublicPage>(p => p
             .Add(c => c.ActorSlug, "someone")
@@ -49,7 +49,7 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
     public void HeadingBlock_RendersDedicatedHeadingClass_NotHandRolledMarkupString(int level, string expectedClass)
     {
         _practitionerClient.Profile = MakeProfile("someone");
-        _contentClient.Page = MakePage([new ContentBlockDto(Guid.NewGuid(), 1, "Heading", "Section Title", level, null, null, null, null, null, null, null, null, null)]);
+        _contentClient.Page = MakePage([new ContentBlockDto(Guid.NewGuid(), 1, "Heading", "Section Title", level, null, null, null, null, null, null, null, null, null, null)]);
 
         var cut = Render<PlatformContentPublicPage>(p => p
             .Add(c => c.ActorSlug, "someone")

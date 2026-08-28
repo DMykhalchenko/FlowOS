@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.ContentHub.Application.Commands;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -178,7 +179,7 @@ internal static class SyntezStudioFacts
               + "та інший допоміжний інвентар. Для медитацій і завершення занять використовуються дів'я, "
               + "співоча чаша та дзвіночки, що допомагають створити атмосферу спокою, присутності та "
               + "глибшого занурення в практику. 12 — максимальна кількість відвідувачів для групових занять."),
-            Cta(9, "Подивитися розклад", ClassesUrl),
+            CtaAddressingFact(9, "Подивитися розклад", TenantFact.ScheduleUrl),
         ]),
         new("pershyi-vizyt", "Перший візит",
         [
@@ -192,7 +193,9 @@ internal static class SyntezStudioFacts
               + "Практику адаптують."),
             Heading(3, "Як оплатити", level: 3),
             RichText(4, "Оплата на місці. Онлайн-оплата запрацює разом із записом."),
-            Cta(5, "Зателефонувати", $"tel:{Telephone}"),
+            // #4590/#4593 — addresses the tenant's own phone, resolved at render time, instead of
+            // storing a literal that can drift from what the owner edits in /admin/settings.
+            CtaAddressingFact(5, "Зателефонувати", TenantFact.Telephone),
             Cta(6, "Написати в Instagram", "https://www.instagram.com/syntez.yoga"),
         ]),
         new("tsiny", "Ціни",
@@ -206,11 +209,10 @@ internal static class SyntezStudioFacts
               + "12 занять — 4 800 грн (400 грн за заняття)\n\n"
               + "Що більше занять в абонементі, то дешевше коштує одне."),
             RichText(3, "Оплата та оформлення абонемента — у студії. Онлайн-оплата запрацює разом із записом."),
-            // Staging's own copy of this CTA still points at the LEGACY slug (/s/sintez/classes), which
-            // survives today only because PublicSurfaceExistenceMiddleware redirects the retired name. It is
-            // written here at the current address rather than carried over — copying a link that works by
-            // way of a redirect is how a retired slug outlives the redirect that hides it.
-            Cta(4, "Розклад", ClassesUrl),
+            // #4593 — addresses the tenant's current slug at render time, so this CTA cannot repeat the
+            // legacy-slug drift a comment here used to warn about (a hand-typed /s/sintez/classes that
+            // only kept working via PublicSurfaceExistenceMiddleware's redirect).
+            CtaAddressingFact(4, "Розклад", TenantFact.ScheduleUrl),
         ]),
     ];
 
@@ -248,17 +250,24 @@ internal static class SyntezStudioFacts
               + "Поєднання медичної освіти, багаторічного клінічного досвіду та підготовки викладача "
               + "йоги дозволяє будувати заняття на основі анатомії, фізіології та біомеханіки — безпечно "
               + "і з увагою до кожної людини."),
+            // Deliberately still a literal, unlike the tenant pages' schedule CTAs above: this page is
+            // ACTOR-owned (no Tenant), and TenantFact resolution has nothing to resolve against here —
+            // see DEC-100's open question on platform-scoped pages. It drifts the same way the tenant
+            // pages used to if the slug ever changes; not fixed here, out of this task's scope.
             Cta(9, "Подивитися заняття", ClassesUrl),
         ]);
 
     private const string ClassesUrl = $"/s/{Slug}/classes";
 
     private static ContentBlockRequest Heading(int order, string text, int level) =>
-        new("Heading", order, text, level, null, null, null, null, null, null, null, null, null);
+        new("Heading", order, text, level, null, null, null, null, null, null, null, null, null, null);
 
     private static ContentBlockRequest RichText(int order, string markdown) =>
-        new("RichText", order, null, null, markdown, null, null, null, null, null, null, null, null);
+        new("RichText", order, null, null, markdown, null, null, null, null, null, null, null, null, null);
 
     private static ContentBlockRequest Cta(int order, string label, string url) =>
-        new("Cta", order, null, null, null, label, url, null, null, null, null, null, null);
+        new("Cta", order, null, null, null, label, url, null, null, null, null, null, null, null);
+
+    private static ContentBlockRequest CtaAddressingFact(int order, string label, TenantFact fact) =>
+        new("Cta", order, null, null, null, label, null, fact, null, null, null, null, null, null);
 }

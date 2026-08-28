@@ -172,9 +172,9 @@ public sealed class ContentHubPlatformDbContext : DbContext
 
             b.Property(x => x.Cta)
              .HasColumnName("cta")
-             .HasMaxLength(CtaPayload.LabelMaxLength + CtaPayload.UrlMaxLength + 1)
+             .HasMaxLength(CtaPayload.LabelMaxLength + CtaPayload.UrlMaxLength + 10)
              .HasConversion(
-                 v => v == null ? null : $"{v.Value.Label}\n{v.Value.Url}",
+                 v => v == null ? null : SerializeCta(v.Value),
                  s => s == null ? (CtaPayload?)null : ParseCta(s));
 
             b.Property(x => x.Embed)
@@ -210,11 +210,26 @@ public sealed class ContentHubPlatformDbContext : DbContext
         return new HeadingPayload(s[(idx + 1)..], level);
     }
 
+    // Same wire format as ContentHubDbContext — see its SerializeCta/ParseCta for the rationale.
+    private static string SerializeCta(CtaPayload cta) => cta.HrefKind == CtaHrefKind.TenantFact
+        ? $"{cta.Label}\nfact:{cta.Fact}"
+        : $"{cta.Label}\nurl:{cta.LiteralUrl}";
+
     private static CtaPayload ParseCta(string s)
     {
         var idx = s.IndexOf('\n');
-        if (idx < 0) return new CtaPayload(s, s);
-        return new CtaPayload(s[..idx], s[(idx + 1)..]);
+        if (idx < 0) return CtaPayload.ReconstituteLegacyLiteral(s, s);
+
+        var label = s[..idx];
+        var rest = s[(idx + 1)..];
+        if (rest.StartsWith("fact:", StringComparison.Ordinal))
+            return CtaPayload.AddressingFact(label, Enum.Parse<TenantFact>(rest["fact:".Length..]));
+        if (rest.StartsWith("url:", StringComparison.Ordinal))
+            return CtaPayload.Literal(label, rest["url:".Length..]);
+
+        // Legacy row written before #4593 introduced the prefix — reconstituted as-is; re-validated
+        // (via CtaPayload.Literal) the next time this page is saved.
+        return CtaPayload.ReconstituteLegacyLiteral(label, rest);
     }
 
     private static EmbedPayload ParseEmbed(string s)

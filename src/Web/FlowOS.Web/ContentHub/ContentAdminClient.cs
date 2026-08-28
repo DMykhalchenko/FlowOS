@@ -134,5 +134,5 @@ public sealed class ContentAdminClient : IContentAdminClient
     private static IReadOnlyList<ContentBlockRequest> AsSingleRichTextBlock(string body) =>
         string.IsNullOrWhiteSpace(body)
             ? []
-            : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null, null, null, null, null)];
+            : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null, null, null, null, null, null)];
 }
