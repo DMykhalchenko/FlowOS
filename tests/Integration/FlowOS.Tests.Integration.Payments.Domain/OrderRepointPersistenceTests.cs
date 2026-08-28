@@ -45,7 +45,7 @@ public sealed class OrderRepointPersistenceTests(SharedPostgresContainer postgre
             await ctx.Database.MigrateAsync();
 
         var tenant = TenantId.New();
-        var client = new PaymentClientId(Guid.NewGuid());
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
         const string oldRef = "booking-11111111-1111-1111-1111-111111111111";
         const string newRef = "booking-22222222-2222-2222-2222-222222222222";
 
@@ -66,7 +66,7 @@ public sealed class OrderRepointPersistenceTests(SharedPostgresContainer postgre
         {
             await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx))
                 .HandleAsync(
-                    new RepointOrderSubjectCommand(tenant, client, oldRef, newRef, 30000, "Хатха-йога"),
+                    new RepointOrderSubjectCommand(tenant, oldRef, newRef, 30000, "Хатха-йога"),
                     CancellationToken.None);
         }
 

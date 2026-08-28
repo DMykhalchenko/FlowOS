@@ -17,7 +17,7 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 public sealed class RecordCompHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
     private sealed record Fixture(SeedablePaymentRepository Payments, SeedableOrderRepository Orders)
     {

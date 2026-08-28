@@ -47,7 +47,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
 
     public ReleaseSeatOnPaymentExpiryHandlerTests() =>
         _order = Order.Create(
-            SharedTenant, ConnectionOwner.Studio(SharedTenant), new PaymentClientId(Guid.NewGuid()), BookingPaymentOrderId.For(SharedBookingId),
+            SharedTenant, ConnectionOwner.Studio(SharedTenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), BookingPaymentOrderId.For(SharedBookingId),
             OrderKopecks, "Ранкова практика", DateTimeOffset.UtcNow);
 
     [Fact]
@@ -242,7 +242,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
             _tenant, PaymentId.New(), BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow));
 
-        var cash = Payment.Create(_tenant, _order.Id, new PaymentClientId(_clientId),
+        var cash = Payment.Create(_tenant, _order.Id, PaymentClientId.ForCrmClient(_clientId),
             "desk-" + Guid.NewGuid(), OrderKopecks, "Ранкова практика", SettlementKind.Cash);
         cash.MarkCompleted("{}", DateTimeOffset.UtcNow);
 
@@ -264,7 +264,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
             _tenant, PaymentId.New(), BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow));
 
-        var retry = Payment.Create(_tenant, _order.Id, new PaymentClientId(_clientId),
+        var retry = Payment.Create(_tenant, _order.Id, PaymentClientId.ForCrmClient(_clientId),
             LiqPayAttemptReference.NewRetryRef(BookingPaymentOrderId.For(_bookingId)), OrderKopecks,
             "Ранкова практика", provider: PaymentProvider.LiqPay);
 

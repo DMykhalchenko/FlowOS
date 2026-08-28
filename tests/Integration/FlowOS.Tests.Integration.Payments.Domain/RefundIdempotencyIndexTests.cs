@@ -38,7 +38,7 @@ public sealed class RefundIdempotencyIndexTests(SharedPostgresContainer postgres
             await ctx.Database.MigrateAsync();
 
         var tenant = TenantId.New();
-        var client = new PaymentClientId(Guid.NewGuid());
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
         OrderId orderId;
         Payment original;
 
@@ -80,7 +80,7 @@ public sealed class RefundIdempotencyIndexTests(SharedPostgresContainer postgres
             await ctx.Database.MigrateAsync();
 
         var tenant = TenantId.New();
-        var client = new PaymentClientId(Guid.NewGuid());
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
         OrderId orderId;
         Payment original;
 

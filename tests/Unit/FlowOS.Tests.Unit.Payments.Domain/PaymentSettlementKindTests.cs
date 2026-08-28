@@ -12,7 +12,7 @@ namespace FlowOS.Tests.Unit.Payments.Domain;
 public sealed class PaymentSettlementKindTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
     private static Payment Create(long kopecks, SettlementKind kind)
         => Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", kopecks, "Хатха-йога", kind);

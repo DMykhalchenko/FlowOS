@@ -453,7 +453,7 @@ public sealed class RescheduleClientTests
 
         public void Seed(TenantId tenantId, string orderId, PaymentStatus status, long amountKopecks)
         {
-            var clientId = new PaymentClientId(Guid.NewGuid());
+            var clientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
             var order = Order.Create(tenantId, ConnectionOwner.Studio(tenantId), clientId, orderId, amountKopecks, "seed", DateTimeOffset.UtcNow);
             Orders.Store.Add(order);
             var payment = Payment.Create(tenantId, order.Id, clientId, orderId, amountKopecks, "seed");

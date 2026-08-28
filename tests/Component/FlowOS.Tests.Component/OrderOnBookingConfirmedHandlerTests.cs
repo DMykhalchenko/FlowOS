@@ -172,7 +172,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
     public async Task Replay_LeavesTheExistingOrderExactlyAsItStands()
     {
         var existing = Order.Create(
-            _tenant, ConnectionOwner.Studio(_tenant), new PaymentClientId(_clientId), BookingPaymentOrderId.For(_bookingId),
+            _tenant, ConnectionOwner.Studio(_tenant), PaymentClientId.ForCrmClient(_clientId), BookingPaymentOrderId.For(_bookingId),
             25000, "Ранкова практика", DateTimeOffset.UtcNow);
 
         var orders = OrderRepository();
@@ -234,7 +234,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(client);
 
         return new OrderOnBookingConfirmedHandler(
-            orders, new OrderProvisioner(orders), slots, clients,
+            orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
             trialPolicies ?? Substitute.For<ITenantTrialPolicyRepository>(),
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
     }

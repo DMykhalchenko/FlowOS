@@ -29,7 +29,7 @@ public sealed class UnattemptedOrderSweepTests(SharedPostgresContainer postgres)
     private static readonly string[] AnnouncedPrefixes = ["membership-purchase-"];
 
     private readonly TenantId _tenant = TenantId.New();
-    private readonly PaymentClientId _client = new(Guid.NewGuid());
+    private readonly PaymentClientId _client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
     private string _connectionString = "";
 

@@ -139,7 +139,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var id = await handler.HandleAsync(
             new RecordOfflinePaymentCommand(
                 new TenantId(tenantId),
-                new PaymentClientId(clientId),
+                PaymentClientId.ForCrmClient(clientId),
                 orderId,
                 amountKopecks,
                 description,
@@ -156,7 +156,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var id = await handler.HandleAsync(
             new RecordCompCommand(
                 new TenantId(tenantId),
-                new PaymentClientId(clientId),
+                PaymentClientId.ForCrmClient(clientId),
                 orderId,
                 amountKopecks,
                 description,

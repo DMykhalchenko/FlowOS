@@ -25,7 +25,7 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 public sealed class BookingSettlesToTheEventOwnerTests
 {
     private static readonly TenantId Venue = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private static readonly PlatformActorId Teacher = PlatformActorId.New();
 
     [Fact]

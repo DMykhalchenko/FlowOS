@@ -2,8 +2,6 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
-using FlowOS.Modules.CRM.Application.Queries;
-using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -33,18 +31,18 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
 {
     private readonly IOrderRepository _orders;
     private readonly OrderProvisioner _provisioner;
-    private readonly IClientRepository _clients;
+    private readonly IPaymentPayerResolver _payerResolver;
     private readonly ILogger<OrderOnMembershipPurchaseRequestedHandler> _logger;
 
     public OrderOnMembershipPurchaseRequestedHandler(
         IOrderRepository orders,
         OrderProvisioner provisioner,
-        IClientRepository clients,
+        IPaymentPayerResolver payerResolver,
         ILogger<OrderOnMembershipPurchaseRequestedHandler> logger)
     {
         _orders = orders;
         _provisioner = provisioner;
-        _clients = clients;
+        _payerResolver = payerResolver;
         _logger = logger;
     }
 
@@ -56,7 +54,7 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
             ?? throw new InvalidOperationException("outbox.membership_purchase_requested_unreadable");
 
         var tenantId = new TenantId(payload.TenantId.Value);
-        var payer = await ResolvePayerAsync(tenantId, payload.ClientId.Value, cancellationToken).ConfigureAwait(false);
+        var payer = await _payerResolver.ResolveFromCrmClientAsync(tenantId, payload.ClientId.Value, cancellationToken).ConfigureAwait(false);
 
         // Unlike the booking side, there is NO zero-debt case to handle here, and this is a domain
         // guarantee rather than an assumption: MembershipPlan.EnsureSellable refuses priceKopecks <= 0
@@ -74,7 +72,7 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
             // redeemable across its classes whoever teaches them, so the venue is the payee and this is
             // not the hoteling case (DEC-094 rule 1 is about the owner of an EVENT).
             ConnectionOwner.Studio(tenantId),
-            new PaymentClientId(payer),
+            payer,
             MembershipPurchaseOrderId.For(payload.PurchaseId.Value),
             payload.PriceKopecks,
             payload.PlanName,
@@ -85,16 +83,6 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
         _logger.LogInformation(
             "Order provisioned for membership purchase {PurchaseId} of plan {PlanId}: {AmountKopecks} kopecks owed.",
             payload.PurchaseId.Value, payload.PlanId.Value, payload.PriceKopecks);
-    }
-
-    // DEC-032 — the same person is billed for a membership as for a class: the claimed platform actor when
-    // the CRM client has one, the CRM id otherwise. Identical to OrderOnBookingConfirmedHandler's rule
-    // (#3416). Choosing differently here would file a membership's settlement and its order under two
-    // different people, and the two flows would disagree about who a client is.
-    private async Task<Guid> ResolvePayerAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-    {
-        var client = await _clients.FindAsync(new ClientId(clientId), tenantId, cancellationToken).ConfigureAwait(false);
-        return client?.LinkedActorId?.Value ?? clientId;
     }
 
     private sealed record MembershipPurchaseRequestedPayload(

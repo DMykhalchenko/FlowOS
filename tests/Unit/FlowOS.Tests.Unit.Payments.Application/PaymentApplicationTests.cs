@@ -228,7 +228,7 @@ file sealed class CapturingLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
 public sealed class PaymentApplicationTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
     // #3388 — both the LiqPay callback and the monobank invoice handler now stamp the tenant's connection,
     // so they take the connection store. Unseeded it holds nothing to stamp, which is what the tests that

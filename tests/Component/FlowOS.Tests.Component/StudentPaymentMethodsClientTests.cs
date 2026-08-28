@@ -77,7 +77,7 @@ public sealed class StudentPaymentMethodsClientTests
         var caller = Link(actorId, out _);
 
         // A card belonging to a *different* client in the same tenant.
-        var otherClientId = new PaymentClientId(Guid.NewGuid());
+        var otherClientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
         var foreign = Method(otherClientId, "tok-foreign");
         repo.Seed(foreign);
 
@@ -92,7 +92,7 @@ public sealed class StudentPaymentMethodsClientTests
     public async Task RevokeStoredMethod_NoLinkedClient_ReturnsFalse()
     {
         var repo = new FakeStoredPaymentMethodRepository();
-        var orphan = Method(new PaymentClientId(Guid.NewGuid()), "tok-x");
+        var orphan = Method(PaymentClientId.ForCrmClient(Guid.NewGuid()), "tok-x");
         repo.Seed(orphan);
 
         var client = ClientFor(repo, new FakeClientRepository());
@@ -105,10 +105,14 @@ public sealed class StudentPaymentMethodsClientTests
     private static StoredPaymentMethod Method(PaymentClientId clientId, string token) =>
         StoredPaymentMethod.Save(Tenant, clientId, PaymentProvider.Monobank, new ProviderToken(token), "hash:" + token, Display, DateTimeOffset.UtcNow);
 
+    // #4638 — a client linked to an actor resolves to the ACTOR-kind PaymentClientId (the payer-resolution
+    // policy prefers the actor whenever a link exists), not the CRM-kind id the pre-fix code hand-built
+    // here. Seeding under the wrong kind is exactly the mismatch that made a paid card invisible in this
+    // panel.
     private static FakeClientRepository Link(Guid actorId, out PaymentClientId clientId)
     {
         var linked = Client.CreateLinked(Tenant, new PlatformActorId(actorId), "student@example.com");
-        clientId = new PaymentClientId(linked.Id.Value);
+        clientId = PaymentClientId.ForPlatformActor(new PlatformActorId(actorId));
         return new FakeClientRepository(linked, new PlatformActorId(actorId));
     }
 
@@ -121,6 +125,7 @@ public sealed class StudentPaymentMethodsClientTests
         var services = new ServiceCollection();
         services.AddScoped<IStoredPaymentMethodRepository>(_ => repo);
         services.AddScoped<IClientRepository>(_ => clients);
+        services.AddScoped<IPaymentPayerResolver, PaymentPayerResolver>();
         services.AddScoped<GetHasActiveStoredPaymentMethodQueryHandler>();
         services.AddScoped<GetStoredPaymentMethodsByClientQueryHandler>();
         services.AddScoped<RevokeStoredPaymentMethodHandler>();
@@ -179,7 +184,8 @@ public sealed class StudentPaymentMethodsClientTests
         public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult(_linked is not null && _actorId == actorId ? _linked : null);
 
-        public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(_linked is not null && _linked.Id == id ? _linked : null);
         public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string normalizedPhone, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct) => throw new NotSupportedException();

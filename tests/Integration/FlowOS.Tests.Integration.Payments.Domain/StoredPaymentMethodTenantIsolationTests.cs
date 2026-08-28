@@ -37,7 +37,7 @@ public sealed class StoredPaymentMethodTenantIsolationTests(SharedPostgresContai
 
         var tenant1 = TenantId.New();
         var tenant2 = TenantId.New();
-        var client = new PaymentClientId(Guid.NewGuid());
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
         var now = DateTimeOffset.UtcNow;
 
         await using (var ctx = new PaymentsDbContext(Options()))
@@ -66,7 +66,7 @@ public sealed class StoredPaymentMethodTenantIsolationTests(SharedPostgresContai
             await ctx.Database.MigrateAsync();
 
         var tenant = TenantId.New();
-        var client = new PaymentClientId(Guid.NewGuid());
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
         const string tokenHash = "hash-real-db-token";
         StoredPaymentMethodId savedId;
 
@@ -112,7 +112,7 @@ public sealed class StoredPaymentMethodTenantIsolationTests(SharedPostgresContai
         using var _ = accessor.BeginScope(TenantScope.ForTenant(otherTenant));
 
         var method = StoredPaymentMethod.Save(
-            ownerTenant, new PaymentClientId(Guid.NewGuid()), PaymentProvider.Monobank,
+            ownerTenant, PaymentClientId.ForCrmClient(Guid.NewGuid()), PaymentProvider.Monobank,
             new ProviderToken("enc:t"), "hash-t", new MaskedCardDisplay("Visa", "1902", null, null), DateTimeOffset.UtcNow);
 
         Assert.Throws<TenantScopeViolationException>(() => TenantScopeGuard.EnsureTenantAccess(accessor, method));
@@ -126,7 +126,7 @@ public sealed class StoredPaymentMethodTenantIsolationTests(SharedPostgresContai
         using var _ = accessor.BeginScope(TenantScope.ForTenant(tenantId));
 
         var method = StoredPaymentMethod.Save(
-            tenantId, new PaymentClientId(Guid.NewGuid()), PaymentProvider.LiqPay,
+            tenantId, PaymentClientId.ForCrmClient(Guid.NewGuid()), PaymentProvider.LiqPay,
             new ProviderToken("enc:t"), "hash-t", new MaskedCardDisplay("Visa", "1902", null, null), DateTimeOffset.UtcNow);
 
         TenantScopeGuard.EnsureTenantAccess(accessor, method);

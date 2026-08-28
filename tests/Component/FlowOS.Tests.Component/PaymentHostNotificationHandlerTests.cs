@@ -125,7 +125,7 @@ public sealed class PaymentHostNotificationHandlerTests
             DateTimeOffset.UtcNow);
 
     private static Order AnOrder(TenantId tenantId) =>
-        Order.Create(tenantId, ConnectionOwner.Studio(tenantId), new PaymentClientId(Guid.NewGuid()), "booking-1", 50000, "Yoga class", DateTimeOffset.UtcNow);
+        Order.Create(tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 50000, "Yoga class", DateTimeOffset.UtcNow);
 
     private static Payment ASettledPayment(TenantId tenantId, Order order, Route route)
     {
@@ -141,13 +141,13 @@ public sealed class PaymentHostNotificationHandlerTests
 
     private static Payment APayment(TenantId tenantId, Order order, SettlementKind kind) =>
         Payment.Create(
-            tenantId, order.Id, new PaymentClientId(Guid.NewGuid()),
+            tenantId, order.Id, PaymentClientId.ForCrmClient(Guid.NewGuid()),
             Guid.NewGuid().ToString(), 50000, "Yoga class", kind);
 
     private static Payment ASettledPaymentWithDisplayName(TenantId tenantId, Order order, Route route, string clientDisplayName)
     {
         var payment = Payment.Create(
-            tenantId, order.Id, new PaymentClientId(Guid.NewGuid()),
+            tenantId, order.Id, PaymentClientId.ForCrmClient(Guid.NewGuid()),
             Guid.NewGuid().ToString(), 50000, "Yoga class", KindFor(route), clientDisplayName);
 
         if (route is Route.Cash)

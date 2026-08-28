@@ -162,7 +162,7 @@ public sealed class MembershipPurchaseCancellationHandlerTests
         var purchase = Purchase();
         var order = OrderFor(purchase);
         var comp = Payment.Create(
-            _tenant, order.Id, new PaymentClientId(_clientId),
+            _tenant, order.Id, PaymentClientId.ForCrmClient(_clientId),
             MembershipPurchaseOrderId.For(Guid.NewGuid()), 0, "Безліміт на місяць", SettlementKind.Comp);
         comp.Accept("comp", DateTimeOffset.UtcNow);
         var settled = Substitute.For<IPaymentRepository>();
@@ -220,7 +220,7 @@ public sealed class MembershipPurchaseCancellationHandlerTests
 
     private Order OrderFor(MembershipPurchase purchase) =>
         Order.Create(
-            _tenant, ConnectionOwner.Studio(_tenant), new PaymentClientId(_clientId), MembershipPurchaseOrderId.For(purchase.Id.Value),
+            _tenant, ConnectionOwner.Studio(_tenant), PaymentClientId.ForCrmClient(_clientId), MembershipPurchaseOrderId.For(purchase.Id.Value),
             180000, purchase.PlanName, DateTimeOffset.UtcNow);
 
     private OutboxMessage Message(MembershipPurchase purchase, bool expired)
@@ -279,7 +279,7 @@ public sealed class MembershipPurchaseCancellationHandlerTests
     private Payment CompletedCharge(Order order)
     {
         var payment = Payment.Create(
-            _tenant, order.Id, new PaymentClientId(_clientId),
+            _tenant, order.Id, PaymentClientId.ForCrmClient(_clientId),
             MembershipPurchaseOrderId.For(Guid.NewGuid()), 180000, "Безліміт на місяць");
         payment.MarkCompleted("test", DateTimeOffset.UtcNow);
         return payment;

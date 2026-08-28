@@ -5,7 +5,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Web.Admin;
-using PaymentClientId = FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.GDPR;
 
@@ -31,6 +31,7 @@ internal static class GdprEndpoints
             ClaimsPrincipal user,
             EraseClientDataHandler handler,
             EraseStoredPaymentTokensHandler paymentTokens,
+            IPaymentPayerResolver payerResolver,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -41,8 +42,14 @@ internal static class GdprEndpoints
             // The tokens go after the client, not before: if the CRM erase refuses (no such client), there
             // is nothing to erase in Payments either, and we must not scrub a token on the strength of a
             // request that was about to fail.
+            //
+            // #4638 — resolved through the same policy the write side used: a client linked to a platform
+            // actor has its stored methods saved under the ACTOR-kind PaymentClientId, so erasing by the
+            // raw CRM id would silently miss them and the erasure-status endpoint would keep answering
+            // "erased" over a token that still works.
+            var paymentClientId = await payerResolver.ResolveFromCrmClientAsync(tenantId, clientId, ct);
             var tokensErased = await paymentTokens.HandleAsync(
-                new EraseStoredPaymentTokensCommand(tenantId, new PaymentClientId(clientId)), ct);
+                new EraseStoredPaymentTokensCommand(tenantId, paymentClientId), ct);
 
             return Results.Ok(new { client = dto, paymentTokensErased = tokensErased });
         });

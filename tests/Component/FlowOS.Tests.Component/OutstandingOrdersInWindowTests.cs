@@ -14,7 +14,7 @@ namespace FlowOS.Tests.Component;
 public sealed class OutstandingOrdersInWindowTests
 {
     private readonly TenantId _tenant = TenantId.New();
-    private readonly PaymentClientId _client = new(Guid.NewGuid());
+    private readonly PaymentClientId _client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private readonly DateTimeOffset _from = DateTimeOffset.UtcNow.AddDays(-7);
     private readonly DateTimeOffset _to = DateTimeOffset.UtcNow.AddDays(1);
 

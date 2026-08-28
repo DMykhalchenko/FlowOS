@@ -57,7 +57,7 @@ public sealed class PaymentAdminClient : IPaymentAdminClient
             new GenerateLiqPayCheckoutCommand(
                 // #4544 — as in PaymentEndpoints: the studio is the payee of a charge it opens itself,
                 // and an existing order's own payee still wins inside the handler.
-                tenantId, ConnectionOwner.Studio(tenantId), new PaymentClientId(clientId), orderId,
+                tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(clientId), orderId,
                 amountKopecks, description, callbackUrl, returnUrl),
             cancellationToken).ConfigureAwait(false);
     }

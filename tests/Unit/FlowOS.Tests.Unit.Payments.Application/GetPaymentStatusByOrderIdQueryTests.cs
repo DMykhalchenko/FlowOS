@@ -97,7 +97,7 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
     {
         var payments = new SeedablePaymentRepository();
         var orders = new SeedableOrderRepository();
-        var clientId = new PaymentClientId(Guid.NewGuid());
+        var clientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
         var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), clientId, subjectRef, amountKopecks, "Хатха-йога", DateTimeOffset.UtcNow);
         orders.Seed(order);
 

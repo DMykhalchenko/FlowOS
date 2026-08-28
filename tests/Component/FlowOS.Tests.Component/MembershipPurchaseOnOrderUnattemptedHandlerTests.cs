@@ -160,7 +160,7 @@ public sealed class MembershipPurchaseOnOrderUnattemptedHandlerTests
         var order = OrderFor(purchase);
 
         var pending = Payment.Create(
-            _tenant, order.Id, new PaymentClientId(_clientId), order.CurrentSubjectRef,
+            _tenant, order.Id, PaymentClientId.ForCrmClient(_clientId), order.CurrentSubjectRef,
             180000, purchase.PlanName, SettlementKind.Charge);
 
         Assert.Equal(PaymentStatus.Pending, pending.Status);
@@ -184,7 +184,7 @@ public sealed class MembershipPurchaseOnOrderUnattemptedHandlerTests
 
     private Order OrderFor(MembershipPurchase purchase) =>
         Order.Create(
-            _tenant, ConnectionOwner.Studio(_tenant), new PaymentClientId(_clientId), MembershipPurchaseOrderId.For(purchase.Id.Value),
+            _tenant, ConnectionOwner.Studio(_tenant), PaymentClientId.ForCrmClient(_clientId), MembershipPurchaseOrderId.For(purchase.Id.Value),
             180000, purchase.PlanName, DateTimeOffset.UtcNow);
 
     private OutboxMessage Message(Order order) =>

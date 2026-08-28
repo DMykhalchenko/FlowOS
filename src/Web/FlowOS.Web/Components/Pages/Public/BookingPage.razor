@@ -20,6 +20,7 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
+@using Microsoft.Extensions.DependencyInjection
 @inject IPublicScheduleClient Schedule
 @inject IEventDetailClient EventDetail
 @inject NavigationManager Nav
@@ -37,6 +38,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Booking.UsableMembershipLookup UsableMembership
 @inject FlowOS.Modules.CRM.Application.Queries.IClientRepository Clients
+@inject IServiceScopeFactory ScopeFactory
 
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
@@ -684,11 +686,22 @@ else
             var amountDueKopecks = trial.IsDiscounted ? trial.DiscountedPriceKopecks!.Value : Slot.PriceKopecks!.Value;
             var baseUrl = Nav.BaseUri.TrimEnd('/');
             var orderId = BookingPaymentOrderId.For(booking.Id);
+            // #4638 — through the shared policy, not a raw actor id: this must agree with whatever
+            // OrderOnBookingConfirmedHandler resolved for the same person when it provisioned this order.
+            // Resolved from a fresh child scope (ADR-0014) rather than @injected directly, so this
+            // Web-layer type is never constructor-checked as a circuit composition root reaching into
+            // CRM's Scoped IClientRepository (WebClientScopeIsolationGuardTests).
+            PaymentClientId payerClientId;
+            await using (var payerScope = ScopeFactory.CreateAsyncScope())
+            {
+                payerClientId = await payerScope.ServiceProvider.GetRequiredService<IPaymentPayerResolver>()
+                    .ResolveFromActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
+            }
             _checkout = await CheckoutHandler.HandleAsync(new GenerateLiqPayCheckoutCommand(
                 // #4544 — the money goes to whoever OWNS the class, not to the studio it happens in
                 // (DEC-094 rule 1). Every existing slot is studio-owned, so this is today's routing for
                 // all of them, and the practitioner case is the one that used to be unroutable.
-                Slot.TenantId, Slot.Owner.ToPayee(), new PaymentClientId(actorGuid), orderId,
+                Slot.TenantId, Slot.Owner.ToPayee(), payerClientId, orderId,
                 amountDueKopecks, Slot.Title,
                 CallbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
                 // #2982 — return to THIS page carrying the booking, not to the class list. The old

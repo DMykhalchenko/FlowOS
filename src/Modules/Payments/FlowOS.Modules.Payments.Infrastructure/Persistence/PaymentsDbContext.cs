@@ -79,9 +79,14 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.TenantId)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
-            b.Property(p => p.ClientId)
-             .HasConversion(id => id.Value, raw => new PaymentClientId(raw))
-             .HasColumnName("client_id");
+            // #4638 — discriminated (Kind, Guid): a CRM client and a linked platform actor are
+            // incompatible identity spaces, and client_kind is the column that finally says which one a
+            // given row's client_id names. Same ComplexProperty shape as Order.Payee/Owner above.
+            b.ComplexProperty(p => p.ClientId, c =>
+            {
+                c.Property(x => x.Kind).HasColumnName("client_kind").HasConversion<string>().HasMaxLength(32);
+                c.Property(x => x.Value).HasColumnName("client_id");
+            });
             // ADR-0017 — the order this row settles, and separately the string a provider matches its
             // callback on. One column until #3442, and the reason a ledger could not exist: the ledger
             // needs the order key non-unique, the callback needs its own key to resolve exactly one row.
@@ -168,9 +173,12 @@ public sealed class PaymentsDbContext : DbContext
                 o.Property(x => x.Kind).HasColumnName("payee_kind").HasConversion<string>().HasMaxLength(32);
                 o.Property(x => x.Id).HasColumnName("payee_id");
             });
-            b.Property(o => o.ClientId)
-             .HasConversion(id => id.Value, raw => new PaymentClientId(raw))
-             .HasColumnName("client_id");
+            // #4638 — same discriminated shape as Payment.ClientId above.
+            b.ComplexProperty(o => o.ClientId, c =>
+            {
+                c.Property(x => x.Kind).HasColumnName("client_kind").HasConversion<string>().HasMaxLength(32);
+                c.Property(x => x.Value).HasColumnName("client_id");
+            });
             b.Property(o => o.AmountDueKopecks).HasColumnName("amount_due_kopecks");
             b.Property(o => o.Description).HasColumnName("description").HasMaxLength(512);
             b.Property(o => o.CreatedAt).HasColumnName("created_at");
@@ -214,9 +222,12 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(m => m.TenantId)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
-            b.Property(m => m.ClientId)
-             .HasConversion(id => id.Value, raw => new PaymentClientId(raw))
-             .HasColumnName("client_id");
+            // #4638 — same discriminated shape as Payment.ClientId above.
+            b.ComplexProperty(m => m.ClientId, c =>
+            {
+                c.Property(x => x.Kind).HasColumnName("client_kind").HasConversion<string>().HasMaxLength(32);
+                c.Property(x => x.Value).HasColumnName("client_id");
+            });
             b.Property(m => m.Provider).HasColumnName("provider");
             // Ciphertext (at-rest encrypted via ICredentialEncryptionService) — no max length, mirrors
             // PaymentProviderConnection.CredentialRef's unconstrained credential_ciphertext column.
@@ -238,16 +249,11 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(m => m.RevokedAt).HasColumnName("revoked_at");
             b.Ignore(m => m.DomainEvents);
 
-            b.HasIndex(nameof(StoredPaymentMethod.TenantId), nameof(StoredPaymentMethod.ClientId))
-             .HasDatabaseName("ix_stored_payment_methods_tenant_client");
-            // A given provider token is unique per (tenant, client, provider) among ACTIVE methods —
-            // the real guard against SaveStoredPaymentMethodHandler's idempotency check racing itself.
-            // Keyed on TokenHash (deterministic), not the encrypted ProviderToken column.
-            b.HasIndex(nameof(StoredPaymentMethod.TenantId), nameof(StoredPaymentMethod.ClientId),
-                nameof(StoredPaymentMethod.Provider), nameof(StoredPaymentMethod.TokenHash))
-             .IsUnique()
-             .HasFilter("status = 0")
-             .HasDatabaseName("uq_stored_payment_methods_active_token");
+            // #4638 — both indexes below are created by the PaymentClientIdKind migration, not declared
+            // here: EF cannot index the members of a complex property (client_id/client_kind are now
+            // members of ClientId, not top-level properties), which also means the model snapshot does
+            // not know about them and will not drop them. Same pattern as
+            // PaymentProviderConnection.Owner's uq_payment_provider_connections_owner_provider above.
         });
 
         // #2949 — a singleton per tenant: TenantId IS the key (no surrogate id), one policy row per studio.
