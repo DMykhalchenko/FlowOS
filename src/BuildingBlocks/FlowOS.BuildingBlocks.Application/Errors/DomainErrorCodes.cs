@@ -158,6 +158,10 @@ public static class DomainErrorCodes
     public static class Integration
     {
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4410) — GoogleCalendarEventPayload's own invariant.
+        // Not user-facing (#4627): both codes are caught and logged by the background pull/push sync
+        // (PractitionerGoogleCalendarCall, GoogleCalendarAdapter) — never surfaced through a Blazor page's
+        // DomainErrorLocalizer.Localize(ex.Message) — so no UI translation is needed, same as
+        // Subscription.NotFound below.
         public const string GoogleCalendarEventInvalidRange = "integration.google_calendar_event_invalid_range";
         public const string GoogleCalendarRequestFailed = "integration.google_calendar_request_failed";
     }

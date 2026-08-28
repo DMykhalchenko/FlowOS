@@ -42,7 +42,7 @@ There is no loading or error *load* state — the item is fully known from the f
 |---|---|
 | Idle | «Назад» + **«Зайняти»** (`check`, primary) |
 | Claim in flight | «Назад» + «Зайняти» **disabled** |
-| Claim refused (e.g. someone claimed it first) | «Назад» + «Зайняти» **re-enabled**; the localized error shows in the sheet, the row stays in the drum |
+| Claim refused (e.g. someone claimed it first, or the practitioner is unavailable at that time — never the reason why, per epic #4431 AC4) | «Назад» + «Зайняти» **re-enabled**; the localized error shows in the sheet, the row stays in the drum |
 | Claim succeeded | — the sheet closes and the slot leaves the feed in place |
 | No `StudioTenantId` / no signed-in actor | «Назад» only (nothing to claim against) |
 
