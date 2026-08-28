@@ -16,7 +16,8 @@ public interface ILeasedHostGrantRepository
 
     void Add(LeasedHostGrant grant);
 
-    void Remove(LeasedHostGrant grant);
+    // #4652 — there is deliberately no Remove. An ended grant is TOMBSTONED, never deleted: deleting it
+    // left nothing for a late, retried activation to collide with, and it came back permanently.
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

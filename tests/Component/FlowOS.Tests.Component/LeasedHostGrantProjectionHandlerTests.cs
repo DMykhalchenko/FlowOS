@@ -98,14 +98,16 @@ public sealed class LeasedHostGrantProjectionHandlerTests
 
         await handler.HandleAsync(EndedMessage(), CancellationToken.None);
 
-        grants.Received(1).Remove(existing);
+        Assert.NotNull(existing.EndedAtUtc);
+        Assert.False(existing.AuthorisesAt(_from.AddDays(1), new HallId(_hallId)));
         await grants.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    // Already gone is the SUCCESS case: a redelivered ending is a no-op, not a crash that would make the
-    // drain retry forever.
+    // #4652 — "no row" used to be read as "already gone, nothing to do". It is not: it also covers the
+    // case where the ACTIVATION has not landed yet because it threw, and its retry is still ahead. So the
+    // ending writes a tombstone rather than doing nothing, and that row is what refuses the retry.
     [Fact]
-    public async Task Ending_AGrantThatIsAlreadyGone_DoesNothing()
+    public async Task Ending_WithNoRowYet_WritesATombstoneForTheActivationStillToCome()
     {
         var grants = Substitute.For<ILeasedHostGrantRepository>();
         grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns((LeasedHostGrant?)null);
@@ -113,7 +115,77 @@ public sealed class LeasedHostGrantProjectionHandlerTests
 
         await handler.HandleAsync(EndedMessage(), CancellationToken.None);
 
-        grants.DidNotReceive().Remove(Arg.Any<LeasedHostGrant>());
-        await grants.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        // #4652 — nothing to mark, so the ending leaves a TOMBSTONE for the activation still to come.
+        var tombstone = grants.ReceivedCalls()
+            .Single(c => c.GetMethodInfo().Name == nameof(ILeasedHostGrantRepository.Add))
+            .GetArguments()[0] as LeasedHostGrant;
+
+        Assert.NotNull(tombstone);
+        Assert.NotNull(tombstone.EndedAtUtc);
+        Assert.False(tombstone.AuthorisesAt(_from.AddDays(1), new HallId(_hallId)));
+        await grants.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // #4652 — THE defect this projection had. OutboxDrainer continues past a failed message, so an
+    // activation that throws once is retried AFTER its own ending has already drained and been stamped
+    // handled. With the ending applied as a DELETE, that retry found nothing, re-created the grant, and
+    // no event remained that could ever remove it again: an ended lease kept authorising slot creation
+    // and kept raising rent until EffectiveToUtc.
+    [Fact]
+    public async Task AnActivationRetriedAfterItsOwnEndingDrained_DoesNotResurrectTheGrant()
+    {
+        var store = new Dictionary<Guid, LeasedHostGrant>();
+        var grants = Substitute.For<ILeasedHostGrantRepository>();
+        grants.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(ci => store.GetValueOrDefault(ci.Arg<Guid>()));
+        grants.When(g => g.Add(Arg.Any<LeasedHostGrant>()))
+            .Do(ci => store[ci.Arg<LeasedHostGrant>().HostLeaseId] = ci.Arg<LeasedHostGrant>());
+
+        // The activation threw on its first attempt, so it wrote nothing. The ending drains next.
+        await new LeasedHostGrantOnLeaseEndedHandler(grants).HandleAsync(EndedMessage(), CancellationToken.None);
+
+        // ...and now the activation is retried.
+        await new LeasedHostGrantOnLeaseActivatedHandler(grants, TimeProvider.System)
+            .HandleAsync(ActivatedMessage(), CancellationToken.None);
+
+        var row = Assert.Single(store.Values);
+        Assert.NotNull(row.EndedAtUtc);
+        Assert.False(row.AuthorisesAt(_from.AddDays(1), new HallId(_hallId)));
+    }
+
+    // The other order, and the one that reads as ordinary: the activation landed, then the ending. The
+    // row must stop authorising, and a redelivered activation must not restore it.
+    [Fact]
+    public async Task AnEndedGrant_IsNotRestoredByARedeliveredActivation()
+    {
+        var existing = LeasedHostGrant.Project(
+            _leaseId.Value, _tenant, _teacher, new HallId(_hallId), 50_000, _from, _to, DateTimeOffset.UtcNow);
+        var grants = Substitute.For<ILeasedHostGrantRepository>();
+        grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns(existing);
+
+        await new LeasedHostGrantOnLeaseEndedHandler(grants).HandleAsync(EndedMessage(), CancellationToken.None);
+        await new LeasedHostGrantOnLeaseActivatedHandler(grants, TimeProvider.System)
+            .HandleAsync(ActivatedMessage(), CancellationToken.None);
+
+        Assert.NotNull(existing.EndedAtUtc);
+        Assert.False(existing.AuthorisesAt(_from.AddDays(1), new HallId(_hallId)));
+        grants.DidNotReceive().Add(Arg.Any<LeasedHostGrant>());
+    }
+
+    // A redelivered ENDING must not move the moment the row says the lease ended.
+    [Fact]
+    public async Task ARedeliveredEnding_DoesNotMoveTheRecordedEnding()
+    {
+        var existing = LeasedHostGrant.Project(
+            _leaseId.Value, _tenant, _teacher, new HallId(_hallId), 50_000, _from, _to, DateTimeOffset.UtcNow);
+        var grants = Substitute.For<ILeasedHostGrantRepository>();
+        grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns(existing);
+        var handler = new LeasedHostGrantOnLeaseEndedHandler(grants);
+
+        await handler.HandleAsync(EndedMessage(), CancellationToken.None);
+        var first = existing.EndedAtUtc;
+        await handler.HandleAsync(EndedMessage(), CancellationToken.None);
+
+        Assert.Equal(first, existing.EndedAtUtc);
     }
 }

@@ -44,7 +44,16 @@ public sealed class LeasedHostGrantOnLeaseActivatedHandler : IOutboxEventHandler
         var existing = await _grants.FindAsync(payload.HostLeaseId.Value, cancellationToken).ConfigureAwait(false);
 
         if (existing is not null)
+        {
+            // #4652 — a row that has already ENDED must not be brought back. The outbox continues past a
+            // failed message, so this activation may be a retry that is arriving AFTER its own lease's
+            // ending drained. Refreshing here would restore an authorisation nothing can revoke again:
+            // HostLeaseEnded has been stamped handled, and it is the only event that would remove it.
+            if (existing.EndedAtUtc is not null)
+                return;
+
             existing.Refresh(hallId, payload.RateKopecks, payload.EffectiveFromUtc, payload.EffectiveToUtc, now);
+        }
         else
             _grants.Add(LeasedHostGrant.Project(
                 payload.HostLeaseId.Value,
@@ -91,11 +100,27 @@ public sealed class LeasedHostGrantOnLeaseEndedHandler : IOutboxEventHandler
 
         var existing = await _grants.FindAsync(payload.HostLeaseId.Value, cancellationToken).ConfigureAwait(false);
 
-        // Already gone is the SUCCESS case, not an error: a redelivered ending must be a no-op.
+        // #4652 — the ending is RECORDED, not applied by deletion. Deleting the row was correct for the
+        // ordinary case and silently wrong for the out-of-order one: an activation that threw once and is
+        // retried after this point found nothing to collide with and re-created the grant, permanently.
+        //
+        // No row at all means the activation has not landed yet (it failed, and its retry is still ahead
+        // of us). A tombstone is written so that retry has something to find. That is the whole fix: the
+        // ending must leave a mark whether or not the activation ever did.
         if (existing is null)
-            return;
+        {
+            _grants.Add(LeasedHostGrant.Tombstone(
+                payload.HostLeaseId.Value,
+                new TenantId(payload.TenantId.Value),
+                new PlatformActorId(payload.GranteeActorId.Value),
+                payload.HallId is { } raw ? new HallId(raw) : (HallId?)null,
+                payload.OccurredAt));
+        }
+        else
+        {
+            existing.MarkEnded(payload.OccurredAt);
+        }
 
-        _grants.Remove(existing);
         await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 

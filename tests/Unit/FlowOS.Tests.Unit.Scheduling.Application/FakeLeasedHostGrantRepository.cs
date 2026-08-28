@@ -21,7 +21,5 @@ internal sealed class FakeLeasedHostGrantRepository : ILeasedHostGrantRepository
 
     public void Add(LeasedHostGrant grant) => _grants.Add(grant);
 
-    public void Remove(LeasedHostGrant grant) => _grants.Remove(grant);
-
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
