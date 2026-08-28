@@ -15,6 +15,7 @@
          composition root, and the only place Booking and Scheduling are allowed to meet (#1904). -->
     <ProjectReference Include="..\..\..\src\Modules\Booking\FlowOS.Modules.Booking.Infrastructure\FlowOS.Modules.Booking.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Scheduling\FlowOS.Modules.Scheduling.Infrastructure\FlowOS.Modules.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Attendance\FlowOS.Modules.Attendance.Infrastructure\FlowOS.Modules.Attendance.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
       <ProjectReference Include="..\..\FlowOS.Tests.TestKit\FlowOS.Tests.TestKit.csproj" />
 </ItemGroup>

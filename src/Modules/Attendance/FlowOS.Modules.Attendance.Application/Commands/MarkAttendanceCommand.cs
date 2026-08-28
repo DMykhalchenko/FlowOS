@@ -11,6 +11,7 @@ public enum AttendanceMark { Present, NoShow }
 public sealed record MarkAttendanceCommand(
     TenantId TenantId,
     BookingId BookingId,
+    ClientId ClientId,
     AttendanceMark Mark,
     Guid? MembershipId = null);
 
@@ -31,7 +32,7 @@ public sealed class MarkAttendanceHandler
 
         if (record is null)
         {
-            record = AttendanceRecord.Create(command.TenantId, command.BookingId);
+            record = AttendanceRecord.Create(command.TenantId, command.BookingId, command.ClientId);
             await _repository.AddAsync(record, cancellationToken).ConfigureAwait(false);
         }
 

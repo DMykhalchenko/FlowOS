@@ -8,6 +8,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using AttendanceBookingId = FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId;
+using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 using BookingBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
@@ -72,7 +73,7 @@ public sealed class TenantIsolationFirstSliceTests
     public void Booking_TenantId_PropagatesIntoCreatedAndConfirmedEvents()
     {
         var tenant = TenantId.New();
-        var booking = Booking.Create(tenant, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var booking = Booking.Create(tenant, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
 
         Assert.Equal(tenant, booking.DomainEvents.OfType<BookingCreated>().Single().TenantId);
@@ -87,7 +88,7 @@ public sealed class TenantIsolationFirstSliceTests
         var ctx = new ScopedTenantContextAccessor();
         using var _ = ctx.BeginScope(TenantScope.ForTenant(otherTenant));
 
-        var booking = Booking.Create(ownerTenant, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var booking = Booking.Create(ownerTenant, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         Assert.Throws<TenantScopeViolationException>(() => TenantScopeGuard.EnsureTenantAccess(ctx, booking));
     }
@@ -97,8 +98,8 @@ public sealed class TenantIsolationFirstSliceTests
     {
         var tenantA = TenantId.New();
         var tenantB = TenantId.New();
-        var bookingA = Booking.Create(tenantA, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        var bookingB = Booking.Create(tenantB, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var bookingA = Booking.Create(tenantA, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var bookingB = Booking.Create(tenantB, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         Assert.NotEqual(
             bookingA.DomainEvents.OfType<BookingCreated>().Single().TenantId,
@@ -111,7 +112,7 @@ public sealed class TenantIsolationFirstSliceTests
     public void Attendance_TenantId_PropagatesIntoMarkedEvent()
     {
         var tenant = TenantId.New();
-        var record = AttendanceRecord.Create(tenant, AttendanceBookingId.New());
+        var record = AttendanceRecord.Create(tenant, AttendanceBookingId.New(), new AttendanceClientId(Guid.NewGuid()));
         record.MarkPresent();
 
         var evt = Assert.Single(record.DomainEvents.OfType<AttendanceMarked>());
@@ -126,7 +127,7 @@ public sealed class TenantIsolationFirstSliceTests
         var ctx = new ScopedTenantContextAccessor();
         using var _ = ctx.BeginScope(TenantScope.ForTenant(otherTenant));
 
-        var record = AttendanceRecord.Create(ownerTenant, AttendanceBookingId.New());
+        var record = AttendanceRecord.Create(ownerTenant, AttendanceBookingId.New(), new AttendanceClientId(Guid.NewGuid()));
 
         Assert.Throws<TenantScopeViolationException>(() => TenantScopeGuard.EnsureTenantAccess(ctx, record));
     }
@@ -207,9 +208,9 @@ public sealed class TenantIsolationFirstSliceTests
         using var _ = ctx.BeginScope(TenantScope.ForTenant(tenant));
 
         var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
-        var booking = Booking.Create(tenant, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var booking = Booking.Create(tenant, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
-        var attendance = AttendanceRecord.Create(tenant, new AttendanceBookingId(booking.Id.Value));
+        var attendance = AttendanceRecord.Create(tenant, new AttendanceBookingId(booking.Id.Value), new AttendanceClientId(booking.ClientId.Value));
         attendance.MarkPresent();
         var membership = MembershipHarness.Start(tenant, initialVisits: 3);
         membership.Consume(attendance.Id);

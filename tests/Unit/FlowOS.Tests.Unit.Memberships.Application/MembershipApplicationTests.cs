@@ -11,6 +11,7 @@ using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using Xunit;
 using AttBookingId = FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId;
+using AttClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 using BkgBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 using BkgClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BkgSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -552,7 +553,7 @@ public sealed class MembershipApplicationTests
         var bookingId = new AttBookingId(Guid.NewGuid());
 
         await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
-            new MarkAttendanceCommand(Tenant, bookingId, AttendanceMark.Present, MembershipId: Guid.NewGuid()),
+            new MarkAttendanceCommand(Tenant, bookingId, new AttClientId(Guid.NewGuid()), AttendanceMark.Present, MembershipId: Guid.NewGuid()),
             CancellationToken.None);
         Assert.Equal(1, consumePort.ConsumeCallCount);
     }
@@ -564,7 +565,7 @@ public sealed class MembershipApplicationTests
         var consumePort = new FakeMembershipConsumePort();
 
         await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
-            new MarkAttendanceCommand(Tenant, new AttBookingId(Guid.NewGuid()), AttendanceMark.Present),
+            new MarkAttendanceCommand(Tenant, new AttBookingId(Guid.NewGuid()), new AttClientId(Guid.NewGuid()), AttendanceMark.Present),
             CancellationToken.None);
         Assert.Equal(0, consumePort.ConsumeCallCount);
     }
@@ -576,7 +577,7 @@ public sealed class MembershipApplicationTests
         var consumePort = new FakeMembershipConsumePort();
 
         await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
-            new MarkAttendanceCommand(Tenant, new AttBookingId(Guid.NewGuid()), AttendanceMark.NoShow, MembershipId: Guid.NewGuid()),
+            new MarkAttendanceCommand(Tenant, new AttBookingId(Guid.NewGuid()), new AttClientId(Guid.NewGuid()), AttendanceMark.NoShow, MembershipId: Guid.NewGuid()),
             CancellationToken.None);
         Assert.Equal(0, consumePort.ConsumeCallCount);
     }

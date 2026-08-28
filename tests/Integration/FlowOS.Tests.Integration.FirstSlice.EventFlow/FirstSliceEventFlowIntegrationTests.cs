@@ -25,11 +25,11 @@ public sealed class FirstSliceEventFlowIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(tenantId));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var booking = Booking.Create(tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         TenantScopeGuard.EnsureTenantAccess(tenantContext, booking);
         booking.Confirm(remainingCapacity: 3, duplicateActiveBooking: false);
 
-        var attendance = AttendanceRecord.Create(tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
+        var attendance = AttendanceRecord.Create(tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value), new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(booking.ClientId.Value));
         TenantScopeGuard.EnsureTenantAccess(tenantContext, attendance);
         attendance.MarkPresent();
 
@@ -63,8 +63,8 @@ public sealed class FirstSliceEventFlowIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(otherTenant));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        var attendance = AttendanceRecord.Create(tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
+        var booking = Booking.Create(tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var attendance = AttendanceRecord.Create(tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value), new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(booking.ClientId.Value));
         var notification = NotificationRequest.Create(
             tenantId,
             NotificationChannel.Email,
