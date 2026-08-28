@@ -825,6 +825,19 @@ if (applyMigrations)
     await FlowOS.Web.Practitioner.DisciplineMasteryBackfill.RunAsync(
         sp.GetRequiredService<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>(),
         sp.GetRequiredService<FlowOS.Modules.Practitioner.Application.Commands.RecordDisciplineMasteryIncrementHandler>());
+
+    // #4629 — personal-data projection backfill: the projection (#4618) is built from outbox rows, and
+    // the outbox landed 12 July 2026, so every aggregate that has not changed since then is invisible
+    // to an export. Idempotent per instance (checked against what is already projected, not against a
+    // run marker), safe to leave running on every boot until every actor is caught up — same shape as
+    // the two backfills above.
+    await FlowOS.Web.Privacy.PersonalDataProjectionBackfillJob.RunAsync(
+        sp.GetRequiredService<FlowOS.BuildingBlocks.Infrastructure.Outbox.OutboxDbContext>(),
+        sp.GetRequiredService<CrmDbContext>(),
+        sp.GetRequiredService<BookingDbContext>(),
+        sp.GetRequiredService<AttendanceDbContext>(),
+        sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Tenancy.ITenantContextAccessor>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Privacy.PersonalDataProjectionBackfillJob"));
 }
 
 // Platform administrators (#3567) — OUTSIDE the applyMigrations block, for the same reason as the
