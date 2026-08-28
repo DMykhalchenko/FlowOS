@@ -29,7 +29,7 @@ There is no "add a line here per new doc" rule anymore: the per-file index is ge
 | Product | `product/` | Constitution, mission, UX/IA, information architecture, MVP scope, monetization, trust economy | `product/product-constitution.md` |
 | UI | `ui/` | Frontend specs, mockups, canon, sitemap, page/component design (largest area) | `ui/README.md` |
 | Patterns | `patterns/` | Tenant, Blazor, EF Core, event, payment, error-handling/localization patterns | `patterns/tenant-patterns.md` |
-| Process | `process/` | Definition of Done, developer workflow, change rules, quality gates, project management, AI-assisted engineering | `process/definition-of-done.md`, `process/context-routing.md` |
+| Process | `process/` | Definition of Done, developer workflow, change rules, quality gates, project management, AI-assisted engineering, manual QA checklist | `process/definition-of-done.md`, `process/context-routing.md`, `process/manual-qa-checklist.md` |
 | Planning | `planning/` | Milestone-based roadmap phases (design intent, not live state) | `planning/development-roadmap.md` |
 | Security | `security/` | Security baseline, audit system, social-auth, OWASP review | `security/security-baseline.md` |
 | Operations | `operations/` | Observability, health checks, integration setup runbooks (Telegram, LiqPay, Google, Meta), SEO/GEO | `operations/observability-audit.md` |

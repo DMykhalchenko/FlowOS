@@ -116,7 +116,7 @@ Context priorities by Owner Role. Load only what the role needs for the current 
 
 ### QA / Test Engineer
 
-- Read: `docs/architecture/testing-strategy.md`, `docs/process/definition-of-done.md`, acceptance criteria on linked issue
+- Read: `docs/architecture/testing-strategy.md`, `docs/process/definition-of-done.md`, `docs/process/manual-qa-checklist.md` (periodic role-walkthrough coverage, living doc), acceptance criteria on linked issue
 - Prioritize: coverage gaps, tenant isolation tests, regression risk
 - Expected outputs: test cases, quality gate checks, coverage reports
 
