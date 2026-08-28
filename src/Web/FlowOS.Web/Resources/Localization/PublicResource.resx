@@ -3269,4 +3269,13 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Payer.Studio" xml:space="preserve">
     <value>Studio</value>
   </data>
+  <data name="Feed.GroupHostLeases" xml:space="preserve">
+    <value>Leases</value>
+  </data>
+  <data name="Feed.HostLeasesEmpty" xml:space="preserve">
+    <value>No leases offered yet.</value>
+  </data>
+  <data name="Feed.HostLeasesPropose" xml:space="preserve">
+    <value>Offer a hall</value>
+  </data>
 </root>

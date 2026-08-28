@@ -41,6 +41,13 @@
         <a class="cl-secondary-link" href="/practitioner/rent-charges">
             <FlowIcon Name="payment" Size="16" />@Localizer["RentCharges.Title"]
         </a>
+        @* #4646 — the leases those charges are billed under. Beside the link above, sharing its class and
+           its always-visible rule: a grant offered to you is a fact of your own practice, not a Host
+           action. A lease is the agreement, a rent charge is what the agreement has billed — see
+           docs/ui/pages/practitioner/host-leases. *@
+        <a class="cl-secondary-link" href="/practitioner/host-leases">
+            <FlowIcon Name="location-pin" Size="16" />@Localizer["HostLeases.Title"]
+        </a>
     </header>
 
     @if (State == CollaborationsPageState.Loading)

@@ -35,6 +35,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly SlotsFeedSource _slots;
     private readonly BookingsFeedSource _bookings;
     private readonly ClientsFeedSource _clients;
+    private readonly HostLeasesFeedSource _hostLeases;
     private readonly DiscoveryFeedSource _discovery;
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
@@ -73,6 +74,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         SlotsFeedSource slots,
         BookingsFeedSource bookings,
         ClientsFeedSource clients,
+        HostLeasesFeedSource hostLeases,
         DiscoveryFeedSource discovery,
         PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
@@ -104,6 +106,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _slots = slots;
         _bookings = bookings;
         _clients = clients;
+        _hostLeases = hostLeases;
         _discovery = discovery;
         _practitionerDiscovery = practitionerDiscovery;
         _students = students;
@@ -312,6 +315,12 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 case FeedRole.Clients when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("clients", () => _clients.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    break;
+                // Window params unused — a lease carries a SPAN, not an instant, so there is no axis to
+                // bound this cell by; the venue's whole (small) set loads and the feed's search filters
+                // it (#4646, page-canon §6). Tenant-scoped, same guard as the cells above.
+                case FeedRole.HostLeases when tenantId.HasValue:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("host-leases", () => _hostLeases.GetAsync(tenantId.Value, CancellationToken.None))));
                     break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.

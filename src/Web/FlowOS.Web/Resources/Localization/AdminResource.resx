@@ -3931,4 +3931,130 @@
   <data name="ClientRelationships.Detail.Many" xml:space="preserve">
     <value>Since {1} · last {2} · {0} acts</value>
   </data>
+  <data name="HostLease.RateLabel" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="HostLease.EndReasonLabel" xml:space="preserve">
+    <value>Reason for ending</value>
+  </data>
+  <data name="HostLease.EndReasonPlaceholder" xml:space="preserve">
+    <value>briefly, why</value>
+  </data>
+  <data name="HostLease.EndNote" xml:space="preserve">
+    <value>Ending only stops the next event being created. Classes already created under this lease stay with the practitioner.</value>
+  </data>
+  <data name="HostLease.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="HostLease.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="HostLease.CancelEnd" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="HostLease.OutcomeDeclined" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="HostLease.OutcomeWithdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="HostLease.OutcomeEnded" xml:space="preserve">
+    <value>Ended</value>
+  </data>
+  <data name="HostLeases.PageTitle" xml:space="preserve">
+    <value>Hall leases</value>
+  </data>
+  <data name="HostLeases.Title" xml:space="preserve">
+    <value>Hall leases</value>
+  </data>
+  <data name="HostLeases.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="HostLeases.EmptyTitle" xml:space="preserve">
+    <value>No offers</value>
+  </data>
+  <data name="HostLeases.EmptyHint" xml:space="preserve">
+    <value>Halls that studios offer you for a period will appear here.</value>
+  </data>
+  <data name="HostLeases.Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="HostLeases.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="HostLeases.Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="HostLeases.Accepted" xml:space="preserve">
+    <value>Lease accepted.</value>
+  </data>
+  <data name="HostLeases.Declined" xml:space="preserve">
+    <value>Lease declined.</value>
+  </data>
+  <data name="HostLeases.StudioFallback" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="ProposeHostLease.PageTitle" xml:space="preserve">
+    <value>Offer a hall</value>
+  </data>
+  <data name="ProposeHostLease.Title" xml:space="preserve">
+    <value>Offer a hall</value>
+  </data>
+  <data name="ProposeHostLease.Subtitle" xml:space="preserve">
+    <value>A practitioner may create their own events here for the period you set.</value>
+  </data>
+  <data name="ProposeHostLease.Submit" xml:space="preserve">
+    <value>Offer</value>
+  </data>
+  <data name="ProposeHostLease.FormAria" xml:space="preserve">
+    <value>Host lease proposal</value>
+  </data>
+  <data name="ProposeHostLease.ForbiddenBody" xml:space="preserve">
+    <value>Only a studio can offer a hall.</value>
+  </data>
+  <data name="ProposeHostLease.Grantee" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="ProposeHostLease.GranteePlaceholder" xml:space="preserve">
+    <value>choose a practitioner</value>
+  </data>
+  <data name="ProposeHostLease.NoCandidates" xml:space="preserve">
+    <value>Invite a practitioner in the «Practitioners» cell first.</value>
+  </data>
+  <data name="ProposeHostLease.Hall" xml:space="preserve">
+    <value>Hall</value>
+  </data>
+  <data name="ProposeHostLease.WholeVenue" xml:space="preserve">
+    <value>whole venue</value>
+  </data>
+  <data name="ProposeHostLease.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="ProposeHostLease.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="ProposeHostLease.RateUah" xml:space="preserve">
+    <value>Rate, UAH</value>
+  </data>
+  <data name="ProposeHostLease.RateHint" xml:space="preserve">
+    <value>0 means you host for free.</value>
+  </data>
+  <data name="ProposeHostLease.Loading" xml:space="preserve">
+    <value>loading…</value>
+  </data>
+  <data name="ProposeHostLease.GranteeRequired" xml:space="preserve">
+    <value>Choose a practitioner.</value>
+  </data>
+  <data name="ProposeHostLease.WindowRequired" xml:space="preserve">
+    <value>Set both dates.</value>
+  </data>
+  <data name="ProposeHostLease.WindowInvalid" xml:space="preserve">
+    <value>The end date must be after the start date.</value>
+  </data>
+  <data name="ProposeHostLease.RateInvalid" xml:space="preserve">
+    <value>Enter a rate of 0 or more.</value>
+  </data>
+  <data name="ProposeHostLease.FixFields" xml:space="preserve">
+    <value>Fill in the highlighted fields.</value>
+  </data>
 </root>

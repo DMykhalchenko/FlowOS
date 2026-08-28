@@ -3931,4 +3931,130 @@
   <data name="ClientRelationships.Detail.Many" xml:space="preserve">
     <value>Відколи {1} · востаннє {2} · {0} дій</value>
   </data>
+  <data name="HostLease.RateLabel" xml:space="preserve">
+    <value>Ставка</value>
+  </data>
+  <data name="HostLease.EndReasonLabel" xml:space="preserve">
+    <value>Причина завершення</value>
+  </data>
+  <data name="HostLease.EndReasonPlaceholder" xml:space="preserve">
+    <value>напишіть коротко</value>
+  </data>
+  <data name="HostLease.EndNote" xml:space="preserve">
+    <value>Завершення зупиняє лише наступні створення. Заняття, вже створені за цим дозволом, залишаються за практиком.</value>
+  </data>
+  <data name="HostLease.Withdraw" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="HostLease.End" xml:space="preserve">
+    <value>Завершити</value>
+  </data>
+  <data name="HostLease.CancelEnd" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="HostLease.OutcomeDeclined" xml:space="preserve">
+    <value>Відхилено</value>
+  </data>
+  <data name="HostLease.OutcomeWithdrawn" xml:space="preserve">
+    <value>Відкликано</value>
+  </data>
+  <data name="HostLease.OutcomeEnded" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="HostLeases.PageTitle" xml:space="preserve">
+    <value>Оренда залів</value>
+  </data>
+  <data name="HostLeases.Title" xml:space="preserve">
+    <value>Оренда залів</value>
+  </data>
+  <data name="HostLeases.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="HostLeases.EmptyTitle" xml:space="preserve">
+    <value>Пропозицій немає</value>
+  </data>
+  <data name="HostLeases.EmptyHint" xml:space="preserve">
+    <value>Тут з'являться зали, які студії пропонують вам на певний період.</value>
+  </data>
+  <data name="HostLeases.Accept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="HostLeases.Decline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="HostLeases.Saving" xml:space="preserve">
+    <value>Зберігаємо…</value>
+  </data>
+  <data name="HostLeases.Accepted" xml:space="preserve">
+    <value>Оренду прийнято.</value>
+  </data>
+  <data name="HostLeases.Declined" xml:space="preserve">
+    <value>Оренду відхилено.</value>
+  </data>
+  <data name="HostLeases.StudioFallback" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="ProposeHostLease.PageTitle" xml:space="preserve">
+    <value>Запропонувати зал</value>
+  </data>
+  <data name="ProposeHostLease.Title" xml:space="preserve">
+    <value>Запропонувати зал</value>
+  </data>
+  <data name="ProposeHostLease.Subtitle" xml:space="preserve">
+    <value>Практик зможе створювати тут власні події протягом указаного періоду.</value>
+  </data>
+  <data name="ProposeHostLease.Submit" xml:space="preserve">
+    <value>Запропонувати</value>
+  </data>
+  <data name="ProposeHostLease.FormAria" xml:space="preserve">
+    <value>Пропозиція оренди залу</value>
+  </data>
+  <data name="ProposeHostLease.ForbiddenBody" xml:space="preserve">
+    <value>Пропонувати зал може лише студія.</value>
+  </data>
+  <data name="ProposeHostLease.Grantee" xml:space="preserve">
+    <value>Практик</value>
+  </data>
+  <data name="ProposeHostLease.GranteePlaceholder" xml:space="preserve">
+    <value>оберіть практика</value>
+  </data>
+  <data name="ProposeHostLease.NoCandidates" xml:space="preserve">
+    <value>Спершу запросіть практика у комірці «Практики».</value>
+  </data>
+  <data name="ProposeHostLease.Hall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="ProposeHostLease.WholeVenue" xml:space="preserve">
+    <value>вся студія</value>
+  </data>
+  <data name="ProposeHostLease.From" xml:space="preserve">
+    <value>З</value>
+  </data>
+  <data name="ProposeHostLease.To" xml:space="preserve">
+    <value>До</value>
+  </data>
+  <data name="ProposeHostLease.RateUah" xml:space="preserve">
+    <value>Ставка, грн</value>
+  </data>
+  <data name="ProposeHostLease.RateHint" xml:space="preserve">
+    <value>0 — приймаєте безкоштовно.</value>
+  </data>
+  <data name="ProposeHostLease.Loading" xml:space="preserve">
+    <value>завантаження…</value>
+  </data>
+  <data name="ProposeHostLease.GranteeRequired" xml:space="preserve">
+    <value>Оберіть практика.</value>
+  </data>
+  <data name="ProposeHostLease.WindowRequired" xml:space="preserve">
+    <value>Вкажіть обидві дати.</value>
+  </data>
+  <data name="ProposeHostLease.WindowInvalid" xml:space="preserve">
+    <value>Дата «До» має бути пізнішою за «З».</value>
+  </data>
+  <data name="ProposeHostLease.RateInvalid" xml:space="preserve">
+    <value>Вкажіть ставку 0 або більше.</value>
+  </data>
+  <data name="ProposeHostLease.FixFields" xml:space="preserve">
+    <value>Заповніть виділені поля.</value>
+  </data>
 </root>

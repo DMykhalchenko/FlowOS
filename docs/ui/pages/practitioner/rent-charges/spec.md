@@ -16,7 +16,7 @@ The practitioner's own list of rent charges owed **across every venue they lease
 
 ## Entry point
 
-Linked from `/practitioner/collaborations`'s header, next to the conditional «Запросити» — always visible (`docs/ui/pages/practitioner/collaborations/spec.md`, #4642). Cross-referenced from `HostLease`'s own practitioner surface once it exists (#4646) — the two are siblings: a lease is the agreement, a rent charge is what the agreement has billed so far.
+Linked from `/practitioner/collaborations`'s header, next to the conditional «Запросити» — always visible (`docs/ui/pages/practitioner/collaborations/spec.md`, #4642). Cross-referenced from `HostLease`'s own practitioner surface, [`/practitioner/host-leases`](../host-leases/spec.md) (#4646, which added its link to the same header) — the two are siblings: a lease is the agreement, a rent charge is what the agreement has billed so far.
 
 ## Component inventory
 

@@ -3269,4 +3269,13 @@
   <data name="Pricing.Payer.Studio" xml:space="preserve">
     <value>Студія</value>
   </data>
+  <data name="Feed.GroupHostLeases" xml:space="preserve">
+    <value>Оренда</value>
+  </data>
+  <data name="Feed.HostLeasesEmpty" xml:space="preserve">
+    <value>Ви ще не пропонували залів.</value>
+  </data>
+  <data name="Feed.HostLeasesPropose" xml:space="preserve">
+    <value>Запропонувати зал</value>
+  </data>
 </root>

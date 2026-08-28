@@ -87,13 +87,20 @@ public sealed class FeedGroupOrderTests
                 // «Досліджуй»/«pro-upgrade» move from the left arm to the right, «Сповіщення»/«Практики»/
                 // «Обране» the other way. Only an append at the very END of the rank list (#3183's
                 // «pro-upgrade») leaves every other cell's position untouched.
-                FeedGroupPolicy.FavoritesId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.NotificationsId,
-                FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.WaitlistId,
-                FeedGroupPolicy.StudioId, FeedGroupPolicy.ClientsId,
+                //
+                // #4646 — «Оренда» (host-leases) is appended one place BEFORE «pro-upgrade», which stays
+                // the last-ranked cell: a lease is proposed occasionally, an upgrade nag is read never.
+                // That insertion is still an insertion, so the rule above applies to «pro-upgrade» too —
+                // it keeps its rank position and flips arms, from the ring's right seam to its left. Both
+                // remain at the wrap seam, which is ring-adjacent, so neither has moved in the reader's
+                // hands; every other cell is byte-identical to its pre-#4646 place.
+                FeedGroupPolicy.ProUpgradeId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.PractitionersId,
+                FeedGroupPolicy.NotificationsId, FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.ProductsId,
+                FeedGroupPolicy.WaitlistId, FeedGroupPolicy.StudioId, FeedGroupPolicy.ClientsId,
                 FeedGroupPolicy.ActualId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.SlotsId, FeedGroupPolicy.BookingsId,
                 FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.ContentId,
-                FeedGroupPolicy.AchievementsId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.ProUpgradeId,
+                FeedGroupPolicy.AchievementsId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.HostLeasesId,
             ],
             ids);
     }
@@ -111,8 +118,9 @@ public sealed class FeedGroupOrderTests
     {
         // Reordering must preserve the exact resolved inventory — the fan-out only rearranges.
         var host = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToHashSet();
-        Assert.Equal(18, host.Count);   // #3183 — +1 for «pro-upgrade»; #3731 — +1 for «membership-plans»
+        Assert.Equal(19, host.Count);   // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»
         Assert.Contains(FeedGroupPolicy.ProUpgradeId, host);
+        Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.Contains(FeedGroupPolicy.ActualId, host);
         Assert.Contains(FeedGroupPolicy.StudioId, host);
         Assert.Contains(FeedGroupPolicy.NotificationsId, host);

@@ -183,14 +183,10 @@ public sealed class OrphanedHandlerGuardTests
         // TelegramSettingsBody's Announcement channels section — all three are registered and reached by
         // a real caller now, so all three come off this list.
 
-        // ── Leasing/HostLease (#4626): the aggregate, its consent lifecycle and the Scheduling projection
-        // that actually changes who owns a created slot are all built and exercised; what is missing is a
-        // surface to offer and accept a grant from. #4646 is open for it and names these five.
-        ["ProposeHostLeaseHandler"] = "#4646 — no studio-side view offers a hall to a practitioner yet",
-        ["AcceptHostLeaseHandler"] = "#4646 — nothing lets the practitioner answer, which is what makes a grant live",
-        ["DeclineHostLeaseHandler"] = "#4646 — the other half of the practitioner's answer",
-        ["WithdrawHostLeaseHandler"] = "#4646 — the studio retracting its own unanswered offer, same unbuilt surface",
-        ["EndHostLeaseHandler"] = "#4646 — ending a live grant early, same unbuilt surface",
+        // ── Leasing/HostLease (#4626): all five handlers were wired by #4646 — Propose by the studio's
+        // §4a form (/practitioner/host-leases/new), Withdraw/End by HostLeaseDetail on the «Оренда» feed
+        // cell, and Accept/Decline by the grantee's own cross-tenant page (/practitioner/host-leases),
+        // which is the only surface that can carry the acting actor the consent check reads.
 
         // ── Leasing (#4625/#4642/#4647): SettleRentChargeHandler/WaiveRentChargeHandler were wired by
         // #4642 (RentChargeDetail, on the landlord's «Оплати» feed cell), and RecordRentChargeHandler/
