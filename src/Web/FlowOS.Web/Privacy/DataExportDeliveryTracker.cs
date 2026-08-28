@@ -27,6 +27,12 @@ namespace FlowOS.Web.Privacy;
 /// <para>The notification is read back rather than trusted from the event, because the event carries no
 /// template key: every notification in the platform raises these two, and a tracker that did not ask would
 /// act on somebody's booking confirmation.</para>
+///
+/// <para><b>There is a third outcome neither subclass can see: no verdict at all</b> (#4668). The email
+/// dispatcher returns early when no sender is configured, so on such a host neither event is ever raised
+/// and the package sits in Built indefinitely — not delivered, not failed, indistinguishable from a
+/// handover still in flight. That needs a periodic pass over the table rather than another subscriber
+/// here, which is why it is filed rather than fixed in this file.</para>
 /// </remarks>
 public abstract class DataExportDeliveryTracker : IOutboxEventHandler
 {

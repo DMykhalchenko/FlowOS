@@ -530,6 +530,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyReques
 // #4619 — the automated data-export path, choreographed over the outbox: assemble on request, hand the
 // link over, record delivery only when the transport accepted the message, and complete the privacy
 // request off that. Each hop is its own consumer because each is triggered by a different fact.
+//
+// The two delivery trackers subscribe to NotificationSent/NotificationFailed, which EVERY notification in
+// the platform raises — they read the notification back and return immediately unless it is the
+// export-ready one. That is the price of taking the transport's own verdict rather than an enqueue.
 builder.Services.AddScoped<FlowOS.Web.Privacy.DataExportPackageAssembler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.BeginDataExportPackageAssemblyHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageDeliveredHandler>();

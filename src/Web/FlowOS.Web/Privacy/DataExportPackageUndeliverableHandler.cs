@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Events;
@@ -62,13 +63,26 @@ public sealed class DataExportPackageUndeliverableHandler : DataExportDeliveryTr
             + "the privacy request stays open for the manual path.",
             packageId.Value, payload.FailureCode);
 
-        await _fail
-            .HandleAsync(
-                new FailDataExportPackageCommand(
-                    new PlatformActorId(package.ActorId),
-                    new PrivacyRequestId(package.PrivacyRequestId),
-                    "privacy.export_notification_undeliverable"),
-                cancellationToken)
-            .ConfigureAwait(false);
+        try
+        {
+            await _fail
+                .HandleAsync(
+                    new FailDataExportPackageCommand(
+                        new PlatformActorId(package.ActorId),
+                        new PrivacyRequestId(package.PrivacyRequestId),
+                        "privacy.export_notification_undeliverable"),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // The same guard its delivered sibling carries, and it matters MORE here: this subscribes to
+            // NotificationFailed, which every notification in the platform raises. An escaping refusal
+            // fails the whole outbox row, so the drainer retries it — re-running every OTHER subscriber
+            // of that message each time, a blast radius that grows with each one added later.
+            Logger.LogWarning(
+                "The domain refused failing package {PackageId} after an undeliverable notification: {Code}.",
+                packageId.Value, ex.Message);
+        }
     }
 }

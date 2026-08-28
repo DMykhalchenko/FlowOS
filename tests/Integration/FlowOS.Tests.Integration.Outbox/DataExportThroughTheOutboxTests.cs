@@ -19,6 +19,8 @@ using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Tests.TestKit;
 using FlowOS.Web.Privacy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -132,20 +134,34 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         await log.SaveChangesAsync();
     }
 
-    private BeginDataExportPackageAssemblyHandler Assembly(INotificationRepository notifications)
+    private BeginDataExportPackageAssemblyHandler Assembly(
+        INotificationRepository notifications, string? baseUrl = "https://flowos.example")
     {
         var db = Platform();
         var log = Log();
 
         return new BeginDataExportPackageAssemblyHandler(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Account:BaseUrl"] = baseUrl })
+                .Build(),
             new DataExportPackageAssembler(log, new ExportTrustHistoryHandler(new NoTrustLedger()), TimeProvider.System),
             new RecordingStore(_archives, () => _storeRefuses),
             new DataExportPackageRepository(db),
             new BuildDataExportPackageHandler(new DataExportPackageRepository(db), new RecordingStore(_archives, () => false)),
-            new FailDataExportPackageHandler(new DataExportPackageRepository(Platform())),
+            // A REAL scope factory, because the handler creating its own child scope for the failure record
+            // is the fix for a defect a hand-written double would not have: the shared context still holds
+            // the uncommitted package, and the failing command must not be able to see it.
+            FailInItsOwnScope(),
             RequestNotification(notifications),
             NullLogger<BeginDataExportPackageAssemblyHandler>.Instance);
     }
+
+    private IServiceScopeFactory FailInItsOwnScope() =>
+        new ServiceCollection()
+            .AddScoped<IDataExportPackageRepository>(_ => new DataExportPackageRepository(Platform()))
+            .AddScoped<FailDataExportPackageHandler>()
+            .BuildServiceProvider()
+            .GetRequiredService<IServiceScopeFactory>();
 
     private DataExportPackageDeliveredHandler Delivered(INotificationRepository notifications) => new(
         notifications,
@@ -210,6 +226,11 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
 
     // The transport accepted the message. This is the ONE fact the ruling on #4539 says discharges the
     // obligation — not the enqueue two lines above it.
+    // The token is minted once and never read back out of the package, so the test recovers it the only
+    // way anything downstream can: from the message that was sent.
+    private static string TokenOf(NotificationRequest notification) =>
+        notification.Parameters![NotificationParameterKeys.TargetRoute].Split("token=")[1];
+
     private async Task TransportAcceptsAsync(INotificationRepository notifications)
     {
         var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
@@ -231,8 +252,19 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         var package = Assert.IsType<DataExportPackage>(await PackageOfAsync(actor));
         Assert.Equal(DataExportPackageStatus.Built, package.Status);
         Assert.Single(_archives);
-        Assert.Equal(2, _notifications.Count);
-        Assert.All(_notifications, n => Assert.Equal(PrivacyNotificationTemplateKeys.ExportReady, n.TemplateKey));
+
+        // EMAIL ONLY. The in-app card its siblings send would carry a link the Blazor Router answers
+        // "page not found" for, and a channel with no transport verdict cannot close this loop.
+        var sent = Assert.Single(_notifications);
+        Assert.Equal(NotificationChannel.Email, sent.Channel);
+        Assert.Equal(PrivacyNotificationTemplateKeys.ExportReady, sent.TemplateKey);
+
+        // The link is in the BODY's parameters, not only in the letter's HTML button: a plain-text client,
+        // or a host with no origin configured, would otherwise receive a letter promising a link and
+        // carrying none — and the send would still complete the obligation.
+        Assert.Equal(
+            $"https://flowos.example/privacy/export/{package.Id.Value}?token={Uri.EscapeDataString(TokenOf(sent))}",
+            sent.Parameters!["DownloadUrl"]);
 
         // Enqueued is not delivered: the request is still open at this point, which is the whole ruling.
         Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
@@ -268,10 +300,10 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
 
         await DrainAsync(Assembly(notifications));
 
-        // One archive, one package, one pair of notifications: a second dossier in the bucket is stored
-        // personal data nothing afterwards knows to collect.
+        // One archive, one package, one message: a second dossier in the bucket is stored personal data
+        // nothing afterwards knows to collect.
         Assert.Single(_archives);
-        Assert.Equal(2, _notifications.Count);
+        Assert.Single(_notifications);
         Assert.Equal(package.Id, (await PackageOfAsync(actor))!.Id);
     }
 
@@ -291,6 +323,27 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         // The fallback the owner ruling protects: untouched, so it is still in the operator queue.
         Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
         Assert.Empty(_notifications);
+    }
+
+    // The letter's link is built against a configured origin, and BOTH deploy composes declare
+    // `Account__BaseUrl: ${Account__BaseUrl:-}` — so a host whose .env omits it has the variable set to
+    // the empty string. Sending anyway would put a letter promising a link, and carrying none, in front
+    // of someone whose GDPR request the send then closes.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task WithNoConfiguredOrigin_NothingIsSent_AndThePackageFails(string? baseUrl)
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+
+        await DrainAsync(Assembly(notifications, baseUrl));
+
+        Assert.Empty(_notifications);
+        var package = (await PackageOfAsync(actor))!;
+        Assert.Equal(DataExportPackageStatus.Failed, package.Status);
+        Assert.Equal("privacy.export_no_delivery_origin", package.FailureReason);
+        Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
     }
 
     [Fact]

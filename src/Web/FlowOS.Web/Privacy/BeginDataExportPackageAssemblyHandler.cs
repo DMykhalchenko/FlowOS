@@ -9,6 +9,8 @@ using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Privacy;
@@ -36,37 +38,49 @@ namespace FlowOS.Web.Privacy;
 /// </remarks>
 public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
 {
-    // Email carries the link because the archive expires and the person may not be looking at FlowOS;
-    // in-app because that is where they asked for it. Only the email leg reports a transport verdict —
-    // an in-app row is marked Sent inside Create() and raises no NotificationSent — which is why the
-    // tracker keys on that one and this handler sends both.
-    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.InApp];
+    // EMAIL ONLY, and the three reasons are worth stating because the obvious choice is to add the in-app
+    // card every sibling in this folder sends.
+    //
+    // It is the only channel that reports a TRANSPORT VERDICT — an in-app row is marked Sent inside
+    // Create() and raises no NotificationSent — so it is the only one that can close this loop at all,
+    // and a handover counted on a channel that never answers would leave the request open forever with
+    // nothing recording why. It is the only one that reaches someone who is not looking at FlowOS, which
+    // is most people a week after they asked. And the in-app card, specifically, could not carry this
+    // link: its destination is followed with Nav.NavigateTo through the Blazor Router, which renders the
+    // not-found page for anything that is not a @page — and this download is a minimal-API endpoint.
+    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email];
 
+    private readonly IConfiguration _configuration;
     private readonly DataExportPackageAssembler _assembler;
     private readonly IPrivacyExportStore _store;
     private readonly IDataExportPackageRepository _packages;
     private readonly BuildDataExportPackageHandler _build;
-    private readonly FailDataExportPackageHandler _fail;
+    private readonly IServiceScopeFactory _scopes;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly ILogger<BeginDataExportPackageAssemblyHandler> _logger;
 
     public BeginDataExportPackageAssemblyHandler(
+        IConfiguration configuration,
         DataExportPackageAssembler assembler,
         IPrivacyExportStore store,
         IDataExportPackageRepository packages,
         BuildDataExportPackageHandler build,
-        FailDataExportPackageHandler fail,
+        IServiceScopeFactory scopes,
         RequestNotificationHandler requestNotification,
         ILogger<BeginDataExportPackageAssemblyHandler> logger)
     {
+        _configuration = configuration;
         _assembler = assembler;
         _store = store;
         _packages = packages;
         _build = build;
-        _fail = fail;
+        _scopes = scopes;
         _requestNotification = requestNotification;
         _logger = logger;
     }
+
+    /// <summary>The body parameter the export-ready letter substitutes its absolute link into.</summary>
+    internal const string DownloadUrlParameter = "DownloadUrl";
 
     public string EventType => typeof(FlowOS.Modules.Platform.Domain.Privacy.DataExportRequested).FullName!;
 
@@ -119,7 +133,14 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Recording the built data-export package for privacy request {RequestId} failed.", requestId.Value);
+
+            // The bytes are already in the store and no row will ever name them. IPrivacyExportStore has
+            // no listing operation by design, so nothing afterwards could find this object again: a
+            // complete personal dossier would sit in the bucket, unreachable and uncollectable. This is
+            // the one moment the reference is still known. Best-effort, like the failure record below —
+            // and in that order, so a store that also refuses cannot cost us the reason.
             await FailAsync(actorId, requestId, "privacy.export_build_failed", cancellationToken).ConfigureAwait(false);
+            await ForgetAsync(reference, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -148,7 +169,33 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
         // parameter bag is never scrubbed, so this credential rests on the notification row — readable
         // only by its own recipient, and useless after the link's seven days.
         var route = DataExportDownloadEndpoints.RouteFor(built.PackageId, built.Token);
-        var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = route };
+
+        // THE LETTER'S OWN TEXT MUST CARRY THE LINK, not only its HTML button.
+        //
+        // EmailLetterComposer renders the CTA from TargetRoute against the configured origin, and returns
+        // null when no origin is configured — prod declares `Account__BaseUrl` with an empty default — so
+        // the mail then goes out as the plain-text body alone. A body that says "open the link below"
+        // above nothing, followed by MarkSent, would record a GDPR obligation as discharged against a
+        // message that handed over nothing. The same holds for any text-only mail client. So the URL is
+        // an ordinary template parameter of the body as well (the shape the password-reset mail already
+        // uses), and if there is no origin to build one from, this refuses to send at all.
+        var origin = FirstConfigured(_configuration["Account:BaseUrl"], _configuration["Seo:BaseUrl"]);
+
+        if (origin is null)
+        {
+            _logger.LogError(
+                "No Account:BaseUrl or Seo:BaseUrl is configured, so the export link for privacy request "
+                + "{RequestId} cannot be written into a message. The request stays open for the manual path.",
+                requestId.Value);
+            await FailAsync(actorId, requestId, "privacy.export_no_delivery_origin", cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var parameters = new Dictionary<string, string>
+        {
+            [NotificationParameterKeys.TargetRoute] = route,
+            [DownloadUrlParameter] = origin + route,
+        };
 
         var accepted = false;
 
@@ -188,12 +235,41 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
             await FailAsync(actorId, requestId, "privacy.export_notification_refused", cancellationToken).ConfigureAwait(false);
     }
 
+    // The origin a person follows a link to from an email, resolved exactly as EmailLetterComposer does —
+    // Account:BaseUrl first, Seo:BaseUrl second — because the two must not disagree about where this link
+    // points. An EMPTY value is not a configured one: both deploy composes declare
+    // `Account__BaseUrl: ${Account__BaseUrl:-}`, so on a host whose .env omits it the variable exists and
+    // is "", which `??` would happily select.
+    private static string? FirstConfigured(params string?[] candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (!string.IsNullOrWhiteSpace(candidate))
+                return candidate.Trim().TrimEnd('/');
+        }
+
+        return null;
+    }
+
+    /// <summary>Record why this went to a human — in a scope of its own, deliberately.</summary>
+    /// <remarks>
+    /// The failure this is most needed for is a <c>Build</c> whose commit threw, and that leaves an ADDED
+    /// package tracked on the shared scoped <c>PlatformDbContext</c>. The failing command asks the
+    /// database whether a package exists, which cannot see an uncommitted insert, so it would begin a
+    /// SECOND one — and the save would then try to write both, hit the one-package-per-request unique
+    /// index, and be swallowed here. The reason would be lost precisely in the case it exists for. A
+    /// child scope gives it a context holding nothing, which is the only state that question has a
+    /// correct answer in (ADR-0014's reasoning, arriving through a background handler rather than a
+    /// circuit).
+    /// </remarks>
     private async Task FailAsync(
         PlatformActorId actorId, PrivacyRequestId requestId, string reason, CancellationToken cancellationToken)
     {
         try
         {
-            await _fail
+            await using var scope = _scopes.CreateAsyncScope();
+
+            await scope.ServiceProvider.GetRequiredService<FailDataExportPackageHandler>()
                 .HandleAsync(new FailDataExportPackageCommand(actorId, requestId, reason), cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -203,6 +279,20 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
             // so a throw here would only turn a request that is already a human's problem into a poison
             // outbox row that retries the whole assembly forever.
             _logger.LogError(ex, "Recording the data-export failure for privacy request {RequestId} failed.", requestId.Value);
+        }
+    }
+
+    private async Task ForgetAsync(string reference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _store.DeleteAsync(reference, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Nothing better is available here — the alternative to logging it is throwing, which would
+            // redeliver the whole assembly and store a second dossier beside the one we failed to remove.
+            _logger.LogError(ex, "Deleting the orphaned data-export archive {Reference} failed.", reference);
         }
     }
 

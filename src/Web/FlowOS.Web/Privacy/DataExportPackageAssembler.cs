@@ -95,7 +95,7 @@ public sealed class DataExportPackageAssembler
             foreach (var section in records.GroupBy(r => r.Section, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal))
             {
                 var rows = section.Select(Render).ToList();
-                Write(archive, $"{section.Key}.json", JsonSerializer.Serialize(rows, Json));
+                Write(archive, EntryNameFor(section.Key), JsonSerializer.Serialize(rows, Json));
                 sections.Add(new SectionManifest(section.Key, rows.Count));
             }
 
@@ -117,6 +117,20 @@ public sealed class DataExportPackageAssembler
         }
 
         return buffer.ToArray();
+    }
+
+    // A section name comes out of a database column, and here it decides a file name inside the archive.
+    // Every writer today uses a dot-namespaced constant (crm.client, booking.booking), so this refuses
+    // rather than sanitises: a separator would silently nest the entry in a folder, and a section called
+    // "manifest" would collide with the file that describes the export. Both are defects in the
+    // describing event, and the caller turns this into a failed package with the request left to a human
+    // — which is the right outcome for a dossier we cannot lay out correctly.
+    private static string EntryNameFor(string section)
+    {
+        if (section.Contains('/') || section.Contains('\\') || section.Equals("manifest", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("privacy.export_section_name_unusable");
+
+        return $"{section}.json";
     }
 
     private static void Write(ZipArchive archive, string entryName, string content)
