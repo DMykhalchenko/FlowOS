@@ -1,0 +1,100 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #4663 — the same visual language as CollaborationsPage, declared HERE because Blazor scopes a
+   stylesheet to the component that owns it. Borrowing a sibling's `.cl-*` names reads as reuse and is
+   not: measured live 2026-08-28, this page's borrowed `.cl-shell` computed `max-width: none` and carried
+   no scope attribute at all, while /practitioner/collaborations (which declares them) reported 560px.
+   Only the rules this page actually uses are here — no `.cl-actions`/`.cl-btn`/`.cl-message` etc., since
+   this page is read-only and offers no per-row action (spec: "no action buttons at all"). */
+.cl-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cl-header { margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, 16px); }
+
+.cl-title {
+    margin: 0;
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+}
+
+.cl-empty, .cl-empty-hint {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--sumi-3, #897e6c);
+}
+
+.cl-empty-hint { font-size: 13px; color: var(--sumi-3, #6a6153); }
+
+.cl-empty-state {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 32px 0;
+    align-items: center;
+    text-align: center;
+}
+
+.cl-list { display: flex; flex-direction: column; }
+
+.cl-card {
+    padding: 16px 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+}
+
+.cl-card + .cl-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line, rgba(42,38,32,.10));
+}
+
+.cl-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cl-studio-name {
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+}
+
+.cl-badges { display: flex; align-items: center; gap: 6px; }
+
+.cl-status-pill {
+    display: inline-flex;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* Status colour is a SECOND channel beside the word, never the only one — the pill always carries its
+   own text (component-canon: state is never colour alone). Matches the mockup's due/settled/other split. */
+.cl-status-pill--due { color: var(--ouchre-ink, #b8923c); }
+.cl-status-pill--settled { color: var(--take-ink, #4b6132); }
+
+.cl-status-pill--waived,
+.cl-status-pill--cancelled {
+    color: var(--sumi-3, #897e6c);
+}
+
+@media (max-width: 480px) {
+    .cl-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+}
