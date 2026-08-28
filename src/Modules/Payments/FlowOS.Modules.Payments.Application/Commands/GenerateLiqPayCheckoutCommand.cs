@@ -145,7 +145,17 @@ public sealed class GenerateLiqPayCheckoutHandler
         var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.LiqPay);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #4612 — the duplicate guard above is a READ, so two concurrent FIRST attempts for one booking
+        // both find no prior attempt, both keep provider ref == subject ref (the line above), and both
+        // arrive here. The loser trips uq_payments_tenant_order_id, and before this it escaped as a
+        // DbUpdateException: an unhandled 500 on the rail that carries client prepay, where a double-tap
+        // on «Оплатити» is the ordinary case rather than an edge one. It now gets the same refusal the
+        // sequential duplicate gets, twelve lines up.
+        //
+        // A RETRY cannot reach this: it mints its own reference, which is what that branch exists for.
+        if (!await _repository.TrySaveChangesAsync(payment, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
 
         // #3637 — shared with the resume path so the two payloads cannot drift apart; a resumed checkout is
         // only the SAME charge for as long as it is byte-identical to the one first issued.

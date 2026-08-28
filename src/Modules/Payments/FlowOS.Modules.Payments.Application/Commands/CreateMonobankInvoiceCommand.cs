@@ -72,7 +72,10 @@ public sealed class CreateMonobankInvoiceHandler
         //    taken and invisible — the trade the issue asks for. The loser's DbUpdateException surfaces
         //    as a 500 rather than `payment.order_id_exists`; that was already true of this race before
         //    the reorder (both callers reached SaveChanges), but the window it needs is now a network
-        //    round trip instead of microseconds — tracked as #4612.
+        //    round trip instead of microseconds. FIXED IN #4612: the commit answers through
+        //    TrySaveChangesAsync, so the loser now gets `payment.order_id_exists` like the sequential
+        //    case. The unreachable invoice is unchanged and remains the accepted cost — money not taken,
+        //    against money taken and invisible.
         // 2. No Pending row exists WHILE the invoice is being minted, so for the length of that call a
         //    rotate/disconnect is no longer blocked — on a PROVEN credential the old row blocked it for
         //    the whole round trip. Strictly narrower than the hole being closed: this window is one call
@@ -111,7 +114,13 @@ public sealed class CreateMonobankInvoiceHandler
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })
             connection.MarkVerified(DateTimeOffset.UtcNow);
 
-        await _repository.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
+        // #4612 — the existence check at the top of this handler is a read, and two callers for the same
+        // OrderId can both pass it and both arrive here. The loser trips uq_payments_tenant_order_id, and
+        // before this it escaped as a DbUpdateException the endpoint had nothing to do with: an unhandled
+        // 500. It now gets the answer the sequential case gets. The stamp above rides in this same commit
+        // deliberately (INV-PAY-012), which is why the try is on the SAVE and not on the add.
+        if (!await _repository.TrySaveChangesAsync(payment, CancellationToken.None).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
 
         return new MonobankInvoiceResult(pageUrl, payment.Id.Value, invoiceId);
     }

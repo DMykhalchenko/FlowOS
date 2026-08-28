@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -118,6 +119,23 @@ file sealed class FakePaymentRepository : IPaymentRepository
         ct.ThrowIfCancellationRequested();
         SaveCount++;
         return Task.CompletedTask;
+    }
+
+    // #4612 — whether the order-id index actually refuses a concurrent duplicate is a PostgreSQL fact,
+    // proved in DuplicateOrderIdRaceTests against a real database. What this flag is for is the OTHER
+    // half, which lives in the handler and nothing else covers: that a lost race is turned into
+    // `payment.order_id_exists` rather than propagating as whatever the repository felt like.
+    public bool NextSaveLosesTheOrderIdRace { get; set; }
+
+    public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct)
+    {
+        if (NextSaveLosesTheOrderIdRace)
+            return Task.FromResult(false);
+
+        // Counted like the plain save it replaced, so an assertion about "how many times did this commit"
+        // keeps meaning that across both paths.
+        SaveCount++;
+        return Task.FromResult(true);
     }
 }
 
@@ -921,6 +939,47 @@ public sealed class PaymentApplicationTests
         Assert.Equal("https://pay.monobank.ua/inv_fake", result.PageUrl);
         Assert.Equal("inv_fake", result.InvoiceId);
         Assert.NotEqual(Guid.Empty, result.PaymentId);
+    }
+
+    // #4612 — the same race on the LiqPay rail, which is the one that actually carries client prepay: two
+    // concurrent FIRST attempts both find no prior attempt, both keep provider ref == subject ref, and the
+    // loser is refused at the commit. A retry cannot reach this — it mints its own reference.
+    [Fact]
+    public async Task GenerateLiqPayCheckout_LosingTheRaceAtTheCommit_ThrowsOrderIdExists()
+    {
+        var repo = new FakePaymentRepository { NextSaveLosesTheOrderIdRace = true };
+        var handler = new GenerateLiqPayCheckoutHandler(
+            repo, Fakes.Orders(), new FakeSignatureService(), new FakePaymentProviderCredentialResolver(),
+            new FakeProEntitlementQuery(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new GenerateLiqPayCheckoutCommand(
+                    Tenant, ConnectionOwner.Studio(Tenant), Client, "liqpay-race", 10000, "Plan", "https://cb", "https://ret"),
+                CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderIdExists, refusal.Message);
+    }
+
+    // #4612 — the CONCURRENT duplicate, which the test below it cannot reach: there, the existence check
+    // catches the second caller. Here both callers passed that check (it is a read) and both minted an
+    // invoice, so the refusal comes from the commit — and the caller must be told the same thing the
+    // sequential case tells them, not handed a database exception the endpoint has no answer for.
+    [Fact]
+    public async Task CreateMonobankInvoice_LosingTheRaceAtTheCommit_ThrowsOrderIdExists()
+    {
+        var repo = new FakePaymentRepository { NextSaveLosesTheOrderIdRace = true };
+        var handler = new CreateMonobankInvoiceHandler(
+            repo, Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections());
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, "mono-race", 10000, "Plan", "https://wh", "https://ret"),
+                CancellationToken.None));
+
+        // The exact code, not merely "it threw": the endpoint maps this string to a 4xx the client can act
+        // on, and any other InvalidOperationException reaching here is still a 500 wearing a handled look.
+        Assert.Equal(DomainErrorCodes.Payment.OrderIdExists, refusal.Message);
     }
 
     [Fact]
