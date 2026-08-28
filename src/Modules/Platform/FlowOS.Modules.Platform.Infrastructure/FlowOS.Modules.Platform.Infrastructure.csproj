@@ -8,6 +8,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- #4617 — the R2 (S3-compatible) adapter behind IPrivacyExportStore. Same SDK the media store
+         uses; a separate port and a separate bucket, per the storage ruling on #4539. -->
+    <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Facebook" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />

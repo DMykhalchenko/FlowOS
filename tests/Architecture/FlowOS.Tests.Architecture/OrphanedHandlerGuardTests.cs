@@ -197,6 +197,18 @@ public sealed class OrphanedHandlerGuardTests
         // CancelRentChargeHandler by #4647 (raised on a rented occurrence's ScheduleCreated, cancelled on
         // ClassCancelled, sharing one idempotency key between the raiser and the canceller). All four now
         // have real callers — the Leasing section of this list is empty.
+
+        // ── Data export (#4617): the Platform half of the automated path — the package aggregate's five
+        // commands and the store behind them. Their caller is the Web orchestration that assembles the
+        // dossier and sends the link, which is #4619 and open. Listed rather than left to look reachable:
+        // this guard reads any file naming a handler as a caller, so a doc comment is enough to make an
+        // orphan read as wired — which is the one thing worse than an orphan.
+        ["BuildDataExportPackageHandler"] =
+            "#4619 — nothing assembles a dossier or stores one yet, so nothing has an artefact to record",
+        ["RecordDataExportPackageDeliveredHandler"] =
+            "#4619 — the notification carrying the link is what calls this, and it is not sent yet",
+        ["GetDataExportPackageByIdQueryHandler"] =
+            "#4619 — the download endpoint reads a package before serving it; the endpoint is unbuilt",
     };
 
     [Fact]
