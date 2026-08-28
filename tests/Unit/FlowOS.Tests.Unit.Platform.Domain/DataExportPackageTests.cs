@@ -337,4 +337,93 @@ public class DataExportPackageTests
         Assert.Equal("privacy.export_failure_reason_required", error.Message);
         Assert.Equal(DataExportPackageStatus.Building, package.Status);
     }
+
+    [Fact]
+    public void Collect_OnAPackageWithALiveLink_IsRefused()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var package = Built(now);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => package.Collect(now.Add(DataExportDeliveryLink.Lifetime).AddDays(-1)));
+
+        Assert.Equal("privacy.export_package_link_not_expired", error.Message);
+        Assert.Equal(ArtifactRef, package.ArtifactRef);
+        Assert.Empty(package.DomainEvents);
+    }
+
+    [Fact]
+    public void Collect_OnceTheLinkHasExpired_ClearsTheArtifactRefAndKeepsTheAuditTrail()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var package = Built(now);
+        package.RecordDelivered(now);
+        package.ClearDomainEvents();
+
+        var collectedAt = now.Add(DataExportDeliveryLink.Lifetime).AddTicks(1);
+        package.Collect(collectedAt);
+
+        Assert.Null(package.ArtifactRef);
+        // The row survives as the audit trail — status and the built/delivered stamps stay readable.
+        Assert.Equal(DataExportPackageStatus.Delivered, package.Status);
+        Assert.Equal(now, package.BuiltAtUtc);
+        Assert.Equal(now, package.DeliveredAtUtc);
+        var evt = Assert.IsType<DataExportPackageCollected>(Assert.Single(package.DomainEvents));
+        Assert.Equal(ArtifactRef, evt.CollectedArtifactReference);
+        Assert.Equal(package.PrivacyRequestId, evt.RequestId);
+        Assert.Equal(collectedAt, evt.CollectedAtUtc);
+    }
+
+    [Fact]
+    public void Collect_IsIdempotentOnceAlreadyCollected()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var package = Built(now);
+        var expiredAt = now.Add(DataExportDeliveryLink.Lifetime).AddTicks(1);
+        package.Collect(expiredAt);
+        package.ClearDomainEvents();
+
+        package.Collect(expiredAt.AddDays(1));
+
+        Assert.Null(package.ArtifactRef);
+        Assert.Empty(package.DomainEvents);
+    }
+
+    [Fact]
+    public void Collect_OnAPackageThatNeverBuilt_IsANoOp()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var package = Building(now);
+
+        package.Collect(now);
+
+        Assert.Null(package.ArtifactRef);
+        Assert.Empty(package.DomainEvents);
+    }
+
+    [Fact]
+    public void Erase_BypassesTheExpiryGuardBecauseTheActorIsBeingDeletedAnyway()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var package = Built(now);
+
+        // The link is nowhere near expired — Erase must still collect it, unlike Collect.
+        package.Erase(now.AddMinutes(5));
+
+        Assert.Null(package.ArtifactRef);
+        var evt = Assert.IsType<DataExportPackageCollected>(Assert.Single(package.DomainEvents));
+        Assert.Equal(ArtifactRef, evt.CollectedArtifactReference);
+    }
+
+    [Fact]
+    public void Erase_IsIdempotentAndDoesNotThrowWithNothingToCollect()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var package = Building(now);
+
+        package.Erase(now);
+
+        Assert.Null(package.ArtifactRef);
+        Assert.Empty(package.DomainEvents);
+    }
 }

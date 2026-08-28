@@ -192,5 +192,46 @@ public sealed class DataExportPackage : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new DataExportPackageFailed(ActorId, Id, PrivacyRequestId, FailureReason, now));
     }
 
+    /// <summary>The delivery link has expired: nobody can use it any longer, so the archive is removed.</summary>
+    /// <remarks>
+    /// <para>Refuses a package whose link has not expired — the owner ruling on #4539 that a collector must
+    /// never delete a LIVE package archive, because that turns a working link into a 404 with nothing to
+    /// tell the person why. <see cref="Erase"/> is the one caller allowed to bypass this.</para>
+    ///
+    /// <para>Idempotent when there is nothing left to collect, the same shape as <see cref="RecordDelivered"/>
+    /// and <see cref="Fail"/>: a sweep that re-reads a row it already collected before its next
+    /// <c>SaveChanges</c> must not fail on what it already did.</para>
+    /// </remarks>
+    public void Collect(DateTimeOffset now)
+    {
+        if (ArtifactRef is null)
+            return;
+
+        if (DeliveryLink is not { } link || !link.IsExpired(now))
+            throw new InvalidOperationException("privacy.export_package_link_not_expired");
+
+        var collected = ArtifactRef;
+        ArtifactRef = null;
+
+        _domainEvents.Add(new DataExportPackageCollected(ActorId, Id, PrivacyRequestId, collected, now));
+    }
+
+    /// <summary>Art. 17: the actor is being erased, so their export goes with them even while the link is still live.</summary>
+    /// <remarks>
+    /// The task's own DoD (#4666) is explicit that this must NOT wait for the link to expire — an actor who
+    /// asked to be forgotten is not still checking their downloads, so the concern <see cref="Collect"/>'s
+    /// expiry guard exists for does not apply here. Idempotent for the same reason as <see cref="Collect"/>.
+    /// </remarks>
+    public void Erase(DateTimeOffset now)
+    {
+        if (ArtifactRef is null)
+            return;
+
+        var collected = ArtifactRef;
+        ArtifactRef = null;
+
+        _domainEvents.Add(new DataExportPackageCollected(ActorId, Id, PrivacyRequestId, collected, now));
+    }
+
     public void ClearDomainEvents() => _domainEvents.Clear();
 }

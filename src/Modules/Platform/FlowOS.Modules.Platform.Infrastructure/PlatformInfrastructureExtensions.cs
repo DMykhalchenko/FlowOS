@@ -126,6 +126,14 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<GetDataExportPackageByIdQueryHandler>();
         services.AddPrivacyExportStore(configuration);
 
+        // #4666 — collecting the archive once it is no longer owed: the clock-driven sweep, and the
+        // Art. 17 half an erasure command calls directly (Web wires the outbox handler that invokes it).
+        services.AddScoped<CollectExpiredDataExportArchivesHandler>();
+        services.AddScoped<CollectDataExportArchivesForErasureHandler>();
+        services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Privacy.DataExportArchiveCollectionWorker>(
+            "platform-data-export-archive-collection",
+            FlowOS.Modules.Platform.Infrastructure.Privacy.DataExportArchiveCollectionWorker.SweepInterval);
+
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();
         // #4076 — the operator queue and the terminal state it records.
