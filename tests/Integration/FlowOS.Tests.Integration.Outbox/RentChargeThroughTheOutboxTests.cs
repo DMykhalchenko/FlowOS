@@ -201,7 +201,8 @@ public sealed class RentChargeThroughTheOutboxTests : IClassFixture<OutboxFixtur
 
         var raise = new RentChargeOnScheduleCreatedHandler(
             new LeasedHostGrantRepository(scheduling),
-            new RecordRentChargeHandler(charges, TimeProvider.System));
+            new RecordRentChargeHandler(charges, TimeProvider.System),
+            NullLogger<RentChargeOnScheduleCreatedHandler>.Instance);
 
         var cancel = new RentChargeOnClassCancelledHandler(
             charges, new CancelRentChargeHandler(charges, TimeProvider.System));

@@ -11,6 +11,7 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Leasing;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace FlowOS.Tests.Component;
@@ -69,7 +70,9 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
             .Returns((RentCharge?)null);
 
         return (new RentChargeOnScheduleCreatedHandler(
-            grantRepo, new RecordRentChargeHandler(charges, TimeProvider.System)), charges);
+            grantRepo,
+            new RecordRentChargeHandler(charges, TimeProvider.System),
+            NullLogger<RentChargeOnScheduleCreatedHandler>.Instance), charges);
     }
 
     private static RentCharge? Recorded(IRentChargeRepository charges) =>
@@ -174,12 +177,12 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
         Assert.Null(Recorded(charges));
     }
 
-    private OutboxMessage CancelledMessage() =>
+    private OutboxMessage CancelledMessage(string reasonCode = "instructor_ill") =>
         OutboxMessage.For(
             _landlord,
             typeof(ClassCancelled).FullName!,
             JsonSerializer.Serialize(new ClassCancelled(
-                _landlord, _slotId, _createdAt.AddDays(1), "instructor_ill", WasBookingOpen: true)),
+                _landlord, _slotId, _createdAt.AddDays(1), reasonCode, WasBookingOpen: true)),
             _createdAt.AddDays(1));
 
     private RentCharge DueCharge() =>
@@ -241,6 +244,34 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
         await handler.HandleAsync(CancelledMessage(), CancellationToken.None);
 
         Assert.Equal(RentChargeStatus.Settled, charge.Status);
+    }
+
+    // ClassCancelled's ReasonCode is unbounded free text (the 120-char cap is client-side only) and
+    // RentCharge.TerminalReasonCode is varchar(256). Left unclamped, the overflow does not merely lose a
+    // reason: it fails the whole ClassCancelled MESSAGE, taking the calendar removal and the studio
+    // announcement down with it — OutboxDrainer runs a message's subscribers in one try block.
+    [Fact]
+    public async Task AReasonCodeLongerThanTheColumn_IsClampedInsteadOfPoisoningTheMessage()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge);
+
+        await handler.HandleAsync(CancelledMessage(new string('x', 400)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
+        Assert.Equal(256, charge.TerminalReasonCode?.Length);
+    }
+
+    // Blank is not a reason, and RentCharge.Cancel refuses one.
+    [Fact]
+    public async Task ABlankReasonCode_FallsBackToANamedOne()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge);
+
+        await handler.HandleAsync(CancelledMessage("   "), CancellationToken.None);
+
+        Assert.Equal("occurrence_cancelled", charge.TerminalReasonCode);
     }
 
     [Fact]

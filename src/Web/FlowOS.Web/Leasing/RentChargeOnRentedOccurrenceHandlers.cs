@@ -10,6 +10,7 @@ using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Leasing;
 
@@ -26,11 +27,16 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
 {
     private readonly ILeasedHostGrantRepository _grants;
     private readonly RecordRentChargeHandler _record;
+    private readonly ILogger<RentChargeOnScheduleCreatedHandler> _logger;
 
-    public RentChargeOnScheduleCreatedHandler(ILeasedHostGrantRepository grants, RecordRentChargeHandler record)
+    public RentChargeOnScheduleCreatedHandler(
+        ILeasedHostGrantRepository grants,
+        RecordRentChargeHandler record,
+        ILogger<RentChargeOnScheduleCreatedHandler> logger)
     {
         _grants = grants;
         _record = record;
+        _logger = logger;
     }
 
     public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ScheduleCreated).FullName!;
@@ -54,11 +60,16 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
             .ListForActorAsync(landlord, actor, cancellationToken)
             .ConfigureAwait(false);
 
-        // Resolved AT THE MOMENT OF CREATION, not at the class's start. That is the moment
-        // CreateScheduleSlotHandler.ResolveOwnerAsync read to decide this slot was the practitioner's, so
-        // reading the same moment here finds the same grant — and unlike DateTimeOffset.UtcNow it gives a
+        // Resolved AT THE MOMENT OF CREATION, not at the class's start: a class booked beyond the lease's
+        // end is still rented under the lease that authorised it, and reading `start` would leave it
+        // practitioner-owned and charged to nobody. Unlike DateTimeOffset.UtcNow it also gives a
         // redelivery the same answer as the first delivery, which is what makes the charge reproducible.
-        // A class booked beyond the lease's end is still rented under the lease that authorised it.
+        //
+        // NEARLY the same instant CreateScheduleSlotHandler.ResolveOwnerAsync read to decide the slot was
+        // the practitioner's, not exactly it: that handler calls DateTimeOffset.UtcNow and CreateCore then
+        // stamps OccurredAtUtc from its own. A grant whose EffectiveToUtc falls in that microsecond gap
+        // yields a practitioner-owned slot this handler declines to charge for — which the warning below
+        // is what makes visible rather than silent.
         var grant = grants
             .Where(g => g.AuthorisesAt(payload.OccurredAtUtc, new HallId(payload.HallId)))
             // Overlapping grants for one hall are possible (a renewal signed before the old one lapsed).
@@ -69,10 +80,22 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
             .FirstOrDefault();
 
         // No grant covering the creation: the slot says a practitioner owns it, so one existed then and
-        // the projection has since dropped it (HostLeaseEnded removes the row). Nothing to charge
-        // against — DEC-098 fixes the rate as of the grant, and a grant we cannot read has no rate.
+        // the projection has since dropped it (HostLeaseEnded removes the row, and a redelivery of this
+        // creation after that ending lands exactly here). Nothing to charge against — DEC-098 fixes the
+        // rate as of the grant, and a grant we cannot read has no rate.
+        //
+        // Logged rather than returned in silence: this is a receivable the landlord is owed and will
+        // never be billed for, and a bare `return` makes it indistinguishable from the ordinary
+        // studio-owned case in every log and metric — which is the shape of defect that survives for
+        // months because nothing ever looks wrong.
         if (grant is null)
+        {
+            _logger.LogWarning(
+                "Rent unbilled: slot {SlotId} in tenant {TenantId} is owned by practitioner {ActorId}, "
+                + "but no leased host grant covers hall {HallId} at {OccurredAtUtc}.",
+                payload.SlotId.Value, landlord.Value, actor.Value, payload.HallId, payload.OccurredAtUtc);
             return;
+        }
 
         // A free lease is not a forgiven one (DEC-096): recording zero would put a receivable on the
         // landlord's books that can never be settled into anything, and RentCharge.Record refuses it.
@@ -148,9 +171,28 @@ public sealed class RentChargeOnClassCancelledHandler : IOutboxEventHandler
             return;
 
         await _cancel.HandleAsync(
-            new CancelRentChargeCommand(landlord, charge.Id, payload.ReasonCode ?? "occurrence_cancelled"),
+            new CancelRentChargeCommand(landlord, charge.Id, ReasonCodeFor(payload.ReasonCode)),
             cancellationToken).ConfigureAwait(false);
     }
+
+    // ClassCancelled's ReasonCode is UNBOUNDED free text: ScheduleSlot.Cancel only refuses null/blank,
+    // the slot never stores it, and the 120-character cap is `maxlength` on SlotDetail's input — i.e.
+    // client-side only. RentCharge.TerminalReasonCode is varchar(256), and this handler is the first
+    // consumer to write that text into a length-limited column.
+    //
+    // Clamped rather than left to the database, because the cost is not this charge: a DbUpdateException
+    // here fails the whole ClassCancelled MESSAGE, and OutboxDrainer runs a message's subscribers in one
+    // try block — so the calendar removal and the studio announcement behind this handler would never run
+    // for that cancellation, five times over, and then the message is abandoned. A truncated reason on
+    // one row is a far smaller loss than that, and a consumer must not poison a shared message with
+    // another module's free text.
+    private static string ReasonCodeFor(string? reasonCode) =>
+        string.IsNullOrWhiteSpace(reasonCode) ? "occurrence_cancelled"
+        : reasonCode.Length <= MaxReasonCodeLength ? reasonCode
+        : reasonCode[..MaxReasonCodeLength];
+
+    // RentCharge.TerminalReasonCode's mapped length (LeasingDbContext).
+    private const int MaxReasonCodeLength = 256;
 
     private sealed record ClassCancelledPayload(
         GuidValue? TenantId, GuidValue? SlotId, DateTimeOffset CancelledAtUtc, string? ReasonCode, bool WasBookingOpen);
