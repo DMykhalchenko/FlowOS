@@ -36,6 +36,14 @@ public sealed class LeasedHostGrant
     public DateTimeOffset EffectiveToUtc { get; private set; }
     public DateTimeOffset ProjectedAtUtc { get; private set; }
 
+    // #4652 — set when HostLeaseEnded arrived. The row is kept as a TOMBSTONE rather than deleted,
+    // because deleting it left nothing for a late activation to collide with: OutboxDrainer continues
+    // past a failed message, so an activation that threw once and is retried AFTER its own ending has
+    // drained would re-Add the grant, and no event would remain that could ever remove it again. Ended
+    // is terminal on the aggregate (HostLease.End refuses anything but Proposed/Active), so a row that
+    // has reached this state can never legitimately authorise anything again.
+    public DateTimeOffset? EndedAtUtc { get; private set; }
+
     // Required by EF Core for materialization.
     private LeasedHostGrant() { }
 
@@ -70,6 +78,30 @@ public sealed class LeasedHostGrant
         DateTimeOffset projectedAtUtc)
         => new(hostLeaseId, tenantId, granteeActorId, hallId, rateKopecks, effectiveFromUtc, effectiveToUtc, projectedAtUtc);
 
+    // #4652 — the ending, recorded rather than deleted. Idempotent: a redelivered ending must leave the
+    // row saying the same thing, and must not move the moment it says the lease ended.
+    public void MarkEnded(DateTimeOffset endedAtUtc)
+    {
+        EndedAtUtc ??= endedAtUtc;
+    }
+
+    // A grant that has ended, projected for the first time by the ENDING itself — the case where the
+    // activation never landed (it threw, and its retry is still ahead of us). It carries no window and no
+    // rate because the ending event holds neither; it does not need them, since an ended grant authorises
+    // nothing whatever it is asked. Its whole job is to be FOUND by that retry.
+    public static LeasedHostGrant Tombstone(
+        Guid hostLeaseId,
+        TenantId tenantId,
+        PlatformActorId granteeActorId,
+        HallId? hallId,
+        DateTimeOffset endedAtUtc)
+    {
+        var grant = new LeasedHostGrant(
+            hostLeaseId, tenantId, granteeActorId, hallId, rateKopecks: 0, endedAtUtc, endedAtUtc, endedAtUtc);
+        grant.EndedAtUtc = endedAtUtc;
+        return grant;
+    }
+
     // Idempotent re-projection: the outbox delivers at least once, so the same activation may arrive
     // twice and must leave one row saying the same thing.
     public void Refresh(HallId? hallId, long rateKopecks, DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, DateTimeOffset projectedAtUtc)
@@ -84,7 +116,11 @@ public sealed class LeasedHostGrant
     // The whole question this projection exists to answer. Expiry is read here rather than swept by a
     // job, for the reason DEC-098 gives: a job that flips state on a clock can disagree with the clock.
     public bool AuthorisesAt(DateTimeOffset nowUtc, HallId? hallId) =>
-        nowUtc >= EffectiveFromUtc
+        // #4652 — an ended lease authorises nothing, at any instant. Deliberately NOT "ended before
+        // nowUtc": the ending is a fact about the GRANT, not a second window, and answering "it was
+        // authorised back then" would resurrect the very authorisation this tombstone exists to revoke.
+        EndedAtUtc is null
+        && nowUtc >= EffectiveFromUtc
         && nowUtc < EffectiveToUtc
         && (HallId is null || HallId == hallId);
 }

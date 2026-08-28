@@ -240,6 +240,7 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(g => g.EffectiveFromUtc).HasColumnName("effective_from_utc");
             b.Property(g => g.EffectiveToUtc).HasColumnName("effective_to_utc");
             b.Property(g => g.ProjectedAtUtc).HasColumnName("projected_at_utc");
+            b.Property(g => g.EndedAtUtc).HasColumnName("ended_at_utc");
 
             // The one query this table serves: "what does this actor hold at this venue".
             b.HasIndex(nameof(LeasedHostGrant.TenantId), nameof(LeasedHostGrant.GranteeActorId))

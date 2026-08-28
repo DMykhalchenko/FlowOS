@@ -257,6 +257,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("effective_to_utc");
 
+                    b.Property<DateTimeOffset?>("EndedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at_utc");
+
                     b.Property<Guid>("GranteeActorId")
                         .HasColumnType("uuid")
                         .HasColumnName("grantee_actor_id");
