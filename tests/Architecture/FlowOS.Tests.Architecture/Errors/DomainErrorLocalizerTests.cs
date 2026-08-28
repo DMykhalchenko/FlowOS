@@ -1,10 +1,67 @@
 using System.Globalization;
+using System.Reflection;
 using FlowOS.BuildingBlocks.Application.Errors;
 
 namespace FlowOS.Tests.Architecture.Errors;
 
 public sealed class DomainErrorLocalizerTests
 {
+    // #4627: the two lists above are hand-maintained and missed schedule.practitioner_calendar_unavailable
+    // entirely — it had no entry in either culture and nobody noticed because nothing walked the actual
+    // constants. This reflects over every nested class of DomainErrorCodes and collects every `const
+    // string`, so a future code added without a localizer entry fails here instead of showing a raw key
+    // to a studio-admin.
+    private static IEnumerable<string> AllDomainErrorCodes()
+    {
+        foreach (var code in CollectFrom(typeof(DomainErrorCodes)))
+        {
+            yield return code;
+        }
+
+        static IEnumerable<string> CollectFrom(Type type)
+        {
+            foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy))
+            {
+                if (field is { IsLiteral: true, FieldType.FullName: "System.String" })
+                {
+                    yield return (string)field.GetRawConstantValue()!;
+                }
+            }
+
+            foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.Static))
+            {
+                foreach (var code in CollectFrom(nested))
+                {
+                    yield return code;
+                }
+            }
+        }
+    }
+
+    // Documented, deliberate exceptions — each carries a comment at its declaration in DomainErrorCodes.cs
+    // explaining why it never reaches a person: a caller-bug guard on an already-loaded surface, or a code
+    // only ever caught and logged by a background sync job. Not a way to silence a real gap — the test
+    // above already caught three real ones once real enumeration replaced the hand-maintained lists.
+    private static readonly IReadOnlySet<string> NotUserFacing = new HashSet<string>(StringComparer.Ordinal)
+    {
+        DomainErrorCodes.Subscription.NotFound,
+        DomainErrorCodes.Integration.GoogleCalendarEventInvalidRange,
+        DomainErrorCodes.Integration.GoogleCalendarRequestFailed,
+    };
+
+    public static IEnumerable<object[]> AllDomainErrorCodeCases() =>
+        AllDomainErrorCodes().Where(code => !NotUserFacing.Contains(code)).Select(code => new object[] { code });
+
+    [Theory]
+    [MemberData(nameof(AllDomainErrorCodeCases))]
+    public void EveryDomainErrorCode_HasEnAndUkTranslation(string code)
+    {
+        Assert.True(DomainErrorLocalizer.TryLocalize(code, out var en, "en"), $"Missing en translation for: {code}");
+        Assert.True(DomainErrorLocalizer.TryLocalize(code, out var uk, "uk-UA"), $"Missing uk-UA translation for: {code}");
+        Assert.False(string.IsNullOrWhiteSpace(en));
+        Assert.False(string.IsNullOrWhiteSpace(uk));
+    }
+
     [Theory]
     [InlineData(DomainErrorCodes.Booking.ClassIsFull, "uk-UA")]
     [InlineData(DomainErrorCodes.Booking.ClassIsFull, "en")]
