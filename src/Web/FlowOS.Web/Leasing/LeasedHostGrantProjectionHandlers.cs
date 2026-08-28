@@ -44,13 +44,14 @@ public sealed class LeasedHostGrantOnLeaseActivatedHandler : IOutboxEventHandler
         var existing = await _grants.FindAsync(payload.HostLeaseId.Value, cancellationToken).ConfigureAwait(false);
 
         if (existing is not null)
-            existing.Refresh(hallId, payload.EffectiveFromUtc, payload.EffectiveToUtc, now);
+            existing.Refresh(hallId, payload.RateKopecks, payload.EffectiveFromUtc, payload.EffectiveToUtc, now);
         else
             _grants.Add(LeasedHostGrant.Project(
                 payload.HostLeaseId.Value,
                 new TenantId(payload.TenantId.Value),
                 new PlatformActorId(payload.GranteeActorId.Value),
                 hallId,
+                payload.RateKopecks,
                 payload.EffectiveFromUtc,
                 payload.EffectiveToUtc,
                 now));

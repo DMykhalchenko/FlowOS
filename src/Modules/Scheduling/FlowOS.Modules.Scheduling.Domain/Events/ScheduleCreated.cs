@@ -20,6 +20,11 @@ public sealed record ScheduleCreated(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     string Location,
+    // #4647 — the hall as Scheduling's own id, not the display name Location already carries. The rent
+    // raiser has to find the grant that authorised this creation, and a grant may be scoped to ONE hall;
+    // a name cannot answer that. Additive for the same reason and in the same shape as Location (#4409):
+    // the consumer would otherwise need a follow-up query into another module's write model.
+    Guid HallId,
     // DEC-094 rule 1 (#4543) — the party that owns the event, carried so a consumer never has to infer
     // the earner from TenantId. Under hoteling the venue and the owner are different parties.
     SlotOwner Owner);

@@ -26,6 +26,12 @@ public sealed class LeasedHostGrant
     // Leasing as an opaque Guid and this module is the one entitled to say what it means.
     public HallId? HallId { get; private set; }
 
+    // #4647 / DEC-098 — what one rented occurrence under this grant costs, copied from the activation
+    // event. It lives on the projection rather than being read from Leasing when a charge is raised, for
+    // the same reason the window does: the raiser must not have to reach into another module at drain
+    // time, and DEC-098 fixes the rate as of the grant, not as of the moment someone looks.
+    public long RateKopecks { get; private set; }
+
     public DateTimeOffset EffectiveFromUtc { get; private set; }
     public DateTimeOffset EffectiveToUtc { get; private set; }
     public DateTimeOffset ProjectedAtUtc { get; private set; }
@@ -38,6 +44,7 @@ public sealed class LeasedHostGrant
         TenantId tenantId,
         PlatformActorId granteeActorId,
         HallId? hallId,
+        long rateKopecks,
         DateTimeOffset effectiveFromUtc,
         DateTimeOffset effectiveToUtc,
         DateTimeOffset projectedAtUtc)
@@ -46,6 +53,7 @@ public sealed class LeasedHostGrant
         TenantId = tenantId;
         GranteeActorId = granteeActorId;
         HallId = hallId;
+        RateKopecks = rateKopecks;
         EffectiveFromUtc = effectiveFromUtc;
         EffectiveToUtc = effectiveToUtc;
         ProjectedAtUtc = projectedAtUtc;
@@ -56,16 +64,18 @@ public sealed class LeasedHostGrant
         TenantId tenantId,
         PlatformActorId granteeActorId,
         HallId? hallId,
+        long rateKopecks,
         DateTimeOffset effectiveFromUtc,
         DateTimeOffset effectiveToUtc,
         DateTimeOffset projectedAtUtc)
-        => new(hostLeaseId, tenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, projectedAtUtc);
+        => new(hostLeaseId, tenantId, granteeActorId, hallId, rateKopecks, effectiveFromUtc, effectiveToUtc, projectedAtUtc);
 
     // Idempotent re-projection: the outbox delivers at least once, so the same activation may arrive
     // twice and must leave one row saying the same thing.
-    public void Refresh(HallId? hallId, DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, DateTimeOffset projectedAtUtc)
+    public void Refresh(HallId? hallId, long rateKopecks, DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, DateTimeOffset projectedAtUtc)
     {
         HallId = hallId;
+        RateKopecks = rateKopecks;
         EffectiveFromUtc = effectiveFromUtc;
         EffectiveToUtc = effectiveToUtc;
         ProjectedAtUtc = projectedAtUtc;

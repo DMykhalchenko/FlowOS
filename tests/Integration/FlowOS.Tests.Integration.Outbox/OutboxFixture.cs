@@ -3,6 +3,7 @@ using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
@@ -106,6 +107,14 @@ public sealed class OutboxFixture : IAsyncLifetime
                 .Options))
         {
             await attendance.Database.MigrateAsync();
+        }
+
+        // Leasing: #4647's rent charge travels through the event log from a REAL ScheduleCreated, so the
+        // rent_charges table (and the unique index that holds one-charge-per-occurrence) must be here too.
+        await using (var leasing = new LeasingDbContext(
+            new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await leasing.Database.MigrateAsync();
         }
 
         // Now, after every migration: no-op if a migration already owns the table, build it otherwise.

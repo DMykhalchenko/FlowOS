@@ -61,6 +61,7 @@ public sealed class LeasedHostGrantProjectionHandlerTests
         Assert.Equal(_tenant, projected.TenantId);
         Assert.Equal(_teacher, projected.GranteeActorId);
         Assert.Equal(new HallId(_hallId), projected.HallId);
+        Assert.Equal(50_000, projected.RateKopecks);
         Assert.True(projected.AuthorisesAt(_from.AddDays(1), new HallId(_hallId)));
         await grants.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -71,7 +72,7 @@ public sealed class LeasedHostGrantProjectionHandlerTests
     public async Task Activation_IsIdempotent_RefreshingTheExistingRowInsteadOfAddingASecond()
     {
         var existing = LeasedHostGrant.Project(
-            _leaseId.Value, _tenant, _teacher, hallId: null, _from, _from.AddDays(1), DateTimeOffset.UtcNow);
+            _leaseId.Value, _tenant, _teacher, hallId: null, rateKopecks: 0, _from, _from.AddDays(1), DateTimeOffset.UtcNow);
         var grants = Substitute.For<ILeasedHostGrantRepository>();
         grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns(existing);
         var handler = new LeasedHostGrantOnLeaseActivatedHandler(grants, TimeProvider.System);
@@ -81,13 +82,16 @@ public sealed class LeasedHostGrantProjectionHandlerTests
         grants.DidNotReceive().Add(Arg.Any<LeasedHostGrant>());
         Assert.Equal(new HallId(_hallId), existing.HallId);
         Assert.Equal(_to, existing.EffectiveToUtc);
+        // #4647 — the rate is what the raiser reads, so a refresh that dropped it would leave every
+        // later charge at zero, which the raiser reads as "free lease" and silently skips.
+        Assert.Equal(50_000, existing.RateKopecks);
     }
 
     [Fact]
     public async Task Ending_RemovesTheGrant()
     {
         var existing = LeasedHostGrant.Project(
-            _leaseId.Value, _tenant, _teacher, new HallId(_hallId), _from, _to, DateTimeOffset.UtcNow);
+            _leaseId.Value, _tenant, _teacher, new HallId(_hallId), rateKopecks: 50_000, _from, _to, DateTimeOffset.UtcNow);
         var grants = Substitute.For<ILeasedHostGrantRepository>();
         grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns(existing);
         var handler = new LeasedHostGrantOnLeaseEndedHandler(grants);
