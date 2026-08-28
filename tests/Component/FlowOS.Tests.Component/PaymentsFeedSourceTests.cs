@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Leasing;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using Xunit;
@@ -23,7 +24,7 @@ public sealed class PaymentsFeedSourceTests
         var accepted = View("Membership", 90000, "Oleh P.", "Accepted");
         var refunded = View("Masterclass", 40000, "Iryna L.", "Refunded");
         var client = new FakePaymentClient([pending, accepted, refunded]);
-        var source = new PaymentsFeedSource(client);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
 
         var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
@@ -40,7 +41,7 @@ public sealed class PaymentsFeedSourceTests
     {
         var payment = View("Vinyasa drop-in", 15000, "Daria Koval", "Pending");
         var client = new FakePaymentClient([payment]);
-        var source = new PaymentsFeedSource(client);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
 
         var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
@@ -55,7 +56,7 @@ public sealed class PaymentsFeedSourceTests
     public async Task GetAsync_EmptyWindow_ReturnsEmpty()
     {
         var client = new FakePaymentClient([]);
-        var source = new PaymentsFeedSource(client);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
 
         var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
@@ -66,7 +67,7 @@ public sealed class PaymentsFeedSourceTests
     public async Task GetAsync_PassesTheTenantAndTheWindow_ToTheClient()
     {
         var client = new FakePaymentClient([]);
-        var source = new PaymentsFeedSource(client);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
 
         await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
@@ -84,7 +85,7 @@ public sealed class PaymentsFeedSourceTests
     {
         var pending = View("Хатха-йога", 25000, "Марта Дорошенко", "Pending");
         var client = new FakePaymentClient([pending], [Debt("Хатха-йога", 25000, inFlight: true)]);
-        var source = new PaymentsFeedSource(client);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
 
         var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
@@ -99,7 +100,7 @@ public sealed class PaymentsFeedSourceTests
     public async Task GetAsync_AnOrderWithNoAttemptInFlight_StillContributesItsDebtRow()
     {
         var client = new FakePaymentClient([], [Debt("Хатха-йога", 25000, inFlight: false)]);
-        var source = new PaymentsFeedSource(client);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
 
         var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
@@ -114,13 +115,77 @@ public sealed class PaymentsFeedSourceTests
     {
         var expired = View("Хатха-йога", 25000, "Марта Дорошенко", "Expired");
         var client = new FakePaymentClient([expired], [Debt("Хатха-йога", 25000, inFlight: false)]);
-        var source = new PaymentsFeedSource(client);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
 
         var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
         Assert.Equal(2, items.Count);
         Assert.Contains(items, i => i is DebtFeedItem);
         Assert.Contains(items, i => i is PaymentFeedItem);
+    }
+
+    // #4642 — rent the studio is OWED, merged the same way debts are: one list, not a second place to look.
+    [Fact]
+    public async Task GetAsync_MergesRentChargeRows_AlongsidePaymentsAndDebts()
+    {
+        var pending = View("Vinyasa drop-in", 15000, "Daria Koval", "Pending");
+        var rentCharge = RentCharge("Марта Дорошенко", 60000, recordedAt: DateTimeOffset.UtcNow.AddDays(-1));
+        var client = new FakePaymentClient([pending]);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([rentCharge]));
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        Assert.Equal(2, items.Count);
+        Assert.Contains(items, i => i is PaymentFeedItem);
+        Assert.Contains(items, i => i is RentChargeFeedItem);
+    }
+
+    // #4642 review — the window is filtered INSIDE RentChargeClient (it resolves a payer name only for
+    // rows inside it), never re-filtered here: this source's job is to pass the window through unchanged,
+    // and RentChargeClientTests owns proving the filter itself works.
+    [Fact]
+    public async Task GetAsync_PassesTheLandlordTenantAndWindow_ToTheRentChargeClient()
+    {
+        var rentCharges = new FakeRentChargeClient([]);
+        var client = new FakePaymentClient([]);
+        var source = new PaymentsFeedSource(client, rentCharges);
+
+        await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        Assert.Equal(TenantId, rentCharges.LastLandlordTenantId);
+        Assert.Equal(From, rentCharges.LastFrom);
+        Assert.Equal(To, rentCharges.LastTo);
+    }
+
+    private static RentChargeDto RentCharge(string payerName, long amountKopecks, DateTimeOffset recordedAt) => new(
+        Guid.NewGuid(), TenantId.Value, LandlordName: string.Empty, PayerKind: "Practitioner",
+        PayerId: Guid.NewGuid(), PayerDisplayName: payerName, OccurrenceRef: $"slot-{Guid.NewGuid():N}",
+        AmountKopecks: amountKopecks, Status: "Due", RecordedAt: recordedAt,
+        SettledAt: null, WaivedAt: null, CancelledAt: null, TerminalReasonCode: null);
+
+    private sealed class FakeRentChargeClient(IReadOnlyList<RentChargeDto> charges) : IRentChargeClient
+    {
+        public TenantId? LastLandlordTenantId { get; private set; }
+        public DateTimeOffset? LastFrom { get; private set; }
+        public DateTimeOffset? LastTo { get; private set; }
+
+        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(
+            TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        {
+            LastLandlordTenantId = landlordTenantId;
+            LastFrom = from;
+            LastTo = to;
+            return Task.FromResult(charges);
+        }
+
+        public Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<RentChargeDto> WaiveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private static HostDebtView Debt(string description, long outstandingKopecks, bool inFlight) => new(

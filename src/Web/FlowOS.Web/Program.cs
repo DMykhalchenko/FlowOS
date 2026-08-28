@@ -296,6 +296,7 @@ builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IClientRelationshipsClient, FlowOS.Web.Relationships.ClientRelationshipsClient>();
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
+builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 // #3110 — projects a sealed class's outcome into the feed (viewer's own mark / host's count). Scope-

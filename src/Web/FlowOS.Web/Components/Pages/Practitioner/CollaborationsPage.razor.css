@@ -10,14 +10,24 @@
 
     .cl-header { margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, 16px); }
 
-    .cl-invite {
+    .cl-invite, .cl-secondary-link {
         display: inline-flex; align-items: center; gap: 6px;
-        padding: 8px 14px; background: var(--take-lo); color: var(--take-ink);
-        border: 1.5px solid var(--take); border-radius: 100px;
+        padding: 8px 14px; border-radius: 100px;
         font: 600 13px/1 var(--sans); text-decoration: none; white-space: nowrap;
+    }
+    .cl-invite {
+        background: var(--take-lo); color: var(--take-ink); border: 1.5px solid var(--take);
+    }
+    /* #4642 — the rent-charges link: a DIFFERENT class from `.cl-invite` on purpose, so
+       CollaborationsPageTests' `.cl-invite` selectors (the Host-gated «Запросити» action) never match
+       this always-visible one. Same pill shape, neutral tone rather than take-tinted, since it isn't the
+       page's primary action. */
+    .cl-secondary-link {
+        background: var(--paper-2, #f3ecdd); color: var(--sumi-2, #5a5047); border: 1.5px solid var(--line-1, rgba(42,38,32,.18));
     }
     @media (hover: hover) {
         .cl-invite:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
+        .cl-secondary-link:hover { background: var(--paper-1, #eee5d3); }
     }
 
     .cl-title {

@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The waive-reason field — RentChargeDetail's only body input (#4642). No .pd-* sibling defines an
+   input field (PaymentDetail/DebtDetail's only body input is the method radiogroup), so this adds the
+   field/label/input trio in the same visual language rather than reaching for a bordered card. */
+.pd-field {
+    margin-top: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pd-label {
+    font-size: 11.5px;
+    color: var(--sumi-3);
+}
+
+.pd-input {
+    font: inherit;
+    font-size: 15px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-2);
+    color: var(--sumi);
+}
+
+.pd-input:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 1px;
+}

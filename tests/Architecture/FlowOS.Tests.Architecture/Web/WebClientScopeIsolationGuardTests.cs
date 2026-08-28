@@ -188,8 +188,10 @@ public sealed class WebClientScopeIsolationGuardTests : IDisposable
         // DiscoveryFeedSource / HostFeedSource / NewStudentsFeedSource migrated (#3586): the direct-Discover,
         // «Студія», and «Нові учні» ring cells — the exact twins of TeacherFeedSource (#3574) and the
         // AchievementsFeedSource IProEntitlementQuery hole that gave #3587 its name.
-        // PaymentsFeedSource migrated (#3453): its only dependency, IHostPaymentClient, is migrated — the
-        // source now resolves through an already scope-isolated client, so it carries no hazard.
+        // PaymentsFeedSource migrated (#3453): its dependency IHostPaymentClient is migrated — the
+        // source resolves through an already scope-isolated client, so it carries no hazard. #4642 added
+        // a second dependency, IRentChargeClient (RentChargeClient), built scope-isolated from the start
+        // (ADR-0014) — still no hazard, just no longer "only" one dependency.
         // SpacesFeedSource migrated (#3457): both its dependencies (ICollaborationClient,
         // IPractitionerScheduleClient) are now migrated, so it resolves through already scope-isolated
         // clients and carries no hazard.

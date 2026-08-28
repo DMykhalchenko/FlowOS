@@ -2956,6 +2956,63 @@
   <data name="Payments.ClientFallback" xml:space="preserve">
     <value>Клієнт</value>
   </data>
+  <data name="RentCharge.Subline" xml:space="preserve">
+    <value>Оренда приміщення</value>
+  </data>
+  <data name="RentCharge.Settle" xml:space="preserve">
+    <value>Отримано</value>
+  </data>
+  <data name="RentCharge.Waive" xml:space="preserve">
+    <value>Списати</value>
+  </data>
+  <data name="RentCharge.CancelWaive" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="RentCharge.WaiveReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="RentCharge.WaiveReasonPlaceholder" xml:space="preserve">
+    <value>напр., перший місяць у подарунок</value>
+  </data>
+  <data name="RentCharge.OutcomeSettled" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="RentCharge.OutcomeWaived" xml:space="preserve">
+    <value>Списано</value>
+  </data>
+  <data name="RentCharge.OutcomeCancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="RentCharges.PageTitle" xml:space="preserve">
+    <value>Оренда</value>
+  </data>
+  <data name="RentCharges.Title" xml:space="preserve">
+    <value>Що ви винні</value>
+  </data>
+  <data name="RentCharges.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="RentCharges.EmptyTitle" xml:space="preserve">
+    <value>Нічого не винні</value>
+  </data>
+  <data name="RentCharges.EmptyHint" xml:space="preserve">
+    <value>Тут з'являться нарахування оренди від студій, де ви викладаєте.</value>
+  </data>
+  <data name="RentCharges.LandlordFallback" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="RentCharges.StatusDue" xml:space="preserve">
+    <value>Очікує</value>
+  </data>
+  <data name="RentCharges.StatusSettled" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="RentCharges.StatusWaived" xml:space="preserve">
+    <value>Списано</value>
+  </data>
+  <data name="RentCharges.StatusCancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
   <data name="Payments.Record" xml:space="preserve">
     <value>Записати</value>
   </data>

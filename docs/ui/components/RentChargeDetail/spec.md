@@ -1,0 +1,67 @@
+# RentChargeDetail — spec
+
+| field | value |
+|---|---|
+| **Type** | `RentChargeDetail` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/RentChargeDetail.razor` (new — #4642) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
+| **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · **RentChargeDetail** |
+| **Vocabulary** | FeedItem (expanded) — **rent-charge** kind, `RentChargeFeedItem` |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Status** | spec-first, not yet implemented (#4642, following #4625's domain-only `RentCharge`/DEC-096) |
+
+The **expanded view of one rent receivable** — the drill-in of a rent row in the landlord's «Оплати» cell (`pages/me/feed`, host facet). Money the studio is **owed by a teacher it hosts**, sitting in the same list as money it has been paid and money a client owes it (§6b's family law: one list, not a second place to look).
+
+FOCUS = **the amount owed and who owes it** — the payer's name is the row's context eyebrow (unlike `DebtDetail`'s status-word eyebrow: here the eyebrow genuinely names an entity, `RentChargeFeedItem.StudioNameIsEntityName` stays true).
+
+## Why this is not `DebtDetail`
+
+A debt is a **client's unpaid order**; a rent charge is a **teacher's rent obligation to the studio that hosted them** (DEC-094 rule 5, shaped by DEC-096). Different subject, different aggregate (`Leasing.RentCharge`, not `Payments.Order`), different next-move (settle/waive here; record-a-payment there). Reusing `DebtDetail` would mean stretching one sheet over two aggregates that happen to both read as "money owed" — exactly the false economy §6b's family law warns against: a group whose rows carry a *different kind* of next-move gets its own detail.
+
+## What a rent-charge row is
+
+A `RentCharge` in state `Due` — DEC-096's aggregate, `ITenantOwned` on the **landlord**. It carries the payer as a `RentPayer` subject VO (Practitioner or Studio, never a foreign key — DEC-003), the fixed `AmountKopecks` (copied at record time, never read live off the lease), and the occurrence it is for as an opaque ref that this sheet never parses.
+
+Only `Due` rows are actionable. `Settled`/`Waived`/`Cancelled` are terminal — DEC-096 gives none of them a reversal, so the sheet renders the outcome and offers only «Назад».
+
+## API
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `Charge` | `RentChargeFeedItem` | — | **EditorRequired.** The full feed row (id, payer, amount, status); no fetch. |
+| `LandlordTenantId` | `Guid` | — | **EditorRequired.** The studio the charge is owed to. |
+| `OnResolved` | `EventCallback` | no-op | Raised after a **successful** settle or waive; the feed drops the row (the charge is terminal) and clears its selection. |
+| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
+
+Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no per-detail button row.
+
+## Content
+
+- **Hero** — the payer's display name as the ctx eyebrow; the **amount owed** as the focus (`Money.ToDisplay()`, numeral face); a fixed localized sub-line naming what this is (a rent charge is not tied to a human-readable order description the way a debt is — `Leasing` never learns one, by the opaque-ref discipline DEC-096 states).
+- **Waive-reason field** — appears only once «Списати» is chosen (see Dock below); a single-line text input, the same law `DebtDetail`'s method radiogroup and `CollaborationsPage`'s End-reason field already use: an input that is the record's own argument lives in the body, never in a second sheet (§6b — a detail sheet must not open another sheet).
+- **Terminal outcome line** — when the charge is already `Settled`/`Waived`/`Cancelled`: the outcome word plus, for Waived/Cancelled, the recorded reason code (localized where a mapping exists, the raw code otherwise — same fallback `DomainErrorLocalizer` uses for an unmapped code).
+- **Error** — a localized domain error under the body (`flow-inline-message-error`) when a transition is refused.
+
+## Dock
+
+| State | The dock offers |
+|---|---|
+| **Due**, no waive prompt open | «Назад» + «Списати» (secondary, opens the reason field) + **«Отримано»** (primary — settles immediately, no input needed: `RentCharge.Settle` takes no reason) |
+| waive-reason prompt open | «Назад» + «Скасувати» (closes the prompt) + **«Списати»** (primary, **disabled** until the reason is non-blank) |
+| a transition is in flight | the acting key shows "…" and disables; the other two stay as-is |
+| a transition failed | dock re-enabled (transient failures must be retryable); the error renders in the body |
+| **terminal** (Settled/Waived/Cancelled) | «Назад» only |
+
+### Why «Отримано» needs no confirmation step and «Списати» does
+
+`RentCharge.Settle(now)` takes no argument — DEC-096: the landlord's own tenant scope IS the enforcement (only a landlord can even reach a row it owns), so there is nothing further to state. `RentCharge.Waive(reasonCode, now)` refuses a blank reason at the domain (`rent_charge.reason_code_required`) — offering the key before that argument exists would be offered-then-refused, the named failure §6b calls out. So Settle acts on one tap and Waive gates on its own required input, mirroring exactly why `DebtDetail`'s Record key waits on a method choice.
+
+## What this sheet deliberately does not offer
+
+- **No «Скасувати нарахування» (Cancel) key.** `RentCharge.Cancel` fires when the occurrence itself never happened — a fact this module learns from Scheduling (`ClassCancelled`), not a landlord decision made by looking at a receivables list. Offering it here would let a landlord assert "this class didn't happen" from a money screen, which is not theirs to decide.
+- **No amount edit.** The charge was fixed at the moment it was raised, from the lease's rate at that instant (DEC-098) — the same reasoning `DebtDetail` gives for not editing an order's amount.
+- **No online-settle key.** DEC-096: FlowOS records the obligation and never moves the money; a settled row means the landlord attests it arrived by whatever means the two parties actually used.
+
+## Open
+
+- **A payer with no resolvable display name** (a practitioner profile never named, or one that has since been erased) falls back to a generic label (`RentChargeStateFormatter.PayerFallback`) rather than a raw GUID — stated here so a future richer identity lookup does not have to invent this rule twice.

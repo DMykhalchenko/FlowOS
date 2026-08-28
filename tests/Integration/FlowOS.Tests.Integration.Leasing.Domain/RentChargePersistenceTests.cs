@@ -102,6 +102,40 @@ public sealed class RentChargePersistenceTests(SharedPostgresContainer postgres)
         }
     }
 
+    // #4642's UI wraps SettleRentChargeHandler/WaiveRentChargeHandler in RentChargeClient, but the client
+    // adds no domain logic of its own — it opens a scope and calls straight through. The real risk this PR
+    // introduces a UI KEY for is entirely at this layer: does the tenant-scoped FindAsync actually find the
+    // row, and does RentCharge.Waive genuinely not throw rent_charge.already_terminal on a fresh Due row?
+    // A bUnit test with a fake client cannot answer either question — it only proves the fake was called
+    // (component-canon §6b's named failure, #2520: a key offered and then refused). This is Settle's
+    // sibling above, run against the real repository and a real database for the same reason that one is.
+    [Fact]
+    public async Task WaiveRentChargeHandler_MarksTheStoredRowWaivedWithReason()
+    {
+        RentChargeId id;
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            var charge = Charge();
+            ctx.RentCharges.Add(charge);
+            await ctx.SaveChangesAsync();
+            id = charge.Id;
+        }
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            var handler = new WaiveRentChargeHandler(new RentChargeRepository(ctx), TimeProvider.System);
+            await handler.HandleAsync(new WaiveRentChargeCommand(Landlord, id, "first_month_gift"), CancellationToken.None);
+        }
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            var stored = await ctx.RentCharges.SingleAsync();
+            Assert.Equal(RentChargeStatus.Waived, stored.Status);
+            Assert.Equal("first_month_gift", stored.TerminalReasonCode);
+            Assert.NotNull(stored.WaivedAt);
+        }
+    }
+
     // The row is the landlord's receivable, so another tenant asking for it by id gets nothing — the
     // repository's predicate is the isolation, exactly as it is for a payment provider connection.
     [Fact]

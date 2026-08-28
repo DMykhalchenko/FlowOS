@@ -1,0 +1,89 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/rent-charges"
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@inject IRentChargeClient RentCharges
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
+
+<PageTitle>@Localizer["RentCharges.PageTitle"] — FlowOS</PageTitle>
+
+<div class="cl-shell">
+    <header class="cl-header">
+        <h1 class="cl-title">@Localizer["RentCharges.Title"]</h1>
+    </header>
+
+    @if (State == RentChargesPageState.Loading)
+    {
+        <p class="cl-empty" aria-busy="true">@Localizer["RentCharges.Loading"]</p>
+    }
+    else if (State == RentChargesPageState.Empty)
+    {
+        <div class="cl-empty-state">
+            <p class="cl-empty">@Localizer["RentCharges.EmptyTitle"]</p>
+            <p class="cl-empty-hint">@Localizer["RentCharges.EmptyHint"]</p>
+        </div>
+    }
+    else if (State == RentChargesPageState.Loaded)
+    {
+        <div class="cl-list">
+            @foreach (var c in _charges)
+            {
+                <div class="cl-card">
+                    <div class="cl-card-header">
+                        <div class="cl-studio-name">@(string.IsNullOrEmpty(c.LandlordName) ? Localizer["RentCharges.LandlordFallback"] : c.LandlordName)</div>
+                        <div class="cl-badges">
+                            <span class="cl-status-pill cl-status-pill--@(c.Status.ToLowerInvariant())">@StatusLabel(c.Status)</span>
+                        </div>
+                    </div>
+                    <div class="cl-empty-hint">@Money.FromKopecks(c.AmountKopecks).ToDisplay()</div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<RentChargeDto> _charges = [];
+    private RentChargesPageState State { get; set; } = RentChargesPageState.Loading;
+
+    private string StatusLabel(string status) => status switch
+    {
+        "Due" => Localizer["RentCharges.StatusDue"].Value,
+        "Settled" => Localizer["RentCharges.StatusSettled"].Value,
+        "Waived" => Localizer["RentCharges.StatusWaived"].Value,
+        "Cancelled" => Localizer["RentCharges.StatusCancelled"].Value,
+        _ => status,
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        State = RentChargesPageState.Loading;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var list = await RentCharges.GetForPractitionerAsync(actorId.Value, CancellationToken.None);
+        _charges = list.OrderByDescending(c => c.RecordedAt).ToList();
+        State = _charges.Count == 0 ? RentChargesPageState.Empty : RentChargesPageState.Loaded;
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private enum RentChargesPageState { Loading, Empty, Loaded }
+}

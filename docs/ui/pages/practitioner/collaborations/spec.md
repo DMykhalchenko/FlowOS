@@ -45,6 +45,7 @@ Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status bad
 - Every transition (`Accept/Decline/Withdraw/Pause/Resume/End/GrantPoruka`) round-trips through `RunTransitionAsync`, which sets a page-level `_busyId`/success-or-error message and replaces just that row's DTO in place on success.
 - Studio name is rendered as the **real studio name** (`c.TenantName`, batch-resolved once per distinct tenant in `CollaborationClient.GetOwnCollaborationsAsync`, #1911) — falls back to a localized "unknown studio" label only if resolution somehow returns empty.
 - Poruka is shown as a **⭐ emoji badge** with a `title` tooltip, not a canon status dot+text — unchanged by #2325, not in that task's scope.
+- **#4642** — the header carries an always-visible link to `/practitioner/rent-charges` («Що ви винні»), next to the conditional «Запросити». Always visible (unlike Invite, which is Host-gated) because what a practitioner owes is a fact of their own leases, not a Host-only action. Placed here rather than folded into this list because it reads a different aggregate (`Leasing.RentCharge`, not `StudioCollaboration`) — see `docs/ui/pages/practitioner/rent-charges/spec.md`.
 
 ## Discrepancies / backlog
 

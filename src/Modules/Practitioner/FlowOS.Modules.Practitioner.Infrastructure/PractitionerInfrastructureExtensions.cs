@@ -74,6 +74,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<RemoveDisciplineHandler>();
         services.AddScoped<SetPractitionerDisciplinesHandler>();
         services.AddScoped<GetOwnPractitionerProfileHandler>();
+        services.AddScoped<GetPractitionerDisplayNameHandler>();
         services.AddScoped<GetPractitionerProfileHandler>();
         services.AddScoped<GetPractitionersByDisciplineHandler>();
         services.AddScoped<GetPractitionersByActorIdsHandler>();

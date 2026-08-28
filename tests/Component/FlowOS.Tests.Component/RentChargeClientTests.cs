@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.RentCharges;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Web.Leasing;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #4642 review — RentChargeClient's own window filter and name resolution, the layer PaymentsFeedSource
+// no longer does either job in. A bUnit test with a fake IRentChargeClient cannot see this: it only
+// proves the fake was called (#2520's shape), never that the real client's filter or lookup does what it
+// claims.
+public sealed class RentChargeClientTests
+{
+    private static readonly TenantId Landlord = TenantId.New();
+    private static readonly DateTimeOffset To = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset From = To.AddDays(-90);
+
+    private static IRentChargeClient BuildClient(FakeRentChargeRepository charges, FakeProfileRepository profiles)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IRentChargeRepository>(charges);
+        services.AddSingleton<IPractitionerProfileRepository>(profiles);
+        services.AddScoped<GetPractitionerDisplayNameHandler>();
+        services.AddSingleton<ITenantRepository>(new FakeTenantRepository());
+        var provider = services.BuildServiceProvider();
+        return new RentChargeClient(provider.GetRequiredService<IServiceScopeFactory>());
+    }
+
+    private static RentCharge Charge(Guid payerActorId, long amountKopecks, DateTimeOffset recordedAt) =>
+        RentCharge.Record(
+            Landlord, RentPayer.Practitioner(new PlatformActorId(payerActorId)), HostLeaseId.New(),
+            $"slot-{Guid.NewGuid():N}", amountKopecks, recordedAt);
+
+    [Fact]
+    public async Task GetForLandlordAsync_ExcludesChargesRecordedOutsideTheWindow()
+    {
+        var tooOld = Charge(Guid.NewGuid(), 60000, From.AddDays(-1));
+        var charges = new FakeRentChargeRepository([tooOld]);
+        var profiles = new FakeProfileRepository();
+        var client = BuildClient(charges, profiles);
+
+        var rows = await client.GetForLandlordAsync(Landlord, From, To, CancellationToken.None);
+
+        Assert.Empty(rows);
+    }
+
+    [Fact]
+    public async Task GetForLandlordAsync_ResolvesTheNameOnlyForRowsInsideTheWindow()
+    {
+        var payerId = Guid.NewGuid();
+        var inWindow = Charge(payerId, 60000, To.AddDays(-1));
+        var outOfWindow = Charge(Guid.NewGuid(), 60000, From.AddDays(-1));
+        var charges = new FakeRentChargeRepository([inWindow, outOfWindow]);
+        var profiles = new FakeProfileRepository();
+        profiles.Add(payerId, "Марта Дорошенко");
+        var client = BuildClient(charges, profiles);
+
+        var rows = await client.GetForLandlordAsync(Landlord, From, To, CancellationToken.None);
+
+        var row = Assert.Single(rows);
+        Assert.Equal("Марта Дорошенко", row.PayerDisplayName);
+        // The out-of-window payer was never looked up at all — proving the filter runs BEFORE resolution,
+        // not merely that its row is dropped afterward.
+        Assert.Equal(1, profiles.LookupCount);
+    }
+
+    [Fact]
+    public async Task GetForLandlordAsync_UnresolvableName_FallsBackToEmpty_NotNull()
+    {
+        var payerId = Guid.NewGuid();
+        var charge = Charge(payerId, 60000, To.AddDays(-1));
+        var charges = new FakeRentChargeRepository([charge]);
+        var profiles = new FakeProfileRepository(); // no profile registered for payerId
+        var client = BuildClient(charges, profiles);
+
+        var rows = await client.GetForLandlordAsync(Landlord, From, To, CancellationToken.None);
+
+        Assert.Equal(string.Empty, Assert.Single(rows).PayerDisplayName);
+    }
+
+    private sealed class FakeRentChargeRepository(IReadOnlyList<RentCharge> charges) : IRentChargeRepository
+    {
+        public Task<RentCharge?> FindAsync(TenantId landlordTenantId, RentChargeId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<RentCharge?> FindByOccurrenceAsync(TenantId landlordTenantId, string occurrenceRef, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<RentCharge>> ListForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+            => Task.FromResult(charges);
+
+        public Task<IReadOnlyList<RentCharge>> ListForPayerAsync(RentPayer payer, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task AddAsync(RentCharge charge, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeProfileRepository : IPractitionerProfileRepository
+    {
+        private readonly Dictionary<Guid, PractitionerProfile> _byActor = [];
+
+        public int LookupCount { get; private set; }
+
+        public void Add(Guid actorId, string displayName) =>
+            _byActor[actorId] = PractitionerProfile.Create(new PlatformActorId(actorId), displayName);
+
+        public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        {
+            LookupCount++;
+            return Task.FromResult(_byActor.GetValueOrDefault(actorId.Value));
+        }
+
+        public Task<PractitionerProfile?> FindAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(
+            IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take,
+            CancellationToken cancellationToken, IReadOnlyList<FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId>? profileIdAllowList = null)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<FlowOS.Modules.Practitioner.Application.Queries.PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task AddAsync(PractitionerProfile profile, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeTenantRepository : ITenantRepository
+    {
+        public Task<Tenant?> FindAsync(TenantId id, CancellationToken cancellationToken) => Task.FromResult<Tenant?>(null);
+        public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(
+            int skip, int take, CancellationToken cancellationToken, string? addressLocality = null)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<Tenant>> ListActiveWithCoordinatesAsync(CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task AddAsync(Tenant tenant, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+}
