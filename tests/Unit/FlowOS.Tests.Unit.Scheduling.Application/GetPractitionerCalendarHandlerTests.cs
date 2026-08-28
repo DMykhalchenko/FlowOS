@@ -43,7 +43,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_WithOpenSlots_GroupsByDay()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader());
+        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
         var open = new OpenSlotForBookingHandler(repo);
 
         var slotA = await create.HandleAsync(
@@ -73,7 +73,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_DraftSlotsExcluded()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader());
+        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         // #3659 (owner ruling, variant 3) — create now opens for booking by default, so this test's
         // whole premise (a Draft slot) requires the explicit opt-out.
@@ -93,7 +93,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_OnlyIncludesRequestedTenants()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader());
+        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
         var open = new OpenSlotForBookingHandler(repo);
 
         var slotA = await create.HandleAsync(

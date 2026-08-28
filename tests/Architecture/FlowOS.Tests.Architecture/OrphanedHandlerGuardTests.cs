@@ -183,6 +183,15 @@ public sealed class OrphanedHandlerGuardTests
         // TelegramSettingsBody's Announcement channels section — all three are registered and reached by
         // a real caller now, so all three come off this list.
 
+        // ── Leasing/HostLease (#4626): the aggregate, its consent lifecycle and the Scheduling projection
+        // that actually changes who owns a created slot are all built and exercised; what is missing is a
+        // surface to offer and accept a grant from. #4646 is open for it and names these five.
+        ["ProposeHostLeaseHandler"] = "#4646 — no studio-side view offers a hall to a practitioner yet",
+        ["AcceptHostLeaseHandler"] = "#4646 — nothing lets the practitioner answer, which is what makes a grant live",
+        ["DeclineHostLeaseHandler"] = "#4646 — the other half of the practitioner's answer",
+        ["WithdrawHostLeaseHandler"] = "#4646 — the studio retracting its own unanswered offer, same unbuilt surface",
+        ["EndHostLeaseHandler"] = "#4646 — ending a live grant early, same unbuilt surface",
+
         // ── Leasing (#4625): the module was built domain-first, deliberately stopping short of a surface.
         // DEC-096 says the whole of v1 is "recorded and visible to the two parties", so the surface is
         // real work rather than a nicety — #4642 is open for it and names these three as what it wires.
@@ -191,7 +200,9 @@ public sealed class OrphanedHandlerGuardTests
         // than left to look reachable: a comment in LeasingDbContext naming this class was enough to make
         // this guard read it as called, which is exactly the "dead code that looks alive" it exists for.
         ["RecordRentChargeHandler"] =
-            "#4626 — the raiser needs HostLease (its rate and its authorisation), which is not built yet",
+            "#4647 — HostLease exists now (#4626), so the raiser is unblocked but not yet written. Repointed "
+            + "off #4626 deliberately: an entry naming an issue that has already shipped is how an allowlist "
+            + "rots, and #4626 delivered the lease, not this caller",
         ["SettleRentChargeHandler"] =
             "#4642 — only the landlord may settle (DEC-096) and no landlord-facing receivables view exists yet",
         ["WaiveRentChargeHandler"] =

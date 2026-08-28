@@ -468,6 +468,10 @@ builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPosChargeCompl
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnBookingConfirmedHandler>();
+// #4626 / DEC-098 — Scheduling's local projection of Leasing's live host grants, the read slot creation
+// consults instead of asking Leasing at request time.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.LeasedHostGrantOnLeaseActivatedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.LeasedHostGrantOnLeaseEndedHandler>();
 // #3639 — the first Payments-to-Booking reaction: an expired online payment (tenant policy Required +
 // ReleaseOnExpiry) releases the seat it was holding instead of leaving it occupied forever.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
 using Microsoft.EntityFrameworkCore;
@@ -12,12 +13,45 @@ public sealed class LeasingDbContext : DbContext
     public LeasingDbContext(DbContextOptions<LeasingDbContext> options) : base(options) { }
 
     public DbSet<RentCharge> RentCharges => Set<RentCharge>();
+    public DbSet<HostLease> HostLeases => Set<HostLease>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
         builder.AddOutbox(ownsMigration: false);
+
+        builder.Entity<HostLease>(b =>
+        {
+            b.ToTable("host_leases", "leasing");
+            b.HasKey(l => l.Id);
+            b.Property(l => l.Id)
+             .HasConversion(id => id.Value, raw => new HostLeaseId(raw))
+             .HasColumnName("id");
+            // The studio GRANTING the space.
+            b.Property(l => l.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(l => l.GranteeActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("grantee_actor_id");
+            // Opaque: Scheduling's HallId as a bare Guid, never that module's type. Null = every hall.
+            b.Property(l => l.HallId).HasColumnName("hall_id");
+            b.Property(l => l.EffectiveFromUtc).HasColumnName("effective_from_utc");
+            b.Property(l => l.EffectiveToUtc).HasColumnName("effective_to_utc");
+            b.Property(l => l.RateKopecks).HasColumnName("rate_kopecks");
+            b.Property(l => l.Status).HasColumnName("status");
+            b.Property(l => l.ProposedAt).HasColumnName("proposed_at");
+            b.Property(l => l.AcceptedAt).HasColumnName("accepted_at");
+            b.Property(l => l.TerminatedAt).HasColumnName("terminated_at");
+            b.Property(l => l.EndReasonCode).HasColumnName("end_reason_code").HasMaxLength(256);
+            b.Ignore(l => l.DomainEvents);
+
+            b.HasIndex(nameof(HostLease.TenantId)).HasDatabaseName("ix_host_leases_tenant_id");
+            // The grantee's own list, which crosses tenants by construction — a practitioner leases from
+            // several venues, and that is the whole point of the grant.
+            b.HasIndex(nameof(HostLease.GranteeActorId)).HasDatabaseName("ix_host_leases_grantee_actor_id");
+        });
 
         builder.Entity<RentCharge>(b =>
         {
