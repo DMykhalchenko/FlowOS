@@ -103,6 +103,30 @@ public sealed class MigrationSqlDoesNotCrossModuleSchemaGuardTests
         Assert.Contains("crm", tokens);
     }
 
+    // #4659 — a dot-namespaced STRING VALUE, quoted, is not a schema reference. PersonalDataRecord.Section
+    // values are exactly this shape ('crm.client', 'booking.booking', #4629): a migration backfilling one
+    // as a SQL literal must not be read as reaching into the schema the string happens to name.
+    [Fact]
+    public void ALiteralStringShapedLikeASchemaReference_IsNotFlagged()
+    {
+        const string source = """"
+            migrationBuilder.Sql("""
+                UPDATE outbox.personal_data_records
+                SET section = 'crm.client'
+                WHERE section = 'booking.booking';
+                """);
+            """";
+
+        var sql = string.Concat(ExtractSqlArguments(source));
+        var tokens = SchemaTokens(sql).ToList();
+
+        Assert.DoesNotContain("crm", tokens);
+        Assert.DoesNotContain("booking", tokens);
+        // The real, unquoted table this statement touches is still visible — stripping literals must not
+        // blind the scan to genuine references sitting right next to them.
+        Assert.Contains("outbox", tokens);
+    }
+
     // And the grandfathered crossings must be REAL — each file must still name the schema its entry claims,
     // or the entry is silently exempting nothing (a renamed/removed migration) while looking like coverage.
     [Fact]
@@ -179,9 +203,23 @@ public sealed class MigrationSqlDoesNotCrossModuleSchemaGuardTests
     // filtered out by the caller comparing against the KNOWN schema set -- a one- or two-letter table alias is
     // never going to collide with a real schema name (crm, payments, booking, ...), and this test's own control
     // (TheExtractor_FindsAForeignSchemaReference_InRawSqlText) proves the positive case still fires.
+    //
+    // #4659 -- string literals are stripped FIRST. PersonalDataRecord.Section values are dot-namespaced
+    // strings shaped exactly like a schema reference ('crm.client', 'booking.booking', #4629), and a
+    // migration backfilling one of those as a SQL string constant (`SET section = 'crm.client'`) is not a
+    // cross-schema read -- it is a value, quoted. Without this the first migration to write such a
+    // literal fails the guard for a violation that was never there (caught in review on #4658, before it
+    // could happen).
     private static IEnumerable<string> SchemaTokens(string sql) =>
-        Regex.Matches(sql, @"\b([a-z_][a-z0-9_]*)\.[a-z_][a-z0-9_]*\b")
+        Regex.Matches(StripSqlStringLiterals(sql), @"\b([a-z_][a-z0-9_]*)\.[a-z_][a-z0-9_]*\b")
             .Select(m => m.Groups[1].Value);
+
+    // SQL string literals are single-quoted, and a literal quote inside one is escaped by doubling it
+    // ('it''s here'). Replacing each whole literal with an empty pair of quotes removes its content from
+    // the schema-token scan while leaving the surrounding SQL (and its line/character positions for any
+    // future diagnostics) otherwise intact.
+    private static string StripSqlStringLiterals(string sql) =>
+        Regex.Replace(sql, @"'(?:[^']|'')*'", "''");
 
     private static string FindRepoRoot()
     {
