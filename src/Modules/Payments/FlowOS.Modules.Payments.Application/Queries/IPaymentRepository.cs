@@ -84,4 +84,52 @@ public interface IPaymentRepository
 
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Commit <paramref name="payment"/>; <c>false</c> when it lost the race for its order id (#4612).</summary>
+    /// <remarks>
+    /// <para><b>The existence check in front of an insert is a READ, and nothing serialises two callers
+    /// between it and the write.</b> Both pass it, both reach the insert, and the loser trips
+    /// <c>uq_payments_tenant_order_id</c>. The Application layer cannot catch that: naming
+    /// <c>PostgresErrorCodes.UniqueViolation</c> needs Npgsql, which this layer does not reference and
+    /// should not. So the translation lives behind this interface, and the caller sees a bool it can turn
+    /// into <c>payment.order_id_exists</c> — the same answer the sequential case gives — instead of a
+    /// <c>DbUpdateException</c> escaping as a 500 with a stack trace.</para>
+    ///
+    /// <para><b>Why the save and not the add</b>, where <c>StoredPaymentMethodRepository.TryAddAsync</c>
+    /// is the module's other precedent for the same catch. That one owns its whole transaction — one
+    /// entity, one commit. The Monobank path does not: it writes the payment AND stamps
+    /// <c>LastVerifiedAt</c> on the connection whose token the provider just accepted, deliberately in one
+    /// transaction. A try-on-add would commit the payment by itself and leave the stamp to a second
+    /// commit, splitting a property the handler states out loud. Answering at the save keeps both in one
+    /// transaction and still puts the catch where Npgsql is.</para>
+    ///
+    /// <para><b>Only that one index answers <c>false</c>.</b> This transaction carries more than the
+    /// payment, so a blanket "any unique violation" would report <c>order_id_exists</c> for a collision
+    /// that had nothing to do with the order id — a wrong answer that reads like a handled one. Every
+    /// other failure still throws.</para>
+    ///
+    /// <para><b>The payment is passed in so the refusal can detach exactly it</b> — an entry left
+    /// <c>Added</c> would be retried by whatever commits on this scope next and fail again for the same
+    /// reason. Detaching every Added payment instead would be a guess: the context is scoped, and one
+    /// scope can hold another caller's pending work.</para>
+    ///
+    /// <para><b>A <c>false</c> means the caller must ABANDON THIS SCOPE, not carry on with it.</b> That is
+    /// a real contract, not a caution, and it is stated because the tidier-sounding promise — "a losing
+    /// attempt leaves nothing behind" — cannot be kept from here. Two reasons, both measured rather than
+    /// supposed:</para>
+    ///
+    /// <para>The outbox interceptor drains during <c>SaveChanges</c>, and its drain calls
+    /// <c>ClearDomainEvents()</c> on EVERY tracked carrier before the insert fails — not only on the
+    /// payment. So by the time this catch runs, an event raised by some other aggregate in the same
+    /// transaction (on this path, the connection's <c>PaymentProviderVerified</c>) has already been moved
+    /// out of its aggregate and into an outbox row. Dropping that row loses the event outright; keeping it
+    /// would publish an event for a payment that does not exist. Neither is a state to keep working in.</para>
+    ///
+    /// <para>And the payment is not the only thing this transaction may have added. A first-ever checkout
+    /// for a subject ref also has an <c>Order</c> tracked as <c>Added</c> (<c>OrderProvisioner</c>
+    /// deliberately does not commit), and <c>orders</c> carries no unique index on that ref — so a later
+    /// commit on this same context would insert a SECOND order for one booking with nothing to refuse it.
+    /// The detaching below is defence against the likeliest slip, not a guarantee of a clean context.</para>
+    /// </remarks>
+    Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken cancellationToken);
 }

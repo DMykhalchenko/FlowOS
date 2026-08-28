@@ -191,4 +191,10 @@ internal sealed class SeededPayments : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task AddAsync(Payment payment, CancellationToken ct) { _store.Add(payment); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+    // #4612 — the fake commits for real, so it answers true. The FALSE path (the order-id index
+    // refusing a concurrent duplicate) is a PostgreSQL fact and is proved against a real database,
+    // not here; a fake that could return false on demand would only ever prove the handler reads
+    // the bool it was handed.
+    public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
 }

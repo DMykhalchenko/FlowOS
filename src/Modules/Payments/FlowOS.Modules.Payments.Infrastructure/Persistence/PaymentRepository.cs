@@ -4,6 +4,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.Payments.Infrastructure.Persistence;
 
@@ -119,4 +120,55 @@ public sealed class PaymentRepository : IPaymentRepository
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
+
+    /// <summary>See <see cref="IPaymentRepository.TrySaveChangesAsync"/> for why this answers at the save.</summary>
+    public async Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken cancellationToken)
+    {
+        // Snapshot the caller's own Added entries BEFORE the commit, because the outbox interceptor adds
+        // its rows during SaveChanges — and those are what get dropped when the commit then loses.
+        // Payment.Create raises PaymentCreated, so a losing attempt would otherwise leave rows describing
+        // a payment that does not exist, and the next commit on this scope would publish them. Detaching
+        // every Added entry instead would throw away work another caller in the same scope is holding.
+        //
+        // This does NOT make the context clean again, and the interface says so: the drain has already
+        // called ClearDomainEvents() on every carrier, so dropping these rows loses any event raised by
+        // an aggregate OTHER than the payment. Publishing an event for a payment that does not exist is
+        // the worse of the two, which is why the drop stays — but a false answer means abandon the scope.
+        var before = new HashSet<object>(
+            _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity),
+            ReferenceEqualityComparer.Instance);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateException ex) when (IsDuplicateOrderId(ex))
+        {
+            foreach (var added in _db.ChangeTracker.Entries()
+                         .Where(e => e.State == EntityState.Added && !before.Contains(e.Entity))
+                         .ToList())
+                added.State = EntityState.Detached;
+
+            // And the caller's own payment, named rather than guessed at: it was never written, and
+            // leaving it Added would put it into whatever commits on this scope next — an insert already
+            // refused once. Detaching every Added payment would be the guess, and in a scoped context
+            // that is another caller's work.
+            _db.Entry(payment).State = EntityState.Detached;
+
+            return false;
+        }
+    }
+
+    // ONLY the order-id index answers false. This transaction carries the payment, the connection's
+    // verification stamp and the outbox rows, so a blanket unique-violation catch would report
+    // `payment.order_id_exists` for a collision that had nothing to do with the order id — a wrong answer
+    // wearing a handled one's clothes. Matching on the constraint name is what keeps the bool meaning
+    // exactly what its caller translates it into.
+    private static bool IsDuplicateOrderId(DbUpdateException ex)
+        => ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "uq_payments_tenant_order_id",
+        };
 }

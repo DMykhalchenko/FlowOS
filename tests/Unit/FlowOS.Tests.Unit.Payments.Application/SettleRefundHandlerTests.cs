@@ -47,6 +47,12 @@ file sealed class FakePaymentRepository : IPaymentRepository
             .ToList());
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+    // #4612 — the fake commits for real, so it answers true. The FALSE path (the order-id index
+    // refusing a concurrent duplicate) is a PostgreSQL fact and is proved against a real database,
+    // not here; a fake that could return false on demand would only ever prove the handler reads
+    // the bool it was handed.
+    public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
 }
 
 // DEC-069-A (#3419) — SettleRefundHandler is the host-facing entry point that calls the real
