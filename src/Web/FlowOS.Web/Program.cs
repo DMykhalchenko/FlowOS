@@ -538,6 +538,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyReques
 // The two delivery trackers subscribe to NotificationSent/NotificationFailed, which EVERY notification in
 // the platform raises — they read the notification back and return immediately unless it is the
 // export-ready one. That is the price of taking the transport's own verdict rather than an enqueue.
+builder.Services.AddScoped<FlowOS.Web.Privacy.IAccountProfileSource, FlowOS.Web.Privacy.IdentityAccountProfileSource>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.DataExportPackageAssembler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.BeginDataExportPackageAssemblyHandler>();
 // Registered under its own concrete type as well (#4678): the sweep worker below resolves it directly

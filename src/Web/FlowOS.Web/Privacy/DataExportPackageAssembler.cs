@@ -42,6 +42,10 @@ public sealed class DataExportPackageAssembler
     // marker the #4619 rescope asked for.
     private const string ManifestEntry = "manifest.json";
     private const string TrustHistoryEntry = "practitioner.trust_history.json";
+    // #4698 — the account itself. It was absent, and its absence was the sharpest half of that bug: a
+    // person who holds no studio's client row (a practitioner, a host) received an archive that said
+    // nothing about them at all, while the request was marked Completed.
+    private const string AccountEntry = "platform.account.json";
     private const int SchemaVersion = 1;
 
     // Indented and NOT \u-escaped. The default encoder escapes every non-ASCII character, so a Ukrainian
@@ -57,15 +61,18 @@ public sealed class DataExportPackageAssembler
 
     private readonly OutboxDbContext _projection;
     private readonly ExportTrustHistoryHandler _trustHistory;
+    private readonly IAccountProfileSource _account;
     private readonly TimeProvider _clock;
 
     public DataExportPackageAssembler(
         OutboxDbContext projection,
         ExportTrustHistoryHandler trustHistory,
+        IAccountProfileSource account,
         TimeProvider clock)
     {
         _projection = projection;
         _trustHistory = trustHistory;
+        _account = account;
         _clock = clock;
     }
 
@@ -86,6 +93,10 @@ public sealed class DataExportPackageAssembler
             .HandleAsync(new ExportTrustHistoryQuery(actorId), cancellationToken)
             .ConfigureAwait(false);
 
+        // #4698 — read directly, like the trust history above and for the same reason: Identity raises no
+        // domain event, so nothing describes the account to the projection.
+        var account = await _account.ReadAsync(actorId, cancellationToken).ConfigureAwait(false);
+
         using var buffer = new MemoryStream();
 
         using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
@@ -97,6 +108,12 @@ public sealed class DataExportPackageAssembler
                 var rows = section.Select(Render).ToList();
                 Write(archive, EntryNameFor(section.Key), JsonSerializer.Serialize(rows, Json));
                 sections.Add(new SectionManifest(section.Key, rows.Count));
+            }
+
+            if (account is not null)
+            {
+                Write(archive, AccountEntry, JsonSerializer.Serialize(account, Json));
+                sections.Add(new SectionManifest("platform.account", 1));
             }
 
             if (trustHistory is not null)
