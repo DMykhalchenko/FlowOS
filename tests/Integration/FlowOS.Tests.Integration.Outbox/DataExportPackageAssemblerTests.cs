@@ -29,8 +29,8 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
     private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
         .UseNpgsql(_db.ConnectionString).Options);
 
-    private DataExportPackageAssembler Assembler(OutboxDbContext log) =>
-        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), TimeProvider.System);
+    private DataExportPackageAssembler Assembler(OutboxDbContext log, IAccountProfileSource? account = null) =>
+        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), account ?? new NoAccount(), TimeProvider.System);
 
     // Two tenants, because a person's dossier spans every studio they take part in and a tenant-scoped
     // read would return a plausible, incomplete archive.
@@ -175,5 +175,85 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         public Task AddAsync(TrustLedger ledger, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    // #4698 — the account itself. Everything else here arrives through the projection, which is fed by
+    // domain events; Identity raises none, so before this the archive said nothing about the account at
+    // all — and for a person holding no studio's client row, that meant an archive about nobody.
+    [Fact]
+    public async Task TheArchiveCarriesTheAccountProfile()
+    {
+        await using var log = Log();
+        var (subject, _) = await SeedAsync(log);
+
+        var archive = await Assembler(log, new OneAccount(subject))
+            .AssembleAsync(subject, CancellationToken.None);
+
+        var account = Entry(archive, "platform.account.json");
+        Assert.NotNull(account);
+        Assert.Contains("ніна@example.com", account, StringComparison.Ordinal);
+
+        // The manifest names it too: a file the index does not mention is a file the reader does not know
+        // to open.
+        Assert.Contains("platform.account", Entry(archive, "manifest.json")!, StringComparison.Ordinal);
+    }
+
+    // The control that makes the section safe to add at all. An export is read by whoever holds the link,
+    // so a hash or a stamp in it is a credential handed to a mailbox — Art. 15 asks for the personal data,
+    // not for the lock.
+    [Fact]
+    public async Task TheAccountSectionCarriesNoCredentials()
+    {
+        await using var log = Log();
+        var (subject, _) = await SeedAsync(log);
+
+        var archive = await Assembler(log, new OneAccount(subject))
+            .AssembleAsync(subject, CancellationToken.None);
+
+        var account = Entry(archive, "platform.account.json")!;
+        foreach (var forbidden in new[] { "passwordHash", "securityStamp", "concurrencyStamp", "lockout" })
+            Assert.DoesNotContain(forbidden, account, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // No account behind the actor (a studio's client row that no login has ever been attached to) is not
+    // an error: the archive is still valid and simply carries no account file.
+    [Fact]
+    public async Task NoAccountBehindTheActor_LeavesTheArchiveValidWithNoAccountEntry()
+    {
+        await using var log = Log();
+        var (subject, _) = await SeedAsync(log);
+
+        var archive = await Assembler(log).AssembleAsync(subject, CancellationToken.None);
+
+        Assert.Null(Entry(archive, "platform.account.json"));
+        Assert.NotNull(Entry(archive, "manifest.json"));
+        Assert.DoesNotContain("platform.account", Entry(archive, "manifest.json")!, StringComparison.Ordinal);
+    }
+
+    private static string? Entry(byte[] archiveBytes, string entryName)
+    {
+        using var buffer = new MemoryStream(archiveBytes);
+        using var zip = new ZipArchive(buffer, ZipArchiveMode.Read);
+        var entry = zip.GetEntry(entryName);
+        if (entry is null) return null;
+
+        using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+
+    private sealed class NoAccount : IAccountProfileSource
+    {
+        public Task<AccountProfileExport?> ReadAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<AccountProfileExport?>(null);
+    }
+
+    private sealed class OneAccount(PlatformActorId owner) : IAccountProfileSource
+    {
+        public Task<AccountProfileExport?> ReadAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(actorId == owner
+                ? new AccountProfileExport(
+                    actorId.Value, "ніна@example.com", true, "ніна@example.com", "+380000000000", false, false,
+                    null, "Student", null, null, null, ["Student"])
+                : null);
     }
 }
