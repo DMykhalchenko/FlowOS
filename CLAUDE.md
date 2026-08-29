@@ -16,6 +16,7 @@ Specialized FlowOS subagents live in `.claude/agents/`. Delegate to them for sub
 - Test strategy / coverage review → `flowos-testing-reviewer`
 - PR authoring → `flowos-pr-author`
 - PR review → `flowos-pr-reviewer`
+- Public-surface copy (landing, pricing, discover, legal) → `flowos-content-author` — the only agent here that WRITES; marketing material about the product belongs in its own private repo, not this one
 
 ## Skills — Lifecycle Mapping
 

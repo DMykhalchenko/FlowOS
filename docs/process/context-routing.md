@@ -149,7 +149,7 @@ Once an issue's `Owner Role` is set (inferred from its `domain:*` label — see 
 | Product Engineer | `flowos-domain-designer` | general-purpose for slice implementation |
 | Domain Engineer | `flowos-domain-designer` | — |
 | QA / Test Engineer | `flowos-testing-reviewer` | — |
-| Technical Writer | — | author docs directly |
+| Technical Writer | **`flowos-content-author`** for public-surface copy (`domain:content`) | internal docs: author directly |
 | Delivery Owner | `flowos-issue-planner` | — |
 | Reviewer | `flowos-pr-reviewer` | `flowos-pr-author` to draft the PR body |
 
