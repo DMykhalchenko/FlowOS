@@ -48,6 +48,15 @@
         <a class="cl-secondary-link" href="/practitioner/host-leases">
             <FlowIcon Name="location-pin" Size="16" />@Localizer["HostLeases.Title"]
         </a>
+        @* #4715 — a practitioner with no studio at all has no path on this page (or any /practitioner/*
+           route) to the one mechanic that already lets them schedule independently: becoming their own
+           Host and self-assigning. Always visible, alongside the other two "your relationship with
+           studios" facts above — this is the third and completes the distinction the acceptance criteria
+           ask for (accept a collaboration / accept a host-lease / host your own), rather than a competing
+           action inside the empty state below (component-canon.md §"Empty state" caps that at one). *@
+        <a class="cl-secondary-link" href="/onboarding/host">
+            <FlowIcon Name="role-host" Size="16" />@Localizer["Collaborations.HostOwnStudio"]
+        </a>
     </header>
 
     @if (State == CollaborationsPageState.Loading)
