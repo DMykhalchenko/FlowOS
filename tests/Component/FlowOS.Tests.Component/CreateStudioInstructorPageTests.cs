@@ -98,6 +98,26 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/instructors", nav.Uri));
     }
 
+    // #4733 — the handler now refuses a duplicate unlinked placeholder name; this asserts the page shows
+    // the localized rejection instead of the generic "Common.UnexpectedError" catch-all (which is what a
+    // host would see if this surfaced as anything other than InvalidOperationException with a known code).
+    [Fact]
+    public void DuplicateNameRejection_ShowsTheLocalizedMessage_NotTheGenericFallback()
+    {
+        _client.ThrowOnCreate = new InvalidOperationException("scheduling.instructor_duplicate_placeholder_name");
+        var cut = RenderPage(_tenantId);
+
+        cut.Find("input[name=instructor-name]").Change("Дар'я");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            var message = cut.Find(".flow-inline-message-error").TextContent;
+            Assert.Contains("already on the list", message);
+            Assert.DoesNotContain("unexpected error", message);
+        });
+    }
+
     [Fact]
     public void Without_Tenant_Shows_Forbidden_And_Does_Not_Create()
     {
@@ -137,6 +157,7 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         public TenantId LastTenantId { get; private set; }
         public string LastDisplayName { get; private set; } = string.Empty;
         public string? LastAvatarUrl { get; private set; }
+        public InvalidOperationException? ThrowOnCreate { get; set; }
 
         public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
         {
@@ -144,6 +165,8 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
             LastTenantId = tenantId;
             LastDisplayName = displayName;
             LastAvatarUrl = avatarUrl;
+            if (ThrowOnCreate is not null)
+                throw ThrowOnCreate;
             return Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
         }
 
