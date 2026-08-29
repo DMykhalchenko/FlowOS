@@ -6,7 +6,7 @@
 // auditing something unrelated.
 //
 // Scope, deliberately narrow: it extracts selector/path LITERALS from known call shapes in
-// .claude/skills/verify/*.js and .claude/hooks/*.sh, not every string in those files — a checker that
+// .claude/skills/verify/scripts/*.js and .claude/hooks/*.sh, not every string in those files — a checker that
 // flags every quoted string is a checker nobody reads. It does not validate CSS syntax or click any
 // page; it asks three much cheaper questions instead:
 //   1. Does the selector's first class/id token still get rendered by SOME component under src/Web
@@ -33,14 +33,14 @@
 // string exist anywhere"). `--self-test` exits non-zero if any of these is NOT correctly flagged.
 //
 // Usage:
-//   node check-drift.js              — sweep .claude/skills/verify/*.js + .claude/hooks/*.sh, exit 2 on drift
+//   node check-drift.js              — sweep .claude/skills/verify/scripts/*.js + .claude/hooks/*.sh, exit 2 on drift
 //   node check-drift.js --self-test  — prove the checker can report a failure; exit 2 if it cannot
 
 const fs = require('fs');
 const path = require('path');
 
-const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
-const SKILLS_VERIFY_DIR = path.join(REPO_ROOT, '.claude', 'skills', 'verify');
+const REPO_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+const SKILLS_VERIFY_DIR = path.join(REPO_ROOT, '.claude', 'skills', 'verify', 'scripts');
 const HOOKS_DIR = path.join(REPO_ROOT, '.claude', 'hooks');
 const SRC_WEB_DIR = path.join(REPO_ROOT, 'src', 'Web');
 
@@ -269,9 +269,9 @@ function selfTest() {
   const looseFiles = buildLooseFiles();
 
   const bogusSelector = '.definitely-does-not-exist-check-drift-selftest-4347';
-  const bogusPath = '.claude/skills/verify/definitely-does-not-exist-4347.js';
+  const bogusPath = '.claude/skills/verify/scripts/definitely-does-not-exist-4347.js';
   const knownGoodSelector = '.dms-row';
-  const knownGoodPath = '.claude/skills/verify/_cdp.js';
+  const knownGoodPath = '.claude/skills/verify/scripts/_cdp.js';
   // The exact historical regression #4347 was filed over: this selector's anchor (.disc-gate) is real
   // (DisciplineGate.razor), but FlowOS#4104 swapped its child from DisciplineChips to
   // DisciplineMultiSelect — DisciplineChips.razor(.css) still exists on disk, UNWIRED, so `.chip`/
@@ -311,7 +311,7 @@ if (process.argv.includes('--self-test')) {
 
 const findings = sweep();
 if (findings.length === 0) {
-  console.log('check-drift: no stale selector/path assertions found in .claude/skills/verify/*.js or .claude/hooks/*.sh.');
+  console.log('check-drift: no stale selector/path assertions found in .claude/skills/verify/scripts/*.js or .claude/hooks/*.sh.');
   process.exit(0);
 }
 

@@ -7,7 +7,7 @@
  * system chromium directly (CHROMIUM=/usr/bin/chromium) sidesteps both. See SKILL.md.
  *
  * Usage:
- *   node .claude/skills/verify/screenshot.js [options] <route> [<route> ...]
+ *   node .claude/skills/verify/scripts/screenshot.js [options] <route> [<route> ...]
  *
  *   <route>          app path(s) to capture, e.g. /me/feed /me/settings/disciplines
  * Options (env or flags):
