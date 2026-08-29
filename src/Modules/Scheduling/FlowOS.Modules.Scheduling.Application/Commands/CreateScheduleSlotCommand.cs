@@ -128,13 +128,17 @@ public sealed class CreateScheduleSlotHandler
         if (command.CreatedByActorId is not { } actorId)
             return null;
 
-        var grants = await _grants
-            .ListForActorAsync(command.TenantId, actorId, cancellationToken)
-            .ConfigureAwait(false);
-
         // The clock is read HERE rather than swept into the row: whether a grant authorises anything is
         // Active plus the moment, and a job that writes that down can disagree with the clock (DEC-098).
-        return grants.Any(g => g.AuthorisesAt(DateTimeOffset.UtcNow, hallId))
+        // #4653 — read ONCE and passed to both the query and the decision, so the two cannot answer about
+        // different instants; the repository narrows to that window in SQL and AuthorisesAt still decides.
+        var now = DateTimeOffset.UtcNow;
+
+        var grants = await _grants
+            .ListForActorAsync(command.TenantId, actorId, now, cancellationToken)
+            .ConfigureAwait(false);
+
+        return grants.Any(g => g.AuthorisesAt(now, hallId))
             ? SlotOwner.Practitioner(actorId)
             : null;
     }
