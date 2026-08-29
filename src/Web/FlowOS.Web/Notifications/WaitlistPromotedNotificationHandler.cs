@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 using Microsoft.Extensions.Logging;
-using System.Globalization;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -8,6 +7,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application;
+using FlowOS.Web.Localization;
 
 namespace FlowOS.Web.Notifications;
 
@@ -45,11 +45,18 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
 
         // #4143 — the hold window, as the recipient will read it. Formatted here rather than carried as an
         // invariant timestamp: every other string this notification's copy is built from (Subject, Body)
-        // resolves against the ambient CurrentUICulture at the point it is rendered, so a value formatted
-        // any other way would be the one string in the letter that disagreed with its own language.
+        // resolves against the culture it is RENDERED in, so a value formatted any other way would be the
+        // one string in the message that disagreed with its own language.
+        //
+        // #4681 — and that is why it cannot be CurrentUICulture. This runs in the outbox drain worker, which
+        // has no request culture, so the ambient one is the host process's — English on a container that
+        // ships no LANG. The dispatch workers now render in the product default; this matches them.
+        // The residual gap is one string wide and named: a Telegram binding whose LanguageCode is `en` gets
+        // Ukrainian-copy substitution here, because a parameter is built before we know which channel and
+        // which recipient language will render it. #1015 (a persisted per-user language) is what closes it.
         var parameters = new Dictionary<string, string>
         {
-            ["DeadlineAt"] = payload.PromotionExpiresAtUtc.ToString("d MMMM, HH:mm", CultureInfo.CurrentUICulture),
+            ["DeadlineAt"] = payload.PromotionExpiresAtUtc.ToString("d MMMM, HH:mm", NotificationCulture.Of()),
         };
 
         try

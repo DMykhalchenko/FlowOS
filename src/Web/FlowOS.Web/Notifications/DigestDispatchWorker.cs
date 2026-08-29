@@ -115,24 +115,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             return;
         }
 
-        // Resolved ONCE and handed to both halves. Resolving a second time for the HTML would re-run the
-        // resolver over every item on every digest tick — and for the five keys with RequiredParameters
-        // that means a duplicate "requires parameters … missing" warning per item, per tick, forever.
-        var resolved = items
-            .Select(n =>
-            {
-                var (itemSubject, itemBody) = templates.Resolve(n.TemplateKey);
-                return new EmailLetterDigestItem(n.TemplateKey, itemSubject, itemBody);
-            })
-            .ToArray();
-
-        var (subject, composedBody) = ComposeDigest(resolved, localizer);
-
-        // #4124 — the digest's HTML half. A digest is a CONTAINER, not a seventh mood: one letter, one
-        // wordmark, the digest's own headline, then N entries reduced to eyebrow + subject + body. No
-        // per-entry CTA — N buttons in one letter is N primary actions, which §3 forbids.
-        var html = letters.ComposeDigest(
-            subject, localizer["Notifications.Digest.Header", items.Count].Value, resolved);
+        var (subject, composedBody, html) = Render(items, templates, localizer, letters);
 
         bool ok;
         try
@@ -173,6 +156,40 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
                 WillRetry: EmailDeliveryRetry.WillRetryAfterFailure(n)),
                 cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // #4681 — the digest's every string, chosen here and nowhere else, under the ONE culture scope its
+    // per-item twin (EmailNotificationDispatchWorker.Render) uses. A worker runs outside a request, so
+    // nothing has resolved a culture for it and the localizer would otherwise answer in whatever language
+    // the host process defaults to — English, on a container that ships no LANG.
+    internal static (string Subject, string Body, string? Html) Render(
+        IReadOnlyList<NotificationRequest> items,
+        IEmailTemplateResolver templates,
+        IStringLocalizer<SharedResource> localizer,
+        IEmailLetterComposer letters)
+    {
+        using var culture = NotificationCulture.Render();
+
+        // Resolved ONCE and handed to both halves. Resolving a second time for the HTML would re-run the
+        // resolver over every item on every digest tick — and for the five keys with RequiredParameters
+        // that means a duplicate "requires parameters … missing" warning per item, per tick, forever.
+        var resolved = items
+            .Select(n =>
+            {
+                var (itemSubject, itemBody) = templates.Resolve(n.TemplateKey);
+                return new EmailLetterDigestItem(n.TemplateKey, itemSubject, itemBody);
+            })
+            .ToArray();
+
+        var (subject, composedBody) = ComposeDigest(resolved, localizer);
+
+        // #4124 — the digest's HTML half. A digest is a CONTAINER, not a seventh mood: one letter, one
+        // wordmark, the digest's own headline, then N entries reduced to eyebrow + subject + body. No
+        // per-entry CTA — N buttons in one letter is N primary actions, which §3 forbids.
+        var html = letters.ComposeDigest(
+            subject, localizer["Notifications.Digest.Header", items.Count].Value, resolved);
+
+        return (subject, composedBody, html);
     }
 
     private static async Task MarkAllFailedAsync(
