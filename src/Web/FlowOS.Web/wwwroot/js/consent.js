@@ -22,7 +22,7 @@
     //
     // 1 → 2 (#3630) invalidates every decision taken before that fix shipped.
     //
-    // KEEP IN SYNC: .claude/skills/verify/claims.js seeds a decided state at CONSENT_SEED_VERSION so the
+    // KEEP IN SYNC: .claude/skills/verify/scripts/claims.js seeds a decided state at CONSENT_SEED_VERSION so the
     // banner does not sit over the dock for every claim. A bump here without one there re-breaks the whole
     // harness — the claim `consent-version-bump-actually-re-asks` asserts the two match, so the drift
     // fails loudly instead of quietly eating dock clicks.

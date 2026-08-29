@@ -2354,7 +2354,7 @@ const CLAIMS = [
 // not, we abort loudly instead of reporting verdicts nobody should trust. Silence is not evidence, and
 // neither is a verdict from the wrong binary.
 function preflightBuildFreshness() {
-  const repoRoot = path.resolve(__dirname, '../../..');
+  const repoRoot = path.resolve(__dirname, '../../../..');
   const watched = ['src/Web/FlowOS.Web', 'src/Modules', 'src/BuildingBlocks'];
 
   let newest = 0, newestFile = '';

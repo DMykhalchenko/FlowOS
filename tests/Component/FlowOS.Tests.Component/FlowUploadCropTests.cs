@@ -64,7 +64,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     //
     // Read this test's limit honestly: bUnit has no layout and no top layer, so it can prove the element
     // is a <dialog> and NOTHING about reachability. The claim that the confirm key is hit-testable over
-    // the dock is a live one (`.claude/skills/verify/crop-claims.js` → `crop-keys-are-hittable`), because
+    // the dock is a live one (`.claude/skills/verify/scripts/crop-claims.js` → `crop-keys-are-hittable`), because
     // only a real browser can answer it.
     [Fact]
     public void TheCropSheet_IsADialog_NotAPlainDiv()

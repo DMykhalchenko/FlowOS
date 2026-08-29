@@ -126,7 +126,7 @@ Until #3630 the field was **written on every save and compared by nobody**: `nor
 current `VERSION` onto whatever it read, erasing the difference, so a bump invalidated nothing. Worth
 naming because the failure mode is invisible — a lever that looks like it works is reached for at the
 next policy change and quietly keeps the old consents, where a missing lever would at least be noticed.
-`.claude/skills/verify/claims.js` seeds a decided state at `CONSENT_SEED_VERSION` and must be bumped
+`.claude/skills/verify/scripts/claims.js` seeds a decided state at `CONSENT_SEED_VERSION` and must be bumped
 in the same change; the `consent-version-bump-actually-re-asks` claim asserts the two agree.
 
 ## API (the `.razor` half)
