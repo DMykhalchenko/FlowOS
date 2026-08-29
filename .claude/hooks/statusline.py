@@ -28,6 +28,7 @@ import sys
 RESET = "\033[0m"
 DIM = "\033[2m"
 
+
 # Colour by what the number means for the next turn, not by aesthetics.
 #   < 40   a fresh session; clearing buys nothing
 #   40-69  normal working range
@@ -54,7 +55,9 @@ def _branch() -> str:
     try:
         out = subprocess.run(
             ["git", "branch", "--show-current"],
-            capture_output=True, text=True, timeout=1.0,
+            capture_output=True,
+            text=True,
+            timeout=1.0,
         )
     except Exception:
         return ""
