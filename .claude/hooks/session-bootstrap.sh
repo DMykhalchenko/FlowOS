@@ -75,18 +75,14 @@ watch_recipe="start ONE persistent Monitor task running 'flowos msg watch' (Moni
 # a watch exist?", and answering the second question as if it were the first is the whole bug.
 # (SessionStart also fires on resume/compact, when the agent's own watch IS already up — so this
 # must not cry orphan at it, or the warning becomes noise and gets ignored.)
-nearest_claude_ancestor() {
-  p="$1"
-  while [ -n "$p" ] && [ "$p" != "0" ] && [ "$p" != "1" ]; do
-    case "$(ps -o comm= -p "$p" 2>/dev/null)" in *claude*)
-      printf '%s' "$p"
-      return 0
-      ;;
-    esac
-    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
-  done
-  return 1
-}
+# The ancestry walk itself lives in watch-ownership.sh, shared with the SessionEnd reaper
+# (#4703). Two copies of it would drift, and the drift is invisible until the day one of them
+# reaps a peer's watch. Fail-open: if the shared file is missing, skip the watch section rather
+# than report a wrong answer about it.
+# shellcheck source=/dev/null
+if ! . "$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)/watch-ownership.sh" 2>/dev/null; then
+  nearest_claude_ancestor() { return 1; }
+fi
 
 my_claude="$(nearest_claude_ancestor "$$" || true)"
 watch_pid="$(pgrep -f 'flowos msg watch' 2>/dev/null | head -1)"
