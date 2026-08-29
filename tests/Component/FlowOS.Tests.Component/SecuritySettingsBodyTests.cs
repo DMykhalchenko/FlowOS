@@ -126,22 +126,180 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #4718 — the canon violation itself: three native `<form method="post">` + submit-button rows on a
+    // surface whose page canon (#2132) ratified "no dock, each row saves itself inline." Two of the three
+    // (Display name, Phone number) are fixed here to instant-apply, matching StudioSettingsBody (#2648);
+    // Password stays native POST for a stated technical reason (SignInManager.RefreshSignInAsync's
+    // auth-cookie write), not because "it was always the pattern" — see the component spec.
+    [Fact]
+    public void PersonalInfoRows_HaveNoNativeFormOrSaveButton()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            // The exact two forms #4718 removed.
+            Assert.Empty(cut.FindAll("form[action='/account/update-display-name']"));
+            Assert.Empty(cut.FindAll("form[action='/account/update-phone-number']"));
+            // The fields still render — just without their own submit control.
+            Assert.Single(cut.FindAll("input[name='DisplayName']"));
+            Assert.Single(cut.FindAll("input[name='PhoneNumber']"));
+        });
+
+        // Password is the one row this issue keeps native-POST, for a stated reason — still present.
+        Assert.Single(cut.FindAll("form[action='/account/change-password']"));
+    }
+
+    [Fact]
+    public void ChangingDisplayName_CommitsInline_ThroughPractitionerClient_NoPageNavigation()
+    {
+        var spyPractitioner = new SpyPractitionerClient();
+        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [], practitionerClient: spyPractitioner);
+
+        var cut = Render<SecuritySettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
+
+        cut.Find("input[name='DisplayName']").Change("New Name");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("New Name", spyPractitioner.LastDisplayName);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void BlankDisplayName_ShowsInlineError_NeverCallsTheClient()
+    {
+        var spyPractitioner = new SpyPractitionerClient();
+        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [], practitionerClient: spyPractitioner);
+
+        var cut = Render<SecuritySettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
+
+        cut.Find("input[name='DisplayName']").Change("   ");
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.Null(spyPractitioner.LastDisplayName);
+    }
+
+    [Fact]
+    public void ChangingPhoneNumber_CommitsInline_ThroughUserManager()
+    {
+        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        var store = new PhoneCapableUserStore();
+        WireUp(user, [], userStore: store);
+
+        var cut = Render<SecuritySettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='PhoneNumber']")));
+
+        cut.Find("input[name='PhoneNumber']").Change("+380501234567");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("+380501234567", store.SavedPhoneNumber);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
     private void WireUp(
         FlowOSUser? user,
         IList<UserLoginInfo>? logins,
         params string[] configuredProviders)
+        => WireUp(user, logins, configuredProviders, practitionerClient: null, userStore: null);
+
+    private void WireUp(
+        FlowOSUser? user,
+        IList<UserLoginInfo>? logins,
+        IPractitionerClient? practitionerClient = null,
+        IUserStore<FlowOSUser>? userStore = null)
+        => WireUp(user, logins, [], practitionerClient, userStore);
+
+    private void WireUp(
+        FlowOSUser? user,
+        IList<UserLoginInfo>? logins,
+        string[] configuredProviders,
+        IPractitionerClient? practitionerClient,
+        IUserStore<FlowOSUser>? userStore)
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Someone")], "test"));
         var authState = Task.FromResult(new AuthenticationState(principal));
         Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(authState));
-        Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, logins));
+        Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, logins, userStore ?? new NullUserStore()));
         Services.AddSingleton<IAuthenticationSchemeProvider>(
             new FakeAuthenticationSchemeProvider(configuredProviders));
         // #3887 — the body now also asks whether the actor has a Practitioner/Student profile to prefill
         // the display name from. Neither has one in these tests — profile-editing behaviour is covered by
         // dedicated handler/domain tests, not here.
-        Services.AddSingleton<IPractitionerClient>(new NullPractitionerClient());
+        Services.AddSingleton<IPractitionerClient>(practitionerClient ?? new NullPractitionerClient());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
+    }
+
+    // #4718 — records the value SetDisplayNameAsync was called with, so a test can assert the instant-apply
+    // row actually reached the client rather than only checking the input's own value.
+    private sealed class SpyPractitionerClient : IPractitionerClient
+    {
+        public string? LastDisplayName { get; private set; }
+
+        public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<PractitionerProfileDto?>(null);
+        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+        {
+            LastDisplayName = displayName;
+            return Task.FromResult(new PractitionerProfileDto(
+                Guid.NewGuid(), actorId.Value, displayName, "slug", "Active", [], [], null, null, DateTimeOffset.UtcNow));
+        }
+        public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> ActivateProfileAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDisciplinesAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> AddDisciplineAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> RemoveDisciplineAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string name, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
+        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<FlowOS.Modules.Practitioner.Application.Queries.PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    // #4718 — the phone-number row now calls UserManager.SetPhoneNumberAsync directly (no HTTP redirect to
+    // net an IdentityResult failure into). Needs a store that actually implements IUserPhoneNumberStore,
+    // unlike NullUserStore below (which throws NotSupportedException-by-omission via UserManager's own
+    // SupportsUserPhoneNumber gate) — that gate is exactly what would silently swallow this row's write if
+    // the fake didn't support it.
+    private sealed class PhoneCapableUserStore : IUserStore<FlowOSUser>, IUserPasswordStore<FlowOSUser>, IUserPhoneNumberStore<FlowOSUser>
+    {
+        public string? SavedPhoneNumber { get; private set; }
+
+        public Task SetPasswordHashAsync(FlowOSUser user, string? passwordHash, CancellationToken ct) => Task.CompletedTask;
+        public Task<string?> GetPasswordHashAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>("hash");
+        public Task<bool> HasPasswordAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(true);
+
+        public Task SetPhoneNumberAsync(FlowOSUser user, string? phoneNumber, CancellationToken ct)
+        {
+            SavedPhoneNumber = phoneNumber;
+            return Task.CompletedTask;
+        }
+        public Task<string?> GetPhoneNumberAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(SavedPhoneNumber);
+        public Task<bool> GetPhoneNumberConfirmedAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(false);
+        public Task SetPhoneNumberConfirmedAsync(FlowOSUser user, bool confirmed, CancellationToken ct) => Task.CompletedTask;
+
+        public void Dispose() { }
+        public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(user.Id.ToString());
+        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> CreateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> UpdateAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(IdentityResult.Success);
+        public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class NullPractitionerClient : IPractitionerClient
@@ -182,8 +340,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
     // Minimal UserManager double — GetUserAsync/GetLoginsAsync are answered from the ctor values so the
     // store is never touched.
-    private sealed class FakeUserManager(FlowOSUser? user, IList<UserLoginInfo>? logins) : UserManager<FlowOSUser>(
-        new NullUserStore(), null!, null!, [], [], null!, null!, null!, null!)
+    private sealed class FakeUserManager(FlowOSUser? user, IList<UserLoginInfo>? logins, IUserStore<FlowOSUser> store) : UserManager<FlowOSUser>(
+        store, null!, null!, [], [], null!, null!, null!, null!)
     {
         public override Task<FlowOSUser?> GetUserAsync(ClaimsPrincipal principal) => Task.FromResult(user);
 

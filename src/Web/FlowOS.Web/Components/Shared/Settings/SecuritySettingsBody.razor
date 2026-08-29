@@ -7,8 +7,10 @@
 
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
+@using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Account
+@using FlowOS.Web.Errors
 @inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
 @inject AuthenticationStateProvider AuthState
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -22,33 +24,31 @@
     <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
 }
 
-@* #3887 — «Особисті дані»: the only place in the product a person can rename themselves or set a phone.
-   Same native-POST row-law as «Пароль» below, not a new pattern — inline-saving line-rows don't fit here
-   for the same reason password doesn't: the value can be REJECTED server-side (domain validation), and a
-   full-page round trip is how every other identity edit on this component already reports that. *@
+@* #3887/#4718 — «Особисті дані»: the only place in the product a person can rename themselves or set a
+   phone. Instant-apply line-rows, same row-law as StudioSettingsBody (#2648) — no dock, no Save button,
+   each row commits on the change that leaves it (page-canon §5a). Unlike Password below, neither write
+   needs a full-page round trip: SetDisplayNameAsync/SetPhoneNumberAsync are plain data writes reachable
+   from the Blazor circuit, with no auth-cookie refresh dependency. *@
 <section aria-label="@Localizer["SecuritySettings.PersonalInfo"]">
     <div class="sec-head">
         <span class="lbl">@Localizer["SecuritySettings.PersonalInfo"]</span>
         <span class="rule" aria-hidden="true"></span>
     </div>
 
-    <form method="post" action="/account/update-display-name" class="sec-pw">
-        <FlowLineField Label="@Localizer["SecuritySettings.DisplayName"]"
-                       Name="DisplayName" Type="text" Autocomplete="name" Required="true"
-                       Value="@_displayName" />
-        <button type="submit" class="flow-button flow-button-primary flow-button-md">
-            @Localizer["SecuritySettings.Save"]
-        </button>
-    </form>
+    @if (!string.IsNullOrWhiteSpace(_personalInfoMessage))
+    {
+        <p class="flow-inline-message @(_personalInfoIsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_personalInfoMessage</p>
+    }
 
-    <form method="post" action="/account/update-phone-number" class="sec-pw">
-        <FlowLineField Label="@Localizer["SecuritySettings.PhoneNumber"]"
-                       Name="PhoneNumber" Type="tel" Autocomplete="tel" Required="true"
-                       Value="@_phoneNumber" />
-        <button type="submit" class="flow-button flow-button-primary flow-button-md">
-            @Localizer["SecuritySettings.Save"]
-        </button>
-    </form>
+    <FlowLineField Label="@Localizer["SecuritySettings.DisplayName"]"
+                   Name="DisplayName" Type="text" Autocomplete="name" Required="true"
+                   Value="@_displayName"
+                   OnValueChange="OnDisplayNameChangedAsync" />
+
+    <FlowLineField Label="@Localizer["SecuritySettings.PhoneNumber"]"
+                   Name="PhoneNumber" Type="tel" Autocomplete="tel" Required="true"
+                   Value="@_phoneNumber"
+                   OnValueChange="OnPhoneNumberChangedAsync" />
 </section>
 
 <section aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
@@ -117,7 +117,11 @@
    ChangePasswordAsync), and offering only the second would leave every social-signup user permanently unable
    to have one — a door that exists and does not open for the people who need it.
 
-   Native POST, like the link/unlink rows above: the same row-law, not a new pattern. *@
+   #4718 — kept as native POST, unlike Personal info above: a successful change bumps the Identity
+   SecurityStamp (AccountEndpoints.HandleChangePassword calls SignInManager.RefreshSignInAsync to keep THIS
+   session's cookie valid), and that cookie write is an HTTP-response-level operation a Blazor Server
+   circuit cannot reliably perform once past the initial handshake. This is a stated, reasoned exception to
+   the settings row-law, not an unexamined holdover — see docs/ui/components/SecuritySettingsBody/spec.md. *@
 <section aria-label="@Localizer["SecuritySettings.Password"]">
     <div class="sec-head">
         <span class="lbl">@Localizer["SecuritySettings.Password"]</span>
@@ -146,8 +150,11 @@
     private IList<UserLoginInfo>? _logins;
     private bool _hasPassword;
     private bool _isError;
+    private Guid _userId;
     private string? _displayName;
     private string? _phoneNumber;
+    private string? _personalInfoMessage;
+    private bool _personalInfoIsError;
 
     // #3842 — a provider is only offerable when AddSocialProviders actually registered its scheme
     // (Auth:Social:*:ClientId / :AppId set). Staging had neither, and both rows were rendered as live
@@ -227,6 +234,7 @@
         var user = await UserManager.GetUserAsync(auth.User);
         if (user is not null)
         {
+            _userId = user.Id;
             _logins = await UserManager.GetLoginsAsync(user);
 
             // Whether they HAVE one decides whether we ask for the old one (#2649). A social-signup user has
@@ -243,5 +251,89 @@
             var studentProfile = await StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
             _displayName = practitionerProfile?.DisplayName ?? studentProfile?.DisplayName;
         }
+    }
+
+    // #4718 — instant-apply, mirroring StudioSettingsBody's OnField/SaveInfoAsync shape: commit on the
+    // change that leaves the row, net every domain rejection through DomainAction (the circuit's twin of
+    // DomainProblemDetailsMiddleware — an uncaught InvalidOperationException here tears down the whole
+    // circuit, not just this request, unlike the native-POST endpoint this replaces).
+    private async Task OnDisplayNameChangedAsync(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString()?.Trim() ?? string.Empty;
+        _displayName = value;
+        _personalInfoMessage = null;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            _personalInfoMessage = Localizer["SecuritySettings.Status.DisplayNameRequired"].Value;
+            _personalInfoIsError = true;
+            return;
+        }
+
+        var actorId = PlatformActorId.From(_userId);
+        var (updatedAny, rejection) = await DomainAction.TryAsync(() => AccountEndpoints.RenameFacetsAsync(
+            () => PractitionerClient.SetDisplayNameAsync(actorId, value, CancellationToken.None),
+            () => StudentClient.SetDisplayNameAsync(actorId, value, CancellationToken.None)));
+
+        if (rejection is not null)
+        {
+            _personalInfoMessage = rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.SaveError"].Value;
+            _personalInfoIsError = true;
+            return;
+        }
+
+        if (updatedAny != true)
+        {
+            // Neither facet exists to rename — same case AccountEndpoints.HandleUpdateDisplayName reports
+            // as no_profile, not a write failure.
+            _personalInfoMessage = Localizer["SecuritySettings.Status.NoProfile"].Value;
+            _personalInfoIsError = true;
+            return;
+        }
+
+        _personalInfoMessage = Localizer["SecuritySettings.Status.DisplayNameChanged"].Value;
+        _personalInfoIsError = false;
+    }
+
+    // #4718 — PhoneNumber.TryCreate/UserManager.SetPhoneNumberAsync report failure via IdentityResult, not
+    // an exception, so this does not go through DomainAction (which only catches InvalidOperationException)
+    // — same reasoning-by-shape as AccountEndpoints.HandleUpdatePhoneNumber, just netted inline instead of
+    // via a redirect query string.
+    private async Task OnPhoneNumberChangedAsync(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString()?.Trim();
+        _phoneNumber = raw;
+        _personalInfoMessage = null;
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            _personalInfoMessage = Localizer["SecuritySettings.Status.PhoneNumberRequired"].Value;
+            _personalInfoIsError = true;
+            return;
+        }
+
+        if (!PhoneNumber.TryCreate(raw, out var phone))
+        {
+            _personalInfoMessage = Localizer["SecuritySettings.Status.PhoneNumberInvalid"].Value;
+            _personalInfoIsError = true;
+            return;
+        }
+
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(auth.User);
+        if (user is null)
+            return;
+
+        var result = await UserManager.SetPhoneNumberAsync(user, phone.Value);
+        if (!result.Succeeded)
+        {
+            // Identity's own words, same as the native-POST endpoint this replaces — not an invented string.
+            _personalInfoMessage = string.Join(" ", result.Errors.Select(err => err.Description));
+            _personalInfoIsError = true;
+            return;
+        }
+
+        _personalInfoMessage = Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value;
+        _personalInfoIsError = false;
     }
 }
