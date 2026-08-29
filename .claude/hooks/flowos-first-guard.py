@@ -124,6 +124,30 @@ protection at all (private, free plan), so the daemon gate is its ONLY gate.
 Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh pr merge …"""
 
 
+GH_PR_EDIT_BODY = """🚫 Don't rewrite a PR body with raw `gh`. Use the flowos-first equivalent:
+  • flowos pr body <N> --file <path>   (also --stdin, and --repo owner/name)
+
+`gh pr edit` FAILS SILENTLY on this repo. It resolves Projects (classic) as a side effect, that
+lookup is deprecated, and the command aborts with a GraphQL error about `projectCards` — something
+you never asked about — while the body you did ask to change is left untouched. The error reads
+like a warning, so the natural next step is to carry on believing the edit landed (measured twice:
+2026-07-18, and again on PR #4706 while filing FlowOS#4707).
+
+`flowos pr body` re-reads the field after writing it, which is the part raw `gh` does not do.
+Not exempt for flowos-ops: `flowos pr body --repo …` works there too.
+Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh pr edit …"""
+
+
+GH_PR_EDIT_TITLE = """🚫 Don't rewrite a PR title with raw `gh`. Use the flowos-first equivalent:
+  • flowos pr title <N> --file <path>   (also --stdin, and --repo owner/name)
+
+Same failure as the body form: `gh pr edit` aborts on the deprecated Projects (classic) lookup and
+changes nothing, reporting an error about `projectCards` rather than about your edit.
+`flowos pr title` re-reads the field after the write.
+Not exempt for flowos-ops: `flowos pr title --repo …` works there too.
+Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh pr edit …"""
+
+
 GH_PR_REVIEW_SELF = """🚫 A bare `gh pr review` submits as the PR's own author — a silent self-review that
 releases auto-merge and prints nothing unusual (observed live on FlowOS#3555, flowos-ops#937/#938).
 Shell state doesn't persist between tool calls, so the second reviewer identity is passed PER COMMAND:
@@ -195,6 +219,32 @@ def _repo_targets_ops(rest):
         ):
             return True
     return False
+
+
+_PR_EDIT_BODY_FLAGS = ("--body", "-b", "--body-file", "-F")
+_PR_EDIT_TITLE_FLAGS = ("--title", "-t")
+
+
+def _pr_edit_field(name, rest):
+    """Which field a `gh pr edit` is rewriting: "body", "title", or None.
+
+    Deliberately narrow. `gh pr edit` also manages labels, milestones, assignees and reviewers,
+    and those have NO flowos equivalent — AGENTS.md explicitly sends label and milestone work to
+    raw `gh`. Blocking them would make this guard wrong more often than right, and a guard that
+    over-blocks gets switched off, which costs every rule in this file rather than just this one.
+    So only the two shapes that DO have an equivalent are refused.
+
+    Body wins when both are present: it is the larger, likelier-to-be-lost payload, and the
+    message names the sibling command anyway.
+    """
+    if name != "gh" or rest[:2] != ["pr", "edit"]:
+        return None
+    flags = {tok.split("=", 1)[0] for tok in rest}
+    if flags & set(_PR_EDIT_BODY_FLAGS):
+        return "body"
+    if flags & set(_PR_EDIT_TITLE_FLAGS):
+        return "title"
+    return None
 
 
 def _is_bare_pr_review(name, rest, has_gh_token_prefix):
@@ -271,6 +321,17 @@ def check(argv):
     #    this one requires it. See _is_bare_pr_review's docstring for why that isn't a contradiction.
     if _is_bare_pr_review(name, rest, has_gh_token_prefix):
         return GH_PR_REVIEW_SELF
+
+    # 7. Rewriting a PR body/title with raw gh → flowos pr body / flowos pr title (FlowOS#4707).
+    #    NOT exempt for flowos-ops: both flowos commands take --repo, so the exemption the
+    #    create rules get does not apply — same reasoning as rules 4 and 5.
+    #    Narrow by design: only the body/title shapes. `gh pr edit --add-label`/`--milestone`
+    #    have no equivalent and AGENTS.md sends them to raw `gh` on purpose.
+    field = _pr_edit_field(name, rest)
+    if field == "body":
+        return GH_PR_EDIT_BODY
+    if field == "title":
+        return GH_PR_EDIT_TITLE
 
     return None
 
