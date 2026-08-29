@@ -16,6 +16,7 @@ Specialized FlowOS subagents live in `.claude/agents/`. Delegate to them for sub
 - Test strategy / coverage review → `flowos-testing-reviewer`
 - PR authoring → `flowos-pr-author`
 - PR review → `flowos-pr-reviewer`
+- Product promotion, channels, funnel measurement → `flowos-marketing` — reads and drafts; **never publishes and never spends**, and its material lives in the private marketing repo
 - UI/UX structure, flow-step reduction, canon propagation audits → `flowos-ux-designer` (**not** `flowos-domain-designer`, which the `domain:ui` label's inferred role wrongly points at — see `docs/process/context-routing.md`)
 
 ## Skills — Lifecycle Mapping
