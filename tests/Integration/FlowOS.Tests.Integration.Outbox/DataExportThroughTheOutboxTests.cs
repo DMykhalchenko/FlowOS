@@ -47,6 +47,10 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     private readonly SharedPostgresContainer _postgres = new();
     private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
     private readonly Dictionary<string, byte[]> _archives = new(StringComparer.Ordinal);
+
+    // #4698 — this suite is about the DRAIN, so the account section is deliberately absent here: its
+    // content is asserted where the assembler itself is (DataExportPackageAssemblerTests).
+    private readonly IAccountProfileSource _accountProfile = new NoAccount();
     private readonly List<NotificationRequest> _notifications = [];
 
     private string _connectionString = "";
@@ -146,7 +150,8 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
             new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["Account:BaseUrl"] = baseUrl })
                 .Build(),
-            new DataExportPackageAssembler(log, new ExportTrustHistoryHandler(new NoTrustLedger()), TimeProvider.System),
+            new DataExportPackageAssembler(
+                log, new ExportTrustHistoryHandler(new NoTrustLedger()), _accountProfile, TimeProvider.System),
             new RecordingStore(_archives, () => _storeRefuses),
             new DataExportPackageRepository(db),
             new BuildDataExportPackageHandler(new DataExportPackageRepository(db), new RecordingStore(_archives, () => false)),
@@ -513,6 +518,14 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         }
     }
 
+    // #4698 — the same shape as NoTrustLedger above and duplicated for the same reason: each suite keeps
+    // its own doubles, so neither can silently change what the other is testing against.
+    private sealed class NoAccount : IAccountProfileSource
+    {
+        public Task<AccountProfileExport?> ReadAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<AccountProfileExport?>(null);
+    }
+
     private sealed class NoTrustLedger : ITrustLedgerRepository
     {
         public Task<TrustLedger?> FindAsync(TrustLedgerId id, CancellationToken cancellationToken) =>
@@ -525,4 +538,5 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
+
 }
