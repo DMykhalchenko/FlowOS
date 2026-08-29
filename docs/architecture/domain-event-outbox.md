@@ -7,9 +7,10 @@ answering *"who actually consumes this event?"*. Relocated here from `AGENTS.md`
 rules stayed there, the detail and the measurement live here, so they are read when they are needed
 rather than loaded on every turn.
 
-> **Not to be confused with `eventing.md`.** That document names Wolverine as the canonical
-> messaging mechanism; there are **zero** Wolverine references in `src/`, and this outbox is what
-> actually runs. Tracked as #4710. Until it is fixed, this file is the accurate description.
+> **`eventing.md`'s "Domain Event Outbox Usage" section now points here too** (#4710) — it previously
+> named Wolverine as the canonical messaging mechanism, but there are **zero** Wolverine references
+> in `src/`, and this outbox is what actually runs. This file remains the detailed description; that
+> one carries the summary and the pointer.
 
 ## What ships
 

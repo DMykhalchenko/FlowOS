@@ -106,22 +106,33 @@ Boundary rule:
 - commands MUST NOT be represented as events
 - events MUST NOT be used as imperative remote procedure calls
 
-## Wolverine Usage
+## Domain Event Outbox Usage
 
-Wolverine is the canonical application messaging mechanism in FlowOS for command handling and event-driven workflows.
+> This section originally named Wolverine as the canonical application messaging mechanism.
+> Wolverine was never adopted — there are **zero** references to it in `src/`. The mechanism that
+> actually ships is the **transactional outbox** decided in
+> [ADR-0015](../adr/0015-domain-events-as-the-feed-backbone.md), and command handling is direct
+> pragmatic-CQRS application handlers, not a message-bus dispatch. Full mechanism and the census
+> command for measuring live consumers: [`docs/architecture/domain-event-outbox.md`](domain-event-outbox.md).
+> Fixed by #4710; see [ADR-0003](../adr/0003-use-wolverine-for-application-messaging.md) for the
+> superseded decision this replaced.
 
 Baseline usage:
 
-- command handlers execute state-changing use cases
-- event handlers react to domain/integration events
-- durable messaging is used when reliability requirements justify persistence/retry guarantees
-- transactional boundaries keep aggregate state changes and event publication consistent
+- application command handlers execute state-changing use cases directly (no message-bus dispatch)
+- aggregates raise domain events into a `DomainEvents` collection during those handlers
+- `DomainEventOutboxInterceptor` drains every tracked aggregate's events into an outbox table
+  **inside the same `SaveChanges` transaction** — an event exists iff its aggregate's commit did
+- `OutboxDrainWorker` dispatches each outbox row to any `IOutboxEventHandler` registered for that
+  event's type; this is universal (registered open-generic), not opt-in per module
+- transactional boundaries keep aggregate state changes and event publication consistent by
+  construction, not by a separate messaging transaction
 
 Implementation expectations:
 
 - handler logic stays in application layer, not UI/controllers
 - business invariants remain in aggregates
-- cross-module behavior is triggered through events/contracts
+- cross-module behavior is triggered through events/contracts, consumed via `IOutboxEventHandler`
 - handlers are tenant-aware and idempotent
 
 Example flow:
@@ -134,7 +145,8 @@ Example flow:
 
 This flow demonstrates domain fact emission, contract-based cross-module reaction, and read-model updates without direct aggregate sharing.
 
-Outbox/inbox implementation details are documented separately in `docs/architecture/integration-guidelines.md` and expanded in a dedicated follow-up design document when the first durable cross-module flows are implemented.
+Outbox implementation details, the "gap is consumers, not delivery" caveat, and the live-consumer
+census are documented in [`docs/architecture/domain-event-outbox.md`](domain-event-outbox.md).
 
 ## Cross-Module Communication Rules
 
@@ -409,8 +421,8 @@ Specifically, this baseline does not introduce Kafka, RabbitMQ, Azure Service Bu
   - `docs/domain/events.md` classification fields
 - Commands vs events boundaries defined:
   - `Commands vs Events` section
-- Wolverine usage baseline defined:
-  - `Wolverine Usage` section
+- Application messaging / eventing mechanism defined:
+  - `Domain Event Outbox Usage` section
 - Reliability expectations defined:
   - `Reliability` section (idempotency, retry, failure isolation)
 - Tenant-awareness and required event metadata defined:
