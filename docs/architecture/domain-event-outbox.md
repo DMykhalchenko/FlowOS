@@ -1,0 +1,98 @@
+# Domain Event Outbox — what ships, and how to measure it
+
+Trace ID: TRC-ARCH-OUTBOX-001
+
+The delivery mechanism for domain events (#2544 / ADR-0015, shipped), and the census command for
+answering *"who actually consumes this event?"*. Relocated here from `AGENTS.md` by #4709 — the
+rules stayed there, the detail and the measurement live here, so they are read when they are needed
+rather than loaded on every turn.
+
+> **Not to be confused with `eventing.md`.** That document names Wolverine as the canonical
+> messaging mechanism; there are **zero** Wolverine references in `src/`, and this outbox is what
+> actually runs. Tracked as #4710. Until it is fixed, this file is the accurate description.
+
+## What ships
+
+`DomainEventOutboxInterceptor` (an `ISaveChangesInterceptor`) drains every tracked aggregate's
+events into an outbox table **inside the same `SaveChanges` transaction** — so an event exists iff
+its aggregate's commit did: atomic, no lost or phantom events. `OutboxDrainWorker` → `OutboxDrainer`
+then dispatches each row to any `IOutboxEventHandler` registered for that event type.
+
+**It is universal, not per-module.** The interceptor is registered open-generic
+(`IDbContextOptionsConfiguration<>` → `OutboxOptionsConfiguration<>`), so EVERY `DbContext` has it
+and a new one is covered the moment it exists.
+
+**`b.Ignore(x => x.DomainEvents)` is NOT an opt-out.** It is required EF mapping hygiene (a
+`List<object>` cannot be a column); the interceptor reads events off the aggregate INSTANCE via
+`IHasDomainEvents` at runtime, so a context that `Ignore`s the collection still publishes every
+event through it. Reading `Ignore(DomainEvents)` as "this module is disconnected" is a common and
+wrong inference.
+
+## The gap is consumers, not delivery
+
+Every module's events are raised, drained, and dispatched, but most event types have no
+`IOutboxEventHandler`. The drainer marks an event type with no subscriber as
+handled-with-no-subscriber — **deliberately, not as an error**, which is why the gap is silent.
+
+That is a missing *consumer* per event type, not a missing dispatcher. Consequently some
+cross-module reaction is still composed by DIRECT calls in the Web layer (#1904), and some feed
+cells are still hand-built projections that query a module directly rather than projecting an
+event. Those are migration debt onto the now-live event log, not evidence the mechanism is absent.
+
+**To react to an event, register an `IOutboxEventHandler` for its type.** Do not add a
+`SaveChangesAsync` override or an in-process post-commit dispatcher — that would fire on work that
+may still roll back; the interceptor exists precisely so it cannot.
+
+## Measure, do not read
+
+**Do not trust a count written anywhere, including here.** Run the census. The figure has been
+wrong in this project more than once, and it does not decay slowly: it more than doubled overnight
+(2026-08-11) while #3847 wired the payment outcomes.
+
+Last run 2026-08-29 (#4701): **68 consumers over 38 event types**, and **38 of the 191** event types
+defined under `src/Modules/*/**/Domain/**/Events/` are consumed — four in five reach the outbox and
+are acted on by nobody. By source module: Payments 25, Platform 14, Scheduling 11, Booking 8,
+Practitioner 3, Notifications 2, Leasing 2, Attendance 2, Memberships 1. Payments spans every
+terminal outcome (`PaymentCompleted`/`Accepted`/`Failed`/`Expired`, their Monobank and POS twins,
+`OrderVoided`, `PaymentAbandonmentLapsed`); the busiest single event is `ScheduleCreated` at 5
+consumers. Platform events have consumers at all only since #3727 (`ConversionLeadCaptured`) and
+#3883 (the four privacy events, the first pair addressed to *a role* rather than to a person).
+
+```bash
+# Start from the REGISTRATIONS, not from the files: an abstract base (MembershipPurchaseCancellationHandler)
+# declares EventType without answering it, and a file that merely mentions IOutboxEventHandler in a comment
+# is not a consumer. Reading files instead printed a blank for both and ran the next name onto the same line.
+grep -oP 'AddScoped<IOutboxEventHandler,\s*\K[^>]+' src/Web/FlowOS.Web/Program.cs | sed 's/.*\.//' |
+  while read -r c; do
+    f=$(grep -rl "class $c\b" src/Web --include=*.cs | head -1)
+    # tr: the declaration may wrap across two lines. Both forms: typeof(X).FullName! and the older "literal".
+    et=$(tr '\n' ' ' < "$f" | grep -oP 'EventType\s*=>\s*(?:typeof\(\K[^)]+|"\K[^"]+)' | head -1)
+    printf '%-56s %s\n' "$c" "${et##*.}"          # short name; drop ##*. to see the full namespace
+    [ -z "$et" ] && printf '%-56s UNRESOLVED\n' "$c" >&2
+  done | sort -k2
+# Controls, both of which must hold before you trust the output:
+#   no row is blank and nothing is written to stderr  ->  the extraction still matches the code
+#   row count == grep -c 'AddScoped<IOutboxEventHandler' src/Web/FlowOS.Web/Program.cs
+```
+
+Swap the extraction for `typeof\(FlowOS\.Modules\.\K[A-Za-z]+` to get the per-module split.
+
+### Why the command prints `UNRESOLVED` (#4701)
+
+Its first version extracted the event type from a string literal, `EventType => "…"`. Handlers
+migrated to `EventType => typeof(…).FullName!` and the literal form reached **zero** occurrences —
+at which point the command still ran, still exited 0, and still printed one row per handler, with an
+**empty** second column for all 68.
+
+A blank column is not a small defect here: it is the *stale number* the census exists to prevent,
+produced by the instrument written to prevent it. So the version above matches both forms, joins the
+file onto one line (four `Subscription*NotificationHandler` classes wrap `EventType =>` and its
+`typeof(…)` across two lines), and — the part that actually matters — prints `UNRESOLVED` instead of
+a blank. **If any row says `UNRESOLVED`, the finding is that the command is broken**, not that a
+handler lacks an event type.
+
+## The search that finds nothing
+
+**`IOutboxEventHandler` is NOT generic.** It declares a `string EventType`, so a search for
+`IOutboxEventHandler<T>` finds nothing — and that zero looks exactly like "no subscribers exist".
+It cost three people a false start on #3639. Enumerate the implementers and read their `EventType`.
