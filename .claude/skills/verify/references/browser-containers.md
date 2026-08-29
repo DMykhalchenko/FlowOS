@@ -61,7 +61,7 @@ The unguarded column is the control — it fires in both, so "the guarded rule d
 **Assert it, never assume it.** `cdpshot.js` takes `--hover=hover|none`: it reads `matchMedia` before logging in and **refuses to shoot** on a mismatch (the same assert-don't-mislabel contract as `--theme`), and stamps `-hover-<value>` into the filename. `claims.js` claims declare `requiresHover: true`; the runner then reports **INCONCLUSIVE with the launch line** in a non-hovering browser instead of a verdict that is really about the container. A screenshot or claim run that does not assert which container it talked to **is not evidence about a hover rule.**
 
 ```bash
-node .claude/skills/verify/cdpshot.js 9224 http://host.containers.internal:5000 <email> '<password>' \
+node .claude/skills/verify/scripts/cdpshot.js 9224 http://host.containers.internal:5000 <email> '<password>' \
   .tmp 1440x900 --theme=dark --hover=hover /me/feed
 ```
 

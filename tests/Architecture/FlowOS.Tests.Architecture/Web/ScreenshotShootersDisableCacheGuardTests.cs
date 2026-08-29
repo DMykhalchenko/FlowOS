@@ -38,7 +38,7 @@ public sealed class ScreenshotShootersDisableCacheGuardTests
     [InlineData("crop-claims.js")]
     public void Shooter_DisablesTheBrowserCache(string shooter)
     {
-        var path = Path.Combine(FindRepoRoot(), ".claude", "skills", "verify", shooter);
+        var path = Path.Combine(FindRepoRoot(), ".claude", "skills", "verify", "scripts", shooter);
         Assert.True(File.Exists(path), $"{shooter} is missing — the verify skill's shooters moved without this guard following.");
 
         var source = File.ReadAllText(path);
@@ -69,7 +69,7 @@ public sealed class ScreenshotShootersDisableCacheGuardTests
     [Fact]
     public void SharedTransportModule_DisablesTheBrowserCache()
     {
-        var path = Path.Combine(FindRepoRoot(), ".claude", "skills", "verify", "_cdp.js");
+        var path = Path.Combine(FindRepoRoot(), ".claude", "skills", "verify", "scripts", "_cdp.js");
         Assert.True(File.Exists(path), "_cdp.js is missing — the shared raw-CDP transport module (#800) moved or was deleted.");
 
         var source = File.ReadAllText(path);

@@ -14,7 +14,7 @@ namespace FlowOS.Tests.Unit.Web.ClientScripts;
 ///
 /// What this canNOT cover, stated so nobody reads more into a green run: that the browser applies the
 /// geometry, that a drag delivers, that the canvas encodes the right bytes. Those live in
-/// `.claude/skills/verify/crop-claims.js` against a real browser. This file covers the arithmetic, which is
+/// `.claude/skills/verify/scripts/crop-claims.js` against a real browser. This file covers the arithmetic, which is
 /// exactly the half that shipped wrong in #3072 with every gate green.
 public sealed class CropGeometryTests
 {

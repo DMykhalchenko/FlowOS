@@ -66,12 +66,12 @@ dotnet build src/Web/FlowOS.Web/FlowOS.Web.csproj    # build FIRST — see "Star
 FLOWOS_SEED_PROFILE=demo ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://0.0.0.0:5000" \
   dotnet run --no-build --project src/Web/FlowOS.Web/FlowOS.Web.csproj > .tmp/devserver.log 2>&1 &
 # 2) run the claims (poll the port is up first, per "Starting the dev server"):
-node .claude/skills/verify/claims.js 9222 http://host.containers.internal:5000 .tmp/claims
+node .claude/skills/verify/scripts/claims.js 9222 http://host.containers.internal:5000 .tmp/claims
 #   → .tmp/claims/claims-report.json  +  .tmp/claims/evidence-<claim>-<vp>-<theme>.png for every non-PASS
 # optional 4th arg = an id substring, for the fix-and-re-prove loop on ONE claim (#3370). It only ever
 # narrows the set, prints "this is NOT a full sweep", and the summary counts what actually ran — so a
 # filtered run cannot be mistaken for a clean full one. Run unfiltered before calling UI work verified:
-node .claude/skills/verify/claims.js 9222 http://host.containers.internal:5000 .tmp/claims teacher-cannot-book
+node .claude/skills/verify/scripts/claims.js 9222 http://host.containers.internal:5000 .tmp/claims teacher-cannot-book
 ```
 
 Two claim shapes, both driven over the same raw-CDP transport as `cdpshot.js`:
