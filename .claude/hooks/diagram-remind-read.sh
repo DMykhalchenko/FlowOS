@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostToolUse(Read) hook — record that a module diagram diagram-remind pointed at was
+# PostToolUse(Read|Bash) hook — record that a module diagram diagram-remind pointed at was
 # actually opened (flowos-ops#955). Writes to per-session state only and prints nothing: a
 # PostToolUse hook's stdout never reaches the agent (#2545). Read back with
 #   python3 .claude/hooks/diagram-remind.py --report [session-id]
