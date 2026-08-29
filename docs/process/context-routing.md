@@ -149,9 +149,19 @@ Once an issue's `Owner Role` is set (inferred from its `domain:*` label — see 
 | Product Engineer | `flowos-domain-designer` | general-purpose for slice implementation |
 | Domain Engineer | `flowos-domain-designer` | — |
 | QA / Test Engineer | `flowos-testing-reviewer` | — |
+| Domain Engineer **on a `domain:ui` issue** | **`flowos-ux-designer`** | see the note below — the inferred role is misleading here |
 | Technical Writer | — | author docs directly |
 | Delivery Owner | `flowos-issue-planner` | — |
 | Reviewer | `flowos-pr-reviewer` | `flowos-pr-author` to draft the PR body |
+
+**`domain:ui` is the one case where the inferred Owner Role does NOT pick the right agent.**
+Measured 2026-08-29 on FlowOS#4718: `domain:ui` infers Owner Role *Domain Engineer*, Team *Product*,
+and therefore prints Subagent `flowos-domain-designer` — an agent for bounded contexts, aggregates
+and invariants. There are none in the Web layer, and `AGENTS.md` says so itself: *"There are no
+aggregates in the Web layer to draw, so a class diagram is not the artifact — the spec is."* Route
+`domain:ui` work to **`flowos-ux-designer`**, whose design source is the canon spec, whatever the
+`Subagent` field prints. Making the printed field agree needs a change to the inferrer in the
+private `flowos-ops` daemon repo, tracked separately.
 
 This row makes the role → agent hop explicit; the role itself comes from `IssueFieldValueInferrer.cs` (`domain:*` → Owner Role) in the private `flowos-ops` daemon repo (`src/FlowOS.Ops.Infrastructure/GitHub/`, moved there from the now-removed in-repo `tools/FlowOS.Tools.GitHub/` during the `flowos-ops` migration) and is written to the project `Owner Role` field by `flowos sync`.
 
