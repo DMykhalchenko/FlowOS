@@ -142,8 +142,14 @@ internal static class SyntezStudioComposition
 
         foreach (var definition in SyntezStudioFacts.TenantPages)
         {
-            if (await pages.SlugExistsAsync(tenantId, Slug.Create(definition.Slug), cancellationToken).ConfigureAwait(false))
+            var slug = Slug.Create(definition.Slug);
+            if (await pages.SlugExistsAsync(tenantId, slug, cancellationToken).ConfigureAwait(false))
+            {
+                // #4680 — this page was composed before #4593 shipped, so it was skipped here on every
+                // boot since and its `tel:` literal CTA never upgraded to the fact form.
+                await TopUpLegacyTelephoneCtaAsync(services, tenantId, slug, cancellationToken).ConfigureAwait(false);
                 continue;
+            }
 
             var page = await services.GetRequiredService<CreateContentPageHandler>()
                 .HandleAsync(
@@ -155,6 +161,30 @@ internal static class SyntezStudioComposition
                 .HandleAsync(new PublishContentPageCommand(tenantId, new ContentPageId(page.Id)), cancellationToken)
                 .ConfigureAwait(false);
         }
+    }
+
+    // #4680 — top-up, not overwrite: reaches a page that already existed before #4593 shipped and was
+    // therefore skipped above forever. The decision of WHAT to patch is pure (SyntezStudioFacts) — this
+    // is only the I/O around it.
+    private static async Task TopUpLegacyTelephoneCtaAsync(
+        IServiceProvider services, TenantId tenantId, Slug slug, CancellationToken cancellationToken)
+    {
+        var pages = services.GetRequiredService<IContentPageRepository>();
+        var page = await pages.FindBySlugAsync(tenantId, slug, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(
+                $"syntez composition: tenant '{tenantId}' page '{slug}' vanished between exists-check and read");
+
+        var dto = ContentPageDto.From(page);
+        if (SyntezStudioFacts.LegacyTelephoneCtaTopUpFor(dto) is not { } blocks)
+            return;
+
+        await services.GetRequiredService<UpdateContentPageHandler>()
+            .HandleAsync(
+                new UpdateContentPageCommand(
+                    tenantId, new ContentPageId(dto.Id), dto.Title, blocks,
+                    dto.MetaTitle, dto.MetaDescription, dto.OgImageUrl),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private static async Task ApplyFounderPageAsync(
