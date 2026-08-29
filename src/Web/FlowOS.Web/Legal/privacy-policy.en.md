@@ -36,6 +36,15 @@ charged on its own.
 platform stores your Telegram user id, chat id, display name and language setting, so the bot can
 reach you. You can revoke this.
 
+**Google Calendar (only if a teacher connects it):** a practitioner can choose, from their own
+settings, to connect their Google Calendar. Doing so grants the platform exactly one Google scope —
+`calendar.events` — nothing broader: no access to your calendar list, sharing settings, or any other
+Google product (Gmail, Drive, Contacts, Photos, YouTube, etc.). With that scope the platform creates,
+updates, and removes calendar events that mirror the practitioner's own class schedule on the
+platform, and reads busy/free time on that calendar to detect scheduling conflicts. Nothing else on
+the Google account is read, and this only ever happens for a practitioner who deliberately connected
+their calendar — it is never triggered for a student or client.
+
 ## Cookies and local storage
 
 The platform sets these in your browser:
@@ -61,12 +70,28 @@ you accept. You can reopen those settings at any time from the cookie-settings l
   it into map coordinates. It is sent by the platform, not by your browser, so the service does not
   receive your IP address or learn which site you are on. Repeated lookups are answered from a cache.
 - **Telegram** — only for accounts deliberately linked, as described above.
+- **Google** — only the calendar events described above, sent directly from the platform's servers to
+  Google's Calendar API to create, update, or remove an event on a practitioner's connected calendar.
+  This data goes to Google alone: the platform does not forward, sell, or otherwise disclose Google
+  user data to any other party, does not use it for advertising or for training AI/ML models, and does
+  not use it for anything beyond the scheduling features described above.
 - **The network provider** that carries traffic to the site, which necessarily sees connection
   metadata.
 - **Analytics** — only where a studio operates the platform with analytics enabled, and only after
   you have consented. Analytics is not enabled by default.
 
 The platform does not sell personal data, and does not share it for third-party advertising.
+
+## How your data is protected
+
+Credentials the platform holds on your behalf — including the Google access and refresh tokens
+described above, and any other third-party account token a practitioner connects — are encrypted at
+rest before they are stored, using the same encryption throughout the platform (ASP.NET Data
+Protection). They exist unencrypted only in memory, only for the moment a request is made to that
+provider, and are never shown or exported in readable form to anyone, including platform staff. All
+traffic to and from the platform, and from the platform's servers to Google, is encrypted in transit
+(HTTPS/TLS). Access to stored data of any kind is checked against the same permission system as the
+rest of the product.
 
 ## Where data is stored
 
@@ -80,6 +105,12 @@ Your account data is kept while your account exists. Records of payments are kep
 accounting and tax obligations require, which is longer than the rest. Booking and attendance
 history is kept while it remains useful to you and the studio. A studio's client record about you is
 kept for as long as that studio decides.
+
+**Google Calendar data** is kept only for as long as a practitioner's connection stays active.
+Disconnecting it — from the practitioner's own settings — deletes the stored Google tokens
+immediately; the platform does not keep a usable copy of them afterwards, and stops touching that
+Google Calendar from that moment. Deleting your account has the same effect: every connected Google
+integration is revoked and its tokens erased as part of account deletion (see "Your rights" below).
 
 ## Your rights
 
