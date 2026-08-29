@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.ContentHub.Application.Commands;
+using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -145,6 +146,36 @@ internal static class SyntezStudioFacts
 
     private static string FillIfMissing(string? current, string seeded)
         => string.IsNullOrWhiteSpace(current) ? seeded : current;
+
+    /// <summary>
+    /// The legacy-telephone-CTA top-up — <c>null</c> when the page has no such block. #4680: a page
+    /// composed before #4593 shipped was skipped by <c>ApplyTenantPagesAsync</c>'s slug guard on every
+    /// boot since, so its literal <c>tel:</c> CTA never upgraded to the fact form. Patches ONLY a Cta
+    /// block whose href is that literal scheme — the one shape INV-CONTENT-004 now forbids outright
+    /// (<c>CtaPayload.Literal</c> throws on it), so it can never be an owner's current, intentional edit.
+    /// Every other block, including whatever the owner has since edited in /admin, is returned unchanged.
+    /// A page composed after #4593 already uses the fact form and has no such block, so this is a no-op.
+    /// </summary>
+    internal static IReadOnlyList<ContentBlockRequest>? LegacyTelephoneCtaTopUpFor(ContentPageDto page)
+    {
+        if (!page.Blocks.Any(IsLegacyTelephoneLiteralCta))
+            return null;
+
+        return page.Blocks
+            .Select(b => IsLegacyTelephoneLiteralCta(b) ? b with { CtaUrl = null, CtaTenantFact = TenantFact.Telephone } : b)
+            .Select(ToContentBlockRequest)
+            .ToList();
+    }
+
+    private static bool IsLegacyTelephoneLiteralCta(ContentBlockDto block) =>
+        block.BlockType == "Cta" && block.CtaTenantFact is null
+        && block.CtaUrl is { } url && url.StartsWith("tel:", StringComparison.OrdinalIgnoreCase);
+
+    private static ContentBlockRequest ToContentBlockRequest(ContentBlockDto b) => new(
+        b.BlockType, b.Order, b.HeadingText, b.HeadingLevel, b.Markdown,
+        b.CtaLabel, b.CtaUrl, b.CtaTenantFact, b.EmbedUrl, b.EmbedCaption,
+        b.ImageMediaRef, b.ImageAltText, b.ImageCaption,
+        b.GalleryItems?.Select(g => new GalleryItemRequest(g.MediaRef, g.AltText, g.Caption)).ToList());
 
     /// <summary>One publishable page: its address, its title, and the blocks it is made of.</summary>
     internal sealed record PageDefinition(string Slug, string Title, IReadOnlyList<ContentBlockRequest> Blocks);
