@@ -135,6 +135,19 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cl-invite"));
     }
 
+    // #4715 — a practitioner with no studio at all has no dead end: this link (unlike «Запросити») is
+    // always visible regardless of facet or collaboration state, same as the rent-charges/host-leases
+    // links beside it.
+    [Fact]
+    public void HostOwnStudioLink_AlwaysVisible_RegardlessOfFacetOrCollaborations()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
+        var cut = RenderPage(AppFacet.Teacher);
+
+        var links = cut.FindAll("a[href='/onboarding/host']");
+        Assert.Single(links);
+    }
+
     [Fact]
     public void StatusPillRule_HasNoBackgroundOrPillRadius()
     {

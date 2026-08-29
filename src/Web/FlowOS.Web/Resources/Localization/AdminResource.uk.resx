@@ -2591,7 +2591,10 @@
     <value>Поки немає співпраць.</value>
   </data>
   <data name="Collaborations.EmptyHint" xml:space="preserve">
-    <value>Студії зможуть запросити вас до співпраці, щойно ваш профіль стане активним.</value>
+    <value>Студії зможуть запросити вас до співпраці, щойно ваш профіль стане активним — або відкрийте свою студію, щоб працювати незалежно.</value>
+  </data>
+  <data name="Collaborations.HostOwnStudio" xml:space="preserve">
+    <value>Відкрити студію</value>
   </data>
   <data name="Collaborations.StudioLabelUnknown" xml:space="preserve">
     <value>Студія</value>
