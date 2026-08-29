@@ -27,7 +27,12 @@ ok()  { pass=$((pass+1)); printf '  ok   %s\n' "$1"; }
 bad() { fail=$((fail+1)); printf '  FAIL %s\n' "$1"; }
 
 cleanup=""
-trap 'for p in $cleanup; do kill -KILL "$p" 2>/dev/null; done' EXIT
+reap_decoys() {
+  for _victim in $cleanup; do
+    kill -KILL "$_victim" 2>/dev/null || true
+  done
+}
+trap reap_decoys EXIT
 
 # NOT a command substitution. `x="$(plant_own_decoy)"` runs the planting in a SUBSHELL, which
 # exits immediately and orphans the background child to init — so the "own" decoy is reparented and
@@ -54,6 +59,16 @@ plant_foreign_decoy() {   # -> $DECOY
 
 alive() { kill -0 "$1" 2>/dev/null; }
 
+# assert_alive / assert_dead / assert_that keep the intent in one place and keep `A && B || C` out
+# of the file: ok/bad always return 0, so the old form was safe, but .shellcheckrc is explicit that
+# every finding is blocking here and that a guard file is exactly where a quoting habit must not
+# take root.
+assert_that() {  # assert_that <cond:0|1> <message-if-true> <message-if-false>
+  if [ "$1" -eq 0 ]; then ok "$2"; else bad "$3"; fi
+}
+assert_alive() { if alive "$1"; then ok "$2"; else bad "$3"; fi; }
+assert_dead()  { if alive "$1"; then bad "$3"; else ok "$2"; fi; }
+
 # ------------------------------------------------------------------ guard: the real watch is safe
 # If the pattern seam ever stops working, everything below would target the live watch. Assert the
 # seam bites before planting anything: the real phrase must NOT be what we are matching.
@@ -72,6 +87,7 @@ fi
 # Sourced, not shelled out: own_watch_pids is a library function and its answer depends on the
 # CALLER's ancestry, so wrapping it in another shell measures that wrapper instead. The reaper
 # itself is still run as a subprocess below, which is where the fail-open guards live (#2545).
+# shellcheck source=/dev/null
 . "$HOOK_DIR/watch-ownership.sh"
 owned="$(own_watch_pids 2>/dev/null | tr '\n' ' ')"
 case " $owned " in *" $own "*)     ok  "own_watch_pids finds a watch that IS ours" ;;
@@ -82,22 +98,23 @@ case " $owned " in *" $foreign "*) bad "own_watch_pids claimed a foreign watch (
 # ------------------------------------------------------------------ the reaper acts on that answer
 out="$("$HOOK_DIR/session-end-reap-watch.sh" </dev/null 2>&1)"; rc=$?
 sleep 0.5
-[ "$rc" -eq 0 ] && ok "reaper exits 0" || bad "reaper exited $rc (>128 means it signalled itself)"
-[ -z "$out" ]   && ok "reaper is silent" || bad "reaper printed: $out"
-alive "$own"     && bad "reaper did not reap this session's own watch" || ok "reaper reaped our own watch"
-alive "$foreign" && ok "reaper left another session's watch running"   || bad "reaper KILLED a foreign watch — peer-blackout defect"
+if [ "$rc" -eq 0 ]; then ok "reaper exits 0"; else bad "reaper exited $rc (>128 means it signalled itself)"; fi
+if [ -z "$out" ]; then ok "reaper is silent"; else bad "reaper printed: $out"; fi
+assert_dead  "$own"     "reaper reaped our own watch" "reaper did not reap this session's own watch"
+assert_alive "$foreign" "reaper left another session's watch running" \
+                        "reaper KILLED a foreign watch — peer-blackout defect"
 
 # ------------------------------------------------------------------ override
 plant_own_decoy; own2=$DECOY; sleep 0.3
 FLOWOS_GUARD_OFF=1 "$HOOK_DIR/session-end-reap-watch.sh" </dev/null >/dev/null 2>&1
 rc=$?; sleep 0.3
-[ "$rc" -eq 0 ] && ok "FLOWOS_GUARD_OFF=1 exits 0" || bad "FLOWOS_GUARD_OFF=1 exited $rc"
-alive "$own2" && ok "FLOWOS_GUARD_OFF=1 reaped nothing" || bad "override was ignored"
+if [ "$rc" -eq 0 ]; then ok "FLOWOS_GUARD_OFF=1 exits 0"; else bad "FLOWOS_GUARD_OFF=1 exited $rc"; fi
+assert_alive "$own2" "FLOWOS_GUARD_OFF=1 reaped nothing" "override was ignored"
 
 # ------------------------------------------------------------------ no watch at all is not an error
 export FLOWOS_WATCH_PATTERN="flowos-watch-decoy-nothing-matches-$$"
 rc=0; "$HOOK_DIR/session-end-reap-watch.sh" </dev/null >/dev/null 2>&1 || rc=$?
-[ "$rc" -eq 0 ] && ok "no matching watch exits 0" || bad "no matching watch exited $rc"
+if [ "$rc" -eq 0 ]; then ok "no matching watch exits 0"; else bad "no matching watch exited $rc"; fi
 
 # ------------------------------------------------------------------ status line
 sl="$HOOK_DIR/statusline.sh"
@@ -105,15 +122,23 @@ render() { printf '%s' "$1" | "$sl" 2>/dev/null; }
 full='{"model":{"display_name":"Opus 5"},"context_window":{"used_percentage":73},"cost":{"total_cost_usd":4.33}}'
 case "$(render "$full")" in *"73%"*)   ok "statusline renders the context percentage" ;;
                             *)         bad "statusline lost the percentage" ;; esac
-case "$(render "$full")" in *'$4.33'*) ok "statusline renders session cost" ;;
+case "$(render "$full")" in *"\$4.33"*) ok "statusline renders session cost" ;;
                             *)         bad "statusline lost the cost" ;; esac
 # The colour must change with the number, or the bar is decoration rather than a signal.
-[ "$(render '{"context_window":{"used_percentage":10}}')" != "$(render '{"context_window":{"used_percentage":95}}')" ] \
-  && ok "statusline distinguishes low from high context" || bad "statusline renders 10% and 95% identically"
+lo="$(render '{"context_window":{"used_percentage":10}}')"
+hi="$(render '{"context_window":{"used_percentage":95}}')"
+if [ "$lo" != "$hi" ]; then
+  ok "statusline distinguishes low from high context"
+else
+  bad "statusline renders 10% and 95% identically"
+fi
 # Malformed input prints NOTHING — a broken line is worse than no line, because it looks configured.
 for junk in 'not json' '' '[]'; do
-  [ -z "$(render "$junk")" ] && ok "statusline silent on: ${junk:-<empty>}" \
-                             || bad "statusline emitted junk for: ${junk:-<empty>}"
+  if [ -z "$(render "$junk")" ]; then
+    ok "statusline silent on: ${junk:-<empty>}"
+  else
+    bad "statusline emitted junk for: ${junk:-<empty>}"
+  fi
 done
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
