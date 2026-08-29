@@ -120,7 +120,6 @@ above only as the mechanism that exists in the codebase, in case a future page g
 | populated | The metric groups as laid out above. |
 | **partial failure** | If one rollup query succeeds and another fails (e.g. `PaymentFunnelRollup` read errors while `EventRollup` succeeds), show the groups that loaded and an inline error line only on the failed group — never blank the whole page for one table's failure. |
 | error (total) | Both queries fail — full-page inline error with retry, no partial skeleton left hanging. |
-| forbidden (403 / Pro-gated) | Per the entitlement decision above — either not reachable (redirect) or an `AssistRow` upsell in place of the metrics, never a raw 403. |
 
 ## Discrepancies / backlog
 
