@@ -116,6 +116,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<MarkPrivacyRequestAlertedHandler>();
         services.AddScoped<GetPrivacyRequestsAwaitingEscalationQueryHandler>();
         services.AddScoped<MarkPrivacyRequestEscalatedHandler>();
+        // #4678 — the sweep that begins assembly for a request the automation never covered.
+        services.AddScoped<GetOrphanedDataExportRequestsQueryHandler>();
 
         // #4617 — the automated data-export path: the package aggregate's persistence, and the store its
         // archive lives in. The commands are Scoped like every handler above; the store is stateless and

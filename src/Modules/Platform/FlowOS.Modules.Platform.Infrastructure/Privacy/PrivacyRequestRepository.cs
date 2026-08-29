@@ -112,6 +112,25 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
         return [.. requests.Select(r => new PrivacyRequestAwaitingEscalation(r.Id, r.RequestType, r.RequestedAtUtc))];
     }
 
+    // #4678 — a DataExport request the assembly automation never covered. `Any()` against
+    // DataExportPackages translates to a correlated NOT EXISTS, and it deliberately tests for ANY
+    // package row, not an absence-of-Built/Delivered: a Failed package still means the automation ran
+    // and the request is already in the operator's queue with a reason — only zero rows means it never
+    // saw the request at all.
+    public async Task<IReadOnlyList<OrphanedDataExportRequest>> GetOrphanedDataExportRequestsAsync(
+        int limit, CancellationToken cancellationToken)
+    {
+        var requests = await _db.PrivacyRequests
+            .Where(r => r.RequestType == PrivacyRequestType.DataExport && r.Status == PrivacyRequestStatus.Requested)
+            .Where(r => !_db.DataExportPackages.Any(p => p.PrivacyRequestId == r.Id))
+            .OrderBy(r => r.RequestedAtUtc)
+            .Take(limit)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. requests.Select(r => new OrphanedDataExportRequest(r.Id, r.ActorId, r.RequestedAtUtc))];
+    }
+
     public Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken)
     {
         _db.PrivacyRequests.Add(request);

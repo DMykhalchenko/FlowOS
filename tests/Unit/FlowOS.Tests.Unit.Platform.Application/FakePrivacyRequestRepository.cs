@@ -7,6 +7,11 @@ namespace FlowOS.Tests.Unit.Platform.Application;
 internal sealed class FakePrivacyRequestRepository : IPrivacyRequestRepository
 {
     private readonly List<PrivacyRequest> _stored = [];
+    private readonly HashSet<PrivacyRequestId> _requestsWithPackages = [];
+
+    // #4678 — marks a request as already covered by a DataExportPackage, so GetOrphanedDataExportRequestsAsync
+    // excludes it. Test-only: the real repository answers this by joining DataExportPackages directly.
+    public void MarkPackageBegun(PrivacyRequestId requestId) => _requestsWithPackages.Add(requestId);
 
     public Task<PrivacyRequest?> FindOpenRequestAsync(PlatformActorId actorId, PrivacyRequestType requestType, CancellationToken cancellationToken)
         => Task.FromResult(_stored.FirstOrDefault(r =>
@@ -78,6 +83,19 @@ internal sealed class FakePrivacyRequestRepository : IPrivacyRequestRepository
                 .OrderBy(r => r.RequestedAtUtc)
                 .Take(limit)
                 .Select(r => new PrivacyRequestAwaitingEscalation(r.Id, r.RequestType, r.RequestedAtUtc))
+        ]);
+
+    // #4678 — mirrors the real repository's filter: DataExport, still Requested, no package row at all.
+    public Task<IReadOnlyList<OrphanedDataExportRequest>> GetOrphanedDataExportRequestsAsync(
+        int limit, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<OrphanedDataExportRequest>>(
+        [
+            .. _stored
+                .Where(r => r.RequestType == PrivacyRequestType.DataExport && r.Status == PrivacyRequestStatus.Requested)
+                .Where(r => !_requestsWithPackages.Contains(r.Id))
+                .OrderBy(r => r.RequestedAtUtc)
+                .Take(limit)
+                .Select(r => new OrphanedDataExportRequest(r.Id, r.ActorId, r.RequestedAtUtc))
         ]);
 
     public Task AddAsync(PrivacyRequest request, CancellationToken cancellationToken)

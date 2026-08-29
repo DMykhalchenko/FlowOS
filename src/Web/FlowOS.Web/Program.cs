@@ -524,6 +524,9 @@ builder.Services.AddScoped<FlowOS.Web.Platform.PlatformAdminAlerter>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.PrivacyRequestAdminAlerter>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker>(
     "privacy-unanswered-request-sweep", FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker.SweepInterval);
+// #4678 — begins assembly for a DataExport request the outbox never delivered to a subscriber.
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Privacy.OrphanedDataExportRequestSweepWorker>(
+    "privacy-orphaned-export-request-sweep", FlowOS.Web.Privacy.OrphanedDataExportRequestSweepWorker.SweepInterval);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
@@ -537,6 +540,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyReques
 // export-ready one. That is the price of taking the transport's own verdict rather than an enqueue.
 builder.Services.AddScoped<FlowOS.Web.Privacy.DataExportPackageAssembler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.BeginDataExportPackageAssemblyHandler>();
+// Registered under its own concrete type as well (#4678): the sweep worker below resolves it directly
+// to reuse the same assembly attempt for a request the outbox never delivered to. A second scoped
+// instance per request is a stateless extra allocation, not a correctness issue — the handler carries
+// no state between calls.
+builder.Services.AddScoped<FlowOS.Web.Privacy.BeginDataExportPackageAssemblyHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageDeliveredHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageUndeliverableHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePrivacyRequestOnPackageDeliveryHandler>();
