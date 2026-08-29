@@ -102,10 +102,17 @@ public sealed class PageSpecRouteGuardTests
     private static readonly Regex PageFileCellBody =
         new(@"\*\*Page file\*\*\s*\|([^|]*)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    // "not yet created"/"not built yet" AND the issue that builds it. Both halves are required: the
-    // words alone would be the keyword escape hatch this guard refuses, and a bare number is prose.
+    // A stated intent AND the issue that builds it. Both halves are required: the words alone would be
+    // the keyword escape hatch this guard refuses, and a bare number is prose.
+    //
+    // #4696 — the intent half accepts the ordinary English ways of writing one sentence, because it was
+    // written to match two of them and main went red on a third. #4692's spec said «not yet **built** —
+    // see Task #4690»: the meaning this guard asks for, exactly, and the author had no way to learn that
+    // «built» was allowed only after «not» and before «yet». A guard that reads a sentence must accept
+    // the sentence's variants or it is testing vocabulary, not intent — and the number, which is the half
+    // that actually carries the weight, is unchanged.
     private static readonly Regex PlannedMarker =
-        new(@"not\s+(?:yet\s+created|built\s+yet)\b[^#|]*#(\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        new(@"not\s+(?:yet\s+)?(?:created|built)(?:\s+yet)?\b[^#|]*#(\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     [Fact]
     public void EveryPageSpecRoute_ExistsInCode()
@@ -268,6 +275,42 @@ public sealed class PageSpecRouteGuardTests
     [Fact]
     public void ARouteNotBuiltYet_IsAllowedWhenTheSpecNamesTheIssueThatBuildsIt()
         => Assert.Empty(Offenders("fixture/spec.md", SpecAheadOfCode, _ => false));
+
+    // #4696 — the four ways a person actually writes this sentence. The first is the one the guard was
+    // built around; the second is what #4692 wrote and what turned main red. Driven as a theory rather
+    // than added as a fifth one-off fixture, so the next phrasing is a data row and not an incident.
+    [Theory]
+    [InlineData("**not yet created** (#3629)")]
+    [InlineData("not yet built — see Task #4690")]
+    [InlineData("not built yet (#4690)")]
+    [InlineData("not created yet — #4690")]
+    public void ARouteNotBuiltYet_IsAllowedInAnyOrdinaryPhrasing_SoLongAsItNamesTheIssue(string pageFileCell)
+    {
+        var offenders = Offenders(
+            "fixture/spec.md",
+            ["| **Route** | `/admin/analytics` |", $"| **Page file** | {pageFileCell} |"],
+            _ => false);
+
+        Assert.Empty(offenders);
+    }
+
+    // The control on the widening: the same four phrasings WITHOUT an issue number stay offences. This is
+    // what keeps the change above from being "accept anything that sounds like a plan".
+    [Theory]
+    [InlineData("**not yet created**")]
+    [InlineData("not yet built — see the analytics task")]
+    [InlineData("not built yet")]
+    [InlineData("not created yet")]
+    public void ARouteNotBuiltYet_InAnyPhrasing_StillNeedsTheIssue(string pageFileCell)
+    {
+        var offenders = Offenders(
+            "fixture/spec.md",
+            ["| **Route** | `/admin/analytics` |", $"| **Page file** | {pageFileCell} |"],
+            _ => false);
+
+        Assert.Single(offenders);
+        Assert.Contains("/admin/analytics", offenders[0]);
+    }
 
     [Fact]
     public void ARouteNotBuiltYet_WithNoIssueNamed_IsStillReported()
