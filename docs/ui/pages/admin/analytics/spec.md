@@ -100,22 +100,16 @@ feed rather than adding a second top-level nav surface. Exact placement (which e
 hosts the trigger) is an open call for whoever reviews this spec — flagged rather than guessed, since
 no existing cell is an obvious owner of "go look at your studio's overall numbers."
 
-## Entitlement gating — explicit decision required (owner call, not decided in this spec)
+## Entitlement gating — decided: ungated (owner ruling, Danylo, 2026-08-29, #4628)
 
-Parent Feature #4628's AC #3 requires this decision be stated explicitly, never left implicit. It is
-a product/business call this spec cannot make on its own — see Task #4688's Definition of Done and
-the issue-planner's blocking-gap note on #4628's decomposition. **Both branches are specified below so
-Task #4690 is not blocked waiting for the answer to start scaffolding**, but the page's actual behavior
-must pick exactly one before Task #4690 is done:
-
-- **If gated (Pro-tier):** follow `CreateProductPage.razor`'s shipped page-level pattern —
-  `ShopClient.IsProAsync(tenantId, ct)` checked in `OnInitializedAsync`, redirect to `/me/feed` on
-  `false` (`Navigation.NavigateTo("/me/feed", replace: true)`). The nav entry itself still renders for
-  a Free tenant (packaging-blueprint's "visible but disabled" row, matching `admin/settings/spec.md`'s
-  `PaymentsSettingsBody` free-tier lock pattern) rather than disappearing — an `AssistRow` pointing at
-  `/admin/settings/billing/plans` in place of the metrics, not a 403.
-- **If ungated:** every studio, any plan, sees this page — no entitlement check anywhere in the page or
-  its query. State so explicitly in the implementing PR's rationale block, not by omission.
+Parent Feature #4628's AC #3 required this decision be stated explicitly, never left implicit — it
+now is. **Every studio, any plan, sees this page.** Reasoning given: a studio's own analytics reads
+as a baseline/retention capability (helps a host trust and stay on the platform) rather than a premium
+upsell in the shape of Shop/Gamification (new revenue/engagement surfaces, categorically different
+from "see your own numbers"). Task #4690 implements no entitlement check anywhere in this page or its
+query — no `IsProAsync` call, no `AssistRow` upsell branch, no gated redirect. The
+`CreateProductPage.razor` gating pattern referenced during design is **not used here**; it is recorded
+above only as the mechanism that exists in the codebase, in case a future page genuinely needs it.
 
 ## Required states (page-canon §8)
 

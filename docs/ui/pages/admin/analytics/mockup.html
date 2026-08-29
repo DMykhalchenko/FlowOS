@@ -6,9 +6,8 @@
      "lines and tone, not cards" — flat tonal-hairline groups of line-rows, no stat-tile cards, no
      chart library. Groups: Реєстрації · Бронювання · Скасування · Оплати (per provider) · Сповіщення.
      Window control at top per page-canon §6's Volume law (bound the window, don't scale the filter).
-     Entitlement gating is an OPEN decision (see spec) — the Pro-locked state below shows the branch
-     if the owner call lands as "gated"; it is not the chosen behaviour, both branches are mocked so
-     review can compare them. -->
+     Entitlement gating: DECIDED ungated (owner ruling, Danylo, 2026-08-29, #4628) — every studio,
+     any plan, sees this page. No Pro-locked state exists in this mockup. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -55,15 +54,6 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .retry-btn { margin-top:10px; font-size:13px; color:var(--take); background:none; border:none; cursor:pointer; padding:4px 2px; }
 
 .inline-error { padding:8px 4px; font-size:12px; color:var(--danger, #a4423a); }
-
-/* Pro-locked branch mock — matches PaymentsSettingsBody's free-tier "visible but disabled" AssistRow,
-   never a raw 403 (see spec's Entitlement gating section, ungated-vs-gated open call). */
-.lock-row { display:flex; align-items:center; gap:12px; padding:16px 4px; }
-.lock-icon { width:20px; height:20px; flex:0 0 auto; color:var(--sumi-3); }
-.lock-body { flex:1; }
-.lock-title { font-size:14px; color:var(--sumi); }
-.lock-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
-.lock-cta { font-size:13px; color:var(--take); background:none; border:none; cursor:pointer; padding:4px 2px; }
 </style>
 </head>
 <body>
@@ -79,7 +69,6 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button aria-pressed="false" onclick="showState('empty', this)">No data yet</button>
   <button aria-pressed="false" onclick="showState('partial', this)">Partial failure</button>
   <button aria-pressed="false" onclick="showState('error', this)">Error (total)</button>
-  <button aria-pressed="false" onclick="showState('locked', this)">Pro-locked (if gated)</button>
 </div>
 
 <div class="shell">
@@ -254,19 +243,6 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="error-note">
       Не вдалося завантажити аналітику.
       <div><button class="retry-btn">Спробувати ще раз</button></div>
-    </div>
-  </div>
-
-  <!-- ===================== PRO-LOCKED (if the entitlement decision lands as gated) ===================== -->
-  <div id="locked" class="state-panel">
-    <div class="page-title">Аналітика студії</div>
-    <div class="lock-row">
-      <div class="lock-icon">🔒</div>
-      <div class="lock-body">
-        <div class="lock-title">Аналітика студії — на Pro</div>
-        <div class="lock-sub">Реєстрації, бронювання, оплати та скасування в одному місці</div>
-      </div>
-      <button class="lock-cta">Розблокувати Pro</button>
     </div>
   </div>
 
