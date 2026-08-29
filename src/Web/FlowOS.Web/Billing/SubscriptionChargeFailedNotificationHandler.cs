@@ -8,6 +8,7 @@ using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Billing;
@@ -72,7 +73,10 @@ public sealed class SubscriptionChargeFailedNotificationHandler : SubscriptionSu
         // instead. Naming a "next attempt" here that will never come would be actively misleading.
         if (subscription.NextChargeAt is { } nextChargeAt)
         {
-            parameters["NextChargeAt"] = nextChargeAt.ToString("d MMMM, HH:mm", CultureInfo.CurrentUICulture);
+            // #4681 — the letter's own copy is rendered in the product default by the dispatch worker; a
+            // date formatted in the process culture instead would be the single English string in a
+            // Ukrainian letter. Same reasoning as WaitlistPromotedNotificationHandler's DeadlineAt.
+            parameters["NextChargeAt"] = nextChargeAt.ToString("d MMMM, HH:mm", NotificationCulture.Of());
         }
 
         await NotifySubjectAsync(subject, payload.SubscriptionId.Value, payload.At, parameters, cancellationToken)

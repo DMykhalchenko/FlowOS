@@ -8,13 +8,19 @@ implementation tracked by epic [#942](https://github.com/DMykhalchenko/FlowOS/is
 
 ## Supported Languages
 
-- English (`en`) — **default** and resource fallback.
-- Ukrainian (`uk`) — first-class second language.
+- Ukrainian (`uk`) — the **product default**: the culture an unresolved request falls back to (#2909,
+  owner decision), and the language every outbound notification is written in (#4681).
+- English (`en`) — the opt-in second language, and the **neutral `.resx` fallback** for any key a
+  translated set is missing.
+
+Default request culture and resource fallback are distinct concerns and this document named only the
+second for a year: a `uk` request resolves the `.uk.resx` set and drops to the neutral English resource
+per *missing key*, never wholesale.
 
 Adding a language is a one-line change in `SupportedCultures`
 (`src/Web/FlowOS.Web/Localization/SupportedCultures.cs`) plus its `.resx` set; the wiring is
-culture-agnostic. (An earlier draft named `uk-UA` as default and `ru` as optional — superseded by the
-epic #942 decision above: `en` default, EN/UK only.)
+culture-agnostic. (An earlier draft named `uk-UA` as default and `ru` as optional — superseded by epic
+#942: EN/UK only. #942's own `en`-default was in turn superseded by #2909's owner decision above.)
 
 ## Strategy
 
@@ -45,9 +51,31 @@ Precedence, highest first (`ConfigureRequestLocalization`):
 1. **User setting** — `UserSettingRequestCultureProvider` reads the `culture` claim of the
    authenticated user. Extension point for the persisted per-user setting (#1015); until then the
    claim is absent and resolution falls through.
-2. **Cookie** — the standard `.AspNetCore.Culture` cookie (anonymous / pre-persistence).
-3. **`Accept-Language`** — the browser header.
-4. **Default** — `en`. An unsupported resolved culture also falls back here.
+2. **Cookie** — the standard `.AspNetCore.Culture` cookie (anonymous / pre-persistence), set by the
+   language switcher.
+3. **Default** — `uk`. An unsupported resolved culture also falls back here.
+
+**`Accept-Language` is deliberately NOT a provider** (#2909): this is a Ukrainian-market product where
+English is the opt-in second language, so an `en` browser must not silently override the default.
+
+## Outside a request — outbound notifications (#4681)
+
+A background worker has no request, so none of the chain above runs for it and
+`CultureInfo.CurrentUICulture` is whatever the host process defaults to — on a container that ships no
+`LANG`, that resolves every key from the neutral English resx. Until #4681 that made every
+worker-dispatched email English, while the Ukrainian copy sat in `SharedResource.uk.resx` unselected.
+
+- `NotificationCulture` (`Localization/NotificationCulture.cs`) applies the **last link of the same
+  chain** — the recipient's culture when one is known, the product default otherwise — as an explicit
+  scope. `EmailNotificationDispatchWorker.Render` and `DigestDispatchWorker.Render` render subject, body
+  and HTML inside one such scope.
+- A parameter **value** formatted at request time (a waitlist deadline, a next-charge date) uses
+  `NotificationCulture.Of()` for the same reason: one string formatted in the process culture would be
+  the single English line in an otherwise Ukrainian letter.
+- **No per-recipient language exists yet** — nothing on `notification_requests`, and nothing on an
+  account, carries one; that is #1015's job, and `NotificationCulture` takes a culture argument so it
+  plugs in at one place. The Telegram and Messenger channels are the exception: their bindings carry a
+  `LanguageCode` the platform told us, and those workers already address a recipient by it.
 
 ## Formatting
 

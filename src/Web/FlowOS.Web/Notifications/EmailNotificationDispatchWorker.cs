@@ -11,6 +11,7 @@ using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Email;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications.Letter;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -120,15 +121,10 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
             return false;
         }
 
-        var templates = sp.GetRequiredService<IEmailTemplateResolver>();
-        var (subject, body) = templates.Resolve(notification.TemplateKey, notification.Parameters);
-
-        // #4124 — the HTML half of the message (the EmailLetter shell). An ADDITION to the plain text, never
-        // a replacement: `null` here means the letter could not be built (no base URL configured, or a
-        // template key the shell has no mood for) and the message goes out exactly as it did before, rather
-        // than not going out.
-        var html = sp.GetRequiredService<IEmailLetterComposer>()
-            .Compose(notification.TemplateKey, subject, body, notification.Parameters);
+        var (subject, body, html) = Render(
+            notification,
+            sp.GetRequiredService<IEmailTemplateResolver>(),
+            sp.GetRequiredService<IEmailLetterComposer>());
 
         var message = BuildMessage(
             notification.TemplateKey, address, subject, body, html,
@@ -163,6 +159,32 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
                 .ConfigureAwait(false);
             return false;
         }
+    }
+
+    // #4681 — EVERY string in the letter is chosen here, and this is the only place that decides which
+    // language that is. The resolver and the composer both read `CultureInfo.CurrentUICulture`, and a
+    // worker has no request to have set one — so without this scope the letter's language was the host
+    // process's, i.e. English on any container that ships no LANG. `EmailLetterComposer.Language` already
+    // documented that consequence and acted on it only for the `lang` attribute; the copy itself went out
+    // untranslated.
+    //
+    // Subject, body and HTML are rendered together, inside ONE scope, for the reason BuildMessage below
+    // exists: three call sites that must agree on a language will eventually disagree, and a letter whose
+    // subject is Ukrainian and whose body is English is a worse bug than the one this replaces.
+    internal static (string Subject, string Body, string? Html) Render(
+        NotificationRequest notification, IEmailTemplateResolver templates, IEmailLetterComposer letters)
+    {
+        using var culture = NotificationCulture.Render();
+
+        var (subject, body) = templates.Resolve(notification.TemplateKey, notification.Parameters);
+
+        // #4124 — the HTML half of the message (the EmailLetter shell). An ADDITION to the plain text, never
+        // a replacement: `null` here means the letter could not be built (no base URL configured, or a
+        // template key the shell has no mood for) and the message goes out exactly as it did before, rather
+        // than not going out.
+        var html = letters.Compose(notification.TemplateKey, subject, body, notification.Parameters);
+
+        return (subject, body, html);
     }
 
     // #4142 — the ВІДМОВА letter's only action is to answer it, so it is the one letter that carries a
