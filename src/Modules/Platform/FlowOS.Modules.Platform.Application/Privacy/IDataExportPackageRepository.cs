@@ -35,6 +35,16 @@ public interface IDataExportPackageRepository
     Task<IReadOnlyList<DataExportPackage>> GetWithArtifactByActorAsync(
         PlatformActorId actorId, CancellationToken cancellationToken);
 
+    /// <summary>Every Built package whose delivery has had no verdict for longer than the stall timeout (#4668).</summary>
+    /// <remarks>
+    /// Ordinarily a package reaches Delivered or Failed within moments of Build — the notification is
+    /// requested in the same handler call. A Built package this old means no verdict is coming: the
+    /// notification transport is not configured, or a dispatcher died mid-flight. Either way the request
+    /// stays open with a complete dossier already sitting in the bucket and nothing recording that fact.
+    /// </remarks>
+    Task<IReadOnlyList<DataExportPackage>> GetStalledBuiltAsync(
+        DateTimeOffset builtBefore, int batchSize, CancellationToken cancellationToken);
+
     /// <summary>Read the package again, as it now stands, discarding what the caller was holding.</summary>
     /// <remarks>
     /// Exists for one caller: the consume handler retrying after it lost the optimistic-concurrency race.

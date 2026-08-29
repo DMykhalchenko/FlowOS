@@ -56,6 +56,17 @@ public sealed class DataExportPackageRepository : IDataExportPackageRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    // Status and BuiltAtUtc are plain columns (unlike the nullable-complex DeliveryLink above), so this
+    // translates and pushes down whole — no in-memory filter needed.
+    public async Task<IReadOnlyList<DataExportPackage>> GetStalledBuiltAsync(
+        DateTimeOffset builtBefore, int batchSize, CancellationToken cancellationToken)
+        => await _db.DataExportPackages
+            .Where(p => p.Status == DataExportPackageStatus.Built && p.BuiltAtUtc < builtBefore)
+            .OrderBy(p => p.BuiltAtUtc)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<DataExportPackage?> ReReadAsync(DataExportPackage package, CancellationToken cancellationToken)
     {
         // Detach-and-re-query, NOT Entry(package).ReloadAsync(). Reload writes the store's values into the

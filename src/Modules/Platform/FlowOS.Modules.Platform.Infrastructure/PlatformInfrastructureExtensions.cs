@@ -134,6 +134,8 @@ public static class PlatformInfrastructureExtensions
         // Art. 17 half an erasure command calls directly (Web wires the outbox handler that invokes it).
         services.AddScoped<CollectExpiredDataExportArchivesHandler>();
         services.AddScoped<CollectDataExportArchivesForErasureHandler>();
+        // #4668 — the sweep's other pass: a Built package whose delivery never got a verdict at all.
+        services.AddScoped<FailStalledDataExportPackagesHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Privacy.DataExportArchiveCollectionWorker>(
             "platform-data-export-archive-collection",
             FlowOS.Modules.Platform.Infrastructure.Privacy.DataExportArchiveCollectionWorker.SweepInterval);
