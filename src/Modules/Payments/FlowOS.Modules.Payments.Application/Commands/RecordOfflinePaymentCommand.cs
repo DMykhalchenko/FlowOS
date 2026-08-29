@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -37,7 +38,7 @@ public sealed class RecordOfflinePaymentHandler
             .ConfigureAwait(false);
 
         if (existing is not null)
-            throw new InvalidOperationException("payment.order_already_recorded");
+            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadyRecorded);
 
         var order = await _orders
             // #4544 — an existing order keeps the payee it was created with, so cash taken at the desk
@@ -60,7 +61,15 @@ public sealed class RecordOfflinePaymentHandler
         payment.Accept(command.Method, DateTimeOffset.UtcNow);
 
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #4671 — the existence check at the top of this handler is a READ, so two callers for the same
+        // order reference can both pass it and both arrive here; the loser trips
+        // uq_payments_tenant_order_id. Before this it escaped as a DbUpdateException nothing was catching —
+        // an unhandled 500 with a stack trace, for what is an ordinary double-tap. It now gets the SAME
+        // answer the sequential case gives one moment earlier, which is the point: the two orderings must
+        // not be distinguishable to the caller. Same mechanism as #4612's on the monobank rail.
+        if (!await _repository.TrySaveChangesAsync(payment, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadyRecorded);
 
         return payment.Id;
     }

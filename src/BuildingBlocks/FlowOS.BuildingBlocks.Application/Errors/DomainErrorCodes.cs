@@ -139,6 +139,10 @@ public static class DomainErrorCodes
         // #3443 — the ORDER's balance is already covered, whatever this particular reference has on it.
         // Distinct from OrderIdExists, which is about a duplicate provider-facing key, not about money.
         public const string OrderAlreadySettled = "payment.order_already_settled";
+        // #4671 — a row already exists under this order reference, refusing a SECOND settlement of it.
+        // The three host-initiated paths (cash, comp, POS) answered with this string as a literal and it
+        // had no translation, so a host who hit it read «Error: payment.order_already_recorded» on screen.
+        public const string OrderAlreadyRecorded = "payment.order_already_recorded";
         public const string NotFound = "payment.not_found";
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";

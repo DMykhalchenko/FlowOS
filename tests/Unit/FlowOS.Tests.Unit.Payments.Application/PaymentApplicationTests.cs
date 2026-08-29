@@ -982,6 +982,60 @@ public sealed class PaymentApplicationTests
         Assert.Equal(DomainErrorCodes.Payment.OrderIdExists, refusal.Message);
     }
 
+    // #4671 — the same race on the three HOST-INITIATED rails, which #4612 did not reach. Their existence
+    // check is the same read, and their commit had no answer for losing: a DbUpdateException escaped as an
+    // unhandled 500 with a stack trace, for what a double-tapped «Записати» produces in the ordinary
+    // course. The refusal is the one the sequential case gives — order_already_recorded, not monobank's
+    // order_id_exists — because the loser of the race IS the sequential case one moment later, and the two
+    // orderings must not be distinguishable to the caller.
+    //
+    // RecordComp is the third path, and it is NOT in #4671's text: the issue named two after LiqPay was
+    // corrected out of it. It was found by enumerating every handler that pairs FindByProviderOrderRefAsync
+    // with a commit rather than by reading the issue, and it carries the identical shape — a Payment minted
+    // with the caller's OrderId, against uq_payments_tenant_order_id.
+    [Fact]
+    public async Task RecordOfflinePayment_LosingTheRaceAtTheCommit_ThrowsOrderAlreadyRecorded()
+    {
+        var repo = new FakePaymentRepository { NextSaveLosesTheOrderIdRace = true };
+        var handler = new RecordOfflinePaymentHandler(repo, Fakes.Orders());
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new RecordOfflinePaymentCommand(Tenant, Client, "cash-race", 10000, "Class", "cash"),
+                CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);
+    }
+
+    [Fact]
+    public async Task RecordComp_LosingTheRaceAtTheCommit_ThrowsOrderAlreadyRecorded()
+    {
+        var repo = new FakePaymentRepository { NextSaveLosesTheOrderIdRace = true };
+        var handler = new RecordCompHandler(repo, Fakes.Orders());
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new RecordCompCommand(Tenant, Client, "comp-race", 10000, "Class"),
+                CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);
+    }
+
+    [Fact]
+    public async Task InitiatePosCharge_LosingTheRaceAtTheCommit_ThrowsOrderAlreadyRecorded()
+    {
+        var repo = new FakePaymentRepository { NextSaveLosesTheOrderIdRace = true };
+        var handler = new InitiatePosChargeHandler(
+            repo, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new InitiatePosChargeCommand(Tenant, Client, "pos-race", 85000, "Mat", PosToken),
+                CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);
+    }
+
     [Fact]
     public async Task CreateMonobankInvoice_DuplicateOrderId_Throws()
     {
