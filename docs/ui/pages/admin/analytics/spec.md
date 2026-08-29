@@ -126,8 +126,6 @@ above only as the mechanism that exists in the codebase, in case a future page g
 
 - Exact nav-entry placement (which cell/group hosts the trigger) is an open call for review — see
   *Nav entry* above.
-- The entitlement-gating branch is not chosen here — see the section above; Task #4690 cannot close
-  without the owner's answer landing first.
 - Live parity against the equivalent Grafana board (#4254) — proving this page's numbers equal that
   board's numbers for the same tenant/window — is Task #4691, deliberately not this task's job to
   prove; this spec only fixes that both readers must compose over the *same* rollup rows (the mapping
