@@ -143,6 +143,36 @@ outbound call in our code to point at. Each entry names what is sent, who receiv
 owner decision that put it there. Adding a recipient to this table is part of shipping it, not a
 follow-up.
 
+### Google Calendar sync — practitioner-initiated only (#4396, Google OAuth verification round 2026-08-29)
+
+**What is sent, by whom, to whom.** A practitioner who connects Google Calendar
+(`/practitioner/settings?active=googleCalendar`, `PractitionerGoogleCalendarConnectEndpoints`) grants
+the platform exactly the `calendar.events` scope — never the broader `calendar` scope, never any other
+Google API. From that point, the platform's own servers (not the browser) call Google's Calendar API
+to create/update/remove events mirroring that practitioner's own class schedule, and to read
+busy/free time for conflict detection. This is server-to-server, so unlike the Photon case above there
+is no `Origin`/IP disclosure to reason about — the recipient is Google alone, receiving only calendar
+event data for the one practitioner who opted in.
+
+**Google's own review requires the disclosure to be explicit**, not merely true — Google's OAuth
+verification rejected the first submission (2026-08-27/28) for not stating, in the privacy policy
+itself, with whom Google user data is shared, how it is protected, and how long it is retained. This
+was a documentation gap, not a behavioural one: the code already encrypted tokens at rest
+(`DataProtectionCredentialEncryptionService`) and already deleted them on disconnect/GDPR erasure
+(`PractitionerIntegration.Revoke` —
+`src/Modules/Practitioner/FlowOS.Modules.Practitioner.Domain/Integrations/PractitionerIntegration.cs:153`,
+sets `Credential = null` — reached from both the practitioner's own disconnect action and
+`PractitionerIntegrationGdprErasureHandler`) — the policy just never said so. (`ExternalAccount` in the
+Integrations module models a separate, not-yet-wired tenant-level Google Calendar sync path — its
+`ConnectExternalProviderHandler`/`DisconnectExternalProviderHandler` are deliberately unregistered in
+DI — and is not what this practitioner-initiated connection uses.)
+
+**Discharged by this entry's own change** — `privacy-policy.en.md`/`.uk.md` now name Google explicitly
+as a recipient (limited to calendar event data, never forwarded to any other party), describe the
+encryption-at-rest + TLS-in-transit protection applied to stored provider tokens, and state that
+disconnecting or deleting the account deletes the tokens immediately. Same reconciliation path as the
+Photon entry: editing the Markdown supersedes the published version.
+
 ### Address suggestions — Photon on komoot's public instance (#3529/#3533, owner ruling Danylo 2026-08-02)
 
 > **RESOLVED at the source by #3537 (2026-08-02).** The browser no longer calls a geocoder at all: it
