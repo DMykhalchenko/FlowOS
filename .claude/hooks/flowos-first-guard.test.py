@@ -44,6 +44,32 @@ def blocks(command):
 # (command, should_block)
 CASES = [
     # --- must BLOCK ---
+    # FlowOS#4707: `gh pr edit` rewriting a body/title. `gh pr edit` aborts on the deprecated
+    # Projects (classic) lookup and leaves the field unchanged, so the flowos commands — which
+    # re-read after writing — are the only reliable path.
+    ("gh pr edit 4706 --body-file /tmp/b.md", True),
+    ("gh pr edit 4706 --body 'text'", True),
+    ("gh pr edit 4706 -F /tmp/b.md", True),
+    ("gh pr edit 4706 --title 'new title'", True),
+    (
+        "gh pr edit 4706 --body-file=/tmp/b.md",
+        True,
+    ),  # `=` form, not just a separate token
+    # NOT exempt for flowos-ops, unlike the create rules: `flowos pr body --repo …` works there,
+    # so the reason those rules are exempt does not hold here (same as the merge/CI rules).
+    ("gh pr edit 9 --repo DMykhalchenko/flowos-ops --body-file /tmp/b.md", True),
+    # --- must ALLOW: the load-bearing negatives for #4707 ---
+    # These are the cases that decide whether this rule is usable. `gh pr edit` also manages
+    # labels, milestones and assignees, which have NO flowos equivalent — AGENTS.md sends that
+    # work to raw `gh` deliberately. A guard that blocked them would be wrong more often than
+    # right and would get switched off, costing every rule in this file.
+    ("gh pr edit 4706 --add-label size:M", False),
+    ("gh pr edit 4706 --milestone 'M4 - SaaS Hardening'", False),
+    ("gh pr edit 4706 --add-assignee DMykhalchenko", False),
+    ("gh pr edit 4706 --add-reviewer flowos-engineering", False),
+    # Scope: issues are not in this rule. There is no `flowos issue body` to point at.
+    ("gh issue edit 4707 --body-file /tmp/b.md", False),
+    ("flowos pr body 4706 --file /tmp/b.md", False),
     ('git commit --no-verify -m "x"', True),
     ("git push --no-verify", True),
     ("gh pr create --title x", True),
