@@ -188,6 +188,27 @@ Claude Code subagents live in `.claude/agents/`. Delegate to them for substantiv
 
 **The rule: an issue or PR number means nothing without its repo.** Every command that takes one accepts `--repo owner/name` and, without it, **resolves the repo from the current directory's git remote** — not from a daemon default. Every by-number mutation names the repo it acted on (`✓ DMykhalchenko/flowos-ops#379 released`), because a bare `#379` is ambiguous the moment a second repo is registered. This covers `issue get|list|start|finish|validate|report|block|unblock|release`, `review take|approve|request-changes|list`, `audit`, `drift`, `pr validate|open|merge|checks`, `ci`, `plan create|next|slices|velocity`, `metrics close`, `changelog` and `preplan` — but **not** `metrics iteration`, which takes `--slice`/`--milestone` only (measured across the whole list, flowos-ops#1235). `--repo` steers only the daemon-side request: local git work (branch create/checkout/push) still happens in the cwd, and the CLI warns when the two disagree.
 
+**Which flag, when.** Three different things can each live in a different repository — the *issue*, the *branch/PR*, and your *current directory* — and the flags are named for which one they steer. Get this wrong and the command succeeds against the wrong repo.
+
+| You are doing | Flag | Note |
+|---|---|---|
+| Issue and PR both in the repo you are standing in | *(nothing)* | the cwd's git remote resolves it — this is the ordinary case |
+| Acting on another repo's issue from anywhere | `--repo owner/name` | steers the **daemon-side** request only; local git work still happens in the cwd, and the CLI warns when the two disagree |
+| The branch/PR lives in a different repo from the issue | `--pr-repo owner/name` | pairs with `--issue N` and `--relates`, so the PR references the issue instead of closing it |
+| Referring to an issue you did **not** claim | `--issue N` | no `issue start`, no `TakenBy` |
+| Pushing a branch that is not the work context's | `--branch <name>` | `flowos push` **refuses** rather than guessing — pushing the wrong branch would report success |
+| Creating an issue outside FlowOS | *(none — use `gh`)* | `flowos issue create` is FlowOS-only |
+
+**Why a bare number is not a reference.** Measured 2026-08-29 — the same three numbers exist in both repositories, about entirely unrelated things:
+
+| # | in `DMykhalchenko/FlowOS` | in `DMykhalchenko/flowos-ops` |
+|---|---|---|
+| 1402 | Epic — pre-launch groundwork, legal entity | task — prod Grafana provisioning |
+| 1411 | Task — legal/financial consult, ФОП vs company | bug — stand drift compose key collision |
+| 1413 | Task — trademark + domain acquisition | bug — a gated verb reports as unrecognised |
+
+So «посмотри 1411» is not an instruction until it names a repo, and a command that resolves the repo from your cwd will answer it confidently either way. Write `owner/name#N` when the repo is not already the subject of the sentence.
+
 `flowos issue create` is FlowOS-only (no `--repo`) — file `flowos-ops` tooling issues directly with `gh`, matching that repo's lighter governance (standard labels, conventional-commit titles, no milestone/parent requirements). See the `flowos-tooling` skill → *Multi-repo* for the config shape.
 
 **Fix the process at its source — don't route around it.** When the tooling or process *itself* is broken or has a gap — a daemon/CLI bug, a CI-pipeline gap, a false stuck-agent dispatch, a misbehaving or missing hook, a `flowos` command that fails — **file it on the flowos-ops board** (`gh issue create --repo DMykhalchenko/flowos-ops`, `type:bug`/`type:task`) and fix it there, not with a silent workaround. A quiet workaround hides the defect and lets it recur for everyone; a tracked fix improves the shared tool for the whole team. Documented fallbacks (e.g. the [Daemon unavailable fallback](#implementation-lifecycle)) are explicit, stated exceptions — mark the output accordingly — not workarounds.
