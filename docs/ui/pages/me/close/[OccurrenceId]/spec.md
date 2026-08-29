@@ -1,15 +1,15 @@
-# Closing form (`/me/reflection/{OccurrenceId}`) — page spec
+# Closing form (`/me/close/{OccurrenceId}`) — page spec
 
 | field | value |
 |---|---|
-| **Route** | `/me/close/{OccurrenceId:guid}` (Danylo 2026-07-21). `/me/reflection/{OccurrenceId}` **redirects** to it (old links, the #3110 feed item) and is then retired — the surface is the closing form, not a reflection. *(This doc folder moves to `docs/ui/pages/me/close/` with the code PR that renames the route; kept here until then so `/me/reflection`'s canon still resolves during the transition.)* |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/` — the current `TrustReflectionPage.razor` is repurposed/renamed to the closing form and moved to the `/me/close` route; a redirect page keeps `/me/reflection/{id}` working. |
+| **Route** | `/me/close/{OccurrenceId:guid}` (Danylo 2026-07-21). `/me/reflection/{OccurrenceId}` **redirects** to it (`ReflectionRedirectPage.razor` — old links, the #3110 feed item) and is retired as a live surface — the surface is the closing form, not a reflection. |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/TrustReflectionPage.razor` — repurposed to the closing form and moved to the `/me/close` route (`#3155`, shipped 2026-08-06); a redirect page (`ReflectionRedirectPage.razor`) keeps `/me/reflection/{id}` working. **The file/class name is deliberately NOT renamed** (#4633) — the code-side migration this doc once described as pending is done except for the cosmetic rename, which this documentation-only task chose not to force through the client/feed-source/feed-item names (`TrustReflectionClient`, `TrustReflectionFeedSource`, `TrustReflectionFeedItem`) it would also have to touch; a future PR may rename them together if it's worth the diff. |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — a **gate form** (§4a), one decision per step |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | page-canon §8a "Closing form" |
-| **Status** | canon **approved** (Danylo 2026-07-21, owner ruling B; route/gate refined after the general sign-off, newer+specific wins): route `/me/close` (redirect from `/me/reflection`); the presence gate is **skipped straight to trust when the host already recorded the participant present** (the host is the arbiter — no re-asking). Code pending the post-seal self-attest domain path (#3155, co-designed with #3142/#3088). |
+| **Status** | **shipped** (Danylo 2026-07-21, owner ruling B; route/gate refined after the general sign-off, newer+specific wins): route `/me/close` (redirect from `/me/reflection`); the presence gate is **skipped straight to trust when the host already recorded the participant present** (the host is the arbiter — no re-asking). The post-seal self-attest domain path (#3155, co-designed with #3142/#3088) shipped 2026-08-06. |
 
 ## Purpose
 
