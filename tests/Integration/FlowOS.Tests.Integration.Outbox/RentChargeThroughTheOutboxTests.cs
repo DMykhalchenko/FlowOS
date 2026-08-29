@@ -213,6 +213,49 @@ public sealed class RentChargeThroughTheOutboxTests : IClassFixture<OutboxFixtur
         return await drainer.DrainAsync(batchSize: 50, CancellationToken.None);
     }
 
+    // #4653 — the window filter moved into SQL, and until this test nothing in any suite ran it against a
+    // database: both remaining doubles reimplement the predicate by hand, so a boundary written the wrong
+    // way round (`<=` where `<` was meant) or a dropped tombstone term would have been agreed with by
+    // every test that mattered. Postgres is the only reader whose opinion counts here.
+    //
+    // Three rows, one query, and the in-window row is the CONTROL: an assertion that two grants are absent
+    // passes just as well when the query returns nothing at all — including when it throws in translation
+    // and something swallows it. The live one is what proves the query ran.
+    [Fact]
+    public async Task ListForActor_ReturnsTheLiveGrantOnly_ExcludingTheLapsedAndTheTombstoned()
+    {
+        var asOf = DateTimeOffset.UtcNow;
+        var liveId = Guid.NewGuid();
+
+        await using (var seed = Scheduling())
+        {
+            seed.LeasedHostGrants.Add(LeasedHostGrant.Project(
+                liveId, _landlord, _teacher, _hall, 50_000,
+                asOf.AddDays(-1), asOf.AddDays(30), asOf.AddDays(-1)));
+
+            // Over before the instant asked about.
+            seed.LeasedHostGrants.Add(LeasedHostGrant.Project(
+                Guid.NewGuid(), _landlord, _teacher, _hall, 50_000,
+                asOf.AddDays(-30), asOf.AddDays(-2), asOf.AddDays(-30)));
+
+            // In-window by its dates, and ended — the #4652 tombstone, which authorises nothing at any
+            // instant. Without the `EndedAtUtc == null` term this row comes back and nothing else notices.
+            var ended = LeasedHostGrant.Project(
+                Guid.NewGuid(), _landlord, _teacher, _hall, 50_000,
+                asOf.AddDays(-1), asOf.AddDays(30), asOf.AddDays(-1));
+            ended.MarkEnded(asOf.AddHours(-1));
+            seed.LeasedHostGrants.Add(ended);
+
+            await seed.SaveChangesAsync();
+        }
+
+        await using var read = Scheduling();
+        var grants = await new LeasedHostGrantRepository(read)
+            .ListForActorAsync(_landlord, _teacher, asOf, CancellationToken.None);
+
+        Assert.Equal(liveId, Assert.Single(grants).HostLeaseId);
+    }
+
     private async Task<RentCharge?> SingleChargeAsync()
     {
         await using var leasing = Leasing();

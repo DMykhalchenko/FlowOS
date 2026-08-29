@@ -30,7 +30,14 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
     private readonly ScheduleSlotId _slotId = ScheduleSlotId.New();
     private readonly Guid _hallId = Guid.NewGuid();
     private readonly Guid _leaseId = Guid.NewGuid();
-    private readonly DateTimeOffset _createdAt = new(2026, 9, 10, 9, 0, 0, TimeSpan.Zero);
+    // #4653 — anchored to the CLOCK, not to a calendar date. The redelivery regression below needs "the
+    // creation happened, and its lease lapsed, both before now" to be true at every wall clock. With the
+    // hardcoded 2026-09-10T09:00Z it was true only until that date arrived: for the ~25 hours real time
+    // spent inside the fixture's own window, an implementation that read UtcNow in the repository — the
+    // exact defect that test exists to catch — would have been handed the grant and passed. A regression
+    // test that stops discriminating on a particular Tuesday is worse than none, because it still reports
+    // green. (Caught in code review of this change.)
+    private readonly DateTimeOffset _createdAt = DateTimeOffset.UtcNow.AddDays(-30);
 
     private OutboxMessage CreatedMessage(SlotOwner owner, Guid? hallId = null) =>
         OutboxMessage.For(
@@ -62,8 +69,23 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
         params LeasedHostGrant[] grants)
     {
         var grantRepo = Substitute.For<ILeasedHostGrantRepository>();
-        grantRepo.ListForActorAsync(_landlord, _teacher, Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<LeasedHostGrant>)grants);
+
+        // #4653 — the stub APPLIES the window it is asked about instead of answering with everything. A
+        // stub that ignored the instant would return the same grants whatever the handler passed, so the
+        // handler could ask about `now` instead of the creation's own moment and every test here would
+        // still be green — the defect this parameter exists to make impossible would be invisible in the
+        // one suite that covers it.
+        grantRepo.ListForActorAsync(_landlord, _teacher, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var asOf = call.Arg<DateTimeOffset>();
+                return (IReadOnlyList<LeasedHostGrant>)grants
+                    // All three terms the real query filters on, tombstone included — the two doubles must
+                    // not disagree about what the database would have returned, or the first test to seed
+                    // an ended grant learns something untrue here.
+                    .Where(g => g.EndedAtUtc is null && g.EffectiveFromUtc <= asOf && asOf < g.EffectiveToUtc)
+                    .ToList();
+            });
 
         var charges = Substitute.For<IRentChargeRepository>();
         charges.FindByOccurrenceAsync(_landlord, Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -125,6 +147,53 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
     public async Task AGrantScopedToAnotherHall_RecordsNothing()
     {
         var (handler, charges) = Raiser(Grant(50_000, hallId: Guid.NewGuid()));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Null(Recorded(charges));
+    }
+
+    // #4653 — THE REGRESSION the instant-as-a-parameter exists for. The window filter moved into SQL, and
+    // the naive version of that change reads the clock inside the repository. Here the lease lapsed long
+    // before "now" and the creation being drained is an old one from inside it — a redelivery, which the
+    // outbox produces by design. Asking for grants live NOW returns nothing and the landlord silently
+    // loses a receivable they are owed; asking about the creation's own instant returns the grant that
+    // authorised it.
+    [Fact]
+    public async Task ARedeliveredCreationWhoseLeaseHasSinceLapsed_IsStillChargedUnderThatLease()
+    {
+        var lapsedGrant = LeasedHostGrant.Project(
+            _leaseId, _landlord, _teacher, new HallId(_hallId), 50_000,
+            _createdAt.AddDays(-1),
+            // Ends an hour after the creation: live when the slot was made, long over by any later clock.
+            _createdAt.AddHours(1),
+            _createdAt.AddDays(-1));
+
+        var (handler, charges) = Raiser(lapsedGrant);
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        var charge = Recorded(charges);
+        Assert.NotNull(charge);
+        Assert.Equal(50_000, charge.AmountKopecks);
+        Assert.Equal(HostLeaseId.From(_leaseId), charge.LeaseId);
+    }
+
+    // The negative half of the same window: a grant already over WHEN THE SLOT WAS CREATED authorises
+    // nothing. It guards AuthorisesAt's window test, NOT the new asOfUtc parameter — both a correct
+    // implementation and one reading its own clock refuse this grant, so it discriminates between "the
+    // window is checked at all" and "everything is returned", which is what it is here for. The parameter
+    // itself is guarded by the redelivery test above, and only by it.
+    [Fact]
+    public async Task AGrantThatHadAlreadyLapsedAtTheMomentOfCreation_RecordsNothing()
+    {
+        var expiredBeforeCreation = LeasedHostGrant.Project(
+            _leaseId, _landlord, _teacher, new HallId(_hallId), 50_000,
+            _createdAt.AddDays(-30),
+            _createdAt.AddDays(-2),
+            _createdAt.AddDays(-30));
+
+        var (handler, charges) = Raiser(expiredBeforeCreation);
 
         await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
 

@@ -191,8 +191,8 @@ public sealed class LeasedHostGrantThroughTheOutboxTests : IClassFixture<OutboxF
         public ThrowsOnceOnSave(ILeasedHostGrantRepository inner) => _inner = inner;
 
         public Task<IReadOnlyList<LeasedHostGrant>> ListForActorAsync(
-            TenantId tenantId, PlatformActorId granteeActorId, CancellationToken cancellationToken)
-            => _inner.ListForActorAsync(tenantId, granteeActorId, cancellationToken);
+            TenantId tenantId, PlatformActorId granteeActorId, DateTimeOffset asOfUtc, CancellationToken cancellationToken)
+            => _inner.ListForActorAsync(tenantId, granteeActorId, asOfUtc, cancellationToken);
 
         public Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken)
             => _inner.FindAsync(hostLeaseId, cancellationToken);
@@ -221,8 +221,8 @@ public sealed class LeasedHostGrantThroughTheOutboxTests : IClassFixture<OutboxF
         public ThrowsOnceOnRead(ILeasedHostGrantRepository inner) => _inner = inner;
 
         public Task<IReadOnlyList<LeasedHostGrant>> ListForActorAsync(
-            TenantId tenantId, PlatformActorId granteeActorId, CancellationToken cancellationToken)
-            => _inner.ListForActorAsync(tenantId, granteeActorId, cancellationToken);
+            TenantId tenantId, PlatformActorId granteeActorId, DateTimeOffset asOfUtc, CancellationToken cancellationToken)
+            => _inner.ListForActorAsync(tenantId, granteeActorId, asOfUtc, cancellationToken);
 
         public Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken)
         {

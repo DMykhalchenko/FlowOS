@@ -56,8 +56,12 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
         var landlord = new TenantId(payload.TenantId.Value);
         var actor = new PlatformActorId(payload.Owner.Id);
 
+        // #4653 — the creation's own instant, handed to the query as well as to AuthorisesAt below. This is
+        // the caller the window filter had to be a parameter for: asking the repository for grants live NOW
+        // would drop exactly the redelivered creation whose lease has since lapsed, which is the case the
+        // warning further down exists to make visible.
         var grants = await _grants
-            .ListForActorAsync(landlord, actor, cancellationToken)
+            .ListForActorAsync(landlord, actor, payload.OccurredAtUtc, cancellationToken)
             .ConfigureAwait(false);
 
         // Resolved AT THE MOMENT OF CREATION, not at the class's start: a class booked beyond the lease's
@@ -79,10 +83,12 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
             .ThenBy(g => g.HostLeaseId)
             .FirstOrDefault();
 
-        // No grant covering the creation: the slot says a practitioner owns it, so one existed then and
-        // the projection has since dropped it (HostLeaseEnded removes the row, and a redelivery of this
-        // creation after that ending lands exactly here). Nothing to charge against — DEC-098 fixes the
-        // rate as of the grant, and a grant we cannot read has no rate.
+        // No grant covering the creation: the slot says a practitioner owns it, so one existed then and the
+        // projection no longer offers it. Two ways that happens, and #4652 changed the first of them —
+        // HostLeaseEnded TOMBSTONES the row rather than deleting it (an ended grant authorises nothing at
+        // any instant, deliberately, so this path is reached exactly as it was when the row was removed);
+        // or the row is simply outside the window at the instant asked about. Nothing to charge against —
+        // DEC-098 fixes the rate as of the grant, and a grant we cannot read has no rate.
         //
         // Logged rather than returned in silence: this is a receivable the landlord is owed and will
         // never be billed for, and a bare `return` makes it indistinguishable from the ordinary

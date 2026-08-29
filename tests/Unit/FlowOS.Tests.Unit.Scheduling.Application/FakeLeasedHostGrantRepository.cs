@@ -11,10 +11,17 @@ internal sealed class FakeLeasedHostGrantRepository : ILeasedHostGrantRepository
 {
     private readonly List<LeasedHostGrant> _grants = [];
 
+    // #4653 — the fake applies the SAME window predicate the SQL one does, deliberately. A fake that
+    // ignored `asOfUtc` and returned everything would leave every test here green whatever the real query
+    // filtered, which is the shape that blinds a whole suite.
     public Task<IReadOnlyList<LeasedHostGrant>> ListForActorAsync(
-        TenantId tenantId, PlatformActorId granteeActorId, CancellationToken cancellationToken)
+        TenantId tenantId, PlatformActorId granteeActorId, DateTimeOffset asOfUtc, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<LeasedHostGrant>>(
-            _grants.Where(g => g.TenantId == tenantId && g.GranteeActorId == granteeActorId).ToList());
+            _grants.Where(g => g.TenantId == tenantId
+                            && g.GranteeActorId == granteeActorId
+                            && g.EndedAtUtc is null
+                            && g.EffectiveFromUtc <= asOfUtc
+                            && asOfUtc < g.EffectiveToUtc).ToList());
 
     public Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken)
         => Task.FromResult(_grants.FirstOrDefault(g => g.HostLeaseId == hostLeaseId));
