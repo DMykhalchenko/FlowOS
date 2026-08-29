@@ -62,6 +62,11 @@ import os
 import re
 import sys
 
+try:
+    import hook_readback  # same directory; sys.path[0] is the script's dir
+except Exception:  # pragma: no cover - fail-open: this hook also runs on every prompt
+    hook_readback = None
+
 MAX_HITS = 5
 # Score is a sum of ln(N/df) token weights. Measured against the real index (N=454):
 # 'docs' scores 0.07, 'trc' 0.66, 'architecture' 1.64 — the structural tokens that used
@@ -664,10 +669,16 @@ def main(argv):
         except Exception:
             return 0
         session_id = str(payload.get("session_id") or "")
-        read_path = str((payload.get("tool_input") or {}).get("file_path") or "")
+        # Every path this call opened — a Read's `file_path`, or a Bash reading command's
+        # operands. Not `file_path` alone: that counted only the Read tool (FlowOS#4716).
+        read_paths = (
+            hook_readback.read_paths_from_payload(payload, root)
+            if hook_readback is not None
+            else [str((payload.get("tool_input") or {}).get("file_path") or "")]
+        )
         path = _state_path(session_id)
         state = load_state(path)
-        if record_read(state, read_path, root):
+        if any(record_read(state, rp, root) for rp in read_paths):
             save_state(path, state)
         return 0
 

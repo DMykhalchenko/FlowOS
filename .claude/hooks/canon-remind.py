@@ -95,10 +95,12 @@ def main(argv=None):
             return 0
         root = os.environ.get("CLAUDE_PROJECT_DIR", ".")
         session_id = str(payload.get("session_id") or "")
-        read_path = str((payload.get("tool_input") or {}).get("file_path") or "")
+        # Every path this call opened — a Read's `file_path`, or a Bash reading command's
+        # operands. Not `file_path` alone: that counted only the Read tool (FlowOS#4716).
+        read_paths = rb.read_paths_from_payload(payload, root)
         path = rb.state_path(HOOK_NAME, session_id)
         state = rb.load_state(path)
-        if rb.record_read(state, read_path, root):
+        if any(rb.record_read(state, rp, root) for rp in read_paths):
             rb.save_state(path, state)
         return 0
 

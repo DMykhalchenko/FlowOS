@@ -354,6 +354,82 @@ If this event is something the user would act on now, send a PushNotification.
         "English-only" in cs.format_report(state),
     )
 
+    # ── a Bash read counts too (FlowOS#4716) ───────────────────────────────────────
+    # The readback answers "did the pointer reach anyone", not "which tool opened it".
+    # Before this, only `tool_input.file_path` was inspected, so `cat docs/x.md` — the
+    # way auto-mode sessions read files BY INSTRUCTION — marked nothing, and the 0/14
+    # hit rate the harness audit was about to act on was measured through that blind spot.
+    rb = cs.hook_readback
+
+    def bash_paths(command, cwd="/repo"):
+        return rb.read_paths_from_payload(
+            {"tool_name": "Bash", "cwd": cwd, "tool_input": {"command": command}},
+            "/repo",
+        )
+
+    for label, command, expected in (
+        ("cat", "cat docs/README.md", ["/repo/docs/README.md"]),
+        ("sed -n range", "sed -n '1,80p' docs/README.md", ["/repo/docs/README.md"]),
+        ("head with a flag", "head -30 docs/README.md", ["/repo/docs/README.md"]),
+        ("grep names the file", "grep -n foo docs/README.md", ["/repo/docs/README.md"]),
+        ("absolute path", "cat /repo/docs/README.md", ["/repo/docs/README.md"]),
+        (
+            "second pipeline segment",
+            "true | cat docs/README.md",
+            ["/repo/docs/README.md"],
+        ),
+        # The other direction: a command that WRITES or DELETES the file did not open it,
+        # and counting it would inflate the one number that decides these hooks' fate.
+        # `cat foo > docs/README.md` reads foo and WRITES docs/README.md; only the
+        # operand before the redirect reached the transcript.
+        ("redirect target is a write", "cat foo > docs/README.md", ["/repo/foo"]),
+        ("rm is not a read", "rm docs/README.md", []),
+        ("sed -i is an edit", "sed -i s/a/b/ docs/README.md", []),
+        (
+            "grep pattern is not a path",
+            "grep docs/README.md src/*.cs",
+            ["/repo/src/*.cs"],
+        ),
+    ):
+        check(f"bash read extraction — {label}", bash_paths(command) == expected)
+
+    check(
+        "a Read payload still yields its file_path",
+        rb.read_paths_from_payload(
+            {"tool_name": "Read", "tool_input": {"file_path": "/repo/docs/README.md"}},
+            "/repo",
+        )
+        == ["/repo/docs/README.md"],
+    )
+    check(
+        "a non-reading Bash call yields nothing",
+        rb.read_paths_from_payload(
+            {
+                "tool_name": "Bash",
+                "cwd": "/repo",
+                "tool_input": {"command": "dotnet build"},
+            },
+            "/repo",
+        )
+        == [],
+    )
+    # Relative operands resolve against the SHELL's cwd, not the hook process's: a hook
+    # does not inherit the Bash tool's directory, and resolving against its own would
+    # mis-resolve every relative path.
+    check(
+        "a relative operand resolves against the payload cwd",
+        bash_paths("cat README.md", cwd="/repo/docs") == ["/repo/docs/README.md"],
+    )
+
+    st3 = blank()
+    cs.record_surfaced(st3, [("docs/README.md", 5.0)])
+    check(
+        "a bash-opened pointer is marked read end to end",
+        any(
+            cs.record_read(st3, rp, "/repo") for rp in bash_paths("cat docs/README.md")
+        ),
+    )
+
     merged = cs.merge_states([state, st2])
     check("states merge for a cross-session report", len(merged["surfaced"]) == 3)
 

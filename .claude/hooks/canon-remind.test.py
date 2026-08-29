@@ -191,6 +191,25 @@ def run():
             "READ " in report and "docs/ui/components/FlowThing/spec.md" in report,
         )
 
+        # A Bash-opened canon path marks too (FlowOS#4716). Same wiring, different tool:
+        # the readback measures whether the canon reached the agent, and `cat docs/…/spec.md`
+        # delivers it exactly as the Read tool does. Its own control is the "unread-probe"
+        # case below, which stays unread with no marking call at all.
+        hook({"session_id": "bash-probe", "tool_input": {"file_path": comp}})
+        hook(
+            {
+                "session_id": "bash-probe",
+                "cwd": root,
+                "tool_name": "Bash",
+                "tool_input": {"command": "cat docs/ui/components/FlowThing/spec.md"},
+            },
+            ["--record-read"],
+        )
+        check(
+            "a canon path opened with `cat` is marked READ",
+            "READ " in hook({}, ["--report", "bash-probe"]).stdout,
+        )
+
         # THE CONTROL (acceptance criterion: "removing the recording call and the test goes
         # red"). Prove the marker is load-bearing by NOT calling --record-read for a second,
         # otherwise-identical firing, and checking the report still shows it unread.
