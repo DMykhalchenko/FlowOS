@@ -18,6 +18,20 @@ public sealed class CreateStudioInstructorHandler
         CreateStudioInstructorCommand command,
         CancellationToken cancellationToken)
     {
+        // #4733 — this form has no duplicate/idempotency check of any kind, and nothing at the DB level
+        // catches it either (no unique constraint on DisplayName). A host who submits the same name twice
+        // — a retry, a repeated visit not realizing the first one landed — gets a second, third, fourth
+        // unlinked placeholder row with the identical name, and the roster/instructor picker (both a plain
+        // Where(TenantId) with no Distinct) render every one of them. Scoped to UNLINKED-vs-UNLINKED only:
+        // a row someone already claimed via LinkActor (DEC-032) is a distinct, real person, and blocking a
+        // genuinely different person who happens to share a first name would have NO recovery (the
+        // aggregate exposes no rename — #3336) — only the accidental-resubmission case this issue reports
+        // is unambiguous enough to refuse outright.
+        var normalized = command.DisplayName.Trim();
+        var existing = await _repository.GetByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+        if (existing.Any(i => i.LinkedActorId is null && string.Equals(i.DisplayName, normalized, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("scheduling.instructor_duplicate_placeholder_name");
+
         var instructor = StudioInstructor.Create(command.TenantId, command.DisplayName, command.AvatarUrl);
 
         await _repository.AddAsync(instructor, cancellationToken).ConfigureAwait(false);

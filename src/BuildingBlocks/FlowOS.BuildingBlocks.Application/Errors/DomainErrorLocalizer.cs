@@ -38,6 +38,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart] = "Дата завершення серії не може передувати першому заняттю.",
         [DomainErrorCodes.Schedule.HallUnavailable] = "Цей зал вже зайнято іншим заняттям у цей час.",
         [DomainErrorCodes.Schedule.InstructorUnavailable] = "Цей викладач вже веде інше заняття у цей час.",
+        ["scheduling.instructor_duplicate_placeholder_name"] = "Викладач із таким іменем уже є в списку.",
         [DomainErrorCodes.Schedule.PractitionerCalendarUnavailable] = "Цей практик недоступний у цей час.",
 
 
@@ -204,6 +205,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart] = "The series end date cannot be before the first occurrence.",
         [DomainErrorCodes.Schedule.HallUnavailable] = "This hall is already booked by another class at that time.",
         [DomainErrorCodes.Schedule.InstructorUnavailable] = "This instructor already leads another class at that time.",
+        ["scheduling.instructor_duplicate_placeholder_name"] = "An instructor with that name is already on the list.",
         [DomainErrorCodes.Schedule.PractitionerCalendarUnavailable] = "This practitioner is unavailable at that time.",
 
         [DomainErrorCodes.Schedule.ImportRowTooFewColumns] = "This row has too few columns — title, date, start, end, capacity and discipline are the minimum.",
