@@ -2522,8 +2522,8 @@
   <data name="SecuritySettings.PhoneNumber" xml:space="preserve">
     <value>Номер телефону</value>
   </data>
-  <data name="SecuritySettings.Save" xml:space="preserve">
-    <value>Зберегти</value>
+  <data name="SecuritySettings.SaveError" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
   <data name="SecuritySettings.Status.DisplayNameChanged" xml:space="preserve">
     <value>Ім'я оновлено.</value>
