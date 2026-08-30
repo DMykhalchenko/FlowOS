@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using System.Text;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -683,11 +684,13 @@ public static class AccountEndpoints
         if (signInResult.IsLockedOut)
             return Results.Redirect(BuildSignInUrl(returnUrl, "locked"));
 
-        // No linked account — look up by email or create new.
-        var email = info.Principal.FindFirstValue(ClaimTypes.Email);
-        if (string.IsNullOrWhiteSpace(email))
+        // No linked account — look up by email or create new. A malformed claim (whitespace, a typo'd
+        // shape the provider itself normally wouldn't send) is treated the same as no email at all: never
+        // create an account nobody can be reached at (#4761).
+        if (!Email.TryCreate(info.Principal.FindFirstValue(ClaimTypes.Email), out var googleEmail))
             return Results.Redirect(BuildSignInUrl(returnUrl, "google_no_email"));
 
+        var email = googleEmail.Value;
         var userByEmail = await userManager.FindByEmailAsync(email);
         if (userByEmail is not null)
         {
@@ -858,15 +861,16 @@ public static class AccountEndpoints
         if (signInResult.IsLockedOut)
             return Results.Redirect(BuildSignInUrl(returnUrl, "locked"));
 
-        var email = info.Principal.FindFirstValue(ClaimTypes.Email);
-
-        // Facebook may withhold the user's email — redirect to completion page.
-        if (string.IsNullOrWhiteSpace(email))
+        // Facebook may withhold the user's email — redirect to the completion page. A malformed claim
+        // is routed the same way rather than trusted as-is: never create an account nobody can be
+        // reached at (#4761).
+        if (!Email.TryCreate(info.Principal.FindFirstValue(ClaimTypes.Email), out var facebookEmail))
         {
             var encodedReturn = Uri.EscapeDataString(SanitizeReturnUrl(returnUrl));
             return Results.Redirect($"/account/complete-facebook-signup?returnUrl={encodedReturn}");
         }
 
+        var email = facebookEmail.Value;
         var userByEmail = await userManager.FindByEmailAsync(email);
         if (userByEmail is not null)
         {
@@ -915,11 +919,20 @@ public static class AccountEndpoints
         if (string.IsNullOrWhiteSpace(request.Email))
             return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=email_required");
 
+        // #4761 — nothing else on this path ever checked the shape of what the person typed: any
+        // non-blank string reached CreateAsync and was immediately marked EmailConfirmed, so a fat-fingered
+        // domain (an extra/missing letter — the field is free text, not a picker) silently produced a new
+        // account under an address nobody can be reached at, alongside whatever account the person actually
+        // already had. Rejecting the malformed shape here doesn't recover a typo the system can't detect,
+        // but it does close the one case it CAN catch before an unreachable account is created.
+        if (!Email.TryCreate(request.Email, out var validatedEmail))
+            return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=invalid_email");
+
         var info = await signInManager.GetExternalLoginInfoAsync();
         if (info is null)
             return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "facebook_session_expired"));
 
-        var email = request.Email.Trim();
+        var email = validatedEmail.Value;
         var userByEmail = await userManager.FindByEmailAsync(email);
 
         if (userByEmail is not null)

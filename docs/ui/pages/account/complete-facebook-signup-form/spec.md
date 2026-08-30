@@ -25,7 +25,7 @@ Order is **fields → `.auth-util` → `AuthDock`**, as on [`../sign-in/spec.md`
 
 - Single email field, posted to `/account/complete-facebook-signup` (note: singular "signup", differs from the page route's "-form" suffix — server endpoint naming, not a bug).
 - `ReturnUrl` carried as a hidden field.
-- Errors surface via `?error=<code>` → localized inline banner: `email_required` / `email_taken` / `create_failed`.
+- Errors surface via `?error=<code>` → localized inline banner: `email_required` / `invalid_email` / `email_taken` / `create_failed`. `invalid_email` (#4761) fires when the typed address fails basic shape validation (`FlowOS.BuildingBlocks.Domain.Contact.Email.TryCreate`) — it cannot catch a typo that still parses as a valid address (e.g. a wrong-but-well-formed domain), only a malformed one.
 
 ## Required states (page-canon §8)
 
