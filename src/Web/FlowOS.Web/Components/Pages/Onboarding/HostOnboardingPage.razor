@@ -206,9 +206,10 @@ else
             return;
         }
 
-        // Already provisioned — wizard complete.
-        var tenantIdClaim = user.FindFirst("tenant_id")?.Value;
-        if (!string.IsNullOrWhiteSpace(tenantIdClaim))
+        // Already provisioned — wizard complete. A tenant_id claim alone isn't proof of that: a Teacher
+        // collaborating inside another tenant carries one too (#4743), and /admin/crm's StudioStaff
+        // policy would 403 them right back out. Only the Host role means "this wizard already ran".
+        if (user.IsInRole(FlowOSRoles.Host))
         {
             Navigation.NavigateTo("/admin/crm");
             return;
