@@ -16,6 +16,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using Microsoft.Extensions.Logging;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -67,7 +68,9 @@ public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
 // #3812 — BookingNotOpen is distinct from Failed: RegisterAsync/JoinWaitlistAsync already asked
 // Tenant.IsBookingOpen and refused correctly, but returning the same Failed as any other error
 // collapsed a known, dated reason into the generic «Не вдалося записатися» notice.
-public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen }
+// #4787 — EmailNotConfirmed is distinct from Failed, mirroring BookingNotOpen's own reasoning above: a
+// generic Failed notice cannot tell the person there is something they can actually do about it.
+public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed }
 
 public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 
@@ -283,6 +286,12 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!bookingOpen)
             return RegisterOutcome.BookingNotOpen;
 
+        // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": booking now is.
+        var emailConfirmed = await sp.GetRequiredService<ActorEmailConfirmationLookup>()
+            .IsConfirmedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
+        if (!emailConfirmed)
+            return RegisterOutcome.EmailNotConfirmed;
+
         // DEC-032: booking the slot resolves/creates the CRM client linked to this actor (consent).
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
@@ -319,7 +328,10 @@ public sealed class EventDetailClient : IEventDetailClient
                     MembershipId: membershipId,
                     TrialRequested: trial.TrialApplies,
                     HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
-                    TrialIsDiscounted: trial.IsDiscounted),
+                    TrialIsDiscounted: trial.IsDiscounted,
+                    // #4787 — already refused above by the pre-check; the aggregate guard is the one lock a
+                    // caller cannot forget, the same reasoning TenantBookingClosed is re-passed here for.
+                    BookerEmailNotConfirmed: !emailConfirmed),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch
@@ -400,6 +412,13 @@ public sealed class EventDetailClient : IEventDetailClient
             .IsBookingOpenAsync(tenantId, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
         if (!bookingOpen)
             return RegisterOutcome.BookingNotOpen;
+
+        // #4787 — same gate as RegisterAsync above, for the same reason: joining a waitlist is a
+        // commitment the studio makes to a person, so it is gated exactly like booking a seat directly.
+        var emailConfirmed = await sp.GetRequiredService<ActorEmailConfirmationLookup>()
+            .IsConfirmedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
+        if (!emailConfirmed)
+            return RegisterOutcome.EmailNotConfirmed;
 
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)

@@ -275,6 +275,8 @@ builder.Services.AddScoped<FlowOS.Web.Booking.SlotStartLookup>();
 builder.Services.AddScoped<FlowOS.Web.Booking.UsableMembershipLookup>();
 // #3257 — per-discipline free-trial eligibility, composed across Payments/Booking/Scheduling in the host.
 builder.Services.AddScoped<FlowOS.Web.Booking.TrialEligibilityLookup>();
+// #4787 — the booking/waitlist email-confirmation gate, composed across Booking/Auth in the host.
+builder.Services.AddScoped<FlowOS.Web.Booking.ActorEmailConfirmationLookup>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();

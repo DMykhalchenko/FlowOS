@@ -1192,6 +1192,9 @@
             RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
                 ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
                 : Localizer["Detail.BookingFailed"],
+            // #4787 — distinct from BookingFailed: the person has something they can actually do about it
+            // (confirm the email already sent to them).
+            RegisterOutcome.EmailNotConfirmed => Localizer["Detail.EmailNotConfirmed"],
             _ => Localizer["Detail.EventNotFound"],
         };
         await LoadAsync();
@@ -1434,6 +1437,7 @@
             RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
                 ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
                 : Localizer["Detail.ActionFailed"],
+            RegisterOutcome.EmailNotConfirmed => Localizer["Detail.EmailNotConfirmed"],
             _ => Localizer["Detail.ActionFailed"],
         };
         await LoadAsync();

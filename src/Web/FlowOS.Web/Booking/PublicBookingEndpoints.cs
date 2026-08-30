@@ -102,6 +102,7 @@ internal static class PublicBookingEndpoints
             CreateBookingHandler bookingHandler,
             IsActorSlotInstructorHandler isSlotInstructor,
             UsableMembershipLookup usableMembership,
+            ActorEmailConfirmationLookup emailConfirmation,
             CancellationToken ct) =>
         {
             var actorIdRaw = user.FindFirstValue("platform_actor_id");
@@ -161,7 +162,10 @@ internal static class PublicBookingEndpoints
                         // #3745 — the launch gate, checked again here even though a gated tenant already
                         // 404s on GET /slots/{id} above: this POST is a door of its own, and the aggregate
                         // guard is the one lock a caller cannot forget to check.
-                        TenantBookingClosed: !tenant.IsBookingOpen(DateTimeOffset.UtcNow)),
+                        TenantBookingClosed: !tenant.IsBookingOpen(DateTimeOffset.UtcNow),
+                        // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation":
+                        // booking now is. Account creation itself is untouched.
+                        BookerEmailNotConfirmed: !await emailConfirmation.IsConfirmedAsync(actorGuid, ct).ConfigureAwait(false)),
                     ct).ConfigureAwait(false);
 
                 return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));

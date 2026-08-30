@@ -15,12 +15,15 @@ using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -152,6 +155,70 @@ public sealed class EventDetailClientTests
         // same rule #3006 applies to the instructor-books-own-class refusal.
         Assert.Empty(clients.Added);
         Assert.Empty(notifications.Added);
+    }
+
+    // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": booking now is.
+    // Mirrors RegisterAsync_TenantBookingClosed's own shape.
+    [Fact]
+    public async Task RegisterAsync_EmailNotConfirmed_ReturnsEmailNotConfirmed_MintsNoClient_NoNotificationRaised()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.EmailNotConfirmed, outcome);
+        Assert.Empty(bookings.Added);
+        // The gate is checked before a CRM client is minted — mirrors #3006's own rule.
+        Assert.Empty(clients.Added);
+        Assert.Empty(notifications.Added);
+    }
+
+    [Fact]
+    public async Task JoinWaitlistAsync_EmailNotConfirmed_ReturnsEmailNotConfirmed_MintsNoClient()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false);
+
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.EmailNotConfirmed, outcome);
+        Assert.Empty(clients.Added);
+    }
+
+    // Control: an account nobody gated must keep booking exactly as before — RegisterAsync_Confirmed above
+    // already asserts this (BuildClient defaults emailConfirmed: true), restated here for the explicit pairing.
+    [Fact]
+    public async Task RegisterAsync_EmailConfirmed_CreatesTheBooking()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: true);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Single(bookings.Added);
     }
 
     // Control: a tenant nobody gated must keep booking exactly as before — RegisterAsync_Confirmed above
@@ -322,6 +389,7 @@ public sealed class EventDetailClientTests
         IBookingRepository bookings,
         INotificationRepository notifications,
         bool bookingOpen = true,
+        bool emailConfirmed = true,
         Action<ServiceCollection>? extraServices = null,
         ITenantRepository? tenantRepository = null)
     {
@@ -338,6 +406,7 @@ public sealed class EventDetailClientTests
         services.AddScoped<CancelBookingHandler>(_ => new CancelBookingHandler(bookings));
         services.AddScoped(_ => BuildMembershipLookup());
         services.AddScoped(_ => BuildTrialEligibilityLookup(bookings, slots));
+        services.AddScoped(_ => new ActorEmailConfirmationLookup(new FakeUserManager(emailConfirmed)));
         // #3675 — deliberately NOT registered by default: OutboxDrainer is unavailable in most of these
         // fake-DI tests (no EF-backed outbox), and RegisterAsync must tolerate that (GetService, not
         // GetRequiredService). Only the test above opts in, with a real EF-InMemory-backed one.
@@ -378,6 +447,35 @@ public sealed class EventDetailClientTests
         return new FlowOS.Web.Booking.TrialEligibilityLookup(
             new FlowOS.Modules.Payments.Application.Queries.GetTrialClassPolicyQueryHandler(policies),
             bookings, slots);
+    }
+
+    // #4787 — stands in for UserManager<FlowOSUser> the same way FakeUserManager does in
+    // SecuritySettingsBodyTests: overrides only the one virtual member ActorEmailConfirmationLookup calls,
+    // and the store is never reached because FindByIdAsync is overridden outright.
+    private sealed class FakeUserManager(bool emailConfirmed) : UserManager<FlowOSUser>(
+        new NullUserStore(), null!, null!, [], [], null!, null!, null!, null!)
+    {
+        public override Task<FlowOSUser?> FindByIdAsync(string userId)
+        {
+            var user = FlowOSUser.CreatePlatformUser("actor@example.com");
+            user.EmailConfirmed = emailConfirmed;
+            return Task.FromResult<FlowOSUser?>(user);
+        }
+    }
+
+    private sealed class NullUserStore : IUserStore<FlowOSUser>
+    {
+        public void Dispose() { }
+        public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> CreateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> UpdateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeScheduleSlotRepository(ScheduleSlot seeded) : IScheduleSlotRepository
