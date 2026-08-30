@@ -18,7 +18,7 @@ namespace FlowOS.Web.Profile;
 
 public interface IProfileHeroClient
 {
-    Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct);
+    Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, bool isTeacher, CancellationToken ct);
     Task<ProfileHeroDto?> GetStudentHeroAsync(PlatformActorId actorId, CancellationToken ct);
 }
 
@@ -38,7 +38,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
 
     public ProfileHeroClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct)
+    public async Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, bool isTeacher, CancellationToken ct)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -47,8 +47,36 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var taxonomy = sp.GetRequiredService<IDisciplineTaxonomyReader>();
 
         var profile = await sp.GetRequiredService<IPractitionerClient>().GetOwnProfileAsync(actorId, ct).ConfigureAwait(false);
-        if (profile is null)
+
+        // A HOST IS NOT A PRACTITIONER, AND MUST NOT BE MADE INTO ONE TO HAVE A PROFILE (owner ruling,
+        // 2026-08-30). This used to `return null` for anyone with no practitioner profile — and in the
+        // product only Teacher activation ever creates one (AccountEndpoints.HandleActivateTeacher), so a
+        // host's own «Профіль» dock destination rendered the "no profile yet" empty state, whose only
+        // action links to the Teacher-policy'd /practitioner/settings/disciplines: a guaranteed
+        // /error/403 (#4735). The demo seed hid it by giving its hosts a practitioner profile
+        // (DemoHostActivationScenario), so every screenshot swept a host who had one.
+        //
+        // The decision keys on ROLE MEMBERSHIP (isTeacher), deliberately NOT on the active facet. It is
+        // not a gating question ("which hat is on" — facet, per the #2057/#2583 rule) but a question about
+        // what this account CAN own, and a facet cannot answer it: `ActiveFacetState.Active` is still null
+        // while a page's own OnInitializedAsync runs, and MainLayout falls back to held[0] (Student) for a
+        // host with no stored preference — so keying on it put the 403 back on every fresh circuit and
+        // permanently for a host who had never chosen a facet. Measured, after keying it on the facet and
+        // believing it fixed: the account that verified the fix simply had ActiveFacetRole='Host' stored.
+        //
+        // A non-Teacher's hero is assembled from the PERSON and the TENANT instead — #2681's rule ("the
+        // face comes from the PERSON, not the role") applied to the rest of the hero, not just the avatar.
+        // The practitioner-only fields stay absent rather than fabricated. A TEACHER with no profile still
+        // gets null: the empty state is correct there, because creating one IS their next step and the
+        // route it offers is one their role can open.
+        if (profile is null && isTeacher)
             return null;
+
+        // The account's real name lives on its StudentProfile — every account is provisioned as a Student
+        // at registration (#4375), and FlowOSUser holds no display name at all.
+        var displayName = profile?.DisplayName
+            ?? (await sp.GetRequiredService<IStudentClient>().GetOwnProfileAsync(actorId, ct).ConfigureAwait(false))?.DisplayName
+            ?? string.Empty;
 
         var subject = TrustSubjectRef.From(actorId);
         var classCount = await sp.GetRequiredService<GetConductedClassCountQueryHandler>()
@@ -68,7 +96,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             : (IReadOnlyList<HallSummary>)[];
 
         var taxonomyEntries = taxonomy.GetAll();
-        var disciplineNames = profile.Disciplines
+        var declaredDisciplines = profile?.Disciplines ?? [];
+        var disciplineNames = declaredDisciplines
             .Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomyEntries))
             .ToList();
         // Aura HUE (#2063), weighted by practice volume — read from the persisted per-discipline mastery
@@ -76,12 +105,12 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         // declared set so a discipline this surface has no reason to show never appears; see
         // MergePracticeUnits.
         var mastery = await MasteryUnitsAsync(sp, actorId, ct).ConfigureAwait(false);
-        var declaredElements = profile.Disciplines
+        var declaredElements = declaredDisciplines
             .Where(d => !string.IsNullOrWhiteSpace(d.Name) && !string.IsNullOrWhiteSpace(d.Element))
             .GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Element, StringComparer.OrdinalIgnoreCase);
         var auraWeights = Blend(ExpandDistribution(
-            MergePracticeUnits(mastery, profile.Disciplines.Select(d => d.Name)),
+            MergePracticeUnits(mastery, declaredDisciplines.Select(d => d.Name)),
             taxonomy,
             declaredElements));
         var primaryElement = Dominant(auraWeights, DefaultElement);
@@ -92,27 +121,30 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var avatarRef = await sp.GetRequiredService<IPersonAvatarClient>().GetAsync(actorId, ct).ConfigureAwait(false);
 
         return new ProfileHeroDto(
-            profile.DisplayName,
-            profile.Location,
-            profile.Bio,
+            displayName,
+            profile?.Location,
+            profile?.Bio,
             // #2818 — the OWNER-DECLARED practice years, replacing the CreatedAtUtc-derived value that
             // understated a teacher who practised before joining (canon: docs/ui/components/PractitionerDetail).
             // Null (undeclared) is suppressed by the formatter, same as a sub-one-year derived value was.
-            profile.PracticeSinceYear is int practiceSinceYear ? System.Math.Max(0, DateTimeOffset.UtcNow.Year - practiceSinceYear) : null,
+            profile?.PracticeSinceYear is int practiceSinceYear ? System.Math.Max(0, DateTimeOffset.UtcNow.Year - practiceSinceYear) : null,
             classCount,
             ShowPracticeTime: true,
-            ShowGallery: true,
-            profile.GalleryRefs,
+            // A host with no practitioner profile has no gallery to show and no surface to edit one on:
+            // /practitioner/profile/edit writes the practitioner profile and is itself Teacher-policy'd.
+            ShowGallery: profile is not null,
+            profile?.GalleryRefs ?? [],
             avatarRef,
             disciplineNames,
             primaryElement,
             auraWeights,
             isHost,
-            profile.Slug,
+            profile?.Slug,
             AttendedEvents: [],
             TaughtEvents: taughtEvents,
             Halls: halls,
-            DefaultGalleryRef: profile.DefaultGalleryRef);
+            DefaultGalleryRef: profile?.DefaultGalleryRef,
+            HasPractitionerProfile: profile is not null);
     }
 
     public async Task<ProfileHeroDto?> GetStudentHeroAsync(PlatformActorId actorId, CancellationToken ct)

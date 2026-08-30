@@ -39,7 +39,17 @@ const SHELL_ASSETS = [
 // Same-origin path prefixes/exact paths this worker is allowed to cache. Anything not matched here
 // (every API/data GET, every page navigation, every non-GET request) is never intercepted — see fetch
 // handler below.
-const STATIC_PREFIXES = ['/css/', '/js/', '/icons/', '/fonts/', '/_framework/'];
+//
+// #4752 — '/_framework/' is deliberately NOT in this list. Those requests go straight to the network
+// (browser HTTP cache only), same as any other passthrough. The worker's own cache is versioned by
+// CACHE_NAME/AssetVersion.Current and evicted wholesale on a version bump, which is fine for a
+// hand-linked css/js/icon/font asset — but /_framework/blazor.web.js carries no fingerprint of its
+// own and every entry here is looked up with {ignoreSearch: true}, so a cached copy would keep being
+// served, unversioned, until CACHE_NAME itself changed — and blazor.web.js was never one of the files
+// that bumped it. A returning phone would then run a framework loader from a previous build against
+// the current server: the circuit never starts, and because it never started, no reconnect-modal
+// error appears either — just a blank white page.
+const STATIC_PREFIXES = ['/css/', '/js/', '/icons/', '/fonts/'];
 const STATIC_EXACT = new Set([
     OFFLINE_URL,
     '/manifest.webmanifest',

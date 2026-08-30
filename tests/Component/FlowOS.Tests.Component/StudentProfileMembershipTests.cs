@@ -156,7 +156,7 @@ public sealed class StudentProfileMembershipTests : FlowOSTestContext
                 DisciplineNames: [], PrimaryElement: "water", AuraWeights: new Dictionary<string, double>(),
                 IsHost: false, Slug: null, AttendedEvents: [], TaughtEvents: [], Halls: []));
 
-        public Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct) =>
+        public Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, bool isTeacher, CancellationToken ct) =>
             throw new NotSupportedException();
     }
 
