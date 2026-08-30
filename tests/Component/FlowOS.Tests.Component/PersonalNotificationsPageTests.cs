@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -122,6 +123,37 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             Assert.Contains("Not delivered via Email", cut.Markup); // the caption still renders
             Assert.DoesNotContain("mn-delivery-reason", cut.Markup);
             Assert.DoesNotContain("smtp_transient", cut.Markup);
+        });
+    }
+
+    // #4771 — the page used to render @notification.RequestedAtUtc.ToLocalTime(), which in Blazor Server
+    // answers in the SERVER's zone, not the studio's. Both stands run UTC, so every practitioner saw the
+    // host container's clock — three hours behind for Kyiv. Assert against the SAME StudioTime the page
+    // now uses, not the process's own zone (TimeZoneInfo.Local), so this fails the same way the process
+    // fix does rather than passing by coincidence on a CI runner that happens to already be UTC.
+    [Fact]
+    public void NotificationTime_RendersInStudioZone_NotTheServerProcessZone()
+    {
+        var actorId = Guid.NewGuid();
+        var requestedAtUtc = new DateTimeOffset(2026, 8, 30, 5, 26, 0, TimeSpan.Zero);
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Telegram.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Requested", requestedAtUtc, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        var studioTime = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
+        var expected = studioTime.ToDisplay(requestedAtUtc).ToString("t", CultureInfo.CurrentCulture);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(expected, cut.Markup);
+            // The server-zone answer this used to render for the exact same instant (05:26Z rendered as
+            // 05:26 when the host's TimeZoneInfo.Local is UTC, which both stands are) must not appear.
+            Assert.DoesNotContain(requestedAtUtc.ToString("t", CultureInfo.CurrentCulture), cut.Markup);
         });
     }
 

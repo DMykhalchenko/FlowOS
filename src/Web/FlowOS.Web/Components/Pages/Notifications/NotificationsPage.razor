@@ -11,6 +11,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject INotificationLabelResolver LabelResolver
 @inject NavigationManager Nav
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] — FlowOS</PageTitle>
 
@@ -84,7 +85,7 @@
                                        answered an unknown with a confident one. *@
                                     <span class="mn-delivery">@Localizer["MyNotifications.Delivery.Pending", notification.Channel]</span>
                                 }
-                                <span class="mn-time">@notification.RequestedAtUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture)</span>
+                                <span class="mn-time">@StudioTime.ToDisplay(notification.RequestedAtUtc).ToString("t", CultureInfo.CurrentCulture)</span>
                             </span>
                             @* #3711 — WHY, not just that. A raw FailureCode never reaches the UI (§8): only a
                                code that actually localizes to a sentence is shown; an unmapped one (e.g.
@@ -211,10 +212,10 @@
 
     private IReadOnlyList<DayGroup> GroupByDay(IReadOnlyList<NotificationDto> notifications)
     {
-        var today = DateTimeOffset.UtcNow.ToLocalTime().Date;
+        var today = StudioTime.Today;
 
         return notifications
-            .GroupBy(n => n.RequestedAtUtc.ToLocalTime().Date)
+            .GroupBy(n => StudioTime.ToDisplay(n.RequestedAtUtc).Date)
             .Select(g => new DayGroup(DayLabel(g.Key, today), g.OrderByDescending(n => n.RequestedAtUtc).ToList()))
             .ToList();
     }

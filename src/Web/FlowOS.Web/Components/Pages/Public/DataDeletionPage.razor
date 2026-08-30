@@ -16,6 +16,7 @@
 @using FlowOS.Web.Privacy
 @inject IPrivacyRequestClient PrivacyClient
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <PageTitle>@Localizer["DataDeletion.Title"]</PageTitle>
 
@@ -86,7 +87,7 @@
     // than showing the requester a raw enum name.
     private string StatusText()
     {
-        var when = _request!.RequestedAtUtc.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+        var when = StudioTime.ToDisplay(_request!.RequestedAtUtc).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
         return _request.Status switch
         {
             nameof(PrivacyRequestStatus.Completed) => Localizer["DataDeletion.Status.Completed"],

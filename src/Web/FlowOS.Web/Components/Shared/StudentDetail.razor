@@ -17,7 +17,7 @@
         }
         <h1 class="sd-hero-title">@Student.DisplayName</h1>
         <div class="sd-hero-sub">
-            @(IsWelcomed ? Localizer["NewStudents.Greeted"].Value : RelativeDateFormatter.RelativeDay(Student.EstablishedAt))
+            @(IsWelcomed ? Localizer["NewStudents.Greeted"].Value : RelativeDateFormatter.RelativeDay(Student.EstablishedAt, StudioTime))
         </div>
     </div>
 </div>
@@ -33,6 +33,7 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     [Inject] private IStringLocalizer<PublicResource> Localizer { get; set; } = default!;
+    [Inject] private FlowOS.Web.Scheduling.StudioTime StudioTime { get; set; } = default!;
 
     private Guid _loadedStudentId;
 
