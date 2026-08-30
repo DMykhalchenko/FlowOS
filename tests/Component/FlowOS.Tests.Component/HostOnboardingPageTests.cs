@@ -2,8 +2,12 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Onboarding;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Tests.Component;
 
@@ -12,6 +16,14 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
     public HostOnboardingPageTests()
     {
         Services.AddSingleton<IDisciplineTaxonomyReader>(new FakeTaxonomyReader());
+
+        // #4743 — FlowOSTestContext installs an always-succeeds IAuthorizationService, which would make
+        // every principal here pass the StudioStaff (Host-only) check the wizard-complete guard now runs
+        // through IClientPermissionCheck, quietly turning Teacher_WithTenantClaim_ButNoHostRole below
+        // green against the exact defect it exists to catch. That test IS the allow/deny split, so it
+        // needs real policies, per the base stub's own comment.
+        Services.RemoveAll<IAuthorizationService>();
+        Services.AddAuthorizationCore(FlowOSAuthorizationPolicies.Configure);
     }
 
     [Fact]
@@ -192,14 +204,44 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         Assert.Contains("What's your studio called?", cut.Markup);
     }
 
-    private static Task<AuthenticationState> BuildAuthState(string role = FlowOSRoles.Teacher)
+    // #4743 — the guard used to redirect on the mere presence of a tenant_id claim, which a Teacher
+    // collaborating inside another tenant also carries. That bounced them to /admin/crm, which then
+    // 403s via the StudioStaff policy (Host role required) — a dead end reached through the very link
+    // meant to open a self-host path. Only the Host role means "this wizard already ran".
+    [Fact]
+    public async Task Teacher_WithTenantClaim_ButNoHostRole_ReachesTheWizard()
     {
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Email, "teacher@flowos.local"),
-            new Claim(ClaimTypes.Role, role),
-        ], "test"));
+        var authState = BuildAuthState(FlowOSRoles.Teacher, tenantId: Guid.NewGuid().ToString());
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+
+        await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+
+        Assert.Contains("What's your studio called?", cut.Markup);
+    }
+
+    [Fact]
+    public void Host_RedirectsToAdminCrm_WizardAlreadyComplete()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var authState = BuildAuthState(FlowOSRoles.Host, tenantId: Guid.NewGuid().ToString());
+
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+
+        cut.WaitForAssertion(() => Assert.EndsWith("/admin/crm", nav.Uri));
+    }
+
+    private static Task<AuthenticationState> BuildAuthState(string role = FlowOSRoles.Teacher, string? tenantId = null)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+            new(ClaimTypes.Email, "teacher@flowos.local"),
+            new(ClaimTypes.Role, role),
+        };
+        if (tenantId is not null)
+            claims.Add(new Claim("tenant_id", tenantId));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         return Task.FromResult(new AuthenticationState(user));
     }
 
