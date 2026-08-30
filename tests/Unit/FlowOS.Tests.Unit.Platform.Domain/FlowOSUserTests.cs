@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Xunit;
@@ -117,5 +118,37 @@ public sealed class FlowOSUserTests
         user.ClearAvatar();
 
         Assert.Null(user.AvatarRef);
+    }
+
+    // #4789 — additive-only, unverified. No presence requirement anywhere: a new user starts with none.
+    [Fact]
+    public void NewUser_HasNoSocialMediaLink()
+    {
+        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+
+        Assert.Null(user.SocialMediaLink);
+    }
+
+    [Fact]
+    public void SetSocialMediaLink_SetsTheLink()
+    {
+        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        Assert.True(SocialMediaLink.TryCreate("https://instagram.com/olena", out var link));
+
+        user.SetSocialMediaLink(link);
+
+        Assert.Equal(link, user.SocialMediaLink);
+    }
+
+    [Fact]
+    public void ClearSocialMediaLink_RemovesTheLink()
+    {
+        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        Assert.True(SocialMediaLink.TryCreate("https://instagram.com/olena", out var link));
+        user.SetSocialMediaLink(link);
+
+        user.ClearSocialMediaLink();
+
+        Assert.Null(user.SocialMediaLink);
     }
 }

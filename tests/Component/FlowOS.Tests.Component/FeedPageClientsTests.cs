@@ -172,7 +172,9 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => Task.FromResult<ClientCardModel?>(new ClientCardModel(
                 client.Id, client.FirstName, client.LastName, client.Email, client.Phone, client.Status,
-                IsErased: false, IsLinked: false, PrivateNote: null,
+                IsErased: false, IsLinked: false,
+                IsEmailConfirmed: false, IsPhoneVerified: null, IsTelegramConnected: false,
+                PrivateNote: null,
                 TotalBookings: 0, ConfirmedBookings: 0, LastSeenAt: null,
                 UsableMemberships: [], RecentActivity: []));
 

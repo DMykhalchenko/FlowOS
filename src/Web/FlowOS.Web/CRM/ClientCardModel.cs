@@ -15,6 +15,12 @@ public sealed record ClientCardModel(
     // #2168 — the one fact the «Запросити як учня» key hangs on: a client with an account is already a
     // student here, and inviting them again is offering a door they are standing inside.
     bool IsLinked,
+    // #4789 — verified/connected contact channels, resolved only when IsLinked (an unlinked client has no
+    // FlowOSUser/PlatformActorId to check). IsPhoneVerified is null when the client has no phone at all
+    // (nothing to verify) — distinct from false (has one, unconfirmed).
+    bool IsEmailConfirmed,
+    bool? IsPhoneVerified,
+    bool IsTelegramConnected,
     string? PrivateNote,
     int TotalBookings,
     int ConfirmedBookings,

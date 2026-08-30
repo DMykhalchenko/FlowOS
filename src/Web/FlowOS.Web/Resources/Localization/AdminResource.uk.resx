@@ -274,6 +274,15 @@
   <data name="ClientCard.SectionContact" xml:space="preserve">
     <value>Контакт</value>
   </data>
+  <data name="ClientCard.ActionEmail" xml:space="preserve">
+    <value>Написати на email</value>
+  </data>
+  <data name="ClientCard.ActionCall" xml:space="preserve">
+    <value>Подзвонити</value>
+  </data>
+  <data name="ClientCard.ActionTelegram" xml:space="preserve">
+    <value>Написати в Telegram</value>
+  </data>
   <data name="ClientCard.SectionNote" xml:space="preserve">
     <value>Приватна нотатка</value>
   </data>

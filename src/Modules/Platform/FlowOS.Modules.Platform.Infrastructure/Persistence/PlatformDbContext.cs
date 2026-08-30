@@ -82,6 +82,14 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(u => u.AvatarRef)
              .HasColumnName("avatar_ref")
              .HasMaxLength(512);
+            // #4789 — nullable SocialMediaLink VO, same conversion shape as Tenant.BillingContactEmail
+            // above: additive-only, no verification semantics.
+            b.Property(u => u.SocialMediaLink)
+             .HasConversion(
+                 link => link == null ? null : link.Value.Value,
+                 raw => string.IsNullOrEmpty(raw) ? (SocialMediaLink?)null : SocialMediaLink.Create(raw))
+             .HasColumnName("social_media_link")
+             .HasMaxLength(2048);
         });
 
         builder.Entity<Tenant>(b =>

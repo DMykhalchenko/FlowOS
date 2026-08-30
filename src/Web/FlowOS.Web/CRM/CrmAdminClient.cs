@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Commands;
@@ -7,7 +8,10 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
@@ -138,6 +142,31 @@ public sealed class CrmAdminClient : ICrmAdminClient
             ? recentPage.Items.Max(b => b.ConfirmedAtUtc ?? b.RequestedAtUtc)
             : null;
 
+        // #4789 — verified/connected contact channels. Only resolvable when the client has an account
+        // (LinkedActorId) — an unlinked (walk-in/staff-entered) client has no FlowOSUser to check, so all
+        // three flags stay their default (false/null). Deliberately NOT ITelegramConnectClient.GetAsync,
+        // which mints a fresh one-time invite code as a side effect whenever the actor isn't connected —
+        // a card view must never issue Telegram invite codes just by being opened.
+        var isEmailConfirmed = false;
+        bool? isPhoneVerified = null;
+        var isTelegramConnected = false;
+        if (client.LinkedActorId is { } actorGuid)
+        {
+            var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
+            var user = await users.FindByIdAsync(actorGuid.ToString()).ConfigureAwait(false);
+            if (user is not null)
+            {
+                isEmailConfirmed = user.EmailConfirmed;
+                isPhoneVerified = string.IsNullOrWhiteSpace(user.PhoneNumber) ? null : user.PhoneNumberConfirmed;
+            }
+
+            var telegramBindings = sp.GetRequiredService<ITelegramIdentityBindingRepository>();
+            var binding = await telegramBindings
+                .FindActiveByActorIdAsync(tenantId, new PlatformActorId(actorGuid), cancellationToken)
+                .ConfigureAwait(false);
+            isTelegramConnected = binding is not null;
+        }
+
         return new ClientCardModel(
             client.Id,
             client.FirstName,
@@ -147,6 +176,9 @@ public sealed class CrmAdminClient : ICrmAdminClient
             client.Status,
             client.IsErased,
             client.LinkedActorId is not null,
+            isEmailConfirmed,
+            isPhoneVerified,
+            isTelegramConnected,
             client.PrivateNote,
             counts.Total,
             counts.Confirmed,
