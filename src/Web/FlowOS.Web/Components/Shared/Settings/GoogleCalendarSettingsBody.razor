@@ -9,6 +9,7 @@
    @@onclick). Connected/Connecting/Degraded/Failed: status row + destructive Disconnect via
    IPractitionerGoogleCalendarClient, a normal circuit-scoped call. *@
 
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Domain.Integrations
 @using FlowOS.Web.Practitioner
@@ -19,6 +20,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<GoogleCalendarSettingsBody> Logger
 
 @if (!GoogleOAuthConfigured)
 {
@@ -63,6 +65,15 @@
                 <span class="k">@Localizer["GoogleCalendarSettings.State"]</span>
                 <span class="v gcs-state @StateClass(_status.Status)">@StateLabel(_status.Status)</span>
             </div>
+            @* #4746 — tells "reconnect required" (RefreshFailed) apart from "Google is down"
+               (ProviderError) instead of one generic Degraded label for both. *@
+            @if (_status.Status is PractitionerIntegrationStatus.Degraded && _status.DegradeReason is { } reason)
+            {
+                <div class="gcs-row">
+                    <span class="k">@Localizer["GoogleCalendarSettings.DegradeReasonLabel"]</span>
+                    <span class="v">@DegradeReasonText(reason)</span>
+                </div>
+            }
         </div>
 
         @* Connecting: no aggregate action can leave this state except a retried OAuth round-trip
@@ -84,6 +95,17 @@
         else if (_status.Status is PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Degraded or PractitionerIntegrationStatus.Failed)
         {
             <div class="gcs-actions">
+                @* #4746 — Degraded's other way back: RetrySync() wired through, alongside the existing
+                   destructive Disconnect rather than instead of it, since a practitioner who would rather
+                   reconnect from scratch still needs that path. *@
+                @if (_status.Status is PractitionerIntegrationStatus.Degraded)
+                {
+                    <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Retrying"] : Localizer["GoogleCalendarSettings.Retry"])"
+                                Icon="refresh"
+                                Style="FlowButtonStyle.Secondary"
+                                Disabled="@_isBusy"
+                                Click="@RetryAsync" />
+                }
                 <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Disconnecting"] : Localizer["GoogleCalendarSettings.Disconnect"])"
                             Icon="link_off"
                             Style="FlowButtonStyle.Destructive"
@@ -200,6 +222,76 @@
             _isBusy = false;
         }
     }
+
+    private async Task RetryAsync()
+    {
+        if (_isBusy) return;
+
+        _isBusy = true;
+        _message = null;
+
+        try
+        {
+            var outcome = await CalendarClient.RetryAsync(new PlatformActorId(_actorId), CancellationToken.None);
+            switch (outcome)
+            {
+                case PractitionerCalendarRetryOutcome.Synced:
+                    _message = Localizer["GoogleCalendarSettings.RetrySucceeded"];
+                    _isError = false;
+                    break;
+                case PractitionerCalendarRetryOutcome.StillDegraded:
+                    _message = Localizer["GoogleCalendarSettings.RetryStillDegraded"];
+                    _isError = true;
+                    break;
+                default:
+                    // NotFound — the integration row was disconnected/revoked between this page's load
+                    // and the click (stale UI), not a sync failure. Its own message, not ErrDisconnect's
+                    // (#4746 review, Zenbook): reusing the Disconnect error text here would tell someone
+                    // clicking Retry that a disconnect failed, which is not the action they took.
+                    _message = Localizer["GoogleCalendarSettings.RetryNotFound"];
+                    _isError = true;
+                    break;
+            }
+            await LoadStatusAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Domain rejection — RetrySync() throws practitioner_integration.not_degraded when the row
+            // isn't Degraded (a stale UI: another tab already reconnected or disconnected it). Actionable,
+            // not a server fault. TryLocalize, not Localize: this code has no DomainErrorLocalizer entry
+            // (the whole practitioner_integration.* family doesn't), and Localize's fallback for an
+            // unregistered code is the raw string "Error: practitioner_integration.not_degraded" — exactly
+            // the raw-code-in-front-of-a-person case its own docstring warns against. Fall back to the
+            // existing still-degraded copy instead, which is true of every reachable rejection here.
+            _message = DomainErrorLocalizer.TryLocalize(ex.Message, out var localized)
+                ? localized
+                : Localizer["GoogleCalendarSettings.RetryStillDegraded"];
+            _isError = true;
+        }
+        catch (Exception ex)
+        {
+            // #4746 review (Zenbook) — this was a bare `catch` that swallowed the exception with zero
+            // server-side trace and told the practitioner "still degraded", misattributing OUR failure to
+            // Google. Same #2751 defect class as PractitionerProfilePage's avatar upload: log it before
+            // showing the contained message.
+            Logger.LogError(ex, "Google Calendar retry failed for actor {ActorId}", _actorId);
+            _message = Shared["Common.UnexpectedError"];
+            _isError = true;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // #4746 — the persisted IntegrationFailureReason tells "reconnect required" (RefreshFailed) apart
+    // from "Google is down" (ProviderError). TokenExpired never reaches Degraded (the aggregate refuses
+    // it — see PractitionerIntegration.MarkDegraded), so it has no user-facing label here.
+    private string DegradeReasonText(IntegrationFailureReason reason) => reason switch
+    {
+        IntegrationFailureReason.RefreshFailed => Localizer["GoogleCalendarSettings.DegradeReasonRefreshFailed"],
+        _ => Localizer["GoogleCalendarSettings.DegradeReasonProviderError"],
+    };
 
     // Humanized, localized state label — never the raw enum string (#2023).
     private string StateLabel(PractitionerIntegrationStatus status) => status switch

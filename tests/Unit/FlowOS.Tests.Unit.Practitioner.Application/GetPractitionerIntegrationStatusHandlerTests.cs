@@ -41,6 +41,27 @@ public sealed class GetPractitionerIntegrationStatusHandlerTests
         Assert.NotNull(dto.UpdatedAtUtc);
     }
 
+    // #4746 — the reason MarkDegraded recorded must reach the read side, or Settings has no way to tell
+    // "reconnect required" from "Google is down".
+    [Fact]
+    public async Task DegradedIntegration_ReportsItsDegradeReason()
+    {
+        var repository = new FakePractitionerIntegrationRepository();
+        var integration = PractitionerIntegration.Create(ActorId, PractitionerIntegrationProvider.GoogleCalendar);
+        integration.InitiateOAuth();
+        integration.MarkConnected(OAuthCredential.From("ciphertext"));
+        integration.StartSync();
+        integration.MarkDegraded(IntegrationFailureReason.RefreshFailed);
+        await repository.AddAsync(integration, CancellationToken.None);
+
+        var handler = new GetPractitionerIntegrationStatusHandler(repository);
+        var dto = await handler.HandleAsync(
+            new GetPractitionerIntegrationStatusQuery(ActorId, PractitionerIntegrationProvider.GoogleCalendar), CancellationToken.None);
+
+        Assert.Equal(PractitionerIntegrationStatus.Degraded, dto.Status);
+        Assert.Equal(IntegrationFailureReason.RefreshFailed, dto.DegradeReason);
+    }
+
     [Fact]
     public async Task FailedIntegration_ReportsFailed_NotDisconnected()
     {

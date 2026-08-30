@@ -178,6 +178,20 @@ public sealed class PractitionerIntegrationTests
         Assert.Equal(PractitionerIntegrationStatus.Degraded, integration.Status);
     }
 
+    // #4746 — persisted so Settings can tell "reconnect required" apart from "Google is down" instead of
+    // one generic Degraded label for both (RetrySync() has no caller today and MarkDegraded's reason was
+    // dropped on the floor after logging).
+    [Fact]
+    public void MarkDegraded_PersistsTheReasonOnTheAggregate()
+    {
+        var integration = CreateConnected();
+        integration.StartSync();
+
+        integration.MarkDegraded(IntegrationFailureReason.RefreshFailed);
+
+        Assert.Equal(IntegrationFailureReason.RefreshFailed, integration.DegradeReason);
+    }
+
     [Fact]
     public void RetrySync_FromDegraded_ReturnsToSyncing()
     {
@@ -188,6 +202,18 @@ public sealed class PractitionerIntegrationTests
         integration.RetrySync();
 
         Assert.Equal(PractitionerIntegrationStatus.Syncing, integration.Status);
+    }
+
+    [Fact]
+    public void RetrySync_ClearsTheDegradeReason()
+    {
+        var integration = CreateConnected();
+        integration.StartSync();
+        integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+
+        integration.RetrySync();
+
+        Assert.Null(integration.DegradeReason);
     }
 
     [Fact]
@@ -221,6 +247,18 @@ public sealed class PractitionerIntegrationTests
         integration.Revoke();
 
         Assert.Equal(PractitionerIntegrationStatus.Disconnected, integration.Status);
+    }
+
+    [Fact]
+    public void Revoke_FromDegraded_ClearsTheDegradeReason()
+    {
+        var integration = CreateConnected();
+        integration.StartSync();
+        integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+
+        integration.Revoke();
+
+        Assert.Null(integration.DegradeReason);
     }
 
     [Fact]

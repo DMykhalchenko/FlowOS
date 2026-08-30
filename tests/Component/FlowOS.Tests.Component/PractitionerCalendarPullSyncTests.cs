@@ -85,6 +85,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
             integrations,
+            Tokens(integrations),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -139,6 +140,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             integrations,
+            Tokens(integrations),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -174,6 +176,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             integrations,
+            Tokens(integrations),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -208,6 +211,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             integrations,
+            Tokens(integrations),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -243,6 +247,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             integrations,
+            Tokens(integrations),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -252,6 +257,162 @@ public sealed class PractitionerCalendarPullSyncTests
         Assert.Equal(1, oauth.RefreshCalls);
         Assert.Equal(PractitionerIntegrationStatus.Degraded, integration.Status);
         Assert.Single(events.Failed);
+    }
+
+    // #4746 — the Settings Retry button's entry point: Degraded -> Syncing (RetrySync) -> an immediate
+    // sync attempt, not just a status flip left for a tick that will never come (GetAllConnectedAsync
+    // only ever looks at Connected).
+    [Fact]
+    public async Task RetryAsync_FromDegraded_Succeeds_ReturnsSyncedAndReconnects()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = Connected(actorId);
+        integration.StartSync();
+        integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var adapter = StubAdapter.Returning(new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
+        var events = new FakeEventPublisher();
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            Calls(integrations),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            Tokens(integrations),
+            events,
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var outcome = await job.RetryAsync(actorId, Now, CancellationToken.None);
+
+        Assert.Equal(PractitionerCalendarRetryOutcome.Synced, outcome);
+        Assert.Equal(PractitionerIntegrationStatus.Connected, integration.Status);
+        Assert.Null(integration.DegradeReason);
+        Assert.Single(blocks.All);
+        Assert.Single(events.Completed);
+    }
+
+    // A retry that fails again must land back on Degraded, not strand the row in Syncing — same
+    // requirement AttemptSyncAsync already guarantees for the periodic tick.
+    [Fact]
+    public async Task RetryAsync_AdapterFailsAgain_ReturnsStillDegraded()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = Connected(actorId);
+        integration.StartSync();
+        integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var adapter = StubAdapter.FailingFor(integration.Id, new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
+        var events = new FakeEventPublisher();
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            Calls(integrations),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            Tokens(integrations),
+            events,
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var outcome = await job.RetryAsync(actorId, Now, CancellationToken.None);
+
+        Assert.Equal(PractitionerCalendarRetryOutcome.StillDegraded, outcome);
+        Assert.Equal(PractitionerIntegrationStatus.Degraded, integration.Status);
+        Assert.Equal(IntegrationFailureReason.ProviderError, integration.DegradeReason);
+        Assert.Single(events.Failed);
+    }
+
+    // The domain guard (RetrySync refuses non-Degraded) is the source of truth here — a Retry click
+    // reaching this method from any other state means the UI is showing stale status, and that must
+    // surface loudly rather than silently do nothing.
+    [Fact]
+    public async Task RetryAsync_WhenNotDegraded_Throws()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = Connected(actorId);
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            StubAdapter.Returning(),
+            Calls(integrations),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            Tokens(integrations),
+            new FakeEventPublisher(),
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => job.RetryAsync(actorId, Now, CancellationToken.None));
+        Assert.Equal("practitioner_integration.not_degraded", ex.Message);
+    }
+
+    [Fact]
+    public async Task RetryAsync_NoIntegrationForActor_ReturnsNotFound()
+    {
+        var integrations = new FakeIntegrationRepository([]);
+        var blocks = new FakeBusyBlockRepository();
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            StubAdapter.Returning(),
+            Calls(integrations),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            Tokens(integrations),
+            new FakeEventPublisher(),
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        var outcome = await job.RetryAsync(PlatformActorId.New(), Now, CancellationToken.None);
+
+        Assert.Equal(PractitionerCalendarRetryOutcome.NotFound, outcome);
+    }
+
+    // A refused refresh (consent withdrawn, secret rotated) must not reach the adapter at all — same
+    // "reconnect required" convention as the periodic path, and RetrySync()'s in-memory Syncing must not
+    // leak into a save the practitioner never asked for.
+    [Fact]
+    public async Task RetryAsync_RefreshRefused_ReturnsStillDegraded_WithoutCallingTheAdapter()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedWithLiveLookingToken(actorId);
+        integration.StartSync();
+        integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+        // Force the stored expiry into the past so ResolveAsync attempts a refresh.
+        var integrations = new FakeIntegrationRepository([integration]);
+        var blocks = new FakeBusyBlockRepository();
+        var adapter = StubAdapter.Returning(new GoogleCalendarBusyBlock(Now.AddDays(1), Now.AddDays(1).AddHours(1)));
+        var oauth = new CountingGoogleOAuthClient(refusesRefresh: true);
+
+        var job = new PractitionerCalendarPullSyncJob(
+            new PreparePractitionerCalendarPullSyncHandler(integrations, Tokens(integrations), NullLogger<PreparePractitionerCalendarPullSyncHandler>.Instance),
+            new CompletePractitionerCalendarPullSyncHandler(blocks),
+            adapter,
+            Calls(integrations),
+            NoOpConflictsHandler(blocks),
+            new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
+            integrations,
+            RefreshingTokens(integrations, oauth),
+            new FakeEventPublisher(),
+            NullLogger<PractitionerCalendarPullSyncJob>.Instance);
+
+        // ConnectedWithLiveLookingToken's stored expiry is an hour out, so force the refresh path the same
+        // way the reactive #4570 tests do: call far enough past the stored expiry that ResolveAsync refreshes.
+        var outcome = await job.RetryAsync(actorId, Now.AddHours(2), CancellationToken.None);
+
+        Assert.Equal(PractitionerCalendarRetryOutcome.StillDegraded, outcome);
+        Assert.Equal(1, oauth.RefreshCalls);
+        Assert.Equal(0, adapter.CallCount);
+        Assert.Equal(IntegrationFailureReason.RefreshFailed, integration.DegradeReason);
     }
 
     [Fact]
@@ -268,6 +429,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             new FakeIntegrationRepository([]),
+            Tokens(new FakeIntegrationRepository([])),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -299,6 +461,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(new FakePractitionerAvailabilityRepository()),
             integrations,
+            Tokens(integrations),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -349,6 +512,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
             integrations,
+            Tokens(integrations),
             events,
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -389,6 +553,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
             integrations,
+            Tokens(integrations),
             new FakeEventPublisher(),
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 
@@ -425,6 +590,7 @@ public sealed class PractitionerCalendarPullSyncTests
             NoOpConflictsHandler(blocks),
             new UpdateAvailabilityBlocksHandler(availability),
             integrations,
+            Tokens(integrations),
             new FakeEventPublisher(),
             NullLogger<PractitionerCalendarPullSyncJob>.Instance);
 

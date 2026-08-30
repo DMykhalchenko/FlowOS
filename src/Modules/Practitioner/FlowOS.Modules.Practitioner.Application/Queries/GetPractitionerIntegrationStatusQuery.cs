@@ -10,7 +10,8 @@ namespace FlowOS.Modules.Practitioner.Application.Queries;
 // "never exposed in domain events" extends here — a Web-layer DTO is exactly that kind of exposure).
 public sealed record GetPractitionerIntegrationStatusQuery(PlatformActorId ActorId, PractitionerIntegrationProvider Provider);
 
-public sealed record PractitionerIntegrationStatusDto(PractitionerIntegrationStatus Status, DateTimeOffset? UpdatedAtUtc);
+public sealed record PractitionerIntegrationStatusDto(
+    PractitionerIntegrationStatus Status, DateTimeOffset? UpdatedAtUtc, IntegrationFailureReason? DegradeReason);
 
 public sealed class GetPractitionerIntegrationStatusHandler
 {
@@ -22,7 +23,7 @@ public sealed class GetPractitionerIntegrationStatusHandler
     {
         var integration = await _repository.FindAsync(query.ActorId, query.Provider, cancellationToken).ConfigureAwait(false);
         return integration is null
-            ? new PractitionerIntegrationStatusDto(PractitionerIntegrationStatus.Disconnected, null)
-            : new PractitionerIntegrationStatusDto(integration.Status, integration.UpdatedAtUtc);
+            ? new PractitionerIntegrationStatusDto(PractitionerIntegrationStatus.Disconnected, null, null)
+            : new PractitionerIntegrationStatusDto(integration.Status, integration.UpdatedAtUtc, integration.DegradeReason);
     }
 }

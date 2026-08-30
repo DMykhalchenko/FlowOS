@@ -23,6 +23,11 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
     public PractitionerIntegrationProvider Provider { get; private set; }
     public PractitionerIntegrationStatus Status { get; private set; }
 
+    // Set by MarkDegraded, cleared on RetrySync/Revoke — #4746. Persisted so Settings can tell "reconnect
+    // required" (RefreshFailed) from "Google is down" (ProviderError) instead of showing one generic
+    // Degraded label for both.
+    public IntegrationFailureReason? DegradeReason { get; private set; }
+
     // Encrypted at rest; populated by MarkConnected. See OAuthCredential — never exposed on a domain event.
     public OAuthCredential? Credential { get; private set; }
 
@@ -133,6 +138,7 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("practitioner_integration.token_refresh_required_before_degraded");
 
         Status = PractitionerIntegrationStatus.Degraded;
+        DegradeReason = reason;
         Touch();
     }
 
@@ -143,6 +149,7 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("practitioner_integration.not_degraded");
 
         Status = PractitionerIntegrationStatus.Syncing;
+        DegradeReason = null;
         Touch();
     }
 
@@ -160,6 +167,7 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
 
         Credential = null;
         Status = PractitionerIntegrationStatus.Disconnected;
+        DegradeReason = null;
         Touch();
         AddDomainEvent(new PractitionerIntegrationRevoked(ActorId, Id, Provider, UpdatedAtUtc));
     }
