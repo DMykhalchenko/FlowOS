@@ -1,17 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 
 namespace FlowOS.Web;
 
-// Cache-busting token for hand-linked static assets (css/app.css, css/radzen-theme.css,
-// js/theme.js, js/app.js, js/feed-focus.js, js/share.js, and the scoped bundle
-// FlowOS.Web.styles.css) —
-// VersionedAssets below is the authoritative list. Unlike the framework
-// fingerprinted import, these are linked by a plain path, so browsers (and the Cloudflare edge)
-// heuristically cache them and a CSS/JS change ships stale to returning users until a hard reload
-// (#1137). Appending ?v=Current busts that cache.
+// Cache-busting / cache-invalidation token for every hand-linked static asset the app-shell service
+// worker (service-worker.js) is allowed to cache — css/**, js/**, icons/**, fonts/**, plus a short
+// list of top-level files (manifest, favicons, the scoped-style bundle, the worker script itself).
+// Unlike the /_framework/ import, these are linked by a plain path, so browsers (and the Cloudflare
+// edge) heuristically cache them and a CSS/JS change ships stale to returning users until a hard
+// reload (#1137). Appending ?v=Current busts that cache; the same token is CACHE_NAME's suffix in
+// service-worker.js, so a change also evicts the worker's own Cache Storage entry.
+//
+// #4752 — VersionedAssets/VersionedDirectories below are enumerated to mirror service-worker.js's
+// STATIC_PREFIXES/STATIC_EXACT exactly (minus /_framework/, deliberately excluded from both — see
+// that file), rather than a hand-typed file list. The previous fixed ten-file list was exactly the
+// bug: eight of the files service-worker.js actually caches (js/circuit-reconnect.js,
+// js/consent.js, js/dialog.js, js/gtm-loader.js, js/attribution.js, js/crop-geometry.js,
+// js/install-prompt.js, js/geo-suggest.js, js/landing-reveal.js, plus every icon/font) were never in
+// it, so a fix to any of them never bumped CACHE_NAME and never reached a returning visitor. A list
+// that must be kept in sync by hand is what drifted; enumerating the directories the worker actually
+// serves from cannot drift the same way — a new file under one of them is covered the moment it
+// exists, with no second edit required.
 //
 // The token folds together the build's InformationalVersion AND a hash of the served asset bytes.
 // The asset hash is the load-bearing signal: it changes iff one of the linked files changes, so a
@@ -23,21 +35,24 @@ internal static class AssetVersion
     private const uint FnvOffset = 2166136261;
     private const uint FnvPrime = 16777619;
 
-    // Hand-linked static assets, relative to the web root. Editing any scoped component CSS lands in
-    // FlowOS.Web.styles.css, so hashing that bundle covers every scoped-style change in one file.
-    private static readonly string[] VersionedAssets =
+    // Top-level files, relative to the web root — mirrors service-worker.js's STATIC_EXACT plus the
+    // worker script and the scoped-style bundle (editing any scoped component CSS lands in
+    // FlowOS.Web.styles.css, so hashing that bundle covers every scoped-style change in one file).
+    private static readonly string[] VersionedFiles =
     [
-        "css/radzen-theme.css",
-        "css/app.css",
         "FlowOS.Web.styles.css",
         "manifest.webmanifest",
-        "js/theme.js",
-        "js/app.js",
-        "js/feed-focus.js",
-        "js/share.js",
-        "js/sw-register.js",
         "service-worker.js",
+        "offline.html",
+        "favicon.ico",
+        "favicon-16.png",
+        "favicon-32.png",
+        "apple-touch-icon.png",
     ];
+
+    // Directories, relative to the web root, whose files service-worker.js caches by prefix
+    // (STATIC_PREFIXES) — every file under each is folded into the token, recursively.
+    private static readonly string[] VersionedDirectories = ["css", "js", "icons", "fonts"];
 
     // Version-only fallback until Initialize folds in the asset bytes at startup.
     private static string _current = Token(env: null);
@@ -60,7 +75,7 @@ internal static class AssetVersion
 
         if (env is not null && !string.IsNullOrEmpty(env.WebRootPath))
         {
-            foreach (var relative in VersionedAssets)
+            foreach (var relative in EnumerateVersionedAssets(env.WebRootPath))
             {
                 var path = Path.Combine(env.WebRootPath, relative);
                 if (File.Exists(path))
@@ -69,6 +84,25 @@ internal static class AssetVersion
         }
 
         return hash.ToString("x8");
+    }
+
+    // Sorted for a deterministic fold order: enumeration order off disk is not guaranteed, and the
+    // token must be stable across two boots that see the same bytes (Token_IsStable_WhenAssetsAreUnchanged).
+    private static IEnumerable<string> EnumerateVersionedAssets(string webRootPath)
+    {
+        foreach (var file in VersionedFiles)
+            yield return file;
+
+        foreach (var directory in VersionedDirectories)
+        {
+            var full = Path.Combine(webRootPath, directory);
+            if (!Directory.Exists(full))
+                continue;
+
+            foreach (var path in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories)
+                         .OrderBy(p => p, StringComparer.Ordinal))
+                yield return Path.GetRelativePath(webRootPath, path);
+        }
     }
 
     private static void Fold(ref uint hash, byte[] data)
