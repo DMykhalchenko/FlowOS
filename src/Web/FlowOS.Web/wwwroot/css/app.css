@@ -204,7 +204,13 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
    tonal shift (§1), never a shadow. The landing's CTAs predate that law (#3393 still assumed a
    filled background) while the rest of the product has since moved to text-only keys, which is
    what made the landing read as an older, different product (#3513). */
-.lp-btn-primary { color: var(--take-ink); }
+/* #4738 — the primary/ghost distinction is colour-only per §3, which measured as illegible on a
+   real device: two near-identical plain-text links. §3 forbids weight/fill/glow, so the remaining,
+   still-legal lever is a leading icon (size/shape, not weight or tone) — the mockup already drew
+   one on the primary key (leading); this ships a trailing chevron instead — the in-vocabulary
+   "leads somewhere" glyph already used by AssistRow's trailing chevron — rather than the mockup's
+   decorative play-triangle, which has no equivalent in the shared FlowIcon set. */
+.lp-btn-primary { color: var(--take-ink); gap: 6px; }
 .lp-btn-ghost   { color: var(--sumi-2); }
 
 @media (hover: hover) {

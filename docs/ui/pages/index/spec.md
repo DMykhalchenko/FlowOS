@@ -121,6 +121,26 @@ stated precedence, that document governs; vision.md now carries a note pointing 
 **CTA treatment** — already the canon-compliant take-ink text key (component-canon §3), not a
 filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here.
 
+**Hierarchy legibility fix (#4738).** A community report on the shipped hero read the primary/ghost
+pair as two unexplained, equal-weight options ("не зрозуміла різниця"). Two causes, both real:
+1. **Copy** — nothing near the CTA pair said what "Створити свою практику" gives you (a personal,
+   free practice — no studio required) or why a second button exists (you may already have an
+   account). `Home.HeroNote`, which sits directly under the CTA pair, previously carried the
+   data-export promise instead; that promise is unaffected — it already lives in the FAQ's export
+   answer (`Home.FaqQ7`/`Home.FaqA7`, #3976 item 6) — so `Home.HeroNote` was
+   repurposed to the CTA-pair explanation without dropping the claim from the page.
+2. **Hierarchy** — component-canon §3 fixes primary/ghost distinction at **colour only** (normal
+   weight, no bold/glow/fill/underline), which the mockup already drew this way (`.pk`/`.gk` both
+   `font-weight:400`). Colour-only measured as too weak on a real device. §3 leaves one lever
+   untouched: shape/size via an icon. The mockup already draws a leading icon on the primary key
+   (`.cta .pk`); the shipped `Home.razor` never implemented one. Fixed by adding a **trailing**
+   `chevron-right` `FlowIcon` (16px, decorative) to `.lp-btn-primary` only, in both the hero and the
+   `lp-final` repeat — the ghost key stays icon-less. `chevron-right` is chosen over the mockup's
+   decorative play-triangle because it is already in the shared `FlowIcon` vocabulary (the same
+   "leads somewhere" glyph `AssistRow`'s trailing chevron uses) and the play glyph has no
+   equivalent there. This does not reopen §3 — no weight, fill, glow or colour change — it adds a
+   visual element §3 never forbade.
+
 **Localization** — all new copy goes through `PublicResource.resx` / `PublicResource.uk.resx`
 under new `Home.Barrier*` / `Home.Feed*` / `Home.Faq*` / footer-link keys. The removed wheel
 section's keys (`Home.B2Eyebrow`/`Home.B2Title`/`Home.B2Body`/`Home.B2Far1Ctx` …
