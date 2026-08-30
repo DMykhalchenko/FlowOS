@@ -195,7 +195,11 @@
     text-decoration: none;
 }
 
-.cc-row-link:hover,
+@media (hover: hover) {
+    .cc-row-link:hover { text-decoration: underline; }
+}
+
+.cc-row-link:active { text-decoration: underline; }
 .cc-row-link:focus-visible { text-decoration: underline; }
 
 .cc-row-link-button {

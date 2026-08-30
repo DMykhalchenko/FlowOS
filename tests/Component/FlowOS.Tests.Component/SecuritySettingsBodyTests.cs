@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -202,6 +203,94 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             Assert.Equal("+380501234567", store.SavedPhoneNumber);
             Assert.Contains("flow-inline-message-success", cut.Markup);
         });
+    }
+
+    // #4789 — the row is gated by the HOST PAGE, not by facet: this body is shared with the Practitioner
+    // and Admin settings pages, which must not render it. A gate nobody tests is a gate that silently
+    // stops holding, and the failure is invisible (an extra field, not an error).
+    [Fact]
+    public void SocialMediaLinkRow_IsAbsent_WhenTheHostPageDoesNotAskForIt()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        // The control that proves the gate holds is the input; assert the peer rows rendered too, so a
+        // body that failed to render at all cannot pass this test by being empty.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='PhoneNumber']")));
+        Assert.Empty(cut.FindAll("input[name='SocialMediaLink']"));
+    }
+
+    [Fact]
+    public void SocialMediaLinkRow_RendersTheStoredValue_WhenTheHostPageAsksForIt()
+    {
+        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+
+        var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            "https://instagram.com/someone",
+            cut.Find("input[name='SocialMediaLink']").GetAttribute("value")));
+    }
+
+    [Fact]
+    public void ChangingSocialMediaLink_CommitsInline_ThroughUserManager()
+    {
+        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+
+        var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
+
+        cut.Find("input[name='SocialMediaLink']").Change("https://instagram.com/someone");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("https://instagram.com/someone", user.SocialMediaLink?.Value);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    // #4789 — additive-only: a blank value CLEARS the link instead of being rejected the way the required
+    // Display name row rejects it. The two rows sit next to each other, so the difference has to be
+    // asserted, not assumed from the field being optional.
+    [Fact]
+    public void BlankSocialMediaLink_ClearsIt_AndReportsSuccess()
+    {
+        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+
+        var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
+
+        cut.Find("input[name='SocialMediaLink']").Change("   ");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Null(user.SocialMediaLink);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+            Assert.DoesNotContain("flow-inline-message-error", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void MalformedSocialMediaLink_ShowsInlineError_AndLeavesTheStoredValueUntouched()
+    {
+        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+
+        var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
+
+        cut.Find("input[name='SocialMediaLink']").Change("not-a-url");
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        // Rejecting the new value must not destroy the old one — the row is not a delete button.
+        Assert.Equal("https://instagram.com/someone", user.SocialMediaLink?.Value);
     }
 
     private void WireUp(
