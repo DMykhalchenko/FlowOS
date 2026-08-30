@@ -66,9 +66,13 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
 
         // Every request the worker is allowed to cache is same-origin under one of these — anything
         // else (an admin page body, an API response) would prove tenant data reached Cache Storage.
+        // #4752 — '/_framework/' is deliberately NOT in this list: the worker no longer caches it at
+        // all (service-worker.js's STATIC_PREFIXES), so its absence here is asserted directly below
+        // rather than merely allowed, proving the stale-blazor.web.js path is closed, not just unseen
+        // by this particular page visit.
         string[] allowedPrefixes =
         [
-            "/css/", "/js/", "/icons/", "/fonts/", "/_framework/",
+            "/css/", "/js/", "/icons/", "/fonts/",
             "/manifest.webmanifest", "/favicon", "/apple-touch-icon.png", "/offline.html",
         ];
 
@@ -90,6 +94,10 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
         Assert.NotEmpty(cachedPaths);
         foreach (var path in cachedPaths)
         {
+            Assert.False(
+                path.StartsWith("/_framework/", StringComparison.Ordinal),
+                $"Cache Storage contains a /_framework/ entry ({path}) — this is the exact shape #4752 " +
+                "found: an unfingerprinted framework loader served stale, forever, to a returning phone.");
             Assert.True(
                 Array.Exists(allowedPrefixes, prefix => path.StartsWith(prefix, StringComparison.Ordinal)),
                 $"Cache Storage contains a non-shell entry: {path} — this would be a tenant-data leak");

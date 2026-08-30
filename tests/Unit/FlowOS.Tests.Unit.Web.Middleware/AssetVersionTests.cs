@@ -29,6 +29,58 @@ public sealed class AssetVersionTests
         }
     }
 
+    // #4752 — the previous token folded a hand-typed ten-file list, and eight of the js/ files
+    // service-worker.js actually caches (plus every icon/font) were never on it: a fix to one of
+    // them never bumped CACHE_NAME and never reached a returning visitor. This asserts the token
+    // covers a file that was never on that old list, so a future addition under a versioned
+    // directory cannot silently repeat the gap.
+    [Fact]
+    public void Token_ChangesWhenAFileNotOnTheOldHandTypedListChanges()
+    {
+        var root = NewWebRoot();
+        try
+        {
+            WriteAsset(root, "js/circuit-reconnect.js", "console.log('a')");
+            AssetVersion.Initialize(MakeEnv(root));
+            var before = AssetVersion.Current;
+
+            WriteAsset(root, "js/circuit-reconnect.js", "console.log('b')");
+            AssetVersion.Initialize(MakeEnv(root));
+            var after = AssetVersion.Current;
+
+            Assert.NotEqual(before, after);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    // Same claim, for a file that did not exist when the fixture directory was first written — the
+    // token must react to the directory's cached set growing, not just to a known file's bytes
+    // changing, which is what a fixed file list cannot do.
+    [Fact]
+    public void Token_ChangesWhenANewFileIsAddedUnderAVersionedDirectory()
+    {
+        var root = NewWebRoot();
+        try
+        {
+            WriteAsset(root, "css/app.css", "body{color:red}");
+            AssetVersion.Initialize(MakeEnv(root));
+            var before = AssetVersion.Current;
+
+            WriteAsset(root, "icons/icon-192.png", "not-really-a-png");
+            AssetVersion.Initialize(MakeEnv(root));
+            var after = AssetVersion.Current;
+
+            Assert.NotEqual(before, after);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void Token_IsStable_WhenAssetsAreUnchanged()
     {
