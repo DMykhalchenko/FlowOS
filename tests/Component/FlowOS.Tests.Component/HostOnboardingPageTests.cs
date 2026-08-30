@@ -2,9 +2,12 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Onboarding;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Tests.Component;
 
@@ -13,6 +16,14 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
     public HostOnboardingPageTests()
     {
         Services.AddSingleton<IDisciplineTaxonomyReader>(new FakeTaxonomyReader());
+
+        // #4743 — FlowOSTestContext installs an always-succeeds IAuthorizationService, which would make
+        // every principal here pass the StudioStaff (Host-only) check the wizard-complete guard now runs
+        // through IClientPermissionCheck, quietly turning Teacher_WithTenantClaim_ButNoHostRole below
+        // green against the exact defect it exists to catch. That test IS the allow/deny split, so it
+        // needs real policies, per the base stub's own comment.
+        Services.RemoveAll<IAuthorizationService>();
+        Services.AddAuthorizationCore(FlowOSAuthorizationPolicies.Configure);
     }
 
     [Fact]

@@ -3,12 +3,13 @@
 @layout AccountLayout
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
-@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
+@inject IClientPermissionCheck Permissions
 
 <PageTitle>Set up your studio — FlowOS</PageTitle>
 
@@ -209,7 +210,7 @@ else
         // Already provisioned — wizard complete. A tenant_id claim alone isn't proof of that: a Teacher
         // collaborating inside another tenant carries one too (#4743), and /admin/crm's StudioStaff
         // policy would 403 them right back out. Only the Host role means "this wizard already ran".
-        if (user.IsInRole(FlowOSRoles.Host))
+        if (await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff))
         {
             Navigation.NavigateTo("/admin/crm");
             return;
