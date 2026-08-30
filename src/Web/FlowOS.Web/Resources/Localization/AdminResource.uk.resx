@@ -2440,6 +2440,9 @@
   <data name="GoogleCalendarSettings.RetryStillDegraded" xml:space="preserve">
     <value>Синхронізація досі не працює. Перепід'єднайтеся, якщо це повторюється.</value>
   </data>
+  <data name="GoogleCalendarSettings.RetryNotFound" xml:space="preserve">
+    <value>З'єднання з Google Календарем більше немає. Оновіть сторінку.</value>
+  </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Налаштування Messenger вимагають обраного контексту студії.</value>
   </data>

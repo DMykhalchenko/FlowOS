@@ -9,6 +9,7 @@
    @@onclick). Connected/Connecting/Degraded/Failed: status row + destructive Disconnect via
    IPractitionerGoogleCalendarClient, a normal circuit-scoped call. *@
 
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Domain.Integrations
 @using FlowOS.Web.Practitioner
@@ -19,6 +20,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<GoogleCalendarSettingsBody> Logger
 
 @if (!GoogleOAuthConfigured)
 {
@@ -242,15 +244,38 @@
                     _isError = true;
                     break;
                 default:
-                    _message = Localizer["GoogleCalendarSettings.ErrDisconnect"];
+                    // NotFound — the integration row was disconnected/revoked between this page's load
+                    // and the click (stale UI), not a sync failure. Its own message, not ErrDisconnect's
+                    // (#4746 review, Zenbook): reusing the Disconnect error text here would tell someone
+                    // clicking Retry that a disconnect failed, which is not the action they took.
+                    _message = Localizer["GoogleCalendarSettings.RetryNotFound"];
                     _isError = true;
                     break;
             }
             await LoadStatusAsync();
         }
-        catch
+        catch (InvalidOperationException ex)
         {
-            _message = Localizer["GoogleCalendarSettings.RetryStillDegraded"];
+            // Domain rejection — RetrySync() throws practitioner_integration.not_degraded when the row
+            // isn't Degraded (a stale UI: another tab already reconnected or disconnected it). Actionable,
+            // not a server fault. TryLocalize, not Localize: this code has no DomainErrorLocalizer entry
+            // (the whole practitioner_integration.* family doesn't), and Localize's fallback for an
+            // unregistered code is the raw string "Error: practitioner_integration.not_degraded" — exactly
+            // the raw-code-in-front-of-a-person case its own docstring warns against. Fall back to the
+            // existing still-degraded copy instead, which is true of every reachable rejection here.
+            _message = DomainErrorLocalizer.TryLocalize(ex.Message, out var localized)
+                ? localized
+                : Localizer["GoogleCalendarSettings.RetryStillDegraded"];
+            _isError = true;
+        }
+        catch (Exception ex)
+        {
+            // #4746 review (Zenbook) — this was a bare `catch` that swallowed the exception with zero
+            // server-side trace and told the practitioner "still degraded", misattributing OUR failure to
+            // Google. Same #2751 defect class as PractitionerProfilePage's avatar upload: log it before
+            // showing the contained message.
+            Logger.LogError(ex, "Google Calendar retry failed for actor {ActorId}", _actorId);
+            _message = Shared["Common.UnexpectedError"];
             _isError = true;
         }
         finally

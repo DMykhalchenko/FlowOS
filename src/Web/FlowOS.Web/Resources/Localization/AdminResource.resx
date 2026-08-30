@@ -2440,6 +2440,9 @@
   <data name="GoogleCalendarSettings.RetryStillDegraded" xml:space="preserve">
     <value>Still not syncing. Reconnect if this keeps happening.</value>
   </data>
+  <data name="GoogleCalendarSettings.RetryNotFound" xml:space="preserve">
+    <value>The Google Calendar connection is gone. Refresh the page.</value>
+  </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Messenger settings require a selected studio context.</value>
   </data>
