@@ -62,6 +62,7 @@
     private string? ErrorMessage => ErrorCode switch
     {
         "email_required"    => Localizer["CompleteFacebookSignup.Error.EmailRequired"].Value,
+        "invalid_email"     => Localizer["CompleteFacebookSignup.Error.InvalidEmail"],
         "email_taken"       => Localizer["CompleteFacebookSignup.Error.EmailTaken"],
         "create_failed"     => Localizer["CompleteFacebookSignup.Error.CreateFailed"],
         _ => null

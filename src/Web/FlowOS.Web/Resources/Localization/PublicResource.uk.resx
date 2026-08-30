@@ -327,6 +327,9 @@
   <data name="CompleteFacebookSignup.Error.EmailRequired" xml:space="preserve">
     <value>Будь ласка, введіть вашу адресу email.</value>
   </data>
+  <data name="CompleteFacebookSignup.Error.InvalidEmail" xml:space="preserve">
+    <value>Це не схоже на дійсну адресу email. Перевірте її та спробуйте ще раз.</value>
+  </data>
   <data name="CompleteFacebookSignup.Error.EmailTaken" xml:space="preserve">
     <value>Цей email прив'язано до іншого облікового запису.</value>
   </data>
