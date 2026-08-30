@@ -40,7 +40,7 @@
         <div class="spd-row">
             <span class="spd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
             <span class="spd-row-tx">@Localizer["Waitlist.JoinedAt"]</span>
-            <span class="spd-row-rt">@Entry.JoinedAtUtc.ToLocalTime().ToString("d MMM, HH:mm")</span>
+            <span class="spd-row-rt">@StudioTime.ToDisplay(Entry.JoinedAtUtc).ToString("d MMM, HH:mm")</span>
         </div>
     </div>
 

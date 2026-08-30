@@ -12,6 +12,7 @@
 @using FlowOS.Web.Privacy
 @inject IPrivacyRequestClient PrivacyClient
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @if (_loading)
 {
@@ -217,8 +218,7 @@ else
         if (resolved is null)
             return Shared["PrivacySettings.NoRequest"];
 
-        var when = (resolved.ResolvedAtUtc ?? resolved.RequestedAtUtc)
-            .ToLocalTime()
+        var when = StudioTime.ToDisplay(resolved.ResolvedAtUtc ?? resolved.RequestedAtUtc)
             .ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
 
         return resolved.Status == nameof(PrivacyRequestStatus.Completed)

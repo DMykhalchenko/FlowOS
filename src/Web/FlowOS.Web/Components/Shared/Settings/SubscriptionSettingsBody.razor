@@ -18,6 +18,7 @@
 @using FlowOS.Web.Billing
 @inject ISubscriptionBillingClient SubscriptionClient
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @if (_state == BodyState.Loading)
 {
@@ -236,7 +237,7 @@ else
     }
 
     // Human date, current (uk) culture, no time-of-day, no ISO — e.g. "21 серпня".
-    private static string FormatDate(DateTimeOffset value) => value.ToLocalTime().ToString("d MMMM");
+    private string FormatDate(DateTimeOffset value) => StudioTime.ToDisplay(value).ToString("d MMMM");
 
     // #4482 — server-authoritative even for the request itself: on success (or failure) the view is
     // RE-READ through the client, never marked cancelled/left-as-was locally (billing-subscription-ux §39).

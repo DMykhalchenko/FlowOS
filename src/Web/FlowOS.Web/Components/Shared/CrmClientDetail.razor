@@ -7,6 +7,7 @@
 @using FlowOS.Modules.Booking.Application.Queries
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @if (Card is not null)
 {
@@ -118,7 +119,7 @@
                 {
                     <li class="cc-activity-item cc-activity-item--@b.Status.ToLower()">
                         <FlowIcon Name="@BookingStatusIcon(b.Status)" Size="14" />
-                        <span class="cc-activity-date">@b.RequestedAtUtc.ToLocalTime().ToString("dd MMM")</span>
+                        <span class="cc-activity-date">@StudioTime.ToDisplay(b.RequestedAtUtc).ToString("dd MMM")</span>
                         <span class="cc-activity-status">@b.Status</span>
                     </li>
                 }
@@ -227,7 +228,7 @@
         _editingNote = false;
         _noteMessage = null;
         _noteText = Card.PrivateNote ?? string.Empty;
-        _lastSeenFormatted = Card.LastSeenAt?.ToLocalTime().ToString("d MMM");
+        _lastSeenFormatted = Card.LastSeenAt is { } lastSeen ? StudioTime.ToDisplay(lastSeen).ToString("d MMM") : null;
         // #3802 — every entry in UsableMemberships is usable TODAY by the domain's own rule
         // (Membership.IsValidOn), so "has one" is the count, not a status string. The string test this
         // replaced asked a different question: a membership can read "Active" and still be unusable —

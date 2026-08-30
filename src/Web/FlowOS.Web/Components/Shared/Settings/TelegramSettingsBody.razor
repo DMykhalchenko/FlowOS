@@ -18,6 +18,7 @@
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @if (_forbidden)
 {
@@ -435,7 +436,7 @@ else
         string.IsNullOrWhiteSpace(channel.ChatTitle) ? Localizer["TelegramSettings.UnknownChatTitle"] : channel.ChatTitle;
 
     private string ChannelDetail(TelegramAnnouncementChannelDto channel) =>
-        Localizer["TelegramSettings.ChannelRegisteredOn", channel.RegisteredAtUtc.ToLocalTime().ToString("d MMM yyyy")];
+        Localizer["TelegramSettings.ChannelRegisteredOn", StudioTime.ToDisplay(channel.RegisteredAtUtc).ToString("d MMM yyyy")];
 
     private string MapConnectError(string? errorCode) => errorCode switch
     {

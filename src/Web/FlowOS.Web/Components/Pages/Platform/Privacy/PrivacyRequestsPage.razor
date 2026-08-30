@@ -13,6 +13,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<PrivacyRequestsPage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @* The operator's end of a GDPR request (spec: docs/ui/pages/platform/privacy-requests/spec.md).
    A work queue, pending OLDEST first — this list is driven by a deadline, so the row closest to
@@ -344,7 +345,9 @@
 
     private string ResolvedLine(PrivacyRequestQueueItem row)
     {
-        var when = row.ResolvedAtUtc?.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture) ?? "—";
+        var when = row.ResolvedAtUtc is { } resolvedAt
+            ? StudioTime.ToDisplay(resolvedAt).ToString("d MMMM yyyy", CultureInfo.CurrentCulture)
+            : "—";
         return string.IsNullOrWhiteSpace(row.ResolvedBy) ? when : $"{when} · {row.ResolvedBy}";
     }
 

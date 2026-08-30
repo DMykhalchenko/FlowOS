@@ -15,6 +15,7 @@
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<PaymentDetail> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
 <div class="pd-shell">
@@ -55,21 +56,21 @@
             {
                 <div class="pd-row">
                     <span class="pd-row-tx">@AdminLocalizer["Payments.AcceptedOn"]</span>
-                    <span class="pd-row-rt">@acceptedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+                    <span class="pd-row-rt">@StudioTime.ToDisplay(acceptedAt).ToString("d MMM, HH:mm")</span>
                 </div>
             }
             @if (Payment.Payment.RefundedAt is { } refundedAt)
             {
                 <div class="pd-row">
                     <span class="pd-row-tx">@AdminLocalizer["Payments.RefundedOn"]</span>
-                    <span class="pd-row-rt">@refundedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+                    <span class="pd-row-rt">@StudioTime.ToDisplay(refundedAt).ToString("d MMM, HH:mm")</span>
                 </div>
             }
             @if (Payment.Payment.RefundOwedAt is { } refundOwedAt)
             {
                 <div class="pd-row">
                     <span class="pd-row-tx">@AdminLocalizer["Payments.RefundOwedOn"]</span>
-                    <span class="pd-row-rt">@refundOwedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+                    <span class="pd-row-rt">@StudioTime.ToDisplay(refundOwedAt).ToString("d MMM, HH:mm")</span>
                 </div>
             }
         </div>

@@ -11,6 +11,7 @@
 @inject IIntegrationsAdminClient IntegrationsClient
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @if (_forbidden)
 {
@@ -61,7 +62,7 @@ else
                                 }
                                 else if (item.LastSyncAt is { } sync)
                                 {
-                                    <span class="isb-meta">@Localizer["IntegrationsSettings.LastSync"]: @sync.ToLocalTime().ToString("g")</span>
+                                    <span class="isb-meta">@Localizer["IntegrationsSettings.LastSync"]: @StudioTime.ToDisplay(sync).ToString("g")</span>
                                 }
                             </div>
                             @if (item.CanRevoke)
