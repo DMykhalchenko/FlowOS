@@ -291,10 +291,14 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         public void Dispose() { }
         public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(user.Id.ToString());
-        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => throw new NotSupportedException();
-        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => throw new NotSupportedException();
+        // UserManager.SetPhoneNumberAsync -> UpdateUserAsync -> UpdateNormalizedUserNameAsync reads/writes
+        // these on every call, not just on an explicit rename — a store that throws here fails EVERY write,
+        // not only a username change. NullUserStore's throw-by-default was safe only because no test ever
+        // reached UpdateAsync's internals; this store does, since #4718 made phone number a real write.
+        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>(user.Email);
+        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => Task.CompletedTask;
+        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>(user.Email?.ToUpperInvariant());
+        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => Task.CompletedTask;
         public Task<IdentityResult> CreateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
         public Task<IdentityResult> UpdateAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(IdentityResult.Success);
         public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
@@ -314,7 +318,12 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
+        // #4718 — RenameFacetsAsync (AccountEndpoints.cs) calls this for real now that the Personal info
+        // row is instant-apply; it must fail the same way the real client does for an actor with no
+        // practitioner profile (a caught, swallowed InvalidOperationException), not NotSupportedException,
+        // which RenameFacetsAsync's catch filter does not — and cannot — match.
+        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Practitioner.ProfileNotFound);
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -329,7 +338,11 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             => Task.FromResult<StudentProfileDto?>(null);
         public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
+        // Same reasoning as NullPractitionerClient.SetDisplayNameAsync above — "student.profile_not_found"
+        // is the literal RenameFacetsAsync.StudentHasNothingToRename checks for (no DomainErrorCodes entry
+        // exists for the Relationships module yet, per AccountEndpoints.cs's own comment).
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("student.profile_not_found");
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
