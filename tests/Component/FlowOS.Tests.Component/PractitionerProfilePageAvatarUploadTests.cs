@@ -186,7 +186,7 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
 
     private sealed class FakeProfileHeroClient : IProfileHeroClient
     {
-        public Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct) =>
+        public Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, bool isTeacher, CancellationToken ct) =>
             Task.FromResult<ProfileHeroDto?>(new ProfileHeroDto(
                 DisplayName: "Daria Koval", Location: null, Bio: null, PracticeYears: null, ClassCount: 0,
                 ShowPracticeTime: false, ShowGallery: false, GalleryRefs: [], AvatarRef: null,

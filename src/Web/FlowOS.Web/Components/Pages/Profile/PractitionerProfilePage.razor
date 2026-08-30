@@ -37,7 +37,13 @@ else if (_hero is null)
 {
     <div class="pp-state">
         <p>@Localizer["ProfileSocial.NoProfile"]</p>
-        <a href="/practitioner/settings/disciplines" class="flow-btn-link">@Localizer["ProfileSocial.CreateLink"]</a>
+        @* #4735 — the CTA is a Teacher-policy'd route, so it is offered only to someone who holds the
+           Teacher role. The hero builder already guarantees a non-Teacher never reaches this branch; this
+           guard keeps the invariant readable at the point it matters rather than one file away. *@
+        @if (_isTeacher)
+        {
+            <a href="/practitioner/settings/disciplines" class="flow-btn-link">@Localizer["ProfileSocial.CreateLink"]</a>
+        }
     </div>
 }
 else
@@ -71,7 +77,7 @@ else
              OnAvatarTooLarge="ShowAvatarTooLarge"
              OnAvatarUnsupported="ShowAvatarUnsupported"
              AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value"
-             EditHref="/practitioner/profile/edit"
+             EditHref="@EditHref"
              EditLabel="@Localizer["ProfileSocial.EditProfile"].Value">
         <AboutContent>
             @* Host halls (name · capacity) sit above the gallery (#2150). «Про себе» bio text needs a
@@ -123,6 +129,15 @@ else
     private Guid? _hostTenantId;
     private bool _loading = true;
     private bool _isHost;
+    // ROLE MEMBERSHIP, not the active facet (#4735). Whether this account can own a practitioner profile
+    // — and so whether the empty state's Teacher-policy'd CTA may be shown — is a question about what the
+    // account IS, which the facet cannot answer: it resolves asynchronously and falls back to Student.
+    private bool _isTeacher;
+    // #4735 — the hero's name comes from the account's StudentProfile, which every account provisioned
+    // through registration has (#4375). An account predating that (#3229 had to provision one
+    // defensively) would render a nameless hero and a « — FlowOS» page title, so the signed-in identity
+    // stands behind it: this page knows who is here even when no profile row does.
+    private string _identityName = string.Empty;
     private bool _avatarBusy;
     private IReadOnlyList<string> _metaPrimary = [];
     private string? _metaSecondary;
@@ -136,6 +151,15 @@ else
 
 
     private string RoleLabel => _isHost ? Shared["Facet.Host"].Value : Shared["Facet.Teacher"].Value;
+
+    // #4735 — «Редагувати» opens /practitioner/profile/edit, which edits a PractitionerProfile and is
+    // Teacher-policy'd. A host who has not also activated Teacher has neither, so offering the key would
+    // hand them an /error/403 — the very defect this issue is about, moved one click along. Null hides it
+    // (Profile.razor:88). It leaves NOTHING in its place: the inline location editor there is gated on
+    // `OnLocationSaved.HasDelegate`, which this page has never wired, so a host has no way to set a city.
+    // That is a real gap, tracked separately rather than widened into here — a host's location has no
+    // store of its own yet (the field being hidden read off the practitioner profile).
+    private string? EditHref => _hero is { HasPractitionerProfile: true } ? "/practitioner/profile/edit" : null;
     private string? DisciplineLine =>
         _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;
 
@@ -190,7 +214,25 @@ else
 
         _actorId = new PlatformActorId(guid);
         // Role label must match the ACTIVE facet, not raw role membership (#2057; the #1928/#1936 fix family).
-        _isHost = ResolveIsHost(Facets.Active);
+        // HoldsAsync, not IsActiveAsync, and this is #2762's own rule rather than an exception to it: «a
+        // gate must look at what the effect looks at». The effect here is following a link to
+        // /practitioner/settings/disciplines, whose [Authorize(Policy = Practitioner)] evaluates MEMBERSHIP
+        // — so membership is the question. Asking the active facet instead is what the first fix for #4735
+        // did, and it put the 403 straight back: the facet is null while this method runs (#2583) and falls
+        // back to Student for an account with no stored preference. Through the resolver, never the raw
+        // primitive (ActiveFacetGateGuardTests).
+        _isTeacher = await FacetRoles.HoldsAsync(auth.User, AppFacet.Teacher);
+        // ResolveIsHost keeps its facet semantics untouched (#2762) — but the facet is unresolved on a
+        // fresh circuit and falls back to Student for an account with no stored preference, and this page
+        // admits only Teacher or Host (PractitionerOrHost). So someone here who does NOT hold Teacher can
+        // only be here as a host, whatever the facet says, and labelling them «ВИКЛАДАЧ» while the facet
+        // settles is simply false (#4735). A Teacher-and-Host still follows the ACTIVE facet exactly as
+        // #2057 requires — that is what the first clause is for.
+        _isHost = ResolveIsHost(Facets.Active) || !_isTeacher;
+        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+            ?? auth.User.Identity?.Name
+            ?? string.Empty;
+        _identityName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
 
         // Host halls come from the host's own studio tenant (#2150 read-model) — resolve it from the claim.
         var tenantRaw = auth.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
@@ -207,7 +249,7 @@ else
     // papering over. Re-resolve and reload the hero when the person changes hat.
     private void OnFacetChanged() => _ = InvokeAsync(async () =>
     {
-        var next = ResolveIsHost(Facets.Active);
+        var next = ResolveIsHost(Facets.Active) || !_isTeacher;
         if (next == _isHost)
             return;
 
@@ -221,7 +263,9 @@ else
     private async Task ReloadHeroAsync()
     {
         if (_actorId is null) return;
-        _hero = await HeroClient.GetPractitionerHeroAsync(_actorId.Value, _isHost, _isHost ? _hostTenantId : null, CancellationToken.None);
+        _hero = await HeroClient.GetPractitionerHeroAsync(_actorId.Value, _isHost, _isHost ? _hostTenantId : null, _isTeacher, CancellationToken.None);
+        if (_hero is { DisplayName: "" } or { DisplayName: null })
+            _hero = _hero with { DisplayName = _identityName };
         if (_hero is not null)
         {
             var role = _isHost ? ProfileRole.Host : ProfileRole.Practitioner;
