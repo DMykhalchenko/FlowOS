@@ -63,6 +63,15 @@
                 <span class="k">@Localizer["GoogleCalendarSettings.State"]</span>
                 <span class="v gcs-state @StateClass(_status.Status)">@StateLabel(_status.Status)</span>
             </div>
+            @* #4746 — tells "reconnect required" (RefreshFailed) apart from "Google is down"
+               (ProviderError) instead of one generic Degraded label for both. *@
+            @if (_status.Status is PractitionerIntegrationStatus.Degraded && _status.DegradeReason is { } reason)
+            {
+                <div class="gcs-row">
+                    <span class="k">@Localizer["GoogleCalendarSettings.DegradeReasonLabel"]</span>
+                    <span class="v">@DegradeReasonText(reason)</span>
+                </div>
+            }
         </div>
 
         @* Connecting: no aggregate action can leave this state except a retried OAuth round-trip
@@ -84,6 +93,17 @@
         else if (_status.Status is PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Degraded or PractitionerIntegrationStatus.Failed)
         {
             <div class="gcs-actions">
+                @* #4746 — Degraded's other way back: RetrySync() wired through, alongside the existing
+                   destructive Disconnect rather than instead of it, since a practitioner who would rather
+                   reconnect from scratch still needs that path. *@
+                @if (_status.Status is PractitionerIntegrationStatus.Degraded)
+                {
+                    <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Retrying"] : Localizer["GoogleCalendarSettings.Retry"])"
+                                Icon="refresh"
+                                Style="FlowButtonStyle.Secondary"
+                                Disabled="@_isBusy"
+                                Click="@RetryAsync" />
+                }
                 <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Disconnecting"] : Localizer["GoogleCalendarSettings.Disconnect"])"
                             Icon="link_off"
                             Style="FlowButtonStyle.Destructive"
@@ -200,6 +220,53 @@
             _isBusy = false;
         }
     }
+
+    private async Task RetryAsync()
+    {
+        if (_isBusy) return;
+
+        _isBusy = true;
+        _message = null;
+
+        try
+        {
+            var outcome = await CalendarClient.RetryAsync(new PlatformActorId(_actorId), CancellationToken.None);
+            switch (outcome)
+            {
+                case PractitionerCalendarRetryOutcome.Synced:
+                    _message = Localizer["GoogleCalendarSettings.RetrySucceeded"];
+                    _isError = false;
+                    break;
+                case PractitionerCalendarRetryOutcome.StillDegraded:
+                    _message = Localizer["GoogleCalendarSettings.RetryStillDegraded"];
+                    _isError = true;
+                    break;
+                default:
+                    _message = Localizer["GoogleCalendarSettings.ErrDisconnect"];
+                    _isError = true;
+                    break;
+            }
+            await LoadStatusAsync();
+        }
+        catch
+        {
+            _message = Localizer["GoogleCalendarSettings.RetryStillDegraded"];
+            _isError = true;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // #4746 — the persisted IntegrationFailureReason tells "reconnect required" (RefreshFailed) apart
+    // from "Google is down" (ProviderError). TokenExpired never reaches Degraded (the aggregate refuses
+    // it — see PractitionerIntegration.MarkDegraded), so it has no user-facing label here.
+    private string DegradeReasonText(IntegrationFailureReason reason) => reason switch
+    {
+        IntegrationFailureReason.RefreshFailed => Localizer["GoogleCalendarSettings.DegradeReasonRefreshFailed"],
+        _ => Localizer["GoogleCalendarSettings.DegradeReasonProviderError"],
+    };
 
     // Humanized, localized state label — never the raw enum string (#2023).
     private string StateLabel(PractitionerIntegrationStatus status) => status switch

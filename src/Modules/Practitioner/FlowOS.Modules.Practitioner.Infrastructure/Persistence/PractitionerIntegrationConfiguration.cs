@@ -24,6 +24,7 @@ internal sealed class PractitionerIntegrationConfiguration : IEntityTypeConfigur
 
         b.Property(x => x.Provider).HasColumnName("provider");
         b.Property(x => x.Status).HasColumnName("status");
+        b.Property(x => x.DegradeReason).HasColumnName("degrade_reason");
 
         b.Property(x => x.Credential)
          .HasConversion(

@@ -2419,6 +2419,27 @@
   <data name="GoogleCalendarSettings.ErrDisconnect" xml:space="preserve">
     <value>Something went wrong disconnecting Google Calendar. Please try again.</value>
   </data>
+  <data name="GoogleCalendarSettings.DegradeReasonLabel" xml:space="preserve">
+    <value>Why</value>
+  </data>
+  <data name="GoogleCalendarSettings.DegradeReasonRefreshFailed" xml:space="preserve">
+    <value>Google no longer accepts this connection — reconnect to restore sync.</value>
+  </data>
+  <data name="GoogleCalendarSettings.DegradeReasonProviderError" xml:space="preserve">
+    <value>Google Calendar returned an error. This usually clears on its own — try again in a few minutes.</value>
+  </data>
+  <data name="GoogleCalendarSettings.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="GoogleCalendarSettings.Retrying" xml:space="preserve">
+    <value>Retrying…</value>
+  </data>
+  <data name="GoogleCalendarSettings.RetrySucceeded" xml:space="preserve">
+    <value>Google Calendar sync restored.</value>
+  </data>
+  <data name="GoogleCalendarSettings.RetryStillDegraded" xml:space="preserve">
+    <value>Still not syncing. Reconnect if this keeps happening.</value>
+  </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Messenger settings require a selected studio context.</value>
   </data>

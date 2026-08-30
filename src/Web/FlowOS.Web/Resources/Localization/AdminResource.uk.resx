@@ -2419,6 +2419,27 @@
   <data name="GoogleCalendarSettings.ErrDisconnect" xml:space="preserve">
     <value>Щось пішло не так під час від'єднання Google Календаря. Спробуйте ще раз.</value>
   </data>
+  <data name="GoogleCalendarSettings.DegradeReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="GoogleCalendarSettings.DegradeReasonRefreshFailed" xml:space="preserve">
+    <value>Google більше не приймає це з'єднання — перепід'єднайтеся, щоб відновити синхронізацію.</value>
+  </data>
+  <data name="GoogleCalendarSettings.DegradeReasonProviderError" xml:space="preserve">
+    <value>Google Календар повернув помилку. Зазвичай це минає само — спробуйте ще раз за кілька хвилин.</value>
+  </data>
+  <data name="GoogleCalendarSettings.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
+  <data name="GoogleCalendarSettings.Retrying" xml:space="preserve">
+    <value>Повторюємо…</value>
+  </data>
+  <data name="GoogleCalendarSettings.RetrySucceeded" xml:space="preserve">
+    <value>Синхронізацію з Google Календарем відновлено.</value>
+  </data>
+  <data name="GoogleCalendarSettings.RetryStillDegraded" xml:space="preserve">
+    <value>Синхронізація досі не працює. Перепід'єднайтеся, якщо це повторюється.</value>
+  </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Налаштування Messenger вимагають обраного контексту студії.</value>
   </data>
