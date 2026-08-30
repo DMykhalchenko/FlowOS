@@ -171,12 +171,19 @@
             _ = MarkReadAsync();
         }
 
-        // #4793 — navigation NEVER reconciles the active facet. It used to (via ReconcileActiveFacetFromRoute
-        // below), maintained as an ever-growing exception list of routes that must NOT trigger it (#2222,
-        // #2752, #2771…) with the remaining, unenumerated routes silently switching. Each fix patched one
-        // route and left the mechanism — "arriving under this prefix implies a switch" — in place for the
-        // next one nobody thought to exempt. The active facet now changes only via an EXPLICIT switch
+        // #4793 — this SHELL-LEVEL route-prefix reconciliation is gone (it used to run via
+        // ReconcileActiveFacetFromRoute below, on every navigation). It was maintained as an ever-growing
+        // exception list of routes that must NOT trigger it (#2222, #2752, #2771…), with the remaining,
+        // unenumerated routes silently switching. Each fix patched one route and left the mechanism —
+        // "arriving under this prefix implies a switch" — in place for the next one nobody thought to
+        // exempt. From here, the active facet changes only via an EXPLICIT switch
         // (FlowAccountMenu.SwitchToAsync) or the one-time deep-link resolution in OnInitializedAsync below.
+        //
+        // FeedPage keeps its OWN, separate and deliberate navigation-triggered switch (#2479):
+        // SwitchToFacetOwningAsync, reached once per fresh page instance when a `?group=<cell>` the active
+        // facet does not own arrives — the shape every folded admin route (e.g. /admin/payments) redirects
+        // to. That one is tested (FeedPagePaymentsTests) and intentionally untouched by this fix; it is not
+        // a case this PR's "navigation never reconciles" claim covers.
     }
 
     // Resolves the facet a deep-link's route implies, for the ONE-TIME initial-mount call in
