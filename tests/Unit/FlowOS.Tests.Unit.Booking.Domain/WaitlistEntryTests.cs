@@ -73,6 +73,30 @@ public sealed class WaitlistEntryTests
         Assert.Equal(WaitlistStatus.Queued, entry.Status);
     }
 
+    // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": joining a
+    // waitlist is gated exactly like booking a seat directly. Mirrors the tenantBookingClosed test above.
+    [Fact]
+    public void Join_WhenBookerEmailNotConfirmed_ThrowsEmailNotConfirmed()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: true));
+
+        Assert.Equal("booking.email_not_confirmed", ex.Message);
+    }
+
+    // Control: a caller that never resolves the fact must keep joining exactly as before.
+    [Fact]
+    public void Join_WhenBookerEmailNotConfirmedOmitted_CreatesQueuedEntry()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        Assert.Equal(WaitlistStatus.Queued, entry.Status);
+    }
+
     [Fact]
     public void TryPromote_WhenMembershipValid_PromotesAndEmitsEvent()
     {

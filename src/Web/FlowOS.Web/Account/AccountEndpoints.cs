@@ -213,8 +213,14 @@ public static class AccountEndpoints
         // #3665 — the account used to be created with EmailConfirmed = false and nothing ever set it: the
         // receiver (/account/confirm-email) existed and worked, but no sender ever generated a token or
         // called it, so the address stayed unverified forever. A failed/unconfigured send must not fail
-        // registration — the account is real and about to be signed in regardless (registration is
-        // deliberately NOT gated on confirmation; see the boundary note on #3665).
+        // registration — the account is real and about to be signed in regardless.
+        //
+        // Account CREATION itself is still NOT gated on confirmation — that stays exactly as #3665 left
+        // it, unconfigured/failed SMTP included, and this line is where the reversal below does not
+        // reach. #4787 (owner authorization 2026-08-30) reverses only the DOWNSTREAM act: booking or
+        // enrolling now REFUSES an account whose email is unconfirmed, enforced server-side in
+        // Booking.Create/WaitlistEntry.Join ("booking.email_not_confirmed"), resolved by the self-service
+        // callers (PublicBookingEndpoints, EventDetailClient) reading FlowOSUser.EmailConfirmed fresh.
         var confirmationToken = await userManager.GenerateEmailConfirmationTokenAsync(user);
         await confirmationMailer.SendAsync(
             user.Email!, user.Id.ToString(), confirmationToken, ResolveAccountBaseUrl(ctx.Request, configuration), ct);

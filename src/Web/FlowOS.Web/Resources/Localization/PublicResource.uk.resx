@@ -2171,6 +2171,9 @@
   <data name="Detail.BookingFailed" xml:space="preserve">
     <value>Не вдалося записатися.</value>
   </data>
+  <data name="Detail.EmailNotConfirmed" xml:space="preserve">
+    <value>Підтвердьте email перед записом — перевірте посилання, яке ми надіслали.</value>
+  </data>
   <data name="Detail.EventNotFound" xml:space="preserve">
     <value>Подію не знайдено.</value>
   </data>

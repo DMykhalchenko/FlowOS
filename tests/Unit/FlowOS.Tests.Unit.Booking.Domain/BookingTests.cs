@@ -40,6 +40,27 @@ public sealed class BookingTests
         Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
     }
 
+    // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": booking now is.
+    // Mirrors the tenantBookingClosed test above.
+    [Fact]
+    public void Create_WhenBookerEmailNotConfirmed_ThrowsEmailNotConfirmed()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: true));
+
+        Assert.Equal("booking.email_not_confirmed", ex.Message);
+    }
+
+    // Control: a caller that never resolves the fact (every pre-#4787 call site) must keep booking exactly
+    // as before — the trailing default must not silently start refusing everyone.
+    [Fact]
+    public void Create_WhenBookerEmailNotConfirmedOmitted_CreatesTheBooking()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
+    }
+
     // #3006 — the teacher of a class cannot take a seat in it. The scenario that proved this hole runs
     // against a real database and is therefore RequiresContainer, which the fast and ci gates skip — so
     // without this test the rule would be unguarded in every run that actually gates a merge.

@@ -2171,6 +2171,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.BookingFailed" xml:space="preserve">
     <value>Couldn't book.</value>
   </data>
+  <data name="Detail.EmailNotConfirmed" xml:space="preserve">
+    <value>Confirm your email before booking — check the link we sent you.</value>
+  </data>
   <data name="Detail.EventNotFound" xml:space="preserve">
     <value>Event not found.</value>
   </data>

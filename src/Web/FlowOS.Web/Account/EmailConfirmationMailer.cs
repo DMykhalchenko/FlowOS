@@ -28,8 +28,9 @@ internal sealed class EmailConfirmationMailer(
             // look identical to a working one on every surface an operator checks.
             logger.LogError(
                 "Confirmation email for {Email} was NOT sent: no SMTP host is configured (Email:Host). " +
-                "The account is created and usable regardless (registration is not gated on confirmation), " +
-                "but the address stays unverified until this is fixed: {Link}", email, link);
+                "The account is created and usable regardless (account CREATION is not gated on " +
+                "confirmation), but #4787 refuses booking/enrollment while the address stays unverified — " +
+                "fix this before the operator hears about it that way: {Link}", email, link);
             return false;
         }
 

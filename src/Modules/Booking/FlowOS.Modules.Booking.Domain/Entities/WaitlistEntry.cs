@@ -81,13 +81,21 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // Booking.Create: this is the same STATUS half of IsBookableAt, one aggregate over. A default would let
     // an unupdated caller compile unchanged and silently queue entries against a Cancelled or Draft slot —
     // the same hole #4343 closed for booking creation.
+    // #4787 — `bookerEmailNotConfirmed` trails and defaults false, mirroring Booking.Create's own gate param
+    // and for the same reason as tenantBookingClosed above: only a self-service caller resolving the acting
+    // user's FlowOSUser.EmailConfirmed passes the real fact; a host/staff caller managing the queue keeps
+    // working unchanged.
     public static WaitlistEntry Join(
         TenantId tenantId, ClientId clientId, SlotId slotId,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
-        DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false)
+        DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false,
+        bool bookerEmailNotConfirmed = false)
     {
         if (tenantBookingClosed)
             throw new InvalidOperationException("tenant.booking_not_open");
+
+        if (bookerEmailNotConfirmed)
+            throw new InvalidOperationException("booking.email_not_confirmed");
 
         if (!slotAtCapacity)
             throw new InvalidOperationException("booking.slot_not_at_capacity");

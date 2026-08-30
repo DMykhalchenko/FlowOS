@@ -117,7 +117,13 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // the in-app EventDetail path asked nothing, so a booking was created AND confirmed on a class that was
     // Cancelled or still a Draft. A default here would let every caller that has not been updated for this
     // change compile unchanged and silently opt out, which is the exact hole this parameter closes.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false)
+    // #4787 — `bookerEmailNotConfirmed` is trailing/defaulted false, the same shape as `tenantBookingClosed`
+    // (#3745): Booking cannot reference Platform/Auth, so only a caller that resolves the acting user's
+    // FlowOSUser.EmailConfirmed itself can report the real fact — the self-service entry points
+    // (PublicBookingEndpoints' storefront POST, EventDetailClient.RegisterAsync). Admin/host-created and
+    // Telegram-bot bookings act on behalf of a client rather than the signed-in person's own account and are
+    // unaffected, exactly like tenantBookingClosed's own default.
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false)
     {
         if (tenantSuspended)
         {
@@ -127,6 +133,14 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
         if (tenantBookingClosed)
         {
             throw new InvalidOperationException("tenant.booking_not_open");
+        }
+
+        // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": account
+        // CREATION is still ungated, but booking/enrolling now is. Checked before the instructor/status/time
+        // guards below for no particular ordering reason other than matching tenantBookingClosed's position.
+        if (bookerEmailNotConfirmed)
+        {
+            throw new InvalidOperationException("booking.email_not_confirmed");
         }
 
         if (bookerIsSlotInstructor)
