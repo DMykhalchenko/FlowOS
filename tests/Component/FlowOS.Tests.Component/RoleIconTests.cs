@@ -39,11 +39,47 @@ public sealed class RoleIconTests : FlowOSTestContext
         // gradient — or inverting it — fails here.
         var small = Outline(name, 16);
         var medium = Outline(name, 24);
+        var large = Outline(name, 40) ?? 0;
 
         Assert.NotNull(small);
         Assert.NotNull(medium);
         Assert.True(small > medium, $"{name}: sm outline {small} is not heavier than md {medium}");
-        Assert.Null(Outline(name, 40));
+        Assert.True(medium > large, $"{name}: md outline {medium} is not heavier than lg {large}");
+    }
+
+    [Fact]
+    public void OnlyTheStudent_CarriesWeightAtTheLargestTier()
+    {
+        // #4839 — lg is where the tier gradient stops adding weight, so it is where a per-GLYPH
+        // difference is visible on its own. Student is the only glyph that still carries an outline
+        // there, and this test exists to say that is deliberate rather than a leftover.
+        Assert.Null(Outline("role-host", 40));
+        Assert.Null(Outline("role-teacher", 40));
+        Assert.NotNull(Outline("role-student", 40));
+    }
+
+    [Theory]
+    [InlineData(16)]
+    [InlineData(24)]
+    [InlineData(40)]
+    public void TheStudent_IsInkedHeavierThanItsSiblings_AtEveryTier(int size)
+    {
+        // #4839 — measured ink coverage of the 24 box at the shipped fit was teacher 18.2%, bell
+        // 16.2%, host 15.0%, STUDENT 9.3%: a narrow standing figure reads far lighter than its
+        // siblings in the same header slot. It cannot be fixed by scaling — matching the others
+        // would need ~26 units of height inside a 24 viewBox — so the weight is added through the
+        // outline the set already uses for exactly this.
+        //
+        // Pinned as an ORDER, like the tier gradient above: the constant is a design decision and may
+        // be retuned, but the student must never fall back to its siblings' weight, which is what
+        // silently reintroduces the defect. Ink itself needs rasterisation, so the outline that
+        // produces it is the checkable proxy.
+        var student = Outline("role-student", size) ?? 0;
+        var host = Outline("role-host", size) ?? 0;
+        var teacher = Outline("role-teacher", size) ?? 0;
+
+        Assert.True(student > host, $"student outline {student} is not heavier than host {host} at {size}");
+        Assert.True(student > teacher, $"student outline {student} is not heavier than teacher {teacher} at {size}");
     }
 
     [Theory]

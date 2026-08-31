@@ -12,7 +12,10 @@
     justify-content: center;
     background: none;
     border: none;
-    padding: 4px;
+    /* 8px, not 4px — it absorbs exactly the 8px the crest below gave up, so the trigger's overall
+       footprint stays 40px and #2691's "the header layout doesn't shift" still holds. The padding is
+       also the press target, which grew rather than shrank. */
+    padding: 8px;
     border-radius: 999px;
     cursor: pointer;
     transition: background .15s;
@@ -28,13 +31,20 @@
     }
 }
 
-/* #2691 — the trigger itself is now the active facet's role icon (was a neutral FlowAvatar). Same
-   footprint as the old 32px avatar so the header layout doesn't shift. */
+/* #2691 — the trigger itself is now the active facet's role icon (was a neutral FlowAvatar).
+   #4839 — 24px, not the avatar's old 32px. That number was inherited from the retired FlowAvatar
+   ("same footprint so the header layout doesn't shift"), never chosen optically, and it is what the
+   owner saw as "an invisible border of a few pixels" on the role icons: the bell beside it is a 24px
+   svg in a 24x24 box with ~16px of ink, i.e. 4px of breathing room a side, while the crest was a
+   20px svg centred in a 32x32 box — the same ~16.7px of ink with ~7.6px a side. Measured live, not
+   estimated; the ink sizes already agreed within 4%, so the box was the whole difference.
+   The footprint #2691 was protecting is preserved by .fam-trigger's padding above, which took the
+   8px back. */
 .fam-trigger-crest {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
     color: var(--sumi-2);
 }
 
