@@ -124,6 +124,12 @@
   <data name="SignIn.Error.FacebookSessionExpired" xml:space="preserve">
     <value>Facebook sign-in session expired. Please try again.</value>
   </data>
+  <data name="SignIn.Error.PhoneSessionExpired" xml:space="preserve">
+    <value>Sign-in session expired. Please try again.</value>
+  </data>
+  <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
+    <value>Could not complete sign-up: no email address was found for this account.</value>
+  </data>
   <data name="Register.PageTitle" xml:space="preserve">
     <value>Create account</value>
   </data>
@@ -340,6 +346,27 @@ If you didn't create this account, you can ignore this message.</value>
     <value>That email is linked to a different account.</value>
   </data>
   <data name="CompleteFacebookSignup.Error.CreateFailed" xml:space="preserve">
+    <value>Could not create account. Please try again.</value>
+  </data>
+  <data name="CompletePhoneSignup.PageTitle" xml:space="preserve">
+    <value>Complete sign-up</value>
+  </data>
+  <data name="CompletePhoneSignup.Title" xml:space="preserve">
+    <value>One more step</value>
+  </data>
+  <data name="CompletePhoneSignup.Subtitle" xml:space="preserve">
+    <value>Add a phone number to finish creating your account.</value>
+  </data>
+  <data name="CompletePhoneSignup.Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.PhoneRequired" xml:space="preserve">
+    <value>Please enter your phone number.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.InvalidPhone" xml:space="preserve">
+    <value>That doesn't look like a valid phone number. Please check it and try again.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Could not create account. Please try again.</value>
   </data>
   <data name="SignOut.PageTitle" xml:space="preserve">

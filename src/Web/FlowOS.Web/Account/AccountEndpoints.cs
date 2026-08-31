@@ -120,6 +120,15 @@ public static class AccountEndpoints
            .AllowAnonymous()
            .DisableAntiforgery();
 
+        // #4821 — the post-OAuth phone interstitial, reached from Google's and Facebook's new-account
+        // branches and chained after HandleCompleteFacebookSignup when Facebook also withheld the email.
+        app.MapGet("/account/complete-phone-signup", HandleCompletePhoneSignupPage)
+           .AllowAnonymous();
+
+        app.MapPost("/account/complete-phone-signup", HandleCompletePhoneSignup)
+           .AllowAnonymous()
+           .DisableAntiforgery();
+
         app.MapPost("/account/link-facebook", HandleLinkFacebook)
            .RequireAuthorization()
            .DisableAntiforgery();
@@ -700,12 +709,9 @@ public static class AccountEndpoints
             signInManager, schemes, SocialAuthSchemes.Google, "/account/google-callback", returnUrl, "google_unavailable");
 
     private static async Task<IResult> HandleGoogleCallback(
-        HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
-        ActivateStudentFacetHandler activateStudent,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
@@ -754,23 +760,12 @@ public static class AccountEndpoints
             return Results.Redirect(SanitizeReturnUrl(returnUrl));
         }
 
-        // New account via Google — provision the user as a Student (human-first, #3225), like the
-        // email/password front door; a studio is a deliberate later act, never a sign-up default.
-        var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
-        var newUser = FlowOSUser.CreatePlatformUser(email, AttributionCookie.Resolve(ctx));
-        newUser.EmailConfirmed = true;
-
-        var createResult = await userManager.CreateAsync(newUser);
-        if (!createResult.Succeeded)
-            return Results.Redirect(BuildSignInUrl(returnUrl, "google_create_failed"));
-
-        await userManager.AddLoginAsync(newUser, info);
-
-        await ProvisionStudentForNewUserAsync(
-            newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
-
-        await signInManager.SignInAsync(newUser, isPersistent: false);
-        return Results.Redirect(SanitizeReturnUrl(returnUrl));
+        // New account via Google — an OAuth callback has no form to ask the phone number on, so #4821
+        // routes here to the same post-OAuth interstitial HandleCompleteFacebookSignup already uses for
+        // a missing email. The email is already known (the claim above); account creation itself moves
+        // to HandleCompletePhoneSignup, once the phone is collected.
+        var encodedReturn = Uri.EscapeDataString(SanitizeReturnUrl(returnUrl));
+        return Results.Redirect($"/account/complete-phone-signup?returnUrl={encodedReturn}");
     }
 
     private static async Task<IResult> HandleLinkGoogle(
@@ -878,12 +873,9 @@ public static class AccountEndpoints
         => await schemes.GetSchemeAsync(provider) is not null;
 
     private static async Task<IResult> HandleFacebookCallback(
-        HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
-        ActivateStudentFacetHandler activateStudent,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
@@ -933,22 +925,10 @@ public static class AccountEndpoints
             return Results.Redirect(SanitizeReturnUrl(returnUrl));
         }
 
-        var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
-        var newUser = FlowOSUser.CreatePlatformUser(email, AttributionCookie.Resolve(ctx));
-        newUser.EmailConfirmed = true;
-
-        var createResult = await userManager.CreateAsync(newUser);
-        if (!createResult.Succeeded)
-            return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_create_failed"));
-
-        await userManager.AddLoginAsync(newUser, info);
-        // Human-first Student, like Google sign-in and the Facebook email-withheld completion path
-        // (#3225/#3263) — a studio is a deliberate later act, never a social sign-up default.
-        await ProvisionStudentForNewUserAsync(
-            newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
-
-        await signInManager.SignInAsync(newUser, isPersistent: false);
-        return Results.Redirect(SanitizeReturnUrl(returnUrl));
+        // New account, email known from the claim — same #4821 interstitial as Google. Account creation
+        // moves to HandleCompletePhoneSignup, once the phone is collected.
+        var encodedPhoneReturn = Uri.EscapeDataString(SanitizeReturnUrl(returnUrl));
+        return Results.Redirect($"/account/complete-phone-signup?returnUrl={encodedPhoneReturn}");
     }
 
     private static IResult HandleCompleteFacebookSignupPage(string? returnUrl)
@@ -959,13 +939,9 @@ public static class AccountEndpoints
     }
 
     private static async Task<IResult> HandleCompleteFacebookSignup(
-        HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
-        ActivateStudentFacetHandler activateStudent,
-        [Microsoft.AspNetCore.Mvc.FromForm] CompleteFacebookSignupRequest request,
-        CancellationToken cancellationToken)
+        [Microsoft.AspNetCore.Mvc.FromForm] CompleteFacebookSignupRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email))
             return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=email_required");
@@ -996,21 +972,106 @@ public static class AccountEndpoints
             return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
         }
 
+        // New account, email just typed here (Facebook withheld it) — chain into the #4821 phone
+        // interstitial rather than creating the account yet. The typed email did not come through a
+        // provider claim, so it has to be carried explicitly; HandleCompletePhoneSignup reads it back as
+        // a hidden field instead of re-deriving it from GetExternalLoginInfoAsync's principal.
+        var encodedReturn = Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl));
+        var encodedEmail = Uri.EscapeDataString(email);
+        return Results.Redirect($"/account/complete-phone-signup?returnUrl={encodedReturn}&email={encodedEmail}");
+    }
+
+    private static IResult HandleCompletePhoneSignupPage(string? returnUrl, string? email)
+    {
+        // Render the Blazor page — the route is handled by the Blazor router.
+        // This endpoint exists only to ensure the external auth cookie is validated server-side.
+        var url = $"/account/complete-phone-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(returnUrl))}";
+        if (!string.IsNullOrWhiteSpace(email))
+            url += $"&email={Uri.EscapeDataString(email)}";
+        return Results.Redirect(url);
+    }
+
+    /// <summary>
+    /// #4821 — closes the hole named in docs/ui/pages/account/sign-in/spec.md: «Continue with
+    /// Google»/«Continue with Facebook» used to provision a full Student account with no phone at all,
+    /// because an OAuth callback has no form to ask on. This is that form, reached from the Google and
+    /// Facebook new-account branches (email already known from the provider claim) and chained after
+    /// HandleCompleteFacebookSignup when Facebook also withheld the email (carried through as a hidden
+    /// field, since it never went through a provider claim this handler could re-read).
+    /// </summary>
+    private static async Task<IResult> HandleCompletePhoneSignup(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ActivateStudentFacetHandler activateStudent,
+        [Microsoft.AspNetCore.Mvc.FromForm] CompletePhoneSignupRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.PhoneNumber))
+            return Results.Redirect(CompletePhoneSignupRedirect(request, "phone_number_required"));
+
+        // Same value object as the form door (HandleRegister, #4788) and the settings-page editor
+        // (HandleUpdatePhoneNumber) — no third shape of "a phone number" exists in this codebase.
+        if (!FlowOS.BuildingBlocks.Domain.Contact.PhoneNumber.TryCreate(request.PhoneNumber.Trim(), out var phoneNumber))
+            return Results.Redirect(CompletePhoneSignupRedirect(request, "phone_number_invalid"));
+
+        var info = await signInManager.GetExternalLoginInfoAsync();
+        if (info is null)
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_session_expired"));
+
+        // The email came either from the provider's own claim (Google always, Facebook when shared) or,
+        // when Facebook withheld it, from the value HandleCompleteFacebookSignup carried through as a
+        // hidden field — never re-typed here, this page asks for exactly one thing.
+        var emailClaim = !string.IsNullOrWhiteSpace(request.Email)
+            ? request.Email
+            : info.Principal.FindFirstValue(ClaimTypes.Email);
+
+        if (!Email.TryCreate(emailClaim, out var validatedEmail))
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_no_email"));
+
+        var email = validatedEmail.Value;
+        var userByEmail = await userManager.FindByEmailAsync(email);
+        if (userByEmail is not null)
+        {
+            // Another request for the same person completed first (double submit, two tabs) — link
+            // rather than fail; whatever phone that account already carries is untouched.
+            var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
+            if (!addLoginResult.Succeeded)
+                return Results.Redirect(CompletePhoneSignupRedirect(request, "create_failed"));
+
+            await signInManager.SignInAsync(userByEmail, isPersistent: false);
+            return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
+        }
+
         var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
         var newUser = FlowOSUser.CreatePlatformUser(email, AttributionCookie.Resolve(ctx));
         newUser.EmailConfirmed = true;
 
+        // Set before CreateAsync, so an account created through this door never exists without one —
+        // same rule as HandleRegister. PhoneNumberConfirmed stays false: a number the person typed is a
+        // claim, not evidence (docs/ui/pages/account/sign-in/spec.md — the phone field).
+        newUser.PhoneNumber = phoneNumber.Value;
+
         var createResult = await userManager.CreateAsync(newUser);
         if (!createResult.Succeeded)
-            return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=create_failed");
+            return Results.Redirect(CompletePhoneSignupRedirect(request, "create_failed"));
 
         await userManager.AddLoginAsync(newUser, info);
-        // Human-first Student, like the email/password door (#3225) — not a studio.
+        // Human-first Student, like every other sign-up door (#3225) — not a studio.
         await ProvisionStudentForNewUserAsync(
             newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
 
         await signInManager.SignInAsync(newUser, isPersistent: false);
         return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
+    }
+
+    private static string CompletePhoneSignupRedirect(CompletePhoneSignupRequest request, string error)
+    {
+        var url = $"/account/complete-phone-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error={error}";
+        if (!string.IsNullOrWhiteSpace(request.Email))
+            url += $"&email={Uri.EscapeDataString(request.Email)}";
+        return url;
     }
 
     private static async Task<IResult> HandleLinkFacebook(
@@ -1339,6 +1400,7 @@ internal sealed record RegisterRequest(
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
+internal sealed record CompletePhoneSignupRequest(string? PhoneNumber, string? Email, string? ReturnUrl);
 internal sealed record CompleteHostOnboardingRequest(
     string? PlaceName,
     string? StreetAddress,
