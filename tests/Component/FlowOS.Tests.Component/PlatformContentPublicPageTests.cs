@@ -8,6 +8,8 @@ using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -111,8 +113,117 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
     private static PublicPractitionerProfileDto MakeProfile(string slug, string displayName = "Someone") =>
         new(Guid.NewGuid(), Guid.NewGuid(), displayName, slug, [], [], null);
 
-    private static PublicContentPageDto MakePage(IReadOnlyList<ContentBlockDto> blocks) =>
-        new("about", "About", blocks, null, null, null, DateTimeOffset.UtcNow);
+    // #4843 — the head block below is the whole subject of this group. Every one of these renders
+    // HeadOutlet alongside the page, because <HeadContent> and <PageTitle> are otherwise invisible to
+    // bUnit's markup; the same shape the sibling route's tests use (PublicContentPageTests).
+    private IRenderedComponent<Bunit.Rendering.ContainerFragment> RenderWithHead(string actorSlug = "someone", string pageSlug = "about")
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        return Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PlatformContentPublicPage>(1);
+            builder.AddAttribute(2, nameof(PlatformContentPublicPage.ActorSlug), actorSlug);
+            builder.AddAttribute(3, nameof(PlatformContentPublicPage.PageSlug), pageSlug);
+            builder.CloseComponent();
+        });
+    }
+
+    // The host typed a meta title and the document title ignored it, rendering "About — FlowOS" instead.
+    // Asserting the exact string also pins the removal of the platform suffix: a fix that merely started
+    // reading MetaTitle but kept appending "— FlowOS" still fails here.
+    [Fact]
+    public void DocumentTitle_UsesMetaTitle_WithNoPlatformSuffix()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([], metaTitle: "Yoga for beginners in Kyiv");
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() => Assert.Equal("Yoga for beginners in Kyiv", cut.Find("title").TextContent));
+    }
+
+    // og:image was never emitted on this route at all — the field was editable, carried in the DTO, and
+    // consumed by nothing. Both meta text fields are left null here on purpose: under the old gate that
+    // was the case where the entire head block was skipped, so an og:image fix that stayed inside the
+    // gate would still fail.
+    [Fact]
+    public void OgImage_IsEmitted_EvenWhenNoMetaTextFieldsAreSet()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([], ogImageUrl: "https://example.com/og.jpg");
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("https://example.com/og.jpg", cut.Find("meta[property='og:image']").GetAttribute("content")));
+    }
+
+    // A page with no SEO fields filled used to emit no description and no og:title whatsoever, because
+    // the fallbacks to Title lived INSIDE a gate that only opened when one of the two fields was set.
+    [Fact]
+    public void DescriptionAndOgTitle_FallBackToPageTitle_WhenNoSeoFieldsAreSet()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([]);
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("About", cut.Find("meta[name='description']").GetAttribute("content"));
+            Assert.Equal("About", cut.Find("meta[property='og:title']").GetAttribute("content"));
+        });
+    }
+
+    // The second half of the defect, and the reason absence is read as IsNullOrWhiteSpace rather than
+    // `is not null`: an emptied textbox is stored as "" rather than null (UpdatePlatformContentPageCommand
+    // passes the raw string to SeoMetadata, which does not normalize). Under the old code "" both opened
+    // the gate and defeated the `?? Title` fallback inside it, so the page emitted an empty description.
+    [Fact]
+    public void EmptyStringMetaFields_AreTreatedAsUnset_NotAsAnEmptyDescription()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([], metaTitle: "  ", metaDescription: "");
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("About", cut.Find("meta[name='description']").GetAttribute("content"));
+            Assert.Equal("About", cut.Find("title").TextContent);
+        });
+    }
+
+    // Parity with the sibling tenant route /pages/{TenantSlug}/{Slug}, which has carried all of this
+    // since #3757 — the asymmetry was written down in three specs and fixed in none of them.
+    [Fact]
+    public void EmitsCanonicalOgUrlAndTwitterCard_MatchingTheTenantSiblingRoute()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([], metaDescription: "What I teach and how");
+
+        var cut = RenderWithHead("someone", "about");
+
+        cut.WaitForAssertion(() =>
+        {
+            var canonical = cut.Find("link[rel='canonical']").GetAttribute("href");
+            Assert.EndsWith("/p/someone/pages/about", canonical);
+            Assert.Equal(canonical, cut.Find("meta[property='og:url']").GetAttribute("content"));
+            Assert.Equal("summary", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+            Assert.Equal("About", cut.Find("meta[name='twitter:title']").GetAttribute("content"));
+            Assert.Equal("What I teach and how", cut.Find("meta[name='twitter:description']").GetAttribute("content"));
+            Assert.Equal("What I teach and how", cut.Find("meta[property='og:description']").GetAttribute("content"));
+        });
+    }
+
+    private static PublicContentPageDto MakePage(
+        IReadOnlyList<ContentBlockDto> blocks,
+        string? metaTitle = null,
+        string? metaDescription = null,
+        string? ogImageUrl = null) =>
+        new("about", "About", blocks, metaTitle, metaDescription, ogImageUrl, DateTimeOffset.UtcNow);
 
     private sealed class FakePublicPlatformContentClient : IPublicPlatformContentClient
     {

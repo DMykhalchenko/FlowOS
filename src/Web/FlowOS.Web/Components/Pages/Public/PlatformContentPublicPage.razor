@@ -25,14 +25,28 @@ else if (_page is null)
 }
 else
 {
-    <PageTitle>@_page.Title — FlowOS</PageTitle>
+    @* #4843 — the fallback chain is SeoPreviewCard's, and deliberately so: the editor shows the host a
+       preview built on "MetaTitle if non-empty, else Title" (SeoPreviewCard.razor's EffectiveTitle), so
+       a public page that renders anything else makes that preview a promise the surface does not keep.
+       Non-empty, not non-null: an emptied textbox is stored as "" rather than null, which satisfied the
+       old `is not null` gate and emitted an empty description. The suffix this title used to carry
+       ("— FlowOS") is gone with it — appending it to a title the host typed themselves overwrites their
+       choice, and the sibling tenant route /pages/{TenantSlug}/{Slug} never carried one. *@
+    <PageTitle>@EffectiveTitle</PageTitle>
     <HeadContent>
-        @if (_page.MetaTitle is not null || _page.MetaDescription is not null)
+        <meta name="description" content="@EffectiveDescription" />
+        <meta property="og:title" content="@EffectiveTitle" />
+        <meta property="og:description" content="@EffectiveDescription" />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content="@CanonicalUrl" />
+        @if (!string.IsNullOrWhiteSpace(_page.OgImageUrl))
         {
-            <meta name="description" content="@(_page.MetaDescription ?? _page.Title)" />
-            <meta property="og:title" content="@(_page.MetaTitle ?? _page.Title)" />
-            <meta property="og:type" content="article" />
+            <meta property="og:image" content="@_page.OgImageUrl" />
         }
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="@EffectiveTitle" />
+        <meta name="twitter:description" content="@EffectiveDescription" />
+        <link rel="canonical" href="@CanonicalUrl" />
     </HeadContent>
 
     <article class="pub-content-page">
@@ -150,4 +164,10 @@ else
         _page = await ContentClient.GetPublishedPageAsync(actorId, PageSlug, CancellationToken.None);
         _loading = false;
     }
+
+    private string EffectiveTitle => string.IsNullOrWhiteSpace(_page!.MetaTitle) ? _page.Title : _page.MetaTitle;
+
+    private string EffectiveDescription => string.IsNullOrWhiteSpace(_page!.MetaDescription) ? _page.Title : _page.MetaDescription;
+
+    private string CanonicalUrl => $"{Nav.BaseUri.TrimEnd('/')}/p/{ActorSlug}/pages/{PageSlug}";
 }
