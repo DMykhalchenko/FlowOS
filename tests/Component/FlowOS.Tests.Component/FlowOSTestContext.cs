@@ -87,6 +87,16 @@ public abstract class FlowOSTestContext : BunitContext
         // what they assert, the same class of failure StudioTime below exists to prevent.
         JSInterop.SetupVoid("flowosSetIndeterminate", _ => true);
 
+        // #4770 — FlowRing imports js/flow-ring.js for its swipe/wheel ratchet (§6a-gesture). The ring is
+        // the shared primitive behind the Стрічка feed bar AND every settings surface, so it renders in a
+        // large share of this suite; with Strict JSInterop each of those classes would fail on the import
+        // rather than on what it asserts. Registered here for exactly the reason flowosSetIndeterminate
+        // above is — a shared component's interop is not each caller's problem to declare. A class that
+        // wants to ASSERT on the gesture wiring sets up its own module handle (last registration wins).
+        var flowRing = JSInterop.SetupModule($"./js/flow-ring.js?v={FlowOS.Web.AssetVersion.Current}");
+        flowRing.SetupVoid("attach", _ => true);
+        flowRing.SetupVoid("detach", _ => true);
+
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
 

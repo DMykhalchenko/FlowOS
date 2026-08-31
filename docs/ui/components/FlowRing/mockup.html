@@ -76,7 +76,7 @@ h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
 
 <h2>Use 1 · Стрічка feed-groups (cell = count)</h2>
 <div class="stage"><div class="ring" id="feed"><div class="track"></div></div>
-  <div class="cap">Актуальне · Розклад · Учні · Студія — active lit + count. Same width; active is contrast, not size. Click a side label → the ring turns to it.</div>
+  <div class="cap">Актуальне · Розклад · Учні · Студія — active lit + count. Same width; active is contrast, not size. Click a side label → the ring turns to it. <b>§6a-gesture (#4770):</b> every ring here also takes a horizontal <b>swipe/drag</b>, a <b>horizontal wheel</b> (trackpad, or shift+wheel) and <b>←/→</b> once focused — each moves exactly <b>one</b> cell, the same ratchet the tap plays. A vertical wheel is deliberately left to the page.</div>
 </div>
 
 <h2>Use 2 · settings-category drum (cell = ✓ filled / lock)</h2>
@@ -201,6 +201,53 @@ function buildGrouped(data,startIdx){
 }
 
 renderLevel(TAX.findIndex(s=>s.id==='actual'));
+
+/* ---- §6a-gesture (#4770): swipe / horizontal wheel / ←→ — three triggers, ONE ratchet ------------
+   Every path below moves pos by exactly ±1 and then plays the same slide a peek tap plays. Nothing
+   reads distance or velocity except to decide WHETHER to fire. A vertical wheel is left alone so the
+   band never steals the page's scroll, and touch-action:pan-y says the same thing to the browser. */
+const SWIPE=36, WHEEL=48, SLIDE=320;
+
+function ratchet(id,data,dir){
+  const n=data.length;
+  pos[id]+=dir;
+  place(id,data,true);
+  if(id==='groups'&&open){ const i=((pos[id]%n)+n)%n; if(!data[i].par) remembered[open]=i; }
+  setTimeout(()=>rebase(id,data),SLIDE);
+}
+
+function bindGesture(id,dataFn){
+  const ring=document.getElementById(id);
+  ring.tabIndex=0; ring.style.touchAction='pan-y';
+  let x0=0,y0=0,down=false,lock=false,acc=0;
+  ring.addEventListener('pointerdown',e=>{down=true;x0=e.clientX;y0=e.clientY});
+  ring.addEventListener('pointercancel',()=>{down=false});
+  ring.addEventListener('pointerup',e=>{
+    if(!down)return; down=false;
+    const dx=e.clientX-x0, dy=e.clientY-y0;
+    if(Math.abs(dx)<SWIPE||Math.abs(dx)<=Math.abs(dy))return; // a tap, or vertical intent — not ours
+    ratchet(id,dataFn(),dx<0?1:-1);                            // drag left → next, following the track
+  });
+  ring.addEventListener('wheel',e=>{
+    const dx=e.deltaX||(e.shiftKey?e.deltaY:0);
+    if(!dx)return;                     // vertical wheel scrolls the feed under the band, as anywhere
+    e.preventDefault();
+    if(lock)return;
+    acc+=dx;
+    if(Math.abs(acc)<WHEEL)return;     // one trackpad flick is a burst of events — fire once
+    const dir=acc>0?1:-1; acc=0; lock=true; setTimeout(()=>{lock=false;acc=0},SLIDE);
+    ratchet(id,dataFn(),dir);
+  },{passive:false});
+  ring.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    e.preventDefault();
+    ratchet(id,dataFn(),e.key==='ArrowRight'?1:-1);
+  });
+}
+
+bindGesture('feed',()=>feed);
+bindGesture('settings',()=>sett);
+bindGesture('groups',levelData);
 
 addEventListener('resize',()=>{place('feed',feed,false);place('settings',sett,false);place('groups',levelData(),false)});
 </script></body></html>
