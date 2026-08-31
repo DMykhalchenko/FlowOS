@@ -593,7 +593,10 @@
     <value>До розкладу</value>
   </data>
   <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
-    <value>Для керування розкладом потрібен вибраний контекст студії.</value>
+    <value>Щоб створити заняття, потрібен контекст студії — приєднайтеся до існуючої або відкрийте власну.</value>
+  </data>
+  <data name="CreateSlot.ForbiddenCta" xml:space="preserve">
+    <value>Переглянути варіанти</value>
   </data>
   <data name="CreateSlot.NeedsSpaceTitle" xml:space="preserve">
     <value>Спочатку додайте простір</value>
