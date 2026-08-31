@@ -56,9 +56,17 @@
                 var o = Options[i];
                 var isSel = o.Value == CurrentValue;
                 var active = i == _active;
+                @* #4803 — mousedown on this LI (not focusable) would otherwise blur the trigger button
+                   BEFORE the click fires: mousedown → focusout (OnFocusOut sets _open=false, Blazor
+                   re-renders and removes this <ul>) → the click event that was meant to land here either
+                   hits nothing or the newly-reopened trigger, so Pick never runs. Several clicks were
+                   needed because each one just re-opened/re-closed the list via that race, never reaching
+                   Pick. Preventing the mousedown's default keeps focus on the trigger, so no focusout
+                   fires mid-click and the option survives long enough for @onclick to run. *@
                 <li class="fs-opt @(isSel ? "fs-opt--sel" : "") @(active ? "fs-opt--active" : "")"
                     role="option"
                     aria-selected="@isSel"
+                    @onmousedown="@(() => { })" @onmousedown:preventDefault="true"
                     @onclick="() => Pick(o.Value)">
                     <span class="fs-opt-lb">
                         @if (DotClass(o) is { } dot)
