@@ -40,10 +40,32 @@ note below.
 - **Phone number** — `<FlowLineField Name="PhoneNumber" Type="tel">` commits via
   `UserManager.SetPhoneNumberAsync` directly (already injected on this component). Lives on
   `FlowOSUser.PhoneNumber` (ASP.NET Identity's own field) — a person-level value already, no split to fix.
-  No re-verification step: `SetPhoneNumberAsync` clears `PhoneNumberConfirmed`, which is correct (nothing
-  confirms phones yet), not a regression. `IdentityResult` failure is not an exception, so this write is
+  No re-verification step **in the field itself**: `SetPhoneNumberAsync` clears `PhoneNumberConfirmed`,
+  which is correct — a number the person merely typed has not been proven. That clearing stopped being
+  incidental in #4788, when phones started being confirmed for real; it is now what keeps a typed number
+  from inheriting the verified status of the one it replaced, so **editing here drops the person back
+  behind the booking gate, by design**. `IdentityResult` failure is not an exception, so this write is
   netted inline (its own `if (!result.Succeeded)` check) rather than through `DomainAction`, which only
   catches `InvalidOperationException`.
+- **Phone verification note** (#4823) — a line directly UNDER the phone row, not a section of its own: it
+  is a fact about that row, and the person who has just typed a number is exactly who needs telling that a
+  number is not proof of itself. Unverified → «Номер ще не підтверджено.» plus a `.sec-edit` text button
+  («Підтвердити через Telegram») that mints a single-use code and navigates to the platform bot's deep
+  link. Verified → a quiet confirmation line, no action.
+
+  **Rendered only when there is both a number to verify and a bot to verify it with.** A stand where the
+  platform bot is unconfigured shows nothing at all rather than a dead link
+  (`IPlatformTelegramVerificationClient.IsAvailable`) — an unset bot is the normal state of every stand
+  until an operator sets a token, not a fault.
+
+  The action reuses this component's own `.sec-edit` rule rather than a class borrowed from elsewhere:
+  Blazor scopes CSS per component, so a borrowed class is an *unstyled* class, not an inherited one
+  (#4663, and #4736 where two adjacent CTAs rendered as one run-on word on production for exactly that).
+
+  Why Telegram and not an SMS code: it is the only channel that costs nothing — Telegram vouches for the
+  number itself, with no OTP — and it needs a **platform** bot because every studio bot is tenant-owned
+  and a person may belong to no studio (ADR-0005, DEC-101).
+
 - **Social media link** (FlowOS#4789) — `<FlowLineField Name="SocialMediaLink" Type="url" Required="false">`,
   rendered only when the host passes `ShowSocialMediaLink="true"` (today: only
   `Student/SettingsPage.razor` — client/student-only, owner ruling; Practitioner and Admin settings

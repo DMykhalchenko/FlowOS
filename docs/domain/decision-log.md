@@ -4226,3 +4226,74 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   no `Tenant` to resolve a `TenantFact` CTA against, so their CTAs stay literal for now (out of this
   task's scope); and whether/how the admin `ContentBlockEditor` should gain a picker for choosing a
   tenant-fact target is a separate, docs/ui-gated UI change, not part of this decision.
+
+## DEC-101
+- Title: The platform Telegram bot's binding is actor-owned, not tenant-owned
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-08-31 — «для верификации можно завести системный бот», answering the
+  blocker #4788 hit and deliberately did not work around)
+- Related: ADR-0005 (specified this bot and deferred its config model), DEC-003 (`PractitionerProfile`),
+  DEC-095 (`ConnectionOwner`), FlowOS#4823, FlowOS#4788
+
+### The decision
+
+`PlatformTelegramBinding` is **`IPlatformOwned`** — it carries a `PlatformActorId` and **no `TenantId`**.
+It is the fourth recorded exception to "every entity and aggregate must implement `ITenantOwned`", and it
+is added to that list in `AGENTS.md` in the same change, because a hard invariant with undocumented
+exceptions is not an invariant.
+
+### Why the tenant binding could not simply be widened
+
+`TelegramIdentityBinding` is unique on `(TenantId, TelegramUserId)` and every query filters `TenantId`
+first — deliberately, and documented as such in `docs/architecture/telegram-identity-binding.md`: the same
+Telegram account may be a client of several studios, and each of those relationships is genuinely its own.
+
+The platform bot has no such relationship to scope. It speaks to a **person**, before and regardless of
+any studio — which is exactly the shape DEC-003 already recorded for `PractitionerProfile`: *an aggregate
+whose subject may be a person rather than a studio cannot be tenant-owned, because a platform actor has no
+tenant.* Widening the tenant binding would put a null in the column its uniqueness and every one of its
+queries depends on.
+
+### Why this is not a new architectural decision
+
+**ADR-0005 already ratified it** and deferred only the model: *"Platform bot — FlowOS-operated, single
+instance, config is platform-scoped (no `TenantId`) … Webhook path does not carry a tenant token. Identity
+binding is `PlatformActorId`-scoped. Platform bot config model is defined when Telegram feature work
+begins."* This entry is that clause coming due, and exists because ADR-0005 predates the exceptions list —
+so the entry was genuinely missing rather than merely unrepeated.
+
+### What forced it now
+
+Phone verification (#4788). The only channel that costs nothing is a contact shared with a Telegram bot,
+which Telegram itself vouches for — but every bot in the product belonged to a studio, and a person
+registering belongs to no studio yet. So a phone could be made **mandatory** at registration and not
+**verified** there, and #4788 ships its booking gate switched off for exactly that reason: a studio with no
+bot configured would leave its clients no way past it.
+
+### The code and the binding are one aggregate
+
+Unlike the tenant flow's `TelegramLinkCode` / `TelegramBindingAdoptionCode` pair. Those are two entities
+because the two sides learn who the person is at different moments — the bot holds a chat with no name for
+it, the web holds a name with no chat. Here the web mints the deep link while the person is **signed in**,
+so the actor is known before the code exists, and a separate code entity would carry exactly one field the
+binding does not already have. Splitting it would copy the shape of the tenant flow without its reason.
+
+### One Telegram account at a time, and why that is a domain rule rather than a UI nicety
+
+Activating a binding **revokes the same person's older active ones**. Without that, every Telegram account
+someone ever bound keeps indefinite power over their FlowOS account: a contact share resolves by Telegram
+*account*, and confirming **replaces** the stored number — so an account they stopped using, or one another
+person retains, could silently change their verified phone months later. `Revoke` is idempotent and erases
+nothing: it is supersession, so the history stays readable.
+
+This was **found in review, not in design** — the repository port had a `FindActiveByActorAsync` that was
+implemented and called by nobody, which is what a designed-but-unwired step looks like from the outside.
+
+### Not decided here
+
+Whether the platform bot later **sends** anything (ADR-0005 anticipates practitioner personal DMs, and the
+owner expects messaging «позже»). It does not change this decision: ADR-0005 specifies an actor-scoped
+binding *and* an eventual sending job, so the two were never in tension. A sending platform bot reuses this
+binding — which already stores the chat id, because a bot that cannot answer is indistinguishable from a
+broken one (#4788).

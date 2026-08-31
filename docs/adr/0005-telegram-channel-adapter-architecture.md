@@ -51,7 +51,7 @@ Tenant is resolved from the webhook path token before any update is dispatched. 
 Two separate bot instances are used:
 
 - **Tenant bot** (this ADR) — per-studio, config in `TenantIntegration { Provider = Telegram }`, webhook path `/telegram/webhook/{tenantToken}`. Used for studio client-facing communications and broadcast.
-- **Platform bot** — FlowOS-operated, single instance, config is platform-scoped (no `TenantId`). Used for practitioner personal DMs (cross-studio notifications). Webhook path does not carry a tenant token. Identity binding is `PlatformActorId`-scoped. Platform bot config model is defined when Telegram feature work begins.
+- **Platform bot** — FlowOS-operated, single instance, config is platform-scoped (no `TenantId`). Used for practitioner personal DMs (cross-studio notifications). Webhook path does not carry a tenant token. Identity binding is `PlatformActorId`-scoped. ~~Platform bot config model is defined when Telegram feature work begins.~~ **Defined and built in FlowOS#4823** (DEC-101): config is `PlatformTelegramBotOptions` — configuration, not a table, because a single FlowOS-operated instance should not have to answer "which row is the real one" — the binding is `PlatformTelegramBinding : IPlatformOwned`, and the webhook is `/telegram/platform-webhook/{token}`, whose path segment only authenticates rather than resolving anything. Its first job is phone verification (#4788); the practitioner DMs named above are still ahead of it.
 
 ### Configuration and secrets
 

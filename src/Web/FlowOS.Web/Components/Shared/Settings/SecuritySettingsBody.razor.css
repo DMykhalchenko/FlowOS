@@ -67,3 +67,21 @@
         background: var(--rose-lo);
     }
 }
+
+/* ── #4823 — the phone row's verified state. It is a note ABOUT the row above, so it sits tight under
+   it and carries the muted tone of a detail rather than the weight of a section of its own.
+   The action reuses .sec-edit, this component's own text-button rule, rather than a class borrowed
+   from elsewhere — a borrowed class is an unstyled class, not an inherited one (#4663, #4736). ── */
+.sec-phone-verify {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: -4px 0 12px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.sec-phone-verified {
+    color: var(--take-ink);
+}

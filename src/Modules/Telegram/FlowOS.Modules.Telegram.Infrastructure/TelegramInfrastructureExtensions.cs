@@ -34,12 +34,14 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<ITelegramBotConfigurationProvider, TelegramBotConfigurationProvider>();
         services.AddScoped<TelegramUpdateDispatcher>();
         services.AddScoped<ITelegramWebhookProcessor, TelegramWebhookProcessor>();
+        services.AddScoped<IPlatformTelegramWebhookProcessor, PlatformTelegramWebhookProcessor>();
         services.AddScoped<ITelegramBotIdentityProvider, TelegramBotIdentityProvider>();
         services.AddScoped<ITelegramLinkCodeRepository, TelegramLinkCodeRepository>();
         services.AddScoped<IssueTelegramLinkCodeHandler>();
         services.AddScoped<ConsumeTelegramLinkCodeHandler>();
         services.AddScoped<BindTelegramIdentityHandler>();
         services.AddScoped<ITelegramBindingAdoptionCodeRepository, TelegramBindingAdoptionCodeRepository>();
+        services.AddScoped<IPlatformTelegramBindingRepository, PlatformTelegramBindingRepository>();
         services.AddScoped<IssueTelegramBindingAdoptionCodeHandler>();
         services.AddScoped<AdoptTelegramBindingHandler>();
         services.AddScoped<RevokeTelegramBindingHandler>();

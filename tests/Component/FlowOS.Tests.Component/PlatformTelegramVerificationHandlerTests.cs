@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Telegram.Application;
+using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Account;
+using FlowOS.Web.Telegram;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #4823 — the platform bot's two-update flow: /start names the person, the contact share proves the
+// number. What these tests are really about is that NEITHER HALF MEANS ANYTHING ALONE — a contact from an
+// account that never followed a link belongs to nobody this product can name, and that must be refused
+// rather than guessed at by phone number, which is the same non-guess the tenant flow already makes.
+public sealed class PlatformTelegramVerificationHandlerTests
+{
+    private const long TgUser = 552210001L;
+    private const long ChatId = 552210001L;
+    private const string RawPhone = "+380 50 123 45 67";
+    private const string NormalizedPhone = "+380501234567";
+    private static readonly DateTimeOffset Now = new(2026, 8, 31, 12, 0, 0, TimeSpan.Zero);
+
+    private static (PlatformTelegramVerificationHandler Handler,
+                    IPlatformTelegramBindingRepository Bindings,
+                    IActorPhoneVerification Phones,
+                    IPlatformTelegramBotSender Sender) Build()
+    {
+        var bindings = Substitute.For<IPlatformTelegramBindingRepository>();
+        var phones = Substitute.For<IActorPhoneVerification>();
+        phones.ConfirmAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(true));
+        var sender = Substitute.For<IPlatformTelegramBotSender>();
+        bindings.ListActiveByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>([]));
+
+        var handler = new PlatformTelegramVerificationHandler(
+            bindings, phones, sender, new FakeTimeProvider(Now),
+            NullLogger<PlatformTelegramVerificationHandler>.Instance);
+
+        return (handler, bindings, phones, sender);
+    }
+
+    // The repo's own clock double (the shape IssueMessengerLinkCodeHandlerTests uses) rather than the
+    // Microsoft.Extensions.TimeProvider.Testing package, which this project does not reference.
+    private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private static TelegramUpdate AStart(string payload, string? chatType = "Private") =>
+        new(UpdateId: 1, UpdateType: "Message", MessageText: $"/start {payload}", FromUserId: TgUser,
+            ChatId: ChatId, CallbackQueryId: null, CallbackData: null, ContactPhoneNumber: null,
+            ContactUserId: null, ChatType: chatType);
+
+    private static TelegramUpdate AMessage(string text) =>
+        new(UpdateId: 1, UpdateType: "Message", MessageText: text, FromUserId: TgUser, ChatId: ChatId,
+            CallbackQueryId: null, CallbackData: null, ContactPhoneNumber: null, ContactUserId: null,
+            ChatType: "Private");
+
+    private static TelegramUpdate AContactShare(long? contactUserId = TgUser, string? phone = RawPhone) =>
+        new(UpdateId: 2, UpdateType: "Message", MessageText: null, FromUserId: TgUser, ChatId: ChatId,
+            CallbackQueryId: null, CallbackData: null, ContactPhoneNumber: phone, ContactUserId: contactUserId);
+
+    [Fact]
+    public void CanHandle_BareStart_WithNoCode_IsNotOurs()
+    {
+        // A bare /start carries no claim about who is on the other end, so this handler must leave it —
+        // otherwise it would answer "link not usable" to someone who simply opened the bot.
+        var (handler, _, _, _) = Build();
+        var bare = new TelegramUpdate(1, "Message", "/start", TgUser, ChatId, null, null, null, null);
+
+        Assert.False(handler.CanHandle(bare));
+    }
+
+    [Fact]
+    public void CanHandle_ForwardedContact_IsRefused()
+    {
+        var (handler, _, _, _) = Build();
+        Assert.False(handler.CanHandle(AContactShare(contactUserId: 999L)));
+    }
+
+    // All three found in review. A prefix match with no separator claims words that merely begin with
+    // the command, and answers «це посилання більше не діє» to someone who typed something else.
+    [Theory]
+    [InlineData("/startle me")]
+    [InlineData("/starting over")]
+    public void CanHandle_AWordBeginningWithTheCommand_IsNotOurs(string text)
+    {
+        var (handler, _, _, _) = Build();
+        Assert.False(handler.CanHandle(AMessage(text)));
+    }
+
+    // #4503's rule: a PERSONAL binding may only be made from a chat that belongs to exactly that person.
+    // Pasted into a group, this would bind the GROUP's chat id — and the bot would then post the
+    // request-contact keyboard, and later «номер підтверджено», in front of everyone in it.
+    [Theory]
+    [InlineData("Group")]
+    [InlineData("Supergroup")]
+    [InlineData("Channel")]
+    public void CanHandle_StartInAGroup_IsRefused(string chatType)
+    {
+        var (handler, _, _, _) = Build();
+        Assert.False(handler.CanHandle(AStart("code1", chatType)));
+    }
+
+    // Telegram addresses a command in a group as "/start@BotName <code>" — the @suffix is not the code.
+    [Fact]
+    public void CanHandle_TheAtBotNameForm_IsStillRecognisedAsAStart()
+    {
+        var (handler, _, _, _) = Build();
+        Assert.True(handler.CanHandle(AMessage("/start@flowos_bot code1")));
+    }
+
+    [Fact]
+    public async Task Start_WithAValidCode_ActivatesTheBinding_AndAsksForTheContact()
+    {
+        var (handler, bindings, _, sender) = Build();
+        var binding = PlatformTelegramBinding.Issue(new PlatformActorId(Guid.NewGuid()), "code1", Now);
+        bindings.FindByCodeAsync("code1", Arg.Any<CancellationToken>()).Returns(Task.FromResult<PlatformTelegramBinding?>(binding));
+
+        await handler.HandleAsync(AStart("code1"), CancellationToken.None);
+
+        Assert.True(binding.IsActive);
+        Assert.Equal(TgUser, binding.TelegramUserId);
+        await bindings.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        // Without the request-contact keyboard the person has no way to hand the number over at all.
+        await sender.Received(1).SendRequestContactAsync(ChatId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Start_SupersedesTheSamePersonsOlderTelegramAccounts()
+    {
+        // THE FINDING THIS TEST EXISTS FOR. Without it, T1 keeps the power to change the account's
+        // verified phone forever after the person has moved to T2.
+        var (handler, bindings, _, _) = Build();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var old = PlatformTelegramBinding.Issue(actorId, "old", Now.AddDays(-3));
+        old.Activate(111L, 111L, Now.AddDays(-3));
+
+        var fresh = PlatformTelegramBinding.Issue(actorId, "code1", Now);
+        bindings.FindByCodeAsync("code1", Arg.Any<CancellationToken>()).Returns(Task.FromResult<PlatformTelegramBinding?>(fresh));
+        bindings.ListActiveByActorAsync(actorId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>([old, fresh]));
+
+        await handler.HandleAsync(AStart("code1"), CancellationToken.None);
+
+        Assert.False(old.IsActive);
+        // And the one just activated is NOT revoked by its own sweep.
+        Assert.True(fresh.IsActive);
+    }
+
+    [Fact]
+    public async Task Start_WithAnUnknownCode_SaysSo_AndActivatesNothing()
+    {
+        var (handler, bindings, _, sender) = Build();
+        bindings.FindByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(null));
+
+        await handler.HandleAsync(AStart("nope"), CancellationToken.None);
+
+        await bindings.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+        await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.LinkNotUsable, Arg.Any<CancellationToken>());
+        await sender.DidNotReceiveWithAnyArgs().SendRequestContactAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task Start_WithASpentCode_IsRefused_WithoutRebinding()
+    {
+        // The aggregate refuses it; what this asserts is that the refusal reaches the PERSON rather than
+        // escaping as an exception into the webhook, which Telegram would retry forever.
+        var (handler, bindings, _, sender) = Build();
+        var binding = PlatformTelegramBinding.Issue(new PlatformActorId(Guid.NewGuid()), "code1", Now);
+        binding.Activate(111L, 111L, Now);
+        bindings.FindByCodeAsync("code1", Arg.Any<CancellationToken>()).Returns(Task.FromResult<PlatformTelegramBinding?>(binding));
+
+        await handler.HandleAsync(AStart("code1"), CancellationToken.None);
+
+        Assert.Equal(111L, binding.TelegramUserId);
+        await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.LinkNotUsable, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ContactShare_FromABoundAccount_VerifiesThePhone_AndSaysSo()
+    {
+        var (handler, bindings, phones, sender) = Build();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var binding = PlatformTelegramBinding.Issue(actorId, "code1", Now);
+        binding.Activate(TgUser, ChatId, Now);
+        bindings.FindActiveByTelegramUserIdAsync(TgUser, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(binding));
+
+        await handler.HandleAsync(AContactShare(), CancellationToken.None);
+
+        await phones.Received(1).ConfirmAsync(actorId.Value, NormalizedPhone, Arg.Any<CancellationToken>());
+        await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.Verified, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ContactShare_FromAnAccountThatNeverFollowedALink_VerifiesNothing()
+    {
+        // THE TEST THIS FLOW EXISTS FOR. Without a binding there is no person to attribute the number to,
+        // and matching by phone number instead is exactly the guess the tenant flow refuses to make.
+        var (handler, bindings, phones, sender) = Build();
+        bindings.FindActiveByTelegramUserIdAsync(Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(null));
+
+        await handler.HandleAsync(AContactShare(), CancellationToken.None);
+
+        await phones.DidNotReceiveWithAnyArgs().ConfirmAsync(default, default!, default);
+        await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.StartFirst, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ContactShare_WhenConfirmationFails_SaysSo_RatherThanNothing()
+    {
+        var (handler, bindings, phones, sender) = Build();
+        var binding = PlatformTelegramBinding.Issue(new PlatformActorId(Guid.NewGuid()), "code1", Now);
+        binding.Activate(TgUser, ChatId, Now);
+        bindings.FindActiveByTelegramUserIdAsync(TgUser, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(binding));
+        phones.ConfirmAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(false));
+
+        await handler.HandleAsync(AContactShare(), CancellationToken.None);
+
+        await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.VerificationFailed, Arg.Any<CancellationToken>());
+    }
+}

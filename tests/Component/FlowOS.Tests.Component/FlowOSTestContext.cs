@@ -159,6 +159,11 @@ public abstract class FlowOSTestContext : BunitContext
         // Page connected in a component test.
         Services.AddScoped<FlowOS.Web.Messenger.IMessengerConnectClient, NullMessengerConnectClient>();
 
+        // #4823 — SecuritySettingsBody asks whether a phone can be verified at all before offering to.
+        // Same default-unavailable shape as the two rows above: no platform bot is configured in a
+        // component test, which is also the state of every stand until an operator sets a token.
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient, NullPlatformTelegramVerificationClient>();
+
         // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
         Services.AddScoped<IPractitionerScheduleClient, NullPractitionerScheduleClient>();
@@ -580,6 +585,15 @@ public abstract class FlowOSTestContext : BunitContext
         public Task SetAsync(Guid userId, FlowOS.Web.Components.AppFacet facet, CancellationToken cancellationToken)
             => Task.CompletedTask;
     }
+    private sealed class NullPlatformTelegramVerificationClient : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
+    {
+        public bool IsAvailable => false;
+
+        public Task<FlowOS.Web.Telegram.PlatformPhoneVerificationInvite> IssueAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Telegram.PlatformPhoneVerificationInvite(null));
+    }
+
     private sealed class NullTelegramConnectClient : FlowOS.Web.Telegram.ITelegramConnectClient
     {
         public Task<FlowOS.Web.Telegram.TelegramConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
