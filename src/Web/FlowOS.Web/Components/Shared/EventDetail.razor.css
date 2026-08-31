@@ -77,9 +77,16 @@ a.ev-hero-studio,
     color: inherit;
 }
 
-a.ev-hero-studio:hover,
+/* #4053/component-canon §1a — :hover latches on tap on a touch device, so it must stay behind a
+   hover-capable-pointer query; focus-visible is not hover and needs no guard. */
+@media (hover: hover) {
+    a.ev-hero-studio:hover,
+    .ev-hero-title-link:hover {
+        text-decoration: underline;
+    }
+}
+
 a.ev-hero-studio:focus-visible,
-.ev-hero-title-link:hover,
 .ev-hero-title-link:focus-visible {
     text-decoration: underline;
 }
