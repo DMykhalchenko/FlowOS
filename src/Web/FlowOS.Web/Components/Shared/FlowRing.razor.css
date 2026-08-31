@@ -33,14 +33,25 @@
 
 /* The root is focusable (tabindex=0) so ←/→ have somewhere to land and keep working across a ratchet —
    the track is rebuilt each move, so a focused peek does not survive its own gesture. :focus-visible
-   only, per §1: a pointer press must not paint a ring the finger already explains. */
+   only, per §1: a pointer press must not paint a ring the finger already explains.
+   The indicator is the band's own HAIRLINE LIGHTING, not an outline box. An outline would be a frame
+   drawn around a surface whose entire language is lines and tone (§0.2, §3 "buttons — NO fill", §6a),
+   and the ring already answers this question elsewhere in this file: .fr-prev/.fr-next take
+   `outline: none` and express focus as scale + the label brightening to --sumi. A lit line is also
+   the app's existing vocabulary for "this is the focus" — it is what a feed row's bottom border does
+   at «зараз» (§0.3). Full-bleed across the band, so it is a large and unambiguous change of state
+   rather than a hairline someone has to hunt for (2.4.7). */
 .fr:focus {
     outline: none;
 }
 
 .fr:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: none;
+}
+
+.fr:focus-visible::before {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--take) 7%, var(--take) 93%, transparent);
 }
 
 /* Label edge-fade (#2959). The ring pins as a sticky OCCLUDER over the scrolling drum (FeedPage /
