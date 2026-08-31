@@ -15,9 +15,11 @@ using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Account;
 
@@ -274,6 +276,7 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
         CreateHallHandler halls,
+        IStringLocalizer<PublicResource> localizer,
         CancellationToken cancellationToken)
     {
         var user = await userManager.GetUserAsync(ctx.User);
@@ -286,9 +289,10 @@ public static class AccountEndpoints
 
         var email = user.Email ?? user.UserName ?? string.Empty;
         var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        var studioName = BuildStudioName(displayName, localizer);
 
         await ProvisionStudioForUserAsync(
-            user, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
+            user, displayName, studioName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
 
         // Reissue the auth cookie so the new tenant and role claims take effect immediately.
         await signInManager.RefreshSignInAsync(user);
@@ -298,9 +302,18 @@ public static class AccountEndpoints
     // Single provisioning path shared by registration and create-studio: assigns a new
     // tenant to the user, creates the tenant, gives it its default SPACE, grants the Host facet role,
     // and records the studio_name claim surfaced in the workspace header.
+    //
+    // #4734 — `studioName` is now resolved by the CALLER, not recomputed here from `displayName`.
+    // HandleCompleteHostOnboarding has a dedicated "Studio name" field (page-canon: step 1, "Next"
+    // disabled until non-empty) — a host who types "Синтез Йога" there means the studio to be named
+    // exactly that, not "Синтез Йога's Studio"/"Студія «Синтез Йога»". Only HandleCreateStudio, which
+    // has no studio-name input at all (it derives `displayName` from the person's own email), still
+    // needs BuildStudioName's synthesized default. Collapsing both into one unconditional
+    // BuildStudioName(displayName) call here is what silently mangled every wizard-typed studio name.
     private static async Task ProvisionStudioForUserAsync(
         FlowOSUser user,
         string displayName,
+        string studioName,
         string email,
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
@@ -314,7 +327,6 @@ public static class AccountEndpoints
         user.AssignTenant(tenantId);
         await userManager.UpdateAsync(user);
 
-        var studioName = BuildStudioName(displayName);
         var slug = await ReserveStudioSlugAsync(tenantRepository, displayName, email, cancellationToken);
 
         // The tenant AND its default space, together (#2534, #2603). This used to be two steps written
@@ -362,10 +374,18 @@ public static class AccountEndpoints
             new ActivateStudentFacetCommand(PlatformActorId.From(user.Id), displayName), ct);
     }
 
-    internal static string BuildStudioName(string fullName)
+    // #4734 — this used to be a hardcoded English template ("{0}'s Studio" / "My Studio"), so a studio
+    // provisioned while browsing in Ukrainian got its permanent Name stored with an untranslated English
+    // possessive suffix baked onto a Ukrainian display name ("Синтез Йога's Studio") — reported live via
+    // a community screenshot. Localized via the CURRENT request culture at provisioning time (resolved
+    // through the injected IStringLocalizer<PublicResource>), since this name is written once and persisted
+    // as the tenant's Name — there is no later render pass that could apply the right locale instead.
+    internal static string BuildStudioName(string fullName, IStringLocalizer<PublicResource> localizer)
     {
         var trimmed = fullName.Trim();
-        return trimmed.Length == 0 ? "My Studio" : $"{trimmed}'s Studio";
+        return trimmed.Length == 0
+            ? localizer["Register.DefaultStudioNameFallback"]
+            : localizer["Register.DefaultStudioName", trimmed];
     }
 
     internal static string BuildStudioSlug(string fullName, string email)
@@ -1166,6 +1186,7 @@ public static class AccountEndpoints
         CreateHallHandler halls,
         SetDisciplinesWelcomedHandler setDisciplinesHandler,
         UpdateStudioSettingsHandler updateSettingsHandler,
+        IStringLocalizer<PublicResource> localizer,
         [Microsoft.AspNetCore.Mvc.FromForm] CompleteHostOnboardingRequest request,
         CancellationToken cancellationToken)
     {
@@ -1178,9 +1199,16 @@ public static class AccountEndpoints
             return Results.Redirect(StudioWorkspaceHome);
 
         var email = user.Email ?? user.UserName ?? string.Empty;
-        var displayName = string.IsNullOrWhiteSpace(request.PlaceName)
+        var placeName = request.PlaceName?.Trim();
+        var displayName = string.IsNullOrWhiteSpace(placeName)
             ? (email.Contains('@') ? email[..email.IndexOf('@')] : email)
-            : request.PlaceName.Trim();
+            : placeName;
+        // #4734 — a typed "Studio name" (page-canon: step 1, required non-empty to advance) IS the
+        // studio's name, used verbatim; BuildStudioName's synthesized default is a fallback for the
+        // untyped case only, matching HandleCreateStudio's own no-input path.
+        var studioName = string.IsNullOrWhiteSpace(placeName)
+            ? BuildStudioName(displayName, localizer)
+            : placeName;
 
         // #2564 — the wizard's own first-space step; falls back to the same anonymous default every
         // other provisioning door uses when the host leaves it blank or types an invalid capacity.
@@ -1189,7 +1217,7 @@ public static class AccountEndpoints
             : null;
 
         await ProvisionStudioForUserAsync(
-            user, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken,
+            user, displayName, studioName, email, userManager, roleManager, tenantRepository, halls, cancellationToken,
             request.SpaceName, spaceCapacity);
 
         var tenantId = user.TenantId!.Value;
