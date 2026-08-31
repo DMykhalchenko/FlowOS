@@ -5,11 +5,18 @@ using Xunit;
 namespace FlowOS.Tests.Unit.Web.Account;
 
 // #2902 — Resolve returns the ring CENTRE-ANCHORED: the lowest-rank present cell (the facet anchor,
-// «Актуальне» when Student is in the set) sits at the physical centre, and the rest fan out alternating
-// sides outward by operational-frequency rank. The per-role WHICH-cells-resolve contract (counts,
-// AllowsCreate, host-only membership) is unchanged; only their ORDER is. These single-role calls exercise
-// the pure function's facet blocks directly — production always includes Student (see the [Student, …]
-// centre = «Актуальне» invariant covered by FeedGroupOrderTests).
+// «Актуальне» when Student is in the set) sits at the centre, and the rest fan out alternating sides
+// outward by operational-frequency rank. The per-role WHICH-cells-resolve contract (counts, AllowsCreate,
+// host-only membership) is unchanged by every pass since; only their ORDER moves. These single-role calls
+// exercise the pure function's facet blocks directly — production always includes Student (see the
+// [Student, …] centre = «Актуальне» invariant covered by FeedGroupOrderTests).
+//
+// #4800 — every facet here is past the ~7-cell threshold, so the ring is TWO levels (§6a-group) and the
+// anchor law governs the TOP one. Resolve's flat list is the section arrangement: units in ring order,
+// each section's cells contiguous behind it in plain rank order. The consequence for this file is that
+// «what is centred» is a question about the top-ring projection (TopRingCentre below), never about an
+// index into the flat list — those two were the same sentence before this issue and are not now. #4835
+// migrated the three order assertions here that still spoke the old law and left main red.
 public sealed class FeedGroupPolicyTests
 {
     [Fact]
@@ -30,24 +37,34 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 14 cells (#3731 added «Тарифи»), no «Актуальне» (Student absent here), so «Розклад» — the
-        // teacher's lowest-rank cell — is the centre, with frequency fanning outward (TeacherRankOrder).
+        // 14 cells, no «Актуальне» (Student absent here). #4800 put the ring past the ~7-cell
+        // threshold into TWO levels (§6a-group), so Resolve no longer returns the single-ring
+        // centre-anchored fan-out of every cell — it returns the SECTION arrangement, flattened: each
+        // top-level unit in ring order, and a section's own cells contiguous behind it in plain rank
+        // order. The ids below are that arrangement, derived from TeacherRankOrder by hand rather than
+        // copied off a failing run:
         //
-        // «Тарифи» is inserted MID-LIST (below «Абонементи»), so cells ranked before it keep their exact
-        // positions while every cell ranked after it swaps arms: the fan-out alternates sides by rank
-        // index, and one insertion shifts every later index by one. Here that is «Зміст»/«Досягнення»,
-        // which trade the head for the tail.
+        //   unit keys (a section ranks by its BEST cell) — Графік 1 (Розклад), Люди 2 (Нові учні),
+        //   Гроші 4 (Оплати), Спільнота 13 (Зміст). The teacher has no «Актуальне», so «Графік» — the
+        //   section holding their lowest-rank cell — is unit 0, and the rest fan outward: Люди right,
+        //   Гроші left, Спільнота right. Left arm reads centre-outward, hence Гроші first.
+        //
+        // What this test asserts did NOT change: which cells a teacher resolves, and the block
+        // contract below. Only their order did, and only because the ring gained a level.
         Assert.Equal(14, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.ContentId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.OrdersId,
-                FeedGroupPolicy.BookingsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.SpacesId,
-                FeedGroupPolicy.ScheduleId,
-                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.SlotsId,
-                FeedGroupPolicy.WaitlistId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.MembershipPlansId,
-                FeedGroupPolicy.AchievementsId,
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
+                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
+                FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.SlotsId,
+                FeedGroupPolicy.BookingsId,
+                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
+                FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
             ],
             ids);
+
+        // The law that replaced the flat centre: on the TOP ring, the anchor section is centred.
+        Assert.Equal(FeedGroupPolicy.SectionClasses, TopRingCentre(groups));
 
         // Create affordances: «Розклад» allows create (the CreateMenu's event types). «Клієнти» does NOT
         // (#3223): the feed's only create trigger is «Додати подію», which creates a CLASS — never a client —
@@ -73,32 +90,33 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Host]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 16 cells (#3183 added «pro-upgrade», #3731 «Тарифи», #4646 «Оренда»), no «Актуальне» here, so
-        // «Оплати» — the host's highest-frequency cell — is the centre, «Клієнти»/«Заняття» flanking it,
-        // frequency fanning outward (HostRankOrder). «Тарифи» ranks one tier below «Абонементи»;
-        // «pro-upgrade» stays ranked LAST (shown only to a non-Pro studio; the store drops it for Pro).
+        // 16 cells, no «Актуальне» here either, so the same two-level arrangement applies (§6a-group,
+        // #4800) and the same derivation gives the order below:
         //
-        // «Тарифи» is inserted MID-LIST, so cells ranked before it (Оплати…Абонементи) keep their exact
-        // positions while every cell ranked after it swaps arms — the fan-out alternates sides by rank
-        // index, and one insertion shifts every later index by one: «Зміст»/«Досягнення»/«pro-upgrade»
-        // move to the head, «Сповіщення»/«Практики» to the tail.
+        //   unit keys — Гроші 1 (Оплати), Люди 2 (Клієнти), Графік 3 (Заняття), Спільнота 11 (Зміст).
+        //   A host lives in «Оплати», so «Гроші» is unit 0 — which is exactly the #2902 promise that
+        //   §6a-group carries up to the top level — and the rest fan out: Люди right, Графік left,
+        //   Спільнота right.
         //
-        // #4646 — «Оренда» is appended one place BEFORE «pro-upgrade», which is still an insertion for
-        // that one cell: it keeps its rank and swaps arms again, head → tail, while «Оренда» takes the
-        // head it vacated. Both sit at the wrap seam, which is ring-adjacent, so neither moves in the
-        // reader's hands; every other cell is byte-identical to its pre-#4646 place.
+        // «Оренда» (#4646) and «pro-upgrade» (#3183) keep their ranks and therefore sit at the tail of
+        // «Графік» and «Гроші» respectively, rather than at the ring's wrap seam as they did when the
+        // ring had one level. That is the level change, not a re-ranking: neither cell moved in the
+        // rank list.
         Assert.Equal(16, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId,
-                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.BookingsId,
-                FeedGroupPolicy.SlotsId,
-                FeedGroupPolicy.PaymentsId,
-                FeedGroupPolicy.ClientsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.WaitlistId,
-                FeedGroupPolicy.ProductsId, FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.NotificationsId,
-                FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ProUpgradeId,
+                FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
+                FeedGroupPolicy.HostLeasesId,
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
+                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
+                FeedGroupPolicy.ProUpgradeId,
+                FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.NotificationsId,
+                FeedGroupPolicy.PractitionersId,
+                FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
             ],
             ids);
+
+        Assert.Equal(FeedGroupPolicy.SectionMoney, TopRingCentre(groups));
 
         // «Студія» allows create (event types); «Клієнти» does NOT (#3223 — the «Додати подію» menu creates
         // a class, not a client; see the teacher test).
@@ -143,16 +161,48 @@ public sealed class FeedGroupPolicyTests
     [Fact]
     public void Resolve_AllFacets_CentresActual_AndPreservesInventory()
     {
-        // A degenerate combination (roles never mix in production); it guards that the fan-out drops no cell
-        // and still centres «Актуальне» when it is present. HostRankOrder wins (Host present), and the three
-        // teacher-only cells absent from it are appended, not dropped.
+        // A degenerate combination (roles never mix in production); it guards that the fan-out drops no
+        // cell and still centres «Актуальне» when it is present. HostRankOrder wins (Host present), and
+        // the teacher-only cells absent from it are appended, not dropped.
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
         var ids = groups.Select(g => g.Id).ToList();
 
         // #3183 +1 «pro-upgrade» (Host descriptor); #3731 +1 «Тарифи»; #4646 +1 «Оренда» (Host-only).
         Assert.Equal(22, ids.Count);
         Assert.Equal(22, ids.Distinct().Count());
-        Assert.Equal(FeedGroupPolicy.ActualId, ids[(ids.Count - 1) / 2]); // «Актуальне» at the physical centre
+
+        // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
+        // A section's cells are contiguous and sections have different sizes, so the flat list's middle
+        // index is not the anchor's position and asserting on it says nothing: here «Актуальне» sits at
+        // index 9 of 22 purely because «Спільнота» and «Люди» happen to hold nine cells between them.
+        // What §6a-group actually promises is that the TOP ring — one entry per section, plus every
+        // section-less cell standing for itself — is centred on «Актуальне». That is what is asserted.
+        Assert.Equal(FeedGroupPolicy.ActualId, TopRingCentre(groups));
+
+        // And the level below still holds its own law: inside a section, plain rank order, no anchor.
+        var money = ids.Where(id => groups.First(g => g.Id == id).SectionId == FeedGroupPolicy.SectionMoney);
+        Assert.Equal(
+            [
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
+                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
+                FeedGroupPolicy.ProUpgradeId,
+            ],
+            money);
+    }
+
+    // The top ring, as the adapter builds it: walk the arranged list and take each unit once — a
+    // section by its id, a section-less cell by its own. Its centre is what the #2902 anchor law now
+    // governs (§6a-group), which is why every «what is centred» assertion above goes through here
+    // rather than indexing the flat list.
+    private static string TopRingCentre(IReadOnlyList<FeedGroupDescriptor> groups)
+    {
+        var units = new List<string>();
+        foreach (var g in groups)
+        {
+            var unit = g.SectionId ?? g.Id;
+            if (!units.Contains(unit)) units.Add(unit);
+        }
+        return units[(units.Count - 1) / 2];
     }
 
     [Fact]
