@@ -150,23 +150,50 @@ Editor (content hub):
 Status (paired with text, never colour alone):
   success-check, warning-triangle, info, error, forbidden, pending
 
-Role icons (header account menu, #2653, reworked #2691/#2692) — an outlined flame glyph (owner
-reference: a thin-line teardrop contour + one inner curl stroke, not a solid fill or the original
-bulb-and-rays) is the shared motif for the two PERSON facets, in a container that names the role:
-  role-teacher      (open palm holding a diya — a shallow clay oil lamp with a rising flame; #2828)
-  role-student      (person's bust, the flame near the head — an "idea!" reading)
-  role-host         (a lighthouse — lamp room + light rays atop a tapered tower, standing over
-                     the water — deliberately its own glyph, not the flame: Host is
-                     responsibility for a PLACE (page-canon §6c B), not a person carrying a
-                     light, so the container itself carries the "light" reading instead)
+Role icons (header account menu, #2653; redrawn #4798 from the owner's own reference drawings,
+kept as the эталон at `components/FlowIcon/reference/role-*.png`) — the shared motif is a PERSON
+IN PRACTICE. Each facet is the same body in a different posture, and what surrounds it says what
+the facet is responsible for:
+  role-teacher      (a seated figure, hands joined at the chest, under a double halo arc — the
+                     one who holds the practice; the arcs are attention radiating from the seat)
+  role-student      (a standing figure in tree pose — the one who practises; the only asymmetric
+                     glyph of the three, because balance is the posture being held)
+  role-host         (the same seated figure under a gable roof — Host is responsibility for a
+                     PLACE (page-canon §6c B): the figure does not change, a room appears around
+                     it. The roof is what the эталон's four arrows are DOING — their tips step
+                     down from the tall inner pair to the shorter outer one, and that stepped
+                     profile is a pitch. Drawn as loose arrows the glyph reads as a picket fence
+                     and the pitch is the first thing lost at 16px, so the roof carries it at
+                     every size and the arrows return underneath at lg)
+
+Supersedes the light motif of #2691/#2692/#2828 (flame-in-palm, flame-near-head, lighthouse).
+That family read as three light sources; this one reads as one person in three relations to a
+practice, which is what the facets actually are.
 ```
 
-The rays render at every optical tier for the role-icon set specifically — unlike most
-icons here, where detail is graded sm/md/lg, the light-emission strokes are the one
-feature tying the three into a recognizable family, and dropping them at Small would
-make that family unrecognizable as one.
+**These three are the owner's own drawings, used as drawn** — the glyphs are the vector outlines of
+`components/FlowIcon/reference/role-*.svg`, not an interpretation of them. There are no deviations to
+list, and a change to any of the three is a change to the reference file first.
 
-Each glyph is drawn in all three optical tiers (Small/Medium/Large).
+That makes the set unlike every other icon here in two ways, both deliberate:
+
+- **They are filled outlines, not strokes.** `fill: currentColor`, and the svg's own `stroke-width`
+  does not apply to them. Each glyph carries a `transform` that maps the source's 2560-unit space
+  into the 24 viewBox and then FITS it to the 20-unit live area — the three sketches were drawn at
+  different scales, and without the fit they sit at three different optical sizes in the same row.
+- **The drawing never changes across tiers; the rendering does.** An outline traced from a 256px
+  drawing is about half a pixel wide at 16 — a ghost. So it is stroked in its own colour to bring
+  the weight back: heaviest at Small, none at Large, where the drawing carries itself. Same "keep
+  the absolute weight constant" idea as the stroke-width rule above, applied to a filled glyph.
+
+Detail is therefore NOT graded here — there is one drawing, and it is the reference's. Two earlier
+#4798 attempts did grade it (a simplified silhouette below Large, with the joined hands and the
+arrows added above), and both were rejected: the simplification is a redrawing, however small, and
+the thing being redrawn is someone's own hand.
+
+`RoleIconTests` holds all of it, because nothing in the component does — grade the drawing or drop
+the outline weight and the icons still look correct at 24px in review while turning into ghosts on a
+phone.
 
 ---
 

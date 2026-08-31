@@ -24,6 +24,7 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 - **A11y:** a `FlowIcon` labels itself by `Name` by default. Inside a labelled control the icon is redundant to that label and must be `Decorative="true"` — otherwise the control double-announces (its `aria-label` **and** the icon's). Standalone icons stay self-labelled (default).
 
 - Stroke-width context-driven; one accent fill permitted, otherwise no fills. `currentColor` — inherits state colour; optional take-glow only when the icon **is** the accent (never colour-as-meaning alone).
+- **The `role-*` set is the one exception to "stroked, not filled" (#4798).** Those three are the owner's own drawings traced as outlines, so they are `fill: currentColor` and the svg's `stroke-width` does not reach them; they carry their own fit transform and their own tier-varying outline weight instead. Rules for changing them — the reference file first, never the path data — are in `icon-system-spec.md` → *Role icons*.
 - **Container shapes are one family:** type → **squircle** (thin contour, type colour); person → **nebula/circle** (not from the icon set — see [FlowAvatar](../FlowAvatar/spec.md)); shell-chrome / standalone / empty-state lead → **crest** (thin `currentColor` ring via the global `.s-crest` utility). **NavDock keeps bare icons.** Never containers on data-dense list rows.
 
 ## Composition
