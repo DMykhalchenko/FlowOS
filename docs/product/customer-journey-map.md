@@ -45,17 +45,30 @@ A single hard gate sits between stages, settled in onboarding-spec:
 So the funnel deliberately keeps friction near-zero at Contact→Registration and raises it only
 where commitment begins. Instrument the verification step as a distinct conversion point.
 
-> **This gate is INTENT, not current behaviour (#3640).** Nothing enforces it today: `BookingPage` carries
-> only `[Authorize]`, and there is no `RequireConfirmedAccount` anywhere. A signed-in person books without a
-> verified address. What "verified" even means splits by sign-up path, and the split is easy to misread:
-> the Google and Facebook paths set `EmailConfirmed = true` deliberately and correctly (the provider owns
-> the mailbox and already checked it), while **password registration leaves it `false` forever** —
-> `HandleRegister` never sets it and nothing ever sends a confirmation link. The consuming half exists
-> (`HandleVerifyEmail` confirms a token properly); `GenerateEmailConfirmationTokenAsync` appears nowhere in
-> the repository, so nothing was ever built to send one. The line is kept because the gate is still the intended design — but it is written
-> here in the present tense, and #3640 was filed as an S1 funnel blocker on the strength of reading it
-> that way. Whether to build the gate or drop the promise is an open product decision; until it is made,
-> do not infer enforced behaviour from this section. Verify against the code before acting on it.
+> **This gate is now ENFORCED — measured 2026-08-31 (#4852), after being intent-only for months.**
+> Both halves that were missing have shipped, and this note records which, because the paragraph above
+> was written in the present tense while nothing enforced it and #3640 was filed as an S1 funnel blocker
+> on the strength of reading it that way:
+>
+> - **The sender** (#3665). `HandleRegister` now calls `GenerateEmailConfirmationTokenAsync` and sends
+>   the link (`AccountEndpoints.cs`). A failed or unconfigured send does **not** fail registration — the
+>   account is real and is signed in regardless.
+> - **The gate** (#4787, owner authorization 2026-08-30). Booking and waitlist enrolment refuse an
+>   account whose email is unconfirmed, enforced **in the domain** — `Booking.Create` and
+>   `WaitlistEntry.Join` throw `booking.email_not_confirmed` — not at the UI. The self-service callers
+>   (`PublicBookingEndpoints`, `EventDetailClient`) resolve it through `ActorEmailConfirmationLookup`,
+>   which reads `FlowOSUser.EmailConfirmed` from the store rather than from the auth cookie — the cookie
+>   is not reissued when the address is confirmed, so a claim would be stale exactly when it mattered.
+>
+> **Two things this note deliberately does NOT claim.** Account *creation* is still not gated on
+> confirmation, by design (#3665) — a person registers, is signed in, and browses; only the commitment
+> act is refused. And the OAuth paths set `EmailConfirmed = true` deliberately and correctly, because
+> the provider owns the mailbox and has already checked it — that is not a hole in the gate, it is the
+> gate being satisfied by a stronger proof.
+>
+> There is still no `RequireConfirmedAccount` anywhere, and there should not be: an ASP.NET Identity
+> page-level flag would gate *browsing*, which this section says is open. Do not read its absence as
+> the gate being absent — that inference is what produced #3640.
 
 ---
 

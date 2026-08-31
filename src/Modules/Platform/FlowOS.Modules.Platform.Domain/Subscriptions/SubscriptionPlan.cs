@@ -3,16 +3,22 @@ namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 // The paid plan a subscription grants. Persisted by ORDINAL — append-only (a new tier goes at the END;
 // reordering would silently relabel stored rows; a rename is safe since only the number persists).
-// The free/core product is the ABSENCE of a subscription, not a Plan value — so there is no Free member
-// here. Three tiers per DEC-088 (docs/domain/decision-log.md): Pro=0 is the original single tier
-// (#3175, Shop + Gamification) and is kept as the 2500 UAH/month "Growth" tier's enum name to avoid
-// renaming it across every `IsProAsync`/`GrantsPro` call site — those remain a valid "on ANY paid tier"
-// check since the tiers are cumulative (each higher tier is a strict superset of the one below).
-// Starter/Business are new (#4333); their ordinal position reflects introduction order, not price order
-// — DEC-088 is the source of truth for tier price and capability ranking, not this enum's numbering.
+// The free/core product is the ABSENCE of a subscription, not a Plan value — so there is no Free member.
+//
+// DEC-093 (2026-08-26, owner correction of DEC-088): FlowOS sells exactly ONE paid subscription. The
+// 500 / 2700 / 5000 UAH figures are its three BILLING PERIODS (month / six months / year), not three
+// tiers — see BillingPeriod. Starter and Business are the remains of DEC-088's three-tier reading and
+// were never sold; they are left here UNSOLD rather than deleted, because this enum is persisted by
+// ordinal and renumbering it for tidiness is exactly the silent-relabel hazard above.
+//
+// Do not build a capability check on this enum. Every entitlement gate is plan-agnostic by design:
+// IProEntitlementQuery.IsProAsync -> Subscription.GrantsPro reads Status and never Plan, so no value
+// here grants more than another. The tier-rank ladder built for DEC-088 (SubscriptionTierRank,
+// Subscription.GrantsAtLeast, IProEntitlementQuery.IsAtLeastAsync, #4476) is wired end to end but has
+// no consumer at the top — a documented dead mechanism, not an active ladder.
 public enum SubscriptionPlan
 {
-    Pro = 0,       // "Growth" tier, 2500 UAH/month — Shop, Gamification, revenue-protection automations.
-    Starter = 1,   // 500 UAH/month — the entry paid tier: online payment-provider connect only.
-    Business = 2,  // 5000 UAH/month — Advanced Analytics, AI Assistant, full Integrations.
+    Pro = 0,       // The one paid subscription. Priced by BillingPeriod, not by this value.
+    Starter = 1,   // Unsold — DEC-088 residue, retained only because the ordinal is persisted.
+    Business = 2,  // Unsold — DEC-088 residue, retained only because the ordinal is persisted.
 }

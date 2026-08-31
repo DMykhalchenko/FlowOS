@@ -183,11 +183,13 @@ This is the operational proof of Constitution II.5 — "free tier is permanent a
 
 These are **product-strategy calls, not architecture** — surfaced, not invented.
 
-**One of them is now closed:** item 3's *Payments / taking money* case was ratified
-2026-08-18 (#4163, DEC-082) — the settlement **rail** is free, the automation over it is
-Pro. It is kept in place below, marked, rather than deleted: the reasoning is what stops
-it being re-opened by the intuitive reading, and the three sibling cases in the same item
-are still open and are decided by the same test.
+**One of them is now closed, and closed the OPPOSITE way from how it was first ratified:**
+item 3's *Payments / taking money* case was ratified 2026-08-18 (#4163, DEC-082) as
+"the rail is free", then **reversed on 2026-08-23** by an owner ruling on the #4337 PR,
+recorded in DEC-093. Connecting an **online** rail is what the one paid subscription
+unlocks. Both readings are kept below, marked, rather than the losing one deleted: the
+free-rail argument is the intuitive one and will be proposed again, and the three sibling
+cases in the same item are still open and are decided by the same test.
 
 1. **Pro directory name** — recommend `pro/`; owner confirms (`pro/` vs `ee/` vs other).
 2. **Base-capacity thresholds (Axis 2)** — the concrete free-tier limits in domain units
@@ -195,13 +197,21 @@ are still open and are decided by the same test.
    penalize growth." Values are a pricing decision — owner/product owns them.
 3. **Ambiguous capabilities on the function axis** — confirm the free/Pro side for the
    genuinely borderline cases:
-   - **Payments / taking money — RATIFIED 2026-08-18 (#4163, owner: Danylo). The
-     settlement RAIL is free; the automation on top of it is Pro.** So: cash, POS and
-     manual record-a-payment are free, *and so is taking money online* — creating a
-     checkout, receiving the provider webhook, and seeing the payment recorded, through
-     **one** provider. Pro is what sits above the rail: automated reconciliation,
-     accounting/bookkeeping and exports, **multiple** providers, and refund/dispute
-     workflow.
+   - **Payments / taking money — SETTLED, but not as first ratified. Current rule
+     (owner ruling 2026-08-23 on the #4337 PR, recorded in DEC-093): connecting an
+     ONLINE payment rail is what the one paid subscription unlocks.** Free: cash, manual
+     record-a-payment, and a PrivatBank «Термінал» — a card handed over at the desk,
+     for which `PaymentProviderRail.IsOnline` is false. Paid: creating an online
+     checkout and receiving the provider webhook, plus everything above the rail —
+     automated reconciliation, accounting/bookkeeping and exports, refund/dispute
+     workflow. The line is «is the payer in the room?».
+     > *Superseded reading, kept because it is the intuitive one:* DEC-082 (#4163,
+     > 2026-08-18) ratified the rail as **free** — cash, POS, manual record *and* taking
+     > money online through **one** provider — with Pro beginning at reconciliation and
+     > multiple providers. Its two guards were **not** reversed and still bind: any fee
+     > touching online payments is a flat subscription charge and never a percentage of
+     > volume (Article II.3), and the free path must not be degraded to push conversion
+     > (Article II.6).
 
      This item previously said only "manual record-a-payment = free; automated
      bookkeeping = Pro" and left the rail itself unaddressed, which is the gap #4163 was

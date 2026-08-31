@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
-// SubscriptionPlan's persisted ordinal (Pro=0, Starter=1, Business=2) is INTRODUCTION order, append-only
-// per that enum's own doc comment — it is never safe to compare with `<`/`>=`. DEC-088 (decision-log.md)
-// orders the tiers by price/capability instead: Старт(500) < Розвиток/Pro(2500) < Бізнес(5000). This is the
-// one place that price-rank ordering lives; every "at least tier X" check goes through it, never through
-// the enum's own int value.
+// DEAD MECHANISM, kept deliberately and named as such (#4476). Measured 2026-09-01: its only caller is
+// Subscription.GrantsAtLeast, which is itself reached only through IProEntitlementQuery.IsAtLeastAsync,
+// which no consumer calls — a live-looking chain with nothing at the top of it.
+// Built for DEC-088's three-tier ladder (Старт 500 < Розвиток/Pro 2500 < Бізнес 5000). DEC-093 (owner
+// correction 2026-08-26) established that FlowOS sells ONE paid subscription and those figures are its
+// billing PERIODS, not tiers — so there is no price rank to order and nothing calls this.
+//
+// The premise it was built on is still true and is why it is not simply deleted: SubscriptionPlan's
+// persisted ordinal (Pro=0, Starter=1, Business=2) is INTRODUCTION order, append-only, and is never
+// safe to compare with `<`/`>=`. If a real ladder is ever sold, rank belongs here rather than in the
+// enum's int value. Until then, the entitlement check is IProEntitlementQuery.IsProAsync, which is
+// plan-agnostic by design.
 public static class SubscriptionTierRank
 {
     private static readonly IReadOnlyDictionary<SubscriptionPlan, int> Ranks = new Dictionary<SubscriptionPlan, int>

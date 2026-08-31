@@ -2800,7 +2800,22 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-082
 - Title: The payment settlement RAIL is free; only the automation over it is Pro — taking money online is the right to gather, not relief of operational pain
-- Status: Decided
+- Status: **Allocation REVERSED 2026-08-23 (owner ruling on the #4337 PR, recorded in DEC-093); the two
+  guards below remain in force.** This entry selected variant B — the rail is free. Five days later the
+  owner selected variant A's substance on the implementing PR: connecting an **online** payment rail is
+  what the one paid subscription unlocks, while cash, manual record and a PrivatBank «Термінал» at the
+  desk stay free permanently (`PaymentProviderRail.IsOnline` is false for the terminal). The reversal
+  answers this entry's strongest objection rather than overruling it — "the free tier can only be paid
+  in cash" is not the outcome, because a card terminal is free.
+  **What did NOT reverse:** both *Consequences* below (flat charge never a percentage; the free path
+  never degraded to push conversion) were written for the free-rail world and bind harder now that the
+  rail is paid. DEC-093's flat 500 ₴/month with no volume share is what satisfies the first.
+  The entry is corrected in place rather than rewritten because a decision log is trusted precisely
+  for showing what was decided and later undone — see `docs/product/licensing-and-monetization.md` §18
+  for the current allocation, which carries this entry's losing argument verbatim so it is met rather
+  than rediscovered.
+- Superseded by: DEC-093 (allocation only)
+- Original status: Decided
 - Priority: P3
 - Owner: Danylo (recorded on #4163)
 - Decision Deadline: before any plan-gating touches `src/Modules/Payments/**`, and before a Pro price
@@ -2846,9 +2861,12 @@ code-anchor) and are removed from that file as they are formalized.
   - The free cash/POS/online path must not be **degraded, slowed, or made harder to reach** to push
     conversion (Article II.6). A change that makes the free path worse and the Pro path better at the
     same time is this pattern, whatever the intent.
-  - Nothing is gated today: LiqPay/Monobank stay in kernel, so neither implementation path offered by
-    #4163 is exercised on existing code. The Pro half is unbuilt; when written it belongs in `pro/` per
-    the blueprint §3 doctrine, which needs no new ADR to say so.
+  - ~~Nothing is gated today: LiqPay/Monobank stay in kernel, so neither implementation path offered by
+    #4163 is exercised on existing code.~~ **No longer true — #4337 built the gate on 2026-08-23.**
+    LiqPay/Monobank do stay in the kernel (the *licence* boundary did not move), but
+    `PaymentProviderConnectionsClient.ConnectAsync` now refuses a non-Pro subject for any provider whose
+    rail `IsOnline()` (`platform.pro_required`); Rotate/UpdatePayout/Disconnect are deliberately
+    ungated. Measured 2026-08-31 on #4852.
   - `/pricing` (#4151) keeps its current Pro contents (Shop, Achievements). Had this gone the other way,
     Pro would have become materially more valuable and the recommended price would have had to rise
     before being set.
@@ -4297,3 +4315,53 @@ owner expects messaging «позже»). It does not change this decision: ADR-0
 binding *and* an eventual sending job, so the two were never in tension. A sending platform bot reuses this
 binding — which already stores the chat id, because a bot that cannot answer is indistinguishable from a
 broken one (#4788).
+
+---
+
+## DEC-102
+- Title: Constitution Article II.2 is amended — discovery ranks by relevance, not by Довіра; recorded as an Article II.7 amendment rather than a silent edit
+- Status: Decided (documentation correction of a rule a ratified decision had already overturned)
+- Priority: P2
+- Owner: Zenbook (correction, 2026-08-31, on #4852) — recording an amendment the project had **already
+  made** in DEC-035 and never carried into the constitution. No new product decision is taken here.
+- Supersedes: nothing. It **corrects** Article II.2's mechanism sentence to match DEC-035.
+- Related: DEC-035 (trust is non-operational; the feed is relationship-driven, never trust-ranked),
+  DEC-022/DEC-029 (the opaque ledger), Article II.1 (Довіра will never be sold), Article II.7 (amendment
+  procedure), `docs/product/trust-mechanism-spec.md` (telos), `docs/product/trust-economy.md`.
+- Context: Article II.2 read *"Discovery and ranking are driven by Довіра — earned acts, not paid
+  placement."* DEC-035 (2026-06-16) decided the opposite mechanism: **trust is non-operational by
+  design** — formative and structural, "never a gating/ranking lever" — and discovery "ranks by
+  relevance, not Довіра". DEC-035 issued a doc fix naming exactly one file,
+  `practitioner-first-blueprint.md` §8, and that file **was** corrected (measured 2026-08-31: its
+  `SearchPractitioners` row reads "ranked by **relevance** … **not** by Довіра"). The constitution
+  carries the same rule and was never touched, so for ten weeks **the highest standard in the project
+  stated a rule a ratified decision had overturned**, while the subordinate document stated the
+  correction.
+
+  That asymmetry is the finding, not a footnote: a DEC's `Impacted Docs` field was **filled in and
+  complete-looking** and still missed the governing document. The mechanism did not fail by being
+  skipped — it failed by being answered from the file the author happened to be holding. See
+  `documentation-governance.md` → *Drift detection* for what was adopted in response and what was
+  deliberately declined.
+- Decision: Article II.2's **promise is unchanged and unweakened** — actors are never ranked by
+  willingness to pay. Only its **mechanism sentence** is corrected: discovery and ranking are driven by
+  **relevance** (discipline, place, time, existing relationship), and Довіра is explicitly named as
+  *not* a ranking input.
+- Why this strengthens rather than relaxes Article II: the original sentence made trust a discovery
+  lever, which is precisely how a trust signal becomes a **shopping signal** — something to be
+  optimised for, farmed, and eventually traded. Article II.1 refuses to sell Довіра; ranking by it
+  re-functionalises it into the asset II.1 protects, by a route II.1's own words do not cover. The
+  amended text closes that route.
+- Article II.7 compliance, stated because II.7 is the article that governs this edit:
+  - **Documented rationale** — this entry.
+  - **Public record** — issue #4852 and the PR that carries this change.
+  - **Why the change serves the people the platform exists for, not revenue** — it removes an incentive
+    to accumulate trust *in order to be found*, which is the incentive that turns a formative mirror
+    into a scoreboard. It has no revenue consequence in either direction: nothing about it is
+    purchasable before or after, and no paid feature gains or loses reach.
+- Consequences:
+  - No code change. Discovery already ranks by relevance; there has never been a trust-ranked query
+    (`SearchPractitioners`, per DEC-035 and the blueprint row above).
+  - Any future proposal to rank by Довіра now contradicts the constitution explicitly rather than
+    finding support in it, and needs its own Article II.7 amendment to proceed.
+- Risks if Delayed: n/a — applied.

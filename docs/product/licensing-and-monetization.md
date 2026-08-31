@@ -719,7 +719,7 @@ Same "return of power vs amplification" line as funding-thesis / §16 — stated
   tooling beyond the kernel.
 - **Both:** white-label / custom domain, priority support, advanced analytics (as §16).
 
-### Settling the hardest case on this axis: taking money (RATIFIED 2026-08-18, #4163 / DEC-082)
+### Settling the hardest case on this axis: taking money (DEC-082 2026-08-18, REVERSED 2026-08-23 — see DEC-093)
 
 The axis above was written without answering whether **receiving a payment online** is
 "the right to gather" or "relief of operational pain". #4163 was raised because the
@@ -727,39 +727,60 @@ answer was load-bearing and the docs only covered bookkeeping automation on top 
 payment, never the payment RAIL itself. Owner ruling (Danylo): **the rail is free; the
 automation over it is Pro.**
 
-| | |
-|---|---|
-| **Free** | Cash · POS terminal · manual record-a-payment · **taking money online** — checkout, provider webhook, payment recorded — through **one** provider |
-| **Pro** | Automated reconciliation · accounting/bookkeeping and exports · **multiple** providers · refund and dispute workflow |
+> **The allocation below was reversed before it was ever built.** DEC-082 (2026-08-18) selected
+> variant B — the online rail is free. On **2026-08-23** the owner ruled the other way on the #4337 PR,
+> and DEC-093 records the result: the one paid subscription is what **unlocks online payments**
+> (LiqPay / Monobank connect). The table therefore reads as it does *today*, not as DEC-082 left it.
+> DEC-082's two **guards** were not reversed and are restated below, because they are what makes the
+> current allocation constitutional at all.
 
-The reasoning, because the opposite reading is the intuitive one and will be proposed
-again: the automation inside an online payment is the *reconciliation*, which this
-section already places in Pro. The rail is a way to **receive** money — the practitioner's
-core economic act, not the organising of it. The Telegram precedent points the same way
-rather than the other: there the manual *channel* is free and the orchestration over it is
-Pro, so the payment *channel* is free and the orchestration over it is Pro. Reading that
-precedent as "integration = Pro" inverts which half it assigns where.
+| | Today (owner ruling 2026-08-23, #4337 / DEC-093) | As DEC-082 had it (superseded) |
+|---|---|---|
+| **Free** | Cash · **PrivatBank «Термінал»** (a card handed over at the desk — `PaymentProviderRail.IsOnline` is false for it) · manual record-a-payment | Cash · POS terminal · manual record-a-payment · taking money online through **one** provider |
+| **Paid** | **Connecting any ONLINE payment rail** — checkout, provider webhook, payment recorded · automated reconciliation · accounting/bookkeeping and exports · refund and dispute workflow | Automated reconciliation · accounting/bookkeeping and exports · **multiple** providers · refund and dispute workflow |
 
-And the guard that matters most here, because a flat fee would be constitutional on its
-face: **the value of a gated rail scales with how much the practitioner takes online** —
-a percentage cut in everything but the accounting, levied on a right Article III refuses
-to charge rent for. In practice, "the free tier can only be paid in cash" is a
-degradation of the free right, not a withheld automation.
+**The line the owner drew is «is the payer in the room?»** — what the paid tier prices is accepting
+money from someone who is not present. That is why a card terminal at the desk stays free while an
+online checkout does not: the terminal is «Оплата в студії» in plastic instead of cash, and gating it
+would charge for the thing the free plan is defined by.
 
-Two binding consequences, both testable:
+**DEC-082's argument for the free rail is kept here, unedited in substance, because it lost on a
+judgement call and not on a mistake** — it is the intuitive reading, it will be proposed again, and
+whoever proposes it should meet the counter-argument rather than rediscover the whole debate. It ran:
+the automation inside an online payment is the *reconciliation*, which this section already places in
+Pro; the rail itself is a way to **receive** money, the practitioner's core economic act rather than
+the organising of it; and the Telegram precedent points the same way, since there the manual *channel*
+is free and the orchestration over it is Pro.
 
-1. **Any Pro fee touching online payments is a flat subscription charge — never a
-   percentage of transaction volume** (Article II.3, "permanently").
-2. **The free cash/POS/online path must not be degraded, slowed, or made harder to reach
-   in order to push conversion** (Article II.6, dark patterns). If a change makes the free
-   path worse and the Pro path better at the same time, that is the pattern this guard
-   names, whatever the intent behind it.
+**What the owner weighed against it on 2026-08-23:** provider integrations are real, continuing
+engineering cost; the `Payment.Accepted` seam already separates a host-confirmed manual payment from
+an online checkout, so gating there formalises an existing cut rather than inventing one; and the free
+plan is not reduced to cash — a **card terminal at the desk stays free**, which is the concrete
+objection DEC-082 raised ("the free tier can only be paid in cash") answered directly rather than
+overruled.
 
-Engineering consequence: LiqPay and Monobank stay in the kernel (`src/Modules/Payments/**`)
-where they already are — nothing is gated today. The Pro half is unbuilt; when written it
-belongs in `pro/`. Full derivation in
-`docs/architecture/domain/open-core-boundary-blueprint.md` §7.3; the options considered and
-the case for the rejected one in `docs/domain/decision-log.md` DEC-082.
+**The two guards survive the reversal, and they are what keep the current allocation constitutional.**
+DEC-082 wrote them for a world where the rail was free; they bind harder now that it is not:
+
+1. **Any fee touching online payments is a flat subscription charge — never a percentage of
+   transaction volume** (Article II.3, "permanently"). This is the guard that matters most, because a
+   flat fee is constitutional on its face while a volume cut is not, and the difference between them
+   is invisible in a pricing page that quotes only a monthly number. Held today: DEC-093 prices one
+   subscription at a flat 500 ₴/month and takes no share of anything.
+2. **The free cash / terminal / manual path must not be degraded, slowed, or made harder to reach in
+   order to push conversion** (Article II.6, dark patterns). If a change makes the free path worse and
+   the paid path better at the same time, that is the pattern this guard names, whatever the intent
+   behind it.
+
+Engineering consequence, measured 2026-08-31: LiqPay and Monobank stay in the kernel
+(`src/Modules/Payments/**`) — the **licence** boundary did not move. What moved is the **entitlement**
+boundary: `PaymentProviderConnectionsClient.ConnectAsync` refuses a non-Pro subject for any provider
+whose rail `IsOnline()`, returning `platform.pro_required`. `RotateAsync` and `DisconnectAsync` are
+deliberately **not** gated — a downgraded studio must always be able to rotate a leaked secret and to
+disconnect (`packaging-pricing-entitlement-ux.md`: a downgrade never destroys data and never traps the
+tenant). Full derivation in `docs/architecture/domain/open-core-boundary-blueprint.md` §7.3; the
+options considered, and the case for the one that was first selected and then reversed, in
+`docs/domain/decision-log.md` DEC-082 and DEC-093.
 
 ### Axis 2 — Capacity: free right comes with base capacity; Pro extends it
 

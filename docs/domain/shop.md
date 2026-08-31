@@ -113,6 +113,47 @@ LiqPay-only tenants at all) is scoped separately in #4295 — deliberately not d
 building the general case before this decision would have built for a branch that might not apply to a
 given tenant.
 
+### The tenant-side KVED barrier — earlier than the fiscal one, and independent of it
+
+**Fiscalization is not the first thing that stops a studio from using Shop. Its КВЕД codes are.** A
+Ukrainian ФОП may only carry out activities whose КВЕД codes are registered against it, and a studio
+registers the codes its actual work needs — typically services (96.04 «Діяльність із забезпечення
+фізичного комфорту», 85.51 «Освіта у сфері спорту та відпочинку», 93.13, 86.90). **None of those
+authorise the sale of goods.** Retail trade is its own family (47.xx — 47.91 for online/mail-order,
+47.71/47.72/47.19 for over-the-counter), and a ФОП selling goods without a matching registered code is
+carrying out unregistered activity.
+
+Why this is a *separate* barrier and not a footnote to the fiscal one:
+
+- **It binds earlier.** Fiscalization governs *how* a sale is receipted; КВЕД governs whether the
+  studio may make the sale at all. A studio can be perfectly ready to fiscalize and still not be
+  allowed to sell.
+- **It binds on the simplified system specifically.** For a single-tax ФОП, income from an activity
+  outside its registered КВЕД is not merely irregular — under п.298.2.3 ПКУ it is taxed at 15% and is
+  grounds for losing simplified status altogether, which is a materially worse outcome than a fiscal
+  penalty on one receipt.
+- **FlowOS cannot detect it.** There is no signal in the platform that distinguishes a studio with
+  47.xx registered from one without. The fiscal gate has an observable counterpart — a
+  `FiscalRegisterConnection` either exists or does not — and this one has none.
+- **Group 2 has a second trap.** A ФОП on group 2 may sell goods only to the population and to other
+  single-tax payers; a sale to a general-system legal entity throws it out of group 2. Shop's buyer is
+  a studio's client, so this is usually satisfied — but it is not satisfied *by construction*, and a
+  corporate gift-certificate purchase is exactly the case that breaks it.
+
+**Consequence for the product, deliberately not a code gate.** Shop onboarding must *tell the studio*
+that goods-trade КВЕД codes are a precondition, at the point it connects payments — the same surface
+#4295 designs for the fiscal path. It must not attempt to verify them: FlowOS has no access to the
+registry, and a check that cannot say "no" would be worse than an honest warning. Whether this becomes
+a required acknowledgement or plain informational copy is a UX decision that belongs with #4295, not
+here.
+
+**This is the tenant's obligation, not FlowOS's**, and it does not touch the platform's own КВЕД
+selection — that is `docs/process/pre-launch-groundwork.md` §A2, about FlowOS as an IT/platform
+business, and it is a different question with different codes — §A2 was, until #4852, the **only**
+mention of КВЕД anywhere in `docs/`, which is why the tenant-side barrier is easy to assume is already
+covered. It is not; the two share a word and nothing else. Both need the same accountant confirmation
+§A7 already calls for.
+
 **Open question — not resolved here: are gift certificates and internal credits goods or services for
 this purpose?** Both are listed in Shop's *Core Concepts* above. Two readings compete and neither is
 settled: (a) the certificate/credit is a means of payment — its sale is an advance/voucher issuance, not

@@ -241,8 +241,12 @@ sequenceDiagram
 If a practitioner repeatedly cancels late while simultaneously receiving positive
 Порука signals from a studio — participants may signal a mismatch between declared
 commitment and actual behaviour. This activates the deception evaluation path
-(DEC-025): if signals converge on a pattern of intentional misrepresentation,
-the negative multiplier applies.
+(DEC-025, superseded by DEC-027): if signals converge on a pattern of intentional
+misrepresentation, the negative multiplier *would* apply. It does not apply today —
+DEC-027 forces every multiplier neutral (`M = 1.0`, `INV-TRUST-008` /
+`trust.multiplier_not_neutral`) until a community exists to govern the weights
+(Article III-B). The participant-evaluation model above is unchanged and intended;
+it is inert only because the multiplier it modifies is inert.
 
 ---
 

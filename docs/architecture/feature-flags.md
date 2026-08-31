@@ -26,21 +26,27 @@ Use `Microsoft.FeatureManagement`.
 
 ## SaaS Plan Features
 
-Examples, resolved to the three-tier ladder (`SubscriptionPlan.Starter/Pro/Business`) by
-`docs/domain/decision-log.md` DEC-088:
-- Shop — Розвиток (`Pro`) tier
-- Gamification — Розвиток (`Pro`) tier
-- AI Assistant — Бізнес tier
-- Advanced Analytics — Бізнес tier
-- Integrations — split: payment-provider connect is Старт-gated (revenue); non-revenue integrations
-  (e.g. Telegram reminders, Google Calendar sync) stay core/Free, ungated
+**There is ONE paid subscription, not a tier ladder** — `docs/domain/decision-log.md` DEC-093 (owner
+correction 2026-08-26), superseding DEC-088. The 500 / 2700 / 5000 UAH figures are its billing
+**periods**, not tiers. What the subscription unlocks:
 
-None of AI Assistant, Advanced Analytics, or the revenue-adjacent Integrations slice exist in code
-yet (#4333's own "Next Action"), so no flag is registered here for them — a flag with zero callers
-is a guard that decides nothing. When one of the three is built, gate it with
-`IProEntitlementQuery.IsAtLeastAsync(subject, ProTier.Business, ct)` (#4476,
-`FlowOS.BuildingBlocks.Application.Entitlements`) — the tier-rank-aware check, not the plain
-`IsProAsync` any-paid-tier check every Shop/Gamification/payment-provider gate already uses.
+- Shop (#3181)
+- Gamification / Achievements (#3182)
+- Online payment-provider connect (#4337) — LiqPay / Monobank. Cash, manual record and a PrivatBank
+  «Термінал» stay free permanently (`PaymentProviderRail.IsOnline` is false for the terminal).
+- Non-revenue integrations (e.g. Telegram reminders, Google Calendar sync) stay core/Free, ungated.
+
+AI Assistant and Advanced Analytics were DEC-088 "Бізнес tier" examples and **do not exist in code**
+(#4333's own "Next Action"), so no flag is registered for them — a flag with zero callers is a guard
+that decides nothing. When one is built, gate it with the plan-agnostic
+`IProEntitlementQuery.IsProAsync` (`FlowOS.BuildingBlocks.Application.Entitlements`) — the check every
+Shop / Gamification / payment-provider gate already uses.
+
+**Do not reach for `IsAtLeastAsync` / `SubscriptionTierRank` (#4476).** They were built for DEC-088's
+ladder and have **no consumer** — measured 2026-09-01, the chain `IsAtLeastAsync` →
+`Subscription.GrantsAtLeast` → `SubscriptionTierRank` is wired end to end with nothing calling the top
+of it, against 35 references to `IsProAsync` — and are retained only as a documented dead mechanism. Gating a new capability with them would make it unreachable, because no
+plan grants more than another: `Subscription.GrantsPro` reads `Status` and never `Plan`.
 
 ## Provider / Capability Flag Conventions
 
