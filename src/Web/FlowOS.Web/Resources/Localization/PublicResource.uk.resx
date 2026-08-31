@@ -148,6 +148,12 @@
   <data name="Register.HaveAccount" xml:space="preserve">
     <value>Вже маєте обліковий запис?</value>
   </data>
+  <data name="Register.DefaultStudioName" xml:space="preserve">
+    <value>Студія «{0}»</value>
+  </data>
+  <data name="Register.DefaultStudioNameFallback" xml:space="preserve">
+    <value>Моя студія</value>
+  </data>
   <data name="Auth.ModeToggleRegister" xml:space="preserve">
     <value>Реєстрація</value>
   </data>

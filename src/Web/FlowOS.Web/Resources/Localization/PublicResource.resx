@@ -148,6 +148,12 @@
   <data name="Register.HaveAccount" xml:space="preserve">
     <value>Already have an account?</value>
   </data>
+  <data name="Register.DefaultStudioName" xml:space="preserve">
+    <value>{0}'s Studio</value>
+  </data>
+  <data name="Register.DefaultStudioNameFallback" xml:space="preserve">
+    <value>My Studio</value>
+  </data>
   <data name="Auth.ModeToggleRegister" xml:space="preserve">
     <value>Register</value>
   </data>
