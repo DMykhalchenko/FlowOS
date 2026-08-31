@@ -61,6 +61,40 @@ public sealed class BookingTests
         Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
     }
 
+    // #4788 — the phone gate, the same shape as the email one. Its own error key, deliberately: the two
+    // refusals send the person to two different places, and one merged "contact not verified" would tell
+    // them neither.
+    [Fact]
+    public void Create_WhenBookerPhoneNotConfirmed_ThrowsPhoneNotConfirmed()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerPhoneNotConfirmed: true));
+
+        Assert.Equal("booking.phone_not_confirmed", ex.Message);
+    }
+
+    // Control, and it carries more weight here than for email: the phone gate ships SWITCHED OFF, so
+    // every caller in the product passes the default today. If the default refused, the omitted case
+    // would take the whole product's booking down rather than gate anything.
+    [Fact]
+    public void Create_WhenBookerPhoneNotConfirmedOmitted_CreatesTheBooking()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
+    }
+
+    // The two gates are independent: a confirmed email does not excuse an unverified phone, and the
+    // refusal names the phone rather than falling through to the email message.
+    [Fact]
+    public void Create_WhenEmailConfirmedButPhoneNot_ThrowsPhoneNotConfirmed()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: false, bookerPhoneNotConfirmed: true));
+
+        Assert.Equal("booking.phone_not_confirmed", ex.Message);
+    }
+
     // #3006 — the teacher of a class cannot take a seat in it. The scenario that proved this hole runs
     // against a real database and is therefore RequiresContainer, which the fast and ci gates skip — so
     // without this test the rule would be unguarded in every run that actually gates a merge.

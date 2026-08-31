@@ -3305,4 +3305,10 @@
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
     <value>Запропонувати зал</value>
   </data>
+  <data name="Register.PhoneNumber" xml:space="preserve">
+    <value>Номер телефону</value>
+  </data>
+  <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
+    <value>Підтвердьте номер телефону перед записом — поділіться контактом у Telegram-боті студії.</value>
+  </data>
 </root>

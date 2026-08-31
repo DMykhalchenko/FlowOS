@@ -132,6 +132,10 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
         <h1 class="page-title">Register</h1>
         <div class="flow-field"><label>Full name</label><input placeholder="Ada Lovelace"></div>
         <div class="flow-field"><label>Email</label><input type="email" placeholder="you@studio.com"></div>
+        <!-- #4788 — mandatory. type=tel so a phone keypad opens, not a full keyboard. The account is
+             created UNVERIFIED: a typed number is a claim, and the only free evidence is a contact
+             shared with a studio's Telegram bot, which cannot happen at registration. -->
+        <div class="flow-field"><label>Phone number</label><input type="tel" placeholder="+380 50 123 45 67"></div>
         <div class="flow-field"><label>Password</label><input type="password"></div>
         <div class="flow-field"><label>Confirm password</label><input type="password"></div>
         <div class="auth-util">

@@ -16,6 +16,12 @@ public static class TelegramTemplateKeys
     // what it says instead, to whoever typed it there.
     public const string StartWrongChatType = "telegram.command.start.wrong_chat_type";
 
+    // #4788 — a contact share is the one free evidence that a phone number belongs to a person, and the
+    // person who shared it must be told which way it went. Silence on a share they made ON PURPOSE, to
+    // verify, is indistinguishable from a broken feature, and they will retry into the same silence.
+    public const string PhoneVerified = "telegram.phone.verified";
+    public const string PhoneVerificationFailed = "telegram.phone.verification_failed";
+
     public const string ScheduleUpcomingSlots = "telegram.schedule.upcoming_slots";
     public const string ScheduleNoSlots = "telegram.schedule.no_slots";
 

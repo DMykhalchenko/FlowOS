@@ -86,6 +86,29 @@ public sealed class WaitlistEntryTests
         Assert.Equal("booking.email_not_confirmed", ex.Message);
     }
 
+    // #4788 — the phone gate, mirroring the email one directly above.
+    [Fact]
+    public void Join_WhenBookerPhoneNotConfirmed_ThrowsPhoneNotConfirmed()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerPhoneNotConfirmed: true));
+
+        Assert.Equal("booking.phone_not_confirmed", ex.Message);
+    }
+
+    // Control — the phone gate ships off, so the omitted case is what every caller does today.
+    [Fact]
+    public void Join_WhenBookerPhoneNotConfirmedOmitted_CreatesQueuedEntry()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        Assert.Equal(WaitlistStatus.Queued, entry.Status);
+    }
+
     // Control: a caller that never resolves the fact must keep joining exactly as before.
     [Fact]
     public void Join_WhenBookerEmailNotConfirmedOmitted_CreatesQueuedEntry()

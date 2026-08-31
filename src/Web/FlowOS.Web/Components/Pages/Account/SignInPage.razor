@@ -55,6 +55,15 @@
                            Autocomplete="name"
                            Required="true"
                            Value="@_fullName" />
+
+            @* #4788 — mandatory, and `type=tel` so a phone keypad opens rather than a full keyboard.
+               The server parses it with the same PhoneNumber value object the settings editor uses. *@
+            <FlowLineField Label="@Localizer["Register.PhoneNumber"]"
+                           Name="PhoneNumber"
+                           Type="tel"
+                           Autocomplete="tel"
+                           Required="true"
+                           Value="@_phoneNumber" />
         }
 
         <FlowLineField Label="@Shared["Common.Password"]"
@@ -174,6 +183,9 @@
     [SupplyParameterFromQuery(Name = "fullname")]
     public string? PrefilledFullName { get; set; }
 
+    [SupplyParameterFromQuery(Name = "phone")]
+    public string? PrefilledPhoneNumber { get; set; }
+
     // #2168 — the invitation travels with the person all the way through registration; the token is spent
     // on the far side, by /account/register, the moment the account exists.
     [SupplyParameterFromQuery(Name = "invite")]
@@ -192,6 +204,7 @@
     private bool _anyProviderConfigured;
     private string? _email;
     private string? _fullName;
+    private string? _phoneNumber;
 
     private string PageTitle => _mode == AuthMode.Register
         ? Localizer["Register.PageTitle"].Value
@@ -237,6 +250,7 @@
 
         _email = PrefilledEmail;
         _fullName = PrefilledFullName;
+        _phoneNumber = PrefilledPhoneNumber;
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);

@@ -103,6 +103,7 @@ internal static class PublicBookingEndpoints
             IsActorSlotInstructorHandler isSlotInstructor,
             UsableMembershipLookup usableMembership,
             ActorEmailConfirmationLookup emailConfirmation,
+            ActorPhoneConfirmationLookup phoneConfirmation,
             CancellationToken ct) =>
         {
             var actorIdRaw = user.FindFirstValue("platform_actor_id");
@@ -165,7 +166,10 @@ internal static class PublicBookingEndpoints
                         TenantBookingClosed: !tenant.IsBookingOpen(DateTimeOffset.UtcNow),
                         // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation":
                         // booking now is. Account creation itself is untouched.
-                        BookerEmailNotConfirmed: !await emailConfirmation.IsConfirmedAsync(actorGuid, ct).ConfigureAwait(false)),
+                        BookerEmailNotConfirmed: !await emailConfirmation.IsConfirmedAsync(actorGuid, ct).ConfigureAwait(false),
+                        // #4788 — the phone half of the same gate. The lookup folds in the switch, so this
+                        // is false for everyone until the owner turns the gate on.
+                        BookerPhoneNotConfirmed: await phoneConfirmation.IsUnverifiedAndGatedAsync(actorGuid, ct).ConfigureAwait(false)),
                     ct).ConfigureAwait(false);
 
                 return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));

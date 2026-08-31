@@ -26,6 +26,7 @@ namespace FlowOS.Tests.Integration.Web;
 public sealed class RegisterDefaultFacetEndpointTests : IDisposable
 {
     private const string Email = "newcomer@flowos.local";
+    private const string Phone = "+380501234567";
 
     private readonly RegisterFacetWebFactory _factory = new();
 
@@ -43,6 +44,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
             new("Email", Email),
             new("Password", "Str0ng!Passw0rd"),
             new("ConfirmPassword", "Str0ng!Passw0rd"),
+            new("PhoneNumber", Phone),
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
@@ -62,6 +64,90 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
         Assert.Equal(0, await db.Tenants.CountAsync());
     }
 
+    // #4788 — the phone is mandatory at registration and the account is created UNVERIFIED. Both halves
+    // matter: without the first, the gate has nothing to gate; without the second, a number the person
+    // merely typed would count as proof of itself.
+    [Fact]
+    public async Task Register_StoresThePhone_Unverified()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        [
+            new("FullName", "New Comer"),
+            new("Email", Email),
+            new("Password", "Str0ng!Passw0rd"),
+            new("ConfirmPassword", "Str0ng!Passw0rd"),
+            new("PhoneNumber", "+38 (050) 123-45-67"),
+        ]));
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByEmailAsync(Email);
+
+        Assert.NotNull(user);
+        // Normalized by the same PhoneNumber value object the settings editor uses, so the two doors
+        // cannot store the same number in two shapes.
+        Assert.Equal("+380501234567", user!.PhoneNumber);
+        Assert.False(user.PhoneNumberConfirmed);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("not-a-phone")]
+    public async Task Register_WithoutAUsablePhone_IsRefused_AndCreatesNoAccount(string phone)
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        [
+            new("FullName", "New Comer"),
+            new("Email", Email),
+            new("Password", "Str0ng!Passw0rd"),
+            new("ConfirmPassword", "Str0ng!Passw0rd"),
+            new("PhoneNumber", phone),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/account/register?error=", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Null(await userManager.FindByEmailAsync(Email));
+    }
+
+    // #4788 — a rejected submit must not eat the invitation. The token is spent only when the account
+    // exists (#2168), so a validation failure has not spent it — but it lived only in the form's hidden
+    // field and the redirect dropped it, leaving someone who arrived from a studio's invite link and
+    // mistyped their phone to resubmit successfully as a student of NOBODY, still holding a token that
+    // looks unused. Harmless while the only rejections were a duplicate email or a weak password; this
+    // issue adds an easy one.
+    [Fact]
+    public async Task Register_RejectedForBadPhone_CarriesTheInvitationBack()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        [
+            new("FullName", "Invited Person"),
+            new("Email", Email),
+            new("Password", "Str0ng!Passw0rd"),
+            new("ConfirmPassword", "Str0ng!Passw0rd"),
+            new("PhoneNumber", "not-a-phone"),
+            new("Invite", "invite-token-abc123"),
+        ]));
+
+        var location = response.Headers.Location?.OriginalString;
+        Assert.Contains("invite=invite-token-abc123", location);
+        // The control: the other prefills come back too, so this asserts the invite specifically rather
+        // than that the redirect carries any query at all.
+        Assert.Contains("phone=not-a-phone", location);
+    }
+
     // #3665 — the account used to be created with EmailConfirmed = false and nothing ever tried to change
     // that: no token was ever generated, so the receiver (/account/confirm-email) was permanently
     // unreachable from registration. This proves the whole loop end to end — a token IS generated on
@@ -79,6 +165,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
             new("Email", Email),
             new("Password", "Str0ng!Passw0rd"),
             new("ConfirmPassword", "Str0ng!Passw0rd"),
+            new("PhoneNumber", Phone),
         ]));
 
         var mailer = (RecordingEmailConfirmationMailer)_factory.Services.GetRequiredService<IEmailConfirmationMailer>();

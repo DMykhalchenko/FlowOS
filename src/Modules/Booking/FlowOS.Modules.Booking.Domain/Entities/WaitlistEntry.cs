@@ -89,13 +89,18 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         TenantId tenantId, ClientId clientId, SlotId slotId,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false,
-        bool bookerEmailNotConfirmed = false)
+        bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false)
     {
         if (tenantBookingClosed)
             throw new InvalidOperationException("tenant.booking_not_open");
 
         if (bookerEmailNotConfirmed)
             throw new InvalidOperationException("booking.email_not_confirmed");
+
+        // #4788 — mirrors Booking.Create's phone gate; see the reasoning there for why it is a separate
+        // flag from the email one and why the caller only passes true when the gate is switched on.
+        if (bookerPhoneNotConfirmed)
+            throw new InvalidOperationException("booking.phone_not_confirmed");
 
         if (!slotAtCapacity)
             throw new InvalidOperationException("booking.slot_not_at_capacity");

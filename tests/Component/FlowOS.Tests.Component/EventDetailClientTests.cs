@@ -20,10 +20,11 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -198,6 +199,90 @@ public sealed class EventDetailClientTests
 
         Assert.Equal(RegisterOutcome.EmailNotConfirmed, outcome);
         Assert.Empty(clients.Added);
+    }
+
+    // #4788 — the phone gate, mirroring the email pair above. Its own outcome, because the two refusals
+    // send the person somewhere different.
+    [Fact]
+    public async Task RegisterAsync_PhoneUnverifiedAndGateOn_ReturnsPhoneNotConfirmed_MintsNoClient()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, phoneConfirmed: false, phoneGateEnabled: true);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.PhoneNotConfirmed, outcome);
+        Assert.Empty(bookings.Added);
+        Assert.Empty(clients.Added);
+    }
+
+    [Fact]
+    public async Task JoinWaitlistAsync_PhoneUnverifiedAndGateOn_ReturnsPhoneNotConfirmed()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, phoneConfirmed: false, phoneGateEnabled: true);
+
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.PhoneNotConfirmed, outcome);
+        Assert.Empty(clients.Added);
+    }
+
+    // THE CONTROL THAT MATTERS MOST HERE, and the reason the switch exists: with the gate OFF — how it
+    // ships, and how every stand runs today — an unverified phone must book exactly as before. A gate
+    // that refused by default would take the whole product's booking down rather than gate anything.
+    [Fact]
+    public async Task RegisterAsync_PhoneUnverifiedButGateOff_CreatesTheBooking()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, phoneConfirmed: false, phoneGateEnabled: false);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Single(bookings.Added);
+    }
+
+    // And with the gate ON, a VERIFIED phone still books — otherwise the two tests above would pass for a
+    // gate that simply refuses everyone whenever it is switched on.
+    [Fact]
+    public async Task RegisterAsync_PhoneVerifiedAndGateOn_CreatesTheBooking()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, phoneConfirmed: true, phoneGateEnabled: true);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Single(bookings.Added);
     }
 
     // Control: an account nobody gated must keep booking exactly as before — RegisterAsync_Confirmed above
@@ -390,6 +475,8 @@ public sealed class EventDetailClientTests
         INotificationRepository notifications,
         bool bookingOpen = true,
         bool emailConfirmed = true,
+        bool phoneConfirmed = true,
+        bool phoneGateEnabled = false,
         Action<ServiceCollection>? extraServices = null,
         ITenantRepository? tenantRepository = null)
     {
@@ -407,6 +494,14 @@ public sealed class EventDetailClientTests
         services.AddScoped(_ => BuildMembershipLookup());
         services.AddScoped(_ => BuildTrialEligibilityLookup(bookings, slots));
         services.AddScoped(_ => new ActorEmailConfirmationLookup(new FakeUserManager(emailConfirmed)));
+        // #4788 — the gate's own switch is configuration, so the fake carries a real IConfiguration rather
+        // than a bool the lookup would not otherwise read. Default OFF, which is how it ships.
+        services.AddScoped(_ => new ActorPhoneConfirmationLookup(
+            new FakeUserManager(emailConfirmed, phoneConfirmed),
+            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Registration:RequireVerifiedPhoneForBooking"] = phoneGateEnabled ? "true" : "false",
+            }).Build()));
         // #3675 — deliberately NOT registered by default: OutboxDrainer is unavailable in most of these
         // fake-DI tests (no EF-backed outbox), and RegisterAsync must tolerate that (GetService, not
         // GetRequiredService). Only the test above opts in, with a real EF-InMemory-backed one.
@@ -452,13 +547,14 @@ public sealed class EventDetailClientTests
     // #4787 — stands in for UserManager<FlowOSUser> the same way FakeUserManager does in
     // SecuritySettingsBodyTests: overrides only the one virtual member ActorEmailConfirmationLookup calls,
     // and the store is never reached because FindByIdAsync is overridden outright.
-    private sealed class FakeUserManager(bool emailConfirmed) : UserManager<FlowOSUser>(
+    private sealed class FakeUserManager(bool emailConfirmed, bool phoneConfirmed = true) : UserManager<FlowOSUser>(
         new NullUserStore(), null!, null!, [], [], null!, null!, null!, null!)
     {
         public override Task<FlowOSUser?> FindByIdAsync(string userId)
         {
             var user = FlowOSUser.CreatePlatformUser("actor@example.com");
             user.EmailConfirmed = emailConfirmed;
+            user.PhoneNumberConfirmed = phoneConfirmed;
             return Task.FromResult<FlowOSUser?>(user);
         }
     }

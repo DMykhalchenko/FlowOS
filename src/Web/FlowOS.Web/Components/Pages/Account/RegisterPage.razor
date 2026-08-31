@@ -18,12 +18,20 @@
     [SupplyParameterFromQuery(Name = "fullname")]
     public string? FullName { get; set; }
 
+    [SupplyParameterFromQuery(Name = "phone")]
+    public string? Phone { get; set; }
+
+    [SupplyParameterFromQuery(Name = "invite")]
+    public string? Invite { get; set; }
+
     protected override void OnInitialized()
     {
         var qs = new List<string> { "mode=register" };
         if (!string.IsNullOrWhiteSpace(Error))    qs.Add($"error={Uri.EscapeDataString(Error)}");
         if (!string.IsNullOrWhiteSpace(Email))    qs.Add($"email={Uri.EscapeDataString(Email)}");
         if (!string.IsNullOrWhiteSpace(FullName)) qs.Add($"fullname={Uri.EscapeDataString(FullName)}");
+        if (!string.IsNullOrWhiteSpace(Phone))    qs.Add($"phone={Uri.EscapeDataString(Phone)}");
+        if (!string.IsNullOrWhiteSpace(Invite))   qs.Add($"invite={Uri.EscapeDataString(Invite)}");
         Nav.NavigateTo($"/account/sign-in?{string.Join("&", qs)}", replace: true);
     }
 }

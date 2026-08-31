@@ -93,6 +93,25 @@ The fix follows two precedents already in this file rather than inventing a thir
 
 **«Записатися» / «Долучитись» also refuse an unconfirmed email** *(#4787, reverses #3665)* — a fourth condition, and the same notice law as the tenant-gate case above: `RegisterAsync`/`JoinWaitlistAsync` now ask `ActorEmailConfirmationLookup` (wraps `UserManager<FlowOSUser>.EmailConfirmed`, read fresh rather than from a claim baked in at sign-in) before creating the booking, and `RegisterOutcome.EmailNotConfirmed` carries `Detail.EmailNotConfirmed` («Підтвердьте email перед записом…») into `_notice` rather than the generic `Detail.BookingFailed`/`Detail.ActionFailed`. **Unlike the tenant gate, the dock key is NOT withheld in advance** — `EventDetailViewModel` does not carry the account's confirmation state (it is a fact about the *viewer*, not the class), so the key stays offered and the refusal surfaces only on tap, the same shape `RegisterAsync_TenantBookingClosed` had before #3812 rather than after it. Closing that gap — surfacing the account's confirmation state on load so the key itself can be withheld — is open, not silently declined.
 
+**«Записатися» / «Долучитись» can also refuse an unverified phone** *(#4788)* — a fifth condition,
+built to the same notice law, and the one that ships **switched off**. `RegisterAsync`/`JoinWaitlistAsync`
+ask `ActorPhoneConfirmationLookup`, which folds the switch
+(`Registration:RequireVerifiedPhoneForBooking`, default `false`) into its own answer, so with the gate off
+it refuses nobody and this surface behaves exactly as it did. With it on,
+`RegisterOutcome.PhoneNotConfirmed` carries `Detail.PhoneNotConfirmed` («Підтвердьте номер телефону перед
+записом — поділіться контактом у Telegram-боті студії») into `_notice`.
+
+**Its own outcome, not folded into `EmailNotConfirmed`** — and the first draft of this change proved why
+that matters by omission: the enum value existed and neither `switch` in this component handled it, so it
+fell to the `_` arm and the person was told **the event does not exist**. A distinct outcome buys nothing
+until the surface spends it; the notice law above is only satisfied when the last `switch` is.
+
+The message names an action the person can actually take, which is what separates it from the tenant-gate
+and email cases only in *what* it asks: verification is free but happens **inside a studio**, because every
+Telegram bot and identity binding in FlowOS is tenant-owned and there is no platform-wide bot to verify
+against at registration. A studio with no bot configured therefore leaves its clients no way past this
+gate — the reason it is off by default rather than merely new.
+
 **Host «Провести заняття»** *(#2278, reshaped by #2488)* — one additional dock key, host-of-this-tenant only (same `_canEdit` **ownership** condition as the «Редагувати» dock key, but the **opposite time gate**: edit is offered only *before* `StartUtc`, conduct only *from* `StartUtc` onward — #3297), hidden on a **cancelled** class **and on a class that has not begun**. It opens the roster as a **step in this component's own body** — never a sheet (see *Conduct is a step, not a sheet* below).
 
 **There is no «Розпочати заняття» ceremony (#2488).** Owner ruling (smith, 2026-07-12): *a class that was not cancelled can be considered to have started.* Asking the host to confirm a fact the system already knows is a ceremony, not a decision — so opening the roster **opens the occurrence implicitly** (`OpenOccurrenceForSlotAsync`, which pre-populates it: a hired teacher distinct from the host, and every confirmed booking whose client already has a platform identity, as `Pending` parts).

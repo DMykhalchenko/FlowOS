@@ -123,7 +123,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // (PublicBookingEndpoints' storefront POST, EventDetailClient.RegisterAsync). Admin/host-created and
     // Telegram-bot bookings act on behalf of a client rather than the signed-in person's own account and are
     // unaffected, exactly like tenantBookingClosed's own default.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false)
     {
         if (tenantSuspended)
         {
@@ -141,6 +141,20 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
         if (bookerEmailNotConfirmed)
         {
             throw new InvalidOperationException("booking.email_not_confirmed");
+        }
+
+        // #4788 — the same shape as the email gate one line up, and deliberately a SEPARATE flag rather
+        // than one "contactNotVerified": the two are refused for different reasons and the caller must
+        // be able to tell the person WHICH one to go and fix.
+        //
+        // Unlike email, the caller passes `true` here only when the host has switched the phone gate on
+        // (Registration:RequireVerifiedPhoneForBooking). Verifying a phone is free only through a
+        // STUDIO's Telegram bot — every bot and binding in this product is tenant-owned — so a studio
+        // that has not configured one offers its clients no way to satisfy this rule. Shipping it
+        // enforced by default would lock those people out of booking with no door to walk through.
+        if (bookerPhoneNotConfirmed)
+        {
+            throw new InvalidOperationException("booking.phone_not_confirmed");
         }
 
         if (bookerIsSlotInstructor)

@@ -26,11 +26,33 @@ Unified email/password + social sign-in and registration on one route (TRC-UI-AU
 
 ## Component inventory
 
+### The phone field, and why it is not verified here (#4788)
+
+Register mode asks for a phone number and **will not create the account through this form without a usable one** — parsed
+server-side by the same `BuildingBlocks.Domain.Contact.PhoneNumber` value object the settings editor uses,
+so the two doors cannot store one number in two shapes. `type="tel"` and `autocomplete="tel"`, so a phone
+keypad opens rather than a full keyboard. A rejected submit comes back with the typed number preserved
+(`?phone=`), like `?email=`/`?fullname=` already are.
+
+**The social doors are a hole in that, and it is stated rather than papered over:** «Continue with
+Google»/«Continue with Facebook» provision a full Student account with no phone, because an OAuth callback
+has no form to ask on. Closing it needs a post-OAuth completion step of the kind the Facebook flow already
+has for a missing email — its own work (**#4821**), not a line in #4788.
+
+**The account is created with the number UNVERIFIED, and nothing on this screen can change that.** A
+number a person typed is a claim; the only evidence this product can obtain for free is a contact shared
+with a **studio's** Telegram bot, which Telegram itself vouches for. That cannot happen here: every bot
+and identity binding in FlowOS is tenant-owned (`TelegramBotConfig : ITenantOwned`), and a person
+registering belongs to no studio yet — there is no platform-wide bot for them to talk to. Verification
+therefore happens later, inside a studio, and a platform-scoped bot would be its own Feature
+(`IPlatformOwned` + a DEC entry), not a line in this one.
+
+
 Canon vocabulary used: **`FlowLineField`** (email/password/full-name/confirm-password) · **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`, locale + theme as one stacked unit) · **`AuthDock`** — a 3-key contextual dock (mode-toggle · socials-sheet-toggle · confirm), same shape as the editing-surface contextual dock (component-canon §4a) but purpose-built for auth. Social sign-in is a bottom-sheet (`auth-sheet`) listing only configured providers (`IAuthenticationSchemeProvider` — Google / Facebook conditionally rendered), never a placeholder for an unconfigured provider.
 
 ## Behaviour
 
-- **Fields:** Email (always) · Full name (register mode only) · Password (with a forgot-password link, register mode only shows Confirm password). **Email is autofocused on load** (#2234).
+- **Fields:** Email (always) · Full name (register mode only) · **Phone number (register mode only, MANDATORY — #4788)** · Password (with a forgot-password link, register mode only shows Confirm password). **Email is autofocused on load** (#2234).
 - **Theme toggle** (#2234, repositioned #2656, generalized #3850): rendered by [`AuthLangTheme`](../../../components/AuthLangTheme/spec.md) under the language switcher, the same way on every auth page. Wired via the delegated `app.js` listener (`data-theme-toggle`, static-SSR — no Blazor circuit), which is why the funnel does not reuse the circuit-backed `FlowThemeSwitch`. The theme itself is carried by `<html data-theme>` alone — an explicit stored choice (`flowos-theme`) wins, otherwise `prefers-color-scheme`, on this page exactly as on every other (#4129, retiring the `[data-public-surface]` forced washi-light of #2233/#2234; see [`AuthLangTheme`](../../../components/AuthLangTheme/spec.md#behaviour)). Nothing about this page, or about signing in on it, changes the rendered theme. The button carries the label (`aria-label="Toggle theme"`); its two `FlowIcon`s (moon / theme-toggle) are `Decorative="true"` so they are `aria-hidden` and don't double-announce over the button's own label (#2790).
 - **Mode toggle** (`AuthDock` left key): flips Sign-in ↔ Register in place; resets the socials sheet closed.
 - **Socials toggle** (`AuthDock` middle key): opens/closes the provider sheet. Sheet content is conditional: shows Google/Facebook buttons only for configured schemes, else a "no providers" message.

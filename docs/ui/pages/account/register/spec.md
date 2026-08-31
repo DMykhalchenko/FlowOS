@@ -13,7 +13,7 @@
 
 ## Purpose
 
-`/account/register` is **not an independent page** — it is a thin server-side redirect shim. Every render immediately 302s to `/account/sign-in?mode=register` (plus any `error`/`email`/`fullname` query values, URL-escaped and forwarded). The actual registration UI is the shared sign-in/register surface documented in [`../sign-in/spec.md`](../sign-in/spec.md); this spec exists only to record the redirect contract so the route isn't mistaken for a separate blueprint.
+`/account/register` is **not an independent page** — it is a thin server-side redirect shim. Every render immediately 302s to `/account/sign-in?mode=register` (plus any `error`/`email`/`fullname`/`phone` query values, URL-escaped and forwarded). The actual registration UI is the shared sign-in/register surface documented in [`../sign-in/spec.md`](../sign-in/spec.md); this spec exists only to record the redirect contract so the route isn't mistaken for a separate blueprint.
 
 The `/account/register` **POST** endpoint (form target, not this Blazor GET route) still exists server-side and is unrelated to this redirect page.
 
@@ -28,6 +28,7 @@ None — no markup is rendered; `OnInitialized` calls `NavigationManager.Navigat
 | `?error=<code>` | `&error=<code>` |
 | `?email=<value>` | `&email=<value>` |
 | `?fullname=<value>` | `&fullname=<value>` |
+| `?phone=<value>` | `&phone=<value>` (#4788 — the phone is mandatory at registration, so a rejected submit must not make the person retype it) |
 
 `mode=register` is always appended, unconditionally. `replace: true` is used so the redirect does not add a back-stack entry — pressing back from `/account/sign-in?mode=register` returns to whatever preceded `/account/register`, not to this shim.
 

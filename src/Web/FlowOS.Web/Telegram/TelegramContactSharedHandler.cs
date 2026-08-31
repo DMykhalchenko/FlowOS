@@ -6,6 +6,7 @@ using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Account;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Telegram;
@@ -23,6 +24,7 @@ public sealed class TelegramContactSharedHandler : ITelegramUpdateHandler
     private readonly GetTelegramIdentityBindingHandler _getBinding;
     private readonly BindTelegramIdentityHandler _bind;
     private readonly INotificationSender _sender;
+    private readonly IActorPhoneVerification _phoneVerification;
     private readonly ILogger<TelegramContactSharedHandler> _logger;
 
     public TelegramContactSharedHandler(
@@ -30,12 +32,14 @@ public sealed class TelegramContactSharedHandler : ITelegramUpdateHandler
         GetTelegramIdentityBindingHandler getBinding,
         BindTelegramIdentityHandler bind,
         INotificationSender sender,
+        IActorPhoneVerification phoneVerification,
         ILogger<TelegramContactSharedHandler> logger)
     {
         _clients = clients;
         _getBinding = getBinding;
         _bind = bind;
         _sender = sender;
+        _phoneVerification = phoneVerification;
         _logger = logger;
     }
 
@@ -62,14 +66,38 @@ public sealed class TelegramContactSharedHandler : ITelegramUpdateHandler
             .HandleAsync(new GetTelegramIdentityBindingQuery(tenantId, userId), cancellationToken)
             .ConfigureAwait(false);
 
-        if (existing is { Status: TelegramBindingStatus.Active })
-            return;
-
         if (!PhoneNumber.TryCreate(rawPhone, out var phone))
         {
             _logger.LogWarning(
                 "Contact share on tenant {TenantId} from Telegram user {UserId} carried an unparseable phone number",
                 tenantId.Value, userId);
+            return;
+        }
+
+        // #4788 — an ALREADY-BOUND person sharing their contact is not a no-op any more: it is the one
+        // free way this product can learn that a phone number really belongs to them. Telegram vouches
+        // for the number (and CanHandle above has already refused a forwarded card, which would be
+        // somebody else's), and the binding says whose account is on the other end.
+        //
+        // This lives inside this handler rather than beside it because TelegramUpdateDispatcher runs the
+        // FIRST matching handler and returns: a second ITelegramUpdateHandler with the same CanHandle
+        // would be registered, look correct, and never execute.
+        if (existing is { Status: TelegramBindingStatus.Active })
+        {
+            if (existing.ActorId is { } boundActorId)
+            {
+                // The result is acted on, not discarded: a failed UpdateAsync (concurrency stamp,
+                // validation) would otherwise leave the number unverified with nothing but a server log,
+                // and the person staring at a chat that said nothing either way.
+                var verified = await _phoneVerification
+                    .ConfirmAsync(boundActorId.Value, phone.Value, cancellationToken).ConfigureAwait(false);
+
+                await _sender.SendAsync(
+                    tenantId, chatId,
+                    verified ? TelegramTemplateKeys.PhoneVerified : TelegramTemplateKeys.PhoneVerificationFailed,
+                    null, cancellationToken).ConfigureAwait(false);
+            }
+
             return;
         }
 
@@ -101,9 +129,21 @@ public sealed class TelegramContactSharedHandler : ITelegramUpdateHandler
             .HandleAsync(new BindTelegramIdentityCommand(tenantId, userId, chatId, actorId, null, null), cancellationToken)
             .ConfigureAwait(false);
 
+        // #4788 — the same evidence, on the path where this share is also what CREATES the binding. Both
+        // branches must confirm, or whether a person's phone ends up verified would depend on whether
+        // they happened to link Telegram before or by sharing their contact.
+        var phoneVerified = await _phoneVerification
+            .ConfirmAsync(actorId.Value, phone.Value, cancellationToken).ConfigureAwait(false);
+
         // Same confirmation copy as the deep-link path (TelegramBotStartCommandHandler) -- the outcome is
         // identical ("this Telegram account is now bound to a real person"), so it earns the same words.
         await _sender.SendAsync(tenantId, chatId, TelegramTemplateKeys.StartLinked, null, cancellationToken)
             .ConfigureAwait(false);
+
+        // Only when the verification half FAILED: the linked message above already covers the good case,
+        // and two cheerful messages for one action would read as a duplicate delivery.
+        if (!phoneVerified)
+            await _sender.SendAsync(tenantId, chatId, TelegramTemplateKeys.PhoneVerificationFailed, null, cancellationToken)
+                .ConfigureAwait(false);
     }
 }
