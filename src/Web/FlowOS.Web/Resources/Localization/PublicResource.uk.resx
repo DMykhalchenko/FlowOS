@@ -3410,4 +3410,13 @@
   <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
     <value>Підтвердьте номер телефону перед записом — поділіться контактом у Telegram-боті студії.</value>
   </data>
+  <data name="SecuritySettings.PhoneNotVerified" xml:space="preserve">
+    <value>Номер ще не підтверджено.</value>
+  </data>
+  <data name="SecuritySettings.VerifyPhoneViaTelegram" xml:space="preserve">
+    <value>Підтвердити через Telegram</value>
+  </data>
+  <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
+    <value>Номер підтверджено.</value>
+  </data>
 </root>

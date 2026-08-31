@@ -139,6 +139,15 @@ builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 // module's own DI wiring (Telegram must not reference CRM directly, AGENTS.md) even though the interface
 // it implements — ITelegramUpdateHandler — is the same one the module's own handlers register below.
 builder.Services.AddScoped<FlowOS.Web.Account.IActorPhoneVerification, FlowOS.Web.Account.ActorPhoneVerification>();
+
+// #4823 / ADR-0005 — the platform bot. Its own pipeline, with no TenantId anywhere in it (DEC-101).
+builder.Services.Configure<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions>(
+    builder.Configuration.GetSection(FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions.SectionName));
+builder.Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramBotSender, FlowOS.Web.Telegram.PlatformTelegramBotSender>();
+builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegramUpdateHandler,
+    FlowOS.Web.Telegram.PlatformTelegramVerificationHandler>();
+builder.Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient,
+    FlowOS.Web.Telegram.PlatformTelegramVerificationClient>();
 builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.ITelegramUpdateHandler, TelegramContactSharedHandler>();
 builder.Services.AddHeartbeatWorker<TelegramNotificationDispatchWorker>(
     "notifications-telegram-dispatch", TelegramNotificationDispatchWorker.PollInterval);
@@ -1066,6 +1075,7 @@ app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
 app.MapRobotsTxtEndpoint();
 app.MapTelegramWebhookEndpoints();
+app.MapPlatformTelegramWebhookEndpoints();
 app.MapMessengerWebhookEndpoints();
 app.MapTelegramMiniAppEndpoints();
 app.MapTelegramMiniAppReadEndpoints();

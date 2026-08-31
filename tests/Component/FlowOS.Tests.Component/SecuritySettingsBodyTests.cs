@@ -205,6 +205,43 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #4823 — found in review, and the worse half is the one that removes the remedy. SetPhoneNumberAsync
+    // clears PhoneNumberConfirmed in the database, but the component's own copy of that flag was never
+    // reset: it went on rendering «Номер підтверджено.» for a number nobody had proven, AND hid the
+    // «Підтвердити через Telegram» button, which is the only in-page way to prove it.
+    [Fact]
+    public void ChangingPhoneNumber_DropsTheVerifiedState_AndOffersVerificationAgain()
+    {
+        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        user.PhoneNumber = "+380501110000";
+        user.PhoneNumberConfirmed = true;
+        var store = new PhoneCapableUserStore();
+        WireUp(user, [], userStore: store);
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
+            _ => new AvailablePhoneVerificationClient());
+
+        var cut = Render<SecuritySettingsBody>();
+        cut.WaitForAssertion(() => Assert.Contains("sec-phone-verified", cut.Markup));
+
+        cut.Find("input[name='PhoneNumber']").Change("+380509998877");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("sec-phone-verified", cut.Markup);
+            // The remedy is back, which is the half a "does it still say verified" assertion would miss.
+            Assert.Single(cut.FindAll(".sec-phone-verify button"));
+        });
+    }
+
+    private sealed class AvailablePhoneVerificationClient : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
+    {
+        public bool IsAvailable => true;
+
+        public Task<FlowOS.Web.Telegram.PlatformPhoneVerificationInvite> IssueAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Telegram.PlatformPhoneVerificationInvite("https://t.me/bot?start=x"));
+    }
+
     // #4789 — the row is gated by the HOST PAGE, not by facet: this body is shared with the Practitioner
     // and Admin settings pages, which must not render it. A gate nobody tests is a gate that silently
     // stops holding, and the failure is invisible (an extra field, not an error).

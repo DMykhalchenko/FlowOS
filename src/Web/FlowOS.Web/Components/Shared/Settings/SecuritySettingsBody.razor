@@ -18,6 +18,8 @@
 @inject FlowOS.Web.Student.IStudentClient StudentClient
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
+@inject NavigationManager Nav
 
 @if (!string.IsNullOrWhiteSpace(StatusMessage))
 {
@@ -49,6 +51,25 @@
                    Name="PhoneNumber" Type="tel" Autocomplete="tel" Required="true"
                    Value="@_phoneNumber"
                    OnValueChange="OnPhoneNumberChangedAsync" />
+
+    @* #4823 — the phone's VERIFIED state, and the one free way to change it. Sits directly under the
+       number rather than in its own section: it is a fact about that row, and a person who has just
+       typed a number is exactly who needs to be told it is not proof of itself yet.
+       Rendered only when there is a number to verify and a bot to verify it with — a stand with no
+       platform bot configured shows nothing rather than a dead link (ADR-0005 / DEC-101). *@
+    @if (!string.IsNullOrWhiteSpace(_phoneNumber) && !_phoneConfirmed && PhoneVerification.IsAvailable)
+    {
+        <p class="sec-phone-verify" role="status">
+            <span>@Localizer["SecuritySettings.PhoneNotVerified"]</span>
+            <button type="button" class="sec-edit" @onclick="StartPhoneVerificationAsync">
+                @Localizer["SecuritySettings.VerifyPhoneViaTelegram"]
+            </button>
+        </p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_phoneNumber) && _phoneConfirmed)
+    {
+        <p class="sec-phone-verify sec-phone-verified" role="status">@Localizer["SecuritySettings.PhoneVerified"]</p>
+    }
 
     @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
        but this body is shared with Practitioner/Admin settings too, so rendering is gated by the host
@@ -164,6 +185,7 @@
     private Guid _userId;
     private string? _displayName;
     private string? _phoneNumber;
+    private bool _phoneConfirmed;
     private string? _socialMediaLink;
     private string? _personalInfoMessage;
     private bool _personalInfoIsError;
@@ -256,6 +278,7 @@
             // none, and asking them for it would be asking a question with no answer.
             _hasPassword = await UserManager.HasPasswordAsync(user);
             _phoneNumber = user.PhoneNumber;
+            _phoneConfirmed = user.PhoneNumberConfirmed;
             _socialMediaLink = user.SocialMediaLink?.Value;
 
             // #3887 — display name lives on whichever role-profile(s) the actor holds, not on the person
@@ -311,6 +334,24 @@
         _personalInfoIsError = false;
     }
 
+    // #4823 — mints a single-use code and sends the person to the bot. A full navigation, not a new tab:
+    // on a phone the deep link hands off to the Telegram app, where a target has no meaning, and the
+    // browser holds the settings page in history to come back to. (An earlier draft of this comment said
+    // "new tab" while the code navigated — the comment was the stale half.)
+    private async Task StartPhoneVerificationAsync()
+    {
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(auth.User);
+        if (user is null)
+            return;
+
+        var invite = await PhoneVerification.IssueAsync(PlatformActorId.From(user.Id), CancellationToken.None);
+        if (invite.DeepLink is null)
+            return;
+
+        Nav.NavigateTo(invite.DeepLink, forceLoad: true);
+    }
+
     // #4718 — PhoneNumber.TryCreate/UserManager.SetPhoneNumberAsync report failure via IdentityResult, not
     // an exception, so this does not go through DomainAction (which only catches InvalidOperationException)
     // — same reasoning-by-shape as AccountEndpoints.HandleUpdatePhoneNumber, just netted inline instead of
@@ -348,6 +389,12 @@
             _personalInfoIsError = true;
             return;
         }
+
+        // #4823 — SetPhoneNumberAsync clears PhoneNumberConfirmed in the database, so the row must stop
+        // claiming the number is verified. Without this the component kept rendering «Номер підтверджено»
+        // for a number nobody had proven, AND hid the button that is the only way to prove it — the two
+        // halves of the same stale field, and the worse half is the one that removes the remedy.
+        _phoneConfirmed = false;
 
         _personalInfoMessage = Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value;
         _personalInfoIsError = false;

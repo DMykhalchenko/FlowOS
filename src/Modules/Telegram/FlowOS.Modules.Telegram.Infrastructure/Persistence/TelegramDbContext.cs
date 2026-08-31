@@ -20,6 +20,7 @@ public sealed class TelegramDbContext : DbContext
     public DbSet<TelegramAnnouncementChannel> TelegramAnnouncementChannels => Set<TelegramAnnouncementChannel>();
     public DbSet<TelegramGroupLinkCode> TelegramGroupLinkCodes => Set<TelegramGroupLinkCode>();
     public DbSet<TelegramBindingAdoptionCode> TelegramBindingAdoptionCodes => Set<TelegramBindingAdoptionCode>();
+    public DbSet<PlatformTelegramBinding> PlatformTelegramBindings => Set<PlatformTelegramBinding>();
     internal DbSet<TelegramProcessedUpdate> TelegramProcessedUpdates => Set<TelegramProcessedUpdate>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -52,6 +53,7 @@ public sealed class TelegramDbContext : DbContext
             b.Property(x => x.Status).HasColumnName("status");
             b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(x => x.ActivatedAtUtc).HasColumnName("activated_at_utc");
+            b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
             b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
             b.Property(x => x.RevocationReason).HasColumnName("revocation_reason");
             b.Property(x => x.LastSeenAtUtc).HasColumnName("last_seen_at_utc");
@@ -247,6 +249,42 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(
                     nameof(TelegramBindingAdoptionCode.TenantId), nameof(TelegramBindingAdoptionCode.TelegramUserId))
              .HasDatabaseName("IX_telegram_binding_adoption_codes_tenant_telegram_user");
+
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+        });
+
+        // #4823 / DEC-101 — the PLATFORM bot's binding. Note what is absent: no tenant_id column, and
+        // therefore no tenant in either index. That is the whole point of the entity (ADR-0005:
+        // "Identity binding is PlatformActorId-scoped"), so a future reader who adds one has not
+        // completed it — they have turned it back into TelegramIdentityBinding.
+        builder.Entity<PlatformTelegramBinding>(b =>
+        {
+            b.ToTable("platform_telegram_bindings", "telegram");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(x => x.Code).HasColumnName("code").HasMaxLength(16).IsRequired();
+            b.Property(x => x.TelegramUserId).HasColumnName("telegram_user_id");
+            b.Property(x => x.TelegramChatId).HasColumnName("telegram_chat_id");
+            b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            b.Property(x => x.ActivatedAtUtc).HasColumnName("activated_at_utc");
+
+            // The code is the whole claim, so it is globally unique — there is no tenant to scope it by,
+            // and two people must never be able to hold the same one.
+            b.HasIndex(x => x.Code)
+             .IsUnique()
+             .HasDatabaseName("IX_platform_telegram_bindings_code");
+
+            // The lookup the webhook makes on every contact share: which person is this Telegram account?
+            // NOT unique — a person may verify again later, leaving an older activated row behind.
+            b.HasIndex(x => x.TelegramUserId)
+             .HasDatabaseName("IX_platform_telegram_bindings_telegram_user");
+
+            b.HasIndex(x => x.ActorId)
+             .HasDatabaseName("IX_platform_telegram_bindings_actor");
 
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
         });

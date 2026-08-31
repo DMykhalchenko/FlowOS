@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.Modules.Telegram.Application;
+using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Web.Account;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace FlowOS.Web.Telegram;
+
+// #4823 — the platform bot's only job today: prove that a phone number belongs to the person holding it.
+//
+// Two updates make one flow. `/start <code>` says WHICH person is on the other end — the code was minted
+// on the web while they were signed in, so the actor was known before the Telegram account was. The
+// contact share then carries the number Telegram itself vouches for. Neither half means anything alone:
+// a code with no contact proves an account, a contact with no code proves a number belonging to nobody
+// this product can name.
+//
+// Lives in the Web layer, not Telegram.Application, for the same composition-root reason
+// TelegramContactSharedHandler's header gives: it writes Platform identity (via ActorPhoneVerification),
+// and the Telegram module must not reference Platform.
+public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdateHandler
+{
+    private const string StartCommand = "/start";
+
+    private readonly IPlatformTelegramBindingRepository _bindings;
+    private readonly IActorPhoneVerification _phoneVerification;
+    private readonly IPlatformTelegramBotSender _sender;
+    private readonly TimeProvider _clock;
+    private readonly ILogger<PlatformTelegramVerificationHandler> _logger;
+
+    public PlatformTelegramVerificationHandler(
+        IPlatformTelegramBindingRepository bindings,
+        IActorPhoneVerification phoneVerification,
+        IPlatformTelegramBotSender sender,
+        TimeProvider clock,
+        ILogger<PlatformTelegramVerificationHandler> logger)
+    {
+        _bindings = bindings;
+        _phoneVerification = phoneVerification;
+        _sender = sender;
+        _clock = clock;
+        _logger = logger;
+    }
+
+    public bool CanHandle(TelegramUpdate update)
+        => IsStartWithCode(update) || IsSelfSharedContact(update);
+
+    // The separator matters: without it "/startle me" is claimed by this handler and parsed as the code
+    // "e me", answering «це посилання більше не діє» to someone who typed something else entirely.
+    private static bool IsStartWithCode(TelegramUpdate update)
+        => update.MessageText is { } text
+            && TryReadStartCode(text, out _)
+            && update.FromUserId is not null
+            && update.ChatId is not null
+            && IsPrivateChat(update);
+
+    // Telegram addresses a command in a GROUP as "/start@BotName <code>"; the @suffix is not part of the
+    // code. Accepted here even though a group is refused below, so that the refusal is about the chat
+    // rather than about a shape we failed to parse.
+    private static bool TryReadStartCode(string text, out string code)
+    {
+        code = string.Empty;
+
+        if (!text.StartsWith(StartCommand, StringComparison.Ordinal))
+            return false;
+
+        var rest = text[StartCommand.Length..];
+        if (rest.Length == 0 || (rest[0] != ' ' && rest[0] != '@'))
+            return false;
+
+        if (rest[0] == '@')
+        {
+            var space = rest.IndexOf(' ');
+            if (space < 0)
+                return false;
+            rest = rest[space..];
+        }
+
+        code = rest.Trim();
+        return code.Length > 0;
+    }
+
+    // #4503's rule, which the tenant /start handler already enforces: a personal binding may only be made
+    // from a chat that belongs to exactly the person being bound. Without this, someone pasting their deep
+    // link into a group would bind the GROUP's chat id — and the bot would then post the request-contact
+    // keyboard, and later «номер підтверджено», in front of everyone in it.
+    private static bool IsPrivateChat(TelegramUpdate update)
+        => update.ChatType is null or "Private";
+
+    // The same self-share rule TelegramContactSharedHandler enforces, and for the same reason: Telegram
+    // lets a person forward SOMEONE ELSE's contact card, and ContactUserId names who the card is about.
+    // Only a self-share says anything about who is standing in this chat.
+    private static bool IsSelfSharedContact(TelegramUpdate update)
+        => update.ContactPhoneNumber is not null
+            && update.ContactUserId is not null
+            && update.FromUserId is not null
+            && update.ChatId is not null
+            && update.ContactUserId == update.FromUserId;
+
+    public async Task HandleAsync(TelegramUpdate update, CancellationToken cancellationToken)
+    {
+        if (IsStartWithCode(update))
+        {
+            await ActivateAsync(update, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await VerifyPhoneAsync(update, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ActivateAsync(TelegramUpdate update, CancellationToken cancellationToken)
+    {
+        TryReadStartCode(update.MessageText!, out var code);
+        var chatId = update.ChatId!.Value;
+
+        var binding = await _bindings.FindByCodeAsync(code, cancellationToken).ConfigureAwait(false);
+        if (binding is null)
+        {
+            // An unknown code is far likelier to be a stale link than an attack, and either way the reply
+            // must not confirm or deny that a code exists — it says what to do, not what was wrong.
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.LinkNotUsable, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            binding.Activate(update.FromUserId!.Value, chatId, _clock.GetUtcNow());
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Spent or stale — the aggregate's own refusal (telegram.platform_binding.already_active /
+            // .expired), surfaced as the same one message rather than two that differ only in blame.
+            _logger.LogInformation("Platform Telegram deep link refused: {Reason}", ex.Message);
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.LinkNotUsable, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        // Supersede every Telegram account this person previously verified with. Without it each of them
+        // keeps indefinite power over the account: a contact share resolves by Telegram account, and
+        // confirming REPLACES the stored number, so an account they stopped using could silently change
+        // their verified phone months later (found in review).
+        foreach (var previous in await _bindings.ListActiveByActorAsync(binding.ActorId, cancellationToken).ConfigureAwait(false))
+        {
+            if (previous.Id != binding.Id)
+                previous.Revoke(_clock.GetUtcNow());
+        }
+
+        await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // Asking for the contact is the whole point of this reply: without the keyboard button, a person
+        // has no obvious way to share it, and Telegram will not hand the number over any other way.
+        await _sender.SendRequestContactAsync(chatId, PlatformTelegramReplies.AskForContact, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task VerifyPhoneAsync(TelegramUpdate update, CancellationToken cancellationToken)
+    {
+        var chatId = update.ChatId!.Value;
+
+        var binding = await _bindings
+            .FindActiveByTelegramUserIdAsync(update.FromUserId!.Value, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (binding is null)
+        {
+            // A contact from an account that never followed a deep link. There is no person to attribute
+            // it to — and guessing by phone number is exactly what the tenant flow refuses to do.
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.StartFirst, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        if (!PhoneNumber.TryCreate(update.ContactPhoneNumber!, out var phone))
+        {
+            _logger.LogWarning(
+                "Platform contact share from Telegram user {UserId} carried an unparseable phone number",
+                update.FromUserId!.Value);
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.VerificationFailed, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        var verified = await _phoneVerification
+            .ConfirmAsync(binding.ActorId.Value, phone.Value, cancellationToken)
+            .ConfigureAwait(false);
+
+        await _sender.SendAsync(
+            chatId,
+            verified ? PlatformTelegramReplies.Verified : PlatformTelegramReplies.VerificationFailed,
+            cancellationToken).ConfigureAwait(false);
+    }
+}

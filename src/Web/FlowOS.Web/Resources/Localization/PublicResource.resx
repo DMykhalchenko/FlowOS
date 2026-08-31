@@ -3410,4 +3410,13 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
     <value>Verify your phone number before booking — share your contact with the studio's Telegram bot.</value>
   </data>
+  <data name="SecuritySettings.PhoneNotVerified" xml:space="preserve">
+    <value>Number not verified yet.</value>
+  </data>
+  <data name="SecuritySettings.VerifyPhoneViaTelegram" xml:space="preserve">
+    <value>Verify via Telegram</value>
+  </data>
+  <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
+    <value>Number verified.</value>
+  </data>
 </root>
