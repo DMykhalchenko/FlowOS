@@ -58,11 +58,77 @@ Documentation drift occurs when implementation diverges from the documented desi
 | Missing trace entry | New workflow added to issues without a `TRC-*` row | `flowos audit <N>` (per-issue) |
 | Stale command/event reference | Command renamed in code but `commands-and-queries.md` not updated | Manual review |
 | ADR superseded without new entry | Architecture decision changed without a superseding ADR | Manual review |
+| **Superseded decision still cited as current** | `SubscriptionPlan.cs` describes DEC-088's three tiers after DEC-093 replaced them with one | ✅ `scripts/tooling/superseded-dec-check.ps1` |
 | Context index stale | Committed doc not reflected in context guide | Pre-commit hook (rebuilds on every commit) |
+
+### What was adopted and what was declined (#4852, 2026-08-31)
+
+This section exists because the table above assigned most drift to "manual review at milestone
+close", and that cadence cannot hold against the rate the project actually moves — **656 issues
+closed in August 2026 alone**. #4852 measured four standing contradictions between docs and code,
+fixed them, and then asked the question the fix does not answer: is there anything cheaper than
+milestone review that would have caught them?
+
+**Adopted — the superseded-decision reference sweep** (`scripts/tooling/superseded-dec-check.ps1`).
+
+A file cites DEC-A; the log says DEC-A was superseded by DEC-B; the file never mentions DEC-B. That
+is a pure reference question with no judgement in it, which is why it can be automated when the
+general problem cannot. It matters more than its narrowness suggests: **a supersession is the exact
+moment when every file quoting the old decision becomes wrong at once, silently, and nobody holds a
+list of them.**
+
+Measured on the pre-fix tree, with a control:
+
+| | |
+|---|---|
+| Flagged | 10 files across `docs/`, domain code and tests |
+| Real drift | 9 — the whole `DEC-088 → DEC-093` family (7 files) plus `DEC-025 → DEC-027` and `DEC-082 → DEC-093` |
+| False positives | 1 — a historical session log naming DEC-082 as the log's then-highest number; cleared by one annotating sentence |
+| Correctly **not** flagged (the control) | `PricingCatalogueOptions.cs`, `PricingPageTests.cs` — both cite DEC-088 and both narrate the correction; an instrument that cannot say "no" is not evidence |
+| Found by manual milestone review over the same period | **1 of the 9** — the one named in #4852 |
+
+The 1-of-9 ratio is the argument. Manual review did not fail through carelessness; it found the
+instance somebody happened to be standing in front of.
+
+**Not wired as a blocking gate, deliberately.** Run it in the drift workflow below and at milestone
+close. A finding's correct resolution is sometimes "add a sentence saying this reference is
+historical", and a blocking gate whose escape hatch is one sentence trains people to write the
+sentence instead of to read the file. Supersessions are also rare (3 in the whole log), so a
+per-commit scan would cost more than it returns.
+
+**Declined — a general prose-versus-code drift linter.** Three of #4852's four contradictions are
+semantic claims about how the code behaves, and no grep adjudicates those. Three reasons, in the
+order that decided it:
+
+1. **The cheap proxy was already tried here and failed in the field.** `customer-journey-map.md`
+   carried a warning note that was dated, hedged, issue-linked, and explicit that the gate was intent
+   rather than behaviour — everything a "mark your code-state claims" convention would ask for. It
+   went stale anyway when the gate shipped, and *before* that it had already misled a reader into
+   filing #3640 as an S1 funnel blocker. More hedging is not the mechanism.
+2. **A check that cannot say "no" corrupts the gate it sits in.** A prose linter's false-positive
+   rate is unbounded, and a noisy check in a required gate is worked around within a week.
+3. **The failure is not omission, so a completeness check would not have caught it.** DEC-035's
+   `Impacted Docs:` field was **filled in and complete-looking** — it named
+   `practitioner-first-blueprint.md §8`, and that file *was* corrected. It simply did not name
+   `product-constitution.md`, which carried the same rule. Enforcing the field's presence changes
+   nothing; the author answered from the file they were holding. See DEC-102.
+
+**Also declined — auto-escalating doc gaps to blocking issues.** Unchanged from *Documentation
+Evidence in Release Readiness* below: gaps are tracked as follow-ups. Nothing measured in #4852
+suggests otherwise.
+
+**Residual risk, stated rather than closed.** Everything except the superseded-citation shape is
+still caught only by manual review. The exposure concentrates in `docs/product/**` and
+`docs/architecture/domain/**` — documents that describe *intended* design and therefore say
+"today" about code that moves underneath them. When writing one, prefer naming the mechanism and
+its issue over asserting a state; when reading one, treat any present-tense claim about code as a
+claim to verify, not a fact. That is a habit, not a gate, and it is named here so the next person
+knows a gate was considered and why there is not one.
 
 ### Drift resolution workflow
 
-1. Identify drift via `flowos audit <N>` / `flowos drift` or manual milestone-close review
+1. Identify drift via `flowos audit <N>` / `flowos drift`, `pwsh ./scripts/tooling/superseded-dec-check.ps1`
+   (exit 2 on findings), or manual milestone-close review
 2. Create a documentation-only PR — no code changes in the same PR unless tightly coupled
 3. PR body must include `Trace IDs:` referencing the relevant `TRC-*` entry
 4. Reviewer verifies that the updated doc matches the current implementation, not a future plan

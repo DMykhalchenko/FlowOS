@@ -4,9 +4,12 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Platform.Domain;
 
-// SubscriptionPlan's ordinal is introduction order (Pro=0, Starter=1, Business=2), NOT price rank
-// (Старт 500 < Розвиток/Pro 2500 < Бізнес 5000, per DEC-088). These tests would fail if
-// SubscriptionTierRank ever collapsed to reading `(int)plan` directly instead of its own table.
+// Pins SubscriptionTierRank's own table. The ranking it encodes came from DEC-088's three-tier ladder
+// (Старт 500 < Розвиток/Pro 2500 < Бізнес 5000), which DEC-093 superseded — FlowOS sells ONE paid
+// subscription, and SubscriptionTierRank has zero production call sites. These tests therefore guard a
+// DEAD mechanism, deliberately: they exist so that if the ladder is ever revived, the invariant it was
+// built on is still enforced — SubscriptionPlan's ordinal is introduction order, NOT price rank, so
+// collapsing this to `(int)plan` would silently reorder the tiers.
 public sealed class SubscriptionTierRankTests
 {
     [Fact]

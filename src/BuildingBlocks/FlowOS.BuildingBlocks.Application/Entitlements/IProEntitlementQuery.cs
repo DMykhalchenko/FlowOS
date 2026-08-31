@@ -20,10 +20,16 @@ public interface IProEntitlementQuery
     // Is this solo PRACTITIONER (platform actor) currently entitled to Pro?
     Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken);
 
-    // Is this STUDIO (tenant) currently entitled to AT LEAST the given tier (#4476)? Distinct from
-    // IsProAsync — DEC-088's tiers are cumulative, so IsProAsync stays the "any paid tier" check every
-    // existing Shop/Gamification/payment-provider gate uses unchanged; this is for a future tier-specific
-    // capability (e.g. a Business-only feature) that IsProAsync cannot express.
+    // DEAD MECHANISM, kept deliberately and named as such (#4476). Built for DEC-088's three cumulative
+    // tiers; DEC-093 (owner correction 2026-08-26) established that FlowOS sells ONE paid subscription,
+    // so there is no ladder to be "at least" on. Measured 2026-09-01 across src/: NO consumer calls it
+    // — every reference is this declaration, ProEntitlementQuery's implementation of it, or a comment
+    // — against 35 references to IsProAsync. IsProAsync is THE entitlement check: every Shop /
+    // Gamification / payment-provider gate uses it, and it is plan-agnostic (Subscription.GrantsPro
+    // reads Status, never Plan).
+    // Retained rather than deleted so a future tier-specific capability has a shape to grow into; the
+    // cost of retaining it is that it reads as an active ladder, which is why this comment says it is
+    // not one.
     Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken);
 
     // Is this solo PRACTITIONER (platform actor) currently entitled to AT LEAST the given tier (#4476)?

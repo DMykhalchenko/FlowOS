@@ -65,7 +65,10 @@ cannot be purchased, rented, advertised against, or made available
 to third parties for any commercial purpose.
 
 **II.2 — Actors will never be ranked by willingness to pay.**
-Discovery and ranking are driven by Довіра — earned acts, not paid placement.
+Discovery and ranking are driven by **relevance** — discipline, place, time, and
+existing relationship — never by paid placement. Довіра is deliberately *not* a
+ranking input (DEC-035, DEC-102): making trust a discovery lever would turn it into a
+shopping signal and re-functionalise the very thing II.1 refuses to sell.
 A practitioner cannot buy visibility. A studio cannot buy top ranking.
 Paid features improve operational capability; they do not purchase trust signals.
 
