@@ -113,6 +113,33 @@ order that decided it:
    `product-constitution.md`, which carried the same rule. Enforcing the field's presence changes
    nothing; the author answered from the file they were holding. See DEC-102.
 
+**A third class, found the day this section was written, that the adopted check does NOT catch.**
+While #4852 was in review, a second agent swept the log for the same defect class and found eight
+more. The check above would have caught two of them. The other six are not missed edits but
+**partial** ones — the superseding entry's `Impacted Docs` was filled in and looked complete — and
+three of those change what a person would build. Worse, one is not a supersession at all:
+
+> `AGENTS.md` states the `ITenantOwned` hard invariant and its exceptions, and cites **DEC-003** for
+> the founding one: *"`PractitionerProfile` (DEC-003)"*. `DEC-003` in the log is **"Membership freeze
+> and refund coupling", Status Open**. Measured 2026-09-01: **26 files** cite DEC-003 for
+> platform-scope — 18 code and test files including `TenantOwnershipCoverageTests`, plus 8 documents
+> — and **six later DEC entries cite it the same way**, as settled precedent. `PractitionerProfile`
+> really is `IPlatformOwned`; the code is right. **The decision recording why was never written**, and
+> DEC-003 became its citation by repetition.
+
+No supersession exists there, so nothing in the adopted check can see it. The reference is simply
+*wrong*, and it was made load-bearing by being repeated — including by the paragraph whose own
+subject is that undocumented exceptions corrode an invariant. Tracked as #4861; named here because
+the limitation belongs next to the mechanism it limits.
+
+**What this changes about the mechanism:** nothing, and that is the point. The check answers "does
+this file know the decision it cites was replaced?" It cannot answer "does this file cite the
+*right* decision?", because that needs someone to read the entry and know the subject. Extending it
+toward the second question would mean guessing which DEC a file *meant*, which is the unbounded
+false-positive problem this section already declined. **The honest boundary is: the check is a
+supersession detector, not a citation validator** — and a citation that was never right is the class
+it will never see.
+
 **Also declined — auto-escalating doc gaps to blocking issues.** Unchanged from *Documentation
 Evidence in Release Readiness* below: gaps are tracked as follow-ups. Nothing measured in #4852
 suggests otherwise.
