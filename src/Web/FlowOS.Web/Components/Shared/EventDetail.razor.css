@@ -69,6 +69,28 @@
     color: var(--sumi-3);
 }
 
+/* #4801 — an <a> when the studio/teacher has a public page to link to; unstyled to read exactly as
+   the plain text it replaces until interacted with. */
+a.ev-hero-studio,
+.ev-hero-title-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* #4053/component-canon §1a — :hover latches on tap on a touch device, so it must stay behind a
+   hover-capable-pointer query; focus-visible is not hover and needs no guard. */
+@media (hover: hover) {
+    a.ev-hero-studio:hover,
+    .ev-hero-title-link:hover {
+        text-decoration: underline;
+    }
+}
+
+a.ev-hero-studio:focus-visible,
+.ev-hero-title-link:focus-visible {
+    text-decoration: underline;
+}
+
 /* FOCUS = the person (#1987): the teacher's name is the hero, the class the sub-line. */
 .ev-hero-title {
     font-family: var(--serif);

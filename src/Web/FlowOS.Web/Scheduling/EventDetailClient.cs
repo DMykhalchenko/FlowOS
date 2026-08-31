@@ -13,6 +13,9 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using Microsoft.Extensions.Logging;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -50,7 +53,15 @@ public sealed record EventDetailViewModel(
     // (Tenant.IsBookingOpen(now) / Tenant.BookingOpensAtUtc, #3745/#3763): carried together so this
     // surface's gate message and the storefront's cannot drift into two different dates for one studio.
     bool IsBookingOpen = true,
-    DateTimeOffset? BookingOpensAtUtc = null)
+    DateTimeOffset? BookingOpensAtUtc = null,
+    // #4801 — the studio's public page slug, so the studio name can link out (`/s/{Slug}`). Null when
+    // the tenant has no usable slug or is not Active — the same gate StudioPublicHomePage's own lookup
+    // would refuse, so this surface never offers a link the destination page would 404 or hide.
+    string? StudioSlug = null,
+    // #4801 — the teacher's public practitioner-profile slug (`/p/{Slug}`). Null when there is no named
+    // teacher, the teacher has no PractitionerProfile at all, or that profile isn't Active — mirrors
+    // GetPublicProfileBySlugQuery's own visibility gate so the link and the page it points to agree.
+    string? InstructorProfileSlug = null)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
@@ -209,13 +220,35 @@ public sealed class EventDetailClient : IEventDetailClient
             .ConfigureAwait(false);
         var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
+        // #4801 — the studio link. Same gate `/s/{Slug}` itself would apply: an Active tenant with a slug.
+        // A Suspended/Deactivated tenant (or the defensive missing-tenant case above) yields no link rather
+        // than one the destination page would refuse.
+        var studioSlug = tenant is { Status: TenantStatus.Active } && !string.IsNullOrEmpty(tenant.Slug)
+            ? tenant.Slug
+            : null;
+
+        // #4801 — the teacher link. Mirrors GetPublicProfileBySlugQuery's own visibility gate (Active
+        // only) so this surface never offers a link to a Draft/Suspended/Deleted profile that `/p/{Slug}`
+        // itself would hide. A class with no named teacher, or a teacher who never created a
+        // PractitionerProfile, resolves to null the same way — no dead link (see closed #1897).
+        string? instructorProfileSlug = null;
+        if (detail.InstructorActorId is { } instructorActorId)
+        {
+            var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
+                .FindByActorAsync(new PlatformActorId(instructorActorId), cancellationToken)
+                .ConfigureAwait(false);
+            if (profile is { Status: PractitionerStatus.Active })
+                instructorProfileSlug = profile.Slug.Value;
+        }
+
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
             tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description, detail.CoverImageUrl, detail.HallPhotoUrl,
             // #3812 — same Tenant field the storefront reads (Tenant.IsBookingOpen(now) / BookingOpensAtUtc);
             // a missing tenant (should not happen, GetEventDetailHandler already resolved TenantId) defaults
             // open rather than surfacing a phantom gate.
-            tenant?.IsBookingOpen(DateTimeOffset.UtcNow) ?? true, tenant?.BookingOpensAtUtc);
+            tenant?.IsBookingOpen(DateTimeOffset.UtcNow) ?? true, tenant?.BookingOpensAtUtc,
+            studioSlug, instructorProfileSlug);
     }
 
     public async Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)

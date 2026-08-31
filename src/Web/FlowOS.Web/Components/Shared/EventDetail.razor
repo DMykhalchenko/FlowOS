@@ -78,7 +78,17 @@
         }
         <header class="ev-hero">
             <div class="ev-hero-ctx">
-                <span class="ev-hero-studio">@_model.StudioName</span>
+                @* #4801 — the studio name links to its public page when the studio has one to show
+                   (Active tenant with a slug); otherwise plain text, same as before — no dead link
+                   (see closed #1897). *@
+                @if (_model.StudioSlug is { } studioSlug)
+                {
+                    <a class="ev-hero-studio" href="@($"/s/{studioSlug}")">@_model.StudioName</a>
+                }
+                else
+                {
+                    <span class="ev-hero-studio">@_model.StudioName</span>
+                }
                 @* #3353 — «Редагувати» moved off the hero onto the contextual nav-dock, beside «Назад»
                    (RefreshDock): the run-context pane already tells the owner this is their class, so a
                    second affordance beside the studio name was redundant. The owner-vs-everyone-else split
@@ -94,8 +104,19 @@
                 }
             </div>
             @* FOCUS = the person (#1987). The teacher's name leads; the class title is the sub-line.
-               A class with no named teacher falls back to the class title as the focus. *@
-            <h1 class="ev-hero-title">@_who</h1>
+               A class with no named teacher falls back to the class title as the focus.
+               #4801 — the name links to the teacher's public practitioner profile when one resolves
+               (a named teacher with an Active PractitionerProfile); otherwise plain text, same as
+               before — no dead link (see closed #1897). Gated on _what too: a class with no named
+               teacher renders the class TITLE as _who, which is never a person to link to. *@
+            @if (_what is not null && _model.InstructorProfileSlug is { } instructorSlug)
+            {
+                <h1 class="ev-hero-title"><a class="ev-hero-title-link" href="@($"/p/{instructorSlug}")">@_who</a></h1>
+            }
+            else
+            {
+                <h1 class="ev-hero-title">@_who</h1>
+            }
             @if (_what is not null)
             {
                 <div class="ev-hero-sub">

@@ -17,6 +17,9 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -443,6 +446,101 @@ public sealed class EventDetailClientTests
         Assert.Null(detail.BookingOpensAtUtc);
     }
 
+    // #4801 — the studio link (`/s/{Slug}`) is offered only for an Active tenant with a slug, the same
+    // gate `/s/{Slug}` itself would apply.
+    [Fact]
+    public async Task GetAsync_TenantActive_CarriesStudioSlug()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
+
+        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Equal("syntez", detail!.StudioSlug);
+    }
+
+    // A Suspended tenant is not a page `/s/{Slug}` would render — same gate as the tenant-booking-open
+    // check, but this one guards a LINK the detail sheet offers, not a dock key.
+    [Fact]
+    public async Task GetAsync_TenantSuspended_NoStudioSlug()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
+        tenant.Suspend("system", "test", DateTimeOffset.UtcNow);
+
+        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Null(detail!.StudioSlug);
+    }
+
+    // #4801 — the teacher link (`/p/{Slug}`) mirrors GetPublicProfileBySlugQuery's own gate: only a
+    // named teacher with an Active PractitionerProfile resolves to a link.
+    [Fact]
+    public async Task GetAsync_NamedTeacherWithActiveProfile_CarriesInstructorProfileSlug()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var instructorActorId = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenantId, "Оксана Мельник");
+        instructor.LinkActor(instructorActorId);
+        var slot = SeedSlot(tenantId, slotId);
+        slot.AssignInstructor(instructor.Id);
+        var slots = new FakeScheduleSlotRepository(slot);
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
+
+        var profile = PractitionerProfile.Create(instructorActorId, "Оксана Мельник");
+        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Rukhy", DisciplineElement.Wood));
+        profile.Activate();
+
+        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant),
+            instructorRepository: new FakeStudioInstructorRepository(instructor),
+            practitionerProfileRepository: new FakePractitionerProfileRepository(profile));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Equal(profile.Slug.Value, detail!.InstructorProfileSlug);
+    }
+
+    // A named teacher with no PractitionerProfile at all resolves to no link — plain text, never a
+    // dead link (see closed #1897), the same shape a Draft/Suspended/Deleted profile degrades to.
+    [Fact]
+    public async Task GetAsync_NamedTeacherNoProfile_NoInstructorProfileSlug()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var instructorActorId = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenantId, "Оксана Мельник");
+        instructor.LinkActor(instructorActorId);
+        var slot = SeedSlot(tenantId, slotId);
+        slot.AssignInstructor(instructor.Id);
+        var slots = new FakeScheduleSlotRepository(slot);
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
+
+        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant),
+            instructorRepository: new FakeStudioInstructorRepository(instructor),
+            practitionerProfileRepository: new FakePractitionerProfileRepository(profile: null));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Null(detail!.InstructorProfileSlug);
+    }
+
     private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10)
     {
         var slot = ScheduleSlot.Create(
@@ -478,13 +576,18 @@ public sealed class EventDetailClientTests
         bool phoneConfirmed = true,
         bool phoneGateEnabled = false,
         Action<ServiceCollection>? extraServices = null,
-        ITenantRepository? tenantRepository = null)
+        ITenantRepository? tenantRepository = null,
+        IStudioInstructorRepository? instructorRepository = null,
+        IPractitionerProfileRepository? practitionerProfileRepository = null)
     {
         var services = new ServiceCollection();
         services.AddScoped<GetEventDetailHandler>(_ =>
-            new GetEventDetailHandler(slots, new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()));
+            new GetEventDetailHandler(slots, instructorRepository ?? new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()));
         services.AddScoped<IBookingRepository>(_ => bookings);
         services.AddScoped<ITenantRepository>(_ => tenantRepository ?? new ThrowingTenantRepository());
+        // #4801 — resolved only when the slot names a teacher (GetAsync's own null check), so every
+        // existing test above (no InstructorActorId) never reaches this repository at all.
+        services.AddScoped<IPractitionerProfileRepository>(_ => practitionerProfileRepository ?? new ThrowingPractitionerProfileRepository());
         services.AddScoped<ITenantStatusQuery>(_ => new FakeTenantStatusQuery(bookingOpen));
         services.AddScoped<ResolveOrCreateLinkedClientHandler>(_ => new ResolveOrCreateLinkedClientHandler(clients));
         services.AddScoped<CreateBookingHandler>(_ => new CreateBookingHandler(bookings));
@@ -604,6 +707,48 @@ public sealed class EventDetailClientTests
         public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<StudioInstructorId> ids, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(StudioInstructor instructor, CancellationToken ct) => throw new NotSupportedException();
         public Task RemoveAsync(StudioInstructor instructor, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // #4801 — GetByIdsAsync is the only member GetEventDetailHandler calls, so the fake answers only that.
+    private sealed class FakeStudioInstructorRepository(StudioInstructor seeded) : IStudioInstructorRepository
+    {
+        public Task<StudioInstructor?> FindAsync(StudioInstructorId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<StudioInstructorId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<StudioInstructor>>(ids.Contains(seeded.Id) ? [seeded] : []);
+        public Task AddAsync(StudioInstructor instructor, CancellationToken ct) => throw new NotSupportedException();
+        public Task RemoveAsync(StudioInstructor instructor, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class ThrowingPractitionerProfileRepository : IPractitionerProfileRepository
+    {
+        public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken ct, IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(PractitionerProfile profile, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // #4801 — FindByActorAsync is the only member GetAsync calls; `profile: null` stands in for a teacher
+    // who never created a PractitionerProfile at all.
+    private sealed class FakePractitionerProfileRepository(PractitionerProfile? profile) : IPractitionerProfileRepository
+    {
+        public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken ct) =>
+            Task.FromResult(profile is not null && profile.ActorId == actorId ? profile : null);
+        public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken ct, IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(PractitionerProfile profile, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 
