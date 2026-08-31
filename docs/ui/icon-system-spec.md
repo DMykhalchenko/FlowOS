@@ -167,18 +167,27 @@ That family read as three light sources; this one reads as one person in three r
 practice, which is what the facets actually are.
 ```
 
-These three are the one set here that is deliberately NOT graded sm/md/lg — each is three or four
-strokes and renders identically at every tier. The first #4798 draft traced the reference faithfully
-(joined hands inside the body, a second halo arc, four arrows) and was rejected on exactly that
-ground: an interior detail 2–3 grid units wide is under 2px at Small, so it does not read as a hand
-— it fills the body in as a smudge and takes the silhouette down with it. The rule the set follows
-instead: **draw only what still says something at 16px, and let the larger tiers be the same drawing
-with more air.** The reference's finer detail is preserved in the эталон PNGs, not in the glyph.
+This set grades in ONE DIRECTION ONLY, which is not how the rest of this file works and is the whole
+legibility decision:
 
-Deviations from the эталон, each for legibility at Small, not taste: one halo arc rather than two
-(2.5 units apart is 1.7px at 16 — they merge); two arrows rather than four (the outer pair closes the
-gap to the body and reads as a picket fence); the student's standing leg is a single stroke rather
-than an outlined limb (two lines 2.8 units apart merge into one bar below ~20px).
+- **The silhouette is identical at every tier.** Head, body, posture, halo, arrows — what you see at
+  16 is what you see at 48, and nothing is ever taken away as the icon gets smaller.
+- **Large (≥28px) ADDS the эталон's interior detail on top of it** — the joined hands inside the
+  seated body, the raised arms across the student's shoulders. It may never remove or move anything.
+
+The first #4798 draft rendered that detail at every tier and was rejected on sight. The reason is
+measurable rather than a matter of taste: the motif is ~3 grid units wide, which is under 2px at
+Small, so it does not read as a hand — it fills the body in as a smudge and takes the silhouette
+down with it. At 40–48px, where the icon leads an empty state, it is the detail that makes the
+posture legible as *anjali mudra* rather than a shape.
+
+`RoleIconTests` holds all of this, because nothing in the component does: an `@if` moved one tier
+down compiles, renders and looks correct at 24 while bringing the smudge back at 16.
+
+Three deviations from the эталон remain at every tier, each for legibility, not taste: one halo arc
+rather than two (2.5 units apart is 1.7px at 16 — they merge); two arrows rather than four (the outer
+pair closes the gap to the body and reads as a picket fence); the student's standing leg is a single
+stroke rather than an outlined limb (two lines 2.8 units apart merge into one bar below ~20px).
 
 ---
 

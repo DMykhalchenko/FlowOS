@@ -4,26 +4,49 @@ using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Tests.Component;
 
-// #4798 — the role set is the one place in FlowIcon where the drawing is deliberately NOT graded
-// sm/md/lg (icon-system-spec.md → Role icons). That is a legibility decision — the owner rejected a
-// faithful trace of the reference because its interior detail is under 2px at 16 — and nothing in the
-// component enforces it: adding an `@if (_tier …)` block to one of these cases compiles, renders, and
-// looks correct at 24px while quietly reintroducing the smudge at 16. These tests hold the decision.
+// #4798 — the role set grades in ONE direction only (icon-system-spec.md → Role icons): the
+// silhouette is identical at every optical tier, and lg (Size >= 28) may ADD the эталон's interior
+// detail — the joined hands, the raised arms — on top of it. It may never remove or move anything.
+//
+// That asymmetry is the whole legibility decision, and nothing in the component enforces it: the
+// detail is ~3 grid units wide, which is under 2px at 16, so an `@if` moved one tier down compiles,
+// renders, and looks correct at 24 while bringing back the smudge that got the first draft of this
+// issue rejected. These tests hold the decision.
 public sealed class RoleIconTests : FlowOSTestContext
 {
     public static TheoryData<string> Names => ["role-teacher", "role-student", "role-host"];
 
     [Theory]
     [MemberData(nameof(Names))]
-    public void RoleGlyph_IsIdenticalAtEveryOpticalTier(string name)
+    public void RoleSilhouette_IsIdenticalBelowLarge(string name)
     {
-        // 16 = sm, 24 = md, 40 = lg — one from each band of FlowIcon's own `_tier` split.
-        var small = Geometry(name, 16);
-        var medium = Geometry(name, 24);
+        // 16 = sm, 24 = md — the two tiers every real call site uses (account menu 18–20, AssistRow 16,
+        // Collaborations link 16). Nothing may differ between them.
+        Assert.Equal(Geometry(name, 16), Geometry(name, 24));
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void LargeTier_AddsDetailOnTopOfTheSilhouette_NeverChangesIt(string name)
+    {
+        var silhouette = Geometry(name, 24);
         var large = Geometry(name, 40);
 
-        Assert.Equal(small, medium);
-        Assert.Equal(medium, large);
+        // A PREFIX comparison, not a set one: the silhouette's shapes must still be there, in the same
+        // order, at the same coordinates. That is what makes "lg only adds" checkable — a set check
+        // would pass a glyph whose body had been redrawn as long as the count went up.
+        Assert.Equal(silhouette, large[..silhouette.Count]);
+        Assert.True(large.Count > silhouette.Count, $"{name} adds nothing at lg — the эталон detail is missing");
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void TheAddedDetail_AppearsOnlyFrom28px(string name)
+    {
+        // The boundary itself, both sides of it. 27 is the last md size and 28 the first lg one; naming
+        // them is what makes an `@if` moved one tier down fail here rather than in someone's eyes.
+        Assert.Equal(Geometry(name, 24), Geometry(name, 27));
+        Assert.True(Geometry(name, 28).Count > Geometry(name, 27).Count);
     }
 
     [Theory]
