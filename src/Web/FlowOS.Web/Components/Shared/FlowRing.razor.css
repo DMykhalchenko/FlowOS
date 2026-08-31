@@ -23,6 +23,24 @@
     --fr-step: 141px;
     /* No box-shadow (canon §2 / smith): the ring sits flush with the header, not a floating panel. */
     overflow: hidden;
+    /* §6a-gesture (#4770) — the browser half of "vertical intent belongs to the feed". The ring is
+       pinned across the top of a scrolling drum (§6a-edge), so vertical panning must stay NATIVE and
+       must not wait on script; pan-y hands the browser the axis the ring never claims, and leaves the
+       horizontal one to js/flow-ring.js. `none` here would trap the page's scroll at the top of the
+       feed, which is the failure this whole clause is written around. */
+    touch-action: pan-y;
+}
+
+/* The root is focusable (tabindex=0) so ←/→ have somewhere to land and keep working across a ratchet —
+   the track is rebuilt each move, so a focused peek does not survive its own gesture. :focus-visible
+   only, per §1: a pointer press must not paint a ring the finger already explains. */
+.fr:focus {
+    outline: none;
+}
+
+.fr:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
 }
 
 /* Label edge-fade (#2959). The ring pins as a sticky OCCLUDER over the scrolling drum (FeedPage /
