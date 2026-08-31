@@ -15,7 +15,14 @@
             <div class="seopv-serp-url">
                 <span>@Host</span>
                 <span class="seopv-sep" aria-hidden="true">›</span>
-                <span class="seopv-placeholder" title="@Localizer["EditContent.SeoPreviewSlugPlaceholderTooltip"]">@Localizer["EditContent.SeoPreviewSlugPlaceholder"]</span>
+                @if (PathSegment is not null)
+                {
+                    <span>@PathSegment</span>
+                }
+                else
+                {
+                    <span class="seopv-placeholder" title="@Localizer["EditContent.SeoPreviewSlugPlaceholderTooltip"]">@Localizer["EditContent.SeoPreviewSlugPlaceholder"]</span>
+                }
                 <span class="seopv-sep" aria-hidden="true">›</span>
                 <span>@Slug</span>
             </div>
@@ -53,6 +60,10 @@
     [Parameter] public string? OgImageUrl { get; set; }
     [Parameter, EditorRequired] public string Slug { get; set; } = "";
     [Parameter] public string Host { get; set; } = "";
+
+    // When the caller has a real path segment (e.g. an actor's own slug on an actor-owned route),
+    // show it in place of the localized "tenant slug not available" placeholder (#4848).
+    [Parameter] public string? PathSegment { get; set; }
 
     // Same fallback PublicContentPage.razor's HeadContent already uses for og:title/description and
     // <PageTitle> — MetaDescription falls back to Title, NOT a rich-text excerpt (verified against
