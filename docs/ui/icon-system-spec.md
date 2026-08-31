@@ -150,23 +150,35 @@ Editor (content hub):
 Status (paired with text, never colour alone):
   success-check, warning-triangle, info, error, forbidden, pending
 
-Role icons (header account menu, #2653, reworked #2691/#2692) — an outlined flame glyph (owner
-reference: a thin-line teardrop contour + one inner curl stroke, not a solid fill or the original
-bulb-and-rays) is the shared motif for the two PERSON facets, in a container that names the role:
-  role-teacher      (open palm holding a diya — a shallow clay oil lamp with a rising flame; #2828)
-  role-student      (person's bust, the flame near the head — an "idea!" reading)
-  role-host         (a lighthouse — lamp room + light rays atop a tapered tower, standing over
-                     the water — deliberately its own glyph, not the flame: Host is
-                     responsibility for a PLACE (page-canon §6c B), not a person carrying a
-                     light, so the container itself carries the "light" reading instead)
+Role icons (header account menu, #2653; redrawn #4798 from the owner's own reference drawings,
+kept as the эталон at `components/FlowIcon/reference/role-*.png`) — the shared motif is a PERSON
+IN PRACTICE. Each facet is the same body in a different posture, and what surrounds it says what
+the facet is responsible for:
+  role-teacher      (a seated figure, hands joined at the chest, under a double halo arc — the
+                     one who holds the practice; the arcs are attention radiating from the seat)
+  role-student      (a standing figure in tree pose — the one who practises; the only asymmetric
+                     glyph of the three, because balance is the posture being held)
+  role-host         (the same seated figure with rising arrows around it — Host is responsibility
+                     for a PLACE (page-canon §6c B): the figure does not change, the room around
+                     it lifts)
+
+Supersedes the light motif of #2691/#2692/#2828 (flame-in-palm, flame-near-head, lighthouse).
+That family read as three light sources; this one reads as one person in three relations to a
+practice, which is what the facets actually are.
 ```
 
-The rays render at every optical tier for the role-icon set specifically — unlike most
-icons here, where detail is graded sm/md/lg, the light-emission strokes are the one
-feature tying the three into a recognizable family, and dropping them at Small would
-make that family unrecognizable as one.
+These three are the one set here that is deliberately NOT graded sm/md/lg — each is three or four
+strokes and renders identically at every tier. The first #4798 draft traced the reference faithfully
+(joined hands inside the body, a second halo arc, four arrows) and was rejected on exactly that
+ground: an interior detail 2–3 grid units wide is under 2px at Small, so it does not read as a hand
+— it fills the body in as a smudge and takes the silhouette down with it. The rule the set follows
+instead: **draw only what still says something at 16px, and let the larger tiers be the same drawing
+with more air.** The reference's finer detail is preserved in the эталон PNGs, not in the glyph.
 
-Each glyph is drawn in all three optical tiers (Small/Medium/Large).
+Deviations from the эталон, each for legibility at Small, not taste: one halo arc rather than two
+(2.5 units apart is 1.7px at 16 — they merge); two arrows rather than four (the outer pair closes the
+gap to the body and reads as a picket fence); the student's standing leg is a single stroke rather
+than an outlined limb (two lines 2.8 units apart merge into one bar below ~20px).
 
 ---
 
