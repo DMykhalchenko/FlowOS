@@ -295,6 +295,40 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("reaches no one", cut.Markup);
     }
 
+    // #4796 — a Teacher with no studio (no tenant claim) used to meet a dead end here: a raw context
+    // sentence, no next step, and the dock's Save key still pressable over an empty form (which reached
+    // a downstream tenant-scoped call and surfaced as an unexplained 403). The Forbidden panel must now
+    // offer a real path, and the Save key must be unreachable — there is nothing this page could submit.
+    [Fact]
+    public void TeacherWithNoTenant_SeesForbiddenPanelWithCollaborationsCta_AndSaveKeyDisabled()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/schedule/new");
+        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Teacher);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Teacher with no studio"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            // No tenant_id claim at all — the exact reported scenario.
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateSlotPage>());
+
+        Assert.Empty(cut.FindAll("input[name=slot-title]"));
+
+        var cta = cut.Find("a.flow-btn-link");
+        Assert.Equal("/practitioner/collaborations", cta.GetAttribute("href"));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        var save = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Primary);
+        Assert.False(save.Enabled, "there is nothing to submit with no studio context — the Save key must not invite a call the domain will refuse");
+    }
+
     // #2825 — the discipline select scopes to the host's OWN profile disciplines, not the whole platform
     // taxonomy: a host teaches a handful of practices, and burying them under every platform discipline is
     // both misleading and unusable. A host with a profile sees theirs; the taxonomy-only entries are absent.

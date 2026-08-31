@@ -90,9 +90,9 @@ as silently correct about ownership — it has no opinion on it.
 
 | State | Handling |
 |---|---|
-| forbidden | Swaps the whole panel body for a `flow-state-panel[role=alert]` if tenant resolution fails. |
+| forbidden | Swaps the whole panel body for a `flow-state-panel[role=alert]` if tenant resolution fails. **#4796** — a Teacher with no studio (no tenant, no collaboration) used to meet a raw context sentence here with no next step, and the dock's Save key stayed live over an empty form, so pressing it anyway reached a downstream tenant-scoped call and surfaced as an unexplained 403. The panel now names the cause and offers **one** CTA (page-canon §"Empty state" caps a state panel at one action) to `/practitioner/collaborations` — the decision surface #4715 already built to distinguish joining a collaboration, accepting a host lease, or hosting your own studio — and the dock's Save key is disabled for the duration, so there is no path from this state into a create call the domain would refuse anyway. |
 | validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (required/max-length on title; required on start/end/capacity) plus three custom checks in code (invalid start, invalid/earlier end, invalid capacity) surfaced via the shared inline-message slot, not field-level. |
-| mutation pending | Submit button swaps label to "Creating…" and disables; no other field lock (a double-submit of *different* values while pending isn't prevented, just the button itself). It is the **only** state that disables the Save key — see #3650 above. |
+| mutation pending | Submit button swaps label to "Creating…" and disables; no other field lock (a double-submit of *different* values while pending isn't prevented, just the button itself). Since #4796 it is no longer the **only** state that disables the Save key — `forbidden` (above) does too, for a different reason (there is nothing to submit, not that a submit is in flight). |
 | mutation failure | Domain errors localized via `DomainErrorLocalizer`; unexpected errors fall back to a generic message. |
 
 ## Discrepancies / backlog
