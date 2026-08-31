@@ -9,9 +9,18 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #1936 (follow-up to #1928) — the top-bar active-facet label must follow whichever facet's route
-// is actually being viewed, not just the last explicitly-chosen facet. MainLayout only initializes
-// once per circuit, so this covers both the deep-link (initial load) and in-session-navigation paths.
+// #1936 (follow-up to #1928) — a DEEP LINK must open on the facet its route implies (a bookmark to
+// /practitioner/schedule opens on Teacher), not the sticky default. #4793 — that resolution runs ONCE,
+// at circuit init, only. MainLayout's in-session navigation (OnLocationChanged) never reconciles the
+// active facet again; it changes only via an explicit switch (FlowAccountMenu.SwitchToAsync) or
+// FeedPage's own, separate `?group=` mechanism (#2479, FeedPagePaymentsTests — untouched here).
+//
+// #4793 deliberately REVERSES half of #1936's original premise: #1936 held that the top-bar label
+// must always match the route being viewed, so it re-derived on every navigation. That is exactly the
+// "changes on its own while navigating normally" bug #4793 reports — a label that can lie (the header
+// reads Teacher while the person is looking at /admin/crm as Host) is judged the cheaper failure than a
+// facet that moves under you. If the label itself needs a better answer, that belongs to #4794
+// ("where a facet switch should land you"), not to this reconciliation mechanism.
 public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
 {
     public MainLayoutActiveFacetTests()
@@ -90,9 +99,12 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
     }
 
-    // A genuinely student-owned /me/* page (own bookings) is still an implicit switch into the student space.
+    // #4793 — this used to assert the OPPOSITE (SwitchesToStudent): landing on a student-owned route
+    // mid-session was treated as an implicit switch, which is exactly the "changes on its own while
+    // navigating normally" bug class the owner reported. Post-mount navigation must never reconcile,
+    // /me/bookings included.
     [Fact]
-    public void NavigatingToOwnBookings_AfterMountedOnTeacherFacet_SwitchesToStudent()
+    public void NavigatingToOwnBookings_AfterMountedOnTeacherFacet_PreservesTeacher()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("practitioner/schedule");
@@ -102,7 +114,40 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
 
         nav.NavigateTo("me/bookings");
 
-        Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+    }
+
+    // #4793 — the general regression: no matter WHICH route is visited after mount, including ones whose
+    // ResolveFacetFromRoute mapping would (at deep-link time) imply a different facet, the active facet
+    // never moves once a circuit is live. This covers the whole class (#2222, #2752, #2771, #1936, and
+    // any future route added under me/*, practitioner/*, admin/*) rather than one more named route.
+    [Fact]
+    public void PostMountNavigation_AcrossEveryRouteClass_NeverReconciles()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("practitioner/schedule");
+
+        RenderShell(FlowOSRoles.Host);
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+
+        string[] routes =
+        [
+            "admin/crm",
+            "me/bookings",
+            "discover",
+            "me/feed",
+            "me/notifications",
+            "practitioner/profile",
+            "calendar",
+            "account/security",
+            "me/settings",
+        ];
+
+        foreach (var route in routes)
+        {
+            nav.NavigateTo(route);
+            Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+        }
     }
 
     // #2752 — a Host who opens their own «Профіль» (the shared /practitioner/profile page) must stay

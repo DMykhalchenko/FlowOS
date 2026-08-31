@@ -99,6 +99,8 @@
         // A deep link can land directly on a facet-owned route (e.g. a bookmark to
         // /practitioner/schedule) before any explicit facet switch — reconcile against the
         // route actually being viewed, not just the sticky default (#1928 follow-up).
+        // #4793 — this is now the ONLY place this runs. It fires once, for the route the circuit
+        // started on; ordinary in-app navigation (OnLocationChanged, above) never calls it again.
         ReconcileActiveFacetFromRoute(Nav.Uri);
         // #2673 — the bell used to require a `tenant_id` claim as well, so it never counted anything for a
         // student (who has none — a student is a studio's client, not its member). The badge was blank for
@@ -169,15 +171,26 @@
             _ = MarkReadAsync();
         }
 
-        ReconcileActiveFacetFromRoute(e.Location);
+        // #4793 — this SHELL-LEVEL route-prefix reconciliation is gone (it used to run via
+        // ReconcileActiveFacetFromRoute below, on every navigation). It was maintained as an ever-growing
+        // exception list of routes that must NOT trigger it (#2222, #2752, #2771…), with the remaining,
+        // unenumerated routes silently switching. Each fix patched one route and left the mechanism —
+        // "arriving under this prefix implies a switch" — in place for the next one nobody thought to
+        // exempt. From here, the active facet changes only via an EXPLICIT switch
+        // (FlowAccountMenu.SwitchToAsync) or the one-time deep-link resolution in OnInitializedAsync below.
+        //
+        // FeedPage keeps its OWN, separate and deliberate navigation-triggered switch (#2479):
+        // SwitchToFacetOwningAsync, reached once per fresh page instance when a `?group=<cell>` the active
+        // facet does not own arrives — the shape every folded admin route (e.g. /admin/payments) redirects
+        // to. That one is tested (FeedPagePaymentsTests) and intentionally untouched by this fix; it is not
+        // a case this PR's "navigation never reconciles" claim covers.
     }
 
-    // Keeps the top-bar's active-facet label in sync with whichever facet's routes are actually
-    // being viewed — MainLayout only initializes once per circuit, so without this the label stays
-    // stuck at whatever was last explicitly chosen (RolesSettingsBody) even after navigating to a
-    // different facet's pages via a direct link (#1928 follow-up: "лейбл≠страница").
-    // /calendar and /account/* are genuinely cross-facet (every facet's Home can be /calendar; account
-    // settings aren't facet-owned) — left alone. Public/error/onboarding pages are also left alone.
+    // Resolves the facet a deep-link's route implies, for the ONE-TIME initial-mount call in
+    // OnInitializedAsync above (#1928 follow-up: a bookmark to /practitioner/schedule should open on
+    // Teacher, not the sticky default). #4793 — this used to also run on every OnLocationChanged, which
+    // meant ordinary in-app navigation could silently re-derive and change an already-active facet; that
+    // call was removed. Do not call this from anywhere navigation-driven again.
     private void ReconcileActiveFacetFromRoute(string location)
     {
         var path = Nav.ToBaseRelativePath(location);
@@ -191,9 +204,9 @@
         }
     }
 
-    // Maps a route to the facet that owns it, or null to leave the active facet unchanged.
-    // The selected role persists until the next EXPLICIT switch (Smith 2026-07-08); navigation to a
-    // SHARED / cross-facet surface must not mutate it:
+    // Maps a route to the facet that owns it, or null, for the deep-link case ONLY (#4793 — see the
+    // caller). The selected role persists until the next EXPLICIT switch (Smith 2026-07-08); a SHARED /
+    // cross-facet surface must not be read as implying one:
     //   - /me/settings — the settings shell reached from the header for ANY facet (Smith 2026-07-06);
     //   - /me/feed (стрічка) and /me/event — the shared home surface + its item-open detail, reached
     //     from every facet's dock; Актуальне is already role-scoped to the active facet, so the feed
