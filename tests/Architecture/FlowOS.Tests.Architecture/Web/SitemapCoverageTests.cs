@@ -95,6 +95,9 @@ public sealed class SitemapCoverageTests
         ["/account/reset-password"] = "authentication surface, reached only by an emailed token",
         ["/account/verify-email"] = "authentication surface, reached only by an emailed token",
         ["/account/complete-facebook-signup-form"] = "authentication surface, reached only mid-signup",
+        // #4821 — the post-OAuth phone interstitial, same shape as the Facebook email interstitial above:
+        // reachable only mid-signup, from a redirect a search engine will never issue.
+        ["/account/complete-phone-signup-form"] = "authentication surface, reached only mid-signup",
 
         // Advertising an error page is the soft-404 problem inverted: it asks a crawler to index, as
         // content, a page whose entire purpose is to report that there is none.
