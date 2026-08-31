@@ -1,3 +1,4 @@
+using System;
 using System.Net;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -18,52 +19,87 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
-/// #3228 — wiring regression for #3225: a NEW account created through the two fixed social-signup
-/// doors must be provisioned as a Student (Student role + StudentProfile row) and must NOT get a
-/// studio tenant. Before #3225 these doors called ProvisionStudioForUserAsync, so the account had a
-/// Host tenant but no StudentProfile, and the student disciplines onboarding gate then threw
-/// student.profile_not_found. The provisioning handler itself is covered by
-/// ActivateStudentFacetHandlerTests; this pins the CALLBACK wiring, which requires a completed
-/// external login — supplied here by <see cref="FakeExternalAuthHandler"/>.
+/// #3228 — wiring regression for #3225: a NEW account created through the social-signup doors must be
+/// provisioned as a Student (Student role + StudentProfile row) and must NOT get a studio tenant.
+/// Before #3225 these doors called ProvisionStudioForUserAsync, so the account had a Host tenant but no
+/// StudentProfile, and the student disciplines onboarding gate then threw student.profile_not_found.
+/// The provisioning handler itself is covered by ActivateStudentFacetHandlerTests; this pins the
+/// CALLBACK wiring, which requires a completed external login — supplied here by
+/// <see cref="FakeExternalAuthHandler"/>.
 ///
-/// Scope: HandleGoogleCallback (GET /account/google-callback), HandleCompleteFacebookSignup
-/// (POST /account/complete-facebook-signup), and HandleFacebookCallback's with-email new-account
-/// branch (GET /account/facebook-callback) — all three social-signup doors now route new accounts
-/// through ProvisionStudentForNewUserAsync. The Facebook with-email branch was the third door #3225
-/// missed; #3263 closed it.
+/// #4821 changed the shape of all three doors below: none of them creates the account directly any
+/// more. Each redirects to the phone interstitial (GET /account/complete-phone-signup), and the account
+/// is created only once HandleCompletePhoneSignup (POST /account/complete-phone-signup) receives a
+/// phone number — mirroring the two-step shape HandleCompleteFacebookSignup already had for a missing
+/// email. Every test here is therefore two requests on the SAME client: the door, then the phone step,
+/// both carrying the same FakeExternalAuthHandler headers (the external cookie is header-driven in this
+/// harness, not persisted between requests — see FakeExternalAuthHandler's own doc comment).
+///
+/// Scope: HandleGoogleCallback (GET /account/google-callback), HandleFacebookCallback's with-email
+/// new-account branch (GET /account/facebook-callback), and HandleCompleteFacebookSignup
+/// (POST /account/complete-facebook-signup) chained into HandleCompletePhoneSignup — all three
+/// social-signup doors route new accounts through ProvisionStudentForNewUserAsync exactly once, at the
+/// phone step. The Facebook with-email branch was the third door #3225 missed; #3263 closed it.
 /// </summary>
 public sealed class SocialSignupProvisioningTests : IDisposable
 {
+    private const string ValidPhone = "+380501234567";
+
     private readonly SocialSignupWebFactory _factory = new();
 
     public void Dispose() => _factory.Dispose();
 
     [Fact]
-    public async Task GoogleCallback_NewAccount_ProvisionsStudent_NotStudio()
+    public async Task GoogleCallback_NewAccount_RoutesToPhoneStep_ThenProvisionsStudent_NotStudio()
     {
         const string email = "new-google-user@flowos.local";
 
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        var request = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
-        request.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
-        request.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-3228");
-        request.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
-        request.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Google User");
+        var callback = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-3228");
+        callback.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        callback.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Google User");
 
-        var response = await client.SendAsync(request);
+        var callbackResponse = await client.SendAsync(callback);
 
-        // Redirected into the app, not back to sign-in with a google_* error.
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var location = response.Headers.Location?.OriginalString;
-        Assert.Equal("/feed", location);
+        // #4821 — no account yet: routed to the phone interstitial, not into the app.
+        Assert.Equal(HttpStatusCode.Redirect, callbackResponse.StatusCode);
+        var callbackLocation = callbackResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(callbackLocation);
+        Assert.StartsWith("/account/complete-phone-signup?", callbackLocation);
+        Assert.DoesNotContain("email=", callbackLocation); // Google's claim already carries it.
 
-        await AssertProvisionedAsStudentAsync(email);
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            // Email sent as an empty field, matching the real form: CompletePhoneSignupPage always
+            // renders the hidden Email input (see its razor markup), even when there is nothing to put
+            // in it — a field entirely ABSENT from the post (vs. present-but-empty) 400s at the
+            // framework's own FromForm binding stage, before this handler ever runs.
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-3228");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Google User");
+
+        var phoneResponse = await client.SendAsync(phoneRequest);
+
+        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
+        Assert.Equal("/feed", phoneResponse.Headers.Location?.OriginalString);
+
+        await AssertProvisionedAsStudentAsync(email, ValidPhone);
     }
 
     [Fact]
-    public async Task FacebookCallback_NewAccountWithEmail_ProvisionsStudent_NotStudio()
+    public async Task FacebookCallback_NewAccountWithEmail_RoutesToPhoneStep_ThenProvisionsStudent_NotStudio()
     {
         const string email = "new-facebook-email-user@flowos.local";
 
@@ -71,24 +107,50 @@ public sealed class SocialSignupProvisioningTests : IDisposable
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
         // The common case: Facebook shares an email, so the callback reaches the with-email
-        // new-account branch directly (no completion form). #3263: this branch used to call
-        // ProvisionStudioForUserAsync, silently making the newcomer a studio host.
-        var request = new HttpRequestMessage(HttpMethod.Get, "/account/facebook-callback?returnUrl=%2Ffeed");
-        request.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
-        request.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3263");
-        request.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
-        request.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook Email User");
+        // new-account branch directly. #3263: this branch used to call ProvisionStudioForUserAsync,
+        // silently making the newcomer a studio host; #4821 changed it from creating the account
+        // outright to routing through the phone interstitial first.
+        var callback = new HttpRequestMessage(HttpMethod.Get, "/account/facebook-callback?returnUrl=%2Ffeed");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3263");
+        callback.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        callback.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook Email User");
 
-        var response = await client.SendAsync(request);
+        var callbackResponse = await client.SendAsync(callback);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/feed", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.Redirect, callbackResponse.StatusCode);
+        var callbackLocation = callbackResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(callbackLocation);
+        Assert.StartsWith("/account/complete-phone-signup?", callbackLocation);
 
-        await AssertProvisionedAsStudentAsync(email);
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            // Email sent as an empty field, matching the real form: CompletePhoneSignupPage always
+            // renders the hidden Email input (see its razor markup), even when there is nothing to put
+            // in it — a field entirely ABSENT from the post (vs. present-but-empty) 400s at the
+            // framework's own FromForm binding stage, before this handler ever runs.
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3263");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook Email User");
+
+        var phoneResponse = await client.SendAsync(phoneRequest);
+
+        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
+        Assert.Equal("/feed", phoneResponse.Headers.Location?.OriginalString);
+
+        await AssertProvisionedAsStudentAsync(email, ValidPhone);
     }
 
     [Fact]
-    public async Task CompleteFacebookSignup_NewAccount_ProvisionsStudent_NotStudio()
+    public async Task CompleteFacebookSignup_NewAccount_ChainsToPhoneStep_ThenProvisionsStudent_NotStudio()
     {
         const string email = "new-facebook-user@flowos.local";
 
@@ -97,7 +159,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
 
         // Facebook withheld the email at the provider, so it arrives via the completion form rather
         // than an external claim; the external login carries only the provider key + name.
-        var request = new HttpRequestMessage(HttpMethod.Post, "/account/complete-facebook-signup")
+        var emailStep = new HttpRequestMessage(HttpMethod.Post, "/account/complete-facebook-signup")
         {
             Content = new FormUrlEncodedContent(
             [
@@ -105,19 +167,42 @@ public sealed class SocialSignupProvisioningTests : IDisposable
                 new KeyValuePair<string, string>("ReturnUrl", "/feed"),
             ]),
         };
-        request.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
-        request.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3228");
-        request.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook User");
+        emailStep.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
+        emailStep.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3228");
+        emailStep.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook User");
 
-        var response = await client.SendAsync(request);
+        var emailStepResponse = await client.SendAsync(emailStep);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/feed", response.Headers.Location?.OriginalString);
+        // #4821 — chained into the phone interstitial, carrying the just-typed email as a hidden field
+        // (it never went through a provider claim HandleCompletePhoneSignup could re-read).
+        Assert.Equal(HttpStatusCode.Redirect, emailStepResponse.StatusCode);
+        var emailStepLocation = emailStepResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(emailStepLocation);
+        Assert.StartsWith("/account/complete-phone-signup?", emailStepLocation);
+        Assert.Contains($"email={Uri.EscapeDataString(email)}", emailStepLocation);
 
-        await AssertProvisionedAsStudentAsync(email);
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", email),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3228");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook User");
+
+        var phoneResponse = await client.SendAsync(phoneRequest);
+
+        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
+        Assert.Equal("/feed", phoneResponse.Headers.Location?.OriginalString);
+
+        await AssertProvisionedAsStudentAsync(email, ValidPhone);
     }
 
-    private async Task AssertProvisionedAsStudentAsync(string email)
+    private async Task AssertProvisionedAsStudentAsync(string email, string expectedPhone)
     {
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -128,6 +213,10 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         // The regression: a Student, never a studio owner.
         Assert.Null(user!.TenantId);
         Assert.True(await userManager.IsInRoleAsync(user, FlowOSRoles.Student));
+
+        // #4821 — the whole point of the interstitial: the account never exists without a phone.
+        Assert.Equal(expectedPhone, user.PhoneNumber);
+        Assert.False(user.PhoneNumberConfirmed);
 
         var profiles = scope.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
         var profile = await profiles.FindByActorAsync(PlatformActorId.From(user.Id), CancellationToken.None);

@@ -1,0 +1,71 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/account/complete-phone-signup-form"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["CompletePhoneSignup.PageTitle"] — FlowOS</PageTitle>
+
+<div class="signin-form">
+    <h1 class="signin-title">@Localizer["CompletePhoneSignup.Title"]</h1>
+    <p class="signin-subtitle">@Localizer["CompletePhoneSignup.Subtitle"]</p>
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="signin-error" role="alert">@ErrorMessage</div>
+    }
+
+    <form id="cpsf" method="post" action="/account/complete-phone-signup" class="signin-fields">
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+        <input type="hidden" name="Email" value="@Email" />
+
+        <FlowLineField Label="@Localizer["Register.PhoneNumber"]"
+                       Name="PhoneNumber"
+                       Type="tel"
+                       Autocomplete="tel"
+                       Required="true"
+                       autofocus="autofocus"
+                       Value="@PhoneNumber" />
+        <p class="flow-muted">@Shared["Common.PhoneFormatHint"]</p>
+    </form>
+
+    @* Same #3929 fix as CompleteFacebookSignupPage/SignInPage: FlowLanguageSwitcher is itself a
+       <form>, and a form nested in a form is dropped by the HTML parser. *@
+    <div class="auth-util">
+        <AuthLangTheme />
+    </div>
+
+    <AuthDock AriaLabel="@Localizer["CompletePhoneSignup.Title"]">
+        <a href="/account/sign-in" class="adk">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>@Shared["Common.BackToSignIn"]</span>
+        </a>
+        <button type="submit" form="cpsf" class="adk adk-confirm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>@Localizer["CompletePhoneSignup.Continue"]</span>
+        </button>
+    </AuthDock>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Email { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorCode { get; set; }
+
+    private string? PhoneNumber { get; set; }
+
+    private string? ErrorMessage => ErrorCode switch
+    {
+        "phone_number_required" => Localizer["CompletePhoneSignup.Error.PhoneRequired"].Value,
+        "phone_number_invalid"  => Localizer["CompletePhoneSignup.Error.InvalidPhone"],
+        "create_failed"         => Localizer["CompletePhoneSignup.Error.CreateFailed"],
+        _ => null
+    };
+}

@@ -124,6 +124,12 @@
   <data name="SignIn.Error.FacebookSessionExpired" xml:space="preserve">
     <value>Сесія входу через Facebook завершилася. Спробуйте ще раз.</value>
   </data>
+  <data name="SignIn.Error.PhoneSessionExpired" xml:space="preserve">
+    <value>Сесія входу завершилася. Спробуйте ще раз.</value>
+  </data>
+  <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
+    <value>Не вдалося завершити реєстрацію: для цього облікового запису не знайдено адресу email.</value>
+  </data>
   <data name="Register.PageTitle" xml:space="preserve">
     <value>Створити обліковий запис</value>
   </data>
@@ -340,6 +346,27 @@
     <value>Цей email прив'язано до іншого облікового запису.</value>
   </data>
   <data name="CompleteFacebookSignup.Error.CreateFailed" xml:space="preserve">
+    <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
+  </data>
+  <data name="CompletePhoneSignup.PageTitle" xml:space="preserve">
+    <value>Завершення реєстрації</value>
+  </data>
+  <data name="CompletePhoneSignup.Title" xml:space="preserve">
+    <value>Ще один крок</value>
+  </data>
+  <data name="CompletePhoneSignup.Subtitle" xml:space="preserve">
+    <value>Додайте номер телефону, щоб завершити створення облікового запису.</value>
+  </data>
+  <data name="CompletePhoneSignup.Continue" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.PhoneRequired" xml:space="preserve">
+    <value>Будь ласка, введіть ваш номер телефону.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.InvalidPhone" xml:space="preserve">
+    <value>Це не схоже на дійсний номер телефону. Перевірте його та спробуйте ще раз.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
   </data>
   <data name="SignOut.PageTitle" xml:space="preserve">

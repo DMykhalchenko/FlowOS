@@ -34,10 +34,12 @@ so the two doors cannot store one number in two shapes. `type="tel"` and `autoco
 keypad opens rather than a full keyboard. A rejected submit comes back with the typed number preserved
 (`?phone=`), like `?email=`/`?fullname=` already are.
 
-**The social doors are a hole in that, and it is stated rather than papered over:** «Continue with
-Google»/«Continue with Facebook» provision a full Student account with no phone, because an OAuth callback
-has no form to ask on. Closing it needs a post-OAuth completion step of the kind the Facebook flow already
-has for a missing email — its own work (**#4821**), not a line in #4788.
+**The social doors used to be a hole in that, closed by #4821:** «Continue with Google»/«Continue with
+Facebook» used to provision a full Student account with no phone, because an OAuth callback has no form
+to ask on. Both now route a genuinely new account through
+[`../complete-phone-signup-form/spec.md`](../complete-phone-signup-form/spec.md) — the same
+post-OAuth-interstitial shape the Facebook flow already used for a missing email — before the account is
+created, mirroring `HandleCompleteFacebookSignup`'s own missing-email step.
 
 **The account is created with the number UNVERIFIED, and nothing on this screen can change that.** A
 number a person typed is a claim; the only evidence this product can obtain for free is a contact shared
@@ -58,7 +60,7 @@ Canon vocabulary used: **`FlowLineField`** (email/password/full-name/confirm-pas
 - **Socials toggle** (`AuthDock` middle key): opens/closes the provider sheet. Sheet content is conditional: shows Google/Facebook buttons only for configured schemes, else a "no providers" message.
 - **A hidden provider button is not a closed door (#3842).** The sheet has asked `IAuthenticationSchemeProvider` which schemes exist since #988, and that alone never fixed anything: `/account/google-challenge` and `/account/facebook-challenge` are **anonymous, mapped, and live** whatever this page renders, so a bookmark, a stale tab or a crawler reached `Results.Challenge` for an unregistered scheme — which throws, producing a 500 with an empty body that the browser shows as a blank page. `AccountEndpoints` therefore repeats the check at the challenge itself and redirects back here with `?error=google_unavailable` / `facebook_unavailable`. Two codes that read alike but are not: **`*_disabled`** is a *tenant's* policy switch (`Tenant.IsGoogleSignInEnabled`) for a provider that works; **`*_unavailable`** is the provider absent from the deployment. Same for the account-linking twin of this surface — see [`SecuritySettingsBody`](../../../components/SecuritySettingsBody/spec.md#provider-rows--three-honest-states-3842).
 - **Confirm** (`AuthDock` right key, lit): submits the underlying HTML form (`method="post"`) — `/account/login` in sign-in mode, `/account/register` in register mode. This is a server-posted form, not a Blazor-intercepted submit.
-- **Query-driven state:** `?mode=register|sign-in`, `?error=<code>` (mapped to a localized message per code — invalid/locked/missing/google_*/facebook_*/invite_*), `?ReturnUrl=`, prefill `?email=`/`?fullname=` (used when redirected back from a failed register attempt to preserve entered values).
+- **Query-driven state:** `?mode=register|sign-in`, `?error=<code>` (mapped to a localized message per code — invalid/locked/missing/google_*/facebook_*/phone_*/invite_*; `phone_session_expired`/`phone_no_email` land here from `HandleCompletePhoneSignup`, #4821), `?ReturnUrl=`, prefill `?email=`/`?fullname=` (used when redirected back from a failed register attempt to preserve entered values).
 - **Invited registration (#2168):** `/invite/{token}` redirects an anonymous visitor here with `?mode=register&invite=<token>&invited=<FirstName>&studio=<StudioName>`. The page then shows one line above the form — *«{studio} запрошує вас приєднатися як {invited}»* — and carries the token in a hidden `Invite` field, which `/account/register` spends the moment the account exists. A person arriving from an invite is not registering into nothing: they are joining a studio that already knows their name, and saying so is what makes the next field feel like an answer.
 - **A refused invitation says WHICH way it failed**, never a blank register form: `invite_unknown`, `crm.invitation_expired`, `crm.invitation_already_accepted`, `crm.invitation_revoked`, `crm.client_already_linked_to_different_actor` each map to their own message. "This link doesn't work" sends the person to ask the practitioner a question the practitioner also cannot answer.
 - **Success:** redirects to `ReturnUrl` or `/dashboard` (server-side; not visible in this component).
