@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Pages.Admin.Bookings;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Radzen;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #4805 — «Записати» from a client's own detail navigates here with ?clientId=, and the client must
+// render LOCKED (no picker), the same "already answered who" treatment RecordPaymentSheet's PresetClient
+// gives «Оплата» (#4797). An id that fails to resolve must fall back to the ordinary FlowClientPicker
+// rather than error — the standalone /admin/bookings/new path must keep working exactly as before.
+public sealed class CreateBookingPageTests : FlowOSTestContext
+{
+    private static readonly Guid TenantGuid = Guid.NewGuid();
+    private readonly FakeCrmAdminClient _crmClient = new();
+    private readonly FakeScheduleAdminClient _scheduleClient = new();
+    private readonly FakeBookingAdminClient _bookingClient = new();
+
+    public CreateBookingPageTests()
+    {
+        // FlowClientPicker → FlowEntityPicker → FlowDataGrid renders through Radzen.
+        Services.AddRadzenComponents();
+        Services.AddSingleton<ICrmAdminClient>(_crmClient);
+        Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);
+        Services.AddSingleton<IBookingAdminClient>(_bookingClient);
+    }
+
+    [Fact]
+    public void ClientIdQueryParam_RendersLockedClient_NotThePicker()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage($"?clientId={client.Id}");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Олена Коваль", cut.Markup);
+            Assert.Empty(cut.FindComponents<FlowOS.Web.Components.Shared.FlowClientPicker>());
+        });
+    }
+
+    // The DoD's "not editable": a booking created off a ?clientId= handoff records against THAT
+    // client's real id, with no picker interaction ever taking place.
+    [Fact]
+    public async Task ClientIdQueryParam_CreateBooking_UsesTheLockedClientId()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var slot = SeedSlot();
+        _scheduleClient.Slots.Add(slot);
+
+        var cut = RenderPage($"?clientId={client.Id}");
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Markup));
+
+        var picker = cut.FindComponent<FlowOS.Web.Components.Shared.FlowSlotPicker>();
+        await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(slot));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowOS.Web.Components.Shared.FlowCreatePanel>().Instance.OnSave!());
+
+        Assert.Single(_bookingClient.Bookings);
+        Assert.Equal(client.Id, _bookingClient.Bookings[0].ClientId);
+    }
+
+    [Fact]
+    public void UnresolvableClientId_FallsBackToTheOrdinaryPicker_NotAnError()
+    {
+        var cut = RenderPage($"?clientId={Guid.NewGuid()}");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindComponents<FlowOS.Web.Components.Shared.FlowClientPicker>());
+            Assert.DoesNotContain("flow-state-panel", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void NoClientIdQueryParam_RendersTheOrdinaryPicker_Unchanged()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowOS.Web.Components.Shared.FlowClientPicker>()));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string query = "")
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"/admin/bookings/new{query}");
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim("tenant_id", TenantGuid.ToString()),
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CreateBookingPage>());
+    }
+
+    private static ClientDto SeedClient(Guid id, string firstName, string lastName) =>
+        new(id, firstName, lastName, $"{firstName.ToLowerInvariant()}@example.com", null, "Active",
+            GdprConsentGiven: true, IsErased: false);
+
+    private static ScheduleSlotDto SeedSlot() => new(
+        Guid.NewGuid(), "Vinyasa", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+        12, "Open");
+
+    private sealed class FakeCrmAdminClient : ICrmAdminClient
+    {
+        private readonly Dictionary<Guid, ClientDto> _clients = [];
+
+        public void Seed(ClientDto client) => _clients[client.Id] = client;
+
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(
+            TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new PagedResult<ClientDto>([.. _clients.Values], _clients.Count, page, pageSize));
+
+        public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+        {
+            _clients.TryGetValue(clientId, out var client);
+            return Task.FromResult(client);
+        }
+
+        public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ClientDto>>([]);
+        public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<ClientDto?>(null);
+        public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<(TenantId, Guid, string)>>([]);
+    }
+
+    private sealed class FakeScheduleAdminClient : IScheduleAdminClient
+    {
+        public List<ScheduleSlotDto> Slots { get; } = [];
+
+        public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new PagedResult<ScheduleSlotDto>(Slots, Slots.Count, page, pageSize));
+        public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HallDto>>([]);
+        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true)
+            => throw new NotSupportedException();
+        public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true)
+            => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<ClassAvailabilityDto?>(null);
+        public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([]);
+        public Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+    }
+
+    private sealed class FakeBookingAdminClient : IBookingAdminClient
+    {
+        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+
+        public List<(Guid ClientId, Guid SlotId)> Bookings { get; } = [];
+
+        public Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<TenantBookingView>>([]);
+        public Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PagedResult<BookingDto>> GetClientBookingsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
+        {
+            Bookings.Add((clientId, slotId));
+            return Task.FromResult(new BookingDto(
+                Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+        }
+
+        public Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<ClassAvailabilityDto?>(null);
+        public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+}
