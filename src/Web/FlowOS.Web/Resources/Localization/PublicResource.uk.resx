@@ -2528,6 +2528,9 @@
   <data name="SecuritySettings.PhoneNumber" xml:space="preserve">
     <value>Номер телефону</value>
   </data>
+  <data name="SecuritySettings.SocialMediaLink" xml:space="preserve">
+    <value>Посилання на соцмережу</value>
+  </data>
   <data name="SecuritySettings.SaveError" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
@@ -2548,6 +2551,12 @@
   </data>
   <data name="SecuritySettings.Status.PhoneNumberInvalid" xml:space="preserve">
     <value>Це не схоже на дійсний номер телефону.</value>
+  </data>
+  <data name="SecuritySettings.Status.SocialMediaLinkChanged" xml:space="preserve">
+    <value>Посилання на соцмережу оновлено.</value>
+  </data>
+  <data name="SecuritySettings.Status.SocialMediaLinkInvalid" xml:space="preserve">
+    <value>Це не схоже на дійсне посилання.</value>
   </data>
   <data name="SecuritySettings.Password" xml:space="preserve">
     <value>Пароль</value>

@@ -114,6 +114,65 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
             Assert.DoesNotMatch(new Regex(@"text-shadow|drop-shadow", RegexOptions.IgnoreCase), block.Value);
     }
 
+    // #4789 — a channel gets a contact action only when the platform holds affirmative proof of it.
+    [Fact]
+    public void EmailRendersAsMailtoLink_WhenConfirmed()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, isEmailConfirmed: true)));
+
+        var link = cut.Find("a.cc-row-link");
+        Assert.Equal("mailto:maria@example.com", link.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void EmailRendersAsPlainText_WhenNotConfirmed()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, isEmailConfirmed: false)));
+
+        Assert.Empty(cut.FindAll("a.cc-row-link"));
+        Assert.Contains("maria@example.com", cut.Markup);
+    }
+
+    [Fact]
+    public void PhoneRendersAsTelLink_WhenVerified()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card,
+            MakeCard("Active", isErased: false, phone: "+380501234567", isPhoneVerified: true)));
+
+        var link = cut.Find("a.cc-row-link");
+        Assert.Equal("tel:+380501234567", link.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void PhoneRendersAsPlainText_WhenUnverifiedOrAbsent()
+    {
+        var unverified = Render<CrmClientDetail>(p => p.Add(c => c.Card,
+            MakeCard("Active", isErased: false, phone: "+380501234567", isPhoneVerified: false)));
+        Assert.Empty(unverified.FindAll("a.cc-row-link"));
+
+        var noPhone = Render<CrmClientDetail>(p => p.Add(c => c.Card,
+            MakeCard("Active", isErased: false, phone: null, isPhoneVerified: null)));
+        Assert.Empty(noPhone.FindAll("a.cc-row-link"));
+    }
+
+    [Fact]
+    public void TelegramRowRenders_OnlyWhenConnectedAndOnMessageClickWired()
+    {
+        var connectedNoHandler = Render<CrmClientDetail>(p => p.Add(c => c.Card,
+            MakeCard("Active", isErased: false, isTelegramConnected: true)));
+        Assert.DoesNotContain("Telegram", connectedNoHandler.Markup);
+
+        var connectedWithHandler = Render<CrmClientDetail>(p => p
+            .Add(c => c.Card, MakeCard("Active", isErased: false, isTelegramConnected: true))
+            .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { })));
+        Assert.Contains("Telegram", connectedWithHandler.Markup);
+
+        var notConnected = Render<CrmClientDetail>(p => p
+            .Add(c => c.Card, MakeCard("Active", isErased: false, isTelegramConnected: false))
+            .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { })));
+        Assert.DoesNotContain("Telegram", notConnected.Markup);
+    }
+
     private static string FindCrmClientDetailCssPath()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -135,15 +194,20 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         ValidUntil: validUntil);
 
     private static ClientCardModel MakeCard(
-        string status, bool isErased, IReadOnlyList<MembershipDto>? memberships = null) => new(
+        string status, bool isErased, IReadOnlyList<MembershipDto>? memberships = null,
+        string? phone = null, bool isEmailConfirmed = false, bool? isPhoneVerified = null,
+        bool isTelegramConnected = false) => new(
         Id: Guid.NewGuid(),
         FirstName: "Марія",
         LastName: "К.",
         Email: "maria@example.com",
-        Phone: null,
+        Phone: phone,
         Status: status,
         IsErased: isErased,
         IsLinked: false,
+        IsEmailConfirmed: isEmailConfirmed,
+        IsPhoneVerified: isPhoneVerified,
+        IsTelegramConnected: isTelegramConnected,
         PrivateNote: null,
         TotalBookings: 0,
         ConfirmedBookings: 0,

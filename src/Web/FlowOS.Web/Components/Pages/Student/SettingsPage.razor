@@ -24,7 +24,9 @@
         @switch (_active)
         {
             case "security":
-                <SecuritySettingsBody />
+                @* #4789 — SocialMediaLink is client/student-only (owner ruling); Practitioner/Admin
+                   settings render the same shared body without this parameter. *@
+                <SecuritySettingsBody ShowSocialMediaLink="true" />
                 break;
             case "disciplines":
                 @if (ShellGate.HardGateActive)

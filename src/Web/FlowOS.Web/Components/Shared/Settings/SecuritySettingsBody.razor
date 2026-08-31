@@ -49,6 +49,17 @@
                    Name="PhoneNumber" Type="tel" Autocomplete="tel" Required="true"
                    Value="@_phoneNumber"
                    OnValueChange="OnPhoneNumberChangedAsync" />
+
+    @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
+       but this body is shared with Practitioner/Admin settings too, so rendering is gated by the host
+       page rather than by facet — only Student/SettingsPage.razor passes ShowSocialMediaLink="true". *@
+    @if (ShowSocialMediaLink)
+    {
+        <FlowLineField Label="@Localizer["SecuritySettings.SocialMediaLink"]"
+                       Name="SocialMediaLink" Type="url" Autocomplete="url" Required="false"
+                       Value="@_socialMediaLink"
+                       OnValueChange="OnSocialMediaLinkChangedAsync" />
+    }
 </section>
 
 <section aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
@@ -153,8 +164,12 @@
     private Guid _userId;
     private string? _displayName;
     private string? _phoneNumber;
+    private string? _socialMediaLink;
     private string? _personalInfoMessage;
     private bool _personalInfoIsError;
+
+    // #4789 — client/student-only per owner ruling; set by the host page (see the @if above).
+    [Parameter] public bool ShowSocialMediaLink { get; set; }
 
     // #3842 — a provider is only offerable when AddSocialProviders actually registered its scheme
     // (Auth:Social:*:ClientId / :AppId set). Staging had neither, and both rows were rendered as live
@@ -241,6 +256,7 @@
             // none, and asking them for it would be asking a question with no answer.
             _hasPassword = await UserManager.HasPasswordAsync(user);
             _phoneNumber = user.PhoneNumber;
+            _socialMediaLink = user.SocialMediaLink?.Value;
 
             // #3887 — display name lives on whichever role-profile(s) the actor holds, not on the person
             // (mirrors the pre-#2666 avatar split). Practitioner is asked first only because it is checked
@@ -334,6 +350,48 @@
         }
 
         _personalInfoMessage = Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value;
+        _personalInfoIsError = false;
+    }
+
+    // #4789 — additive-only, unlike phone/display name above: a blank value CLEARS the field rather than
+    // being rejected as required, and validation only ever asks "well-formed or absent", never presence.
+    private async Task OnSocialMediaLinkChangedAsync(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString()?.Trim();
+        _socialMediaLink = raw;
+        _personalInfoMessage = null;
+
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(auth.User);
+        if (user is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            user.ClearSocialMediaLink();
+            await UserManager.UpdateAsync(user);
+            _personalInfoMessage = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
+            _personalInfoIsError = false;
+            return;
+        }
+
+        if (!SocialMediaLink.TryCreate(raw, out var link))
+        {
+            _personalInfoMessage = Localizer["SecuritySettings.Status.SocialMediaLinkInvalid"].Value;
+            _personalInfoIsError = true;
+            return;
+        }
+
+        user.SetSocialMediaLink(link);
+        var result = await UserManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            _personalInfoMessage = string.Join(" ", result.Errors.Select(err => err.Description));
+            _personalInfoIsError = true;
+            return;
+        }
+
+        _personalInfoMessage = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
         _personalInfoIsError = false;
     }
 }

@@ -44,8 +44,18 @@ note below.
   confirms phones yet), not a regression. `IdentityResult` failure is not an exception, so this write is
   netted inline (its own `if (!result.Succeeded)` check) rather than through `DomainAction`, which only
   catches `InvalidOperationException`.
-- Both fields are pre-filled with the current value (`Value="@_displayName"` / `Value="@_phoneNumber"`)
-  read in `OnInitializedAsync` — unlike Password's fields, which always start blank.
+- **Social media link** (FlowOS#4789) — `<FlowLineField Name="SocialMediaLink" Type="url" Required="false">`,
+  rendered only when the host passes `ShowSocialMediaLink="true"` (today: only
+  `Student/SettingsPage.razor` — client/student-only, owner ruling; Practitioner and Admin settings
+  render this same shared body without the parameter, so the row is absent there). Commits via
+  `UserManager.UpdateAsync` after `user.SetSocialMediaLink(...)`/`ClearSocialMediaLink()` — a person-level
+  field on `FlowOSUser` (not split by facet, unlike Display name above), following `SocialMediaLink.TryCreate`
+  (well-formed absolute http/https URL). **Additive-only, unlike Phone number**: a blank submit *clears*
+  the field rather than being rejected as required — this field has no presence requirement anywhere, and
+  never gates booking/enrollment.
+- Personal-info fields are pre-filled with the current value (`Value="@_displayName"` /
+  `Value="@_phoneNumber"` / `Value="@_socialMediaLink"`) read in `OnInitializedAsync` — unlike Password's
+  fields, which always start blank.
 - Save feedback is a group-level inline message (`_personalInfoMessage`/`_personalInfoIsError`), the same
   `flow-inline-message` convention `StudioSettingsBody`'s `_savedMessage`/`_saveError` uses — not the
   page's top-of-component `StatusMessage` banner, which stays reserved for the link/unlink/password

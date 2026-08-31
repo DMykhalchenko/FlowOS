@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.AspNetCore.Identity;
 
@@ -61,6 +62,11 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // ClearFacebookDeauthorization, called once the deletion request is open.
     public string? DeauthorizedFacebookUserId { get; private set; }
 
+    // #4789 — an optional, unverified, informational link the person supplies about themselves. Person-
+    // level (not per-facet, unlike PractitionerProfile.Bio), additive-only: it carries no verification
+    // semantics and gates no booking/enrollment path.
+    public SocialMediaLink? SocialMediaLink { get; private set; }
+
     private FlowOSUser() { }
 
     public static FlowOSUser CreatePlatformUser(string email, AttributionInfo? attribution = null) =>
@@ -114,4 +120,9 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
     // The retention ends with the purpose that justified it.
     public void ClearFacebookDeauthorization() => DeauthorizedFacebookUserId = null;
+
+    // #4789 — additive-only: no presence requirement, well-formedness is the VO's own job.
+    public void SetSocialMediaLink(SocialMediaLink link) => SocialMediaLink = link;
+
+    public void ClearSocialMediaLink() => SocialMediaLink = null;
 }
