@@ -365,6 +365,11 @@
     --space-12: 48px;
     --space-16: 64px;
 
+    /* Shared fixed dropdown width — component-canon.md §2 "Select width & row grouping" (#4795):
+       several Selects grouped in a .select-row hold this width each on desktop, never a fluid/
+       per-page value. */
+    --select-w: 240px;
+
     /* Type scale */
     --text-xs:   11px;
     --text-sm:   13px;

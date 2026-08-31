@@ -53,14 +53,32 @@
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
 
-                <FlowSelect Label="@Localizer["ProposeHostLease.Grantee"]"
-                            Placeholder="@GranteePlaceholder"
-                            Name="lease-grantee"
-                            Disabled="@(_loading || _candidates.Count == 0)"
-                            Value="@_model.GranteeActorId"
-                            ValueChanged="@((string? v) => _model.GranteeActorId = v)"
-                            ValueExpression="@(() => _model.GranteeActorId)"
-                            Options="@GranteeOptions" />
+                @* Component-canon §2 "Select width & row grouping" (#4795): FlowSelect renders one root
+                   (.fs-field), so several selects group in a plain .select-row flex container. *@
+                <div class="select-row">
+                    <FlowSelect Label="@Localizer["ProposeHostLease.Grantee"]"
+                                Placeholder="@GranteePlaceholder"
+                                Name="lease-grantee"
+                                Disabled="@(_loading || _candidates.Count == 0)"
+                                Value="@_model.GranteeActorId"
+                                ValueChanged="@((string? v) => _model.GranteeActorId = v)"
+                                ValueExpression="@(() => _model.GranteeActorId)"
+                                Options="@GranteeOptions" />
+
+                    @* «вся студія» is this field's PLACEHOLDER, not one of its Options: FlowSelect renders the
+                       empty-valued row itself, and an unset value submits HallId: null — the domain's own
+                       "every hall the studio holds" (HostLease.AuthorisesAt), so the empty choice is the model
+                       rather than a UI convenience. A venue that has defined no hall yet can still lease,
+                       because the placeholder is rendered whether or not Options is empty. *@
+                    <FlowSelect Label="@Localizer["ProposeHostLease.Hall"]"
+                                Placeholder="@Localizer["ProposeHostLease.WholeVenue"]"
+                                Name="lease-hall"
+                                Disabled="@_loading"
+                                Value="@_model.HallId"
+                                ValueChanged="@((string? v) => _model.HallId = v)"
+                                ValueExpression="@(() => _model.HallId)"
+                                Options="@HallOptions" />
+                </div>
                 @* FlowSelect does not render its own field messages the way FlowLineField does, so an
                    unanswered required select would fail validation with nothing on screen — the dock key
                    silently doing nothing, which is the defect this form exists to avoid. Found live, not
@@ -71,20 +89,6 @@
                 {
                     <p class="flow-inline-message" role="status">@Localizer["ProposeHostLease.NoCandidates"]</p>
                 }
-
-                @* «вся студія» is this field's PLACEHOLDER, not one of its Options: FlowSelect renders the
-                   empty-valued row itself, and an unset value submits HallId: null — the domain's own
-                   "every hall the studio holds" (HostLease.AuthorisesAt), so the empty choice is the model
-                   rather than a UI convenience. A venue that has defined no hall yet can still lease,
-                   because the placeholder is rendered whether or not Options is empty. *@
-                <FlowSelect Label="@Localizer["ProposeHostLease.Hall"]"
-                            Placeholder="@Localizer["ProposeHostLease.WholeVenue"]"
-                            Name="lease-hall"
-                            Disabled="@_loading"
-                            Value="@_model.HallId"
-                            ValueChanged="@((string? v) => _model.HallId = v)"
-                            ValueExpression="@(() => _model.HallId)"
-                            Options="@HallOptions" />
 
                 @* Native date inputs: on a phone this is the platform picker, never a desktop-style widget. *@
                 <FlowFieldRow>

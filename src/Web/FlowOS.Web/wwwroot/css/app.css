@@ -941,6 +941,24 @@ a {
     outline-offset: 1px;
 }
 
+/* ── Select row grouping (component-canon.md §2 "Select width & row grouping", #4795) ──
+   Groups an arbitrary count of FlowSelects at one shared fixed width. Below `sm` every Select is
+   full-width, one per line — the default flex-basis here. At/above `sm` each Select holds
+   --select-w and wraps to a new line rather than shrinking. Global (not scoped) so a page's own
+   .select-row markup works without ::deep. */
+.select-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+    .select-row > .fs-field {
+        flex: 0 0 var(--select-w);
+        min-width: 0;
+    }
+}
+
 /* ── Checkbox ── */
 .flow-checkbox {
     display: inline-flex;

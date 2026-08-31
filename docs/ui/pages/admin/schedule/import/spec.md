@@ -158,6 +158,13 @@ wrong room has to be undoable on the row it landed on.
 
 ### The batch defaults
 
+> **#4795 — the two batch-default selects, and each row's own hall/instructor pair, now group in a
+> `.select-row`** (component-canon.md §2 "Select width & row grouping") instead of the page-local
+> `.imp-defaults`/`.imp-picks` grid this section used to describe (two different fluid splits, six
+> lines apart in the stylesheet — not a shared rule). `.select-row` fixes each select at `--select-w`
+> on desktop and stacks full-width below `sm`, same as everywhere else the rule applies; nothing about
+> which fields default or when changed.
+
 Two `FlowSelect`s above the rows — **«Зал за замовчуванням»** and **«Викладач за замовчуванням»**.
 The hall one is **seeded with the studio's first space** (the manual create form's courtesy, #2825,
 made visible rather than implicit); the instructor has no default, because a studio has many

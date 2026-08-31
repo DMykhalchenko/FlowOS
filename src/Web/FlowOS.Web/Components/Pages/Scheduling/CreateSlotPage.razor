@@ -151,21 +151,25 @@
                single one-off class, so for them there is exactly ONE option and a select offering one
                choice is not a choice. `_type` is still coerced for them in OnParametersSetAsync, since
                ?type= is a query param anyone can hand-type. *@
-            @if (_isHost)
-            {
-                <FlowSelect Label="@Localizer["CreateSlot.EventType"]"
-                            Name="slot-type"
-                            Options="_typeOptions"
-                            Disabled="@(IsEdit && IsSeries)"
-                            @bind-Value="_type" />
-            }
+            @* Component-canon §2 "Select width & row grouping" (#4795): FlowSelect renders one root
+               (.fs-field), so several selects group in a plain .select-row flex container. *@
+            <div class="select-row">
+                @if (_isHost)
+                {
+                    <FlowSelect Label="@Localizer["CreateSlot.EventType"]"
+                                Name="slot-type"
+                                Options="_typeOptions"
+                                Disabled="@(IsEdit && IsSeries)"
+                                @bind-Value="_type" />
+                }
 
-            <FlowSelect Label="@Localizer["CreateSlot.Discipline"]"
-                        Name="slot-discipline"
-                        Options="_disciplineOptions"
-                        Placeholder="@Localizer["CreateSlot.DisciplinePlaceholder"]"
-                        @bind-Value="_selectedDiscipline"
-                        @bind-Value:after="ApplyDefaultTitle" />
+                <FlowSelect Label="@Localizer["CreateSlot.Discipline"]"
+                            Name="slot-discipline"
+                            Options="_disciplineOptions"
+                            Placeholder="@Localizer["CreateSlot.DisciplinePlaceholder"]"
+                            @bind-Value="_selectedDiscipline"
+                            @bind-Value:after="ApplyDefaultTitle" />
+            </div>
 
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
@@ -206,23 +210,25 @@
                 @* Простір (#2534) — required: a class happens somewhere, and a class nobody can find their
                    way to is not a class. Every studio has a space by default, so this never dead-ends a
                    first-run host. *@
-                <FlowSelect Label="@Localizer["CreateSlot.Hall"]"
-                            Name="slot-hall"
-                            Options="_hallOptions"
-                            Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
-                            @bind-Value="_selectedHallId"
-                            @bind-Value:after="OnHallChanged" />
+                <div class="select-row">
+                    <FlowSelect Label="@Localizer["CreateSlot.Hall"]"
+                                Name="slot-hall"
+                                Options="_hallOptions"
+                                Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
+                                @bind-Value="_selectedHallId"
+                                @bind-Value:after="OnHallChanged" />
 
-                @* Викладач (#3261) — required: a class is taught by someone, and the studio's own roster is
-                   who that can be. Required in the Web layer only, exactly like Дисципліна and Простір above;
-                   ScheduleSlot.InstructorId stays nullable at the domain, so a slot created before this field
-                   simply loads unselected here. *@
-                <FlowSelect Label="@Localizer["CreateSlot.Instructor"]"
-                            Name="slot-instructor"
-                            Options="_instructorOptions"
-                            Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
-                            @bind-Value="_selectedInstructorId"
-                            @bind-Value:after="ApplyDefaultTitle" />
+                    @* Викладач (#3261) — required: a class is taught by someone, and the studio's own roster is
+                       who that can be. Required in the Web layer only, exactly like Дисципліна and Простір above;
+                       ScheduleSlot.InstructorId stays nullable at the domain, so a slot created before this field
+                       simply loads unselected here. *@
+                    <FlowSelect Label="@Localizer["CreateSlot.Instructor"]"
+                                Name="slot-instructor"
+                                Options="_instructorOptions"
+                                Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
+                                @bind-Value="_selectedInstructorId"
+                                @bind-Value:after="ApplyDefaultTitle" />
+                </div>
 
                 @* An empty roster must not dead-end the form. Unlike the space-less Teacher (#2763), which
                    swaps the whole panel because a class with nowhere to happen cannot be authored at all, a

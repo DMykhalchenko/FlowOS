@@ -71,6 +71,12 @@ as silently correct about ownership — it has no opinion on it.
 
 > **#2825 (Smith QA, 2026-07-15)** — four create-form corrections: (1) **required before optional** — the optional Опис + Обкладинка move from under the title to **below** the required cluster (Дисципліна · Назва · Початок/Кінець · Зал · Місткість, plus series config), matching the §4a order; (2) the **Дисципліна** `FlowSelect` is scoped to the **host's own** profile disciplines (`IPractitionerClient.GetOwnProfileAsync`), falling back to the full taxonomy only when the host has none — offering every platform discipline buried the host's real ones; (3) changing **Початок** snaps **Кінець** to a +1h window (`@bind-Value:after`), on real input only; (4) the studio's **default space** (first hall) is preselected in create mode so the required Зал starts satisfied (never in edit mode).
 
+> **#4795 — Тип/Дисципліна and Простір/Викладач now group in a `.select-row`.** Following
+> component-canon.md §2 "Select width & row grouping", each pair of `FlowSelect`s that used to render
+> as separate full-width lines at every viewport now sits in a shared `.select-row` (flex, `--select-w`
+> per select, wraps below `sm`): Тип події + Дисципліна on one row, Простір + Викладач on the next. No
+> field moved position in the reading order; only the row grouping and desktop width changed.
+
 ## Behaviour
 
 - Start defaults to the next full hour **in the studio's zone** (`StudioTime.ToDisplay(UtcNow)`), End defaults to Start + 1h — prefilled, not blank. It was the next full hour *in UTC* until #3750, which meant the form proposed a time three hours in the past every evening.

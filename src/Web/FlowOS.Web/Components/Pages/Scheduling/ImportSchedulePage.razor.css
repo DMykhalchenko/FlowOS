@@ -39,42 +39,14 @@
     margin: var(--space-4) 0 0;
 }
 
-/* The two batch defaults — a two-up row above the rows, collapsing on a phone: two full select
-   triggers with their labels do not fit side by side at 390px. */
-.imp-defaults {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
+/* The batch defaults and per-row picks now use the shared .select-row grouping (app.css,
+   component-canon.md §2 "Select width & row grouping", #4795) — no page-local grid needed. */
+.select-row {
     margin-bottom: var(--space-2);
 }
 
-@media (min-width: 640px) {
-    .imp-defaults {
-        grid-template-columns: 1fr 1fr;
-        gap: var(--space-4);
-    }
-}
-
-/* One grid cell per select. FlowSelect emits two sibling roots, so without this wrapper the grid
-   counts four items and splits every field's label from its own control. */
-.imp-default {
-    min-width: 0;
-}
-
-/* The row's two picks sit side by side once there is room; stacked on a phone, where two select
-   triggers on one line leave neither of them readable. */
 .imp-picks {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-1);
     margin-top: 6px;
-}
-
-@media (min-width: 640px) {
-    .imp-picks {
-        grid-template-columns: 1fr 1fr;
-        gap: var(--space-3);
-    }
 }
 
 .imp-back {

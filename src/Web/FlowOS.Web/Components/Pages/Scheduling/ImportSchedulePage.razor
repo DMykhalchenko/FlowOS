@@ -98,11 +98,10 @@
         {
             @if (_step == ImportStep.Review)
             {
-                @* Each select is wrapped in its own cell: FlowSelect emits TWO sibling roots (its
-                   `.fs-label` span and its `.fs` div), so a bare two-column grid over both controls
-                   receives four items and lays the labels into column 1 and the controls into column 2. *@
-                <div class="imp-defaults">
-                    <div class="imp-default">
+                @* Component-canon §2 "Select width & row grouping" (#4795): FlowSelect renders one root
+                   (.fs-field), so several selects group in a plain .select-row flex container — no
+                   per-select wrapper div needed. *@
+                <div class="select-row">
                     <FlowSelect Label="@Localizer["ImportSchedule.DefaultHall"]"
                                 Options="@_hallOptions"
                                 Placeholder="@Localizer["ImportSchedule.Choose"]"
@@ -110,8 +109,6 @@
                                 Value="@_defaultHallId"
                                 ValueChanged="ApplyDefaultHall"
                                 ValueExpression="@(() => _defaultHallId)" />
-                    </div>
-                    <div class="imp-default">
                     <FlowSelect Label="@Localizer["ImportSchedule.DefaultInstructor"]"
                                 Options="@_instructorOptions"
                                 Placeholder="@Localizer["ImportSchedule.Choose"]"
@@ -119,7 +116,6 @@
                                 Value="@_defaultInstructorId"
                                 ValueChanged="ApplyDefaultInstructor"
                                 ValueExpression="@(() => _defaultInstructorId)" />
-                    </div>
                 </div>
 
                 @* Back to the pasted text. It is a body link, not a dock key: §4a's dock is
@@ -202,7 +198,7 @@
                                its row was filled meant a wrong pick — a mis-chosen batch default, a fuzzy
                                match that landed on the wrong room — could never be corrected: re-picking the
                                default is a no-op once no row is empty, and the row's own control was gone. *@
-                            <div class="imp-picks">
+                            <div class="select-row imp-picks">
                                 <FlowSelect Options="@_hallOptions"
                                             Placeholder="@Localizer["ImportSchedule.ChooseHall"]"
                                             Value="@(row.HallId?.ToString())"
