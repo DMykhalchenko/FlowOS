@@ -64,8 +64,9 @@
                     <FlowLineField Label="@Localizer["ClientDetail.Phone"]"
                                    Name="phone"
                                    Type="tel"
+                                   Autocomplete="tel"
                                    @bind-Value="_model.Phone" />
-                    <p class="flow-muted cc-hint">@Localizer["CreateClient.PhoneOptional"]</p>
+                    <p class="flow-muted cc-hint">@Localizer["CreateClient.PhoneOptional"] · @Shared["Common.PhoneFormatHint"]</p>
                     <p class="flow-muted">@Localizer["CreateClient.GdprNote"]</p>
                 </FlowForm>
             </EditForm>

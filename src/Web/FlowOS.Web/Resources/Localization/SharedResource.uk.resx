@@ -295,6 +295,9 @@
   <data name="Common.HidePassword" xml:space="preserve">
     <value>Сховати пароль</value>
   </data>
+  <data name="Common.PhoneFormatHint" xml:space="preserve">
+    <value>У міжнародному форматі: +380XXXXXXXXX</value>
+  </data>
   <data name="Common.ConfirmPassword" xml:space="preserve">
     <value>Підтвердьте пароль</value>
   </data>
