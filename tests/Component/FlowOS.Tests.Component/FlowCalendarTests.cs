@@ -395,17 +395,23 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     // ── Header period label (§5) ────────────────────────────────────────────────
 
+    // #4860 — this test ASSERTED THE DEFECT. It read `DateTime.UtcNow` and required the period label to
+    // match the UTC month, which is exactly what the component wrongly did, so it stayed green for as
+    // long as the bug existed and would have turned red on the fix. The label shows the STUDIO's month;
+    // the two differ for the three hours between UTC and Kyiv midnight, and on the 1st of a month that
+    // is a different month name. Anchored on StudioToday, it now fails if the anchor regresses to UTC
+    // during that window instead of agreeing with it.
     [Fact]
     public async Task Header_PeriodLine_ShowsMonthNameAndYear()
     {
-        var today = DateTime.UtcNow;
-        var cut = RenderMonth([MakeItem("Class", DateOnly.FromDateTime(today))]);
+        var today = StudioToday;
+        var cut = RenderMonth([MakeItem("Class", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-period").Count > 0);
 
         var text = cut.Find(".fcal-period").TextContent;
         // Month name (not just the year) + the year — e.g. "July 2026".
-        Assert.Contains(today.ToString("MMMM"), text);
+        Assert.Contains(today.ToDateTime(TimeOnly.MinValue).ToString("MMMM"), text);
         Assert.Contains(today.Year.ToString(), text);
     }
 
@@ -654,6 +660,81 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.Mode, CalendarMode.Week)
             .Add(c => c.LoadItems, (_, _) =>
                 Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+    }
+
+    // ── #4860 — the month anchor must be STUDIO time, pinned so it can fail on any day ──────────
+
+    // Kyiv is UTC+3 in summer, so between 21:00Z and midnight Kyiv the UTC date is still YESTERDAY —
+    // and on the last day of a month, yesterday is a different MONTH. That was the whole defect:
+    // OnInitialized anchored the grid on DateTime.UtcNow while the 'today' cell and the day-panel used
+    // StudioTime, so for three hours the calendar rendered August with a September today-cell in it.
+    //
+    // These tests pin the clock rather than waiting for a month boundary. That is the point: the
+    // previous suite could only have caught this during a three-hour window once a month, which is why
+    // a green run on 31 August and a red run on 1 September had no code between them.
+    private const string BoundaryInstantUtc = "2026-08-31T21:30:00Z";   // = 2026-09-01 00:30 Kyiv
+
+    private void PinClock(string utcInstant) =>
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(),
+            new FixedClock(DateTimeOffset.Parse(utcInstant, System.Globalization.CultureInfo.InvariantCulture))));
+
+    [Fact]
+    public async Task Month_AtTheUtcMonthBoundary_AnchorsOnTheStudioMonthNotUtc()
+    {
+        PinClock(BoundaryInstantUtc);
+        var studioToday = new DateOnly(2026, 9, 1);
+
+        var cut = RenderMonth([MakeItem("Class", studioToday)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        // The period label is the grid's own account of which month it is showing. Before the fix this
+        // read "August 2026" while the studio was already in September.
+        Assert.Contains("2026", cut.Find(".fcal-period").TextContent);
+        Assert.Equal(
+            new DateTime(2026, 9, 1).ToString("MMMM", System.Globalization.CultureInfo.CurrentCulture),
+            cut.Find(".fcal-period").TextContent.Trim().Split(' ')[0],
+            ignoreCase: true);
+    }
+
+    [Fact]
+    public async Task Month_AtTheUtcMonthBoundary_StillSelectsTodayAndOpensTheDefaultPanel()
+    {
+        PinClock(BoundaryInstantUtc);
+
+        var cut = RenderMonth([MakeItem("Class", new DateOnly(2026, 9, 1))]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        // Before the fix today's cell existed but was a TRAILING day of the August grid, so it was not
+        // IsCurrentMonth, SelectTodayByDefault matched nothing, and both of these were empty while
+        // .fcal-cell--today was present — a state that reads as "the calendar is broken", not as
+        // "the month is wrong".
+        var selected = cut.FindAll(".fcal-cell--selected");
+        Assert.Single(selected);
+        Assert.Contains("fcal-cell--today", selected[0].ClassList);
+        Assert.Single(cut.FindAll(".fcal-panel"));
+        Assert.Single(cut.FindAll(".fcal-shell--panel-default"));
+    }
+
+    // The control: away from a month boundary the two clocks agree, so the same assertions must hold
+    // for a reason that is NOT the fix. Without this, both tests above would also pass against a
+    // component that simply always rendered September.
+    [Fact]
+    public async Task Month_AwayFromAnyBoundary_SelectsTodayTheSameWay()
+    {
+        PinClock("2026-09-15T12:00:00Z");
+
+        var cut = RenderMonth([MakeItem("Class", new DateOnly(2026, 9, 15))]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        var selected = cut.FindAll(".fcal-cell--selected");
+        Assert.Single(selected);
+        Assert.Contains("fcal-cell--today", selected[0].ClassList);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     // #3546 — noon of the STUDIO's today, expressed in UTC. Fixtures anchored here stay inside the day

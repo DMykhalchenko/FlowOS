@@ -348,7 +348,15 @@
     protected override void OnInitialized()
     {
         _mode = Mode;
-        var today = DateTime.UtcNow;
+        // #4860 — STUDIO time, not UTC. This line is the half #3546 missed: it fixed the 'today' cell
+        // and the week window to studio time and left the month ANCHOR on DateTime.UtcNow, so for the
+        // three hours between UTC midnight and Kyiv midnight on the 1st of a month the two disagreed
+        // about which month it is. The grid then rendered the PREVIOUS month (period label included)
+        // while today's cell sat in it as an out-of-month trailing day, so SelectTodayByDefault found
+        // no in-month cell, no day was selected and no panel opened. Measured 2026-09-01 00:35 Kyiv:
+        // period='August 2026', StudioToday=2026-09-01, todayCells=1, selectedCells=0. The month
+        // WINDOW is built from these fields too, so the query also fetched the wrong month.
+        var today = StudioTime.Today;
         _year = today.Year;
         _month = today.Month;
         _weekStart = CurrentWeekStart();
