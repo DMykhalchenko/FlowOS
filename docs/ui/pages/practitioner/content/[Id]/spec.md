@@ -19,11 +19,15 @@ Full editor for one content page: title/slug metadata, a block-based body editor
 
 ## Component inventory
 
-`FlowIcon` (back, link, save, publish, unpublished, archive) · `FlowField`/`FlowInput` (title/slug/meta fields) · `ContentBlockEditor` (the block drum) · `FlowButton` (Unpublish/Archive secondary actions) · hand-rolled `ch-dock` contextual dock (Закрити · Guide (disabled) · Save/Publish).
+`FlowIcon` (back, link, save, publish, unpublished, archive) · `FlowField`/`FlowInput` (title/slug/meta fields) · `ContentBlockEditor` (the block drum) · `SeoPreviewCard` (#4848, own canon at `../../../../components/SeoPreviewCard/spec.md`) inside the SEO disclosure · `FlowButton` (Unpublish/Archive secondary actions) · hand-rolled `ch-dock` contextual dock (Закрити · Guide (disabled) · Save/Publish).
 
 ## Behaviour
 
 Loads the page by `Id`; `Guide` dock key is present but disabled ("coming soon"). Editing the slug shows a live warning that the public URL will change. The primary dock action is state-dependent: "Зберегти" (submits the meta form) when already `Published`, "Опублікувати" (save-then-publish) otherwise. Secondary actions (Unpublish/Archive) appear conditionally based on current status. SEO fields (meta title/description/OG image) are inside a native `<details>` disclosure, collapsed by default.
+
+## SEO preview (#4848)
+
+Below the three raw SEO `FlowLineField`s, inside the same `<details>` disclosure, a `SeoPreviewCard` reflects the same bound model fields — same component, same placement pattern as `/admin/content/{Id}` (`../../../admin/content/[Id]/spec.md` §SEO preview). One difference from the admin route: the practitioner route already resolves its own actor slug (`_actorSlug`, via `IPractitionerClient.GetOwnProfileAsync` — the same value the slug-display row above uses for `/p/{actorSlug}/pages/{slug}`), so it is passed as the component's `PathSegment` and the URL breadcrumb shows the real actor slug instead of the "slug not available" placeholder the admin route falls back to. See the component's own spec → Discrepancies for a fallback-logic mismatch this preview inherits on this route (its stated contract was verified against the admin/tenant public page, not `PlatformContentPublicPage.razor`).
 
 ## Required states (page-canon §8)
 

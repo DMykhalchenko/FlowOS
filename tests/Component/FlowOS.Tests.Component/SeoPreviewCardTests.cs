@@ -76,4 +76,30 @@ public sealed class SeoPreviewCardTests : FlowOSTestContext
         Assert.Contains("flowos.app", url.TextContent);
         Assert.Contains("about-us", url.TextContent);
     }
+
+    [Fact]
+    public void ShowsPlaceholder_WhenPathSegmentNotSet()
+    {
+        var cut = Render<SeoPreviewCard>(p => p
+            .Add(c => c.Title, "About us")
+            .Add(c => c.Slug, "about-us")
+            .Add(c => c.Host, "flowos.app"));
+
+        Assert.Single(cut.FindAll(".seopv-placeholder"));
+    }
+
+    // #4848 — an actor-owned route (e.g. the practitioner content editor) has its own real slug,
+    // so it should show that instead of the "tenant slug not available" placeholder.
+    [Fact]
+    public void ShowsRealPathSegment_InPlaceOfPlaceholder_WhenSet()
+    {
+        var cut = Render<SeoPreviewCard>(p => p
+            .Add(c => c.Title, "About us")
+            .Add(c => c.Slug, "about-us")
+            .Add(c => c.Host, "flowos.app")
+            .Add(c => c.PathSegment, "jane-doe"));
+
+        Assert.Empty(cut.FindAll(".seopv-placeholder"));
+        Assert.Contains("jane-doe", cut.Find(".seopv-serp-url").TextContent);
+    }
 }

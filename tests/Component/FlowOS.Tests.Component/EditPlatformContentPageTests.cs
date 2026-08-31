@@ -93,6 +93,17 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void SeoPreview_ShowsRealActorSlug_NotThePlaceholder()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("draft-page", cut.Markup));
+
+        var url = cut.Find(".seopv-serp-url");
+        Assert.Contains("practitioner", url.TextContent);
+        Assert.Empty(cut.FindAll(".seopv-placeholder"));
+    }
+
+    [Fact]
     public void ClickingArchive_RequiresExplicitConfirm_BeforeCallingClient()
     {
         var cut = RenderPage();

@@ -86,6 +86,13 @@ else
             <FlowLineField Label="@Localizer["EditContent.MetaTitle"]" Name="page-meta-title" @bind-Value="_model.MetaTitle" />
             <FlowLineField Label="@Localizer["EditContent.MetaDescription"]" Name="page-meta-description" @bind-Value="_model.MetaDescription" />
             <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]" Name="page-og-image" @bind-Value="_model.OgImageUrl" />
+            <SeoPreviewCard Title="@(_model.Title ?? string.Empty)"
+                            MetaTitle="@_model.MetaTitle"
+                            MetaDescription="@_model.MetaDescription"
+                            OgImageUrl="@_model.OgImageUrl"
+                            Slug="@(_model.Slug ?? string.Empty)"
+                            Host="@_host"
+                            PathSegment="@_actorSlug" />
         </details>
 
         @* ── Secondary lifecycle ─────────────────────────────────────── *@
@@ -176,6 +183,9 @@ else
     private readonly EditModel _model = new();
 
     private bool CanSave => !_slugChanged || _slugChangeAcknowledged;
+
+    // SeoPreviewCard's search-result/share-card host strip (#4848, mirrors EditContentPage.razor).
+    private string _host => new Uri(Navigation.BaseUri).Host;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
