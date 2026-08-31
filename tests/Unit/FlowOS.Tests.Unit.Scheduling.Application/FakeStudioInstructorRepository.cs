@@ -33,5 +33,11 @@ internal sealed class FakeStudioInstructorRepository : IStudioInstructorReposito
         return Task.CompletedTask;
     }
 
+    public Task RemoveAsync(StudioInstructor instructor, CancellationToken cancellationToken)
+    {
+        _store.RemoveAll(i => i.Id == instructor.Id);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

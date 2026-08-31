@@ -59,7 +59,28 @@
     flex-shrink: 0;
 }
 
-.ins-name { font: 600 15px/1.2 var(--sans); color: var(--sumi); min-width: 0; overflow-wrap: anywhere; }
+.ins-name { font: 600 15px/1.2 var(--sans); color: var(--sumi); min-width: 0; overflow-wrap: anywhere; flex: 1; }
+
+/* #4750 — shown only for an unlinked row (see the .razor's LinkedActorId check). */
+.ins-del {
+    display: inline-flex; align-items: center; justify-content: center;
+    border: none; background: none; color: var(--sumi-4);
+    padding: 8px; border-radius: 8px; cursor: pointer; flex-shrink: 0;
+    min-width: 44px; min-height: 44px;
+}
+@media (hover: hover) {
+    .ins-del:hover { color: var(--rose-ink); background: var(--rose-lo); }
+}
+.ins-del:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
+.ins-error {
+    color: var(--rose-ink);
+    background: var(--rose-lo);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    margin: 0;
+}
 
 /* ── Empty / skeleton ────────────────────────────────────────── */
 
@@ -81,3 +102,87 @@
 
 .ins-skel { height: 64px; background: var(--paper-2); border-radius: 12px; animation: ins-pulse 1.4s ease-in-out infinite; }
 @keyframes ins-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+/* ── Delete confirm (#4750) ──────────────────────────────────────
+   Component-canon §4/§10, TelegramSettingsBody's convention: a native <dialog>, never window.confirm. */
+
+dialog.ins-confirm {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    width: auto;
+    border: 0;
+    border-top: 1px solid var(--line-1);
+    border-radius: 14px 14px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    background: var(--paper-1);
+    color: var(--sumi);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, .25);
+}
+
+dialog.ins-confirm::backdrop {
+    background: rgba(0, 0, 0, .4);
+}
+
+@media (min-width: 768px) {
+    dialog.ins-confirm {
+        left: 50%;
+        right: auto;
+        bottom: 24px;
+        top: auto;
+        width: 360px;
+        transform: translateX(-50%);
+        border: 1px solid var(--line-1);
+        border-radius: 14px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, .25);
+    }
+}
+
+dialog.ins-confirm h3 {
+    margin: 0 0 8px;
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 400;
+}
+
+dialog.ins-confirm p {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: var(--sumi-2);
+    line-height: 1.5;
+}
+
+.ins-confirm-acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 18px;
+}
+
+.ins-confirm-acts button {
+    min-height: 44px;
+    padding: 8px 6px;
+    border: none;
+    background: none;
+    font: 600 14px var(--sans);
+    cursor: pointer;
+    color: var(--sumi-2);
+}
+
+.ins-confirm-acts button.destructive {
+    color: var(--rose-ink);
+}
+
+.ins-confirm-acts button:disabled {
+    color: var(--sumi-4);
+    cursor: default;
+}
+
+.ins-confirm-acts button:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}

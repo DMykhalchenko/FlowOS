@@ -3244,6 +3244,27 @@
   <data name="Instructors.Retry" xml:space="preserve">
     <value>Retry</value>
   </data>
+  <data name="Instructors.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Instructors.DeleteConfirmTitle" xml:space="preserve">
+    <value>Delete {0}?</value>
+  </data>
+  <data name="Instructors.DeleteConfirmBody" xml:space="preserve">
+    <value>This removes the placeholder permanently. It cannot be used to assign classes afterward.</value>
+  </data>
+  <data name="Instructors.DeleteConfirmCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Instructors.DeleteConfirmConfirm" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Instructors.Deleting" xml:space="preserve">
+    <value>Deleting…</value>
+  </data>
+  <data name="Instructors.DeleteError" xml:space="preserve">
+    <value>Could not delete this instructor — it may already be assigned to a class.</value>
+  </data>
   <data name="Collaborations.Invite" xml:space="preserve">
     <value>Invite</value>
   </data>

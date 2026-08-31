@@ -137,4 +137,28 @@ public sealed class StudioInstructorTests
 
         Assert.Equal(newActorId, instructor.LinkedActorId);
     }
+
+    [Fact]
+    public void MarkDeleted_WhenUnlinked_EmitsStudioInstructorDeleted()
+    {
+        var tenantId = TenantId.New();
+        var instructor = StudioInstructor.Create(tenantId, "Judy");
+
+        instructor.MarkDeleted();
+
+        var evt = Assert.Single(instructor.DomainEvents.OfType<StudioInstructorDeleted>());
+        Assert.Equal(tenantId, evt.TenantId);
+        Assert.Equal(instructor.Id, evt.InstructorId);
+    }
+
+    [Fact]
+    public void MarkDeleted_WhenLinked_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Kevin");
+        instructor.LinkActor(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(instructor.MarkDeleted);
+
+        Assert.Equal("scheduling.instructor_delete_requires_unlinked", ex.Message);
+    }
 }

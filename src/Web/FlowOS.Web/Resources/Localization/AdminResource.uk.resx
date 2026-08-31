@@ -3244,6 +3244,27 @@
   <data name="Instructors.Retry" xml:space="preserve">
     <value>Повторити</value>
   </data>
+  <data name="Instructors.Delete" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="Instructors.DeleteConfirmTitle" xml:space="preserve">
+    <value>Видалити {0}?</value>
+  </data>
+  <data name="Instructors.DeleteConfirmBody" xml:space="preserve">
+    <value>Заповнювач буде видалено назавжди. Його більше не можна буде призначити на заняття.</value>
+  </data>
+  <data name="Instructors.DeleteConfirmCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Instructors.DeleteConfirmConfirm" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="Instructors.Deleting" xml:space="preserve">
+    <value>Видалення…</value>
+  </data>
+  <data name="Instructors.DeleteError" xml:space="preserve">
+    <value>Не вдалося видалити цього інструктора — можливо, він уже призначений на заняття.</value>
+  </data>
   <data name="Collaborations.Invite" xml:space="preserve">
     <value>Запросити</value>
   </data>

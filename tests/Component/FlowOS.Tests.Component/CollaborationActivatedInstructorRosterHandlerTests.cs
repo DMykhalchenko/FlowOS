@@ -252,6 +252,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<FlowOS.Modules.Scheduling.Domain.ValueObjects.StudioInstructorId> ids, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudioInstructor>>(All.Where(i => ids.Contains(i.Id)).ToList());
         public Task AddAsync(StudioInstructor instructor, CancellationToken ct) { All.Add(instructor); return Task.CompletedTask; }
+        public Task RemoveAsync(StudioInstructor instructor, CancellationToken ct) { All.Remove(instructor); return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 }

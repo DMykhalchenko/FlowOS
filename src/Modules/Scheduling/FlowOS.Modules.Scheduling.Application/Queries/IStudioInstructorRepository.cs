@@ -17,5 +17,8 @@ public interface IStudioInstructorRepository
     // Batch lookup by roster entry IDs — used by the platform discovery feed.
     Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<StudioInstructorId> ids, CancellationToken cancellationToken);
     Task AddAsync(StudioInstructor instructor, CancellationToken cancellationToken);
+    // #4750 — the scoped-delete path's removal. Caller (DeleteStudioInstructorHandler) has already
+    // verified the row is unlinked and unreferenced before calling this.
+    Task RemoveAsync(StudioInstructor instructor, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

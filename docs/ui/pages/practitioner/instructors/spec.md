@@ -28,11 +28,19 @@ Owner decision 2026-07-28 (#3335): dedicated `/practitioner/instructors` page (n
 - **Hero** — serif title «Інструктори» + one-line subtitle, with a single primary «Додати» pill (top-right on
   desktop, thumb-reachable on mobile) → `/practitioner/instructors/new`.
 - **List** — one hairline-free plate row per instructor: the display name, and a leading avatar image when
-  `AvatarUrl` is set (#3336) or the same person glyph as before when it is not. Read-only. There is
-  intentionally **no per-row edit/delete**: the `StudioInstructor` aggregate exposes only `Create` and
-  `LinkActor` — no rename or delete command exists, so offering either would be a dead affordance (see the
-  behaviour half of the diagram-remind gate — a class diagram shows a type *has* a method, never that a screen may
-  *offer* an action the aggregate refuses).
+  `AvatarUrl` is set (#3336) or the same person glyph as before when it is not. There is still **no rename**
+  — the aggregate exposes no update command for `DisplayName`/`AvatarUrl`, so no edit affordance exists
+  (see the behaviour half of the diagram-remind gate — a class diagram shows a type *has* a method, never
+  that a screen may *offer* an action the aggregate refuses).
+- **Row delete (#4750)** — a scoped exception to DEC #3335's no-delete stance: an **unlinked** row (no
+  `LinkedActorId`) shows a trailing delete affordance; a **linked** row shows none, because that row is a
+  real, consented person (DEC-032) and the aggregate's own `MarkDeleted` refuses it — the row action must
+  match the domain guard, not merely hide a button that would throw. Deleting opens the canon
+  confirm-before-destructive `<dialog>` (component-canon §4/§10, `TelegramSettingsBody`'s convention — a
+  permanent removal earns the dialog, not an inline two-press warning). A row still referenced by a
+  `ScheduleSlot`/`RecurringSchedule` also refuses (`scheduling.instructor_delete_referenced`) — surfaced as
+  an inline error on the roster, not a crash; the client cannot pre-check this cheaply, so the action is
+  offered and may still fail server-side.
 - **Empty state** — message + an «Додати інструктора» CTA.
 - **Loading** — two skeleton rows matching final row height (zero layout shift).
 
@@ -64,5 +72,6 @@ person-glyph placeholder — unchanged from before #3336.
 
 ## Traceability
 
-- Aggregate: `StudioInstructor` (`domain:scheduling`), created via `CreateStudioInstructorCommand` (#1414).
+- Aggregate: `StudioInstructor` (`domain:scheduling`), created via `CreateStudioInstructorCommand` (#1414),
+  deleted (unlinked + unreferenced only) via `DeleteStudioInstructorCommand` (#4750).
 - Closes the visibility gap in #3335. Entry points: create-success landing + the Venues «Інструктори» link.

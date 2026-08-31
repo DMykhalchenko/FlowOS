@@ -20,6 +20,9 @@ public sealed class InstructorsPageTests : FlowOSTestContext
     public InstructorsPageTests()
     {
         Services.AddSingleton<IStudioInstructorClient>(_client);
+        // #4750 — the delete confirm dialog is a native <dialog>, shown/closed via js/dialog.js.
+        JSInterop.SetupVoid("flowosDialog.show", _ => true);
+        JSInterop.SetupVoid("flowosDialog.close", _ => true);
     }
 
     [Fact]
@@ -118,6 +121,68 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         Assert.EndsWith("/practitioner/instructors/new", nav.Uri);
     }
 
+    // #4750 — the scoped delete affordance appears only on an unlinked row (a linked row is a real,
+    // consented person, DEC-032, and the aggregate's own MarkDeleted refuses it).
+    [Fact]
+    public void Delete_Button_Appears_Only_On_Unlinked_Rows()
+    {
+        _client.Roster =
+        [
+            new StudioInstructorDto(Guid.NewGuid(), "Unlinked Placeholder", null),
+            new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", Guid.NewGuid()),
+        ];
+
+        var cut = RenderPage(_tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ins-del")));
+    }
+
+    [Fact]
+    public void Delete_Confirm_Removes_The_Row_On_Success()
+    {
+        var instructorId = Guid.NewGuid();
+        _client.Roster = [new StudioInstructorDto(instructorId, "Дар'я", null)];
+        var cut = RenderPage(_tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-del")));
+
+        cut.Find(".ins-del").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-confirm-acts button.destructive")));
+        cut.Find(".ins-confirm-acts button.destructive").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".ins-card"));
+            Assert.Empty(cut.FindAll("dialog.ins-confirm h3"));
+        });
+        Assert.Equal(instructorId, _client.LastDeletedInstructorId);
+    }
+
+    [Fact]
+    public void Delete_Confirm_Shows_An_Error_When_The_Server_Refuses()
+    {
+        // The row changed state (linked, or assigned to a slot) between the roster load and this click —
+        // scheduling.instructor_delete_referenced / _requires_unlinked. Must degrade to an inline error,
+        // never a crash, and the row must stay in the roster.
+        _client.ThrowOnDelete = true;
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Дар'я", null)];
+        var cut = RenderPage(_tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-del")));
+
+        cut.Find(".ins-del").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-confirm-acts button.destructive")));
+        cut.Find(".ins-confirm-acts button.destructive").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ins-error"));
+            Assert.NotEmpty(cut.FindAll(".ins-card"));
+            // TelegramSettingsBody's ConfirmRevokeAsync convention: keep the dialog's pending state on
+            // failure (never close it) so the host can retry without re-opening — the dialog's own
+            // title (rendered only while _pendingDelete is set) must still be there.
+            Assert.NotEmpty(cut.FindAll("dialog.ins-confirm h3"));
+        });
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -137,7 +202,9 @@ public sealed class InstructorsPageTests : FlowOSTestContext
     {
         public IReadOnlyList<StudioInstructorDto> Roster { get; set; } = [];
         public bool ThrowOnList { get; set; }
+        public bool ThrowOnDelete { get; set; }
         public TenantId LastListTenantId { get; private set; }
+        public Guid? LastDeletedInstructorId { get; private set; }
 
         public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
             => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
@@ -152,5 +219,13 @@ public sealed class InstructorsPageTests : FlowOSTestContext
 
         public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
             => Task.FromResult("/media/fake-avatar");
+
+        public Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)
+        {
+            if (ThrowOnDelete)
+                throw new InvalidOperationException("scheduling.instructor_delete_referenced");
+            LastDeletedInstructorId = instructorId;
+            return Task.CompletedTask;
+        }
     }
 }

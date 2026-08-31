@@ -418,6 +418,9 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
 
         public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
             => Task.FromResult("/media/fake-avatar");
+
+        public Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class FakeScheduleImportClient : IScheduleAdminClient

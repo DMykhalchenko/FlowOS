@@ -17,6 +17,9 @@ public sealed class RecurringScheduleRepository : IRecurringScheduleRepository
         => _db.RecurringSchedules
               .FirstOrDefaultAsync(r => r.Id == id && r.TenantId == tenantId, cancellationToken);
 
+    public Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken cancellationToken)
+        => _db.RecurringSchedules.AnyAsync(r => r.TenantId == tenantId && r.InstructorId == instructorId, cancellationToken);
+
     public Task AddAsync(RecurringSchedule schedule, CancellationToken cancellationToken)
     {
         _db.RecurringSchedules.Add(schedule);
