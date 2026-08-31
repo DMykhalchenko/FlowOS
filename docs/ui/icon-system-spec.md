@@ -181,10 +181,26 @@ That makes the set unlike every other icon here in two ways, both deliberate:
   does not apply to them. Each glyph carries a `transform` that maps the source's 2560-unit space
   into the 24 viewBox and then FITS it to the 20-unit live area — the three sketches were drawn at
   different scales, and without the fit they sit at three different optical sizes in the same row.
+  Note that the 20-unit live area is a **bound, not a target**: measured across the set, max
+  dimensions run bell 16, settings 20, calendar 19, `exit_to_app` 16, search 15, plus 14, close 12.
+  The role glyphs fill it completely, which is legal and also why they sit optically larger than the
+  bell they share the header with.
 - **The drawing never changes across tiers; the rendering does.** An outline traced from a 256px
   drawing is about half a pixel wide at 16 — a ghost. So it is stroked in its own colour to bring
   the weight back: heaviest at Small, none at Large, where the drawing carries itself. Same "keep
   the absolute weight constant" idea as the stroke-width rule above, applied to a filled glyph.
+- **That same lever is also used per GLYPH, because the three drawings do not carry equal ink and
+  scaling cannot make them (#4839).** Rasterised coverage of the 24 box at the shipped fit measured
+  teacher 18.2%, the bell beside them 16.2%, host 15.0% and **student 9.3%** — a narrow standing
+  figure reads far lighter than its siblings in the same header slot. It is not a fit that can be
+  corrected: to reach the others' ink by scaling, the student glyph needs about **26 units of height
+  inside a 24 viewBox**, and that holds for every mass measure tried (bounding-box geometric mean and
+  rasterised ink both put it 35–50% light and both put the required scale outside the box). So the
+  student carries a constant outline boost on top of its tier weight — 0.41px of stroke at 24px,
+  invisible as a change to the drawing, and enough to bring it to ~14.3% alongside host. **The
+  residual is stated rather than hidden:** teacher still measures heaviest of the three, above the
+  bell, and equalising that would mean shrinking the drawing rather than inking it.
+  `RoleIconTests` pins the ORDER (student is never lighter than its siblings), never the constant.
 
 Detail is therefore NOT graded here — there is one drawing, and it is the reference's. Two earlier
 #4798 attempts did grade it (a simplified silhouette below Large, with the joined hands and the

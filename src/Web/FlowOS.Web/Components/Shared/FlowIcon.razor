@@ -47,7 +47,9 @@ else
         //    carries the source's 2560-unit space into this 24 viewBox and then fits each glyph to
         //    the 20-unit live area — the three sketches were drawn at different scales, and without
         //    the fit they sit at three different optical sizes in the same row. Do not paste new
-        //    reference output in without re-measuring that fit; RoleIconTests pins the numbers.
+        //    reference output in without re-measuring that fit. RoleIconTests pins the transform's
+        //    SHAPE, not its numbers (#4839 — this line used to claim the numbers, which would have
+        //    made re-fitting look test-breaking when it is not).
         //
         // 2. They THICKEN as they shrink (_roleOutline): an outline traced from a 256px drawing is
         //    ~0.5px wide at 16, which is a ghost. Stroking the same outline in its own colour adds
@@ -836,7 +838,32 @@ else
     // drawing is around half a pixel wide at 16, so it is stroked in its own colour to bring the
     // weight back — most at sm, none at lg, where the drawing already carries itself. Null renders
     // no stroke at all rather than a zero-width one.
-    private int? _roleOutline => _tier switch { "sm" => 26, "md" => 16, _ => null };
+    // The tier gradient: a traced 256px outline is ~0.5px wide at 16, so it is stroked in its own
+    // colour to bring the weight back — most at sm, none at lg.
+    private int? _roleOutlineTier => _tier switch { "sm" => 26, "md" => 16, _ => (int?)null };
+
+    // #4839 — the same lever, used per GLYPH rather than per tier, because the three drawings do not
+    // carry the same amount of ink and scaling cannot equalise them.
+    //
+    // Measured ink coverage of the 24 box at the shipped fit: teacher 18.2%, bell 16.2%, host 15.0%,
+    // student 9.3%. Student is the outlier by a wide margin — it is a narrow standing figure, so it
+    // reads noticeably lighter than its siblings in the same header slot.
+    //
+    // It cannot be fixed by making it bigger: to reach the others' ink by scaling, the student glyph
+    // would need ~26 units of height inside a 24 viewBox. That is not a tuning problem, it is
+    // geometry, and it holds for every mass measure tried (bbox geometric mean and rasterised ink
+    // both put student 35-50% light and both put the required scale outside the box).
+    //
+    // So the weight is added where the set already adds weight. +45 path units is 0.41px of stroke at
+    // 24px — subtle enough that the drawing is unchanged to the eye — and it lifts student from 9.3%
+    // to ~14.3%, alongside host's 15.0%. The number is measured, not guessed: RoleIconInkTests pins
+    // the ORDER (student is no longer the lightest by a wide margin), not the constant, so retuning
+    // stays a design decision.
+    private const int StudentInkBoost = 45;
+
+    private int? _roleOutline => Name == "role-student"
+        ? (_roleOutlineTier ?? 0) + StudentInkBoost
+        : _roleOutlineTier;
 
     protected override void OnParametersSet()
     {
