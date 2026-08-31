@@ -60,7 +60,13 @@ internal static class SyntezStudioFacts
     // into one of the lists above.
     internal const string PractitionerDiscipline = "Hatha";
     internal const string PractitionerDisciplineCategory = "Yoga";
-    internal static readonly string[] StudioDisciplinesWelcomed = ["Hatha", "Hot Yoga", "Meditation"];
+    // #4754 — the studio does not teach Hot Yoga; the seed had it wrong from the start. Fixing this
+    // constant only changes what a FUTURE provisioning run (a fresh tenant) fills in — ApplyStudioDisciplinesAsync
+    // is a one-time top-up that only fires while the list is empty, so a tenant already topped up (staging,
+    // and production per the bug report) keeps its stored "Hot Yoga" until corrected through the same admin
+    // gate a host would use (SetDisciplinesWelcomedHandler / /admin/settings/disciplines) — never by editing
+    // the row directly (ADR-0007).
+    internal static readonly string[] StudioDisciplinesWelcomed = ["Hatha", "Meditation"];
 
     // #3745 — the owner ruling of 2026-08-06: the storefront shows the schedule from 15.08, booking
     // acceptance opens on 28.08, studio-local midnight.
