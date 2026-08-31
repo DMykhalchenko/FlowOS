@@ -12,7 +12,7 @@ namespace FlowOS.Web.Feed;
 // the wrap seam at the back. The order is a stable fan-out over an explicit per-facet rank list — never
 // registration/fold order, which is what left «Актуальне» flanked by the last-folded admin cell and the
 // host hunting for the heart of the feed every session (#2506→#2536). The rank lists differ per facet
-// because a cell's frequency does (a host lives in Оплати/Клієнти, a teacher in Розклад/Нові учні); the
+// because a cell's frequency does (a host lives in Оплати/Клієнти, a teacher in Розклад/Учні); the
 // ANCHOR LAW is identical in all three — Актуальне centred, frequency fanning outward.
 public static class FeedGroupPolicy
 {
@@ -208,7 +208,7 @@ public static class FeedGroupPolicy
         ProUpgradeId,
     ];
 
-    // Teacher lives in their own teaching first (Розклад/Нові учні/Простори), then the shared studio
+    // Teacher lives in their own teaching first (Розклад/Учні/Простори), then the shared studio
     // operational cells, then the consumer relationship feeds. No Студія/Сповіщення/Практики (host-only).
     private static readonly string[] TeacherRankOrder =
     [

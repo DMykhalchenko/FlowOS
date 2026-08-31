@@ -61,7 +61,7 @@ public sealed class FeedGroupOrderTests
     [Fact]
     public void Teacher_Ring_ImmediateNeighbours_AreTheTierOneCells()
     {
-        // Teacher lives in their own teaching first — «Розклад»/«Нові учні» flank «Актуальне».
+        // Teacher lives in their own teaching first — «Розклад»/«Учні» flank «Актуальне».
         var ring = FeedGroupPolicy.Resolve(Teacher);
         var c = IndexOf(ring, FeedGroupPolicy.ActualId);
 

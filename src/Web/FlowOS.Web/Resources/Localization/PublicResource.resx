@@ -1328,7 +1328,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Spaces</value>
   </data>
   <data name="Feed.GroupNewStudents" xml:space="preserve">
-    <value>New Students</value>
+    <value>Students</value>
   </data>
   <data name="Feed.GroupPayments" xml:space="preserve">
     <value>Payments</value>

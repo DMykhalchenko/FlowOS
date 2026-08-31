@@ -434,7 +434,7 @@
     .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
 
-/* «Нові учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other
+/* «Учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other
    group; .fd-ns is now only the lightweight wrapper for the collapsed "welcomed" history list (no
    drum cushion/mask — see the disclosure markup in FeedPage.razor for why). */
 .fd-ns {

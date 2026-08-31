@@ -17,7 +17,7 @@ namespace FlowOS.Web.Feed;
 // is a window longer than a week. Everything else follows from that and needs no maintenance:
 //
 //   · Актуальне is a week either way → no dividers. Its rows already read; one every few rows is furniture.
-//   · «Нові учні» / «Discover» are RELATIONSHIP feeds — "new" is a sort order, not an instant. A day marker
+//   · «Учні» / «Discover» are RELATIONSHIP feeds — "new" is a sort order, not an instant. A day marker
 //     there would impose an axis the cell does not have, the same lie as `03:39` on a T-shirt (#2512).
 //   · A row that does not know when it is (`HasTime: false`) is never given a day.
 //

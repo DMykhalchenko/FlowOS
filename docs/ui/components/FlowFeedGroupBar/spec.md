@@ -47,7 +47,7 @@ Which feeds a facet sees is resolved by **`FeedGroupPolicy.Resolve(roles)`** (pu
 | `favorites` | Student | «Обране» | consumer / followed teachers + studios, merged (#2412) | no |
 | `schedule` | Teacher | «Розклад» | creator / a teacher's classes | yes |
 | `spaces` | Teacher | «Простори» | creator / unclaimed open slots (#2322) | no |
-| `new-students` | Teacher facet | «Нові учні» | relationship (greet), newest-first | no |
+| `new-students` | Teacher facet | «Учні» | relationship, full roster newest-first (#4756 — label used to say "new", the cell was always every student) | no |
 | `studio` | Host | «Студія» | creator / studio events | yes |
 | `payments` | Teacher **or** Host | «Оплати» | money owed + received (#2326) | no |
 
@@ -55,7 +55,7 @@ Per-facet rank order (rank 0 = centre anchor; the ring is then fanned out from i
 - **Student** (3 cells, ring == dock, #2903) → rank `[actual, favorites, discover]`
 - **Teacher** → rank `[actual, schedule, new-students, spaces, payments, clients, slots, bookings, waitlist, orders, products, memberships, content, achievements, discover, favorites]`
 - **Host** → rank `[actual, payments, clients, slots, studio, bookings, waitlist, orders, products, memberships, content, notifications, achievements, practitioners, discover, favorites]`
-- Roles never mix (`ActiveFacetRoles.EffectiveRolesAsync` = Student + at most one creator facet); `actual` is resolved for every facet (everyone is a consumer) and is always the anchor. The frequency ranking differs per facet — a host lives in Оплати/Клієнти, a teacher in Розклад/Нові учні — but the **anchor law is identical**: Актуальне centred, frequency fanning outward.
+- Roles never mix (`ActiveFacetRoles.EffectiveRolesAsync` = Student + at most one creator facet); `actual` is resolved for every facet (everyone is a consumer) and is always the anchor. The frequency ranking differs per facet — a host lives in Оплати/Клієнти, a teacher in Розклад/Учні — but the **anchor law is identical**: Актуальне centred, frequency fanning outward.
 
 ### Ratified — UNBUILT (2, separate feeds)
 

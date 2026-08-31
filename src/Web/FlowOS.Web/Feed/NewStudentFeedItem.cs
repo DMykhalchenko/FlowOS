@@ -3,7 +3,7 @@ using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Feed;
 
-// A recently-established teacher→student edge projected as a feed item for the «Нові учні» ring.
+// A recently-established teacher→student edge projected as a feed item for the «Учні» ring.
 // Adapts the relationship shape to IEventFeedItem so the Loader type contract stays uniform.
 // StartUtc == EndUtc == EstablishedAt (no event duration); FeedPage renders it through the standard
 // FlowCard/.fd drum like every other group (#2417).
