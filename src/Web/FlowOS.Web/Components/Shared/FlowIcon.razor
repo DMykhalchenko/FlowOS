@@ -32,72 +32,68 @@ else
      pointer-events="none">
     @switch (Name)
     {
-        // ── Role icons (#2653, redrawn #4798 from the owner's own reference drawings, kept as the
-        // эталон at docs/ui/components/FlowIcon/reference/role-*.png) — the shared motif is a PERSON
-        // IN PRACTICE: the same body in a different posture, with what surrounds it saying what the
-        // facet answers for. It supersedes the light motif of #2691/#2692/#2828 (flame in a palm,
-        // flame near the head, lighthouse), which read as three light sources rather than as one
-        // person in three relations to a practice.
+        // ── Role icons (#2653, redrawn #4798) — the owner's OWN artwork, used as drawn: the three
+        // glyphs below are the vector outlines of docs/ui/components/FlowIcon/reference/role-*.svg,
+        // not an interpretation of them. The shared motif is a PERSON IN PRACTICE — the same body in
+        // a different posture, with what surrounds it saying what the facet answers for — and it
+        // supersedes the light motif of #2691/#2692/#2828 (flame in a palm, flame near the head,
+        // lighthouse), which read as three light sources rather than as one person in three relations
+        // to a practice.
         //
-        // Each glyph is THREE or FOUR strokes and renders identically at every optical tier — the
-        // one place in this file where detail is deliberately NOT graded sm/md/lg. The first draft
-        // of #4798 traced the reference faithfully (joined hands inside the body, a second halo arc,
-        // four arrows) and the owner rejected it on exactly this ground: an interior detail 2–3
-        // units wide is under 2px at 16, so it does not read as a hand — it fills the body in as a
-        // smudge, and the glyph loses the silhouette that carried its meaning. What survives here is
-        // only what still says something at 16px.
+        // Two things make this set unlike every other icon in this file, both deliberate:
+        //
+        // 1. They are FILLED OUTLINES, not strokes. The source is a traced drawing, so `fill` is
+        //    currentColor and the svg's own stroke-width does not apply to them. The `transform`
+        //    carries the source's 2560-unit space into this 24 viewBox and then fits each glyph to
+        //    the 20-unit live area — the three sketches were drawn at different scales, and without
+        //    the fit they sit at three different optical sizes in the same row. Do not paste new
+        //    reference output in without re-measuring that fit; RoleIconTests pins the numbers.
+        //
+        // 2. They THICKEN as they shrink (_roleOutline): an outline traced from a 256px drawing is
+        //    ~0.5px wide at 16, which is a ghost. Stroking the same outline in its own colour adds
+        //    weight without redrawing anything — more of it at sm, none at lg. This is the same
+        //    "keep the absolute weight constant" idea as _sw, applied to a filled glyph.
 
         case "role-teacher":
-            @* A seated figure under a halo arc — the one who HOLDS the practice; the arc is
-               attention radiating from the seat. *@
-            <path d="M3.2,11.6 A8.8,8.8 0 1 1 20.8,11.6"/>
-            <circle cx="12" cy="10.2" r="2"/>
-            <path d="M9,13 H15 L18.3,19.8 H5.7 Z"/>
-            @HandsAtLarge
+            @* A seated figure, hands joined at the chest, under a double halo arc — the one who HOLDS
+               the practice; the arcs are attention radiating from the seat. *@
+            <g transform="translate(0.36,0.24) scale(0.98) scale(0.09375) translate(0,256) scale(0.1,-0.1)"
+               fill="currentColor" stroke="@(_roleOutline is null ? "none" : "currentColor")"
+               stroke-width="@_roleOutline" stroke-linejoin="round">
+                <path d="M1150 2360 c-347 -45 -639 -273 -768 -600 -49 -126 -57 -172 -57 -345 0 -136 4 -172 23 -241 32 -110 54 -146 90 -142 37 4 38 25 9 121 -101 324 -17 656 222 885 156 150 334 227 549 238 488 26 882 -332 909 -823 6 -123 -4 -186 -55 -336 -20 -59 -24 -82 -16 -95 18 -28 50 -26 71 5 19 29 55 132 73 213 16 72 12 295 -6 375 -84 369 -361 647 -724 729 -85 19 -238 27 -320 16z"/>
+                <path d="M1145 2164 c-257 -54 -436 -190 -546 -414 -22 -44 -39 -86 -39 -93 0 -8 -7 -34 -15 -58 -24 -66 -22 -278 2 -343 24 -64 45 -78 75 -49 19 20 20 26 10 60 -18 59 -25 192 -14 253 16 85 32 144 43 155 5 5 9 15 9 22 0 25 64 119 124 182 245 256 618 279 890 55 34 -28 79 -74 99 -102 78 -106 137 -276 137 -396 0 -56 -24 -198 -36 -218 -8 -13 26 -48 46 -48 29 0 42 26 61 118 24 111 24 177 0 288 -64 302 -291 526 -591 584 -46 9 -218 11 -255 4z"/>
+                <path d="M1180 1843 c-105 -50 -154 -125 -154 -233 0 -73 17 -115 68 -168 93 -100 255 -102 350 -6 69 70 92 193 52 277 -23 50 -79 105 -130 128 -51 23 -139 24 -186 2z m158 -87 c15 -8 40 -28 56 -45 24 -25 30 -42 34 -88 3 -52 1 -62 -28 -101 -72 -99 -197 -95 -268 9 -32 46 -28 136 9 175 56 62 136 82 197 50z"/>
+                <path d="M951 1251 c-78 -32 -119 -78 -255 -285 -132 -201 -166 -265 -166 -311 0 -66 51 -158 105 -188 11 -6 79 -13 150 -16 l130 -6 0 -118 c0 -94 3 -120 15 -127 48 -31 70 10 70 131 0 75 3 99 15 109 10 8 52 14 110 16 75 2 101 7 133 25 l39 23 37 -23 c29 -19 57 -25 127 -29 104 -6 96 5 102 -139 3 -94 14 -123 47 -123 36 0 43 25 38 130 -3 68 -1 106 7 116 9 13 35 16 141 18 147 1 178 12 219 74 32 49 43 141 23 198 -8 22 -54 101 -103 175 -48 73 -104 159 -123 189 -53 83 -91 119 -157 151 l-60 29 -300 -1 c-265 0 -305 -2 -344 -18z m665 -86 c57 -28 86 -61 164 -185 29 -47 82 -128 117 -180 59 -89 63 -98 63 -153 0 -48 -4 -62 -25 -82 l-24 -25 -258 0 c-142 0 -263 4 -269 8 -37 26 -44 56 -44 194 0 114 3 138 14 138 23 0 45 -40 52 -92 4 -26 12 -52 19 -58 19 -16 283 -18 306 -2 40 28 10 72 -50 72 -53 0 -61 13 -61 102 0 65 -3 81 -20 98 -22 22 -29 24 -50 10 -12 -7 -14 -27 -12 -92 2 -91 -3 -118 -23 -118 -17 0 -35 30 -35 57 0 27 -56 91 -101 113 -45 23 -116 26 -162 6 -43 -18 -92 -72 -112 -123 -17 -44 -48 -64 -68 -44 -7 7 -10 44 -8 95 2 66 -1 87 -14 100 -41 41 -61 14 -72 -98 -8 -93 -12 -99 -64 -110 -30 -6 -43 -29 -34 -57 6 -17 19 -19 160 -19 85 0 156 4 160 9 3 5 10 33 15 62 10 54 33 89 57 89 10 0 13 -28 13 -130 0 -138 -10 -179 -49 -200 -12 -6 -117 -10 -268 -10 -279 0 -280 0 -303 70 -17 51 -6 85 55 180 23 36 77 119 120 185 95 148 107 162 170 191 49 23 57 24 321 24 268 0 270 0 320 -25z"/>
+            </g>
             break;
 
         case "role-student":
             @* A standing figure in tree pose — the one who PRACTISES. The only asymmetric glyph of
-               the three, deliberately: balance is the posture being held. The standing leg is a
-               single stroke, not an outlined limb — two lines 2.8 units apart merge into one bar
-               below ~20px, which is what made the outlined draft unreadable at 16. *@
-            <circle cx="10.4" cy="4.6" r="2"/>
-            <path d="M7.6,7.8 H13.2 L15.6,11.8 H5.2 Z"/>
-            <path d="M10.4,11.8 V21.4"/>
-            <path d="M10.4,13.8 L18,17 L10.4,20.2"/>
-            @if (_tier == "lg")
-            {
-                @* the raised arms, from the эталон — same rule as the hands above: legible only here *@
-                <path d="M7.6,10 H13.2"/>
-                <path d="M10.4,10 V11.8"/>
-            }
+               the three, deliberately: balance is the posture being held. *@
+            <g transform="translate(0.29,0.34) scale(0.978) scale(0.09375) translate(0,256) scale(0.1,-0.1)"
+               fill="currentColor" stroke="@(_roleOutline is null ? "none" : "currentColor")"
+               stroke-width="@_roleOutline" stroke-linejoin="round">
+                <path d="M1135 2357 c-79 -45 -113 -138 -80 -222 44 -117 193 -152 286 -68 75 68 82 169 16 248 -55 67 -147 85 -222 42z m143 -67 c81 -50 59 -178 -34 -196 -80 -15 -156 72 -123 141 16 34 73 75 103 75 12 0 36 -9 54 -20z"/>
+                <path d="M972 1965 c-30 -13 -71 -51 -72 -66 0 -3 -32 -63 -71 -135 -83 -150 -93 -194 -59 -249 28 -46 72 -68 131 -66 28 0 51 -5 58 -12 7 -9 11 -192 13 -580 3 -553 3 -566 24 -593 37 -50 72 -69 124 -69 52 0 87 19 124 69 19 24 21 44 24 188 l3 160 44 -7 c34 -5 55 -1 87 14 45 20 347 276 382 323 27 38 27 118 -1 156 -11 15 -80 81 -154 148 -104 94 -135 127 -137 149 -5 39 19 55 81 55 89 0 156 68 144 146 -6 34 -146 304 -176 338 -38 43 -59 46 -303 46 -180 -1 -241 -4 -266 -15z m491 -66 c16 -7 44 -47 78 -108 116 -209 118 -213 84 -247 -24 -23 -28 -24 -194 -24 -186 0 -201 4 -201 59 0 46 22 56 144 61 99 4 111 7 114 24 8 41 -19 46 -258 46 -181 0 -230 -3 -246 -14 -15 -12 -17 -18 -8 -33 9 -14 27 -19 85 -21 40 -2 78 -7 85 -13 6 -5 11 -31 10 -57 l-1 -47 -135 -3 c-221 -4 -232 9 -139 184 85 163 98 184 123 194 32 13 430 12 459 -1z m-55 -461 c7 -7 12 -29 12 -51 0 -21 5 -47 10 -57 6 -10 71 -71 145 -135 136 -118 171 -160 160 -195 -6 -18 -63 -70 -246 -226 -127 -107 -130 -109 -174 -89 -39 19 -54 53 -39 91 5 12 61 67 124 121 66 57 116 108 118 120 2 14 -11 34 -40 61 -180 166 -198 178 -249 170 l-24 -3 -5 -460 c-4 -411 -7 -464 -22 -487 -34 -51 -106 -41 -128 18 -15 40 -13 1107 2 1122 8 8 62 12 178 12 116 0 170 -4 178 -12z m12 -415 c0 -7 -12 -23 -27 -36 -15 -12 -43 -37 -64 -54 -20 -18 -42 -33 -48 -33 -12 0 -17 231 -5 243 9 9 144 -104 144 -120z"/>
+            </g>
             break;
 
         case "role-host":
-            @* The SAME seated figure as role-teacher, under a gable roof — Host is responsibility for
-               a PLACE (page-canon §6c B), so the figure does not change and a room appears around it.
-               Sharing the figure is the point: a host is not a different kind of person from a
-               teacher, they answer for a different thing.
-
-               The roof is what the эталон's four arrows are DOING (owner call): their tips step down
-               from the tall inner pair to the shorter outer one, and that stepped profile is a pitch.
-               Drawn as loose arrows the glyph reads as a picket fence — four verticals of unequal
-               height — and the pitch, which is the whole meaning, is the first thing lost at 16px.
-               So the roof carries it at every size and the arrows come back underneath at lg, where
-               there is room for both. *@
-            <path d="M2.8,11.4 L12,4.2 L21.2,11.4"/>
-            <circle cx="12" cy="10.2" r="2"/>
-            <path d="M9,13 H15 L18.3,19.8 H5.7 Z"/>
-            @HandsAtLarge
-            @if (_tier == "lg")
-            {
-                @* the эталон's rising arrows, flanking the figure with their tips just under the
-                   slopes — the "room that lifts" reading, restored where four strokes still resolve *@
-                <path d="M6.4,17.2 V9.4"/>
-                <path d="M5.1,10.7 L6.4,9.4 L7.7,10.7"/>
-                <path d="M17.6,17.2 V9.4"/>
-                <path d="M16.3,10.7 L17.6,9.4 L18.9,10.7"/>
-            }
+            @* The same seated figure with four rising arrows around it — Host is responsibility for a
+               PLACE (page-canon §6c B): the figure does not change, the room around it lifts. The
+               arrow tips step down from the tall inner pair to the shorter outer one, and that
+               stepped profile is a pitch — the roof reading the owner asked for is in the drawing
+               itself rather than added to it. *@
+            <g transform="translate(0.46,0.53) scale(0.966) scale(0.09375) translate(0,256) scale(0.1,-0.1)"
+               fill="currentColor" stroke="@(_roleOutline is null ? "none" : "currentColor")"
+               stroke-width="@_roleOutline" stroke-linejoin="round">
+                <path d="M1688 2133 c-34 -37 -270 -331 -291 -364 -31 -47 -15 -59 75 -59 125 0 118 12 118 -208 0 -148 3 -192 14 -208 12 -15 18 -17 33 -8 16 10 18 32 21 237 3 261 4 257 -83 257 -30 0 -56 4 -59 9 -6 10 176 240 201 255 18 10 7 20 127 -124 53 -63 96 -121 96 -127 0 -9 -18 -13 -59 -13 -96 0 -91 21 -91 -371 0 -216 4 -347 10 -360 15 -28 49 -24 60 7 6 14 10 158 10 334 0 349 -6 327 82 316 24 -3 59 -2 78 2 59 13 52 37 -46 159 -149 183 -245 293 -258 293 -7 0 -24 -12 -38 -27z"/>
+                <path d="M732 2078 c-27 -35 -94 -117 -148 -183 -133 -160 -135 -164 -123 -187 8 -15 22 -18 89 -18 43 0 85 -3 94 -6 14 -5 16 -43 16 -321 0 -197 4 -321 10 -334 13 -23 33 -24 54 -3 14 13 16 60 16 359 0 396 5 375 -91 375 -45 0 -59 3 -59 14 0 8 35 57 78 108 42 51 87 106 98 121 12 15 28 27 36 27 14 0 203 -225 214 -255 5 -12 -5 -15 -54 -15 -99 0 -92 20 -92 -246 0 -208 2 -235 16 -241 9 -3 24 -2 33 4 14 9 16 38 19 204 2 139 6 195 15 201 6 4 49 8 93 8 98 0 117 13 88 57 -24 38 -250 320 -287 361 -17 17 -39 32 -48 32 -9 0 -40 -28 -67 -62z"/>
+                <path d="M1188 1570 c-41 -22 -73 -59 -94 -109 -28 -67 -11 -143 47 -205 60 -66 146 -84 224 -46 56 26 80 49 104 97 49 97 9 213 -91 264 -50 25 -140 25 -190 -1z m172 -76 c66 -56 74 -115 25 -180 -33 -43 -85 -60 -136 -45 -68 21 -110 102 -84 165 35 84 131 113 195 60z"/>
+                <path d="M2011 1556 c-17 -20 -11 -30 124 -196 126 -156 130 -170 50 -170 -81 0 -75 30 -75 -370 0 -291 3 -360 14 -369 11 -9 32 -8 48 3 1 0 5 150 8 331 l5 330 85 3 c86 3 110 12 110 42 0 9 -42 68 -92 131 -232 285 -248 301 -277 265z"/>
+                <path d="M409 1444 c-46 -59 -100 -126 -120 -148 -65 -74 -119 -148 -119 -161 0 -22 18 -28 106 -30 45 -2 87 -6 93 -10 8 -4 11 -108 11 -325 0 -276 2 -321 16 -334 12 -12 20 -13 35 -6 18 10 19 25 19 371 l0 359 -26 10 c-14 6 -45 10 -70 10 -30 0 -44 4 -44 14 0 12 51 83 69 96 3 3 22 25 41 50 19 25 56 71 83 102 55 64 61 101 16 106 -22 3 -37 -12 -110 -104z"/>
+                <path d="M1007 1050 c-13 -11 -46 -55 -73 -97 -26 -43 -80 -125 -118 -183 l-71 -105 0 -70 c0 -76 15 -109 67 -139 37 -23 434 -24 464 -1 24 18 54 18 78 0 16 -12 61 -15 229 -15 l209 0 33 33 c72 72 67 170 -15 277 -14 19 -44 60 -66 90 -135 186 -155 208 -185 219 -20 7 -124 11 -279 11 -231 0 -249 -1 -273 -20z m517 -60 c24 -9 58 -51 212 -264 72 -99 82 -141 43 -190 l-20 -26 -175 0 c-97 0 -184 4 -194 10 -29 15 -44 73 -30 115 14 42 22 44 150 48 l95 2 3 28 c2 19 -2 29 -15 33 -41 12 -48 22 -53 69 -3 30 -11 52 -22 59 -26 16 -42 -6 -48 -67 l-5 -52 -49 -3 c-27 -2 -60 -10 -73 -19 -23 -15 -27 -15 -56 0 -18 9 -61 18 -97 19 l-65 3 -3 55 c-3 59 -14 80 -43 80 -25 0 -39 -30 -39 -85 0 -39 -4 -47 -25 -57 -29 -13 -34 -52 -9 -62 9 -3 64 -6 123 -6 129 0 147 -11 145 -88 -2 -78 -14 -82 -228 -82 -163 0 -183 2 -206 20 -20 15 -25 28 -25 62 1 37 15 65 109 211 60 92 118 174 129 182 17 12 63 15 234 15 116 0 223 -4 237 -10z"/>
+            </g>
             break;
 
         // ── Shell / navigation ─────────────────────────────────────────────
@@ -831,22 +827,16 @@ else
 
     private string _tier => Size <= 18 ? "sm" : Size <= 27 ? "md" : "lg";
 
-    // #4798 — the joined hands the эталон draws inside role-teacher's and role-host's seated body.
-    // They are ONE drawing shared by both cases because the two glyphs share the figure, and they
-    // render at lg only (Size >= 28): the motif is ~3 grid units wide, which is under 2px at 16 and
-    // reads as a smudge that takes the silhouette with it — the reason the first #4798 draft was
-    // rejected. Everything below lg is the silhouette alone, and it is never LESS at a larger size.
-    private RenderFragment HandsAtLarge => @<text>
-        @if (_tier == "lg")
-        {
-            <path d="M10.3,17.2 Q12,14.9 13.7,17.2"/>
-            <path d="M12,16 V19.8"/>
-            <path d="M7.6,17.2 H10.3"/>
-            <path d="M13.7,17.2 H16.4"/>
-        }
-    </text>;
+
 
     private string _sw => $"{((_tier == "sm" ? 1.3 : _tier == "md" ? 1.5 : 1.75) * 24.0 / Size):F2}";
+
+    // #4798 — outline weight for the traced role glyphs, in the SOURCE's 2560-unit space (they carry
+    // their own transform, so stroke-width is measured before it). An outline traced from a 256px
+    // drawing is around half a pixel wide at 16, so it is stroked in its own colour to bring the
+    // weight back — most at sm, none at lg, where the drawing already carries itself. Null renders
+    // no stroke at all rather than a zero-width one.
+    private int? _roleOutline => _tier switch { "sm" => 26, "md" => 16, _ => null };
 
     protected override void OnParametersSet()
     {

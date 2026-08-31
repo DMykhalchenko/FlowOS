@@ -171,29 +171,29 @@ That family read as three light sources; this one reads as one person in three r
 practice, which is what the facets actually are.
 ```
 
-This set grades in ONE DIRECTION ONLY, which is not how the rest of this file works and is the whole
-legibility decision:
+**These three are the owner's own drawings, used as drawn** — the glyphs are the vector outlines of
+`components/FlowIcon/reference/role-*.svg`, not an interpretation of them. There are no deviations to
+list, and a change to any of the three is a change to the reference file first.
 
-- **The silhouette is identical at every tier.** Head, body, posture, halo, arrows — what you see at
-  16 is what you see at 48, and nothing is ever taken away as the icon gets smaller.
-- **Large (≥28px) ADDS the эталон's interior detail on top of it** — the joined hands inside the
-  seated body, the raised arms across the student's shoulders, the rising arrows under role-host's
-  roof. It may never remove or move anything.
+That makes the set unlike every other icon here in two ways, both deliberate:
 
-The first #4798 draft rendered that detail at every tier and was rejected on sight. The reason is
-measurable rather than a matter of taste: the motif is ~3 grid units wide, which is under 2px at
-Small, so it does not read as a hand — it fills the body in as a smudge and takes the silhouette
-down with it. At 40–48px, where the icon leads an empty state, it is the detail that makes the
-posture legible as *anjali mudra* rather than a shape.
+- **They are filled outlines, not strokes.** `fill: currentColor`, and the svg's own `stroke-width`
+  does not apply to them. Each glyph carries a `transform` that maps the source's 2560-unit space
+  into the 24 viewBox and then FITS it to the 20-unit live area — the three sketches were drawn at
+  different scales, and without the fit they sit at three different optical sizes in the same row.
+- **The drawing never changes across tiers; the rendering does.** An outline traced from a 256px
+  drawing is about half a pixel wide at 16 — a ghost. So it is stroked in its own colour to bring
+  the weight back: heaviest at Small, none at Large, where the drawing carries itself. Same "keep
+  the absolute weight constant" idea as the stroke-width rule above, applied to a filled glyph.
 
-`RoleIconTests` holds all of this, because nothing in the component does: an `@if` moved one tier
-down compiles, renders and looks correct at 24 while bringing the smudge back at 16.
+Detail is therefore NOT graded here — there is one drawing, and it is the reference's. Two earlier
+#4798 attempts did grade it (a simplified silhouette below Large, with the joined hands and the
+arrows added above), and both were rejected: the simplification is a redrawing, however small, and
+the thing being redrawn is someone's own hand.
 
-Deviations from the эталон that hold at every tier, each for legibility, not taste: one halo arc
-rather than two (2.5 units apart is 1.7px at 16 — they merge); role-host states the arrows' stepped
-profile as an actual roof and brings the arrows themselves back only at lg; the student's standing
-leg is a single stroke rather than an outlined limb (two lines 2.8 units apart merge into one bar
-below ~20px).
+`RoleIconTests` holds all of it, because nothing in the component does — grade the drawing or drop
+the outline weight and the icons still look correct at 24px in review while turning into ghosts on a
+phone.
 
 ---
 
