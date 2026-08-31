@@ -85,6 +85,17 @@ public sealed class FeedPageProductsTests : FlowOSTestContext
         Assert.Contains("No products yet", cut.Find(".fd-empty-msg").TextContent);
     }
 
+    // #4799/component-canon §4b — the create trigger was title-only until this ruling made a Detail
+    // hint mandatory for an action not self-evident from icon+title alone.
+    [Fact]
+    public void ProductsCell_CreateTrigger_CarriesAMandatoryHint()
+    {
+        var cut = RenderFeed(new ProductsOnlyFeedStore([]));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct .asr-detail")));
+        Assert.NotEmpty(cut.Find(".fd-ct .asr-detail").TextContent.Trim());
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(ProductsOnlyFeedStore store)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);

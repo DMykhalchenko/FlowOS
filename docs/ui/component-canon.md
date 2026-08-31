@@ -144,6 +144,36 @@ Per-form field sets (from the эталон mockups):
 
 Canonical render: [`components/FlowCreatePanel/mockup.html`](components/FlowCreatePanel/mockup.html) (event create + edit and the client / membership / product family, plus the two context-prefill variants).
 
+## 4b. In-product help — two tiers, no hover (#4799)
+
+FlowOS has exactly two in-product help mechanisms, and no others are canon:
+
+1. **Inline hint (default, mandatory).** Every feed-assist row and every quick-action row
+   (`AssistRow`) carries a **`Detail` line** — one short sentence, always visible, no
+   interaction required. This is not new vocabulary: `FeedAssistCard` already ships a
+   `DetailKey` alongside `TitleKey` (`RoleBasedFeedAssistProvider`) — this ruling makes
+   the field **mandatory**, not optional, for any row whose action is not self-evident from
+   its icon+title alone (a bare "Знайти заняття" needs no hint; "Надіслати сповіщення" or
+   "Запропонувати зал" do). A row with an empty `Detail` is a hint gap, not a valid state.
+2. **Guide panel (`FlowDock`'s Довідка key, §4a).** Reserved for **editing surfaces** — a
+   form complex enough that no single line covers it (the disciplines gate, platform-content
+   editor). Toggled, not always-open; its fallback label is already localized (#3011) and
+   this ruling does not change that mechanism.
+
+**No tooltip.** A hover-triggered explanation is explicitly rejected: §1a already rules
+hover is pointer-only and FlowOS is mobile-first, so a help mechanism that depends on hover
+is invisible on the majority of sessions by construction. A tap-to-reveal "?" affordance is
+also rejected here — it is a second control competing with the row's own tap target, which
+is exactly the duplication §6b's nested-create-menu retirement (#3304) argued against.
+
+**No "link to docs."** FlowOS ships no in-app-linkable documentation surface today; a
+doc-link mechanism is deferred, not decided against — tracked as a follow-up, not invented
+here.
+
+**Exempt:** `FeedAssistLink` (the inline "Змінити дисципліни →" refinement text) — it edits
+context already stated by the surrounding assist card's own message, not a standalone
+action, so it carries no separate hint of its own (`FeedAssistLink.cs`'s own doc comment).
+
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 
 - Month grid of **rounded day cells separated by a gap** (not a hairline table grid). The **day number is fixed at the top of every cell** — an identical baseline across the row, so numbers never shift when event counts differ. Below it, **type-spines stack vertically** (one coloured line per event type — teacher: заняття `--take` · оплати `--el` · нові учні `--ai`; student: booked-record spines), **up to 5**; any remainder shows as a small **`+N`** count. **Today = take number; the active date is lifted by tone** (a raised tonal plane — `--paper-2`/`--sel`), never a border or shadow. Mobile calendar fills the full screen height.
@@ -157,7 +187,7 @@ Canonical render: [`components/FlowCreatePanel/mockup.html`](components/FlowCrea
 - **Accent shape distinguishes the entity** (both thin-contour, one light family): **person = circle** (interim; → nebula ring), **element-tinted** — coloured per the person's/event's discipline (wood/fire/earth/metal/water; §7 aura hues), a stable derived tint when no explicit discipline is projected, never a neutral/grey default · **feed-type = squircle** (`border-radius:33%`, no fill, type icon inside in type colour).
 - **Person-focus row law (layout Smith 2026-07-09).** For an event/booking row the **left column stacks three lines** beside the accent: **studio** (context eyebrow, small `--sumi-3`, top) → **instructor's name** (the essence — `fc-title`, largest, full contrast; the person, not the venue, reads first) → **practice/class name** (detail line, `--sumi-3`; the location rides on this line when present). A row with **no named instructor** collapses to studio + the practice name as the essence (no separate detail line). **The detail line's glyph belongs to the PROJECTION, not to the slot** (#4023) — it is a location pin for an event because that detail *is* a place, and a projection whose detail is not a place names its own glyph; and **the accent's letter falls back to the essence when the context eyebrow is blank**, because a blank eyebrow is a legitimate projection state and a literal «?» beside a well-named row is not — and **the letter must always name the ENTITY, never a STATUS** (#4046 / DEC-081): a projection whose eyebrow carries a state word (a withdrawn plan's «Знято з продажу», a payment/debt/slot/page/client-relationship status) is not eligible for the letter either, and falls through to the essence the same way a blank eyebrow does; only an eyebrow that IS a name (a studio on an event row) may feed the letter. The **right column** carries **time · occupancy (capacity dots **with** the `booked/total` ratio beside them / spots / «Заповнено», #3342 — the dots and the number are one block, never alternatives) · booking state as a TEXT LABEL** («Заброньовано») — never a badge on the avatar. Roles are **semantic** — that is why an event, a payment and a CRM contact fit one frame.
 - Each row is expressed by a **BOTTOM BORDER** (`--line-1`) that carries the list's depth — **wide + take-lit + glow at the «зараз» focus** (the scrollport centre), **converging (narrower) + quiet** as the row recedes to the rim. No frame around the card; no tonal fill — the lit converging border (+ opacity + avatar aura) is the focus signal. `prefers-reduced-motion` → the list flattens further to a fully evenly-lit static list (the base treatment is already flat, #2382).
-- **Assist rows are feed rows, not a separate component.** An assist item (a suggested action — «Змінити дисципліни», «Додати подію», …) uses the exact same row law as a data row: accent + eyebrow/title/detail. It is marked as an assist purely by **its title's colour** (`--take`, the action tone) — never the green focus border, never a distinct card style, never a centred blank-state block. Assist rows sit inline in the stream, whether the feed is full (one assist among data rows) or empty (assist rows *are* the whole feed — §6a).
+- **Assist rows are feed rows, not a separate component.** An assist item (a suggested action — «Змінити дисципліни», «Додати подію», …) uses the exact same row law as a data row: accent + eyebrow/title/detail. It is marked as an assist purely by **its title's colour** (`--take`, the action tone) — never the green focus border, never a distinct card style, never a centred blank-state block. Assist rows sit inline in the stream, whether the feed is full (one assist among data rows) or empty (assist rows *are* the whole feed — §6a). See §4b — the Detail line is the mandatory hint tier, not optional decoration.
 - **Trailing affordance — chevron or inline action (`AssistRow.Trailing`).** By default an action row ends in a **chevron** (it navigates or opens a menu). A **settings line-row** instead ends in an **inline control** — a «Змінити» button, a switch, or a read-only value — supplied via the row's `Trailing` slot, which **replaces** the chevron; the row then **saves itself inline** rather than navigating. With no `Href`/`OnClick` the row wrapper is static (only the trailing control is interactive), keeping the nested control valid. No parallel row component — the same `AssistRow` serves navigable and inline-action rows by swapping only its trailing edge (smith + Zenbook, 2026-07-07).
 - **Feed = projection, not a list.** Sources project into this vocabulary; the item carries its **next move** (assist / forward-navigation). **Detail = the same feed-item expanded** via master-detail (§6b), not a separate component/page. (CRM/Bookings/Payments are projection providers — see `page-canon.md`.)
 - **Light static sibling — `ProfileEventRow` (retrospective lists).** The role-scoped event lists on the **Profile** hero (§5a — student «Останні заняття», teacher «Де викладала», host «Заняття у студії») render as [`ProfileEventRow`](components/ProfileEventRow/spec.md): the same row law (accent + eyebrow/title/detail + hairline bottom border) at a **lighter, static** weight — 36px avatar, **no** capacity dots, chevron, perspective, or «зараз» focus. `Focus=Studio` swaps the circle for the squircle (place, not person); `Completed` grayscales the avatar and shows `✓ Відвідано`. It shares `FlowAvatar` + the washi tokens with `FlowFeedItem` but is a **record, not a next-move** — deliberately *not* a `FlowCard` variant, which would fork the tuning-fork sizing law (smith + Zenbook, 2026-07-07).

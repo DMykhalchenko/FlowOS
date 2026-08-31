@@ -101,6 +101,17 @@ public sealed class FeedPageContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-empty-action"));
     }
 
+    // #4799/component-canon §4b — the create trigger was title-only until this ruling made a Detail
+    // hint mandatory for an action not self-evident from icon+title alone.
+    [Fact]
+    public void ContentCell_CreateTrigger_CarriesAMandatoryHint()
+    {
+        var cut = RenderFeed(new ContentOnlyFeedStore([]));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct .asr-detail")));
+        Assert.NotEmpty(cut.Find(".fd-ct .asr-detail").TextContent.Trim());
+    }
+
     // #4446 — the branch used to render straight off `_items`, bypassing the `Visible` search filter
     // every other Visible-based branch (Slots, Bookings, ...) already applies.
     [Fact]
