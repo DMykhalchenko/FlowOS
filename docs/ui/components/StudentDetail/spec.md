@@ -10,7 +10,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done — shipped (#2417, the first slice of #2416; canon written #2441) |
 
-The **expanded view of one new student** — the drill-in of Стрічка's «Нові учні» cell (`pages/me/feed`, teacher facet). Before #2417 this group rendered hand-rolled `fd-ns-*` cards with an inline «Привітати» button; folding it onto the standard row law made the greeting a **dock action on an item-open sheet**, like every other group's next-move.
+The **expanded view of one new student** — the drill-in of Стрічка's «Учні» cell (`pages/me/feed`, teacher facet). Before #2417 this group rendered hand-rolled `fd-ns-*` cards with an inline «Привітати» button; folding it onto the standard row law made the greeting a **dock action on an item-open sheet**, like every other group's next-move.
 
 FOCUS = **the person** (the student's name), matching `EventDetail`'s own hero exactly.
 

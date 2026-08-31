@@ -25,7 +25,7 @@ registrations, bookings, cancellations, notifications sent, and a payment funnel
 provider and outcome — read from the exact per-tenant rollup tables `EventRollup` /
 `PaymentFunnelRollup` that epic #4148 built for this purpose (the same tables #4254's Grafana boards
 read). There is no individual registration or booking to tap into and act on here; acting on any one
-of them already happens on its own feed cell (`Нові учні`, `Бронювання`, …). Projecting aggregate
+of them already happens on its own feed cell (`Учні`, `Бронювання`, …). Projecting aggregate
 counts into the feed's one-item-one-next-move law would not simplify this page, it would misrepresent
 it — a number is not an item with a next-move, and forcing one into a `FlowCard` row invents a fake
 next-move where none exists.

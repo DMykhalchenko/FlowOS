@@ -186,7 +186,7 @@ public sealed class WebClientScopeIsolationGuardTests : IDisposable
         // the race itself is covered behaviourally by TeacherFeedSourceScopeIsolationTests (the shape
         // guard here cannot see a race).
         // DiscoveryFeedSource / HostFeedSource / NewStudentsFeedSource migrated (#3586): the direct-Discover,
-        // «Студія», and «Нові учні» ring cells — the exact twins of TeacherFeedSource (#3574) and the
+        // «Студія», and «Учні» ring cells — the exact twins of TeacherFeedSource (#3574) and the
         // AchievementsFeedSource IProEntitlementQuery hole that gave #3587 its name.
         // PaymentsFeedSource migrated (#3453): its dependency IHostPaymentClient is migrated — the
         // source resolves through an already scope-isolated client, so it carries no hazard. #4642 added

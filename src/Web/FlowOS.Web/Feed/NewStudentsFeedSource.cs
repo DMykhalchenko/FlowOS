@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
 
-// «Нові учні» — teacher's most-recently-established student edges, hydrated with practitioner profiles.
+// «Учні» — teacher's most-recently-established student edges, hydrated with practitioner profiles.
 // Returns a flat list ordered newest-first (EstablishedAt desc).
 // Each student profile is fetched individually; acceptable at MVP scale (Take = 20).
 internal sealed class NewStudentsFeedSource
