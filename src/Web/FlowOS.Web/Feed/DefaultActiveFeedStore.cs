@@ -347,7 +347,14 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             }
         }
 
-        return groups;
+        // Lay the ring out on the cells that ACTUALLY EXIST. Resolve's own arrangement is over every
+        // descriptor the FACET could carry, and the switch above has just dropped the ones whose tenant
+        // or Pro guard failed — so deciding the layout there decides it on a set this actor will never
+        // see. Concretely (#4800 review): a dependent teacher with no tenant resolves 17 descriptors and
+        // is bound 6 groups, and a 6-cell ring would have come out two-level, putting «Обране» a descent
+        // away — through the very threshold that exists to stop that.
+        var placement = FeedGroupPolicy.Arrange([.. groups.Select(g => g.Id)], roles);
+        return [.. placement.Select(p => groups.First(g => g.Id == p.Id) with { SectionId = p.SectionId })];
     }
 
     // «Практики» (#2543) — the studio's own Discover: the practitioners whose practices IT welcomes.
@@ -593,5 +600,5 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private static FeedGroup Bind(
         FeedGroupDescriptor d,
         Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> loader)
-        => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, loader);
+        => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, loader, d.SectionId);
 }
