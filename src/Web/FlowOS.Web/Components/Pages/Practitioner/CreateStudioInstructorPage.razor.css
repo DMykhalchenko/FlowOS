@@ -2,6 +2,21 @@
 /* #3336 — the optional avatar section, same shape as CreateHallPage.razor.css's photo section but
    square (the instructor is a person, not a space). */
 
+/* #4850 — same idiom as CreateSlotPage.razor.css's .cs-mismatch (page-canon §6c C): a quiet remark, not
+   a validation failure. Every row this form creates starts unlinked (DEC-032), so this is permanent. */
+.ci-unlinked-note {
+    display: flex;
+    /* flex-start, not center: this note wraps to 3+ lines at mobile widths, and centering the icon
+       against the whole block's height drifts it onto a middle line — measured live at 390px (#4850). */
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--sumi-3);
+    margin: 6px 2px var(--space-3);
+}
+.ci-unlinked-note svg { flex-shrink: 0; margin-top: 1px; }
+
 .ci-avatar {
     display: flex;
     flex-direction: column;

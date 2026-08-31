@@ -3271,6 +3271,9 @@
   <data name="Instructors.DeleteError" xml:space="preserve">
     <value>Could not delete this instructor — it may already be assigned to a class.</value>
   </data>
+  <data name="Instructors.UnlinkedNote" xml:space="preserve">
+    <value>Not connected — won't reach the student feed or public pages until this person joins FlowOS and accepts your invite.</value>
+  </data>
   <data name="Collaborations.Invite" xml:space="preserve">
     <value>Invite</value>
   </data>
@@ -3360,6 +3363,9 @@
   </data>
   <data name="CreateInstructor.PhotoUploadError" xml:space="preserve">
     <value>Failed to upload photo. Try another file.</value>
+  </data>
+  <data name="CreateInstructor.UnlinkedNote" xml:space="preserve">
+    <value>Creates an internal placeholder. It won't appear in the student feed or public pages until this person joins FlowOS and accepts a collaboration invite from your studio.</value>
   </data>
   <data name="InviteCollaboration.PageTitle" xml:space="preserve">
     <value>Invite to collaborate</value>

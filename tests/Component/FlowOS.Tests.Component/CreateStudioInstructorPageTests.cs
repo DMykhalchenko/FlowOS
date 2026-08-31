@@ -36,6 +36,16 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("input[name=instructor-name]"));
     }
 
+    // #4850 — every row this form creates starts unlinked (DEC-032; this form has no consent to spend),
+    // so the note is permanent and shown before submit, not conditional like the roster's own note.
+    [Fact]
+    public void Renders_The_Unlinked_Consequence_Note()
+    {
+        var cut = RenderPage(_tenantId);
+
+        Assert.NotEmpty(cut.FindAll(".ci-unlinked-note"));
+    }
+
     [Fact]
     public void Renders_Avatar_Upload_Field()
     {

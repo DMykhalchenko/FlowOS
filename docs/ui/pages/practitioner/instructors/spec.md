@@ -41,6 +41,16 @@ Owner decision 2026-07-28 (#3335): dedicated `/practitioner/instructors` page (n
   `ScheduleSlot`/`RecurringSchedule` also refuses (`scheduling.instructor_delete_referenced`) — surfaced as
   an inline error on the roster, not a crash; the client cannot pre-check this cheaply, so the action is
   offered and may still fail server-side.
+- **Unlinked note (#4850)** — DEC-032 is a deliberate consent gate, not a defect: `LinkedActorId` stays
+  null until the practitioner *themselves* accepts a `StudioCollaboration` — a studio cannot set it
+  unilaterally, and the aggregate has no command that would. But the roster gave that state no surface: an
+  unlinked row rendered identically to a linked one, so the studio had no way to learn that the class never
+  reaches the follower feed, the teacher's public profile, or the studio's own public page (`GetStudentFeedHandler`
+  resolves followers only through `GetByLinkedActorIdsAsync`; both public surfaces render the same way).
+  An **unlinked** row (no `LinkedActorId`) now carries a small info note under the name — same idiom as
+  `CreateSlotPage`'s `.cs-mismatch` (an icon + a quiet remark, `--sumi-3`, never a colored badge): it states
+  what the row does not reach and that inviting the person to collaborate is what changes it. A **linked**
+  row carries no note — the mechanism is working as intended and needs no caption.
 - **Empty state** — message + an «Додати інструктора» CTA.
 - **Loading** — two skeleton rows matching final row height (zero layout shift).
 
@@ -52,6 +62,13 @@ the aggregate exposes no update command (see above), so there is deliberately no
 either; a person is created with or without a face and that is final until a rename/update command exists
 to change it. No avatar picked = the instructor is created with `AvatarUrl: null`, rendering the roster's
 person-glyph placeholder — unchanged from before #3336.
+
+**Consequence note (#4850)** — every row this form creates starts unlinked (DEC-032; this form has no
+consent to spend), so a permanent, always-shown info note sits under the Name field, same `.cs-mismatch`
+idiom as the roster's own note above: it states plainly, before the studio submits, that the row is an
+internal placeholder invisible to student feeds and both public surfaces until the named person joins
+FlowOS and accepts a collaboration invite. It informs; it never blocks save — the placeholder is a real
+and useful thing to create (assignable to a slot today) even before anyone is linked to it.
 
 ## Behaviour
 

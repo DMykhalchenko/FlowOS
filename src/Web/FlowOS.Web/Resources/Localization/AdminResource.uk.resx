@@ -3271,6 +3271,9 @@
   <data name="Instructors.DeleteError" xml:space="preserve">
     <value>Не вдалося видалити цього інструктора — можливо, він уже призначений на заняття.</value>
   </data>
+  <data name="Instructors.UnlinkedNote" xml:space="preserve">
+    <value>Не підключено — не з'явиться у стрічці учнів і на публічних сторінках, поки ця людина не приєднається до FlowOS і не погодиться на ваше запрошення.</value>
+  </data>
   <data name="Collaborations.Invite" xml:space="preserve">
     <value>Запросити</value>
   </data>
@@ -3360,6 +3363,9 @@
   </data>
   <data name="CreateInstructor.PhotoUploadError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
+  </data>
+  <data name="CreateInstructor.UnlinkedNote" xml:space="preserve">
+    <value>Створює внутрішній запис студії. З'явиться у стрічці учнів і на публічних сторінках лише після того, як ця людина приєднається до FlowOS і погодиться на запрошення до співпраці з вашою студією.</value>
   </data>
   <data name="InviteCollaboration.PageTitle" xml:space="preserve">
     <value>Запросити до співпраці</value>
