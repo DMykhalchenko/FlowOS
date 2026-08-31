@@ -7,6 +7,8 @@
    inline `.pay-sheet-acts` row). No payment exists to open until this form is submitted, so — unlike the
    view-details — it is a create form, but the chrome is the family's, not its own. *@
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
@@ -23,11 +25,30 @@
         <h1 class="rps-hero-title">@AdminLocalizer["Payments.Record"]</h1>
     </header>
 
-    @* #2941 — the §4a form pattern: flat FlowLineField line-fields (floating labels), not raw
-       placeholder-as-label inputs. component-canon §4a names payment among the forms that reuse this shell.
-       #3169 — required before optional (docs/ui/design-policy.md): the three fields the submit guard
-       requires (Description, Amount, Method) lead; the optional payer Client name is last, below the
-       method picker — the same shape CreateSlotPage gives its optional Опис. *@
+    @* #4797 — client moved FIRST and became required: a payment with no identified payer cannot be
+       reconciled to a person, and a free-typed name (the old `pay-client` FlowLineField) never actually
+       identified anyone — it was a decorative string with no effect on which PaymentClientId the payment
+       recorded against (that used the RECORDING HOST's own actor id, silently — see ConfirmAsync below).
+       When opened from a known client (ClientDetail's «Оплата» action), PresetClient answers "who" and
+       renders read-only — the entry point already resolved the identity, so a picker here would ask an
+       already-answered question. Otherwise a required FlowClientPicker search over the tenant's CRM
+       clients replaces the free-text field. *@
+    @if (PresetClient is { } locked)
+    {
+        <div class="rps-client-locked" aria-label="@AdminLocalizer["Payments.ClientPlaceholder"]">
+            <span class="rps-client-locked-label">@AdminLocalizer["Payments.ClientPlaceholder"]</span>
+            <span class="rps-client-locked-name">@locked.FirstName @locked.LastName</span>
+        </div>
+    }
+    else
+    {
+        <FlowClientPicker TenantId="@(new TenantId(TenantId))" Selected="@_selectedClient"
+                          SelectedChanged="@(c => { _selectedClient = c; RefreshDock(); })"
+                          Label="@AdminLocalizer["Payments.ClientPlaceholder"].Value" />
+    }
+
+    @* #3169 — required before optional (docs/ui/design-policy.md): the remaining fields the submit guard
+       requires (Description, Amount, Method) follow the client above. *@
     <FlowLineField Label="@AdminLocalizer["Payments.DescPlaceholder"].Value" Name="pay-desc" maxlength="200"
                    Value="@_desc"
                    OnValueChange="@(e => { _desc = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
@@ -53,12 +74,6 @@
         }
     </div>
 
-    @* #3169 — optional: the payer's name is not part of the submit guard (a blank Client records a valid
-       payment), so it sits last, after the required Description/Amount/Method above. *@
-    <FlowLineField Label="@AdminLocalizer["Payments.ClientPlaceholder"].Value" Name="pay-client" maxlength="200"
-                   Value="@_client"
-                   OnValueChange="@(e => { _client = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
-
     @if (_notice is not null)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
@@ -67,14 +82,18 @@
 
 @code {
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
-    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    // #4797 — set when opened from a known client (ClientDetail's «Оплата» action): the client renders
+    // read-only and CANNOT be changed here. Null means opened from the Payments cell's generic trigger,
+    // where a required FlowClientPicker search stands in its place.
+    [Parameter] public ClientDto? PresetClient { get; set; }
 
     // Raised after a payment is recorded — the feed reloads the active group (a newly-recorded offline
     // payment's resulting status depends on RecordOfflinePaymentHandler's own logic).
     [Parameter] public EventCallback OnRecorded { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private string _client = string.Empty;
+    private ClientDto? _selectedClient;
     private string _desc = string.Empty;
     private decimal _amtHrn;
     private string? _method;
@@ -82,7 +101,8 @@
     private string? _notice;
     private bool _entered;
 
-    private bool CanRecord => !_busy && !string.IsNullOrWhiteSpace(_desc) && _amtHrn >= 1 && _method is not null;
+    private bool CanRecord => !_busy && (PresetClient is not null || _selectedClient is not null)
+        && !string.IsNullOrWhiteSpace(_desc) && _amtHrn >= 1 && _method is not null;
 
     private (string Id, string Label, string Sub)[] PaymentMethods =>
     [
@@ -140,12 +160,14 @@
         var amountKopecks = (long)Math.Round(_amtHrn * 100);
         try
         {
-            var displayName = string.IsNullOrWhiteSpace(_client) ? null : _client.Trim();
-            // clientId: the retired page's own behaviour, carried over as-is — RecordOfflinePaymentCommand
-            // takes a PaymentClientId and the retired page passed the recording practitioner's own actor id
-            // there rather than a real CRM client id (not this task's to redesign).
+            // #4797 — client is CanRecord's job to guarantee non-null; the client's own real CRM client id
+            // goes to RecordOfflineAsync now, replacing the recording host's own ActorId that a free-typed
+            // name silently let through before (HostPaymentClient wraps it PaymentClientId.ForCrmClient
+            // unconditionally, so passing anything but a real CRM client id there was always wrong).
+            var client = PresetClient ?? _selectedClient!;
+            var displayName = $"{client.FirstName} {client.LastName}".Trim();
             await PaymentClient.RecordOfflineAsync(
-                TenantId, ActorId, orderId, amountKopecks,
+                TenantId, client.Id, orderId, amountKopecks,
                 _desc.Trim(), _method!, displayName, CancellationToken.None);
             _busy = false;
             await OnRecorded.InvokeAsync();

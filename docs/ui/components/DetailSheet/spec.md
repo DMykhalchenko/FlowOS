@@ -40,7 +40,7 @@ Three surfaces are **create forms**, not item-open details: a feed cell's `Assis
 
 | sheet | opens from | dock keys (beyond «Закрити») | notes |
 |---|---|---|---|
-| `RecordPaymentSheet` | «Записати платіж» (Payments cell «+») | **Записати** (`check`, `Primary`) — disabled until amount + method chosen | client/desc/amount `FlowLineField`s + a method radiogroup in the body (#2941 controls); records offline |
+| `RecordPaymentSheet` | «Записати платіж» (Payments cell «+», always) · «Оплата» (`ClientDetail`'s `FlowPlate`, client pre-filled and locked) | **Записати** (`check`, `Primary`) — disabled until **client** + amount + method chosen | **#4797** — client is now a required, resolved identity, never a free-typed name: opened from the Payments cell it is a required `FlowClientPicker` search over the tenant's CRM clients; opened from `ClientDetail`'s «Оплата» action it is that client, shown read-only (no picker — the entry point already answered "who"). desc/amount `FlowLineField`s + a method radiogroup fill the rest of the body (#2941 controls); records offline against the selected/preset client's real CRM client id (`PaymentClientId.ForCrmClient`, #4638/#3638) — never the recording host's own actor id, which is what a free-typed name silently allowed before |
 | `SendNotificationSheet` | «Надіслати» (Notifications cell «+») | **Надіслати** (`check`, `Primary`) — disabled until channel/template/recipient valid | `FlowSelect` channel+template, `FlowClientPicker` recipient, optional correlation `FlowLineField` |
 | `JoinWaitlistSheet` | «Записати в чергу» (Waitlist cell «+») | **Записати** (`check`, `Primary`) — disabled until client + slot chosen | `FlowClientPicker` + `FlowSlotPicker` |
 

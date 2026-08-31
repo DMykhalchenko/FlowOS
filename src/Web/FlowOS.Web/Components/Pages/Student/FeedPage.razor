@@ -65,7 +65,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedHostLease is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _sendOpen || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedHostLease is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -928,7 +928,8 @@
                 @* #2613 — the client card's own home. It used to exist only as the inspector inside
                    /admin/crm, which is why #2540 could ship the cell but not retire the screen. *@
                 <ClientDetail ClientId="clientItem.Client.Id" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                              OnChanged="ClientChanged" OnClose="ClearSelection" />
+                              OnChanged="ClientChanged" OnClose="ClearSelection"
+                              OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))" />
             }
             else if (_selectedBooking is { } bookingItem)
             {
@@ -960,9 +961,9 @@
                stacking-context trap the family law forbids (component-canon §6b, law 1). They are create
                forms — no item exists to open until submitted — but the chrome is the family's: form body in
                the pane, confirm on the morphed dock. *@
-            else if (_recordOpen && _tenantId is { } recTenant && _actorId is { } recActor)
+            else if (_recordOpen && _tenantId is { } recTenant)
             {
-                <RecordPaymentSheet TenantId="@recTenant.Value" ActorId="@recActor.Value"
+                <RecordPaymentSheet TenantId="@recTenant.Value" PresetClient="@_recordPresetClient"
                                     OnRecorded="SheetActionDone" OnClose="ClearSelection" />
             }
             else if (_sendOpen && _tenantId is { } sendTenant)
@@ -1112,6 +1113,11 @@
     // «Записати платіж» open-flag (#2964) — the form itself lives in RecordPaymentSheet, rendered in the
     // detail pane; this only tells FlowMasterDetail to open.
     private bool _recordOpen;
+
+    // #4797 — set only when opened from a client's own detail («Оплата» in its FlowPlate): that client is
+    // the payer, pre-filled and locked in RecordPaymentSheet. Null for the Payments cell's generic
+    // trigger (OpenRecord below), where the sheet's own FlowClientPicker asks instead.
+    private ClientDto? _recordPresetClient;
 
     // The assist set for the active feed, keys resolved to display text. FeedPage holds no
     // role→assist mapping of its own — that is the provider's job (FeedAssistRoutingGuardTests).
@@ -1814,6 +1820,7 @@
         // for the rest of the circuit. A field added to the OR must be added here in the same change.
         _selectedClient = null;
         _recordOpen = false;
+        _recordPresetClient = null;
         _sendOpen = false;
         _wlJoinOpen = false;
     }
@@ -1957,6 +1964,16 @@
     {
         if (_tenantId is null || _actorId is null) return;
         ClearSelection();
+        _recordOpen = true;
+    }
+
+    // #4797 — opened from a client's own detail («Оплата» in its FlowPlate): that client already answered
+    // "who paid", so it goes in locked rather than through the sheet's own FlowClientPicker.
+    private void OpenRecordFromClient(ClientDto client)
+    {
+        if (_tenantId is null) return;
+        ClearSelection();
+        _recordPresetClient = client;
         _recordOpen = true;
     }
 

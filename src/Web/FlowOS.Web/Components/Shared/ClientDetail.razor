@@ -37,6 +37,7 @@
 
         <CrmClientDetail Card="@_card"
                          OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
+                         OnPaymentClick="@OnPaymentClick"
                          SaveNote="@SaveNoteAsync" />
 
         @if (!string.IsNullOrWhiteSpace(_inviteLink))
@@ -78,6 +79,10 @@
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+    // #4797 — forwarded to CrmClientDetail's own FlowPlate «Оплата» action. The caller already knows
+    // which client this card is (it opened this card), so the callback carries no payload — RecordPaymentSheet
+    // is opened with that already-known client as its PresetClient, never asking the picker's question again.
+    [Parameter] public EventCallback OnPaymentClick { get; set; }
 
     private ClientCardModel? _card;
     private bool _loading = true;

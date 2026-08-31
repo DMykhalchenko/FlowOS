@@ -3086,7 +3086,7 @@
     <value>Платіжний провайдер відхилив повернення. Можна спробувати ще раз.</value>
   </data>
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
-    <value>Клієнт (ім'я / ID)</value>
+    <value>Клієнт</value>
   </data>
   <data name="Payments.DescPlaceholder" xml:space="preserve">
     <value>Опис (подія, дата)</value>
