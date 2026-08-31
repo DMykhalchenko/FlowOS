@@ -42,6 +42,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<GetSlotForEditHandler>();
         services.AddScoped<GetStudioInstructorsHandler>();
         services.AddScoped<CreateStudioInstructorHandler>();
+        services.AddScoped<DeleteStudioInstructorHandler>();
         services.AddScoped<LinkInstructorActorHandler>();
         services.AddScoped<CreateRecurringScheduleHandler>();
         services.AddScoped<MaterialiseRecurringSlotsHandler>();

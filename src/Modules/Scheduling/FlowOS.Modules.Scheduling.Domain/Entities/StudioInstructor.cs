@@ -80,5 +80,20 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
         AddDomainEvent(new InstructorActorUnlinked(TenantId, Id, unlinkedActorId, DateTimeOffset.UtcNow));
     }
 
+    // #4750 — a scoped exception to DEC #3335's no-delete stance: an unlinked placeholder (never
+    // consent-linked via LinkActor) may be removed outright. A linked row is a real, consented person
+    // (DEC-032) and refusing here is the aggregate's own invariant; whether the row is still referenced
+    // by a ScheduleSlot/RecurringSchedule is a cross-aggregate check the caller (application layer) owns,
+    // the same division ClaimSlotHandler's idempotency check uses. This is a hard delete, unlike
+    // ScheduleSlot.Cancel's soft status transition — a placeholder identity carries no occurrence history
+    // worth preserving, so there is nothing a Cancelled-style status would retain.
+    public void MarkDeleted()
+    {
+        if (LinkedActorId.HasValue)
+            throw new InvalidOperationException("scheduling.instructor_delete_requires_unlinked");
+
+        AddDomainEvent(new StudioInstructorDeleted(TenantId, Id, DateTimeOffset.UtcNow));
+    }
+
     private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);
 }

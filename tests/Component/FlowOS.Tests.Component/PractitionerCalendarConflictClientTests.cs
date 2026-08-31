@@ -212,6 +212,7 @@ public sealed class PractitionerCalendarConflictClientTests
             => Task.FromResult(seeded.FirstOrDefault(s => s.Id == id && s.TenantId == tenantId));
         public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct)
             => Task.FromResult(seeded.FirstOrDefault(s => s.Id == id));
+        public Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
@@ -272,6 +273,7 @@ public sealed class PractitionerCalendarConflictClientTests
         public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<StudioInstructorId> ids, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudioInstructor>>(seeded.Where(i => ids.Contains(i.Id)).ToList());
         public Task AddAsync(StudioInstructor instructor, CancellationToken ct) => throw new NotSupportedException();
+        public Task RemoveAsync(StudioInstructor instructor, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 

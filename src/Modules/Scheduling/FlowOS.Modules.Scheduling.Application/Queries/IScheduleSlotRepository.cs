@@ -56,6 +56,9 @@ public interface IScheduleSlotRepository
         StudioInstructorId? instructorId,
         ScheduleSlotId? excludeSlotId,
         CancellationToken cancellationToken);
+    // #4750 — the scoped-delete guard: refuse removing a StudioInstructor still referenced by a slot,
+    // so InstructorId never orphans. Any status counts (a Cancelled slot still names its instructor).
+    Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken cancellationToken);
     Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

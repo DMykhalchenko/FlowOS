@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Onboarding;
@@ -228,6 +230,122 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
 
         cut.WaitForAssertion(() => Assert.EndsWith("/admin/crm", nav.Uri));
+    }
+
+    // #4732 — every string on all four steps was hardcoded English, so a Ukrainian host walked a
+    // wizard whose on-screen keyboard and discipline names (Хатха, Пілатес) were Ukrainian and whose
+    // own copy was not. Reported three times from staging by the same visitor before it was filed.
+    //
+    // Walking the steps matters: the report named steps 1 and 3, a peer's comment added step 2, and
+    // reading the page found step 4 and the dock in the same state. A test that checked step 1 alone
+    // would have passed over three quarters of the defect.
+    [Theory]
+    [InlineData("en", "What's your studio called?", "Where is your studio?",
+        "What disciplines does your space welcome?", "Name your first space", "Next", "Open my studio")]
+    [InlineData("uk", "Як називається ваша студія?", "Де розташована ваша студія?",
+        "Які дисципліни вітає ваш простір?", "Назвіть свій перший простір", "Далі", "Відкрити")]
+    public async Task EveryStep_RendersItsCopyInTheResolvedCulture(
+        string culture, string step1, string step2, string step3, string step4, string next, string submit)
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+
+            var authState = BuildAuthState();
+            var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+            await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+
+            Assert.Contains(step1, cut.Markup, StringComparison.Ordinal);
+            Assert.Contains(next, cut.Markup, StringComparison.Ordinal);
+
+            cut.Find("input[type=text]").Input("Синтез");
+            cut.Find("button.adk-confirm").Click();
+            Assert.Contains(step2, cut.Markup, StringComparison.Ordinal);
+
+            cut.Find("button.adk-confirm").Click();
+            Assert.Contains(step3, cut.Markup, StringComparison.Ordinal);
+
+            cut.Find("button.adk-confirm").Click();
+            Assert.Contains(step4, cut.Markup, StringComparison.Ordinal);
+            Assert.Contains(submit, cut.Markup, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
+    // The culture test above proves the strings RESOLVE; it cannot prove the next author will not
+    // add a fifth hardcoded one, which is how this page got here. This reads the committed markup.
+    //
+    // This guard has been WRONG TWICE, and both blind spots were found by re-hardcoding a string and
+    // watching it stay green — never by reading it. First it had no `?` in its character class, and
+    // every headline on this page is a question. Then it looked only at element text and
+    // `placeholder`, so `AriaLabel="Studio setup"` — a string the spec names as part of the defect —
+    // and short keys like `<span>Next</span>` passed straight through. Both of those are asserted by
+    // the controls in `TheGuard_ReportsEachShapeOfHardcodedCopy` below, because a guard is not
+    // evidence until it has been seen to say no on every shape it claims to cover.
+    [Fact]
+    public void WizardMarkup_CarriesNoHardcodedEnglishCopy()
+        => Assert.Empty(FindHardcodedCopy(ReadWizardMarkup()));
+
+    [Theory]
+    [InlineData("<h1 class=\"ob-title\">What disciplines does your space welcome?</h1>")]
+    [InlineData("placeholder=\"e.g. Portland\"")]
+    [InlineData("<AuthDock AriaLabel=\"Studio setup\">")]
+    [InlineData("<span>Next</span>")]
+    [InlineData("Label=\"Disciplines\" />")]
+    public void TheGuard_ReportsEachShapeOfHardcodedCopy(string reintroduced)
+        => Assert.NotEmpty(FindHardcodedCopy(ReadWizardMarkup() + "\n" + reintroduced));
+
+    private static string ReadWizardMarkup()
+    {
+        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components",
+            "Pages", "Onboarding", "HostOnboardingPage.razor");
+        Assert.True(File.Exists(path), $"wizard page not found at {path}");
+
+        var markup = File.ReadAllText(path);
+        // The @code block holds no user-facing prose, but its absence must not turn this guard into
+        // an opaque IndexOf(-1) slice crash that reads as a different failure than the one it reports.
+        var code = markup.IndexOf("@code", StringComparison.Ordinal);
+        return code < 0 ? markup : markup[..code];
+    }
+
+    private static List<string> FindHardcodedCopy(string markup)
+    {
+
+        // Element text, plus the four attributes that carry copy. `class`, `aria-hidden` and the SVG
+        // `d` path data are not copy and are deliberately not matched. A leading `@` excludes every
+        // `@Localizer[…]` / `@Shared[…]` expression, which is the whole discrimination — so no length
+        // floor is needed, and none is used: `<span>Next</span>` is exactly the shape that slipped
+        // past the version of this guard that required a space.
+        return Regex.Matches(markup,
+                @">(?<t>[A-Za-z][A-Za-z'’,.:;?!\-—— ]*)<"
+              + @"|(?:placeholder|title|alt|aria-label|Label|AriaLabel)=""(?<t>[A-Za-z][^""]*)""")
+            .Select(m => m.Groups["t"].Value.Trim())
+            .Where(t => t.Length >= 3)
+            .ToList();
+    }
+
+    private static string FindRepoRoot()
+    {
+        // REPO_ROOT first: under the CI container's --artifacts-path the test binaries live outside
+        // the source tree, so walking up from BaseDirectory cannot find FlowOS.sln (#918).
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("FlowOS.sln not found walking up from " + AppContext.BaseDirectory);
     }
 
     private static Task<AuthenticationState> BuildAuthState(string role = FlowOSRoles.Teacher, string? tenantId = null)

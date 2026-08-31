@@ -330,6 +330,23 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Contains("/discover", cut.Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // #4799/component-canon §4b — both day-menu assist rows were title-only until this ruling made a
+    // Detail hint mandatory for an action not self-evident from icon+title alone.
+    [Theory]
+    [InlineData(CalendarRole.Creator)]
+    [InlineData(CalendarRole.Consumer)]
+    public async Task Month_DayMenuAssistRow_CarriesAMandatoryHint(CalendarRole role)
+    {
+        var today = StudioToday;
+        var cut = RenderMonth([MakeItem("Class", today)], role: role);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.Find(".fcal-cell--today").ClickAsync(new());
+
+        var detail = cut.Find(".asr .asr-detail");
+        Assert.NotEmpty(detail.TextContent.Trim());
+    }
+
     // The assist row is the LAST menu item and appears even on an empty day (§5 · §6a — never a dead end).
     // #3304 — one create row, not the three typed ones this used to assert (#2732): the type moved inside
     // the form. What the test is really guarding is unchanged — an empty day is still not a dead end.

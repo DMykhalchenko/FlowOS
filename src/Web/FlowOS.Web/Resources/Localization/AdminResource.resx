@@ -1201,6 +1201,9 @@
   <data name="PaymentList.NewCheckout" xml:space="preserve">
     <value>New checkout</value>
   </data>
+  <data name="PaymentList.NewCheckoutHint" xml:space="preserve">
+    <value>Send a payment link to collect one</value>
+  </data>
   <data name="PaymentList.ForbiddenBody" xml:space="preserve">
     <value>Payment management requires a selected studio context.</value>
   </data>
@@ -3055,6 +3058,9 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
   </data>
+  <data name="Payments.RecordHint" xml:space="preserve">
+    <value>Log a payment already received</value>
+  </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Confirm payment</value>
   </data>
@@ -3243,6 +3249,27 @@
   </data>
   <data name="Instructors.Retry" xml:space="preserve">
     <value>Retry</value>
+  </data>
+  <data name="Instructors.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Instructors.DeleteConfirmTitle" xml:space="preserve">
+    <value>Delete {0}?</value>
+  </data>
+  <data name="Instructors.DeleteConfirmBody" xml:space="preserve">
+    <value>This removes the placeholder permanently. It cannot be used to assign classes afterward.</value>
+  </data>
+  <data name="Instructors.DeleteConfirmCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Instructors.DeleteConfirmConfirm" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Instructors.Deleting" xml:space="preserve">
+    <value>Deleting…</value>
+  </data>
+  <data name="Instructors.DeleteError" xml:space="preserve">
+    <value>Could not delete this instructor — it may already be assigned to a class.</value>
   </data>
   <data name="Collaborations.Invite" xml:space="preserve">
     <value>Invite</value>
