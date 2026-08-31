@@ -48,6 +48,38 @@ No client-side validation on step 3 requiring at least one discipline — an emp
 
 **Why here, not a separate first-space wizard.** #2603 made studio provisioning always create exactly one `Hall` — previously with a hardcoded name/capacity nobody chose. #2564 (space authoring belongs to the wizard and settings, not the calendar) turns that silent default into the one question this wizard was always going to need to ask anyway: this is the host's first space, described once, at the moment the studio itself is described. It is not a second, independent space-creation flow — see [`../../practitioner/venues/spec.md`](../../practitioner/venues/spec.md) for adding/editing spaces afterward, now reached from Settings (page-canon §5a) rather than the calendar.
 
+### Copy is resource-backed, all four steps (#4732)
+
+Every string on this page was **hardcoded English** — the four headlines, their subtexts, the field
+labels and placeholders, the dock keys and their `aria-label`. A Ukrainian host therefore walked a
+wizard whose on-screen keyboard and discipline names («Хатха», «Пілатес») were Ukrainian and whose own
+copy was not, and reported it three times from staging before it was filed.
+
+The step table above quotes the English copy because that is what the design says; the strings
+themselves are unchanged. What changed is where they come from: `PublicResource` under the
+`HostOnboarding.*` prefix (`Onboarding.*` is taken — it is the *student* disciplines gate, a different
+page), with `Common.Back`/`Common.Next` reused from `SharedResource` rather than duplicated.
+
+Two placeholders are **localized, not translated**: the address examples are «Юрківська вулиця, 28» and
+«Київ» in Ukrainian, not a rendering of "12 Oak Lane" and "Portland". A placeholder's job is to show the
+shape of a plausible answer, and a Portland street does not do that for the audience this product has.
+
+**Step 4's confirm key is «Відкрити», not «Відкрити студію»** (owner call, 2026-08-31). Measured live
+at 390px: the `AuthDock` key's label slot renders 72px wide, and «Відкрити студію» needs 106px — it
+showed as «Відкрити …». The ceiling is not this page's: the ENGLISH «Open my studio» needs 86px in the
+same slot and has truncated since before this work, and `AuthDock` is shared across the whole auth
+funnel, so raising it is a sweep of its own — **#4815**. Shortening one label here is a deliberate local
+workaround around someone else's defect, recorded as such so the next reader does not mistake it for the
+translation's natural length.
+
+The report named steps 1 and 3; a peer's comment added step 2; reading the page found step 4 and the
+dock in the same state. **Fixing the two steps that were reported would have left three-quarters of the
+defect in place**, which is why `EveryStep_RendersItsCopyInTheResolvedCulture` walks the whole wizard in
+both cultures, and a second guard reads the committed markup for any hardcoded copy that comes back —
+element text **and** the four attributes that carry copy (`placeholder`, `title`, `alt`, `Label`/
+`AriaLabel`), with no minimum length, because the dock's `aria-label` and a four-letter key like "Next"
+are exactly the shapes an earlier draft of that guard was blind to. It carries a control per shape.
+
 ## Required states (page-canon §8)
 
 | State | Handling |
