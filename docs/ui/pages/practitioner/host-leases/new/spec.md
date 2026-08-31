@@ -27,6 +27,11 @@ The «Оренда» feed cell's group-level `AssistRow` («Запропонув
 
 `FlowCreatePanel` (title + back-link to the «Оренда» cell; «Запропонувати» on its bottom action-dock) · `EditForm` + `DataAnnotationsValidator` · `FlowSelect` (Практик) · `FlowSelect` (Зал) · `FlowFieldRow` with two `FlowLineField`s of `type="date"` (З / До) · `FlowLineField` (Ставка, грн). No inline submit button; no delete/danger key — nothing on this form is destructive, and a proposal is undone by withdrawing it later, not from here.
 
+> **#4795 — Практик/Зал now group in a `.select-row`.** Following component-canon.md §2 "Select width
+> & row grouping", the two `FlowSelect`s sit in a shared `.select-row` (flex, `--select-w` per select,
+> wraps below `sm`) instead of two full-width lines at every viewport. Same fields, same order —
+> only the row grouping and desktop width changed.
+
 ## Behaviour
 
 - **Практик** — options are the studio's own collaborations (`IStudioCollaborationRepository.GetByTenantAsync`), display names resolved through `GetPractitionerDisplayNameHandler` (#4642's query, reused rather than a second name lookup). The domain accepts any `PlatformActorId`, but a picker over "everyone on the platform" is not a picker; the people a venue hosts are the people it already works with. **Stated as a UI narrowing, not a domain rule** — `HostLease.Propose` requires no collaboration, and #4626 was explicit that the two correlate without a foreign key.

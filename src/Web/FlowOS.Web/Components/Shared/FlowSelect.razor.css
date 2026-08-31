@@ -12,6 +12,12 @@
     color: var(--sumi-3);
 }
 
+/* Single root wrapper (#4795) — sizes to 100% by default; a .select-row parent (app.css) overrides to
+   --select-w at/above the sm breakpoint so several selects can share one fixed width on a row. */
+.fs-field {
+    width: 100%;
+}
+
 .fs {
     position: relative;
 }

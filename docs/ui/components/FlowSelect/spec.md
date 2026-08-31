@@ -34,6 +34,15 @@ Washi select — a [FlowLineField](../FlowLineField/spec.md) sibling. Extends `I
 
 Native `<select>` semantics on mobile; the desktop custom listbox needs `role="listbox"`/`option`, `aria-selected`, keyboard (↑↓/Enter/Esc, type-ahead).
 
+## Width & row grouping (#4795)
+
+FlowSelect renders **one root element** (`.fs-field`, wrapping the optional label + `.fs` control) so
+a consuming page can group several selects in a plain `.select-row` flex container without a per-select
+wrapper `div`. See component-canon.md §2 "Select width & row grouping": below `sm` a select is full
+container width; at/above `sm`, selects inside a `.select-row` hold the shared `--select-w` (240px)
+and wrap to a new line rather than shrinking. Standalone (no `.select-row` parent) a select stays
+100% width at every breakpoint, unchanged from before.
+
 ## Composition
 
 - **Composed by:** admin filters/forms, discipline/type choosers.

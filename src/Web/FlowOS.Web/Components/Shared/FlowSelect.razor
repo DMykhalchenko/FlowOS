@@ -5,6 +5,9 @@
    (thumb-friendly OS wheel); desktop opens a custom washi listbox — never the unstyled OS popup
    (#1981). One Options source drives both. Extends InputBase<string?> — @bind-Value / Value+ValueChanged. *@
 
+@* Single wrapping root (#4795) — so a consuming page can group several FlowSelects in a .select-row
+   flex container without a per-select wrapper div; label + control move as one flex item. *@
+<div class="fs-field">
 @if (!string.IsNullOrWhiteSpace(Label))
 {
     <span class="fs-label">@Label</span>
@@ -83,6 +86,7 @@
             }
         </ul>
     }
+</div>
 </div>
 
 @code {
