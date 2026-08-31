@@ -171,6 +171,11 @@
         ActiveFacet.SetFacet(facet);
         Close();
 
+        // #4794 — always the new facet's home, never back to the page the user was on. Ratified in
+        // page-canon.md §1: returning to the previous page would need a route→policy check before
+        // navigating (would the NEW facet even see that page), the same classifier shape #4793 removed
+        // from MainLayout for drifting into an ever-growing exception list. Landing on the facet's own
+        // home is always permitted for that facet, so there is no page-not-permitted case to fall back from.
         Nav.NavigateTo(FacetRoutes.Home(facet));
     }
 

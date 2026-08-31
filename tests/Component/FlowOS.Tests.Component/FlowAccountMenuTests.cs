@@ -276,4 +276,49 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.Equal(AppFacet.Teacher, state.Active);
         Assert.Empty(cut.FindAll(".fam-panel"));
     }
+
+    // #4794 — ratified in page-canon.md §1: an explicit switch always lands on the NEW facet's home
+    // (FacetRoutes.Home), never back to the page the user was on. Starting from a page the new facet
+    // is a stranger to (the student never held /admin/settings) proves the switch can't land there —
+    // it never targets the origin page at all, so there is no page-not-permitted-for-the-new-facet case
+    // to fall back from a 403 for.
+    [Fact]
+    public void SwitchingFacet_NavigatesToTheNewFacetsHome_NotBackToTheOriginPage()
+    {
+        var held = new List<FacetOption>
+        {
+            new(AppFacet.Student, "Student"),
+            new(AppFacet.Host, "Host"),
+        };
+        var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student, withAuthState: true);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/settings");
+
+        cut.Find(".fam-trigger").Click();
+        cut.FindAll("button.fam-item").Single(b => b.TextContent.Contains("Host")).Click();
+
+        Assert.EndsWith(FacetRoutes.Home(AppFacet.Host), nav.Uri);
+    }
+
+    [Theory]
+    [InlineData(AppFacet.Student, "/me/feed")]
+    [InlineData(AppFacet.Teacher, "/practitioner/profile")]
+    [InlineData(AppFacet.Host, "/calendar")]
+    public void SwitchingFacet_AlwaysLandsOnThatFacetsOwnHome(AppFacet target, string expectedHome)
+    {
+        var held = new List<FacetOption>
+        {
+            new(AppFacet.Student, "Student"),
+            new(AppFacet.Teacher, "Teacher"),
+            new(AppFacet.Host, "Host"),
+        };
+        var origin = held.First(o => o.Facet != target).Facet;
+        var cut = RenderMenu(heldFacets: held, activeFacet: origin, withAuthState: true);
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        cut.Find(".fam-trigger").Click();
+        cut.FindAll("button.fam-item").Single(b => b.TextContent.Contains(target.ToString())).Click();
+
+        Assert.EndsWith(expectedHome, nav.Uri);
+    }
 }

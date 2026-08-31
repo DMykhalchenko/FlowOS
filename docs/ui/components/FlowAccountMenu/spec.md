@@ -17,6 +17,10 @@ The header's single account trigger — supersedes the flat logout/language/gear
 **#2890 — activation moved here from the retired «Роль і студії» settings category.** Activating a facet is a quick identity action, not a setting — the same reasoning that moved the *switch* here (#2611). The menu now offers, for each facet the account does **not** hold, its activation: **«стати викладачем»** is a full-page **POST** `<form action="/account/activate-teacher">` (it refreshes the auth cookie server-side, which a circuit callback cannot — same reason as the sign-out form), and **«відкрити студію»** is a plain `<a href="/onboarding/host">`. An account holding every facet sees no activation section (mirrors the switch section vanishing at one facet). The teacher **Колаборації** working link did **not** move here — it becomes a teacher-feed assist row (§6a); the account menu carries identity/activation, not a facet's working surfaces.
 
 
+## Landing page after switch (#4794)
+
+**Always the new facet's home (`FacetRoutes.Home(facet)`) — never the page the user was on.** Ratified in `page-canon.md` §1 (2026-08-31): returning to the previous page would require checking, for an arbitrary route, whether the new facet is permitted there before navigating — the same route-classification shape #4793 removed from `MainLayout` for drifting into an ever-growing exception list. Because the switch never targets the previous page, it never risks landing on a page the new facet cannot see — there is no 403 to fall back from.
+
 ## Refusal (#2715)
 
 **This menu is in the header of EVERY page**, so a domain rejection escaping the facet switch does not kill one screen — it kills the shell, everywhere. Nothing was catching one.
