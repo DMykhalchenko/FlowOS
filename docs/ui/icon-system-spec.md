@@ -158,9 +158,13 @@ the facet is responsible for:
                      one who holds the practice; the arcs are attention radiating from the seat)
   role-student      (a standing figure in tree pose — the one who practises; the only asymmetric
                      glyph of the three, because balance is the posture being held)
-  role-host         (the same seated figure with rising arrows around it — Host is responsibility
-                     for a PLACE (page-canon §6c B): the figure does not change, the room around
-                     it lifts)
+  role-host         (the same seated figure under a gable roof — Host is responsibility for a
+                     PLACE (page-canon §6c B): the figure does not change, a room appears around
+                     it. The roof is what the эталон's four arrows are DOING — their tips step
+                     down from the tall inner pair to the shorter outer one, and that stepped
+                     profile is a pitch. Drawn as loose arrows the glyph reads as a picket fence
+                     and the pitch is the first thing lost at 16px, so the roof carries it at
+                     every size and the arrows return underneath at lg)
 
 Supersedes the light motif of #2691/#2692/#2828 (flame-in-palm, flame-near-head, lighthouse).
 That family read as three light sources; this one reads as one person in three relations to a
@@ -173,7 +177,8 @@ legibility decision:
 - **The silhouette is identical at every tier.** Head, body, posture, halo, arrows — what you see at
   16 is what you see at 48, and nothing is ever taken away as the icon gets smaller.
 - **Large (≥28px) ADDS the эталон's interior detail on top of it** — the joined hands inside the
-  seated body, the raised arms across the student's shoulders. It may never remove or move anything.
+  seated body, the raised arms across the student's shoulders, the rising arrows under role-host's
+  roof. It may never remove or move anything.
 
 The first #4798 draft rendered that detail at every tier and was rejected on sight. The reason is
 measurable rather than a matter of taste: the motif is ~3 grid units wide, which is under 2px at
@@ -184,10 +189,11 @@ posture legible as *anjali mudra* rather than a shape.
 `RoleIconTests` holds all of this, because nothing in the component does: an `@if` moved one tier
 down compiles, renders and looks correct at 24 while bringing the smudge back at 16.
 
-Three deviations from the эталон remain at every tier, each for legibility, not taste: one halo arc
-rather than two (2.5 units apart is 1.7px at 16 — they merge); two arrows rather than four (the outer
-pair closes the gap to the body and reads as a picket fence); the student's standing leg is a single
-stroke rather than an outlined limb (two lines 2.8 units apart merge into one bar below ~20px).
+Deviations from the эталон that hold at every tier, each for legibility, not taste: one halo arc
+rather than two (2.5 units apart is 1.7px at 16 — they merge); role-host states the arrows' stepped
+profile as an actual roof and brings the arrows themselves back only at lg; the student's standing
+leg is a single stroke rather than an outlined limb (two lines 2.8 units apart merge into one bar
+below ~20px).
 
 ---
 

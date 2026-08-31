@@ -74,19 +74,30 @@ else
             break;
 
         case "role-host":
-            @* The SAME seated figure as role-teacher, with a rising arrow on either side — Host is
-               responsibility for a PLACE (page-canon §6c B), so the figure does not change and the
-               room around it lifts. Sharing the figure is the point: a host is not a different kind
-               of person from a teacher, they answer for a different thing. Two arrows, not the
-               reference's four: the outer pair sits inside the same 20px live area and closes the
-               gap to the body, turning the glyph into a picket fence at small sizes. *@
+            @* The SAME seated figure as role-teacher, under a gable roof — Host is responsibility for
+               a PLACE (page-canon §6c B), so the figure does not change and a room appears around it.
+               Sharing the figure is the point: a host is not a different kind of person from a
+               teacher, they answer for a different thing.
+
+               The roof is what the эталон's four arrows are DOING (owner call): their tips step down
+               from the tall inner pair to the shorter outer one, and that stepped profile is a pitch.
+               Drawn as loose arrows the glyph reads as a picket fence — four verticals of unequal
+               height — and the pitch, which is the whole meaning, is the first thing lost at 16px.
+               So the roof carries it at every size and the arrows come back underneath at lg, where
+               there is room for both. *@
+            <path d="M2.8,11.4 L12,4.2 L21.2,11.4"/>
             <circle cx="12" cy="10.2" r="2"/>
             <path d="M9,13 H15 L18.3,19.8 H5.7 Z"/>
-            <path d="M3.9,16.6 V5.2"/>
-            <path d="M2,7.1 L3.9,5.2 L5.8,7.1"/>
-            <path d="M20.1,16.6 V5.2"/>
-            <path d="M18.2,7.1 L20.1,5.2 L22,7.1"/>
             @HandsAtLarge
+            @if (_tier == "lg")
+            {
+                @* the эталон's rising arrows, flanking the figure with their tips just under the
+                   slopes — the "room that lifts" reading, restored where four strokes still resolve *@
+                <path d="M6.4,17.2 V9.4"/>
+                <path d="M5.1,10.7 L6.4,9.4 L7.7,10.7"/>
+                <path d="M17.6,17.2 V9.4"/>
+                <path d="M16.3,10.7 L17.6,9.4 L18.9,10.7"/>
+            }
             break;
 
         // ── Shell / navigation ─────────────────────────────────────────────
