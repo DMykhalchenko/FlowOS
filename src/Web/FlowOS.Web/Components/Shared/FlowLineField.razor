@@ -102,10 +102,31 @@
 
     private async Task OnChange(ChangeEventArgs e)
     {
+        // Phone fields normalize on commit (blur/change), never per-keystroke — see the class-level
+        // comment on why this component binds on @onchange rather than @oninput. Mutate e.Value itself
+        // (not just CurrentValueAsString) so OnValueChange call sites see the normalized value too.
+        if (Type == "tel")
+        {
+            e.Value = NormalizePhoneInput(e.Value?.ToString());
+        }
+
         // Drive the InputBase pipeline (updates Value, fires ValueChanged, notifies the EditContext so
         // field validation re-runs) AND the legacy callback for pre-EditContext call sites.
         CurrentValueAsString = e.Value?.ToString();
         await OnValueChange.InvokeAsync(e);
+    }
+
+    // Mirrors PhoneNumber.Normalize (FlowOS.BuildingBlocks.Domain.Contact) so a value that will fail
+    // server-side is already visibly wrong before submit: strip everything but digits, restoring a
+    // single leading '+' when the input had one.
+    private static string? NormalizePhoneInput(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return value;
+
+        var trimmed = value.Trim();
+        var digits = new string(trimmed.Where(char.IsDigit).ToArray());
+        return trimmed.StartsWith('+') ? "+" + digits : digits;
     }
 
     private void TogglePassword() => _showPassword = !_showPassword;

@@ -40,6 +40,7 @@ Bottom-line text input with a **floating label** and a **live grow-underline** (
 - **Error:** line + label in `--err` + message below.
 - **Disabled:** reduced opacity, no interaction.
 - **Search variant:** the same field with a **leading line-icon**.
+- **Phone variant (#4830):** `Type="tel"` `Autocomplete="tel"` always paired — `type="tel"` alone already gets the numeric/phone keypad on mobile (no separate `inputmode` attribute needed). On **commit** (blur/change — this component binds on `@onchange`, never `@oninput`, per the class-level comment: a per-keystroke round-trip on Blazor Server resets the box to the lagging parent value mid-typing and drops characters, so masking happens on commit, not live) the value is normalized to the exact shape `PhoneNumber.TryCreate` accepts: separators (spaces, hyphens, parentheses, dots) stripped, a single leading `+` preserved if present. A visibly-wrong value (too short, too long, letters) is caught by this normalization + the field's own `Required`/validation states above — never a distinct phone-specific error UI. Every phone field carries a **format hint** below it (`Shared["Common.PhoneFormatHint"]`, e.g. `+380XXXXXXXXX`) using the same muted caption pattern as an existing optional/help line for that field.
 - Input font-size **≥ 16px** on mobile (no iOS auto-zoom). Touch target ≥ 44px.
 
 ## Accessibility

@@ -189,11 +189,16 @@
                 <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
                                Name="telephone"
                                Type="tel"
+                               Autocomplete="tel"
                                Value="@_telephone"
                                OnValueChange="@(e => OnField(v => _telephone = v, e))" />
                 @if (_phoneError is not null)
                 {
                     <p class="ssb-msg" role="alert">@_phoneError</p>
+                }
+                else
+                {
+                    <p class="flow-muted">@Shared["Common.PhoneFormatHint"]</p>
                 }
             </div>
 
