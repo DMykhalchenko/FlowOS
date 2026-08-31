@@ -44,7 +44,18 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
     }
 
     public bool CanHandle(TelegramUpdate update)
-        => IsStartWithCode(update) || IsSelfSharedContact(update);
+        => IsStartWithCode(update) || IsBareStart(update) || IsSelfSharedContact(update);
+
+    // A bare /start is what Telegram sends when someone finds the bot in search and presses START, and
+    // what the client re-sends on its own. It was answered with NOTHING, which on the first live run left
+    // a person in a chat holding no button and no instruction: their own /start had hidden the keyboard
+    // (see the sender's OneTimeKeyboard note) and this handler had nothing to say about it.
+    private static bool IsBareStart(TelegramUpdate update)
+        => update.MessageText is { } text
+            && text.Trim() is StartCommand
+            && update.FromUserId is not null
+            && update.ChatId is not null
+            && IsPrivateChat(update);
 
     // The separator matters: without it "/startle me" is claimed by this handler and parsed as the code
     // "e me", answering «це посилання більше не діє» to someone who typed something else entirely.
@@ -106,7 +117,33 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             return;
         }
 
+        if (IsBareStart(update))
+        {
+            await GreetAsync(update, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         await VerifyPhoneAsync(update, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task GreetAsync(TelegramUpdate update, CancellationToken cancellationToken)
+    {
+        var chatId = update.ChatId!.Value;
+
+        var binding = await _bindings
+            .FindActiveByTelegramUserIdAsync(update.FromUserId!.Value, cancellationToken)
+            .ConfigureAwait(false);
+
+        // Already through the deep link — the only thing missing is the button, so hand it back rather
+        // than sending them to the web for a link they do not need.
+        if (binding is not null)
+        {
+            await _sender.SendRequestContactAsync(chatId, PlatformTelegramReplies.AskForContact, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        await _sender.SendAsync(chatId, PlatformTelegramReplies.StartFirst, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task ActivateAsync(TelegramUpdate update, CancellationToken cancellationToken)

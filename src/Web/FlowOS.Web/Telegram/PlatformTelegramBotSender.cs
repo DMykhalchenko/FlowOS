@@ -37,15 +37,27 @@ internal sealed class PlatformTelegramBotSender : IPlatformTelegramBotSender
         => SendCoreAsync(chatId, text, replyMarkup: null, cancellationToken);
 
     public Task SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken)
-        => SendCoreAsync(
-            chatId,
-            text,
-            new ReplyKeyboardMarkup(new KeyboardButton(PlatformTelegramReplies.ShareContactButton) { RequestContact = true })
-            {
-                ResizeKeyboard = true,
-                OneTimeKeyboard = true,
-            },
-            cancellationToken);
+        => SendCoreAsync(chatId, text, ContactKeyboard(), cancellationToken);
+
+    /// Extracted so a test can serialize it and read what Telegram is actually asked for — the object's
+    /// own properties are not the contract, the payload is.
+    ///
+    /// The first live run produced a message with no visible button, and this extraction was written
+    /// expecting to find the cause here. It did not: the payload carries `request_contact: true`, and the
+    /// previous inline construction serialized BYTE-IDENTICALLY. Kept anyway, because the measurement is
+    /// worth having permanently — but the comment says what was measured rather than what was assumed.
+    internal static ReplyKeyboardMarkup ContactKeyboard()
+        => new(new[] { new[] { KeyboardButton.WithRequestContact(PlatformTelegramReplies.ShareContactButton) } })
+        {
+            ResizeKeyboard = true,
+
+            // NOT one-time. Telegram hides a one-time keyboard as soon as the person sends ANY message,
+            // not only when they press its button — and on the first live run that is exactly what
+            // happened: the keyboard arrived, a second `/start` went out moments later, and by the time
+            // anyone looked the chat had a plain letter-keyboard and no button. This bot's whole purpose
+            // is that one button, so it stays until it is used.
+            OneTimeKeyboard = false,
+        };
 
     private async Task SendCoreAsync(
         long chatId, string text, ReplyMarkup? replyMarkup, CancellationToken cancellationToken)

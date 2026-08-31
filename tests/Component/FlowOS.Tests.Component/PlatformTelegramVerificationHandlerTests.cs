@@ -63,15 +63,35 @@ public sealed class PlatformTelegramVerificationHandlerTests
         new(UpdateId: 2, UpdateType: "Message", MessageText: null, FromUserId: TgUser, ChatId: ChatId,
             CallbackQueryId: null, CallbackData: null, ContactPhoneNumber: phone, ContactUserId: contactUserId);
 
+    // Found on the FIRST LIVE RUN. A bare /start was claimed by nobody and answered with nothing — and
+    // that is not the harmless case it looks like: sending any message hides a one-time keyboard, so the
+    // person's own /start took away the button and the bot then said nothing about it. They were left in
+    // a chat with no button and no instruction, which is indistinguishable from a broken bot.
     [Fact]
-    public void CanHandle_BareStart_WithNoCode_IsNotOurs()
+    public async Task BareStart_FromSomeoneAlreadyThroughTheDeepLink_HandsTheButtonBack()
     {
-        // A bare /start carries no claim about who is on the other end, so this handler must leave it —
-        // otherwise it would answer "link not usable" to someone who simply opened the bot.
-        var (handler, _, _, _) = Build();
-        var bare = new TelegramUpdate(1, "Message", "/start", TgUser, ChatId, null, null, null, null);
+        var (handler, bindings, _, sender) = Build();
+        var binding = PlatformTelegramBinding.Issue(new PlatformActorId(Guid.NewGuid()), "code1", Now);
+        binding.Activate(TgUser, ChatId, Now);
+        bindings.FindActiveByTelegramUserIdAsync(TgUser, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(binding));
 
-        Assert.False(handler.CanHandle(bare));
+        await handler.HandleAsync(AMessage("/start"), CancellationToken.None);
+
+        // The button, not a lecture about opening a link they already opened.
+        await sender.Received(1).SendRequestContactAsync(ChatId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task BareStart_FromAStranger_SendsThemToGetALink()
+    {
+        var (handler, bindings, _, sender) = Build();
+        bindings.FindActiveByTelegramUserIdAsync(Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(null));
+
+        await handler.HandleAsync(AMessage("/start"), CancellationToken.None);
+
+        await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.StartFirst, Arg.Any<CancellationToken>());
     }
 
     [Fact]
