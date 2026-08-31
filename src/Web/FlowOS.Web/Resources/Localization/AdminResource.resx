@@ -1201,6 +1201,9 @@
   <data name="PaymentList.NewCheckout" xml:space="preserve">
     <value>New checkout</value>
   </data>
+  <data name="PaymentList.NewCheckoutHint" xml:space="preserve">
+    <value>Send a payment link to collect one</value>
+  </data>
   <data name="PaymentList.ForbiddenBody" xml:space="preserve">
     <value>Payment management requires a selected studio context.</value>
   </data>
@@ -3054,6 +3057,9 @@
   </data>
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
+  </data>
+  <data name="Payments.RecordHint" xml:space="preserve">
+    <value>Log a payment already received</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Confirm payment</value>

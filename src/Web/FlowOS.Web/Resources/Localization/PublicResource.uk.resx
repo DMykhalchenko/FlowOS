@@ -1369,6 +1369,9 @@
   <data name="Feed.ContentCreate" xml:space="preserve">
     <value>Створити сторінку</value>
   </data>
+  <data name="Feed.ContentCreateHint" xml:space="preserve">
+    <value>Опублікувати нову сторінку студії</value>
+  </data>
   <data name="ContentPage.Draft" xml:space="preserve">
     <value>Чернетка</value>
   </data>
@@ -1399,6 +1402,9 @@
   <data name="Feed.ProductsCreate" xml:space="preserve">
     <value>Новий товар</value>
   </data>
+  <data name="Feed.ProductsCreateHint" xml:space="preserve">
+    <value>Додати товар до магазину</value>
+  </data>
   <data name="Product.Unavailable" xml:space="preserve">
     <value>Знято з продажу</value>
   </data>
@@ -1417,6 +1423,9 @@
   <data name="Feed.MembershipPlansCreate" xml:space="preserve">
     <value>Новий тариф</value>
   </data>
+  <data name="Feed.MembershipPlansCreateHint" xml:space="preserve">
+    <value>Створити новий тарифний план</value>
+  </data>
   <data name="MembershipPlan.Withdrawn" xml:space="preserve">
     <value>Знято з продажу</value>
   </data>
@@ -1428,6 +1437,9 @@
   </data>
   <data name="Feed.NotificationsSend" xml:space="preserve">
     <value>Надіслати сповіщення</value>
+  </data>
+  <data name="Feed.NotificationsSendHint" xml:space="preserve">
+    <value>Надіслати повідомлення всім у списку</value>
   </data>
   <data name="NotificationStatus.Requested" xml:space="preserve">
     <value>У черзі</value>
@@ -1446,6 +1458,9 @@
   </data>
   <data name="Feed.WaitlistJoin" xml:space="preserve">
     <value>Записати в чергу</value>
+  </data>
+  <data name="Feed.WaitlistJoinHint" xml:space="preserve">
+    <value>Додати людину до черги очікування</value>
   </data>
   <data name="Waitlist.Position" xml:space="preserve">
     <value>№{0} у черзі</value>
@@ -1477,6 +1492,9 @@
   <data name="Feed.OrdersPlace" xml:space="preserve">
     <value>Нове замовлення</value>
   </data>
+  <data name="Feed.OrdersPlaceHint" xml:space="preserve">
+    <value>Оформити замовлення вручну</value>
+  </data>
   <data name="Order.Empty" xml:space="preserve">
     <value>Порожнє замовлення</value>
   </data>
@@ -1507,6 +1525,9 @@
   <data name="Feed.MembershipsNew" xml:space="preserve">
     <value>Новий абонемент</value>
   </data>
+  <data name="Feed.MembershipsNewHint" xml:space="preserve">
+    <value>Продати абонемент клієнту</value>
+  </data>
   <data name="Membership.Spent" xml:space="preserve">
     <value>Візитів не лишилось</value>
   </data>
@@ -1536,6 +1557,9 @@
   </data>
   <data name="Feed.SlotsNew" xml:space="preserve">
     <value>Нове заняття</value>
+  </data>
+  <data name="Feed.SlotsNewHint" xml:space="preserve">
+    <value>Запланувати одне заняття</value>
   </data>
   <data name="SlotStatus.Draft" xml:space="preserve">
     <value>Чернетка</value>
@@ -1569,6 +1593,9 @@
   </data>
   <data name="Feed.BookingsNew" xml:space="preserve">
     <value>Нове бронювання</value>
+  </data>
+  <data name="Feed.BookingsNewHint" xml:space="preserve">
+    <value>Записати клієнта на заняття вручну</value>
   </data>
   <data name="Booking.Cancel" xml:space="preserve">
     <value>Скасувати</value>
@@ -1659,6 +1686,9 @@
   </data>
   <data name="Feed.ClientsNew" xml:space="preserve">
     <value>Додати клієнта</value>
+  </data>
+  <data name="Feed.ClientsNewHint" xml:space="preserve">
+    <value>Додати клієнта до студії</value>
   </data>
   <data name="Feed.ClientsEmpty" xml:space="preserve">
     <value>За цей період ніхто не приєднався.</value>
@@ -1990,6 +2020,12 @@
   </data>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Знайти заняття</value>
+  </data>
+  <data name="Calendar.FindClassHint" xml:space="preserve">
+    <value>Переглянути заняття цього дня та забронювати</value>
+  </data>
+  <data name="Calendar.AddEventHint" xml:space="preserve">
+    <value>Запланувати заняття на цей день</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Студія недоступна</value>
@@ -3304,6 +3340,9 @@
   </data>
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
     <value>Запропонувати зал</value>
+  </data>
+  <data name="Feed.HostLeasesProposeHint" xml:space="preserve">
+    <value>Запропонувати час у залі практику</value>
   </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Налаштування студії</value>

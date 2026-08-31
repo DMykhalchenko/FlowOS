@@ -181,12 +181,18 @@
                            the consumer's «Знайти» either), matching the domain's own future-start guard (#3351). *@
                         @if (!PanelDayIsPast)
                         {
-                            <AssistRow Icon="plus" Title="@Localizer["Feed.AddEvent"]" OnClick="OpenCreate" />
+                            <AssistRow Icon="plus"
+                                       Title="@Localizer["Feed.AddEvent"]"
+                                       Detail="@Localizer["Calendar.AddEventHint"]"
+                                       OnClick="OpenCreate" />
                         }
                     }
                     else
                     {
-                        <AssistRow Icon="search" Title="@Localizer["Calendar.FindClass"]" OnClick="OpenFind" />
+                        <AssistRow Icon="search"
+                                   Title="@Localizer["Calendar.FindClass"]"
+                                   Detail="@Localizer["Calendar.FindClassHint"]"
+                                   OnClick="OpenFind" />
                     }
                 </div>
             </div>
