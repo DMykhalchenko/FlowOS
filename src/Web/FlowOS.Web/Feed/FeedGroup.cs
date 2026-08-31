@@ -9,4 +9,5 @@ public sealed record FeedGroup(
     string LabelKey,
     bool AllowsCreate,
     FeedRole Role,
-    Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Loader);
+    Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Loader,
+    string? SectionId = null);

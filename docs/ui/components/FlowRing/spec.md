@@ -23,9 +23,9 @@ The horizontal **wrap-around ring** (a barrel turned sideways): active cell **ce
 | `AriaLabel` | `string?` | — | Accessible name. |
 
 **`RingCell`** = the superset of the two current models:
-`record RingCell(string Id, string Label, int? Count = null, bool Filled = false, bool Locked = false)` — merges `FlowFeedTab(Id,Label,Count?)` + `SettingsCategory(Id,Label,Filled,Locked)`.
+`record RingCell(string Id, string Label, int? Count = null, bool Filled = false, bool Locked = false, RingCue Cue = RingCue.None)` — merges `FlowFeedTab(Id,Label,Count?)` + `SettingsCategory(Id,Label,Filled,Locked)`, plus the two-level cue below.
 
-Cell decoration by data present: `Count` → count badge (feed groups); `Filled` → ✓ (settings, filled block); `Locked` → lock glyph + inert peek (hard-gate sibling).
+Cell decoration by data present: `Count` → count badge (feed groups); `Filled` → ✓ (settings, filled block); `Locked` → lock glyph + inert peek (hard-gate sibling); `Cue` → the **navigation** marks of the two-level ring (§6a-group) — `Section` a descend chevron, `Parent` a return chevron. `Cue` is deliberately an enum and not two more booleans: the two are mutually exclusive by construction (a cell cannot be both the way down and the way back), and a bool pair would make that unsayable.
 
 **By data present means on EVERY cell that carries it — peeks included, not the active cell only (#3992).** Seeing that a group you are *not* on has items is the ring's reason to exist; a decoration withheld until you ratchet to it answers the question only after you have already acted on it. The active/peek difference is **tone, not presence**, and it lives in the CSS, alongside the ink-recede the label already uses (#3571 — colour, never opacity): a peek count is a **bare muted numeral** (`--sumi-3`, no pill, no fill, no glow); the **filled take pill + glow is the active cell's lit treatment**, exactly as `./mockup.html` scopes it (`.badge{background:none;color:--sumi-3}` + `.cell.d0 .badge{background:--take;color:--paper}`). The ✓ stays take-stroked while peeking — a completed section reads as complete at a glance — with only the glow scoped to the active cell.
 
@@ -35,6 +35,26 @@ Cell decoration by data present: `Count` → count badge (feed groups); `Filled`
 - All cells same width — the active is **contrast, not size**.
 - **Edges dissolve by tone, never by transparency (§6a-edge, #2975).** Both consumers pin the ring as a sticky **occluder** over scrolling content, so the band's background must stay opaque at every pixel — a `mask` fades the background along with the labels, and scrolling rows bleed through the band's sides (#2701 → #2959). But an opaque *flat* band ends in a hard straight edge, which is a stroke drawn in tone (§0.2). So the band background is an **opaque horizontal gradient**: `--paper` at both edges, `--paper-1` across the middle. The label overlay dissolves the peek cells into `--paper` too — into the tone the band edge is arriving at, not a flat band colour that would repaint the hard edge on top of the gradient. The **hairline** under the band lives here (not in the consumers, where it used to be declared twice) and fades at its own ends for the same reason.
 - Locked peek: shows lock glyph, `aria-disabled`, non-navigable.
+
+## Two-level ring (§6a-group, #4800)
+
+**`FlowRing` itself stays flat and stateless — it renders the cells it is given and knows nothing about levels.** The two-level behaviour is the ADAPTER's (`FlowFeedGroupBar`): it holds which section is open, swaps the item list, and remembers the last leaf per section. This is the same boundary that already lets one ring serve two unrelated hosts — the primitive carries geometry, the adapter carries meaning — and it is why the settings drum (§4a) inherits nothing from this change.
+
+What the primitive gains is one cue, `Cue`, and it is drawn like every other decoration: **a glyph, per cell, active or peeking**, with the active/peek difference in tone (`FlowRing.razor.css`), never in presence. A `Section` cell shows a small chevron **after** its label — the way down; a `Parent` cell shows one **before** it — the way back. Both are `FlowIcon`-routed strokes at the peek's own ink, never a colour-only signal (§9).
+
+The adapter's state machine, in full:
+
+| The active cell is | Top ring shows | Ratchet moves within |
+|---|---|---|
+| a leaf with no section | all sections + all section-less leaves | the top ring |
+| a leaf inside section S | *(descended)* S's leaves + S's `Parent` cell at the seam | S |
+
+- **Descend** — activating a `Section` cell opens it and immediately activates its remembered leaf (first entry: its highest-ranked leaf). The adapter raises `OnActivate` with that **leaf's** id; the host never sees a section id, so `FeedPage` needs no knowledge of sections at all.
+- **Return** — activating the `Parent` cell closes the section and raises **no** `OnActivate`: the feed under the ring is unchanged, and the top ring simply lights the section that contains what is still on screen (§6a-group rule 3).
+- **Remembering** — the last leaf activated in each section is kept for the session, so leaving «Гроші» on «Абонементи» and coming back lands on «Абонементи», not on «Оплати».
+- **Ungrouped stays ungrouped** — when no item declares a section the adapter is a pass-through and the ring is byte-for-byte what it was. The student's three-cell ring (#2903) takes this branch, which is why grouping cost it nothing.
+
+**Where the taxonomy lives:** `FeedGroupPolicy` — the same pure function that already ranks and fans the cells (#2902). It gains a per-facet section map and arranges sections around the «Актуальне» anchor, then the leaves inside each section in rank order. Nothing about sections reaches the Feed module; a section is a fact about the RING, not about the domain.
 
 ## Accessibility
 
@@ -52,6 +72,7 @@ Replace `FlowFeedGroupBar` (cell → `RingCell{Count}`) and `SettingsCategoryDru
 ## Discrepancies / backlog
 
 - **Resolved (#3992):** the merge DID lose one — the backlog line above asked whether "count-only vs lock/✓ peek states" both survived, and for ~a year nobody answered it. They had not: `Locked` was carried onto peeks correctly, while `Count` and `Filled` were rendered only inside the `.fr-active` block, so a peeking group never showed that it had items. The scoping was even documented as intentional in `FlowRingItem`'s own header comment ("a Count badge on the active cell") — a divergence written down as a decision instead of checked against §6a, this spec's "by data present" line, and the mockup, all three of which say per-cell. Fixed in `FlowRing.razor` (one shared decoration fragment used by the active cell and all four peek branches) with the active/peek split moved into `FlowRing.razor.css` as tone. Guarded by `FlowRingTests` peek-decoration cases. **A required field's honest-looking answer is not an answer** — «confirm X» sat unconfirmed precisely because it read as already done.
+- **The Accessibility section's "Keyboard ←/→ to ratchet" is NOT implemented** (found reviewing #4800; `FlowRing.razor`, `FlowFeedGroupBar.razor` and `FeedPage.razor` carry no `@onkeydown` and no `ArrowLeft`/`ArrowRight` handling at all). The peeks are real `<button>`s, so the ring IS keyboard-operable — Tab to a peek, Enter — but not by the arrow keys this spec has promised since it was written. Left stated, unfixed and named, rather than quietly deleted: the promise is the right one, and #4800 declined to implement it because a key handler on the shared primitive reaches the settings drum too and belongs with #4770's gesture work, not beside it.
 - Add an architecture/component test asserting the single ring primitive. (#1886)
 - **The feed's `Count` carries no production data (#3995).** `FeedPage` builds every `FlowFeedTab` without one, so on the Стрічка ring the badge renders on NO cell — the only call sites passing a count are in `FlowFeedComponentsTests`. The path above (`Count` → `.fr-count`) is live, styled and test-covered against nothing, which is why #3992's fix is observable only on the settings ring's ✓. What the number should count is an open product question, not an omission to fill in.
 - **Resolved (#2263):** the implementation had drifted from this spec's own "all cells same width" line — `.fr--settings` carried a 150px cell width vs the feed ring's 140px, and `SettingsShell` never gave its ring the feed ring's flush-under-header/sticky/symmetric-padding treatment (page-canon §5a). Both fixed: `FlowRing.razor.css` no longer has a per-variant cell width; `SettingsShell.razor.css` now has a `.ss ::deep .fr` rule matching `FeedPage.razor.css`'s `.me-shell ::deep .fr` (sticky, `top:0`, symmetric 5px padding, hairline border). Guarded by `SettingsRingFlushTests`.

@@ -1,29 +1,39 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowFeedGroupBar — the Стрічка ring of feed groups (component-canon §6a, TRC-FEED-PROJECTION-001).
    A thin adapter over FlowRing: each feed group becomes a ring cell, the active one carrying its
-   unread Count badge. Geometry, tone, and behaviour live in FlowRing. *@
+   unread Count badge. Geometry, tone, and behaviour live in FlowRing.
+
+   It is ALSO where the two-level ring lives (§6a-group, #4800). The primitive stays flat and knows
+   nothing of levels; this adapter holds which section is open, swaps the cell list, and remembers the
+   last cell read in each section. Keeping the level here is what lets FeedPage stay unaware of
+   sections entirely — the adapter only ever raises OnActivate with a real feed-group id. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <FlowRing Items="_items"
-          ActiveId="@ActiveId"
-          OnActivate="OnActivate"
+          ActiveId="@RingActiveId"
+          OnActivate="OnRingActivate"
           AriaLabel="@EffectiveAriaLabel"
           Variant="FlowRingVariant.Feed"
           PrevPeekLabel="@EffectivePrevLabel"
           NextPeekLabel="@EffectiveNextLabel" />
 
 @* Position-indicator dots (#2904) — a quiet meta row so the side-fade doesn't read as «that's all»
-   on a 13-cell ring. NOT a linear counter (the ring is centre-symmetric, #2902): the anchor dot
+   on a long ring. NOT a linear counter (the ring is centre-symmetric, #2902): the anchor dot
    («Актуальне») dominates by size + --take, the active dot is filled, the rest are faded meta tone.
-   aria-hidden — the ring itself carries the tab semantics; the dots are decorative density. *@
-@if (Tabs.Count > 1)
+   aria-hidden — the ring itself carries the tab semantics; the dots are decorative density.
+
+   They count the CURRENT ring, not every feed group: inside a section they show that section's own
+   cells, because what they answer is «how much of THIS ring is behind the fade». A dot per feed group
+   while three are on screen would be measuring a ring nobody is turning. Inside a section no dot is
+   the anchor — a section has no «Актуальне» to be symmetric about (§6a-group). *@
+@if (_items.Count > 1)
 {
     <div class="fgb-dots" aria-hidden="true">
-        @foreach (var t in Tabs)
+        @foreach (var item in _items)
         {
             var cls = "fgb-dot";
-            if (t.Id == AnchorId) cls += " fgb-dot--anchor";
-            if (t.Id == ActiveId) cls += " fgb-dot--on";
+            if (item.Id == AnchorId) cls += " fgb-dot--anchor";
+            if (item.Id == RingActiveId) cls += " fgb-dot--on";
             <span class="@cls"></span>
         }
     </div>
@@ -42,12 +52,158 @@
     [Parameter] public string? PrevLabel { get; set; }
     [Parameter] public string? NextLabel { get; set; }
 
+    // Synthetic cell ids. A feed-group id is kebab-case and never carries a colon, so neither prefix
+    // can collide with one — and both are consumed inside OnRingActivate, never raised outward.
+    private const string SectionPrefix = "section:";
+    private const string ParentPrefix = "parent:";
+
+    private IReadOnlyList<FlowRingItem> _items = [];
+
+    // The descended section, or null for the top ring.
+    private string? _openSectionId;
+
+    // Section id → the cell last read there, so re-entering «Гроші» lands where you left it rather
+    // than back at its first cell.
+    private readonly Dictionary<string, string> _lastInSection = [];
+
     private string EffectiveAriaLabel => AriaLabel ?? Localizer["Feed.GroupBarAria"];
     private string EffectivePrevLabel => PrevLabel ?? Localizer["Feed.GroupBarPrev"];
     private string EffectiveNextLabel => NextLabel ?? Localizer["Feed.GroupBarNext"];
 
-    private IReadOnlyList<FlowRingItem> _items = [];
+    private FlowFeedTab? ActiveTab => ActiveId is null ? null : Tabs.FirstOrDefault(t => t.Id == ActiveId);
 
-    protected override void OnParametersSet() =>
-        _items = [.. Tabs.Select(t => new FlowRingItem(t.Id, t.Label, Count: t.Count))];
+    // The cell we asked the page to activate while descending, held only until the page hands that id
+    // back as ActiveId. Without it the ring renders one frame against a leaf that is not in the section
+    // it just opened — FlowRing falls back to index 0 on an unknown ActiveId — so the descent would
+    // flash the section's FIRST cell before landing on the remembered one.
+    private string? _pendingLeafId;
+
+    // What the RING considers active, which is not always what the page considers active: on the top
+    // ring a cell inside a section is represented by that section's cell (§6a-group rule 3 — the top
+    // ring lights the section holding what is still on screen).
+    private string? RingActiveId
+    {
+        get
+        {
+            if (_openSectionId is not null)
+                return ActiveTab?.Section?.Id == _openSectionId ? ActiveId : _pendingLeafId;
+
+            return ActiveTab?.Section is null ? ActiveId : SectionPrefix + ActiveTab.Section.Id;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        var active = ActiveTab;
+
+        // Record every leaf activation, whoever caused it — a peek tap, a keyboard ratchet, or a
+        // ?group= deep link the page honoured before this component ever rendered. Recording it here
+        // rather than in OnRingActivate is what makes the memory true of arrivals we did not cause.
+        if (active?.Section is not null)
+            _lastInSection[active.Section.Id] = active.Id;
+
+        if (_pendingLeafId == ActiveId)
+            _pendingLeafId = null;
+
+        // A section can stop existing under us (a facet switch, or a Pro downgrade dropping its last
+        // cell), and an open section whose cells are gone would render an empty ring. Close it.
+        if (_openSectionId is not null && !Tabs.Any(t => t.Section?.Id == _openSectionId))
+            _openSectionId = null;
+
+        // The PAGE can move the active feed out from under an open section — tapping «Стрічка» on the
+        // dock returns to the anchor (ShellDockState.RequestFeedHome → FeedPage.GoToAnchorAsync), and a
+        // facet switch resets to it too. Neither goes through this component, so without this the section
+        // stayed open around a feed that is not in it: the ring marked one of ITS cells aria-selected
+        // while the drum showed «Актуальне», and «Актуальне» was not on the displayed ring at all
+        // (#4800 review). The ring follows the feed; it never outranks it.
+        //
+        // `_pendingLeafId is null` is what keeps a descent alive: for exactly one render the page has not
+        // yet caught up, and that frame legitimately has an ActiveId outside the section we just opened.
+        if (_openSectionId is not null && _pendingLeafId is null && active?.Section?.Id != _openSectionId)
+            _openSectionId = null;
+
+        _items = BuildItems();
+    }
+
+    private IReadOnlyList<FlowRingItem> BuildItems()
+    {
+        if (_openSectionId is not null)
+        {
+            var section = Tabs.First(t => t.Section?.Id == _openSectionId).Section!;
+            var cells = Tabs.Where(t => t.Section?.Id == _openSectionId)
+                            .Select(t => new FlowRingItem(t.Id, t.Label, Count: t.Count))
+                            .ToList();
+
+            // The way back sits at the WRAP SEAM, so ratcheting past either end of the section reaches
+            // it in one step and no new gesture has to be invented (§6a-group rule 2).
+            cells.Add(new FlowRingItem(ParentPrefix + section.Id, section.Label, Cue: FlowRingCue.Parent));
+            return cells;
+        }
+
+        var items = new List<FlowRingItem>();
+        var seen = new HashSet<string>();
+        foreach (var tab in Tabs)
+        {
+            if (tab.Section is null)
+            {
+                items.Add(new FlowRingItem(tab.Id, tab.Label, Count: tab.Count));
+                continue;
+            }
+
+            if (!seen.Add(tab.Section.Id))
+                continue;
+
+            // The section's cells are contiguous in Tabs (FeedGroupPolicy emits them that way), so the
+            // first one is where the section belongs in the top ring's own order.
+            var counted = Tabs.Where(t => t.Section?.Id == tab.Section.Id && t.Count is not null)
+                              .Sum(t => t.Count!.Value);
+
+            items.Add(new FlowRingItem(
+                SectionPrefix + tab.Section.Id,
+                tab.Section.Label,
+                Count: counted > 0 ? counted : null,
+                Cue: FlowRingCue.Section));
+        }
+
+        return items;
+    }
+
+    private Task OnRingActivate(string id)
+    {
+        if (id.StartsWith(ParentPrefix, StringComparison.Ordinal))
+        {
+            // Return changes the ring, never the feed — you come back to the top level still reading
+            // what you were reading, and the section you came from is what lights there.
+            _openSectionId = null;
+            _pendingLeafId = null;
+            _items = BuildItems();
+            return Task.CompletedTask;
+        }
+
+        if (id.StartsWith(SectionPrefix, StringComparison.Ordinal))
+        {
+            var sectionId = id[SectionPrefix.Length..];
+            _openSectionId = sectionId;
+
+            var target = _lastInSection.TryGetValue(sectionId, out var remembered)
+                         && Tabs.Any(t => t.Id == remembered)
+                ? remembered
+                : Tabs.First(t => t.Section?.Id == sectionId).Id;
+
+            // Arm the pending leaf ONLY when we are actually going to ask for it. When the remembered
+            // cell is already active there is no render to bridge, and arming it anyway left a value
+            // that nothing would ever clear — `_pendingLeafId` is cleared by ActiveId ARRIVING at it, and
+            // it had already arrived. A stale one is worse than none: it is what RingActiveId falls back
+            // to, so the ring would later light a cell nobody is reading, confidently (#4800 review).
+            var pending = target != ActiveId;
+            _pendingLeafId = pending ? target : null;
+            _items = BuildItems();
+
+            // Descending always lands on a live feed — a ring cell names a feed at every moment, so
+            // there is no state where the ring has moved and the surface below has not.
+            return pending ? OnActivate.InvokeAsync(target) : Task.CompletedTask;
+        }
+
+        return OnActivate.InvokeAsync(id);
+    }
 }

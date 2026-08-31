@@ -90,6 +90,24 @@
     color: var(--take-ink);
 }
 
+/* A SECTION cell at the centre is a <button>, not a <div> (§6a-group, #4800) — it is the one centre
+   cell that still has somewhere to go. The reset matches .fr-peek's below; it keeps the same tone,
+   width and weight as an inert centre, so the ring reads identically and only the pointer and the
+   focus ring say it is actionable. */
+.fr-active--sec {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+}
+
+.fr-active--sec:focus-visible {
+    outline: 2px solid var(--take-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
 .fr-active-label {
     font: 600 14px/1 var(--sans);
     color: var(--take-ink);
@@ -139,6 +157,26 @@
 
 .fr-active .fr-check ::deep svg {
     filter: drop-shadow(0 0 4px var(--take-glow));
+}
+
+/* §6a-group navigation cues (#4800) — the way DOWN into a section (chevron after the label) and the
+   way BACK to the parent (chevron before it). Neutral ink, never `--take`: take is the tone of the
+   thing you are reading, and a cue that leads somewhere else must not claim it. Tone follows the
+   cell's own depth exactly as the label does — a peeking section still shows that it opens, which is
+   the whole point of the peek (#3992's rule, applied to the cue). Colour is never the only carrier
+   (§9): the direction is in the glyph's own shape. */
+.fr-nav {
+    display: inline-flex;
+    color: var(--sumi-3);
+}
+
+.fr-nav ::deep svg {
+    width: 11px;
+    height: 11px;
+}
+
+.fr-active .fr-nav {
+    color: var(--sumi);
 }
 
 /* Peeking neighbours — FLAT recede via scale + a quieter INK (no rotateY tilt), labels stay upright.

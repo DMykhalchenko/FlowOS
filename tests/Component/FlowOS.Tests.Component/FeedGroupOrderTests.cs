@@ -9,6 +9,12 @@ namespace FlowOS.Tests.Component;
 // sides outward, so the two busiest cells are its immediate neighbours (one swipe each side). Before this,
 // cells came out of Resolve in registration/fold order — Актуальне floated mid-ring flanked by the
 // last-folded admin cell (#2506→#2536), and the host hunted for the heart of the feed every session.
+//
+// #4800 moved the law up a level WITHOUT changing it. A practitioner ring past ~7 cells is two rings
+// (component-canon §6a-group), so «Актуальне» is now the centre of the TOP ring — of the section cells,
+// not of every feed group — and the tier-one neighbours are the sections holding the tier-one cells.
+// A short ring (the student's three, #2903) never sections and is asserted here exactly as before, which
+// is the point: grouping is what a ring grows into, so the flat case must stay literally untouched.
 public sealed class FeedGroupOrderTests
 {
     private static readonly string[] Student = [FlowOSRoles.Student];
@@ -30,10 +36,25 @@ public sealed class FeedGroupOrderTests
 
     private static void AssertActualCentred(string[] roles)
     {
-        var ring = FeedGroupPolicy.Resolve(roles);
+        var top = TopRing(FeedGroupPolicy.Resolve(roles));
 
-        var actualIndex = IndexOf(ring, FeedGroupPolicy.ActualId);
-        Assert.Equal(CentreIndex(ring.Count), actualIndex);
+        var actualIndex = Array.IndexOf(top, FeedGroupPolicy.ActualId);
+        Assert.Equal(CentreIndex(top.Length), actualIndex);
+    }
+
+    // The TOP ring: one entry per section (its id) or per section-less cell (its own id), in the order
+    // Resolve emits them — which is the order the ring adapter reconstructs the top level from.
+    private static string[] TopRing(IReadOnlyList<FeedGroupDescriptor> ring)
+    {
+        var top = new List<string>();
+        foreach (var d in ring)
+        {
+            var key = d.SectionId ?? d.Id;
+            if (top.Count == 0 || top[^1] != key)
+                top.Add(key);
+        }
+
+        return [.. top];
     }
 
     [Fact]
@@ -49,32 +70,131 @@ public sealed class FeedGroupOrderTests
     [Fact]
     public void Host_Ring_ImmediateNeighbours_AreTheTierOneCells()
     {
-        // Host lives in money and people first — «Оплати»/«Клієнти» flank «Актуальне».
-        var ring = FeedGroupPolicy.Resolve(Host);
-        var c = IndexOf(ring, FeedGroupPolicy.ActualId);
+        // Host lives in money and people first, so the sections HOLDING «Оплати»/«Клієнти» flank
+        // «Актуальне» — the #2902 promise, one level up. A section's rank is its best cell's rank, which
+        // is what makes this hold without a second hand-maintained list.
+        var top = TopRing(FeedGroupPolicy.Resolve(Host));
+        var c = Array.IndexOf(top, FeedGroupPolicy.ActualId);
 
-        var neighbours = new[] { ring[c - 1].Id, ring[c + 1].Id };
-        Assert.Contains(FeedGroupPolicy.PaymentsId, neighbours);
-        Assert.Contains(FeedGroupPolicy.ClientsId, neighbours);
+        var neighbours = new[] { top[c - 1], top[c + 1] };
+        Assert.Contains(FeedGroupPolicy.SectionMoney, neighbours);
+        Assert.Contains(FeedGroupPolicy.SectionPeople, neighbours);
     }
 
     [Fact]
     public void Teacher_Ring_ImmediateNeighbours_AreTheTierOneCells()
     {
-        // Teacher lives in their own teaching first — «Розклад»/«Учні» flank «Актуальне».
-        var ring = FeedGroupPolicy.Resolve(Teacher);
-        var c = IndexOf(ring, FeedGroupPolicy.ActualId);
+        // Same law, different answer, from the same rank list: a teacher lives in «Розклад»/«Учні», so
+        // for them «Заняття» and «Люди» flank the anchor where a host gets «Гроші» and «Люди».
+        var top = TopRing(FeedGroupPolicy.Resolve(Teacher));
+        var c = Array.IndexOf(top, FeedGroupPolicy.ActualId);
 
-        var neighbours = new[] { ring[c - 1].Id, ring[c + 1].Id };
-        Assert.Contains(FeedGroupPolicy.ScheduleId, neighbours);
-        Assert.Contains(FeedGroupPolicy.NewStudentsId, neighbours);
+        var neighbours = new[] { top[c - 1], top[c + 1] };
+        Assert.Contains(FeedGroupPolicy.SectionClasses, neighbours);
+        Assert.Contains(FeedGroupPolicy.SectionPeople, neighbours);
+    }
+
+    [Fact]
+    public void Host_TopRing_IsFiveCells_AnchorCentredBetweenSections()
+    {
+        // The acceptance the issue was filed for: 19 cells on one ring became 5 on the top one, so no
+        // cell is more than one descent plus a few ratchets away, where «Клієнти» used to be eight.
+        Assert.Equal(
+            [
+                FeedGroupPolicy.SectionCommunity, FeedGroupPolicy.SectionPeople,
+                FeedGroupPolicy.ActualId,
+                FeedGroupPolicy.SectionMoney, FeedGroupPolicy.SectionClasses,
+            ],
+            TopRing(FeedGroupPolicy.Resolve(Host)));
+    }
+
+    [Fact]
+    public void Teacher_TopRing_IsFiveCells_AnchorCentredBetweenSections()
+    {
+        Assert.Equal(
+            [
+                FeedGroupPolicy.SectionCommunity, FeedGroupPolicy.SectionPeople,
+                FeedGroupPolicy.ActualId,
+                FeedGroupPolicy.SectionClasses, FeedGroupPolicy.SectionMoney,
+            ],
+            TopRing(FeedGroupPolicy.Resolve(Teacher)));
+    }
+
+    [Fact]
+    public void Student_Ring_DeclaresNoSections_AndStaysFlat()
+    {
+        // Under the threshold nothing is sectioned, so the ring the student has always had is the ring
+        // they still have — asserted on the DATA (every SectionId null), not merely on the order, so a
+        // future taxonomy edit that started grouping three cells fails here rather than in someone's face.
+        var ring = FeedGroupPolicy.Resolve(Student);
+        Assert.All(ring, g => Assert.Null(g.SectionId));
+        Assert.True(ring.Count <= FeedGroupPolicy.GroupingThreshold);
+    }
+
+    [Fact]
+    public void ASubsetUnderTheThreshold_IsNotSectioned_EvenWhenTheFacetResolvesMany()
+    {
+        // #4800 review, the defect this method exists for. Resolve says what a FACET could see; the store
+        // binds only what an ACTOR can be given, dropping every cell whose tenant/Pro guard fails. A
+        // dependent teacher with no tenant of their own keeps six of seventeen — and deciding the layout
+        // on the seventeen sectioned the six, putting «Обране» a descent away THROUGH the threshold that
+        // exists to stop exactly that. So the layout is a function of the surviving ids, not of the facet.
+        var bound = new[]
+        {
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId,
+            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId,
+        };
+
+        var placed = FeedGroupPolicy.Arrange(bound, Teacher);
+
+        Assert.All(placed, p => Assert.Null(p.SectionId));
+        Assert.Equal(bound.Length, placed.Count);
+
+        // The control: the SAME facet, given its full inventory, does section — so the assertion above
+        // is about the subset, not about a policy that never sections anything.
+        Assert.Contains(FeedGroupPolicy.Resolve(Teacher), g => g.SectionId is not null);
+
+        // And the anchor law still holds on the short ring, which is the thing the subset was losing.
+        var ids = placed.Select(p => p.Id).ToArray();
+        Assert.Equal(CentreIndex(ids.Length), Array.IndexOf(ids, FeedGroupPolicy.ActualId));
+    }
+
+    [Fact]
+    public void Arrange_OverTheThreshold_Sections_AndKeepsTheAnchorOnTheTopRing()
+    {
+        // The other half of the same contract: given a real long set, Arrange must section it — otherwise
+        // the test above passes for a policy that simply never groups.
+        var placed = FeedGroupPolicy.Arrange(
+            [.. FeedGroupPolicy.Resolve(Host).Select(g => g.Id)], Host);
+
+        Assert.Contains(placed, p => p.SectionId is not null);
+        Assert.Null(placed.Single(p => p.Id == FeedGroupPolicy.ActualId).SectionId);
+    }
+
+    [Fact]
+    public void EverySectionedCell_IsContiguousWithItsOwnSection()
+    {
+        // The adapter reconstructs both levels from this one flat list, so a section's cells must never
+        // be interleaved with another's — that is the invariant the whole two-level render rests on.
+        foreach (var roles in new[] { Teacher, Host })
+        {
+            var seen = new HashSet<string>();
+            string? previous = null;
+            foreach (var d in FeedGroupPolicy.Resolve(roles))
+            {
+                var key = d.SectionId ?? d.Id;
+                if (key != previous)
+                    Assert.True(seen.Add(key), $"section {key} reappears after {previous}");
+                previous = key;
+            }
+        }
     }
 
     [Fact]
     public void Host_Ring_FullSequence_IsTheDeterministicFanOut()
     {
-        // The finalized host left/right map (#2902): frequency falls off symmetrically from the centre
-        // toward the wrap seam at the back (index 0 / last, which are ring-adjacent).
+        // The finalized host map: sections fanned around the anchor (#2902, now over sections), each
+        // section's cells contiguous behind it in rank order (#4800).
         var ids = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToArray();
         Assert.Equal(
             [
@@ -94,13 +214,19 @@ public sealed class FeedGroupOrderTests
                 // it keeps its rank position and flips arms, from the ring's right seam to its left. Both
                 // remain at the wrap seam, which is ring-adjacent, so neither has moved in the reader's
                 // hands; every other cell is byte-identical to its pre-#4646 place.
-                FeedGroupPolicy.ProUpgradeId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.PractitionersId,
-                FeedGroupPolicy.NotificationsId, FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.ProductsId,
-                FeedGroupPolicy.WaitlistId, FeedGroupPolicy.StudioId, FeedGroupPolicy.ClientsId,
+                // Both levels are visible in this one sequence: sections in top-ring order, and inside
+                // each of them its own cells in plain rank order (a section has no anchor to be
+                // symmetric about, so nothing is fanned at this level — §6a-group).
+                //
+                // «Оренда» sits last in «Заняття» and «pro-upgrade» last in «Гроші» for the reason they
+                // sat at the wrap seam before (#4646/#3183): they are the lowest-frequency cells of the
+                // sections they belong to. What changed is only which ring's seam that is.
+                FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId,
+                FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.PractitionersId,
                 FeedGroupPolicy.ActualId,
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.SlotsId, FeedGroupPolicy.BookingsId,
-                FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.ContentId,
-                FeedGroupPolicy.AchievementsId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.HostLeasesId,
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
+                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.ProUpgradeId,
+                FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.HostLeasesId,
             ],
             ids);
     }
@@ -128,11 +254,4 @@ public sealed class FeedGroupOrderTests
         Assert.DoesNotContain(FeedGroupPolicy.ScheduleId, host); // teacher-only, absent for host
     }
 
-    private static int IndexOf(IReadOnlyList<FeedGroupDescriptor> ring, string id)
-    {
-        for (var i = 0; i < ring.Count; i++)
-            if (ring[i].Id == id)
-                return i;
-        return -1;
-    }
 }
