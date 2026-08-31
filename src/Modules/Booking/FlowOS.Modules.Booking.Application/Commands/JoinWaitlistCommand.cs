@@ -19,7 +19,8 @@ public sealed record JoinWaitlistCommand(
     // #3745 — see WaitlistEntry.Join's tenantBookingClosed for why this trails and defaults false.
     bool TenantBookingClosed = false,
     // #4787 — see WaitlistEntry.Join's bookerEmailNotConfirmed for why this trails and defaults false.
-    bool BookerEmailNotConfirmed = false);
+    bool BookerEmailNotConfirmed = false,
+    bool BookerPhoneNotConfirmed = false);
 
 public sealed class JoinWaitlistHandler
 {
@@ -53,7 +54,7 @@ public sealed class JoinWaitlistHandler
         var entry = WaitlistEntry.Join(
             command.TenantId, command.ClientId, command.SlotId,
             slotAtCapacity, duplicate is not null, command.SlotStatusIsBookingOpen, nextPosition,
-            command.SlotStartUtc, _clock.GetUtcNow(), command.TenantBookingClosed, command.BookerEmailNotConfirmed);
+            command.SlotStartUtc, _clock.GetUtcNow(), command.TenantBookingClosed, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed);
 
         await _waitlist.AddAsync(entry, cancellationToken).ConfigureAwait(false);
         await _waitlist.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

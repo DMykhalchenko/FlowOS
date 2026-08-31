@@ -70,7 +70,7 @@ public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
 // collapsed a known, dated reason into the generic «Не вдалося записатися» notice.
 // #4787 — EmailNotConfirmed is distinct from Failed, mirroring BookingNotOpen's own reasoning above: a
 // generic Failed notice cannot tell the person there is something they can actually do about it.
-public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed }
+public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed, PhoneNotConfirmed }
 
 public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 
@@ -292,6 +292,14 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!emailConfirmed)
             return RegisterOutcome.EmailNotConfirmed;
 
+        // #4788 — its own outcome, not folded into EmailNotConfirmed: the two refusals send the person to
+        // two different places. The lookup answers false whenever the gate is switched off, which it is by
+        // default, so this costs one read and refuses nobody until the owner turns it on.
+        var phoneUnverifiedAndGated = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
+            .IsUnverifiedAndGatedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
+        if (phoneUnverifiedAndGated)
+            return RegisterOutcome.PhoneNotConfirmed;
+
         // DEC-032: booking the slot resolves/creates the CRM client linked to this actor (consent).
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
@@ -331,7 +339,10 @@ public sealed class EventDetailClient : IEventDetailClient
                     TrialIsDiscounted: trial.IsDiscounted,
                     // #4787 — already refused above by the pre-check; the aggregate guard is the one lock a
                     // caller cannot forget, the same reasoning TenantBookingClosed is re-passed here for.
-                    BookerEmailNotConfirmed: !emailConfirmed),
+                    BookerEmailNotConfirmed: !emailConfirmed,
+                    // #4788 — re-passed for exactly the reason the line above is: the early return is a
+                    // belt the caller could forget, the aggregate guard is the lock it cannot.
+                    BookerPhoneNotConfirmed: phoneUnverifiedAndGated),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch
@@ -419,6 +430,14 @@ public sealed class EventDetailClient : IEventDetailClient
             .IsConfirmedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
         if (!emailConfirmed)
             return RegisterOutcome.EmailNotConfirmed;
+
+        // #4788 — its own outcome, not folded into EmailNotConfirmed: the two refusals send the person to
+        // two different places. The lookup answers false whenever the gate is switched off, which it is by
+        // default, so this costs one read and refuses nobody until the owner turns it on.
+        var phoneUnverifiedAndGated = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
+            .IsUnverifiedAndGatedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
+        if (phoneUnverifiedAndGated)
+            return RegisterOutcome.PhoneNotConfirmed;
 
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)

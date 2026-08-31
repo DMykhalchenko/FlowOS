@@ -3404,4 +3404,10 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="HostOnboarding.DockLabel" xml:space="preserve">
     <value>Studio setup</value>
   </data>
+  <data name="Register.PhoneNumber" xml:space="preserve">
+    <value>Phone number</value>
+  </data>
+  <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
+    <value>Verify your phone number before booking — share your contact with the studio's Telegram bot.</value>
+  </data>
 </root>

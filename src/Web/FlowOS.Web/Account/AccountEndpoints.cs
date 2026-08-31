@@ -188,28 +188,56 @@ public static class AccountEndpoints
     {
         var errors = new List<string>();
 
+        // Read straight from the form, NOT as a constructor parameter of RegisterRequest (#2168) — the
+        // form mapper does not honour a C# optional-parameter default, and adding one made the field
+        // mandatory for every ordinary registration. Read here, before the gates below, so a rejected
+        // submit can carry it back.
+        var inviteToken = ctx.Request.HasFormContentType ? ctx.Request.Form["Invite"].ToString() : string.Empty;
+
         if (string.IsNullOrWhiteSpace(request.FullName) ||
             string.IsNullOrWhiteSpace(request.Email) ||
             string.IsNullOrWhiteSpace(request.Password) ||
-            string.IsNullOrWhiteSpace(request.ConfirmPassword))
+            string.IsNullOrWhiteSpace(request.ConfirmPassword) ||
+            string.IsNullOrWhiteSpace(request.PhoneNumber))
         {
             errors.Add("All fields are required.");
-            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email));
+            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
         if (request.Password != request.ConfirmPassword)
         {
             errors.Add("Passwords do not match.");
-            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email));
+            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
+        }
+
+        // #4788 — the phone is MANDATORY at registration and parsed by the same value object the
+        // settings-page editor uses, so the two doors cannot disagree about what a phone number is.
+        if (!FlowOS.BuildingBlocks.Domain.Contact.PhoneNumber.TryCreate(request.PhoneNumber.Trim(), out var phoneNumber))
+        {
+            errors.Add("Phone number is not valid.");
+            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
         var user = FlowOSUser.CreatePlatformUser(request.Email.Trim(), AttributionCookie.Resolve(ctx));
+
+        // Set before CreateAsync, so an account created through THIS door never exists without one.
+        // PhoneNumberConfirmed stays false — its own default — and only the Telegram contact-share path
+        // may set it true (#4513's webhook, extended by this issue): a number the person TYPED is a
+        // claim, not evidence.
+        //
+        // NOT an invariant of the product, and deliberately not claimed as one: the Google and Facebook
+        // sign-up paths below (`CreatePlatformUser` at the OAuth callbacks) create a fully provisioned
+        // Student with no phone at all, because they have no form to ask on. Closing that needs a
+        // post-OAuth completion step of the kind HandleCompleteFacebookSignup already is for a missing
+        // email — its own piece of work, tracked as #4821, rather than a claim made here and contradicted 500
+        // lines down.
+        user.PhoneNumber = phoneNumber.Value;
         var result = await userManager.CreateAsync(user, request.Password);
 
         if (!result.Succeeded)
         {
             errors.AddRange(result.Errors.Select(e => e.Description));
-            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email));
+            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
         // #3665 — the account used to be created with EmailConfirmed = false and nothing ever set it: the
@@ -243,13 +271,6 @@ public static class AccountEndpoints
         // #2168 — the invitation is spent HERE, the moment the account exists, and not a screen later. A
         // person who registered from an invite link and then closed the tab at the disciplines gate would
         // otherwise be a student of nobody, holding a token they have already visibly "used".
-        // Read straight from the form, NOT as a constructor parameter of RegisterRequest (#2168). The form
-        // mapper does not honour a C# optional-parameter default: adding `string? Invite = null` to the record
-        // made the field MANDATORY, and every ordinary registration — the front door of the product — answered
-        // 400 «Missing required value for constructor parameter 'Invite'». Caught by the integration suite,
-        // never by me: every live run I made happened to carry a token.
-        var inviteToken = ctx.Request.HasFormContentType ? ctx.Request.Form["Invite"].ToString() : string.Empty;
-
         if (!string.IsNullOrWhiteSpace(inviteToken))
         {
             try
@@ -591,9 +612,13 @@ public static class AccountEndpoints
     internal static bool StudentHasNothingToRename(string messageKey)
         => messageKey is "student.profile_not_found";
 
-    // No re-verification step (#3887's DoD leaves that open) — matches how the number is treated
-    // everywhere else in Account today: SetPhoneNumberAsync also clears PhoneNumberConfirmed, which is
-    // correct (a new number has not been confirmed), not a regression, since nothing confirms phones yet.
+    // No re-verification step (#3887's DoD leaves that open). SetPhoneNumberAsync also clears
+    // PhoneNumberConfirmed, which is correct: a new number has not been confirmed.
+    //
+    // #4788 made that clearing load-bearing rather than incidental. Phones ARE confirmed now — by a
+    // contact shared with a studio's Telegram bot, the one evidence Telegram vouches for — so this reset
+    // is what keeps a number the person merely TYPED from inheriting the verified status of the one it
+    // replaced. Editing here therefore drops the person back behind the booking gate, by design.
     private static async Task<IResult> HandleUpdatePhoneNumber(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
@@ -1259,13 +1284,24 @@ public static class AccountEndpoints
         return Results.Redirect("/account/sign-in?signedOut=1");
     }
 
-    private static string RegisterErrorRedirect(List<string> errors, string? fullName, string? email)
+    private static string RegisterErrorRedirect(
+        List<string> errors, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
     {
         var url = $"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}";
         if (!string.IsNullOrWhiteSpace(fullName))
             url += $"&fullname={Uri.EscapeDataString(fullName)}";
         if (!string.IsNullOrWhiteSpace(email))
             url += $"&email={Uri.EscapeDataString(email)}";
+        if (!string.IsNullOrWhiteSpace(phoneNumber))
+            url += $"&phone={Uri.EscapeDataString(phoneNumber)}";
+        // #4788 — the invitation must survive a rejected submit. It is spent the moment the account
+        // exists (#2168), so a registration that fails validation has NOT spent it — but the token lived
+        // only in the form's hidden field, and the redirect dropped it. Someone arriving from a studio's
+        // invite link who mistyped their phone would resubmit successfully and become a student of
+        // NOBODY, still holding a token that looks unused. Harmless while the only rejections were a
+        // duplicate email or a weak password; this issue adds an easy one, so the leak had to close.
+        if (!string.IsNullOrWhiteSpace(invite))
+            url += $"&invite={Uri.EscapeDataString(invite)}";
         return url;
     }
 
@@ -1298,7 +1334,8 @@ internal sealed record ChangePasswordRequest(string? CurrentPassword, string? Ne
 internal sealed record UpdateDisplayNameRequest(string? DisplayName);
 internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
 
-internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);
+internal sealed record RegisterRequest(
+    string? FullName, string? Email, string? Password, string? ConfirmPassword, string? PhoneNumber);
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);

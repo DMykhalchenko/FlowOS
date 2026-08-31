@@ -44,6 +44,18 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         },
         // #2570 — the link worked. Say so plainly: from now on this account actually receives things,
         // which until now no account ever did.
+        [TelegramTemplateKeys.PhoneVerified] = new()
+        {
+            ["en"] = "Phone number verified. You can book classes now.",
+            ["uk"] = "Номер телефону підтверджено. Тепер ви можете записуватися на заняття.",
+            ["uk-UA"] = "Номер телефону підтверджено. Тепер ви можете записуватися на заняття.",
+        },
+        [TelegramTemplateKeys.PhoneVerificationFailed] = new()
+        {
+            ["en"] = "We could not verify your phone number just now. Please try sharing your contact again.",
+            ["uk"] = "Не вдалося підтвердити ваш номер телефону. Спробуйте поділитися контактом ще раз.",
+            ["uk-UA"] = "Не вдалося підтвердити ваш номер телефону. Спробуйте поділитися контактом ще раз.",
+        },
         [TelegramTemplateKeys.StartLinked] = new()
         {
             ["en"] = "Connected. You'll now get your booking and waitlist updates here.",

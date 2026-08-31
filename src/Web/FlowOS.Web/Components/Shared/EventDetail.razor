@@ -1195,6 +1195,10 @@
             // #4787 — distinct from BookingFailed: the person has something they can actually do about it
             // (confirm the email already sent to them).
             RegisterOutcome.EmailNotConfirmed => Localizer["Detail.EmailNotConfirmed"],
+            // #4788 — same reason as the line above, and the reason PhoneNotConfirmed is its own outcome
+            // rather than folded into the email one: without this case it falls to the `_` arm and the
+            // person is told the EVENT DOES NOT EXIST, which is both untrue and unactionable.
+            RegisterOutcome.PhoneNotConfirmed => Localizer["Detail.PhoneNotConfirmed"],
             _ => Localizer["Detail.EventNotFound"],
         };
         await LoadAsync();
@@ -1438,6 +1442,7 @@
                 ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
                 : Localizer["Detail.ActionFailed"],
             RegisterOutcome.EmailNotConfirmed => Localizer["Detail.EmailNotConfirmed"],
+            RegisterOutcome.PhoneNotConfirmed => Localizer["Detail.PhoneNotConfirmed"],
             _ => Localizer["Detail.ActionFailed"],
         };
         await LoadAsync();

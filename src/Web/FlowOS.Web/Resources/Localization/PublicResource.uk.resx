@@ -3404,4 +3404,10 @@
   <data name="HostOnboarding.DockLabel" xml:space="preserve">
     <value>Налаштування студії</value>
   </data>
+  <data name="Register.PhoneNumber" xml:space="preserve">
+    <value>Номер телефону</value>
+  </data>
+  <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
+    <value>Підтвердьте номер телефону перед записом — поділіться контактом у Telegram-боті студії.</value>
+  </data>
 </root>

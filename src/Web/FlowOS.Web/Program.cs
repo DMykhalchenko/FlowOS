@@ -138,6 +138,7 @@ builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 // #4513 — reads CRM's Client (phone + LinkedActorId), so it lives here rather than inside the Telegram
 // module's own DI wiring (Telegram must not reference CRM directly, AGENTS.md) even though the interface
 // it implements — ITelegramUpdateHandler — is the same one the module's own handlers register below.
+builder.Services.AddScoped<FlowOS.Web.Account.IActorPhoneVerification, FlowOS.Web.Account.ActorPhoneVerification>();
 builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.ITelegramUpdateHandler, TelegramContactSharedHandler>();
 builder.Services.AddHeartbeatWorker<TelegramNotificationDispatchWorker>(
     "notifications-telegram-dispatch", TelegramNotificationDispatchWorker.PollInterval);
@@ -277,6 +278,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.UsableMembershipLookup>();
 builder.Services.AddScoped<FlowOS.Web.Booking.TrialEligibilityLookup>();
 // #4787 — the booking/waitlist email-confirmation gate, composed across Booking/Auth in the host.
 builder.Services.AddScoped<FlowOS.Web.Booking.ActorEmailConfirmationLookup>();
+builder.Services.AddScoped<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
