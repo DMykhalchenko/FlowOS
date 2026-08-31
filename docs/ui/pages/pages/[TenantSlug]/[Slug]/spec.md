@@ -96,6 +96,6 @@ Other rows don't apply — anonymous, read-only, no mutations.
 
 ## Discrepancies / backlog
 
-- SEO metadata is more complete here than on the sibling actor-scoped route (canonical link, og:url, og:image fallback chain, twitter:* — #3757 widened this: the sibling route today emits only `description` + a partial `og:*`, no `twitter:*`, no canonical) — worth backporting to the sibling for parity rather than leaving one route better-optimized than the other.
+- ~~SEO metadata is more complete here than on the sibling actor-scoped route~~ — **backported by #4843**; the two hosted-content routes now emit the same head block (fallbacks, `og:image`, `og:url`, `twitter:*`, canonical). One difference remains and is deliberate on the sibling's side, not here: it reads an unset field as `string.IsNullOrWhiteSpace`, matching what `SeoPreviewCard` shows the author, while this page still uses `??` — so a textbox that was typed into and then cleared is stored as `""` and defeats the fallback here, emitting an empty `description`. Same defect class, this route's turn: tracked as #4865 rather than folded into #4843's scope.
 - Tenant branding is **name-only** today (eyebrow). Logo + brand-colour chrome needs new `Tenant` fields and a design pass — deferred to a follow-up rather than scoped into #2227.
 - Heading-level remap (H1/H2→h2, H3→h3, else→h4) is a fixed rule with no doc trail explaining *why* — flag for whoever owns Content Hub block-rendering semantics to confirm intentional vs. legacy.
