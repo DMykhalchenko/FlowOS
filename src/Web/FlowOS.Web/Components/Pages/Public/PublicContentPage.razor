@@ -84,8 +84,11 @@ else if (Page is not null)
             <h1 class="pub-content-title">@Page.Title</h1>
             @if (Page.PublishedAt is not null)
             {
+                @* #4736 — the date was rendered bare, and a visitor read it as "today" and reported the
+                   page as stale. `ContentPage.Published` already existed in PublicResource, wired to
+                   nothing; the predicate is what the reader was missing, not a different date. *@
                 <time class="pub-content-date" datetime="@Page.PublishedAt.Value.ToString("O")">
-                    @Page.PublishedAt.Value.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)
+                    @Localizer["ContentPage.Published"].Value @Page.PublishedAt.Value.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)
                 </time>
             }
         </header>

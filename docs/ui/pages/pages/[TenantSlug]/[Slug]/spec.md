@@ -22,7 +22,7 @@ The **studio/tenant-scoped** counterpart to [`../../../p/[ActorSlug]/pages/[Page
 
 ## Component inventory
 
-Header (**tenant-name eyebrow, a LINK to `/s/{TenantSlug}`** → studio `Tenant.Name` surfaced through `PublicContentPageDto.TenantName`, composed in `PublicContentClient`; + title + optional published date, `<time>` with machine-readable `datetime`) + linear block stack. No `AuthDock`. Logo/brand-colour chrome is deferred (Tenant carries only Name/Slug today).
+Header (**tenant-name eyebrow, a LINK to `/s/{TenantSlug}`** → studio `Tenant.Name` surfaced through `PublicContentPageDto.TenantName`, composed in `PublicContentClient`; + title + optional published date, **labelled** — `<time>` with machine-readable `datetime`, rendered as `Опубліковано <date>`) + linear block stack. No `AuthDock`. Logo/brand-colour chrome is deferred (Tenant carries only Name/Slug today).
 
 ### The eyebrow is a back-link (#3720)
 
@@ -45,6 +45,37 @@ why that was half a rule: the eyebrow was a link that read as a label, indisting
 static text it had been the hour before. **A back-edge nobody recognises as one is not much better
 than a missing edge**; the arrow, not the underline, is what this design uses to say so, which is
 exactly why the sibling has carried it since it was built.
+
+### The published date is labelled (#4736)
+
+It rendered as a bare `23 серпня 2026` under the title — no label — and a visitor read it as *today*,
+then reported the page as showing a stale date. The date was never wrong; the **sentence it was in was
+missing**. A date with no predicate is the reader's to guess at, and on an evergreen studio page
+(«Перший візит», «Ціни») the guess that costs the studio a visitor is "this information is six days old".
+
+It carries the `ContentPage.Published` label («Опубліковано») — a key that already existed in
+`PublicResource` and was wired to nothing, which is why the gap survived review: the resource read as
+proof the label was rendered somewhere. The `<time datetime>` is unchanged; only the visible text gains
+the predicate.
+
+### CTA blocks are separated buttons, not bare links (#4736)
+
+Two adjacent `Cta` blocks («Зателефонувати» + «Написати в Instagram» on «Як оплатити») rendered as
+`ЗателефонуватиНаписати в Instagram` — one run-on word, in PRODUCTION.
+
+The cause is not a missing separator character. **`.pub-content-cta` had no CSS rule at all**: Blazor
+scopes a component's CSS to that component, the class was borrowed from the sibling platform route's
+stylesheet, and a class whose rules live in another component's scope is an unstyled class, not an
+inherited one. So the block rendered as a bare inline `<a>`, and two inline anchors emitted by a
+`@foreach` carry no whitespace between them. This is the same defect class as #4663.
+
+A CTA renders as an inline-flex button (≥48px, the `--take` fill the platform sibling uses) with its own
+margin, so adjacent CTAs separate on one line and wrap on a narrow viewport rather than sitting in a
+fixed row.
+
+**Still unstyled on this page, and out of this fix's scope — tracked as #4812:** `.pub-content-richtext`,
+`.pub-content-embed`, `.pub-content-img-wrap`, `.pub-content-img`, `.pub-content-img-caption` — the same
+borrowed-class gap, not yet reported by a visitor. An unbounded image here has no `max-width`.
 
 ## Behaviour
 
