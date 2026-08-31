@@ -971,6 +971,7 @@
                    /admin/crm, which is why #2540 could ship the cell but not retire the screen. *@
                 <ClientDetail ClientId="clientItem.Client.Id" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                               OnChanged="ClientChanged" OnClose="ClearSelection"
+                              OnBookClick="@(() => Nav.NavigateTo($"/admin/bookings/new?clientId={clientItem.Client.Id}"))"
                               OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))" />
             }
             else if (_selectedBooking is { } bookingItem)

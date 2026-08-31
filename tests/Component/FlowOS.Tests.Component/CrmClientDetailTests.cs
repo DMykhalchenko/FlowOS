@@ -89,6 +89,30 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
     // NO glow — same rule the dock-plate key entry repeats). The rule rendered (unlike its dead sibling
     // deleted in #4206), so it was a live, visible violation. Pins both halves: the key still renders
     // when `OnMessageClick` is wired, and the CSS carries no glow declaration for it.
+    // #4805 — «Записати» (OnBookClick) is wired only when a delegate is supplied (never a dead
+    // button, #2067): absent without one, present and clickable once ClientDetail forwards its
+    // navigation handler.
+    [Fact]
+    public void BookActionKey_AbsentWithoutADelegate()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard(status: "Active", isErased: false)));
+
+        Assert.Empty(cut.FindAll(".cc-ak"));
+    }
+
+    [Fact]
+    public void BookActionKey_InvokesOnBookClick_WhenWired()
+    {
+        var invoked = false;
+        var cut = Render<CrmClientDetail>(p => p
+            .Add(c => c.Card, MakeCard(status: "Active", isErased: false))
+            .Add(c => c.OnBookClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => invoked = true)));
+
+        cut.Find(".cc-ak").Click();
+
+        Assert.True(invoked);
+    }
+
     [Fact]
     public void PrimaryQuickActionKey_HasNoGlow()
     {

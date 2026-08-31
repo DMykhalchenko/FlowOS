@@ -6,7 +6,9 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Booking
+@using FlowOS.Web.CRM
 @inject IBookingAdminClient BookingClient
+@inject ICrmAdminClient CrmClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -34,12 +36,27 @@
            lines-not-boxes). The <section> stays as the labelled form region for a11y. *@
         <section aria-label="@Localizer["CreateBooking.FormAria"]">
             <FlowForm>
-                <FlowClientPicker TenantId="@_tenantId!.Value"
-                                  Selected="@_selectedClient"
-                                  SelectedChanged="@(c => _selectedClient = c)"
-                                  Label="@Localizer["CreateBooking.Client"]" />
+                @* #4805 — opened from a client's own detail («Записати» in its FlowPlate) via
+                   ?clientId=: that client already answered "who", so it renders locked here exactly
+                   as RecordPaymentSheet's PresetClient does for the same handoff (#4797). An id that
+                   fails to resolve (deleted between navigation and load, or malformed) falls back to
+                   the ordinary picker below rather than erroring — the standalone path stays intact. *@
+                @if (_lockedClient is { } locked)
+                {
+                    <div class="cb-client-locked" aria-label="@Localizer["CreateBooking.Client"]">
+                        <span class="cb-client-locked-label">@Localizer["CreateBooking.Client"]</span>
+                        <span class="cb-client-locked-name">@locked.FirstName @locked.LastName</span>
+                    </div>
+                }
+                else
+                {
+                    <FlowClientPicker TenantId="@_tenantId!.Value"
+                                      Selected="@_selectedClient"
+                                      SelectedChanged="@(c => _selectedClient = c)"
+                                      Label="@Localizer["CreateBooking.Client"]" />
+                }
 
-                <FlowSlotPicker TenantId="@_tenantId.Value"
+                <FlowSlotPicker TenantId="@_tenantId!.Value"
                                 Selected="@_selectedSlot"
                                 SelectedChanged="@OnSlotSelectedAsync"
                                 Label="@Localizer["CreateBooking.Slot"]" />
@@ -91,7 +108,12 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    [SupplyParameterFromQuery(Name = "clientId")]
+    private Guid? ClientId { get; set; }
+
     private ClientDto? _selectedClient;
+    private ClientDto? _lockedClient;
+    private Guid? _resolvedForClientId;
     private ScheduleSlotDto? _selectedSlot;
     private ClassAvailabilityDto? _slotAvailability;
 
@@ -106,12 +128,20 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    private bool CanCreate => _selectedClient is not null && _selectedSlot is not null;
+    private bool CanCreate => (_lockedClient ?? _selectedClient) is not null && _selectedSlot is not null;
 
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateBookingState.Forbidden : CreateBookingState.Ready;
+
+        if (_tenantId is not null && ClientId != _resolvedForClientId)
+        {
+            _resolvedForClientId = ClientId;
+            _lockedClient = ClientId is { } id
+                ? await CrmClient.GetClientAsync(_tenantId.Value, id, CancellationToken.None)
+                : null;
+        }
     }
 
     private async Task OnSlotSelectedAsync(ScheduleSlotDto? slot)
@@ -126,18 +156,19 @@
 
     private async Task CreateAsync()
     {
-        if (_tenantId is null || _selectedClient is null || _selectedSlot is null) return;
+        var client = _lockedClient ?? _selectedClient;
+        if (_tenantId is null || client is null || _selectedSlot is null) return;
 
         _isLoading = true;
         _message = null;
 
-        var clientName = $"{_selectedClient.FirstName} {_selectedClient.LastName}".Trim();
+        var clientName = $"{client.FirstName} {client.LastName}".Trim();
         var slotTitle = _selectedSlot.Title;
 
         try
         {
             var booking = await BookingClient.CreateBookingAsync(
-                _tenantId.Value, _selectedClient.Id, _selectedSlot.Id, _selectedSlot.Capacity, CancellationToken.None);
+                _tenantId.Value, client.Id, _selectedSlot.Id, _selectedSlot.Capacity, CancellationToken.None);
 
             Navigation.NavigateTo("/admin/bookings");
         }

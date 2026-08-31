@@ -37,6 +37,7 @@
 
         <CrmClientDetail Card="@_card"
                          OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
+                         OnBookClick="@OnBookClick"
                          OnPaymentClick="@OnPaymentClick"
                          SaveNote="@SaveNoteAsync" />
 
@@ -83,6 +84,8 @@
     // which client this card is (it opened this card), so the callback carries no payload — RecordPaymentSheet
     // is opened with that already-known client as its PresetClient, never asking the picker's question again.
     [Parameter] public EventCallback OnPaymentClick { get; set; }
+    // #4805 — forwarded to CrmClientDetail's «Записати» action, same reasoning as OnPaymentClick above.
+    [Parameter] public EventCallback OnBookClick { get; set; }
 
     private ClientCardModel? _card;
     private bool _loading = true;

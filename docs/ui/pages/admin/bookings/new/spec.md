@@ -17,13 +17,14 @@ Manually book a client into a slot on their behalf (host-initiated booking, mirr
 
 ## Component inventory
 
-`FlowCreatePanel` (breadcrumb back to `Nav.Bookings` / `/admin/bookings`) · `FlowForm` · `FlowClientPicker` · `FlowSlotPicker` · `FlowField` (read-only availability readout once a slot is picked) · `FlowButton` (submit).
+`FlowCreatePanel` (breadcrumb back to `Nav.Bookings` / `/admin/bookings`) · `FlowForm` · `FlowClientPicker` **(or a locked client display when opened with `?clientId=`, see below)** · `FlowSlotPicker` · `FlowField` (read-only availability readout once a slot is picked) · `FlowButton` (submit).
 
 ## Behaviour
 
 - Client and slot are picked independently; picking a slot triggers an async availability check (`booked/capacity` + an Open/Full status badge).
 - A full slot shows a warning message but does **not** block submission client-side — `CanCreate` only requires a client and a slot to be selected, not `IsOpen`. Whether the server enforces capacity is not visible from this page alone.
 - On success, navigates to `/admin/bookings` (list is the confirmation, same pattern as slot creation).
+- **`?clientId={guid}` query param (#4805).** When present and it resolves to a real CRM client for the tenant, the client field renders as a locked display (name only, no picker) instead of `FlowClientPicker` — the same locked-vs-picker swap `RecordPaymentSheet`'s `PresetClient` already uses (#4797), so the two "resolve to a known client" entry points (`ClientDetail`'s «Записати» and «Оплата») share one visual convention rather than inventing a second. `CanCreate` is unaffected — a locked client still counts as "selected." When the id does not resolve (deleted between navigation and load, or malformed), the page falls back silently to the ordinary `FlowClientPicker` rather than erroring — the standalone flow keeps working exactly as it does today when reached without the param.
 
 ## Required states (page-canon §8)
 
@@ -33,6 +34,7 @@ Manually book a client into a slot on their behalf (host-initiated booking, mirr
 | validation failure | Submit disabled until both client and slot are selected (`CanCreate`); no other client-side field validation (there are no free-text fields). |
 | mutation pending | Availability check shows "checking…" text while awaiting; submit swaps to "Creating…" and disables. |
 | mutation failure | Domain errors localized; unexpected errors get a generic fallback message. |
+| resolved-client fallback | An unresolvable `?clientId=` degrades to the ordinary `FlowClientPicker` state, not an error page — the form stays usable via the standalone path regardless of how it was reached. |
 
 ## Discrepancies / backlog
 
