@@ -571,8 +571,14 @@
   <data name="Home.FeedRow5Title" xml:space="preserve">
     <value>Індивідуальна сесія</value>
   </data>
-  <data name="Home.FeedRow5Day" xml:space="preserve">
+  <data name="Home.FeedRow5Time" xml:space="preserve">
     <value>За запитом</value>
+  </data>
+  <data name="Home.FeedRow5Day" xml:space="preserve">
+    <value>Гнучко</value>
+  </data>
+  <data name="Home.FeedRow5Status" xml:space="preserve">
+    <value>Відкрито</value>
   </data>
   <data name="Home.FeedRow6Ctx" xml:space="preserve">
     <value>Крав-мага · «City Dojo»</value>
