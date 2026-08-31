@@ -134,6 +134,7 @@ public sealed class StudentBookingClientTests
         public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken ct)
             => Task.FromResult(seeded is not null && seeded.Id == id ? seeded : null);
 
+        public Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct) => throw new NotSupportedException();

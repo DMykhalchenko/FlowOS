@@ -37,6 +37,9 @@ public sealed class PractitionerDetailInviteInstructorPickerTests : FlowOSTestCo
 
         public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class CapturingCollaborationClient : ICollaborationClient

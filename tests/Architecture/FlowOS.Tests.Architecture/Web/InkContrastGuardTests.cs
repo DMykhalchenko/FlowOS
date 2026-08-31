@@ -132,6 +132,11 @@ public sealed class InkContrastGuardTests
         "Components/Pages/Practitioner/VenuesPage.razor.css|.ven-photo-placeholder",
         "Components/Pages/Practitioner/ContentHub/PractitionerContentHubPage.razor.css|.ch-row-chev",
         "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-avatar",
+        // #4750 — .ins-del is an icon-only delete button (FlowIcon "close", aria-label carries the
+        // meaning, not the glyph's contrast); the confirm dialog's Cancel button mirrors
+        // TelegramSettingsBody's .tsb-confirm-acts button:disabled above.
+        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-del",
+        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-confirm-acts button:disabled",
         // Both carry aria-hidden="true" in SeoPreviewCard.razor — a breadcrumb chevron and the
         // placeholder glyph of an empty OG image, neither read out nor informational.
         "Components/Shared/SeoPreviewCard.razor.css|.seopv-sep",

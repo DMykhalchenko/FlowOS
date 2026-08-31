@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
@@ -17,6 +18,11 @@ public interface IStudioInstructorClient
 
     // #3261 — the tenant's roster, for the create/edit class form's required teacher select.
     Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // #4750 — the scoped exception to DEC #3335's no-delete stance: removes an unlinked, unreferenced
+    // placeholder row. Throws (surfaced by the roster as an error toast) when the row is linked or still
+    // referenced by a ScheduleSlot/RecurringSchedule.
+    Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken);
 
     // #3336 — same shape as IHostCalendarClient.UploadHallPhotoAsync: uploads under the TENANT's media
     // scope (the instructor has no platform account of its own to scope a Platform-kind upload to) and
@@ -49,6 +55,15 @@ public sealed class StudioInstructorClient : IStudioInstructorClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetStudioInstructorsHandler>();
         return await handler.HandleAsync(new GetStudioInstructorsQuery(tenantId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<DeleteStudioInstructorHandler>();
+        await handler.HandleAsync(
+            new DeleteStudioInstructorCommand(tenantId, new StudioInstructorId(instructorId)),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)

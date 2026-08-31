@@ -9,10 +9,12 @@
 @inject IStudioInstructorClient Client
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IJSRuntime JS
 
 @* Instructors roster (#3335) — the durable place a practitioner sees the studio-owned teachers they create.
-   Read + add only: the StudioInstructor aggregate exposes no rename/delete command, so no per-row action is
-   offered (canon spec docs/ui/pages/practitioner/instructors/spec.md). Sibling to /practitioner/venues. *@
+   Read + add, plus a scoped delete (#4750): the StudioInstructor aggregate still exposes no rename, but an
+   UNLINKED row may now be removed (canon spec docs/ui/pages/practitioner/instructors/spec.md). Sibling to
+   /practitioner/venues. *@
 
 <PageTitle>@Localizer["Instructors.Title"]</PageTitle>
 
@@ -48,6 +50,10 @@
     }
     else
     {
+        @if (_deleteError is not null)
+        {
+            <p class="ins-error" role="alert">@_deleteError</p>
+        }
         <div class="ins-list">
             @foreach (var instructor in _instructors)
             {
@@ -61,11 +67,35 @@
                         <span class="ins-avatar" aria-hidden="true"><FlowIcon Name="profile" Size="20" /></span>
                     }
                     <span class="ins-name">@instructor.DisplayName</span>
+                    @* #4750 — an unlinked row only: a linked row is a real, consented person (DEC-032)
+                       and the aggregate's own MarkDeleted refuses it, so no affordance is offered here. *@
+                    @if (instructor.LinkedActorId is null)
+                    {
+                        <button type="button" class="ins-del" aria-label="@Localizer["Instructors.Delete"]" @onclick="() => OpenDeleteConfirm(instructor)">
+                            <FlowIcon Name="close" Size="16" />
+                        </button>
+                    }
                 </div>
             }
         </div>
     }
 </div>
+
+@* Confirm-before-destructive (component-canon §4/§10): a native <dialog>, never window.confirm — a
+   permanent removal earns this, matching TelegramSettingsBody's Revoke convention. *@
+<dialog class="ins-confirm" id="@_confirmDialogId">
+    @if (_pendingDelete is not null)
+    {
+        <h3>@Localizer["Instructors.DeleteConfirmTitle", _pendingDelete.DisplayName]</h3>
+        <p>@Localizer["Instructors.DeleteConfirmBody"]</p>
+        <div class="ins-confirm-acts">
+            <button type="button" disabled="@_isDeleting" @onclick="CloseDeleteConfirm">@Localizer["Instructors.DeleteConfirmCancel"]</button>
+            <button type="button" class="destructive" disabled="@_isDeleting" @onclick="ConfirmDeleteAsync">
+                @(_isDeleting ? Localizer["Instructors.Deleting"] : Localizer["Instructors.DeleteConfirmConfirm"])
+            </button>
+        </div>
+    }
+</dialog>
 
 @code {
     [CascadingParameter]
@@ -75,6 +105,11 @@
     private readonly List<StudioInstructorDto> _instructors = [];
     private bool _loading = true;
     private bool _loadFailed;
+
+    private readonly string _confirmDialogId = $"ins-confirm-{Guid.NewGuid():N}";
+    private StudioInstructorDto? _pendingDelete;
+    private bool _isDeleting;
+    private string? _deleteError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -114,4 +149,43 @@
     }
 
     private void GoCreate() => Nav.NavigateTo("/practitioner/instructors/new");
+
+    private async Task OpenDeleteConfirm(StudioInstructorDto instructor)
+    {
+        _pendingDelete = instructor;
+        _deleteError = null;
+        await JS.InvokeVoidAsync("flowosDialog.show", _confirmDialogId);
+    }
+
+    private async Task CloseDeleteConfirm()
+    {
+        _pendingDelete = null;
+        await JS.InvokeVoidAsync("flowosDialog.close", _confirmDialogId);
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_pendingDelete is null || _tenantId is null) return;
+
+        _isDeleting = true;
+        try
+        {
+            await Client.DeleteAsync(_tenantId.Value, _pendingDelete.Id, CancellationToken.None);
+            _instructors.RemoveAll(i => i.Id == _pendingDelete.Id);
+            _pendingDelete = null;
+            await JS.InvokeVoidAsync("flowosDialog.close", _confirmDialogId);
+        }
+        catch
+        {
+            // scheduling.instructor_delete_referenced / _requires_unlinked — the row changed state (got
+            // linked, or assigned to a slot) between the roster load and this click. Keep the dialog open
+            // and the pending row set — an inline error, not a crash, so the host can retry without
+            // re-opening the dialog (TelegramSettingsBody's ConfirmRevokeAsync convention).
+            _deleteError = Localizer["Instructors.DeleteError"];
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
+    }
 }

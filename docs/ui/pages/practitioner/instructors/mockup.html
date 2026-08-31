@@ -21,7 +21,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .list { display:flex; flex-direction:column; gap:8px; }
 .card { display:flex; gap:12px; align-items:center; background:var(--plate); border-radius:12px; padding:14px 16px; }
 .avatar { width:36px; height:36px; border-radius:50%; background:var(--paper-2); display:flex; align-items:center; justify-content:center; color:var(--sumi-4); flex-shrink:0; }
-.card-name { font:600 15px var(--sans); color:var(--sumi); }
+.card-name { font:600 15px var(--sans); color:var(--sumi); flex:1; }
+.card-del { border:none; background:none; color:var(--sumi-4); padding:6px; border-radius:8px; cursor:pointer; flex-shrink:0; }
+.card-del:hover { color:var(--rose-ink); background:var(--rose-lo); }
 .section-label { font-size:12px; color:var(--sumi-3); margin-top:10px; }
 .empty { text-align:center; color:var(--sumi-3); font-size:14px; display:flex; flex-direction:column; gap:12px; align-items:center; padding:40px 0; }
 .empty-cta { border:1.5px solid var(--take); background:none; color:var(--take); font:600 14px var(--sans); padding:10px 20px; border-radius:100px; cursor:pointer; }
@@ -43,7 +45,9 @@ h2.demo { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.0
   <div class="list">
     <div class="card"><div class="avatar" aria-hidden="true">◕</div><span class="card-name">Екатерина Калашник</span></div>
     <div class="card"><div class="avatar" aria-hidden="true">◕</div><span class="card-name">Маргарита Михальченко</span></div>
-    <div class="card"><div class="avatar" aria-hidden="true">◕</div><span class="card-name">Олег Демченко</span></div>
+    <!-- Unlinked placeholder (#4750): trailing delete only appears when LinkedActorId is null — a
+         linked row (a real, consented person, DEC-032) shows no delete affordance at all. -->
+    <div class="card"><div class="avatar" aria-hidden="true">◕</div><span class="card-name">Олег Демченко</span><button class="card-del" aria-label="Видалити">✕</button></div>
   </div>
 </div>
 

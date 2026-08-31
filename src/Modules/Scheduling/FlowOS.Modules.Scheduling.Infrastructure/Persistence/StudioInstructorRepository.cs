@@ -54,6 +54,12 @@ public sealed class StudioInstructorRepository : IStudioInstructorRepository
         return Task.CompletedTask;
     }
 
+    public Task RemoveAsync(StudioInstructor instructor, CancellationToken cancellationToken)
+    {
+        _db.StudioInstructors.Remove(instructor);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }
