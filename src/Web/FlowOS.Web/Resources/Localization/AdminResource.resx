@@ -3074,7 +3074,7 @@
     <value>The payment provider rejected this refund. You can retry it.</value>
   </data>
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
-    <value>Client (name / ID)</value>
+    <value>Client</value>
   </data>
   <data name="Payments.DescPlaceholder" xml:space="preserve">
     <value>Description (event, date)</value>

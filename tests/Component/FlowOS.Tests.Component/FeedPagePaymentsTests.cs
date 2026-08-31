@@ -1,12 +1,15 @@
 using System.Security.Claims;
 using Bunit;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.CRM;
 using FlowOS.Web.Feed;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Payments;
@@ -15,6 +18,8 @@ using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Radzen;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -27,10 +32,24 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     private static readonly Guid TenantGuid = Guid.NewGuid();
     private readonly BunitJSModuleInterop _feedFocus;
 
+    private static readonly ClientDto PayerClient = new(
+        Guid.NewGuid(), "Марта", "Дорошенко", "marta@example.com", null, "Active",
+        GdprConsentGiven: true, IsErased: false);
+
     public FeedPagePaymentsTests()
     {
         _feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
         _feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
+
+        // #4797 — RecordPaymentSheet's own FlowClientPicker (rendered whenever it opens with no
+        // PresetClient, i.e. every payments-cell trigger) resolves ICrmAdminClient at render time via
+        // FlowEntityPicker → FlowDataGrid, which renders through Radzen (mirrors SendNotificationSheetTests).
+        Services.AddRadzenComponents();
+
+        var crm = Substitute.For<ICrmAdminClient>();
+        crm.SearchClientsAsync(Arg.Any<TenantId>(), Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new PagedResult<ClientDto>([PayerClient], 1, 1, 10)));
+        Services.AddSingleton(crm);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
@@ -297,7 +316,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task ClickingRecordTrigger_OpensRecordSheet_AndConfirming_CallsRecordOfflineAsync()
+    public async Task ClickingRecordTrigger_OpensRecordSheet_SearchingAClient_AndConfirming_CallsRecordOfflineAsync()
     {
         var store = new PaymentsOnlyFeedStore([]);
         var paymentClient = new FakePaymentClient();
@@ -320,6 +339,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && !k.Enabled);
         cut.Find(".rps-opt").Click();
 
+        // #4797 — still disabled: description + amount + method chosen, but no client. The Payments
+        // cell's generic trigger opens with no PresetClient, so a real client must be searched and picked.
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && !k.Enabled);
+        SelectClient(cut);
+
         var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
         Assert.True(recordKey.Enabled);
         await cut.InvokeAsync(() => recordKey.OnClick());
@@ -328,17 +352,42 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         {
             Assert.True(paymentClient.RecordCalled);
             Assert.Equal(TenantGuid, paymentClient.LastRecordTenantId);
+            Assert.Equal(PayerClient.Id, paymentClient.LastRecordClientId);
             Assert.Equal(30000, paymentClient.LastRecordAmountKopecks);
             Assert.Empty(cut.FindComponents<RecordPaymentSheet>()); // sheet closed
         });
     }
 
+    // #4797 — the core of the task: a payment cannot be recorded without an identified client. Before the
+    // fix, Client was an optional free-typed name with no effect on which PaymentClientId the payment
+    // recorded against — this asserts the dock key itself refuses to enable without a real, resolved one.
     [Fact]
-    public void RecordSheet_RendersRequiredFieldsBeforeTheOptionalClientName()
+    public void RecordSheet_RequiresAClient_DockKeyStaysDisabledUntilOneIsChosen()
     {
-        // #3169 — required before optional (docs/ui/design-policy.md): Description, Amount and the Method
-        // picker gate the submit; the payer Client name does not (a blank Client records a valid payment),
-        // so it must render LAST. Before the fix the optional Client field led the form.
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+
+        cut.Find("input[name='pay-desc']").Change("Cash for a drop-in");
+        cut.Find("input[name='pay-amount']").Change("300");
+        cut.Find(".rps-opt").Click();
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && !k.Enabled);
+
+        SelectClient(cut);
+
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+    }
+
+    // #4797 — client is required and now leads the body (there is no field before it to require-before-
+    // optional against any more: Description/Amount/Method all follow it).
+    [Fact]
+    public void RecordSheet_RendersTheClientPickerFirst()
+    {
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
@@ -347,10 +396,22 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         var markup = cut.Markup;
-        var client = markup.IndexOf("name=\"pay-client\"", StringComparison.Ordinal);
-        Assert.True(markup.IndexOf("name=\"pay-desc\"", StringComparison.Ordinal) < client);
-        Assert.True(markup.IndexOf("name=\"pay-amount\"", StringComparison.Ordinal) < client);
-        Assert.True(markup.IndexOf("rps-methods", StringComparison.Ordinal) < client);
+        var clientPicker = markup.IndexOf("flow-client-picker", StringComparison.Ordinal);
+        Assert.True(clientPicker >= 0, "expected a FlowClientPicker in the record sheet's body");
+        Assert.True(clientPicker < markup.IndexOf("name=\"pay-desc\"", StringComparison.Ordinal));
+        Assert.True(clientPicker < markup.IndexOf("name=\"pay-amount\"", StringComparison.Ordinal));
+        Assert.True(clientPicker < markup.IndexOf("rps-methods", StringComparison.Ordinal));
+    }
+
+    private static void SelectClient(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        // Scoped to .flow-client-picker: FeedPage's OWN toolbar also has a "Search" button
+        // (FlowFeedToolbar's expand-search), which an unscoped lookup matches FIRST and clicks instead.
+        var picker = cut.Find(".flow-client-picker");
+        picker.QuerySelectorAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains(PayerClient.LastName, cut.Markup, StringComparison.Ordinal));
+        var row = cut.FindAll("tr").First(r => r.TextContent.Contains(PayerClient.LastName, StringComparison.Ordinal));
+        row.QuerySelectorAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
     }
 
     [Fact]
@@ -411,6 +472,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         public Guid? LastAcceptPaymentId { get; private set; }
         public bool RecordCalled { get; private set; }
         public Guid? LastRecordTenantId { get; private set; }
+        public Guid? LastRecordClientId { get; private set; }
         public long? LastRecordAmountKopecks { get; private set; }
 
         // #2479 — the cell loads a window (every status), not the pending-only list.
@@ -434,6 +496,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         {
             RecordCalled = true;
             LastRecordTenantId = tenantId;
+            LastRecordClientId = clientId;
             LastRecordAmountKopecks = amountKopecks;
             return Task.FromResult(Guid.NewGuid());
         }
