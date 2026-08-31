@@ -5,24 +5,27 @@
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Components
 @using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
 @inject IClientPermissionCheck Permissions
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 
-<PageTitle>Set up your studio — FlowOS</PageTitle>
+<PageTitle>@Localizer["HostOnboarding.PageTitle"] — FlowOS</PageTitle>
 
 @if (_step == 1)
 {
     <div class="ob-shell">
-        <h1 class="ob-title">What's your studio called?</h1>
-        <p class="ob-subtitle">This is how students and practitioners will find your space.</p>
+        <h1 class="ob-title">@Localizer["HostOnboarding.Step1.Title"]</h1>
+        <p class="ob-subtitle">@Localizer["HostOnboarding.Step1.Subtitle"]</p>
 
         <div class="ob-group">
             <input class="ob-text-input"
                    type="text"
-                   placeholder="e.g. Serene Flow Studio"
+                   placeholder="@Localizer["HostOnboarding.Step1.NamePlaceholder"]"
                    maxlength="120"
                    @bind="_placeName"
                    @bind:event="oninput" />
@@ -33,16 +36,16 @@
             <p class="ob-error" role="alert">@_error</p>
         }
 
-        <AuthDock AriaLabel="Studio setup">
+        <AuthDock AriaLabel="@Localizer["HostOnboarding.DockLabel"]">
             <button type="button" class="adk" @onclick="UseEmailNameAsync">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                <span>Use my name</span>
+                <span>@Localizer["HostOnboarding.Step1.UseMyName"]</span>
             </button>
             <button type="button" class="adk adk-confirm"
                     disabled="@string.IsNullOrWhiteSpace(_placeName)"
                     @onclick="@(() => { _error = null; _step = 2; })">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                <span>Next</span>
+                <span>@Shared["Common.Next"]</span>
             </button>
         </AuthDock>
     </div>
@@ -50,37 +53,37 @@
 else if (_step == 2)
 {
     <div class="ob-shell">
-        <h1 class="ob-title">Where is your studio?</h1>
-        <p class="ob-subtitle">Help students find you. Location is optional — you can add it later.</p>
+        <h1 class="ob-title">@Localizer["HostOnboarding.Step2.Title"]</h1>
+        <p class="ob-subtitle">@Localizer["HostOnboarding.Step2.Subtitle"]</p>
 
         <div class="ob-group">
-            <label class="ob-group-label">Street address</label>
+            <label class="ob-group-label">@Localizer["HostOnboarding.Step2.StreetAddress"]</label>
             <input class="ob-text-input"
                    type="text"
-                   placeholder="e.g. 12 Oak Lane"
+                   placeholder="@Localizer["HostOnboarding.Step2.StreetPlaceholder"]"
                    maxlength="200"
                    @bind="_streetAddress"
                    @bind:event="oninput" />
         </div>
 
         <div class="ob-group">
-            <label class="ob-group-label">City</label>
+            <label class="ob-group-label">@Localizer["HostOnboarding.Step2.City"]</label>
             <input class="ob-text-input"
                    type="text"
-                   placeholder="e.g. Portland"
+                   placeholder="@Localizer["HostOnboarding.Step2.CityPlaceholder"]"
                    maxlength="100"
                    @bind="_addressLocality"
                    @bind:event="oninput" />
         </div>
 
-        <AuthDock AriaLabel="Studio setup">
+        <AuthDock AriaLabel="@Localizer["HostOnboarding.DockLabel"]">
             <button type="button" class="adk" @onclick="@(() => _step = 1)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-                <span>Back</span>
+                <span>@Shared["Common.Back"]</span>
             </button>
             <button type="button" class="adk adk-confirm" @onclick="@(() => _step = 3)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                <span>Next</span>
+                <span>@Shared["Common.Next"]</span>
             </button>
         </AuthDock>
     </div>
@@ -88,8 +91,8 @@ else if (_step == 2)
 else if (_step == 3)
 {
     <div class="ob-shell">
-        <h1 class="ob-title">What disciplines does your space welcome?</h1>
-        <p class="ob-subtitle">You can update this at any time from studio settings.</p>
+        <h1 class="ob-title">@Localizer["HostOnboarding.Step3.Title"]</h1>
+        <p class="ob-subtitle">@Localizer["HostOnboarding.Step3.Subtitle"]</p>
 
         @* FlowOS#4104 — DisciplineMultiSelect in Inline mode (component-canon §2 — Discipline
            multiselect). No trigger/collapse — this step's only content. Closes the path-B unification:
@@ -101,16 +104,16 @@ else if (_step == 3)
                                 OnToggleAll="ToggleAllDisciplines"
                                 Mode="DisciplineMultiSelectMode.Inline"
                                 EnableSearch="false"
-                                Label="Disciplines" />
+                                Label="@Localizer["HostOnboarding.Step3.DisciplinesLabel"]" />
 
-        <AuthDock AriaLabel="Studio setup">
+        <AuthDock AriaLabel="@Localizer["HostOnboarding.DockLabel"]">
             <button type="button" class="adk" @onclick="@(() => _step = 2)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-                <span>Back</span>
+                <span>@Shared["Common.Back"]</span>
             </button>
             <button type="button" class="adk adk-confirm" @onclick="@(() => _step = 4)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                <span>Next</span>
+                <span>@Shared["Common.Next"]</span>
             </button>
         </AuthDock>
     </div>
@@ -124,11 +127,11 @@ else
        left blank or invalid it falls back server-side to the same default every other provisioning
        door already uses. *@
     <div class="ob-shell">
-        <h1 class="ob-title">Name your first space</h1>
-        <p class="ob-subtitle">Where will you hold classes? You can add more spaces or edit this one later from studio settings.</p>
+        <h1 class="ob-title">@Localizer["HostOnboarding.Step4.Title"]</h1>
+        <p class="ob-subtitle">@Localizer["HostOnboarding.Step4.Subtitle"]</p>
 
         <div class="ob-group">
-            <label class="ob-group-label">Space name</label>
+            <label class="ob-group-label">@Localizer["HostOnboarding.Step4.SpaceName"]</label>
             <input class="ob-text-input"
                    type="text"
                    placeholder="@_placeName"
@@ -138,7 +141,7 @@ else
         </div>
 
         <div class="ob-group">
-            <label class="ob-group-label">Capacity</label>
+            <label class="ob-group-label">@Localizer["HostOnboarding.Step4.Capacity"]</label>
             <input class="ob-text-input"
                    type="number"
                    min="1"
@@ -162,14 +165,14 @@ else
             }
             <input type="hidden" name="SpaceName" value="@(string.IsNullOrWhiteSpace(_spaceName) ? _placeName : _spaceName)" />
             <input type="hidden" name="SpaceCapacity" value="@_spaceCapacity" />
-            <AuthDock AriaLabel="Studio setup">
+            <AuthDock AriaLabel="@Localizer["HostOnboarding.DockLabel"]">
                 <button type="button" class="adk" @onclick="@(() => _step = 3)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-                    <span>Back</span>
+                    <span>@Shared["Common.Back"]</span>
                 </button>
                 <button type="submit" class="adk adk-confirm">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 6"/></svg>
-                    <span>Open my studio</span>
+                    <span>@Localizer["HostOnboarding.Step4.Submit"]</span>
                 </button>
             </AuthDock>
         </form>
