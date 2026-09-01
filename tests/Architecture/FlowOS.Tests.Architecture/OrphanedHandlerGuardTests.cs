@@ -107,7 +107,6 @@ public sealed class OrphanedHandlerGuardTests
         ["RevokeRelationshipChannelHandler"] = "#2559 — no caller since it was written",
         ["GetCollaborationHandler"] = "#2559 — no caller since it was written",
         ["SetSlugHandler"] = "#2559 — no caller since it was written",
-        ["SuspendPractitionerProfileHandler"] = "#2559 — no caller since it was written",
         ["GetPaymentProviderConnectionQueryHandler"] = "#2559 — no caller since it was written",
 
         // ── Messenger module foundation (#3706): domain+application scaffold, deliberately stopping short
