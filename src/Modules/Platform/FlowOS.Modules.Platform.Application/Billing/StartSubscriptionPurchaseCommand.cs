@@ -9,6 +9,9 @@ namespace FlowOS.Modules.Platform.Application.Billing;
 // posts to LiqPay. No new domain transition: Subscription.StartTrial creates the row, and
 // ReconcileBillingWebhookHandler's existing Capture-purpose branch (untouched by this task) attaches the
 // card and Activates it — exactly the same path a card-replacement capture already takes.
+//
+// #4890 — this is also the acceptance point: buying a public offer IS accepting it, so the editions in
+// force are snapshotted onto the row in the SAME transaction that creates it.
 public sealed record StartSubscriptionPurchaseCommand(SubscriptionSubject Subject, BillingPeriod Period, string? ResultUrl);
 
 public sealed class StartSubscriptionPurchaseHandler
@@ -22,17 +25,20 @@ public sealed class StartSubscriptionPurchaseHandler
     private readonly ISubscriptionRepository _subscriptions;
     private readonly IBillingProvider _provider;
     private readonly IBillingReceiptEmailResolver _receiptEmails;
+    private readonly IAcceptedTermsResolver _acceptedTerms;
     private readonly SubscriptionChargeOptions _options;
 
     public StartSubscriptionPurchaseHandler(
         ISubscriptionRepository subscriptions,
         IBillingProvider provider,
         IBillingReceiptEmailResolver receiptEmails,
+        IAcceptedTermsResolver acceptedTerms,
         SubscriptionChargeOptions options)
     {
         _subscriptions = subscriptions;
         _provider = provider;
         _receiptEmails = receiptEmails;
+        _acceptedTerms = acceptedTerms;
         _options = options;
     }
 
@@ -42,12 +48,24 @@ public sealed class StartSubscriptionPurchaseHandler
         if (await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false) is not null)
             throw new InvalidOperationException("platform.subscription.already_exists");
 
+        // #4890 — resolved BEFORE the row is created, so a purchase can never be committed without the
+        // evidence of what was accepted. Refused rather than sold under unnameable terms: the offer is the
+        // contract, and selling with no published edition to point at is the defect this closes, not an
+        // edge case to degrade through.
+        var accepted = await _acceptedTerms.ResolveInForceAsync(cancellationToken).ConfigureAwait(false);
+        if (accepted.Count == 0)
+            throw new InvalidOperationException("platform.subscription.terms_not_published");
+
+        // Minted before the save so the acceptance and the order it settles under commit together — the
+        // record must be able to say WHICH payment concluded the contract, not merely that one was started.
+        var orderId = BillingOrderReference.New(BillingChargePurpose.Capture, command.Subject).ToOrderId();
+
         var subscription = Subscription.StartTrial(command.Subject, SubscriptionPlan.Pro, command.Period, now, BridgeTrialLength);
+        subscription.RecordTermsAcceptance(accepted, orderId, now);
         await _subscriptions.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var receiptEmail = await _receiptEmails.ResolveAsync(command.Subject, cancellationToken).ConfigureAwait(false);
-        var orderId = BillingOrderReference.New(BillingChargePurpose.Capture, command.Subject).ToOrderId();
         var context = new BillingChargeContext(
             Amount: SubscriptionPlanPricing.PriceFor(command.Subject.Kind, command.Period),
             Description: _options.Description,

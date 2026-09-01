@@ -115,6 +115,18 @@
   <data name="Plans.RecurringDisclosure" xml:space="preserve">
     <value>We'll save your card. Renews automatically. Cancelling a subscription stops any further charges.</value>
   </data>
+  <data name="Plans.Acceptance.Prefix" xml:space="preserve">
+    <value>By subscribing you accept:</value>
+  </data>
+  <data name="Plans.Acceptance.Edition" xml:space="preserve">
+    <value>ed. {0}</value>
+  </data>
+  <data name="Plans.Acceptance.Offer" xml:space="preserve">
+    <value>Public offer</value>
+  </data>
+  <data name="Plans.Acceptance.RefundPolicy" xml:space="preserve">
+    <value>Refund policy</value>
+  </data>
   <data name="Plans.CheckoutResultAria" xml:space="preserve">
     <value>Complete the purchase</value>
   </data>

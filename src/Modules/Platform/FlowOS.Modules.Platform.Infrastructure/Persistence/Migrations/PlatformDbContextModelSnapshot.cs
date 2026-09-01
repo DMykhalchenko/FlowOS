@@ -682,6 +682,15 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
+                    b.Property<string>("TermsAcceptanceOrderId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("terms_acceptance_order_id");
+
+                    b.Property<DateTimeOffset?>("TermsAcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("terms_accepted_at");
+
                     b.Property<DateTimeOffset?>("TrialEndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("trial_ends_at");
@@ -1192,6 +1201,51 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.HasIndex("ApplicationId", "Status", "Subject", "Type");
 
                     b.ToTable("OpenIddictTokens", "public");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.Subscription", b =>
+                {
+                    b.OwnsMany("FlowOS.Modules.Platform.Domain.Subscriptions.AcceptedLegalDocument", "AcceptedTerms", b1 =>
+                        {
+                            b1.Property<int>("id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("id"));
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("document_id");
+
+                            b1.Property<DateTimeOffset>("EffectiveFrom")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("effective_from");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("kind");
+
+                            b1.Property<int>("Version")
+                                .HasColumnType("integer")
+                                .HasColumnName("version");
+
+                            b1.Property<Guid>("subscription_id")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("id");
+
+                            b1.HasIndex("subscription_id", "Kind")
+                                .IsUnique();
+
+                            b1.ToTable("subscription_accepted_terms", "platform");
+
+                            b1.WithOwner()
+                                .HasForeignKey("subscription_id");
+                        });
+
+                    b.Navigation("AcceptedTerms");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

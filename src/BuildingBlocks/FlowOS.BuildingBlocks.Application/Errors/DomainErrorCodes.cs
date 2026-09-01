@@ -288,6 +288,11 @@ public static class DomainErrorCodes
         // AlreadyExists, not just an internal caller-bug message.
         public const string CancellationAlreadyScheduled = "platform.subscription.cancellation_already_scheduled";
 
+        // #4890 — no published public offer (or refund policy) to accept, so there is nothing to conclude a
+        // contract UNDER. User-facing because the buyer is the one stopped: they clicked a live CTA and the
+        // sale is refused for a reason that is ours, not theirs.
+        public const string TermsNotPublished = "platform.subscription.terms_not_published";
+
         // Caller-bug guard, not user-facing: RequestSubscriptionCancellationHandler is only ever reached
         // from a surface that already loaded a subscription, so "no row" here means a stale UI call, not a
         // real user scenario — no localization needed, same as the domain's own invalid_transition.

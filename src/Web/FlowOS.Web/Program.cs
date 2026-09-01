@@ -367,6 +367,10 @@ builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
 builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionBillingClient, FlowOS.Web.Billing.SubscriptionBillingClient>();
+// #4890 — the acceptance snapshot a purchase records. Registered HERE, not in PlatformInfrastructure,
+// because it is the only place ContentHub (publisher) and Platform (subscription) are both visible.
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IAcceptedTermsResolver,
+    FlowOS.Web.Billing.AcceptedTermsResolver>();
 // #3111 — the sign-up list with contacts. Scope-isolated like StudioSettingsClient (ADR-0014): it is
 // opened from EventDetail, which already has its own reads in flight on the circuit's DbContext.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, FlowOS.Web.Scheduling.SignUpListClient>();

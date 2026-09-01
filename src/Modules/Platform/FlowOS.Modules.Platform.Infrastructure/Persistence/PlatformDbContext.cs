@@ -379,6 +379,31 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
                 db.Property(x => x.Reason).HasColumnName("discount_reason").HasMaxLength(500);
                 db.Property(x => x.RemainingPeriods).HasColumnName("discount_remaining_periods");
             });
+            // #4890 — the offer editions accepted at purchase, and the order the accepting payment settles
+            // under. TermsAcceptanceOrderId is deliberately a SECOND order column beside pending_charge_order_id:
+            // that one is in-flight lifecycle state and gets cleared, this one is evidence and never does.
+            b.Property(s => s.TermsAcceptedAt).HasColumnName("terms_accepted_at");
+            b.Property(s => s.TermsAcceptanceOrderId).HasColumnName("terms_acceptance_order_id").HasMaxLength(200);
+            // A child TABLE rather than a complex property, because a subscription accepts SEVERAL documents
+            // (offer + refund policy today, more later) and a third one must not cost a migration per column.
+            // Kind is stored as a STRING — see AcceptedLegalDocumentKind on why this enum is the one exception
+            // to this context's store-enums-by-ordinal rule.
+            b.OwnsMany(s => s.AcceptedTerms, ab =>
+            {
+                ab.ToTable("subscription_accepted_terms", "platform");
+                ab.WithOwner().HasForeignKey("subscription_id");
+                ab.Property<int>("id").ValueGeneratedOnAdd();
+                ab.HasKey("id");
+                ab.Property(x => x.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(50);
+                ab.Property(x => x.DocumentId).HasColumnName("document_id");
+                ab.Property(x => x.Version).HasColumnName("version");
+                ab.Property(x => x.EffectiveFrom).HasColumnName("effective_from");
+                // One row per kind per subscription — the aggregate refuses a duplicate kind, this is the
+                // hard backstop, and it is what makes "which offer edition did this buyer accept" a single
+                // answer rather than a list to disambiguate.
+                ab.HasIndex("subscription_id", nameof(AcceptedLegalDocument.Kind)).IsUnique();
+            });
+            b.Navigation(s => s.AcceptedTerms).HasField("_acceptedTerms").UsePropertyAccessMode(PropertyAccessMode.Field);
             b.Ignore(s => s.DomainEvents);
 
             // One subscription per subject (#3175) — a UNIQUE index on (subject_kind, subject_id). Created

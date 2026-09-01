@@ -94,6 +94,22 @@
             }
         </div>
 
+        @* #4890 — the acceptance line. One line under the grid rather than one per card: all three CTAs
+           conclude the SAME contract, and repeating legal text three times on a 390px screen buries it.
+           It names the exact editions the purchase will record (SubscriptionClient.GetTermsInForceAsync —
+           the same resolver StartSubscriptionPurchaseHandler snapshots from), so what the buyer was shown
+           and what the row stores cannot disagree. *@
+        @if (_terms.Count > 0)
+        {
+            <p class="pc-plans-acceptance flow-muted">
+                @Localizer["Plans.Acceptance.Prefix"]
+                @foreach (var (term, index) in _terms.Select((t, i) => (t, i)))
+                {
+                    @(index == 0 ? string.Empty : " · ")<a class="pc-plans-acceptance-link" href="@TermRoute(term.Kind)" target="_blank" rel="noopener">@Localizer[TermNameKey(term.Kind)] (@Localizer["Plans.Acceptance.Edition", term.Version])</a>
+                }
+            </p>
+        }
+
         @if (_message is not null)
         {
             <p class="@(_isError ? "flow-inline-message flow-inline-message-error" : "flow-inline-message flow-inline-message-success")" role="@(_isError ? "alert" : "status")">
@@ -135,6 +151,7 @@
     private SubscriptionPurchaseResult? _checkout;
     private string? _message;
     private bool _isError;
+    private IReadOnlyList<AcceptedTermsView> _terms = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -150,6 +167,11 @@
         {
             var view = await SubscriptionClient.GetForTenantAsync(_tenantId.Value, CancellationToken.None);
             _currentState = view.State;
+            // #4890 — read SEQUENTIALLY, never in parallel with the read above: both resolve their own child
+            // scope but the circuit is still one Blazor Server connection, and overlapping awaits here are the
+            // #2453 shape. Failure leaves _terms empty, which hides the line rather than showing a wrong
+            // edition — the purchase itself is refused server-side either way.
+            _terms = await SubscriptionClient.GetTermsInForceAsync(CancellationToken.None);
         }
         catch (Exception ex)
         {
@@ -169,6 +191,24 @@
     ];
 
     private sealed record PlanOption(BillingPeriod Period, string NameKey, string DetailKey);
+
+    // The public routes the two accepted instruments live at (LegalDocumentPage.razor owns the same map for
+    // its own see-also links). Kept next to the render so adding a third accepted kind is one edit in one
+    // place; the fallbacks are unreachable today and exist only so an unmapped kind degrades to a working
+    // link rather than throwing inside a render.
+    private static string TermRoute(AcceptedLegalDocumentKind kind) => kind switch
+    {
+        AcceptedLegalDocumentKind.PublicOffer => "/offer",
+        AcceptedLegalDocumentKind.RefundPolicy => "/refund-policy",
+        _ => "/",
+    };
+
+    private static string TermNameKey(AcceptedLegalDocumentKind kind) => kind switch
+    {
+        AcceptedLegalDocumentKind.PublicOffer => "Plans.Acceptance.Offer",
+        AcceptedLegalDocumentKind.RefundPolicy => "Plans.Acceptance.RefundPolicy",
+        _ => "Plans.Acceptance.Offer",
+    };
 
     // Reads the SAME source `StartSubscriptionPurchaseHandler` charges (SubscriptionPlanPricing.PriceFor) —
     // never a literal price string — so a future re-price cannot leave the displayed amount and the actual

@@ -88,3 +88,12 @@ public sealed record SubscriptionDiscountExpired(
 public sealed record SubscriptionRenewedWithoutCharge(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At,
     DateTimeOffset CurrentPeriodEndsAt, Money Amount, string Reason);
+
+// The buyer accepted the offer (#4890). Raised once, at the moment the purchase is submitted — the act of
+// paying IS the acceptance of a public offer, so this carries the exact published editions that were in
+// force then, plus the order the payment will settle under, and is the evidence a contract was concluded.
+// Nothing consumes it yet; it exists so a settlement/reporting consumer can be added without re-deriving
+// the acceptance from the row.
+public sealed record SubscriptionTermsAccepted(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject,
+    IReadOnlyList<AcceptedLegalDocument> Documents, string OrderId, DateTimeOffset AcceptedAt);
