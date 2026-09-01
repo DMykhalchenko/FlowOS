@@ -14,6 +14,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Studios;
 
@@ -143,9 +144,11 @@ internal static class SyntezProductionProvisioner
             await ActivateHostFacetAsync(services, new PlatformActorId(host.Id), cancellationToken).ConfigureAwait(false);
         }
 
+        var facts = services.GetRequiredService<IOptions<ReferenceTenantOptions>>().Value;
+
         var hostActorId = await AttachHostAsync(services, users, host, tenantId, cancellationToken).ConfigureAwait(false);
-        await EnsurePractitionerAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
-        await EnsureStudioInstructorAsync(services, tenantId, hostActorId, cancellationToken).ConfigureAwait(false);
+        await EnsurePractitionerAsync(services, hostActorId, facts, cancellationToken).ConfigureAwait(false);
+        await EnsureStudioInstructorAsync(services, tenantId, hostActorId, facts, cancellationToken).ConfigureAwait(false);
 
         // No hall photo and no avatar: the committed ones are DEMO imagery cycled across seeded studios
         // (SeedImages' own comment), and a public page that shows a stranger's room or a stock portrait
@@ -235,8 +238,9 @@ internal static class SyntezProductionProvisioner
     // strand a profile created just before a failure — no discipline, never activated, and no later run
     // able to notice. The display name stays create-only: no rename command exists on this aggregate.
     private static async Task EnsurePractitionerAsync(
-        IServiceProvider services, PlatformActorId hostActorId, CancellationToken cancellationToken)
+        IServiceProvider services, PlatformActorId hostActorId, ReferenceTenantOptions facts, CancellationToken cancellationToken)
     {
+        var hostName = ReferenceTenantOptions.Required(facts.HostName, "HostName");
         var profiles = services.GetRequiredService<IPractitionerProfileRepository>();
         var profile = await profiles.FindByActorAsync(hostActorId, cancellationToken).ConfigureAwait(false);
 
@@ -244,7 +248,7 @@ internal static class SyntezProductionProvisioner
             ? profile.Id
             : new PractitionerProfileId(
                 (await services.GetRequiredService<CreatePractitionerProfileHandler>()
-                    .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, SyntezStudioFacts.HostName), cancellationToken)
+                    .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, hostName), cancellationToken)
                     .ConfigureAwait(false)).Id);
 
         if (profile is null || !profile.Disciplines.Any(d => d.Name == SyntezStudioFacts.PractitionerDiscipline))
@@ -268,11 +272,13 @@ internal static class SyntezProductionProvisioner
     }
 
     // Create and link are two SaveChanges with no uniqueness constraint between them, so keying idempotency
-    // off the LINK alone would create a second «Маргарита Михальченко» after a failure in between. Match the
+    // off the LINK alone would create a second «the studio's founder» after a failure in between. Match the
     // roster entry by name as well, and link whichever one is found.
     private static async Task EnsureStudioInstructorAsync(
-        IServiceProvider services, TenantId tenantId, PlatformActorId hostActorId, CancellationToken cancellationToken)
+        IServiceProvider services, TenantId tenantId, PlatformActorId hostActorId, ReferenceTenantOptions facts,
+        CancellationToken cancellationToken)
     {
+        var hostName = ReferenceTenantOptions.Required(facts.HostName, "HostName");
         var instructors = await services.GetRequiredService<IStudioInstructorRepository>()
             .GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
@@ -280,13 +286,13 @@ internal static class SyntezProductionProvisioner
             return;
 
         var orphan = instructors.FirstOrDefault(
-            i => i.DisplayName == SyntezStudioFacts.HostName && i.LinkedActorId is null);
+            i => i.DisplayName == hostName && i.LinkedActorId is null);
 
         var instructorId = orphan is not null
             ? orphan.Id
             : new StudioInstructorId(
                 (await services.GetRequiredService<CreateStudioInstructorHandler>()
-                    .HandleAsync(new CreateStudioInstructorCommand(tenantId, SyntezStudioFacts.HostName), cancellationToken)
+                    .HandleAsync(new CreateStudioInstructorCommand(tenantId, hostName), cancellationToken)
                     .ConfigureAwait(false)).Id);
 
         await services.GetRequiredService<LinkInstructorActorHandler>()

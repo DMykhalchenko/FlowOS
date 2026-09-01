@@ -10,40 +10,33 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Web.Studios;
 
-// THE «СИНТЕЗ» STUDIO, STATED ONCE (#4328).
+// THE «СИНТЕЗ» STUDIO'S STRUCTURE, STATED ONCE (#4328).
 //
 // Two callers now compose this studio and they must not drift: `ReferenceSyntezScenario` lays it down on
 // staging as the эталон fixture, and `SyntezProductionProvisioner` lays it down on production for the real
-// launch. The facts are the same studio either way — the address is one address — so they live here and
-// neither caller carries its own copy. What differs between the two is IDENTITY (a fixture host with a
-// hard-coded password vs. a real account that registered through the product's own door), and identity is
-// exactly what this file does not hold.
+// launch. The STRUCTURE is the same studio either way — which pages, which blocks, in which order — so it
+// lives here and neither caller carries its own copy. The FACTS (the host's name, address, telephone, her
+// biography, the price list) do NOT live here — they are personal and commercial data belonging to a real
+// third party, and #4871 moved them to `ReferenceTenantOptions`, bound from configuration outside this
+// repository. What differs between the two callers is IDENTITY (a fixture host with a hard-coded password
+// vs. a real account that registered through the product's own door), and identity is exactly what this
+// file does not hold either.
 //
-// The content below was read off STAGING on 2026-08-23, not off the previous seed, because the seed had
-// already drifted from what the studio actually publishes: `pro-prostir` gained a fourth section and a CTA
-// in /admin, and two whole pages — «Перший візит» and «Ціни» — were authored there and existed in no
+// The page STRUCTURE below was read off STAGING on 2026-08-23, not off the previous seed, because the seed
+// had already drifted from what the studio actually publishes: `pro-prostir` gained a fourth section and a
+// CTA in /admin, and two whole pages — «Перший візит» and «Ціни» — were authored there and existed in no
 // committed artifact at all. A fixture that cannot reproduce the thing it is a fixture of is the defect
 // #3653/#3721/#3724 kept finding one field at a time; this is the same finding at page scale.
 internal static class SyntezStudioFacts
 {
     internal const string TenantName = "Синтез";
     internal const string Slug = "syntez";
-    internal const string HostName = "Маргарита Михальченко";
 
     // #3898 — the tenant was originally seeded as `sintez` and carried that slug for months.
     internal const string LegacySlug = "sintez";
 
-    // вул. Юрківська, 28, Київ. The house number was confirmed by the owner on 2026-08-06. The street is
-    // spelled as STAGING holds it («Юрківська вулиця, 28» — the form the address picker produced), not as
-    // the first seed typed it: the storefront shows this string, and the two spellings would otherwise
-    // make production and staging render different addresses for one building.
-    internal const string StreetAddress = "Юрківська вулиця, 28";
     internal const string AddressLocality = "Київ";
     internal const string TimeZoneId = "Europe/Kyiv";
-
-    // The studio's own published number (#3662). Booking does not open until 28.08, so calling is the
-    // single contact path of the launch, not a detail.
-    internal const string Telephone = "+380633401101";
 
     internal const string HallName = "Головний зал";
     internal const int HallCapacity = 12;
@@ -91,10 +84,10 @@ internal static class SyntezStudioFacts
     /// /admin/settings and a re-run must not revert her. Every field the command carries is passed through:
     /// omitting one wipes the stored value (#3519).
     /// </summary>
-    internal static UpdateStudioSettingsCommand? StudioSettingsTopUpFor(Tenant tenant)
+    internal static UpdateStudioSettingsCommand? StudioSettingsTopUpFor(Tenant tenant, ReferenceTenantOptions facts)
     {
-        var telephone = FillIfMissing(tenant.Telephone, Telephone);
-        var streetAddress = FillIfMissing(tenant.StreetAddress, StreetAddress);
+        var telephone = FillIfMissing(tenant.Telephone, ReferenceTenantOptions.Required(facts.Telephone, "Telephone"));
+        var streetAddress = FillIfMissing(tenant.StreetAddress, ReferenceTenantOptions.Required(facts.StreetAddress, "StreetAddress"));
         var addressLocality = FillIfMissing(tenant.AddressLocality, AddressLocality);
         // TimeZoneId is non-nullable and starts at the platform default, so "missing" means "still UTC".
         var timeZoneId = tenant.TimeZoneId == Tenant.DefaultTimeZoneId ? TimeZoneId : tenant.TimeZoneId;
@@ -187,112 +180,84 @@ internal static class SyntezStudioFacts
     internal sealed record PageDefinition(string Slug, string Title, IReadOnlyList<ContentBlockRequest> Blocks);
 
     /// <summary>
-    /// The TENANT-owned pages, served at <c>/pages/syntez/{slug}</c>. Read off staging 2026-08-23.
+    /// The TENANT-owned pages, served at <c>/pages/syntez/{slug}</c>. Structure read off staging
+    /// 2026-08-23; the prose that names the address or a price (#4871) comes from
+    /// <paramref name="facts"/>.<c>Content</c> instead.
     /// </summary>
-    internal static IReadOnlyList<PageDefinition> TenantPages { get; } =
-    [
-        new("pro-prostir", "Про простір «Синтез Йога»",
+    internal static IReadOnlyList<PageDefinition> TenantPages(ReferenceTenantOptions facts)
+    {
+        var content = facts.Content;
+        return
         [
-            Heading(1, "Простір «Синтез Йога»", level: 1),
-            RichText(2,
-                "«Синтез Йога» — простір комплексного відновлення у Подільському районі Києва "
-              + "(вул. Юрківська, 28), за 5 хвилин від метро.\n\n"
-              + "Ми поєднуємо групові заняття з йоги та тілесних практик, звукові медитації, дихальні "
-              + "техніки й тематичні майстер-класи в одному безпечному просторі — щоб не збирати послуги "
-              + "по різних місцях, а отримувати системну підтримку там, де комфортно."),
-            Heading(3, "Наш підхід", level: 3),
-            RichText(4,
-                "Заняття будуються на поєднанні професійного викладання йоги з медичними знаннями в "
-              + "галузі анатомії, фізіології та біомеханіки — безпечно, обґрунтовано і з увагою до "
-              + "індивідуальних особливостей кожного учасника. Невеликі групи дозволяють приділяти "
-              + "достатньо уваги кожній людині."),
-            Heading(5, "Абонементи", level: 3),
-            RichText(6,
-                "Познайомитися з простором можна на пробному занятті за 300 грн. Далі — абонементи на "
-              + "4, 8 або 12 занять: що більше відвідувань, то нижча вартість одного заняття."),
-            Heading(7, "У просторі", level: 3),
-            RichText(8,
-                "У просторі є все необхідне для комфортної практики: професійні килимки, блоки, ремені "
-              + "та інший допоміжний інвентар. Для медитацій і завершення занять використовуються дів'я, "
-              + "співоча чаша та дзвіночки, що допомагають створити атмосферу спокою, присутності та "
-              + "глибшого занурення в практику. 12 — максимальна кількість відвідувачів для групових занять."),
-            CtaAddressingFact(9, "Подивитися розклад", TenantFact.ScheduleUrl),
-        ]),
-        new("pershyi-vizyt", "Перший візит",
-        [
-            Heading(1, "Якщо ви йдете вперше", level: 1),
-            RichText(2,
-                "Пробне заняття коштує 300 грн — щоб познайомитися з простором і зрозуміти, чи вам підходить.\n\n"
-              + "Із собою нічого спеціального брати не потрібно — у студії є професійні килимки, блоки, "
-              + "ремені та інший інвентар для практики. Вдягніться зручно — у чому вам комфортно рухатися. "
-              + "Приходьте за 10–15 хвилин до початку, щоб спокійно переодягнутися і влаштуватися.\n\n"
-              + "Якщо ви ніколи не займалися — це нормально і про це варто сказати перед заняттям. "
-              + "Практику адаптують."),
-            Heading(3, "Як оплатити", level: 3),
-            RichText(4, "Оплата на місці. Онлайн-оплата запрацює разом із записом."),
-            // #4590/#4593 — addresses the tenant's own phone, resolved at render time, instead of
-            // storing a literal that can drift from what the owner edits in /admin/settings.
-            CtaAddressingFact(5, "Зателефонувати", TenantFact.Telephone),
-            Cta(6, "Написати в Instagram", "https://www.instagram.com/syntez.yoga"),
-        ]),
-        new("tsiny", "Ціни",
-        [
-            Heading(1, "Ціни", level: 1),
-            RichText(2,
-                "Пробне заняття — 300 грн. Щоб познайомитися з простором і зрозуміти, чи вам підходить.\n\n"
-              + "Разове групове заняття — 500 грн.\nІндивідуальне заняття — 1 200 грн.\n\n"
-              + "Абонементи:\n4 заняття — 1 900 грн (475 грн за заняття)\n"
-              + "8 занять — 3 600 грн (450 грн за заняття)\n"
-              + "12 занять — 4 800 грн (400 грн за заняття)\n\n"
-              + "Що більше занять в абонементі, то дешевше коштує одне."),
-            RichText(3, "Оплата та оформлення абонемента — у студії. Онлайн-оплата запрацює разом із записом."),
-            // #4593 — addresses the tenant's current slug at render time, so this CTA cannot repeat the
-            // legacy-slug drift a comment here used to warn about (a hand-typed /s/sintez/classes that
-            // only kept working via PublicSurfaceExistenceMiddleware's redirect).
-            CtaAddressingFact(4, "Розклад", TenantFact.ScheduleUrl),
-        ]),
-    ];
+            new("pro-prostir", "Про простір «Синтез Йога»",
+            [
+                Heading(1, "Простір «Синтез Йога»", level: 1),
+                RichText(2, ReferenceTenantOptions.Required(content.SpaceIntro, "Content.SpaceIntro")),
+                Heading(3, "Наш підхід", level: 3),
+                RichText(4,
+                    "Заняття будуються на поєднанні професійного викладання йоги з медичними знаннями в "
+                  + "галузі анатомії, фізіології та біомеханіки — безпечно, обґрунтовано і з увагою до "
+                  + "індивідуальних особливостей кожного учасника. Невеликі групи дозволяють приділяти "
+                  + "достатньо уваги кожній людині."),
+                Heading(5, "Абонементи", level: 3),
+                RichText(6, ReferenceTenantOptions.Required(content.SpaceSubscriptionsNote, "Content.SpaceSubscriptionsNote")),
+                Heading(7, "У просторі", level: 3),
+                RichText(8,
+                    "У просторі є все необхідне для комфортної практики: професійні килимки, блоки, ремені "
+                  + "та інший допоміжний інвентар. Для медитацій і завершення занять використовуються дів'я, "
+                  + "співоча чаша та дзвіночки, що допомагають створити атмосферу спокою, присутності та "
+                  + "глибшого занурення в практику. 12 — максимальна кількість відвідувачів для групових занять."),
+                CtaAddressingFact(9, "Подивитися розклад", TenantFact.ScheduleUrl),
+            ]),
+            new("pershyi-vizyt", "Перший візит",
+            [
+                Heading(1, "Якщо ви йдете вперше", level: 1),
+                RichText(2, ReferenceTenantOptions.Required(content.FirstVisitIntro, "Content.FirstVisitIntro")),
+                Heading(3, "Як оплатити", level: 3),
+                RichText(4, "Оплата на місці. Онлайн-оплата запрацює разом із записом."),
+                // #4590/#4593 — addresses the tenant's own phone, resolved at render time, instead of
+                // storing a literal that can drift from what the owner edits in /admin/settings.
+                CtaAddressingFact(5, "Зателефонувати", TenantFact.Telephone),
+                Cta(6, "Написати в Instagram", "https://www.instagram.com/syntez.yoga"),
+            ]),
+            new("tsiny", "Ціни",
+            [
+                Heading(1, "Ціни", level: 1),
+                RichText(2, ReferenceTenantOptions.Required(content.PriceList, "Content.PriceList")),
+                RichText(3, "Оплата та оформлення абонемента — у студії. Онлайн-оплата запрацює разом із записом."),
+                // #4593 — addresses the tenant's current slug at render time, so this CTA cannot repeat the
+                // legacy-slug drift a comment here used to warn about (a hand-typed /s/sintez/classes that
+                // only kept working via PublicSurfaceExistenceMiddleware's redirect).
+                CtaAddressingFact(4, "Розклад", TenantFact.ScheduleUrl),
+            ]),
+        ];
+    }
 
     /// <summary>
     /// The founder's ACTOR-owned page, served at <c>/p/{actor-slug}/pages/{slug}</c>. It belongs to the
-    /// person, not the studio: it travels with her if she ever teaches somewhere else.
+    /// person, not the studio: it travels with her if she ever teaches somewhere else. Every paragraph is
+    /// her biography — the personal data #4871 moved to <paramref name="facts"/>.
     /// </summary>
-    internal static PageDefinition FounderPage { get; } =
-        new("pro-zasnovnytsyu", "Про засновницю",
+    internal static PageDefinition FounderPage(ReferenceTenantOptions facts)
+    {
+        var bio = facts.FounderBio;
+        return new("pro-zasnovnytsyu", "Про засновницю",
         [
-            Heading(1, HostName, level: 1),
-            RichText(2,
-                "Лікар-кардіолог з понад 10-річним клінічним досвідом та сертифікований викладач йоги "
-              + "(RYT 100)."),
+            Heading(1, ReferenceTenantOptions.Required(facts.HostName, "HostName"), level: 1),
+            RichText(2, ReferenceTenantOptions.Required(bio.Intro, "FounderBio.Intro")),
             Heading(3, "Медична освіта", level: 3),
-            RichText(4,
-                "Ужгородський національний університет, медичний факультет, спеціальність «Лікувальна "
-              + "справа» (2004–2010). Інтернатура за спеціальністю «Внутрішні хвороби», Інститут "
-              + "геронтології ім. Д.Ф. Чеботарьова НМАПО імені П.Л. Шупика (2010–2012). Професійна "
-              + "підготовка за спеціальністю «Кардіологія», Інститут кардіології ім. М.Д. Стражеска "
-              + "НМАПО імені П.Л. Шупика (2012)."),
+            RichText(4, ReferenceTenantOptions.Required(bio.MedicalEducation, "FounderBio.MedicalEducation")),
             Heading(5, "Клінічний досвід", level: 3),
-            RichText(6,
-                "З 2012 року працювала лікарем-кардіологом і терапевтом: у Клінічній лікарні №15 "
-              + "Подільського району м. Києва (2012–2019), медичному центрі K.Medical Group (2012–2015) "
-              + "та медичному центрі «Медельвейс» (2020–2024)."),
+            RichText(6, ReferenceTenantOptions.Required(bio.ClinicalExperience, "FounderBio.ClinicalExperience")),
             Heading(7, "Йога", level: 3),
-            RichText(8,
-                "Особисту практику розпочала у 2018 році. Протягом 2018–2020 років навчалася у школі "
-              + "йоги Тетяни Кунянської — принципи класичної йоги, безпечна побудова практики, робота з "
-              + "тілом. У 2024 році закінчила курс підготовки викладачів йоги у школі «Sense» Олени "
-              + "Бакай (міжнародна сертифікація RYT 100), у 2025 — семінар «Біомеханіка асан у йозі» "
-              + "(ISHVARA YOGA). Викладала у студії YogaLifeStyle (2024), з серпня 2024 року — у "
-              + "просторі Vseredyni.\n\n"
-              + "Поєднання медичної освіти, багаторічного клінічного досвіду та підготовки викладача "
-              + "йоги дозволяє будувати заняття на основі анатомії, фізіології та біомеханіки — безпечно "
-              + "і з увагою до кожної людини."),
+            RichText(8, ReferenceTenantOptions.Required(bio.YogaPath, "FounderBio.YogaPath")),
             // Deliberately still a literal, unlike the tenant pages' schedule CTAs above: this page is
             // ACTOR-owned (no Tenant), and TenantFact resolution has nothing to resolve against here —
             // see DEC-100's open question on platform-scoped pages. It drifts the same way the tenant
             // pages used to if the slug ever changes; not fixed here, out of this task's scope.
             Cta(9, "Подивитися заняття", ClassesUrl),
         ]);
+    }
 
     private const string ClassesUrl = $"/s/{Slug}/classes";
 

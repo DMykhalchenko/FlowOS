@@ -35,7 +35,7 @@ public sealed class PublicContentClientTests
         var actor = new PlatformActorId(Guid.NewGuid());
         instructor.LinkActor(actor);
 
-        var profile = PractitionerProfile.Create(actor, "Маргарита Михальченко");
+        var profile = PractitionerProfile.Create(actor, "Тестова Практикиня");
         profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
         profile.Activate();
 
@@ -59,7 +59,7 @@ public sealed class PublicContentClientTests
         var actor = new PlatformActorId(Guid.NewGuid());
         instructor.LinkActor(actor);
 
-        var profile = PractitionerProfile.Create(actor, "Маргарита Михальченко");
+        var profile = PractitionerProfile.Create(actor, "Тестова Практикиня");
         profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
         profile.Activate();
 

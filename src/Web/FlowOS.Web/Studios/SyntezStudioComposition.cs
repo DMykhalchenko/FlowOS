@@ -10,6 +10,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Studios;
 
@@ -38,20 +39,24 @@ internal static class SyntezStudioComposition
         Func<CancellationToken, Task<string?>>? hallPhotoFactory,
         CancellationToken cancellationToken)
     {
-        await ApplyStudioSettingsAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        // Resolved once, not per step: every step below reads the same deployment-supplied facts, and a
+        // second resolution could only ever return the same IOptions snapshot for the life of one boot.
+        var facts = services.GetRequiredService<IOptions<ReferenceTenantOptions>>().Value;
+
+        await ApplyStudioSettingsAsync(services, tenantId, facts, cancellationToken).ConfigureAwait(false);
         await ApplyBookingGateAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await ApplyHallAsync(services, tenantId, hallPhotoFactory, cancellationToken).ConfigureAwait(false);
-        await ApplyStudioDisciplinesAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await ApplyStudioDisciplinesAsync(services, tenantId, facts, cancellationToken).ConfigureAwait(false);
         await ApplyLogoAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
-        await ApplyTenantPagesAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
-        await ApplyFounderPageAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
+        await ApplyTenantPagesAsync(services, tenantId, facts, cancellationToken).ConfigureAwait(false);
+        await ApplyFounderPageAsync(services, hostActorId, facts, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task ApplyStudioSettingsAsync(
-        IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+        IServiceProvider services, TenantId tenantId, ReferenceTenantOptions facts, CancellationToken cancellationToken)
     {
         var tenant = await RequireTenantAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
-        if (SyntezStudioFacts.StudioSettingsTopUpFor(tenant) is not { } command)
+        if (SyntezStudioFacts.StudioSettingsTopUpFor(tenant, facts) is not { } command)
             return;
 
         await services.GetRequiredService<UpdateStudioSettingsHandler>()
@@ -98,7 +103,7 @@ internal static class SyntezStudioComposition
     // Full-replace command, so it only fires while the list is still empty — a host who has declared
     // anything at all in /admin/settings/disciplines owns the list from then on.
     private static async Task ApplyStudioDisciplinesAsync(
-        IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+        IServiceProvider services, TenantId tenantId, ReferenceTenantOptions facts, CancellationToken cancellationToken)
     {
         var characteristics = await services.GetRequiredService<IPlaceCharacteristicsRepository>()
             .FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
@@ -108,7 +113,8 @@ internal static class SyntezStudioComposition
         await services.GetRequiredService<SetDisciplinesWelcomedHandler>()
             .HandleAsync(
                 new SetDisciplinesWelcomedCommand(
-                    tenantId, SyntezStudioFacts.StudioDisciplinesWelcomed, SyntezStudioFacts.HostName),
+                    tenantId, SyntezStudioFacts.StudioDisciplinesWelcomed,
+                    ReferenceTenantOptions.Required(facts.HostName, "HostName")),
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -136,11 +142,11 @@ internal static class SyntezStudioComposition
     // Guarded per page by slug, not by "was the tenant just created": a page added to the facts later must
     // reach a tenant that already exists, instead of only ever taking effect on a fresh database (#3653).
     private static async Task ApplyTenantPagesAsync(
-        IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+        IServiceProvider services, TenantId tenantId, ReferenceTenantOptions facts, CancellationToken cancellationToken)
     {
         var pages = services.GetRequiredService<IContentPageRepository>();
 
-        foreach (var definition in SyntezStudioFacts.TenantPages)
+        foreach (var definition in SyntezStudioFacts.TenantPages(facts))
         {
             var slug = Slug.Create(definition.Slug);
             if (await pages.SlugExistsAsync(tenantId, slug, cancellationToken).ConfigureAwait(false))
@@ -188,9 +194,9 @@ internal static class SyntezStudioComposition
     }
 
     private static async Task ApplyFounderPageAsync(
-        IServiceProvider services, PlatformActorId hostActorId, CancellationToken cancellationToken)
+        IServiceProvider services, PlatformActorId hostActorId, ReferenceTenantOptions facts, CancellationToken cancellationToken)
     {
-        var definition = SyntezStudioFacts.FounderPage;
+        var definition = SyntezStudioFacts.FounderPage(facts);
 
         if (await services.GetRequiredService<IPlatformContentPageRepository>()
                 .SlugExistsAsync(hostActorId, Slug.Create(definition.Slug), cancellationToken).ConfigureAwait(false))

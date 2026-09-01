@@ -60,7 +60,7 @@ themselves are unchanged. What changed is where they come from: `PublicResource`
 `HostOnboarding.*` prefix (`Onboarding.*` is taken — it is the *student* disciplines gate, a different
 page), with `Common.Back`/`Common.Next` reused from `SharedResource` rather than duplicated.
 
-Two placeholders are **localized, not translated**: the address examples are «Юрківська вулиця, 28» and
+Two placeholders are **localized, not translated**: the address examples are «вул. Тестова, 1» and
 «Київ» in Ukrainian, not a rendering of "12 Oak Lane" and "Portland". A placeholder's job is to show the
 shape of a plausible answer, and a Portland street does not do that for the audience this product has.
 

@@ -15,14 +15,15 @@ public class SyntezStudioFactsPagesTests
     {
         Assert.Equal(
             ["pro-prostir", "pershyi-vizyt", "tsiny"],
-            SyntezStudioFacts.TenantPages.Select(p => p.Slug));
+            SyntezStudioFacts.TenantPages(Facts).Select(p => p.Slug));
     }
 
     [Fact]
     public void FounderPage_IsActorOwnedAndNotAmongTheTenantPages()
     {
-        Assert.Equal("pro-zasnovnytsyu", SyntezStudioFacts.FounderPage.Slug);
-        Assert.DoesNotContain(SyntezStudioFacts.FounderPage.Slug, SyntezStudioFacts.TenantPages.Select(p => p.Slug));
+        Assert.Equal("pro-zasnovnytsyu", SyntezStudioFacts.FounderPage(Facts).Slug);
+        Assert.DoesNotContain(
+            SyntezStudioFacts.FounderPage(Facts).Slug, SyntezStudioFacts.TenantPages(Facts).Select(p => p.Slug));
     }
 
     [Fact]
@@ -109,5 +110,28 @@ public class SyntezStudioFactsPagesTests
     }
 
     private static IEnumerable<SyntezStudioFacts.PageDefinition> AllPages() =>
-        SyntezStudioFacts.TenantPages.Append(SyntezStudioFacts.FounderPage);
+        SyntezStudioFacts.TenantPages(Facts).Append(SyntezStudioFacts.FounderPage(Facts));
+
+    // #4871 — synthetic, not the studio's real facts: no real person's name, address, phone, biography
+    // or price list belongs in a tracked test file.
+    private static readonly ReferenceTenantOptions Facts = new()
+    {
+        HostName = "Тестова Практикиня",
+        StreetAddress = "вул. Тестова, 1",
+        Telephone = "+380000000000",
+        FounderBio = new ReferenceTenantFounderBioOptions
+        {
+            Intro = "Тестовий вступний абзац біографії.",
+            MedicalEducation = "Тестовий абзац про освіту.",
+            ClinicalExperience = "Тестовий абзац про досвід.",
+            YogaPath = "Тестовий абзац про практику йоги.",
+        },
+        Content = new ReferenceTenantContentOptions
+        {
+            SpaceIntro = "Тестовий опис простору за тестовою адресою.",
+            SpaceSubscriptionsNote = "Тестовий опис пробного заняття за тестову ціну.",
+            FirstVisitIntro = "Тестовий опис першого візиту за тестову ціну.",
+            PriceList = "Тестовий прайс-лист.",
+        },
+    };
 }

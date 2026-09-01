@@ -12,8 +12,8 @@ namespace FlowOS.Tests.Unit.Web.Middleware;
 public sealed class PhotonGeoSuggestionProviderTests
 {
     private const string OneFeature = """
-    {"features":[{"geometry":{"type":"Point","coordinates":[30.50806,50.4727921]},
-      "properties":{"street":"Юрківська вулиця","housenumber":"28","locality":"Плоське","city":"Київ"}}]}
+    {"features":[{"geometry":{"type":"Point","coordinates":[30.5,50.45]},
+      "properties":{"street":"Тестова вулиця","housenumber":"1","locality":"Плоське","city":"Київ"}}]}
     """;
 
     private sealed class CountingHandler(HttpStatusCode status = HttpStatusCode.OK, string body = OneFeature)
@@ -48,8 +48,8 @@ public sealed class PhotonGeoSuggestionProviderTests
         var handler = new CountingHandler();
         var provider = Make(handler);
 
-        var first = await provider.SuggestAsync("Юрківська", CancellationToken.None);
-        var second = await provider.SuggestAsync("Юрківська", CancellationToken.None);
+        var first = await provider.SuggestAsync("Тестова", CancellationToken.None);
+        var second = await provider.SuggestAsync("Тестова", CancellationToken.None);
 
         Assert.Equal(1, handler.Calls);
         Assert.Equal(first.Count, second.Count);
@@ -64,8 +64,8 @@ public sealed class PhotonGeoSuggestionProviderTests
         var handler = new CountingHandler();
         var provider = Make(handler);
 
-        await provider.SuggestAsync("Юрківська", CancellationToken.None);
-        await provider.SuggestAsync("  юрківська  ", CancellationToken.None);
+        await provider.SuggestAsync("Тестова", CancellationToken.None);
+        await provider.SuggestAsync("  тестова  ", CancellationToken.None);
 
         Assert.Equal(1, handler.Calls);
     }
@@ -95,8 +95,8 @@ public sealed class PhotonGeoSuggestionProviderTests
         var handler = new CountingHandler(HttpStatusCode.TooManyRequests, "");
         var provider = Make(handler);
 
-        Assert.Empty(await provider.SuggestAsync("Юрківська", CancellationToken.None));
-        Assert.Empty(await provider.SuggestAsync("Юрківська", CancellationToken.None));
+        Assert.Empty(await provider.SuggestAsync("Тестова", CancellationToken.None));
+        Assert.Empty(await provider.SuggestAsync("Тестова", CancellationToken.None));
 
         Assert.Equal(2, handler.Calls);
     }
@@ -108,7 +108,7 @@ public sealed class PhotonGeoSuggestionProviderTests
     {
         var provider = Make(new ThrowingHandler());
 
-        Assert.Empty(await provider.SuggestAsync("Юрківська", CancellationToken.None));
+        Assert.Empty(await provider.SuggestAsync("Тестова", CancellationToken.None));
     }
 
     private sealed class ThrowingHandler : HttpMessageHandler
@@ -138,8 +138,8 @@ public sealed class PhotonGeoSuggestionProviderTests
             new HttpClient(selfHostedHandler), cache, config("https://geo.flowos.org"),
             NullLogger<PhotonGeoSuggestionProvider>.Instance);
 
-        await viaPublic.SuggestAsync("Юрківська", CancellationToken.None);
-        await viaSelfHosted.SuggestAsync("Юрківська", CancellationToken.None);
+        await viaPublic.SuggestAsync("Тестова", CancellationToken.None);
+        await viaSelfHosted.SuggestAsync("Тестова", CancellationToken.None);
 
         // Each upstream was actually asked; the second did not read the first's entry.
         Assert.Equal(1, publicHandler.Calls);

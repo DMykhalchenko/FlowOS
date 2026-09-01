@@ -10,8 +10,8 @@ namespace FlowOS.Tests.Unit.ContentHub.Domain;
 public sealed class CtaPayloadTests
 {
     [Theory]
-    [InlineData("tel:+380633401101")]
-    [InlineData("TEL:+380633401101")]
+    [InlineData("tel:+380000000000")]
+    [InlineData("TEL:+380000000000")]
     public void Literal_RefusesATelHref(string url) =>
         Assert.Throws<InvalidOperationException>(() => CtaPayload.Literal("Зателефонувати", url));
 

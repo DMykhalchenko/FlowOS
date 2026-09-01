@@ -197,7 +197,7 @@ public sealed class StudioPublicHomeClientTests
         var activeInstructor = StudioInstructor.Create(tenant.Id, "Маргарита");
         var activeActor = new PlatformActorId(Guid.NewGuid());
         activeInstructor.LinkActor(activeActor);
-        var activeProfile = PractitionerProfile.Create(activeActor, "Маргарита Михальченко");
+        var activeProfile = PractitionerProfile.Create(activeActor, "Тестова Практикиня");
         activeProfile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
         activeProfile.Activate();
 

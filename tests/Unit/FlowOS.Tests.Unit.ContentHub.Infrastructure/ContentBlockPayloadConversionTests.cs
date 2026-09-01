@@ -184,13 +184,13 @@ public sealed class ContentBlockPayloadConversionTests
     public void Cta_ReadsLegacyRowPredatingThePrefix_EvenWhenItIsATelLiteral(string context)
     {
         var converter = Converter(context, nameof(ContentBlock.Cta));
-        const string legacyStored = "Зателефонувати\ntel:+380633401101";
+        const string legacyStored = "Зателефонувати\ntel:+380000000000";
 
         var restored = (CtaPayload?)converter.ConvertFromProvider(legacyStored);
 
         Assert.NotNull(restored);
         Assert.Equal(CtaHrefKind.Literal, restored.Value.HrefKind);
-        Assert.Equal("tel:+380633401101", restored.Value.Url);
+        Assert.Equal("tel:+380000000000", restored.Value.Url);
     }
 
     [Theory]

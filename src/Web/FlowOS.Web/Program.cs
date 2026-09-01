@@ -193,6 +193,13 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudiosWithScheduleScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoMembershipConsumptionScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTrialClassScenario>();
+// #4871 — the «Синтез» reference studio's PII (host name, address, telephone, biography, price list)
+// moved out of tracked source into config. No ValidateOnStart, unlike Pricing above: this section is read
+// only by the opt-in `reference-syntez` seed scenario and by SyntezProductionProvisioner behind its own
+// env-var gate, so an ordinary deployment that runs neither must not fail to boot over it. Each read site
+// throws its own loud, specific error (ReferenceTenantOptions.Required) if invoked unconfigured.
+builder.Services.AddOptions<FlowOS.Web.Studios.ReferenceTenantOptions>()
+    .Bind(builder.Configuration.GetSection(FlowOS.Web.Studios.ReferenceTenantOptions.SectionName));
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.ReferenceSyntezScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoBookableStandScenario>();
 // #3058 — the single answer to "what does 19:00 mean". Singleton because it is one configured zone,

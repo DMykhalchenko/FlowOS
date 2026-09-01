@@ -12,11 +12,12 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Seeding;
 
 // #2819 — the REFERENCE («эталон») seed profile for staging: a single, deliberately authored host studio
-// «Синтез», run by Маргарита Михальченко (flowos-syntez@flowos.org), teaching Хатха-йогу. #3356 — no
+// «Синтез», run by its founder (flowos-syntez@flowos.org), teaching Хатха-йогу. #3356 — no
 // schedule is seeded: the owner ruling is that the reference studio's schedule is added by hand on staging,
 // not pre-baked, so this scenario stops at tenant/host/hall/instructor. It provisions ONLY through
 // application command handlers / domain factories (never raw SQL, ADR-0007).
@@ -171,11 +172,15 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         await userManager.AddToRoleAsync(host, FlowOSRoles.Teacher).ConfigureAwait(false);
         await userManager.AddToRoleAsync(host, FlowOSRoles.Host).ConfigureAwait(false);
 
-        // «Маргарита Михальченко» goes on the practitioner profile AND the linked studio instructor — the
+        // The host's real name goes on the practitioner profile AND the linked studio instructor — the
         // account itself carries no name field (only the email / login). Create-only: neither aggregate
-        // exposes a rename, so there is no top-up to write.
+        // exposes a rename, so there is no top-up to write. Sourced from ReferenceTenantOptions (#4871),
+        // never a literal here.
+        var hostName = ReferenceTenantOptions.Required(
+            services.GetRequiredService<IOptions<ReferenceTenantOptions>>().Value.HostName, "HostName");
+
         var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
-            .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, SyntezStudioFacts.HostName), cancellationToken)
+            .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, hostName), cancellationToken)
             .ConfigureAwait(false);
 
         await services.GetRequiredService<AddDisciplineHandler>()
@@ -204,7 +209,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
             .ConfigureAwait(false);
 
         var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
-            .HandleAsync(new CreateStudioInstructorCommand(tenantId, SyntezStudioFacts.HostName), cancellationToken)
+            .HandleAsync(new CreateStudioInstructorCommand(tenantId, hostName), cancellationToken)
             .ConfigureAwait(false);
         var instructorId = new StudioInstructorId(instructorDto.Id);
         await services.GetRequiredService<LinkInstructorActorHandler>()

@@ -41,7 +41,7 @@ public class ReferenceSyntezLegacyTelephoneCtaTopUpTests
     {
         var page = PageWith(
             RichText(1, "Оплата на місці."),
-            LiteralTelCta(2, "Зателефонувати", "tel:+380633401101"),
+            LiteralTelCta(2, "Зателефонувати", "tel:+380000000000"),
             LiteralCta(3, "Написати в Instagram", "https://www.instagram.com/syntez.yoga"));
 
         var blocks = SyntezStudioFacts.LegacyTelephoneCtaTopUpFor(page);
@@ -60,7 +60,7 @@ public class ReferenceSyntezLegacyTelephoneCtaTopUpTests
         var ownerEditedProse = "Текст, який власниця дописала сама.";
         var page = PageWith(
             RichText(1, ownerEditedProse),
-            LiteralTelCta(2, "Зателефонувати", "tel:+380633401101"),
+            LiteralTelCta(2, "Зателефонувати", "tel:+380000000000"),
             LiteralCta(3, "Написати в Instagram", "https://www.instagram.com/syntez.yoga"));
 
         var blocks = SyntezStudioFacts.LegacyTelephoneCtaTopUpFor(page);

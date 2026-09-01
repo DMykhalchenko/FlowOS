@@ -38,7 +38,7 @@ namespace FlowOS.Tests.Component;
 public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
 {
     private const string StudioSlug = "demo-studio";
-    private const string ActorSlug = "marharyta-mykhalchenko";
+    private const string ActorSlug = "testova-praktykynia";
 
     private static IReadOnlyList<string> LinkList<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent =>
         [.. cut.FindAll("a[href]").Select(a => a.GetAttribute("href")!)];
@@ -110,13 +110,13 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     public void StudioFrontDoor_LinksToALinkedTeachersPublicProfile()
     {
         Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient(
-            teachers: [new StudioPublicTeacher(Guid.NewGuid(), "Маргарита", Guid.NewGuid(), null, "marharyta-mykhalchenko")]));
+            teachers: [new StudioPublicTeacher(Guid.NewGuid(), "Тестова", Guid.NewGuid(), null, "testova-praktykynia")]));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
 
         var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, StudioSlug));
 
         cut.WaitForAssertion(() =>
-            AssertLinks(LinkList(cut), "/p/marharyta-mykhalchenko",
+            AssertLinks(LinkList(cut), "/p/testova-praktykynia",
                 "a studio's page lists its teachers — and the discovery graph owes each a link to their public profile"));
     }
 

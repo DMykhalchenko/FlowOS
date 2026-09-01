@@ -9,8 +9,8 @@ namespace FlowOS.Web.Geo;
 // Both of its traps were confirmed against live responses (#3529) and are the reason this is a named,
 // tested type rather than a few lines inside the HTTP call:
 //
-//   1. `properties.locality` is a NEIGHBOURHOOD, not the city. The live response for вул. Юрківська 28
-//      returns locality "Плоське" alongside city "Київ", so reading the obviously-named field files every
+//   1. `properties.locality` is a NEIGHBOURHOOD, not the city. A live response for a Podil-area address
+//      returned locality "Плоське" alongside city "Київ", so reading the obviously-named field files every
 //      Kyiv studio under its microdistrict — plausibly, and wrongly.
 //   2. GeoJSON orders coordinates [longitude, latitude], the reverse of how they are stored and of how
 //      anyone says them aloud. Reading the pair in the natural order puts the studio in another hemisphere.
