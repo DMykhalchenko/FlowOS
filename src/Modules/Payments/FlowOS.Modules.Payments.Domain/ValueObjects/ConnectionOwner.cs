@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Payments.Domain.ValueObjects;
 // #4544 (route a booking's money to the event owner) had nothing to route to.
 //
 // An opaque (Kind, Id), never a foreign key: a practitioner is a platform actor with no tenant
-// (DEC-003), so a Payments row cannot point at one without joining across a context boundary.
+// (DEC-011), so a Payments row cannot point at one without joining across a context boundary.
 // Structurally identical to Platform's SubscriptionSubject and Scheduling's SlotOwner — the same shape
 // three times, deliberately: DEC-094 rule 7 reads the event owner's SUBSCRIPTION while rule 1 pays the
 // event owner's CONNECTION, so those three must be mappable onto one another.

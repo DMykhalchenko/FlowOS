@@ -76,6 +76,10 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-003
 - Title: Membership freeze and refund coupling
+- Redirect note (2026-09-02, #4861): this entry is about entitlement/refund coupling only. It has no
+  relation to tenancy. If you followed a citation here for "a platform actor has no tenant" or
+  "`PractitionerProfile` is platform-scoped", that citation was wrong — the decision it meant is
+  **DEC-011**, and every such citation found in the repo was corrected in the same change.
 - Status: Open
 - Priority: P0
 - Owner: Product + Payments + Memberships
@@ -198,23 +202,49 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-011
 - Title: TeacherProfile tenancy scope
-- Status: Open
+- Status: **Decided (variant A, shipped)** — corrected 2026-09-02 on #4861. `TeacherProfile` was renamed
+  `PractitionerProfile` (module `Practitioner`), and the code already implements variant A in full:
+  `PractitionerProfile : IPlatformOwned` (no `TenantId`), not the hybrid of variant C this entry left
+  as current direction. DEC-031 separately retired the `InstructorAssignment` aggregate that variant C
+  depended on, splitting its two responsibilities into authorization (`StudioCollaboration` scheduling
+  grant) and roster attribution (`StudioInstructor` + `slot.InstructorId`) —
+  `practitioner-client-relationship-blueprint.md` §13.6 already records that DEC-011 "is resolved by
+  this direction, not reversed." **This entry, not DEC-003, is the decision that a platform actor has
+  no tenant** — roughly two dozen later citations across code and docs pointed at DEC-003 (Membership
+  freeze/refund coupling — unrelated) for this reasoning by repetition; see `docs/architecture/
+  documentation-governance.md` for how that was found, and DEC-003 below for the redirect note. Fixed
+  at every wrong citation in the same change (AGENTS.md, `PersonalDataSubjectKind`,
+  `TenantOwnershipCoverageTests`, `SlotOwner`, `ConnectionOwner`, `PaymentClientId`/`PaymentClientKind`,
+  `RentPayer`, `DataExportPackage`, ADR-0019, and the later DEC-094/095/096/097/101 entries in this log
+  that repeated the same wrong number).
 - Priority: P0
 - Owner: Architecture lead + Domain lead
 - Decision Deadline: 2026-07-04
 - Context: The vision (TRC-VISION-001) positions TeacherProfile as a portable cross-studio identity. This conflicts with the universal `ITenantOwned` rule that all aggregates must carry a TenantId. If TeacherProfile is platform-scoped (no TenantId), it requires a new persistence boundary, new auth/authorization rules (no tenant context when querying), and a new pattern in `tenant-patterns.md`. If it stays tenant-scoped, portability must be achieved via a replication/migration mechanism when a teacher moves.
 - Options:
-  - A: platform-scoped aggregate — no TenantId, separate DbContext, platform-level auth scope. Full portability by design. Breaks ITenantOwned universal rule.
+  - A: platform-scoped aggregate — no TenantId, separate DbContext, platform-level auth scope. Full portability by design. Breaks ITenantOwned universal rule. **(Selected — shipped.)**
   - B: tenant-scoped with portability export — TeacherProfile is created per-tenant, export/import when moving. Simpler persistence, complex migration UX.
-  - C: hybrid — TeacherProfile at platform scope, InstructorAssignment (linking entity) at tenant scope. TeacherProfile readable platform-wide; operational data stays tenant-scoped.
-- Current Direction: C (hybrid) — aligns with how domain is documented in aggregates.md. Requires new pattern.
-- Impacted Docs: `domain/aggregates.md`, `domain/bounded-contexts.md`, `patterns/tenant-patterns.md`, `architecture/tenant-strategy.md`, `architecture/authorization-model.md`
-- Risks if Delayed: all Teacher-context implementation tasks blocked; InstructorAssignment cannot be correctly modelled.
-- Next Action: ADR draft for hybrid model; define platform-scoped aggregate pattern in `patterns/tenant-patterns.md`
+  - C: hybrid — TeacherProfile at platform scope, InstructorAssignment (linking entity) at tenant scope. TeacherProfile readable platform-wide; operational data stays tenant-scoped. (Superseded by DEC-031, which retired `InstructorAssignment`.)
+- Current Direction: A (platform-scoped, no hybrid split) — matches shipped `PractitionerProfile : IPlatformOwned`.
+- Impacted Docs: `domain/aggregates.md`, `domain/bounded-contexts.md`, `patterns/tenant-patterns.md`, `architecture/tenant-strategy.md`, `architecture/authorization-model.md`, `AGENTS.md`
+- Risks if Delayed: none remaining — code already ships variant A; this entry was the record lagging the implementation.
+- Next Action: none — decided and shipped. (Historical: ADR draft for hybrid model was superseded by DEC-031's split instead.)
 
 ## DEC-012
 - Title: Client portability model
-- Status: Open
+- Status: **Superseded 2026-08-27 by DEC-097 (corrected on #4861, 2026-09-02 — the supersession was
+  never recorded here).** None of options A/B/C below shipped. DEC-097 chose a different model
+  entirely: an append-only, platform-scoped `TeacherClientAct` (`Relationships.Domain`,
+  `IPlatformOwned`, no `TenantId`) per (teacher, client, occurrence) — the relationship is a **derived
+  read** over the chain of joint acts, never a stored `ClientLink`/edge. `CRM.Client` stays exactly
+  what option A/C left it (tenant-scoped, `ITenantOwned`); portability is carried by
+  `TeacherClientAct`/`TeacherClientProfile` instead, populated by
+  `OccurrenceSealedTeacherClientActHandler` off `OccurrenceSealed` (migration `20260827074958`).
+  Issue #4546 — the implementation vehicle — closed as completed. Anyone reading this entry as still
+  open would build option C's `ClientLink` set as a second, parallel model over the one already
+  shipped.
+- Superseded by: DEC-097
+- Original status: Open
 - Priority: P1
 - Owner: Product + CRM lead
 - Decision Deadline: 2026-07-11
@@ -223,10 +253,10 @@ code-anchor) and are removed from that file as they are formalized.
   - A: client is purely tenant-scoped, teacher carries a portable contact list — clients must re-register at each studio. Teacher gets export of contact info they captured.
   - B: client has a platform-level account, books directly with teacher regardless of studio — client is platform-scoped like TeacherProfile.
   - C: client stays tenant-scoped, but teacher's `StudioCollaboration` carries a `ClientLink` set — a lightweight cross-reference that allows teacher-initiated re-invitation to new studio.
-- Current Direction: C for MVP — minimal platform change, respects tenant data ownership, gives teacher practical portability without rebuilding auth model.
+- Current Direction: **Superseded — see DEC-097.** (Historical: C for MVP was the direction at the time this entry was written.)
 - Impacted Docs: `domain/aggregates.md` (Client), `domain/bounded-contexts.md` (CRM), `product/vision.md`
-- Risks if Delayed: MVP `TeacherPublicPage` booking flow unclear (who owns the booking — teacher or studio?); client data ownership legal question unresolved.
-- Next Action: product decision on client data ownership; define ClientLink as a CRM concept if option C chosen
+- Risks if Delayed: none remaining — DEC-097 shipped.
+- Next Action: none — see DEC-097 for the live model.
 
 ---
 
@@ -1248,7 +1278,16 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-050
 - Title: Multi-discipline practice qualities — unified TrustLedger with a per-entry discipline tag, not a per-discipline ledger
-- Status: Decided
+- Status: **Partially superseded 2026-08-13 by DEC-077 (marker added 2026-09-02, #4861 — DEC-077 named
+  this file in its own Impacted Docs but the marker was never written here).** Only the **glow** half
+  is superseded: glow (repetitions/practice) is no longer the ledger-derived
+  `f(count of TrustLedgerEntry where discipline=d)` described below — it is a persisted
+  `DisciplineMastery` aggregate outside the ledger (invariant 3 forbids a background-principal ledger
+  append, which glow's producer would have to be). The **saturation** half below (= Довіра,
+  ledger-derived, self-only) is unaffected and stands, as does the core ruling that `TrustLedger` is
+  never split per discipline.
+- Superseded by: DEC-077 (glow half only)
+- Original status: Decided
 - Priority: P1
 - Owner: Platform Domain Lead
 - Decision Deadline: before the M6/M7 ledger records any real entry (G0 neutral phase; same window as DEC-041)
@@ -1357,7 +1396,10 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-053
 - Title: M6 neutral-phase TrustActType allow-list — positive-constancy acts only; penalty acts inert until M7
-- Status: Decided — variant B shipped (#4924, 2026-09-02)
+- Status: Decided — variant B shipped (#4924, 2026-09-02). Flagged as never-built earlier the same day
+  while sweeping the decision log for unmarked supersessions (#4861) — the flag is superseded by #4924's
+  landing rather than reproduced here; see this entry's own "Shipped as a deny-list" note below for what
+  actually shipped and why it differs from the originally-named 10-item allow-list.
 - Priority: P0
 - Owner: Platform Domain Lead
 - Decision Deadline: before M6 ledger records any real entry (Gate G0; #1100)
@@ -1721,7 +1763,19 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-060
 - Title: Cancellation-policy authority — two-tier (base) and three-tier (Pro) notice-window stack
-- Status: Decided
+- Status: **Contradicted by DEC-093 (flagged 2026-09-02, #4861) — re-decision needed before
+  building.** DEC-093 (2026-08-26, Decided, owner-ruled, later than this entry) lists what the one
+  paid subscription unlocks as a **closed set** — online payments, Shop, Gamification/Achievements —
+  and states "everything else stays free, permanently." A Pro-gated practitioner cancellation override
+  is not in that set. The mechanism below (`CancellationPolicyResolver`, the plan-gate integration,
+  `CancellationPolicy` VO) was never built — grep of `src/Modules/Booking/**` and
+  `src/Modules/Scheduling/**` finds only a single ungated `CancellationWindow` on
+  `CancelBookingCommand`/`Booking.Cancel` — so this is a loaded error, not a shipped one: whoever
+  implements #1316 next would plan-gate a feature DEC-093 already declared permanently free, which is
+  the exact free-path degradation Article II.6 (and DEC-082's own consequence clause) warns against.
+  This entry is not corrected in place because picking a variant is a monetization call outside this
+  task's scope — flagged here so #1316 is blocked on an explicit owner re-decision (variant D vs. a
+  free three-tier stack, variant C) rather than building against a stale "Decided."
 - Priority: P1
 - Owner: Domain Lead (Booking + Scheduling)
 - Decision Deadline: before cancellation-policy enforcement is implemented (#1316)
@@ -1796,7 +1850,14 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-062
 - Title: Free-session altruism multiplier attribution when fee=0 — split-weight by pricing authority
-- Status: Decided
+- Status: **Overtaken, not built (flagged 2026-09-02, #4861).** This entry's whole mechanism is a
+  variable altruism **multiplier** that a `PricingAuthority` field routes between studio and
+  practitioner. DEC-027/DEC-078 later froze every multiplier at neutral `M = 1.0` (INV-TRUST-008) as a
+  pre-community constitutional guarantee — there is no multiplier left to split. `PricingAuthority`
+  does not exist anywhere in `src` (unimplemented, not merely unwired), so nothing regressed; the
+  decision was simply never built and the ground it stood on moved. Not corrected to a specific variant
+  here — whether a *reduced-but-still-neutral* weight distinction survives INV-TRUST-008 is a
+  constitutional question for whoever picks up #1316, not a documentation call.
 - Priority: P1
 - Owner: Platform Domain Lead (TrustLedger)
 - Decision Deadline: before `RecordAct` handles `SessionCompleted` on fee=0 sessions (#1316)
@@ -1891,7 +1952,11 @@ code-anchor) and are removed from that file as they are formalized.
     on #2272 (build the real design now, scope the build-out separately).
 - Decision (variant A — selected): `StoredPaymentMethod` is a new aggregate, sibling to `Payment`, in the
   Payments module — `Id, TenantId, ClientId (PaymentClientId), Provider (LiqPay|Monobank), ProviderToken (opaque),
-  Display (MaskedCardDisplay: brand/last4/expiryMonth/expiryYear), Status (Active|Revoked)`. `ProviderToken` must
+  Display (MaskedCardDisplay: brand/last4/expiryMonth/expiryYear — **expiryMonth/Year are nullable and
+  stay null in practice; corrected here 2026-09-02 on #4861, no build change needed**: neither
+  provider's hosted-page + webhook flow returns full expiry, and the shipped
+  `MaskedCardDisplay` already reflects that — this line read as if expiry were always populated),
+  Status (Active|Revoked)`. `ProviderToken` must
   never be exposed through queries, DTOs, logs, or domain events (mirrors INV-INT-003). No raw PAN/CVV/full
   expiry is ever accepted as domain input. Tenant+client scoped (`TenantId + PaymentClientId` together, not
   `TenantId` alone). Revoke is idempotent (no-op on an already-`Revoked` method, mirroring
@@ -3621,7 +3686,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Priority: P1
 - Owner: Danylo (owner direction and rulings, 2026-08-26)
 - Related: DEC-093 (one paid subscription), DEC-088 (superseded), DEC-041 (trust edge kinds),
-  DEC-032 (dual identity and consent), DEC-003 (PractitionerProfile is platform-scoped)
+  DEC-032 (dual identity and consent), DEC-011 (PractitionerProfile is platform-scoped)
 - Context: DEC-093 corrected *what FlowOS sells*. This one settles *whom it sells to*, and the two are
   linked: the price question DEC-093 left open could not be answered while it was unclear whether the
   buyer is a studio or a person.
@@ -3654,7 +3719,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
     student↔teacher (was the practice real and valuable), `Space` = student↔host **or teacher↔host**
     (conditions honoured). The rent relationship's reputational counterpart was modelled before the
     relationship itself.
-  - `PractitionerProfile` is the only aggregate that is not `ITenantOwned` (DEC-003) — a portable
+  - `PractitionerProfile` is the only aggregate that is not `ITenantOwned` (DEC-011) — a portable
     identity with its own slug and public page, existing independently of any studio.
   - `StudioCollaboration` is a lifecycle (Invited → Active → Paused → Ended) with day/time scope: a
     venue agreement in all but name. **The day/time scope is not there — corrected by DEC-096,
@@ -3667,6 +3732,14 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
     and no `Knowledge` edge is composed. The roster still names them, because silence would read as
     "this class has no teacher".
   - The facet model (active facet, not raw role) already treats one person as multi-role.
+- **Stale in present tense (flagged 2026-09-02, #4861).** The six items below were true 2026-08-26 and
+  are written as still-open; they are not. #4543–#4548 in the table are all **CLOSED**, and item 4
+  (`Client` is `ITenantOwned`) is resolved by a mechanism this list predates: **DEC-097** made the
+  client relationship portable via the append-only `TeacherClientAct` chain, without changing `Client`
+  itself — `Client` staying `ITenantOwned` is correct by design (it is the studio's own GDPR-scoped
+  record), not the gap item 4 describes. Left below rather than rewritten, matching this log's own
+  convention for a superseded passage still cited elsewhere (see DEC-082): a reader who meets any of
+  these six claims quoted verbatim from #4542's children needs to find this correction here.
 - What contradicts it, measured the same day — this is the work:
   1. **`ScheduleSlot` has no owner.** It carries `TenantId`, `InstructorId` (a tenant-scoped
      `StudioInstructorId`, not a platform actor) and `PriceKopecks`. Where it happens, who teaches it and
@@ -3739,7 +3812,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Status: Decided
 - Priority: P1
 - Owner: Danylo (owner ruling, 2026-08-27, answering the shape question raised while implementing #4545)
-- Related: DEC-094 (hoteling — this is what rule 6 needs to be true), DEC-003 (PractitionerProfile is
+- Related: DEC-094 (hoteling — this is what rule 6 needs to be true), DEC-011 (PractitionerProfile is
   platform-scoped), ADR-0019 (the full argument and the rejected alternative)
 - Context: DEC-094 rule 6 states that each event owner connects their OWN provider, "which is already
   how credentials are held". Measured 2026-08-27, that clause was false. `PaymentProviderConnection`
@@ -3759,7 +3832,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   aggregates, and a payment rail that is silently absent because the caller queried the wrong table is
   the failure this decision exists to remove, reintroduced one layer up.
 - What this changes about the rules, stated rather than left implicit: `AGENTS.md`'s "every entity and
-  aggregate must implement `ITenantOwned`" now has a second **recorded** exception after DEC-003. It
+  aggregate must implement `ITenantOwned`" now has a second **recorded** exception after DEC-011. It
   already had a third, unrecorded one — `Platform.Domain.Subscriptions.Subscription` has never been
   `ITenantOwned` and has always carried a `SubscriptionSubject(Kind, Id)` for exactly this reason.
   That precedent is why this shape is the consistent choice and not a novel break: rule 7 says the
@@ -3780,7 +3853,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   Two product questions are named at the bottom and are the owner's, not decided here.
 - Related: DEC-094 rules 4/5/6 (hoteling — the commercial shape and the reason for it), DEC-095 and
   ADR-0019 (`ConnectionOwner` — the subject VO this one mirrors), ADR-0017 (order and settlement
-  ledger), DEC-041 (trust edge kinds), DEC-003 (`PractitionerProfile` is platform-scoped)
+  ledger), DEC-041 (trust edge kinds), DEC-011 (`PractitionerProfile` is platform-scoped)
 - Context: DEC-094 fixed *what* hall rent is — a fixed charge per slot, never a share and never per
   head — and said the shape of the aggregate recording it is not decided. A word-boundary sweep of
   `src/Modules` for `Rent`/`HallFee`/`RevenueShare`/`Commission`/`Payout`, re-run 2026-08-27 outside
@@ -3821,7 +3894,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   must not be weakened for a row that is fundamentally the studio's receivable). It carries the
   payer as a **subject VO** — `RentPayer(Kind, Id)`, Studio or Practitioner, structurally identical to
   `SlotOwner`, `ConnectionOwner` and `SubscriptionSubject` — and never a foreign key, for the reason
-  those three already give: a practitioner is a platform actor with no tenant (DEC-003) and cannot be
+  those three already give: a practitioner is a platform actor with no tenant (DEC-011) and cannot be
   FK'd from a tenant-scoped row without crossing a context boundary. Beyond that it carries the
   occurrence it is for as an **opaque ref** (`slot-<guid>` / `occurrence-<guid>`, the same opaque-string
   discipline `Order.SubjectRefs` uses so Payments knows nothing about Booking), the fixed
@@ -3899,8 +3972,9 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
   бы хранить цепочку совместных актов, и через них реализовывать связь"* — store the chain of joint
   acts, and derive the relationship through them. This entry records the corrected shape directly
   rather than layering a second entry, since the first draft never shipped code.
-- Related: DEC-094 rule/contradiction 4 (the promise and the gap this closes), DEC-003
-  (`PractitionerProfile` is platform-scoped), DEC-095 (`ConnectionOwner`), DEC-096 (`RentPayer` —
+- Related: DEC-012 (superseded by this entry — the earlier, unshipped `ClientLink`-on-
+  `StudioCollaboration` model), DEC-094 rule/contradiction 4 (the promise and the gap this closes),
+  DEC-011 (`PractitionerProfile` is platform-scoped), DEC-095 (`ConnectionOwner`), DEC-096 (`RentPayer` —
   the same opaque-reference discipline), DEC-032 (anti-capture), ADR-0010 (Relationships Platform
   Context — the module this lives in), **ADR-0012 (Act & Proof-of-Participation)** — the direct
   precedent this decision now follows: "Occurrence ≠ trust-movement" (decision 4) and "the occurrence
@@ -4263,7 +4337,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-08-31 — «для верификации можно завести системный бот», answering the
   blocker #4788 hit and deliberately did not work around)
-- Related: ADR-0005 (specified this bot and deferred its config model), DEC-003 (`PractitionerProfile`),
+- Related: ADR-0005 (specified this bot and deferred its config model), DEC-011 (`PractitionerProfile`),
   DEC-095 (`ConnectionOwner`), FlowOS#4823, FlowOS#4788
 
 ### The decision
@@ -4280,7 +4354,7 @@ first — deliberately, and documented as such in `docs/architecture/telegram-id
 Telegram account may be a client of several studios, and each of those relationships is genuinely its own.
 
 The platform bot has no such relationship to scope. It speaks to a **person**, before and regardless of
-any studio — which is exactly the shape DEC-003 already recorded for `PractitionerProfile`: *an aggregate
+any studio — which is exactly the shape DEC-011 already recorded for `PractitionerProfile`: *an aggregate
 whose subject may be a person rather than a studio cannot be tenant-owned, because a platform actor has no
 tenant.* Widening the tenant binding would put a null in the column its uniqueness and every one of its
 queries depends on.

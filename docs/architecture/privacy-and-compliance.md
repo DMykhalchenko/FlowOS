@@ -49,7 +49,7 @@ request record (`PrivacyRequest`, TRC-016, INV-PRIV-001); `#4619` shipped the me
 assembles and hands over the dossier, replacing what used to be a purely manual, ops-side fulfilment.
 
 **What happens on a request.** `DataExportRequested` (raised by `PrivacyRequest.Request`) drives a
-`DataExportPackage` (`Platform.Domain.Privacy`, `IPlatformOwned` — DEC-003, same reasoning as
+`DataExportPackage` (`Platform.Domain.Privacy`, `IPlatformOwned` — DEC-011, same reasoning as
 `PrivacyRequest`: the subject is a person, and the dossier spans every tenant that person takes part
 in, so no tenant owns it) through `Building → Built → Delivered`. Assembly reads an **actor-keyed
 projection** fed by the transactional outbox (ADR-0015) — not live cross-tenant module queries. That

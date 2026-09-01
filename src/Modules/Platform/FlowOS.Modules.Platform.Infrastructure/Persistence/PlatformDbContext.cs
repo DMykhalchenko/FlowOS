@@ -203,7 +203,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
         });
 
         // #4617 — the automated answer to a DataExport request. Platform-scoped like the request it
-        // answers (DEC-003): the subject is a person, and the dossier spans every tenant that person takes
+        // answers (DEC-011): the subject is a person, and the dossier spans every tenant that person takes
         // part in, so there is no tenant that owns it.
         builder.Entity<DataExportPackage>(b =>
         {

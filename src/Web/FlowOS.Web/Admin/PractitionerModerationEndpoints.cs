@@ -12,7 +12,7 @@ namespace FlowOS.Web.Admin;
 // /admin/practitioners screen was retired to a feed-cell redirect (#2543) with no moderation action
 // taking its place. Without this, correcting a wrongly-public profile (a platform service account that
 // went through onboarding) had no path but a direct production database write. PlatformAdmin, not a
-// tenant policy: a PractitionerProfile is platform-owned (DEC-003), not tenant-owned, matching
+// tenant policy: a PractitionerProfile is platform-owned (DEC-011), not tenant-owned, matching
 // AuthorizationPolicies.PlatformAdmin's own rule (#3553/#3567).
 //
 // #4888 — the by-id route above is the only one #4859 shipped, and the wrongly-public profile it exists

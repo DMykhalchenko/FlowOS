@@ -2,7 +2,7 @@
 
 Trace ID: TRC-PATTERN-PAYMENT-001
 Status: Accepted (owner ruling, 2026-08-27)
-Related: DEC-094 (hoteling), DEC-095, DEC-003 (PractitionerProfile is platform-scoped),
+Related: DEC-094 (hoteling), DEC-095, DEC-011 (PractitionerProfile is platform-scoped),
 ADR-0002 (shared PostgreSQL with TenantId isolation), ADR-0017 (order and settlement ledger)
 
 ## Context
@@ -37,7 +37,7 @@ the owner is a practitioner.
 (their `PlatformActorId`) — and not by a tenant.** `PaymentProviderConnection` carries a
 `ConnectionOwner(Kind, Id)` and no longer implements `ITenantOwned`.
 
-The pair is opaque, never a foreign key: a practitioner is a platform actor with no tenant (DEC-003),
+The pair is opaque, never a foreign key: a practitioner is a platform actor with no tenant (DEC-011),
 so a Payments row cannot hold an FK to one without joining across a context boundary.
 
 ## Why this shape rather than a second aggregate
@@ -59,7 +59,7 @@ in code at all.
 ## Consequences
 
 - **`AGENTS.md`'s "every entity and aggregate must implement `ITenantOwned`" gains a second recorded
-  exception**, after DEC-003's `PractitionerProfile`. The rule is amended in place rather than left
+  exception**, after DEC-011's `PractitionerProfile`. The rule is amended in place rather than left
   standing and quietly violated — a hard invariant with undocumented exceptions is not an invariant.
   `Subscription` was already a third, undocumented one; this ADR names it.
 - **Isolation is unchanged in mechanism.** There was never a global query filter on this entity —
