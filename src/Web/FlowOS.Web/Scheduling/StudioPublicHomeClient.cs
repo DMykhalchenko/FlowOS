@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -47,7 +48,13 @@ public sealed record StudioPublicHome(
     // #4086 — the studio's brand mark, as the opaque media ref. Null is the ordinary case and renders the
     // generated initial disc; the page composes `/media/{ref}` at the render boundary. Appended with a
     // default at the tail, per this file's own convention, so existing construction sites keep compiling.
-    string? LogoRef = null);
+    string? LogoRef = null,
+    // #4903 — the tenant's trial-class offer (Payments module), composed here rather than joined at the
+    // database level, same posture as Plans/Teachers above. Null (the default, so existing construction
+    // sites keep compiling) reads the same as a disabled policy — a tenant that never configured one, or
+    // a construction site that never asked — GetTrialClassPolicyQuery's own remark: absence means no
+    // offer, not "ask again".
+    TrialClassPolicyResult? Trial = null);
 
 public interface IStudioPublicHomeClient
 {
@@ -124,6 +131,11 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         var plans = await sp.GetRequiredService<GetMembershipPlansHandler>().HandleAsync(
             new GetMembershipPlansQuery(tenant.Id, ActiveOnly: true), cancellationToken).ConfigureAwait(false);
 
+        // #4903 — the trial-class offer mark (spec → Розклад addendum). Read once for the whole page,
+        // same "one tenant, one lookup" shape the class-card surface uses.
+        var trial = await sp.GetRequiredService<GetTrialClassPolicyQueryHandler>().HandleAsync(
+            new GetTrialClassPolicyQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
+
         return new StudioPublicHome(
             tenant.Name,
             tenant.Slug,
@@ -136,6 +148,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             plans,
             tenant.IsBookingOpen(now),
             tenant.BookingOpensAtUtc,
-            tenant.LogoRef);
+            tenant.LogoRef,
+            trial);
     }
 }

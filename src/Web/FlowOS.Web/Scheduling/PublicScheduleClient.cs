@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -67,7 +68,11 @@ public sealed record PublicPractitionerSessionDto(
     string StudioName,
     string Title,
     DateTimeOffset StartUtc,
-    DateTimeOffset EndUtc);
+    DateTimeOffset EndUtc,
+    // #4903 — the session's own studio's trial-class offer (spec → Trial offer mark), resolved once
+    // per distinct tenant among the batch rather than once per session. Disabled for a studio with no
+    // configured policy. Trailing and defaulted so existing construction sites keep compiling.
+    TrialClassPolicyResult? Trial = null);
 
 public interface IPublicScheduleClient
 {
@@ -82,7 +87,9 @@ public interface IPublicScheduleClient
     // #2846 — the windowed, all-status public calendar read (agenda/week/month discovery). Unlike
     // GetPublicClassesAsync (available>0 only), returns BookingOpen + Cancelled slots with capacity +
     // booked count, so the view can show every capacity state.
-    Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+    // #4903 — Trial carries the tenant's trial-class offer (Payments module), read once per page load
+    // alongside the slots (spec → Trial offer mark). Disabled for a tenant with no configured policy.
+    Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
         string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     Task<PublicSlotLookup> GetSlotDetailAsync(
@@ -126,7 +133,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
     // #2846 — windowed, all-status discovery read. The bookable affordance a card derives from an Open slot
     // is a HINT (blueprint A.1.5 — server is the authority): the /s/{slug}/book/{id} route re-checks the
     // aggregate's own IsBookableAt + capacity at book time. Cancelled slots come through as facts (inert).
-    public async Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+    public async Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
         string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -135,14 +142,22 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         var tenant = await sp.GetRequiredService<ITenantRepository>().FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
-            return (null, []);
+            return (null, [], TrialClassPolicyResult.Disabled);
 
-        var slots = await sp.GetRequiredService<GetPublicClassCalendarHandler>().HandleAsync(
+        // #4903 — the trial-policy read (Payments module, its own DbContext) is independent of the
+        // slots read (Scheduling/Booking) and runs concurrently rather than adding its latency in
+        // series — safe because the two never touch the same DbContext instance (ADR-0014's hazard
+        // is same-context concurrency, not cross-module).
+        var slotsTask = sp.GetRequiredService<GetPublicClassCalendarHandler>().HandleAsync(
             new GetPublicClassCalendarQuery(tenant.Id, from, to),
             id => bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), cancellationToken),
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
+        var trialTask = sp.GetRequiredService<GetTrialClassPolicyQueryHandler>().HandleAsync(
+            new GetTrialClassPolicyQuery(tenant.Id), cancellationToken);
 
-        return (tenant.Name, slots);
+        await Task.WhenAll(slotsTask, trialTask).ConfigureAwait(false);
+
+        return (tenant.Name, await slotsTask.ConfigureAwait(false), await trialTask.ConfigureAwait(false));
     }
 
     public async Task<PublicSlotLookup> GetSlotDetailAsync(
@@ -215,12 +230,22 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             if (tenant is not null) tenantInfo[tenantId] = (tenant.Name, tenant.Slug);
         }
 
+        // #4903 — one trial-policy lookup per distinct tenant in the batch, not per session row
+        // (spec → Trial offer mark, "batched, not per-row").
+        var trialByTenant = new Dictionary<Guid, TrialClassPolicyResult>();
+        var trialPolicies = sp.GetRequiredService<GetTrialClassPolicyQueryHandler>();
+        foreach (var tenantId in tenantInfo.Keys)
+        {
+            trialByTenant[tenantId] = await trialPolicies.HandleAsync(
+                new GetTrialClassPolicyQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
+        }
+
         return mine
             .Where(s => tenantInfo.ContainsKey(s.TenantId))
             .Select(s =>
             {
                 var (name, slug) = tenantInfo[s.TenantId];
-                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc);
+                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[s.TenantId]);
             })
             .ToList();
     }

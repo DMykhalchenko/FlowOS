@@ -2,6 +2,8 @@ using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -334,6 +336,37 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         });
     }
 
+    // #4903 — the session's studio's trial-class offer mark, on the session row (spec § Trial offer mark).
+    [Fact]
+    public void PractitionerProfile_WithATrialOfferingSessionStudio_ShowsTheTrialMarkOnTheRow()
+    {
+        var profile = Profile();
+        Services.AddSingleton<IPractitionerClient>(PractitionerReturning(profile));
+        Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
+        Services.AddSingleton<IFollowClient>(new NullFollowClientForGraph());
+        Services.AddSingleton<IPublicPlatformContentClient>(new FakePublicPlatformContentClient { Links = [] });
+
+        var slotId = Guid.NewGuid();
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient
+        {
+            Sessions =
+            [
+                new PublicPractitionerSessionDto(
+                    slotId, StudioSlug, "Синтез", "Hatha", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+                    new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null)),
+            ],
+        });
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient { Active = [] });
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".pub-session-trial"));
+            Assert.Contains("First class free", cut.Markup);
+        });
+    }
+
     // No classes, no active collaboration — genuinely nothing to show, matching Сторінки's own
     // absent-not-disabled posture (page-canon precedent this feature follows).
     [Fact]
@@ -366,7 +399,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
             Guid instructorActorId, CancellationToken cancellationToken) => Task.FromResult(Sessions);
 
-        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<PublicSlotLookup> GetSlotDetailAsync(
@@ -414,7 +447,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     {
         var client = Substitute.For<IPublicScheduleClient>();
         client.GetPublicCalendarAsync(StudioSlug, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
-            .Returns(("Demo Studio", (IReadOnlyList<PublicClassSlot>)[]));
+            .Returns(("Demo Studio", (IReadOnlyList<PublicClassSlot>)[], TrialClassPolicyResult.Disabled));
         return client;
     }
 
@@ -425,7 +458,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             Guid.NewGuid(), "Hatha", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 2, PublicClassStatus.Open, 50_000);
         client.GetPublicCalendarAsync(StudioSlug, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
-            .Returns(("Demo Studio", (IReadOnlyList<PublicClassSlot>)[slot]));
+            .Returns(("Demo Studio", (IReadOnlyList<PublicClassSlot>)[slot], TrialClassPolicyResult.Disabled));
         return client;
     }
 

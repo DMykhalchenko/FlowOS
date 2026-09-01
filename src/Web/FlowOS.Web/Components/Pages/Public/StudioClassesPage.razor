@@ -2,6 +2,8 @@
 @page "/s/{Slug}/classes"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Localization
@@ -310,6 +312,8 @@ else
     private bool _notFound;
     private bool _loaded;
     private IReadOnlyList<PublicClassSlot> _slots = [];
+    // #4903 — the tenant's trial-class offer, read once per window load (spec → Trial offer mark).
+    private TrialClassPolicyResult _trial = TrialClassPolicyResult.Disabled;
     private string? _mapsApiKey;
     // #4518 — optimistic default: only meaningful once GoogleMapsEmbedKeyProbe has actually run, which
     // only happens when the other two MapEmbedUrl inputs (key + address) are both present. When either
@@ -446,8 +450,9 @@ else
             PublicCalendarView.Month => (ToUtc(MonthGridStart), ToUtc(MonthGridStart.AddDays(42))),
             _ => (DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(AgendaWindowDays)),
         };
-        var (name, slots) = await Schedule.GetPublicCalendarAsync(Slug, from, to, CancellationToken.None);
+        var (name, slots, trial) = await Schedule.GetPublicCalendarAsync(Slug, from, to, CancellationToken.None);
         _slots = slots;
+        _trial = trial;
         return name;
     }
 
@@ -522,11 +527,21 @@ else
             @if (slot.PriceKopecks is { } kopecks && kopecks > 0)
             {
                 <span class="cls-price">@PublicPriceDisplay.Format(kopecks)</span>
+                @TrialBadge()
             }
             else
             {
                 <span class="cls-price cls-price--free">@Localizer["StudioClasses.Free"]</span>
             }
+        }
+    </text>;
+
+    // #4903 — the trial-offer mark, only ever beside a PRICED row: a free row already says so (canon §
+    // Trial offer mark, "free classes never carry the mark").
+    private RenderFragment TrialBadge() => @<text>
+        @if (_trial.Enabled)
+        {
+            <span class="cls-trial-badge">@(_trial.Mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"])</span>
         }
     </text>;
 

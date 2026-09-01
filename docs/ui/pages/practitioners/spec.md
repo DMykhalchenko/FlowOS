@@ -360,6 +360,18 @@ the surface.
   no stylesheet anywhere defines it (its own `FindSpacePage.razor.css` has 0 occurrences against 4 for
   `.fsp-tile`), so those discipline tags ship with no element colour at all while the mockup shows
   them coloured. Separate bug, filed against `/practitioner/find-space`, not fixed here.
+- **No trial-offer mark on this page's cards (#4903, owner ruling 2026-09-01).** #4903 makes a
+  tenant's `TenantTrialPolicy` visible on the storefront (`s/[Slug]/spec.md`), the class card
+  (`classes/spec.md`), and the practitioner's own session rows (`p/[slug]/spec.md`) — deliberately
+  **not** here. A practitioner card has no single `TenantId` — `PractitionerSearchResultReadModel`
+  is platform-scoped and a practitioner can hold Active collaborations with several studios whose
+  policies can disagree on mode (`Free` at one, `Discounted` at another, or one and not the other) —
+  so there is no honest way to render the issue's exact wording («перше заняття безкоштовне» /
+  «перше заняття зі знижкою») on a directory row without either picking one studio arbitrarily or
+  collapsing to a weaker, mode-less "some studio offers something" claim the issue never asked for.
+  The three surfaces above already carry the signal once a visitor opens a specific studio or
+  session, at the point where it has a single tenant and can be stated precisely — adding a second,
+  necessarily vaguer place to state the same fact here was rejected rather than invented.
 - The `/practitioners` **route** and the `/practitioners/*` **JSON endpoints** share a prefix without
   colliding (different path templates). Worth knowing before anyone adds a `GET /practitioners` root
   endpoint, which *would* collide with this page.

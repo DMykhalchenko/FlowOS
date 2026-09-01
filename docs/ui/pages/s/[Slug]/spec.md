@@ -183,6 +183,22 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > ascending from now) carries "current" instead of tone. The mockup's `schedRow` accent circle
    > (a teacher photo) stays aspirational until `#3635` lands the instructor field — the live row
    > renders title · when · seats only, no accent avatar.
+
+   > **Trial offer mark (#4903).** When the tenant's `TenantTrialPolicy` is `Enabled`
+   > (`GetTrialClassPolicyQueryHandler`, Payments module — read once per page load,
+   > same fresh DI scope `StudioPublicHomeClient.GetAsync` already opens, ADR-0014),
+   > every row carries the outlined mark «Перше заняття безкоштовне» /
+   > «Перше заняття зі знижкою» (Mode-dependent), same copy keys and visual as
+   > `classes/spec.md` → *Trial offer mark*. **Unconditional on price, unlike
+   > `classes/spec.md`'s row**: `AvailableSlotDto` (the DTO these rows are drawn
+   > from — see *Blocked field* above) carries no `PriceKopecks` at all, so there is
+   > no free/priced distinction available here to gate on. This is an existing gap
+   > in this DTO (recorded, not introduced by #4903 — see *Discrepancies* below),
+   > not a reason to withhold the mark: the front door already omits price entirely,
+   > so the mark cannot read as redundant against a price the row does not show. No
+   > mark while the tenant's policy is unconfigured or disabled — same absence rule
+   > `classes/spec.md` states. Gated rows (booking not yet open, above) still carry
+   > it: the offer is informational, same posture the rest of this region takes.
 5. **Абонементи** (#3730) — the studio's **active** `MembershipPlan`s, one row each: name · what it
    grants · price · a «Придбати» affordance, each row leading to `/s/{Slug}/buy/{PlanId}`. Placed
    directly after Розклад because the two are one question asked twice — the schedule says what a
@@ -389,6 +405,14 @@ merely renders whatever those acts already made public.
   `/s/{Slug}/**classes**`' `.cls-studio-avatar` — this page renders no avatar at all. Both routes get
   the logo, for the same reason and at the same size, but the two surfaces were in different states
   before it: one had a fallback to fall back to, the other had nothing in the slot at all.
+- **Розклад rows read `AvailableSlotDto`, which carries no `PriceKopecks` and no `Discipline`** —
+  `GetAvailableSlotsQuery`'s DTO, not `PublicClassSlot` (the calendar read `classes/spec.md` uses,
+  which does carry price). This spec's own *Розклад* region text describes the `PublicClassSlot`
+  shape (line ~168), which the shipped rows do not actually read — a pre-existing drift, not
+  introduced by #4903. It is why #4903's trial mark on this region (above) is unconditional on price
+  rather than gated on `PriceKopecks > 0` the way `classes/spec.md`'s row is: there is no price here
+  to gate on. Migrating this region onto `PublicClassSlot` (closing the drift and unblocking price +
+  #3635's discipline field together) is a separate task, not folded into #4903.
 - #3745 — booking-acceptance gate (`Tenant.BookingOpensAtUtc`): CTA/Розклад rows/honest string, above.
 - #3763 — the honest string now also names the space's own opening, not only booking's: same field,
   one combined sentence (above).
