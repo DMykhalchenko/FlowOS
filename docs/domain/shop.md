@@ -148,19 +148,18 @@ a required acknowledgement or plain informational copy is a UX decision that bel
 here.
 
 **This is the tenant's obligation, not FlowOS's**, and it does not touch the platform's own КВЕД
-selection — that is `docs/process/pre-launch-groundwork.md` §A2, about FlowOS as an IT/platform
-business, and it is a different question with different codes — §A2 was, until #4852, the **only**
-mention of КВЕД anywhere in `docs/`, which is why the tenant-side barrier is easy to assume is already
-covered. It is not; the two share a word and nothing else. Both need the same accountant confirmation
-§A7 already calls for.
+selection — a separate, different-codes question about FlowOS as an IT/platform business, tracked in
+the owner's private pre-launch planning material (moved out of this repo, #4873), not here. The two
+share a word and nothing else; do not assume the tenant-side barrier is covered because the platform's
+own КВЕД question exists somewhere. Both need the same accountant confirmation.
 
 **Open question — not resolved here: are gift certificates and internal credits goods or services for
 this purpose?** Both are listed in Shop's *Core Concepts* above. Two readings compete and neither is
 settled: (a) the certificate/credit is a means of payment — its sale is an advance/voucher issuance, not
 a supply of goods, so only the later `Product` redemption is a fiscal event; (b) the certificate/credit
 is itself sold for money and must fiscalize at that point, independent of redemption. This needs the
-same accountant confirmation `docs/process/pre-launch-groundwork.md` §A7 already calls for on РРО/ПРРО
-applicability generally, and is out of scope for whoever builds either checkout path above until
+same accountant confirmation as the platform's own РРО/ПРРО applicability question (owner's private
+pre-launch material, #4873), and is out of scope for whoever builds either checkout path above until
 answered.
 
 ## Fiscal register connection — the settings surface #4294 needs (#4295)
