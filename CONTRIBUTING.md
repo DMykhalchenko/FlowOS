@@ -40,6 +40,24 @@ in doubt.
 or `epic` depending on the change's nature. Reference the issue you're addressing
 in the branch name and the PR description (`Closes #N` or `Related: #N`).
 
+## Contributor sign-off (DCO)
+
+Every commit must carry a `Signed-off-by` trailer — add `-s` to your commit:
+
+```
+git commit -s
+```
+
+This certifies the [Developer Certificate of Origin](DCO.md): that you wrote the contribution
+or otherwise have the right to submit it under this project's license. It is enforced
+mechanically — a PR with an unsigned commit fails the `dco` check and cannot merge.
+
+The DCO is an interim bridge, not the final instrument: FlowOS's open-core plan
+([Epic #1080](https://github.com/DMykhalchenko/FlowOS/issues/1080)) calls for a
+lawyer-drafted constitutional CLA that additionally secures the right to transfer governance
+of the kernel to a future community civic organisation. [`DCO.md`](DCO.md) explains what the
+DCO does and does not cover, and how a DCO-signed contribution relates to that later CLA.
+
 ## Pull requests
 
 Follow the current [PR template](.github/pull_request_template.md) — body sections

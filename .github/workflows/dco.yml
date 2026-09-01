@@ -1,0 +1,36 @@
+name: dco
+
+on:
+  pull_request:
+
+concurrency:
+  group: dco-${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check-signoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify every commit carries a Signed-off-by trailer
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          missing=0
+          while IFS= read -r sha; do
+            subject="$(git log -1 --format='%s' "$sha")"
+            body="$(git log -1 --format='%B' "$sha")"
+            if ! grep -qiE '^Signed-off-by: .+ <.+@.+>$' <<<"$body"; then
+              echo "::error::commit $sha (\"$subject\") has no Signed-off-by trailer — see DCO.md, run 'git commit -s'"
+              missing=1
+            fi
+          done < <(git rev-list "$base..$head")
+          if [ "$missing" -ne 0 ]; then
+            echo "One or more commits are missing a DCO sign-off. See DCO.md for how to sign off (git commit -s)."
+            exit 1
+          fi
