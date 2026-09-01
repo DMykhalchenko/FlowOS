@@ -10,6 +10,17 @@
 ## full default rule set: 206 findings. Four rules accounted for 195 of them and are excluded below,
 ## each for a stated reason. The remaining 11 real findings in dev.ps1 and .githooks/*.ps1 (the
 ## priority surface per FlowOS#4204) were fixed, not suppressed — see the PR for the diff.
+##
+## THAT LEFT 5 FINDINGS STANDING, NOT 0, AND THE CI STEP DID NOT SAY SO FOR TEN DAYS (FlowOS#4886).
+## `lint-ps1` ran against a checkout its own prune list deleted, analysed zero files and exited 0 on
+## every Linux run — so nothing contradicted the arithmetic above, and it read as a closed baseline.
+## The first host to mount the tree correctly (the Windows build node) reported all five at once.
+## Re-measured 2026-09-01 through the step's own container, after fixing them: 15 files, 0 findings.
+##
+## The five were three PSUseSingularNouns and two PSUseShouldProcessForStateChangingFunctions, and
+## none is excluded here — they were renamed, or the state-changing one declared SupportsShouldProcess.
+## A rule is excluded only when it conflicts with a real repo convention, and "the linter noticed
+## something true about four internal helpers" is not one. Mechanism and measurements: flowos-ops#1570.
 
 @{
     Severity = @('Error', 'Warning', 'Information')
