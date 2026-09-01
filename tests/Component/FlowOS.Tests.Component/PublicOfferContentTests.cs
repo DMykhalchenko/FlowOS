@@ -24,29 +24,29 @@ public sealed class PublicOfferContentTests
         Assert.DoesNotContain("does not renew automatically", text);
     }
 
-    // Derives the expected figures from SubscriptionPlanPricing.PriceFor — the SAME table the renewal
-    // charge itself reads (#4531) — rather than a literal copy, so a future re-price (as already happened
-    // once, 2500->2700 in #4402/#4531) fails this test until the offer's Markdown is updated too, instead
-    // of shipping a stale price in a live legal document with green CI.
+    // #4891 — the offer once listed only the Practitioner figures (500/2 700/5 000 ₴), which
+    // contradicted the Studio tariff sold on /pricing (1 500/8 100/15 000 ₴): a Studio buyer would be
+    // charged one set of numbers and read another in the document they accepted. Rather than listing
+    // both tariffs — which would need editing on every re-price — the offer states only the
+    // "current /pricing price applies" rule (already asserted below) and carries no period price
+    // literal at all. Assert every SubscriptionPlanPricing figure, for both subject kinds, is absent so
+    // a reintroduced literal — for either tariff — fails here instead of only being caught by a human
+    // re-reading /offer against /pricing.
     [Theory]
     [InlineData("uk")]
     [InlineData("en")]
-    public void DisclosesThePricePerPeriod_MatchingSubscriptionPlanPricing(string locale)
+    public void DoesNotListAnyPeriodPriceLiteral_OnlyThePricingPageRuleApplies(string locale)
     {
         var text = ReadOffer(locale);
 
-        foreach (var period in new[] { BillingPeriod.Month, BillingPeriod.SixMonth, BillingPeriod.Year })
+        foreach (var subject in new[] { SubscriptionSubjectKind.Practitioner, SubscriptionSubjectKind.Studio })
         {
-            // The public offer covers the Practitioner subscription only (#4537's Studio rate is not yet
-            // publicly offered — billing can charge it, but /pricing and this legal document stay scoped to
-            // the practitioner subject until #4572 ships the studio offer).
-            var price = SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Practitioner, period);
-            // "#,0" rounds to whole hryvnia — silent for a value that is one today, but a future price
-            // with a fractional kopeck part (2700.50) would round to "2 700" and still match the document,
-            // masking the exact discrepancy this test exists to catch. Fail loudly on that instead of
-            // formatting past it (review finding on #4554).
-            Assert.True(price.Kopecks % 100 == 0, $"{period} priced at {price} has a fractional part FormatUah cannot represent — update this test's formatting before trusting it.");
-            Assert.Contains(FormatUah(price.Uah, locale), text);
+            foreach (var period in new[] { BillingPeriod.Month, BillingPeriod.SixMonth, BillingPeriod.Year })
+            {
+                var price = SubscriptionPlanPricing.PriceFor(subject, period);
+                Assert.True(price.Kopecks % 100 == 0, $"{subject}/{period} priced at {price} has a fractional part FormatUah cannot represent — update this test's formatting before trusting it.");
+                Assert.DoesNotContain(FormatUah(price.Uah, locale), text);
+            }
         }
     }
 
@@ -66,6 +66,19 @@ public sealed class PublicOfferContentTests
         var text = ReadOffer(locale);
 
         Assert.Contains(mustContain, text);
+    }
+
+    // #4891 — the "Seller" section once promised an address for correspondence on /contacts, but that
+    // page (per the owner's 2026-09-01 ruling — there is no office) lists only registration details and
+    // contact channels, never a physical address. A buyer chasing that promise would find nothing.
+    [Theory]
+    [InlineData("uk", "адреса для")]
+    [InlineData("en", "address for correspondence")]
+    public void DoesNotPromiseAnAddress_ContactsPageHasNone(string locale, string mustNotContain)
+    {
+        var text = ReadOffer(locale);
+
+        Assert.DoesNotContain(mustNotContain, text);
     }
 
     private static string ReadOffer(string locale)

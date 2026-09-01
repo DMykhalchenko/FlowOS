@@ -4,8 +4,8 @@ for a subscription, you accept the terms of this offer in full.
 
 ## Seller
 
-{{MerchantLegalName}}, tax ID {{MerchantRegistrationId}}. Registration details, contacts and the
-address for correspondence are listed on the [Contacts](/contacts) page. This offer describes the
+{{MerchantLegalName}}, tax ID {{MerchantRegistrationId}}. Registration details and contacts are
+listed on the [Contacts](/contacts) page. This offer describes the
 sale of a platform subscription; it does not cover payments between a studio and its clients — those
 are governed by the [Terms of Service](/terms).
 
@@ -29,12 +29,10 @@ successful payment** — this is a digital service with no delivery in the tradi
 ## Term and renewal
 
 A subscription **renews automatically at the end of each paid period** — charged to the previously
-saved card — until the buyer cancels it. The period is set by the plan chosen at checkout. As of the
-effective date of this version of the offer, the price per period is: 500 ₴/month, 2,700 ₴/6 months,
-5,000 ₴/year; if prices change, the price shown on the [Pricing](/pricing) page at the moment of each
-new or renewed period's charge applies — the same rule stated above under "Price and currency". The
-card details are stored by the payment provider specifically for this automatic charge; this is also
-disclosed at the moment of payment.
+saved card — until the buyer cancels it. The period is set by the plan chosen at checkout. The price
+shown on the [Pricing](/pricing) page at the moment of each new or renewed period's charge applies —
+the same rule stated above under "Price and currency". The card details are stored by the payment
+provider specifically for this automatic charge; this is also disclosed at the moment of payment.
 
 ## Ending the agreement
 
