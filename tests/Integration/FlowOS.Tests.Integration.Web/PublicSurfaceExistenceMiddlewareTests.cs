@@ -5,6 +5,7 @@ using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
@@ -72,6 +73,10 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
         // request path (StudioPublicHomeClient → GetMembershipPlansHandler), which needs its table to
         // exist even though this test class asserts nothing about plans.
         await MigrateAsync(new MembershipsDbContext(Options<MembershipsDbContext>(connectionString)));
+        // #4903 — the front door and class list now also read PaymentsDbContext (trial-offer mark,
+        // StudioPublicHomeClient/PublicScheduleClient → GetTrialClassPolicyQueryHandler), same reason
+        // as MembershipsDbContext above — its table must exist even though nothing here asserts on it.
+        await MigrateAsync(new PaymentsDbContext(Options<PaymentsDbContext>(connectionString)));
 
         await SeedAsync(connectionString);
 
@@ -376,6 +381,9 @@ internal sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
             // request path this factory drives; without this it throws "ConnectionString property has
             // not been initialized" exactly like the five above would without their own Repoint call.
             Repoint<MembershipsDbContext>(services);
+            // #4903 — same reason: the trial-offer mark reads PaymentsDbContext from the same request
+            // path (front door + class list).
+            Repoint<PaymentsDbContext>(services);
         });
     }
 
