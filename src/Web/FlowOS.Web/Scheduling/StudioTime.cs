@@ -48,11 +48,19 @@ public sealed class StudioTime
     public const string DefaultTimeZoneId = "Europe/Kyiv";
 
     private readonly TimeZoneInfo _zone;
+    private readonly TimeProvider _clock;
 
-    public StudioTime(IConfiguration configuration)
+    /// <param name="clock">
+    /// #4860 — the seam that makes <see cref="Today"/> testable. Without it, every date-dependent
+    /// behaviour built on this class can only be exercised on a day when it happens to break: the
+    /// month-boundary defect #4860 fixed was invisible to a green suite for a month at a time and
+    /// then red for three hours. Defaults to the system clock, so no caller changes.
+    /// </param>
+    public StudioTime(IConfiguration configuration, TimeProvider? clock = null)
     {
         var id = configuration["Scheduling:TimeZoneId"];
         _zone = Resolve(string.IsNullOrWhiteSpace(id) ? DefaultTimeZoneId : id);
+        _clock = clock ?? TimeProvider.System;
     }
 
     public string Id => _zone.Id;
@@ -99,7 +107,7 @@ public sealed class StudioTime
     /// evening: at 22:00 in Kyiv it still answers yesterday, so a calendar built on it highlights the
     /// wrong cell exactly when someone is looking at tonight's class.
     /// </summary>
-    public DateTime Today => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, _zone).Date;
+    public DateTime Today => TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), _zone).Date;
 
     /// <summary>
     /// The instant a studio day begins — the boundary form, and the one that fails LOUDEST if it is wrong.
