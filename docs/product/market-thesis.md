@@ -131,80 +131,102 @@ flowchart TD
 
 # Gate G0 — Empirical validation record
 
-Status: TEMPLATE — to be filled by the owner from real conversations.
+Status: **FILLED 2026-09-01** — recorded by the owner from conversations held before this
+template existed. Read section 2 before section 3: the sample is small and friendly, and that
+changes how much section 3 weighs.
 Purpose: G0 is the barrier before the irreversible trust layer (M6+) is built with
 real data. It records whether the market thesis above survived contact with real
 people — honestly, against criteria named in advance, not rationalised after.
 
-> **How to use this record.** Fill the sections in order. The discipline that makes
-> G0 worth anything is section 1: name what would have COUNTED AS REFUTATION *before*
-> reporting what happened. If every outcome is read as confirmation, the gate proved
-> nothing. "Реальность важнее модели" — where a real person diverged from the thesis,
-> record the divergence, do not smooth it.
+> **Honesty note on this particular record.** The conversations came first and this template
+> second, so the falsification criteria below are **retrospective**, not pre-registered. The
+> template warns that criteria named after the fact prove little, and that warning applies here.
+> What the record is worth rests on section 4 rather than section 3 — see the reasoning there.
 
-## 1. Falsification criteria (name these as if BEFORE the conversations)
-
-What, specifically, would have shown the thesis WRONG? Write the criteria first, then
-judge the evidence against them. Each claim from the thesis becomes a falsifiable test.
+## 1. Falsification criteria (retrospective — see the note above)
 
 | Thesis claim | What would REFUTE it (named in advance) | Observed? |
 |---|---|---|
-| Teachers feel trapped by venue dependence | Teachers report feeling free / indifferent to venue; no felt constraint | ___ |
-| Students are attached to venue, not teacher | Students follow the room, not the person; wouldn't follow a teacher who moved | ___ |
-| Teachers fear losing students if they leave a venue | No such fear; leaving is low-stakes to them | ___ |
-| There is appetite to operate independently | Teachers prefer the venue umbrella; no wish for independence | ___ |
-| Incumbent software is venue-centric and underserves teachers/students | Teachers/students feel well-served by existing tools | ___ |
-| The "freed practitioner" would pay for amplification tools | No willingness to pay for independence tools | ___ |
+| Teachers feel trapped by venue dependence | Teachers report feeling free / indifferent to venue; no felt constraint | **Not refuted** — the imbalance was confirmed by all three |
+| Students are attached to venue, not teacher | Students follow the room, not the person; wouldn't follow a teacher who moved | **Not tested** — no students were spoken to |
+| Teachers fear losing students if they leave a venue | No such fear; leaving is low-stakes to them | **Not tested** |
+| There is appetite to operate independently | Teachers prefer the venue umbrella; no wish for independence | **Not tested directly**; implied by the design consequences in section 6, which is weaker evidence |
+| Incumbent software is venue-centric and underserves teachers/students | Teachers/students feel well-served by existing tools | **Not tested** |
+| The "freed practitioner" would pay for amplification tools | No willingness to pay for independence tools | **Not tested** — there was no price to react to at the time. That the current price is acceptable is a later and weaker observation: a reaction to a named number, not an elicited willingness to pay |
 
-(Add rows for any other testable claim. A thesis with no possible refutation is not a
-thesis — if a claim cannot be refuted, mark it and treat it as belief, not finding.)
+Four of six claims were never put to a test. The thesis is **not** validated as a whole; one of
+its claims is.
 
 ## 2. Who was talked to (the sample, honestly)
 
-- Number of people: ___ (teachers: ___, students: ___, hosts/venue owners: ___)
-- How found / selected: ___ (note any selection bias — e.g. all already dissatisfied)
-- Market / locale: ___
-- Conversation form: ___ (interview / informal / structured)
-- Known limits of this sample: ___ (small N, friendly sources, single city, etc.)
+- Number of people: **3** (teachers: **3**, students: **0**, hosts/venue owners: **0**)
+- How found / selected: **acquaintances of the founder.** This is the material limit of the
+  record — a friendly sample tends to agree, so confirmation from it is weak evidence.
+- Market / locale: **Kyiv**
+- Conversation form: **informal**, before the product design existed
+- Known limits of this sample: small N; single locale; **one of the three sides of the network
+  only** — no students, no venue owners; selection through personal acquaintance; no
+  pre-registered criteria
 
 ## 3. What was confirmed
 
-For each thesis claim that held: state it, and the EVIDENCE (what a real person said or
-did), not just "confirmed". Quote the substance, not your conclusion.
+- **The power imbalance between venue and teacher.** All three recognised the constraint the
+  thesis describes: the venue holds the relationship because it holds the room.
 
-- ___
-- ___
+Weigh this against section 2: three friendly practitioners agreeing with the founder's own
+reading is the weakest form of confirmation available. It is recorded as directional, not as
+evidence of market size — which `market-thesis.md` above still marks as an open question.
 
 ## 4. What diverged (do not smooth this)
 
-Where a real person contradicted, complicated, or didn't fit the thesis — record it
-verbatim in substance. This section is the most valuable; an empty section 4 is a
-warning sign (it usually means the sample only confirmed what it was selected to
-confirm).
+- **The practitioner-first approach did not land cleanly with studio owners: losing control is
+  unfamiliar to them.** The objection was about authority over the relationship, not about price
+  or features.
+  - *Owner's reading, kept separate from the observation: this reaction was anticipated.*
 
-- ___
-- ___
+**Why this is the strongest line in the record.** A friendly sample is biased towards agreement,
+so its agreement proves little — but an objection that surfaces **despite** that bias is a real
+signal, and stronger than anything in section 3. The record therefore rests on this divergence
+more than on the confirmation above.
+
+Consequence already drawn: any approach to a studio must meet the control objection directly
+rather than route around it. `RES-009` protects the teacher-student bond structurally, but
+structure does not change how the loss of authority feels to the person being asked to host.
 
 ## 5. Outcome
 
-- **Verdict:** ☐ GO ☐ NO-GO ☐ ADJUST
-- **Against which falsification criteria** (ref section 1): ___
-- **If ADJUST — what in the thesis/product changes** as a result: ___
-- **Date:** ___
-- **Decided by:** ___
+- **Verdict:** ☑ GO — with the limits in sections 1, 2 and 4 recorded as part of the decision
+- **Against which falsification criteria** (ref section 1): the venue-dependence claim was not
+  refuted. The remaining five were not tested, and the GO does not claim otherwise.
+- **What the GO rests on, narrowly:** the irreversible exposure is presently low by construction —
+  trust multipliers are neutralised at 1.0 (DEC-027 / INV-TRUST-008), Довіра is not publicly
+  displayed on any surface (DEC-035 / DEC-036 / DEC-037), and tiers do not exist (RES-007 /
+  DEC-068). The ledger accrues, but it neither ranks nor is shown. A thin record is enough for
+  that decision and would not be enough for a decision that gated visible, operative trust.
+- **Date:** 2026-09-01
+- **Decided by:** Danylo Mykhalchenko (owner)
 
 ## 6. Product consequence
 
-What this verdict authorises or blocks, concretely:
+- **Does the irreversible trust layer proceed to real-data go-live?** Yes, under the narrow
+  reading in section 5.
+- **What already came out of these conversations** — the most concrete product of G0, and
+  traceable to real people rather than to design preference:
+  - **Hoteling** (DEC-094): the event owner earns, the venue rents.
+  - **Data export / portability**: what a practitioner builds leaves with them.
+  - **The trust mechanism** in its general shape.
+- **Thesis revision requiring governance review:** none. The confirmed claim is the one the
+  constitution and the monetisation model already derive from.
+- **Re-validation trigger — G0 re-opens on either:**
+  1. **the first tenant from outside the founder's acquaintance** — the first test of the thesis
+     on a stranger; or
+  2. **the first case where the control objection in section 4 is decisive** — a studio declining
+     because of authority over the relationship, rather than because of price or features.
 
-- Does the irreversible trust layer (M6 ledger / M7 acts) proceed to **real-data**
-  go-live, or only continue as design/implementation behind a still-closed gate? ___
-- Any thesis revision that must propagate to the constitution or monetisation model
-  (these derive from the thesis — a changed thesis may require a governance review): ___
-- Re-validation trigger: under what new evidence would G0 be re-opened? ___
+  The second is the operative one: it converts the recorded divergence into a measurable
+  condition instead of a footnote.
 
 ---
-
 *Note: the trust layer's design and implementation may proceed before G0 is recorded;
 what G0 gates is go-live with REAL participant data (irreversible ledger writes). This
 record is the documented outcome the gate requires.*
