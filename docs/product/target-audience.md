@@ -94,7 +94,7 @@ matters acutely; the platform-held bond protects privacy). But therapy in many j
 is **licensed**, with confidentiality/medical-data obligations the trust-ledger and data model
 must respect (GDPR + medical secrecy). So: therapist is *in* by value, but some value-fitting
 professions bring a regulatory load (licensing, special privacy) that yoga does not. Noted so
-it is not discovered late. (Connects to pre-launch-groundwork Track C — ToS/Privacy/GDPR.)
+it is not discovered late. (Connects to the owner's private pre-launch planning material, Track C — ToS/Privacy/GDPR, #4873.)
 
 ---
 

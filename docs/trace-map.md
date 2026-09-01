@@ -186,8 +186,6 @@ defeat provenance.
 | `process/documentation-review-normalization-plan.md` | TRC-DOCS-NORM-001 | Documentation normalization plan (S1–S5 complete; T6 executed) |
 | `process/governance-proposal-щаблі-removal.md` | TRC-DOCS-NORM-CLEANUP-001 | Governance draft — Щаблі removal from constitutional layer (T6-5) |
 | `process/local-tooling-environment.md` | TRC-PROC-LOCAL-ENV-001 | Local tooling and environment setup |
-| `process/pre-launch-groundwork.md` | TRC-PRELAUNCH-001 | Pre-launch groundwork checklist (forms, ФОП/ГО, legal docs, G0) |
-| `process/pre-launch-analysis.md` | TRC-PRELAUNCH-001 (analysis companion) | Pre-launch legal analysis — consistency gaps, required documents, Track A/B decisions |
 | `process/project-management/delivery-lifecycle.md` | TRC-PROC-DELIVERY-001 | Delivery lifecycle |
 | `process/project-management/github-project-management.md` | TRC-PROC-GITHUB-PM-001 | GitHub project management |
 | `process/project-management/issue-traceability-rules.md` | TRC-001 (canonical for traceability rules) | Issue traceability rules |
@@ -205,8 +203,6 @@ defeat provenance.
 | `product/design-concept.md` | TRC-DESIGN-CONCEPT-001 | Washi design concept — palette, tokens |
 | `product/design-concept-addendum-palette-logo.md` | TRC-DESIGN-CONCEPT-001 (addendum) | Design concept palette/logo addendum |
 | `product/design-philosophy.md` | TRC-DESIGN-PHILOSOPHY-001 | Design philosophy — stillness, washi stance |
-| `product/funding-thesis.md` | TRC-FUNDING-001 | Funding thesis — capital compatible with the constitution |
-| `product/funding-options-research.md` | TRC-FUNDING-001 (research companion) | Funding options research — sources, conditions, fit (web-verified Jun 2026) |
 | `product/growth-and-external-integrations.md` | TRC-PRODUCT-GROWTH-001 | Growth and external integrations |
 | `product/human-first-backlog-catalog.md` | TRC-HUMAN-FIRST-CATALOG-001 | Human-first backlog catalog |
 | `product/human-first-model-spec.md` | TRC-HUMAN-FIRST-SPEC-001 | Human-first model spec (canonical) |

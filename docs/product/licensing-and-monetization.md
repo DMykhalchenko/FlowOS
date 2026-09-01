@@ -697,7 +697,7 @@ Drawn by **what the feature is, not by who you are**:
   over and above the right to gather — legitimately paid, because it is amplification, not
   access.
 
-Same "return of power vs amplification" line as funding-thesis / §16 — stated through
+Same "return of power vs amplification" line as §16 (and the owner's private funding-thesis material, #4873) — stated through
 *what a person needs to begin*, which is the more usable test.
 
 **What is FREE (the right to gather):**

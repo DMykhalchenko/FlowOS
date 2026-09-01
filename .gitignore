@@ -43,6 +43,9 @@ Thumbs.db
 .env.*.local
 secrets/
 
+# Owner's personal/legal/financial planning material — never committed (#4873)
+.private/
+
 # Node (if tooling used)
 node_modules/
 
