@@ -1066,6 +1066,7 @@ app.MapGdprEndpoints();
 app.MapDataExportDownloadEndpoints();
 app.MapPractitionerEndpoints();
 app.MapPractitionerDiscoveryEndpoints();
+app.MapPractitionerModerationEndpoints();
 app.MapTrustLedgerEndpoints();
 app.MapExportSignatureVerificationEndpoints();
 app.MapCollaborationEndpoints();
