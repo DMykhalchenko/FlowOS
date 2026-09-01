@@ -66,7 +66,10 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var line = cut.Find(".pc-plans-acceptance");
-            Assert.Contains("By subscribing you accept", line.TextContent);
+            // The separator is asserted, not just the words: without it the prefix and the first link ran
+            // together as "you accept:Public offer" — Razor emits no whitespace between an expression and
+            // the loop that follows it, and a plain leading space would be collapsed by HTML.
+            Assert.Contains("By subscribing you accept:\u00A0Public offer", line.TextContent);
             Assert.Contains("Public offer", line.TextContent);
             Assert.Contains("ed. 3", line.TextContent);
             Assert.Contains("Refund policy", line.TextContent);
