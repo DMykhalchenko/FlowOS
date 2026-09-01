@@ -25,6 +25,17 @@ public sealed record AppendActEntryCommand(
 
 public sealed class AppendActEntryHandler
 {
+    // DEC-053 — these three stay in TrustActType (additive-only, ordinal-persisted) but are inert
+    // until M7 emits them as recorded facts (DEC-044/DEC-023). Rejected here explicitly, independent
+    // of weights.neutral-v1.json, so a future config edit that prices one of them cannot silently
+    // activate it in the M6 neutral phase (variant A was rejected for exactly that failure mode).
+    private static readonly IReadOnlySet<TrustActType> NeutralPhaseInertActTypes = new HashSet<TrustActType>
+    {
+        TrustActType.LateCancellation,
+        TrustActType.NoShow,
+        TrustActType.ModuleAbandonedWithoutNotice,
+    };
+
     private readonly ITrustLedgerRepository _repository;
     private readonly ITrustWeightConfig _weights;
 
@@ -41,6 +52,9 @@ public sealed class AppendActEntryHandler
         var ledger = await _repository.FindByActorAsync(command.Actor, cancellationToken)
             .ConfigureAwait(false)
             ?? throw new InvalidOperationException("trust.ledger_not_found");
+
+        if (NeutralPhaseInertActTypes.Contains(command.ActType))
+            throw new InvalidOperationException("trust.act_type_not_in_neutral_phase");
 
         // DEC-024/DEC-027 — base_delta comes from governed config, never the caller.
         if (!_weights.TryResolveBaseDelta(command.WeightVersion, command.ActType, out var baseDelta))
