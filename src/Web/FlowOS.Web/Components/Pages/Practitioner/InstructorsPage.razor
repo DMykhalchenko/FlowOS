@@ -66,7 +66,20 @@
                     {
                         <span class="ins-avatar" aria-hidden="true"><FlowIcon Name="profile" Size="20" /></span>
                     }
-                    <span class="ins-name">@instructor.DisplayName</span>
+                    <div class="ins-card-info">
+                        <span class="ins-name">@instructor.DisplayName</span>
+                        @* #4850 — DEC-032 is a deliberate consent gate (a studio cannot set LinkedActorId
+                           unilaterally), not a defect; this note is what tells the studio what an unlinked
+                           row costs instead of leaving it silent. Same idiom as CreateSlotPage's
+                           .cs-mismatch: informs, never blocks. *@
+                        @if (instructor.LinkedActorId is null)
+                        {
+                            <span class="ins-unlinked-note">
+                                <FlowIcon Name="info" Size="12" />
+                                @Localizer["Instructors.UnlinkedNote"]
+                            </span>
+                        }
+                    </div>
                     @* #4750 — an unlinked row only: a linked row is a real, consented person (DEC-032)
                        and the aggregate's own MarkDeleted refuses it, so no affordance is offered here. *@
                     @if (instructor.LinkedActorId is null)

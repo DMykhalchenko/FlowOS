@@ -21,7 +21,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .list { display:flex; flex-direction:column; gap:8px; }
 .card { display:flex; gap:12px; align-items:center; background:var(--plate); border-radius:12px; padding:14px 16px; }
 .avatar { width:36px; height:36px; border-radius:50%; background:var(--paper-2); display:flex; align-items:center; justify-content:center; color:var(--sumi-4); flex-shrink:0; }
-.card-name { font:600 15px var(--sans); color:var(--sumi); flex:1; }
+.card-info { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+.card-name { font:600 15px var(--sans); color:var(--sumi); }
+.card-note { display:flex; align-items:center; gap:5px; font-size:11.5px; line-height:1.4; color:var(--sumi-3); }
+.card-note svg { flex-shrink:0; }
 .card-del { border:none; background:none; color:var(--sumi-4); padding:6px; border-radius:8px; cursor:pointer; flex-shrink:0; }
 .card-del:hover { color:var(--rose-ink); background:var(--rose-lo); }
 .section-label { font-size:12px; color:var(--sumi-3); margin-top:10px; }
@@ -45,9 +48,17 @@ h2.demo { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.0
   <div class="list">
     <div class="card"><div class="avatar" aria-hidden="true">◕</div><span class="card-name">Екатерина Калашник</span></div>
     <div class="card"><div class="avatar" aria-hidden="true">◕</div><span class="card-name">Маргарита Михальченко</span></div>
-    <!-- Unlinked placeholder (#4750): trailing delete only appears when LinkedActorId is null — a
-         linked row (a real, consented person, DEC-032) shows no delete affordance at all. -->
-    <div class="card"><div class="avatar" aria-hidden="true">◕</div><span class="card-name">Олег Демченко</span><button class="card-del" aria-label="Видалити">✕</button></div>
+    <!-- Unlinked placeholder (#4750, note added #4850): trailing delete only appears when LinkedActorId
+         is null — a linked row (a real, consented person, DEC-032) shows no delete affordance and no
+         note, because the mechanism is already working for it. -->
+    <div class="card">
+      <div class="avatar" aria-hidden="true">◕</div>
+      <div class="card-info">
+        <span class="card-name">Олег Демченко</span>
+        <span class="card-note"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Не підключено — не з'явиться в стрічці учнів і на публічних сторінках</span>
+      </div>
+      <button class="card-del" aria-label="Видалити">✕</button>
+    </div>
   </div>
 </div>
 

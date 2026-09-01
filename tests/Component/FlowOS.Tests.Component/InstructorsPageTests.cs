@@ -137,6 +137,22 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ins-del")));
     }
 
+    // #4850 — DEC-032 is a deliberate consent gate, not a defect; the note is what tells the studio an
+    // unlinked row never reaches the student feed or either public surface, instead of leaving it silent.
+    [Fact]
+    public void Unlinked_Note_Appears_Only_On_Unlinked_Rows()
+    {
+        _client.Roster =
+        [
+            new StudioInstructorDto(Guid.NewGuid(), "Unlinked Placeholder", null),
+            new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", Guid.NewGuid()),
+        ];
+
+        var cut = RenderPage(_tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ins-unlinked-note")));
+    }
+
     [Fact]
     public void Delete_Confirm_Removes_The_Row_On_Success()
     {

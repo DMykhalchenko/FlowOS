@@ -49,6 +49,14 @@
                                Name="instructor-name"
                                @bind-Value="_model.DisplayName" />
 
+                @* #4850 — every row this form creates starts unlinked (DEC-032; this form has no consent
+                   to spend), so the note is permanent and shown before submit, not conditional on state
+                   like the roster's own note. Informs; never blocks CanSave. *@
+                <p class="ci-unlinked-note">
+                    <FlowIcon Name="info" Size="14" />
+                    @Localizer["CreateInstructor.UnlinkedNote"]
+                </p>
+
                 <div class="ci-avatar">
                     @if (_avatarPreview is not null)
                     {

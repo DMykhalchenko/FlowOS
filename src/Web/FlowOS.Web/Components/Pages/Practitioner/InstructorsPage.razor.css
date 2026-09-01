@@ -59,7 +59,23 @@
     flex-shrink: 0;
 }
 
-.ins-name { font: 600 15px/1.2 var(--sans); color: var(--sumi); min-width: 0; overflow-wrap: anywhere; flex: 1; }
+.ins-card-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.ins-name { font: 600 15px/1.2 var(--sans); color: var(--sumi); min-width: 0; overflow-wrap: anywhere; }
+
+/* #4850 — same idiom as CreateSlotPage's .cs-mismatch (page-canon §6c C): informs, never a warning. An
+   unlinked row's whole cost, stated so the studio does not have to ask why nobody came. */
+.ins-unlinked-note {
+    display: flex;
+    /* flex-start, not center: this note routinely wraps to 3+ lines (mobile width), and centering the
+       icon against the WHOLE block's height drifts it down to a middle line instead of sitting with
+       the text it introduces — measured live at 390px (#4850). */
+    align-items: flex-start;
+    gap: 5px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--sumi-3);
+}
+.ins-unlinked-note ::deep svg { flex-shrink: 0; margin-top: 1px; }
 
 /* #4750 — shown only for an unlinked row (see the .razor's LinkedActorId check). */
 .ins-del {
