@@ -1,6 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#4855 — mechanical DCO sign-off check, the bridge Epic #1080 asked for so external
+# contributions are not gated on the constitutional CLA's lawyer drafting. See DCO.md and
+# CONTRIBUTING.md § Contributor sign-off (DCO). Not yet a required branch-protection status
+# check — see DEC-104 (docs/domain/decision-log.md) for the follow-up that needs the owner's
+# explicit confirmation.
 name: dco
 
-on:
+"on":
   pull_request:
 
 concurrency:
@@ -12,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           fetch-depth: 0
 

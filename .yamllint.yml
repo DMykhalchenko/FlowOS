@@ -5,8 +5,12 @@
 # silently, since GitHub just stops offering the form rather than erroring — and this file itself,
 # named `.yamllint.yml` rather than the extension-less `.yamllint` yamllint also recognises so that
 # it is tracked YAML the gate's own glob picks up, with no exclusion needed. actionlint is
-# deliberately out of scope: this repo has no .github/workflows at all, by design (deployment is
-# command-driven, not GitHub Actions — AGENTS.md → Tooling, Build & Deploy).
+# deliberately out of scope even though `.github/workflows/` now exists (dco.yml, #4855, and any
+# CI advisory workflow under the same Epic #1080): deployment stays command-driven, never GitHub
+# Actions (AGENTS.md → Tooling, Build & Deploy) — the workflows that do exist are CI/process
+# checks, not deployment, and yamllint's own `default` ruleset already covers their YAML syntax
+# (including the `on:` truthy footgun below); a dedicated GitHub-Actions-schema linter is a
+# separate, undecided addition, not implied by this file's scope.
 #
 # Baseline measured 2026-08-20 at yamllint's own defaults (1.38.0): 0 real defects, all findings
 # from two rules fighting conventions the repo already has on purpose, so both are relaxed here
