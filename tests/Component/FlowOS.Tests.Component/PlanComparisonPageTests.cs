@@ -48,6 +48,55 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         });
     }
 
+    // #4890 — the acceptance line. The version numbers matter as much as the links: the record the purchase
+    // writes names an EDITION, so a line that omitted it would leave the buyer agreeing to "the offer"
+    // while the row says "offer ed. 3" — evidence and disclosure describing different things.
+    [Fact]
+    public void Free_NamesTheEditionsBeingAccepted_AndLinksToBothInstruments()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.Terms =
+        [
+            new(AcceptedLegalDocumentKind.PublicOffer, 3),
+            new(AcceptedLegalDocumentKind.RefundPolicy, 1),
+        ];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var line = cut.Find(".pc-plans-acceptance");
+            Assert.Contains("By subscribing you accept", line.TextContent);
+            Assert.Contains("Public offer", line.TextContent);
+            Assert.Contains("ed. 3", line.TextContent);
+            Assert.Contains("Refund policy", line.TextContent);
+            Assert.Contains("ed. 1", line.TextContent);
+
+            var hrefs = line.QuerySelectorAll("a").Select(a => a.GetAttribute("href") ?? string.Empty).ToArray();
+            Assert.Equal<string>(["/offer", "/refund-policy"], hrefs);
+        });
+    }
+
+    // The line is driven by what is actually in force, not by a constant — so when nothing is published it
+    // disappears rather than naming an edition that does not exist. (The purchase itself is refused
+    // server-side in that state; see StartSubscriptionPurchaseHandlerTests.)
+    [Fact]
+    public void Free_WithNothingPublished_ShowsNoAcceptanceLine_RatherThanAnUnnamedOne()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.Terms = [];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            // The control: the page DID render its purchase cards, so an empty acceptance line is the
+            // absence of that one element, not a page that failed to load.
+            Assert.Contains("1 500 UAH", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+            Assert.Empty(cut.FindAll(".pc-plans-acceptance"));
+        });
+    }
+
     [Fact]
     public void Free_ShowsRecurringChargeDisclosure_BeforeThePurchaseCta()
     {
@@ -145,6 +194,14 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     {
         public SubscriptionBillingView View { get; set; } = new(SubscriptionViewState.Free, null, null, null, null, null, false);
         public SubscriptionPurchaseResult PurchaseResult { get; set; } = SubscriptionPurchaseResult.Fail("unset");
+
+        // #4890 — the editions the acceptance line names. Defaults to both instruments in force, which is
+        // the ordinary state; a test that wants the "nothing published" surface sets it empty.
+        public IReadOnlyList<AcceptedTermsView> Terms { get; set; } =
+        [
+            new(AcceptedLegalDocumentKind.PublicOffer, 3),
+            new(AcceptedLegalDocumentKind.RefundPolicy, 1),
+        ];
         public BillingPeriod? LastPeriod { get; private set; }
         public TenantId? LastTenant { get; private set; }
 
@@ -168,5 +225,8 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
         public Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
             => Task.FromResult(new SubscriptionCancellationResult(false, "not_used_by_this_test"));
+
+        public Task<IReadOnlyList<AcceptedTermsView>> GetTermsInForceAsync(CancellationToken cancellationToken)
+            => Task.FromResult(Terms);
     }
 }

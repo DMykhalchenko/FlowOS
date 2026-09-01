@@ -144,6 +144,18 @@
     font-size: var(--text-xs);
 }
 
+/* #4890 — the acceptance line under the grid. Same weight as the per-card disclosure: it is a statement
+   about the action, not an interruption of it, so it takes no plane, no frame and no colour of its own. */
+.pc-plans-acceptance {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-xs);
+}
+
+.pc-plans-acceptance-link {
+    color: inherit;
+    text-decoration: underline;
+}
+
 /* Honest interim notice — icon + text, never colour alone. A dashed border used the stroke itself as
    structure (component-canon §0.2 forbids a frame around content); a tonal plane is the canon
    inline-feedback pattern (§4) instead. */

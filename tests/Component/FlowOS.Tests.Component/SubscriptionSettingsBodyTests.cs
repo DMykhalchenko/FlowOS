@@ -298,6 +298,11 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         public bool PractitionerPathUsed { get; private set; }
         public SubscriptionCancellationResult CancellationResult { get; set; } = new(true, null);
         public bool CancellationRequested { get; private set; }
+
+        // #4890 — this body never renders the acceptance line (it is the settings read, not the checkout),
+        // so the fake answers empty rather than pretending to a surface it does not have.
+        public Task<IReadOnlyList<AcceptedTermsView>> GetTermsInForceAsync(CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<AcceptedTermsView>>([]);
         public bool CancellationRequestedForTenant { get; private set; }
         public bool CancellationRequestedForPractitioner { get; private set; }
         public bool FlipViewToCancelRequestedOnSuccess { get; set; }

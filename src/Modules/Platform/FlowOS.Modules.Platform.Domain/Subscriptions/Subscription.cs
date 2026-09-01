@@ -19,6 +19,7 @@ namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 public sealed class Subscription : IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
+    private readonly List<AcceptedLegalDocument> _acceptedTerms = [];
 
     public SubscriptionId Id { get; private set; }
     public SubscriptionSubject Subject { get; private set; }
@@ -72,6 +73,20 @@ public sealed class Subscription : IHasDomainEvents
     // (entitled, never charged). Null means "no discount, pay list price". See SubscriptionDiscount for why
     // this is Platform-only vocabulary, distinct from Booking/Payments' client-facing Discount concept.
     public SubscriptionDiscount? Discount { get; private set; }
+
+    // #4890 — the offer editions the buyer accepted, and when. A purchase of a public offer IS the
+    // acceptance of it, so without these three the договір exists and its evidence does not: nothing could
+    // say WHICH edition a given buyer agreed to, which the offer's own "the edition in force at the time of
+    // payment governs" clause makes unenforceable. Null/empty on any subscription created by a path that is
+    // not a purchase (the grandfather backfill, an operator-started trial) — that is an honest absence, not
+    // a gap to backfill with a guess.
+    public IReadOnlyList<AcceptedLegalDocument> AcceptedTerms => _acceptedTerms.AsReadOnly();
+    public DateTimeOffset? TermsAcceptedAt { get; private set; }
+
+    // The provider order_id the accepting payment settles under — the "каким платежом" half of the record.
+    // Carried as text, matching PendingChargeOrderId, and NOT cleared when the charge resolves: the pending
+    // marker is lifecycle state, this is evidence.
+    public string? TermsAcceptanceOrderId { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -286,6 +301,33 @@ public sealed class Subscription : IHasDomainEvents
                 MarkPastDue(now);
             NextChargeAt = now + policy.RetryDelays[DunningAttempt - 1];
         }
+    }
+
+    // #4890 — records what the buyer accepted, at the moment they submit the purchase. Deliberately a
+    // separate call from StartTrial rather than a parameter on it: only the PURCHASE path has an offer to
+    // accept and an order to accept it under, while the grandfather backfill and any operator-started trial
+    // legitimately have neither, and folding it into StartTrial would force those callers to invent one.
+    //
+    // Refused if an acceptance already exists. A second acceptance is not an idempotent no-op — it would
+    // overwrite the evidence of the first contract with a different edition, silently. No path can reach it
+    // today (StartSubscriptionPurchaseHandler refuses a subject that already has a subscription), so this
+    // guard exists to make a future resubscribe path DECIDE how it keeps both records, rather than lose one.
+    public void RecordTermsAcceptance(
+        IReadOnlyCollection<AcceptedLegalDocument> documents, string orderId, DateTimeOffset now)
+    {
+        if (TermsAcceptedAt is not null)
+            throw new InvalidOperationException("platform.subscription.terms_already_accepted");
+        if (documents.Count == 0)
+            throw new InvalidOperationException("platform.subscription.accepted_terms_required");
+        if (documents.Select(d => d.Kind).Distinct().Count() != documents.Count)
+            throw new InvalidOperationException("platform.subscription.accepted_terms_duplicate_kind");
+        if (string.IsNullOrWhiteSpace(orderId))
+            throw new InvalidOperationException("platform.subscription.charge_order_required");
+
+        _acceptedTerms.AddRange(documents);
+        TermsAcceptedAt = now;
+        TermsAcceptanceOrderId = orderId;
+        _domainEvents.Add(new SubscriptionTermsAccepted(Id, Subject, AcceptedTerms, orderId, now));
     }
 
     // Records the card-on-file the renewal will charge (#3180b) — the convert-CTA supplies it near the end

@@ -148,8 +148,64 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.True(await afterTrial.IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
     }
 
-    private static StartSubscriptionPurchaseHandler Handler(FakeSubscriptionRepository subs, IBillingProvider? provider = null)
-        => new(subs, provider ?? new RecordingProvider(), new StubReceiptEmailResolver(), Options);
+    private static StartSubscriptionPurchaseHandler Handler(
+        FakeSubscriptionRepository subs, IBillingProvider? provider = null, IAcceptedTermsResolver? terms = null)
+        => new(subs, provider ?? new RecordingProvider(), new StubReceiptEmailResolver(),
+               terms ?? new StubAcceptedTermsResolver(Offer, RefundPolicy), Options);
+
+    private static readonly AcceptedLegalDocument Offer = AcceptedLegalDocument.Create(
+        AcceptedLegalDocumentKind.PublicOffer, Guid.NewGuid(), 3, new DateTimeOffset(2026, 8, 29, 0, 0, 0, TimeSpan.Zero));
+
+    private static readonly AcceptedLegalDocument RefundPolicy = AcceptedLegalDocument.Create(
+        AcceptedLegalDocumentKind.RefundPolicy, Guid.NewGuid(), 1, new DateTimeOffset(2026, 8, 3, 0, 0, 0, TimeSpan.Zero));
+
+    private sealed class StubAcceptedTermsResolver(params AcceptedLegalDocument[] documents) : IAcceptedTermsResolver
+    {
+        public Task<IReadOnlyList<AcceptedLegalDocument>> ResolveInForceAsync(CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<AcceptedLegalDocument>>(documents);
+    }
+
+    // #4890 — the evidence half of a purchase. The row must be able to say WHICH editions were accepted,
+    // when, and under which order — and it must be the SAME order the provider is asked to charge, or the
+    // record points at a payment that never happens.
+    [Fact]
+    public async Task Purchase_RecordsTheEditionsInForce_AgainstTheOrderItAsksTheProviderToCharge()
+    {
+        var subs = new FakeSubscriptionRepository();
+        var provider = new RecordingProvider();
+        var handler = Handler(subs, provider);
+
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null), Now, CancellationToken.None);
+
+        var stored = Assert.Single(subs.Stored);
+        Assert.Equal(Now, stored.TermsAcceptedAt);
+        Assert.Equal(provider.CapturedContext!.OrderId, stored.TermsAcceptanceOrderId);
+        Assert.Equal(
+            [AcceptedLegalDocumentKind.PublicOffer, AcceptedLegalDocumentKind.RefundPolicy],
+            stored.AcceptedTerms.Select(d => d.Kind));
+        Assert.Equal(3, Assert.Single(stored.AcceptedTerms, d => d.Kind == AcceptedLegalDocumentKind.PublicOffer).Version);
+    }
+
+    // Selling under terms the seller cannot name is the defect #4890 closes, so an unpublished offer is a
+    // refusal — and, crucially, NO row: a subscription that exists without its acceptance is exactly the
+    // state the bank's request could not be answered from.
+    [Fact]
+    public async Task NoPublishedOffer_RefusesThePurchase_AndCreatesNothing()
+    {
+        var subs = new FakeSubscriptionRepository();
+        var provider = new RecordingProvider();
+        var handler = Handler(subs, provider, new StubAcceptedTermsResolver());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null), Now, CancellationToken.None));
+
+        Assert.Equal("platform.subscription.terms_not_published", ex.Message);
+        Assert.Empty(subs.Stored);
+        Assert.Equal(0, subs.SaveCount);
+        // The control on the assertion above: the refusal happened BEFORE the provider was asked for a
+        // checkout, so no buyer was ever sent to a payment page for a contract we could not record.
+        Assert.Null(provider.CapturedContext);
+    }
 
     private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
     {
