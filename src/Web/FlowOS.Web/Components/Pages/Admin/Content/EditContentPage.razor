@@ -84,12 +84,15 @@
                         <div class="flow-details-content">
                             <FlowLineField Label="@Localizer["EditContent.MetaTitle"]"
                                            Name="content-meta-title"
+                                           Hint="@Localizer["EditContent.MetaTitlePlaceholder"]"
                                            @bind-Value="_model.MetaTitle" />
                             <FlowLineField Label="@Localizer["EditContent.MetaDescription"]"
                                            Name="content-meta-description"
+                                           Hint="@Localizer["EditContent.MetaDescriptionPlaceholder"]"
                                            @bind-Value="_model.MetaDescription" />
                             <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]"
                                            Name="content-og-image"
+                                           Hint="@Localizer["EditContent.OgImagePlaceholder"]"
                                            @bind-Value="_model.OgImageUrl" />
                             <SeoPreviewCard Title="@(_model.Title ?? string.Empty)"
                                             MetaTitle="@_model.MetaTitle"
