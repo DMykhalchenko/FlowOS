@@ -252,6 +252,11 @@ discoverable, and the page must not confirm it exists.
 - `prefers-reduced-motion`: no hero/card entrance animation; grain is static.
 - Public page is indexable — set page title and Open Graph tags
   (`og:title` = name + disciplines, `og:image` = avatar) for share previews.
+  **`og:image` falls back to the default platform card** `/brand/og-default.png` when the
+  practitioner has no avatar (#4858). The order is the point: a real person shares as
+  themselves, and the platform card is what a missing photo falls back to — never what every
+  profile shows. Because an image is now always emitted here, `twitter:card` is
+  `summary_large_image` unconditionally on this route.
 - Mobile-first single column; desktop two-column per §4.2.
 
 ---

@@ -40,16 +40,16 @@
         <meta property="og:description" content="@description" />
         <meta property="og:url" content="@url" />
         <meta property="og:type" content="profile" />
-        <meta name="twitter:card" content="@(AvatarUrl is null ? "summary" : "summary_large_image")" />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="@profileTitle" />
         <meta name="twitter:description" content="@description" />
         @* #3884 — the practitioner's own avatar (_avatarRef is a media KEY, not a URL — the hero <img>
-           below resolves it the same way, via /media/{key}); no fabricated placeholder when unset. *@
-        @if (AvatarUrl is { } avatarUrl)
-        {
-            <meta property="og:image" content="@avatarUrl" />
-            <meta name="twitter:image" content="@avatarUrl" />
-        }
+           below resolves it the same way, via /media/{key}). #4858 — and the platform card when there
+           is none, so a profile shares as a card rather than as a bare line. The ORDER is the point: a
+           real person shares as themselves, and the default is what a missing photo falls back to, not
+           what every profile shows. *@
+        <meta property="og:image" content="@(AvatarUrl ?? SocialImage.Default(Nav.BaseUri))" />
+        <meta name="twitter:image" content="@(AvatarUrl ?? SocialImage.Default(Nav.BaseUri))" />
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Person(Profile.DisplayName, url, Profile.Disciplines.Select(d => d.Name).ToList()))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, Nav.BaseUri), (Profile.DisplayName, url)]))</script>
@@ -258,27 +258,48 @@ else
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
 
     // #3884 — an absolute URL: a social crawler fetching og:image cannot resolve the relative "/media/…"
-    // path the hero <img> below uses, which is fine only in-browser.
-    private string? AvatarUrl => _avatarRef is null ? null : Nav.BaseUri.TrimEnd('/') + "/media/" + _avatarRef;
+    // path the hero <img> below uses, which is fine only in-browser. #4858 — through SocialImage,
+    // which states that it is the one place a stored media path becomes absolute; open-coding the same
+    // concatenation here would make that claim false on the line directly under it.
+    private string? AvatarUrl =>
+        _avatarRef is null ? null : SocialImage.Absolute(Nav.BaseUri, "/media/" + _avatarRef);
 
+    // #4858 — every field is loaded into a LOCAL and published to the component's state in one block at
+    // the end. `Profile` used to be assigned first and the rest awaited after it, which leaves a window
+    // in which a render sees a profile with no avatar — and that render is the one the `<head>` keeps.
+    //
+    // Measured, not reasoned: on a live dev server, /p/havrylo-petryshyn (whose user HAS an avatar_ref)
+    // served `og:title` = the practitioner's name AND `og:image` = the platform default, while the hero
+    // in the BODY carried the real `/media/p.7243…` — one document, two render generations. The bUnit
+    // component tests pass either way, because they assert the final tree; only fetching the rendered
+    // head catches it, which is what this task's DoD asked for and why it asked.
+    //
+    // So the invariant is atomicity, not ordering: a render either sees nothing loaded or sees all of
+    // it. Reordering the two awaits would fix og:image and leave the same trap for the next field.
     protected override async Task OnParametersSetAsync()
     {
-        Profile = await Practitioner.GetPublicProfileBySlugAsync(Slug, CancellationToken.None);
-        _avatarRef = Profile is null
+        var profile = await Practitioner.GetPublicProfileBySlugAsync(Slug, CancellationToken.None);
+        var avatarRef = profile is null
             ? null
-            : await PersonAvatar.GetAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
+            : await PersonAvatar.GetAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
 
-        _pages = Profile is null
+        var pages = profile is null
             ? []
-            : await PublicContent.ListPublishedPagesAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
+            : await PublicContent.ListPublishedPagesAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
 
-        _sessions = Profile is null
+        var sessions = profile is null
             ? []
-            : await Schedule.GetUpcomingClassesByInstructorAsync(Profile.ActorId, CancellationToken.None);
+            : await Schedule.GetUpcomingClassesByInstructorAsync(profile.ActorId, CancellationToken.None);
 
-        _studios = Profile is null
+        var studios = profile is null
             ? []
-            : await Collaborations.GetActiveCollaborationsAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
+            : await Collaborations.GetActiveCollaborationsAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
+
+        Profile = profile;
+        _avatarRef = avatarRef;
+        _pages = pages;
+        _sessions = sessions;
+        _studios = studios;
 
         var css = NebulaCss;
         _nebulaAttrs = css.Length > 0

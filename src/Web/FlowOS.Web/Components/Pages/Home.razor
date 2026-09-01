@@ -3,6 +3,7 @@
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Localization
+@using FlowOS.Web.SEO
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -15,13 +16,13 @@
     <meta property="og:description" content="@Localizer["Home.MetaDescription"]" />
     <meta property="og:url" content="@Navigation.BaseUri" />
     <meta property="og:type" content="website" />
-    @* #4384 — no og:image/twitter:image exists for this page (no default social-share asset in
-       wwwroot), so "summary_large_image" — which REQUIRES an image — produced a broken/image-less
-       preview on share. Every other public page (StudioPublicHomePage, StudioClassesPage,
-       PractitionerPublicProfilePage, BookingPage) already follows this conditional: "summary" when
-       there is no image to show, "summary_large_image" alongside an actual og:image/twitter:image
-       pair once one exists. *@
-    <meta name="twitter:card" content="summary" />
+    @* #4384 downgraded this to "summary" because no asset existed; #4858 produced the asset, so the
+       condition it was waiting on is met and the pair below is unconditional — the landing has no
+       image of its own to prefer, and the default is always served from this origin. "summary" would
+       now understate a card that is genuinely 1200x630. *@
+    <meta property="og:image" content="@SocialImage.Default(Navigation.BaseUri)" />
+    <meta name="twitter:image" content="@SocialImage.Default(Navigation.BaseUri)" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="@Localizer["Home.PageTitle"]" />
     <meta name="twitter:description" content="@Localizer["Home.MetaTwitterDescription"]" />
     <link rel="canonical" href="@Navigation.BaseUri" />

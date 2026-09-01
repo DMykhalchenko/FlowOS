@@ -356,7 +356,7 @@ All CTAs point to a single conversion form (email capture pre-launch, sign-up fl
 | H1 | One per page, matches hero headline |
 | H2/H3 hierarchy | Section headings must follow logical nesting |
 | Canonical URL | `https://flowos.io/` |
-| Open Graph tags | `og:title`, `og:description`, `og:image` (1200×630 product screenshot) |
+| Open Graph tags | `og:title`, `og:description`, `og:image` — the default platform share card, `/brand/og-default.png` (1200×630). **Not a product screenshot** (#4858): the landing sells a relationship, not a UI, and a screenshot of a feed dates the moment the feed is restyled. The card is washi `--paper` with the real `FlowWordmark` mono mark, the landing's own `twitter:description` slogan set in Zen Old Mincho, and the domain. Its HTML source and render command live in the marketing repo (`04-assets/produced/og-default.source.html`), so copy and role variants are re-rendered there rather than edited as code. |
 | Twitter Card | `summary_large_image` |
 | Structured data | `Organization` schema at minimum; `SoftwareApplication` if appropriate |
 | Sitemap | `/sitemap.xml` — landing page + blog + docs |
