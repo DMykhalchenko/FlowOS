@@ -29,6 +29,8 @@ Loads the page by `Id`; `Guide` dock key is present but disabled ("coming soon")
 
 Below the three raw SEO `FlowLineField`s, inside the same `<details>` disclosure, a `SeoPreviewCard` reflects the same bound model fields — same component, same placement pattern as `/admin/content/{Id}` (`../../../admin/content/[Id]/spec.md` §SEO preview). One difference from the admin route: the practitioner route already resolves its own actor slug (`_actorSlug`, via `IPractitionerClient.GetOwnProfileAsync` — the same value the slug-display row above uses for `/p/{actorSlug}/pages/{slug}`), so it is passed as the component's `PathSegment` and the URL breadcrumb shows the real actor slug instead of the "slug not available" placeholder the admin route falls back to. See the component's own spec → Discrepancies for a fallback-logic mismatch this preview inherits on this route (its stated contract was verified against the admin/tenant public page, not `PlatformContentPublicPage.razor`).
 
+Same three `EditContent.*Placeholder` resx strings render as each field's `Hint` caption here too (#4844) — this route reuses the identical `EditContent.MetaTitle`/`MetaDescription`/`OgImageUrl` labels and their `*Placeholder` help text from `AdminResource`, so the fix landed on both editors in one change (`../../../admin/content/[Id]/spec.md` §SEO preview has the full rationale).
+
 ## Required states (page-canon §8)
 
 | State | Handling |
