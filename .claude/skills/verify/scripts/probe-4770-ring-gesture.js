@@ -110,7 +110,7 @@ async function drag(send, x, y, dx, dy) {
   } catch (e) {
     record('probe', 'INCONCLUSIVE', String(e && e.message || e));
   } finally {
-    try { ws.close(); } catch { }
+    try { ws.close(); } catch { /* the socket is already gone — nothing left to close */ }
   }
 
   const failed = results.filter(r => r.verdict !== 'PASS');
