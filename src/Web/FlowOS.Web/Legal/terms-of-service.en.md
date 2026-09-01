@@ -72,7 +72,7 @@ changes materially, you will be asked to review it before continuing.
 
 ## The operating entity
 
-The service is operated commercially by FOP Mykhalchenko Danylo Hennadiiovych (tax ID 3316407011),
+The service is operated commercially by {{MerchantLegalName}} (tax ID {{MerchantRegistrationId}}),
 governed by the law of Ukraine. Contacts and requisites for correspondence, including legal notices,
 are listed on the [Contacts](/contacts) page.
 

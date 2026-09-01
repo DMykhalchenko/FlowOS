@@ -1,6 +1,6 @@
 This policy describes when and how you can get a refund for a FlowOS subscription payment. It applies
-to a studio's or practitioner's payment for a subscription to the seller — [FOP Mykhalchenko Danylo
-Hennadiiovych](/contacts). It does **not** apply to payments a student makes to a studio for a class:
+to a studio's or practitioner's payment for a subscription to the seller —
+[{{MerchantLegalName}}](/contacts). It does **not** apply to payments a student makes to a studio for a class:
 that money goes to the studio's own account and is refunded under the studio's own rules — see the
 [Terms of Service](/terms).
 

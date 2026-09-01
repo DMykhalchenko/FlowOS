@@ -1,10 +1,10 @@
-This document is the public offer of FOP Mykhalchenko Danylo Hennadiiovych (tax ID 3316407011) — the
-seller — to enter into an agreement for access to the FlowOS platform. By paying for a subscription,
-you accept the terms of this offer in full.
+This document is the public offer of the seller — {{MerchantLegalName}} (tax ID
+{{MerchantRegistrationId}}) — to enter into an agreement for access to the FlowOS platform. By paying
+for a subscription, you accept the terms of this offer in full.
 
 ## Seller
 
-FOP Mykhalchenko Danylo Hennadiiovych, tax ID 3316407011. Registration details, contacts and the
+{{MerchantLegalName}}, tax ID {{MerchantRegistrationId}}. Registration details, contacts and the
 address for correspondence are listed on the [Contacts](/contacts) page. This offer describes the
 sale of a platform subscription; it does not cover payments between a studio and its clients — those
 are governed by the [Terms of Service](/terms).
