@@ -4141,4 +4141,31 @@
   <data name="ProposeHostLease.FixFields" xml:space="preserve">
     <value>Заповніть виділені поля.</value>
   </data>
+  <data name="FindSpace.PageTitle" xml:space="preserve">
+    <value>Знайти студію</value>
+  </data>
+  <data name="FindSpace.Title" xml:space="preserve">
+    <value>Знайти студію</value>
+  </data>
+  <data name="FindSpace.Subtitle" xml:space="preserve">
+    <value>Студії, де вітають ваші дисципліни.</value>
+  </data>
+  <data name="FindSpace.NoDisciplinesConfigured" xml:space="preserve">
+    <value>Вкажіть свої дисципліни, щоб знайти студії, які їх вітають.</value>
+  </data>
+  <data name="FindSpace.NoStudiosFound" xml:space="preserve">
+    <value>Наразі немає студій, які вітають ваші дисципліни. Спробуйте змінити їх.</value>
+  </data>
+  <data name="FindSpace.EditProfile" xml:space="preserve">
+    <value>Редагувати профіль</value>
+  </data>
+  <data name="FindSpace.CollaborationRequested" xml:space="preserve">
+    <value>Запит надіслано</value>
+  </data>
+  <data name="FindSpace.RequestCollaboration" xml:space="preserve">
+    <value>Запросити до співпраці</value>
+  </data>
+  <data name="FindSpace.SearchFailed" xml:space="preserve">
+    <value>Під час пошуку студій щось пішло не так. Спробуйте ще раз.</value>
+  </data>
 </root>

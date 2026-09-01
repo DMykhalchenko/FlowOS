@@ -14,13 +14,14 @@
 @inject ICollaborationClient CollaborationClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Find your studio — FlowOS</PageTitle>
+<PageTitle>@Localizer["FindSpace.PageTitle"] — FlowOS</PageTitle>
 
 <div class="fsp-shell">
     <header class="fsp-header">
-        <h1 class="fsp-title">Find your studio</h1>
-        <p class="fsp-subtitle">Studios where your disciplines are welcomed.</p>
+        <h1 class="fsp-title">@Localizer["FindSpace.Title"]</h1>
+        <p class="fsp-subtitle">@Localizer["FindSpace.Subtitle"]</p>
     </header>
 
     @if (_loading)
@@ -41,13 +42,13 @@
         <div class="fsp-empty">
             @if (_noDisciplinesConfigured)
             {
-                <p class="fsp-empty-text">Set your disciplines to find studios that welcome them.</p>
+                <p class="fsp-empty-text">@Localizer["FindSpace.NoDisciplinesConfigured"]</p>
             }
             else
             {
-                <p class="fsp-empty-text">No studios currently welcome your disciplines. Try adjusting them.</p>
+                <p class="fsp-empty-text">@Localizer["FindSpace.NoStudiosFound"]</p>
             }
-            <a class="fsp-link" href="/practitioner/profile">Edit profile</a>
+            <a class="fsp-link" href="/practitioner/profile">@Localizer["FindSpace.EditProfile"]</a>
         </div>
     }
     else
@@ -71,14 +72,14 @@
                     @{ var tenantId = space.TenantId; }
                     @if (_requested.Contains(tenantId))
                     {
-                        <span class="fsp-link fsp-link--sent">Collaboration requested</span>
+                        <span class="fsp-link fsp-link--sent">@Localizer["FindSpace.CollaborationRequested"]</span>
                     }
                     else
                     {
                         <button type="button" class="fsp-link fsp-tile-action"
                                 disabled="@_requestBusy.Contains(tenantId)"
                                 @onclick="@(() => RequestCollaborationAsync(tenantId))">
-                            Request collaboration
+                            @Localizer["FindSpace.RequestCollaboration"]
                         </button>
                     }
                     @if (_requestErrors.TryGetValue(tenantId, out var requestError))
@@ -134,7 +135,7 @@
         }
         catch (InvalidOperationException)
         {
-            _error = "Something went wrong while searching for studios. Please try again.";
+            _error = Localizer["FindSpace.SearchFailed"];
         }
 
         _loading = false;
