@@ -63,6 +63,11 @@ jobs:
         # place lint-ps1 actually inspects the priority surface.
         run: Install-Module PSScriptAnalyzer -Force -Scope CurrentUser -ErrorAction Stop
 
+      - name: Install shfmt
+        # ubuntu-latest ships shellcheck but not shfmt, and dev.ps1's shell lint THROWS when either
+        # tool is missing rather than skipping — same reasoning as the PSScriptAnalyzer step above.
+        run: sudo apt-get update && sudo apt-get install -y shfmt
+
       - name: dev.ps1 ci
         shell: pwsh
         # ubuntu-latest ships a working Docker socket, so Get-ContainerRuntime resolves an endpoint and
