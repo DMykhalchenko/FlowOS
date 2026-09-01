@@ -598,6 +598,68 @@ function Invoke-Security {
     }
 }
 
+
+# FlowOS#4918 — the pipeline's `secrets` step, ported verbatim so a GitHub Actions run of `ci` and a
+# build-node run of the pipeline scan THE SAME BYTES. The daemon's SecretScanTool.GitleaksCommand is
+# the source; only the shell is different.
+#
+# THE `git archive HEAD` IS THE LOAD-BEARING PART, not a tidiness choice. gitleaks is pointed at an
+# extracted copy of the COMMIT, never at the working tree — so the step's result cannot depend on
+# where it sits in the stage order. That matters here specifically: `ci` runs this AFTER `build`, so a
+# naive `--source .` would rescan freshly written bin/obj. Measured on a reused CI worktree (1.2 GB,
+# 181 bin/obj directories): 13 findings against 3 on a clean tree, 12 of them the bundled Playwright
+# JS under tests/UI/**/bin/Release/**/.playwright/** matching flowos-connection-string-password. An
+# allowlist tuned on a clean tree silences about a thirteenth of what a dirty one reports, so the fix
+# is to not look at build output at all.
+#
+# A repository with no .gitleaks.toml is SKIPPED deliberately (opt-in per repo, same shape as
+# .hadolint.yaml) — flowos-ops has none, FlowOS does. Scanning full history is a separate decision
+# that must be stated rather than assumed, and this does not make it.
+function Invoke-SecretScan {
+    Invoke-Step -Name "Secret scan (gitleaks, committed tree)" -Action {
+        $config = Join-Path $repoRoot ".gitleaks.toml"
+        if (-not (Test-Path -LiteralPath $config)) {
+            Write-Host "  [secrets] skipped — no .gitleaks.toml (opt in per repo)." -ForegroundColor DarkGray
+            return
+        }
+
+        $exeSuffix = if ($IsWindows) { ".exe" } else { "" }
+        $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix"
+        if (-not (Test-Path -LiteralPath $gitleaks)) {
+            $found = Get-Command "gitleaks$exeSuffix" -ErrorAction SilentlyContinue
+            if (-not $found) { $found = Get-Command "gitleaks" -ErrorAction SilentlyContinue }
+            if ($found) { $gitleaks = $found.Source } else { Install-Gitleaks; $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix" }
+        }
+        if (-not (Test-Path -LiteralPath $gitleaks)) {
+            throw "gitleaks not found and could not be installed — the secret scan cannot be skipped silently."
+        }
+
+        $work = Join-Path ([System.IO.Path]::GetTempPath()) ("flowos-secrets-" + [Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $work -Force | Out-Null
+        try {
+            # Written to a file rather than piped: a PowerShell pipeline re-encodes the tar stream and
+            # corrupts the archive on Windows, which would surface as a tar error, not as a scan result.
+            $archive = Join-Path $work "head.tar"
+            & git -C $repoRoot archive --format=tar -o $archive HEAD
+            if ($LASTEXITCODE -ne 0) { throw "git archive HEAD failed — cannot scan the committed tree." }
+
+            $tree = Join-Path $work "tree"
+            New-Item -ItemType Directory -Path $tree -Force | Out-Null
+            & tar -x -f $archive -C $tree
+            if ($LASTEXITCODE -ne 0) { throw "Extracting the committed tree failed — cannot scan it." }
+
+            & $gitleaks detect --no-git --source $tree -c $config --redact --no-banner --exit-code 1
+            if ($LASTEXITCODE -ne 0) {
+                throw "Secret scan FAILED — gitleaks matched sensitive data in the committed tree (see the finding above). Remove the secret, or add a scoped allowlist entry to .gitleaks.toml if it is a false positive."
+            }
+            Write-Host "  [secrets] No leaks in the committed tree." -ForegroundColor Green
+        }
+        finally {
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 $script:containerRuntimeResolution = $null
 
 # flowos-ops#531: `podman info` succeeds via libpod without DOCKER_HOST or a reachable
@@ -1244,6 +1306,12 @@ switch ($Stage) {
         Invoke-Build -NoRestore
         Invoke-Test -NoBuild -CollectCoverage
         Invoke-Format -VerifyOnly
+        # FlowOS#4918: the twelfth pipeline step. `ci` claims to be the local mirror of the pipeline,
+        # and it mirrored eleven of twelve — Invoke-Security is the `audit` step (vulnerable NuGet
+        # packages), NOT `secrets`; gitleaks existed here only as an installer and was never called.
+        # A GitHub Actions workflow that runs this stage would therefore have been quieter than the
+        # node pipeline by exactly the check that looks for leaked keys.
+        Invoke-SecretScan
         Write-BuildStamp -Stage "ci"
     }
     "format" {
