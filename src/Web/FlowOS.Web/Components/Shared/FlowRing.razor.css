@@ -131,10 +131,27 @@
     font: inherit;
 }
 
+/* #4837 — the centre section button is a <button> (#4800) but the ring's whole language is lines and
+   tone, never a frame (§0.2, §3, §6a); an outline box read as a foreign control glued onto it. Follows
+   the same two moves the ring already makes for focus elsewhere in this file: .fr-prev/.fr-next drop
+   the outline for scale (L226), and .fr:focus-visible::before lights a line instead of drawing a box
+   (L37-43). This cell is already at full --take-ink with no dimmer state to brighten out of, so the
+   line is the primary signal (full-bleed under the label, matching the app's «зараз» bottom-border
+   vocabulary, §0.3) and the scale is the secondary tactile cue — same technique, different geometry
+   because this cell (unlike the peeks) is centred and already at its brightest tone. */
 .fr-active--sec:focus-visible {
-    outline: 2px solid var(--take-ink);
-    outline-offset: 2px;
-    border-radius: 6px;
+    outline: none;
+    transform: scale(.96);
+}
+
+.fr-active--sec:focus-visible::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 3px;
+    height: 2px;
+    background: var(--take);
 }
 
 .fr-active-label {
