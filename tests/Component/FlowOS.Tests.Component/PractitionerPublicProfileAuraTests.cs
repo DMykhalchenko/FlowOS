@@ -1,3 +1,4 @@
+using FlowOS.Web.SEO;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -184,6 +185,68 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<PracticeQualitiesDto?>(null);
+    }
+
+    // #4858 — the share card, and the ORDER is what these two guard. A person sharing their profile
+    // shares themselves; the platform card is what a missing photo falls back to, never what every
+    // profile shows. One test alone cannot say that: assert only the fallback and a page that ignored
+    // the avatar entirely would pass; assert only the avatar and a page with no fallback would.
+    [Fact]
+    public void OgImage_IsThePractitionersOwnFace_WhenThereIsOne()
+    {
+        var actorId = Guid.NewGuid();
+        _client.Profile = new PublicPractitionerProfileDto(
+            Guid.NewGuid(), actorId, "Teacher", "slug",
+            [new DisciplineDto("Vinyasa", "Yoga", "Wood")], [], null);
+        _avatars.Faces[actorId] = "p.abc.def";
+
+        // HeadContent renders outside the component's own tree — HeadOutlet must render alongside it
+        // for cut.Find to see the emitted <meta> tags (same convention LandingPageTests uses).
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<Microsoft.AspNetCore.Components.Web.HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PractitionerPublicProfilePage>(1);
+            builder.AddAttribute(2, nameof(PractitionerPublicProfilePage.Slug), "slug");
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            var ogImage = cut.Find("meta[property='og:image']").GetAttribute("content");
+            Assert.EndsWith("/media/p.abc.def", ogImage);
+            Assert.DoesNotContain(SocialImage.DefaultPath, ogImage);
+            Assert.Equal(ogImage, cut.Find("meta[name='twitter:image']").GetAttribute("content"));
+        });
+    }
+
+    [Fact]
+    public void OgImage_FallsBackToThePlatformCard_WhenThePersonHasNoFace()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        // HeadContent renders outside the component's own tree — HeadOutlet must render alongside it
+        // for cut.Find to see the emitted <meta> tags (same convention LandingPageTests uses).
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<Microsoft.AspNetCore.Components.Web.HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PractitionerPublicProfilePage>(1);
+            builder.AddAttribute(2, nameof(PractitionerPublicProfilePage.Slug), "slug");
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            var ogImage = cut.Find("meta[property='og:image']").GetAttribute("content");
+            Assert.EndsWith(SocialImage.DefaultPath, ogImage);
+            Assert.Equal(ogImage, cut.Find("meta[name='twitter:image']").GetAttribute("content"));
+
+            // An image is now emitted in BOTH states, so the card type no longer varies with the avatar.
+            Assert.Equal("summary_large_image", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+        });
     }
 
     private sealed class FakePersonAvatarClient : IPersonAvatarClient

@@ -1,3 +1,4 @@
+using FlowOS.Web.SEO;
 using FlowOS.Web.Components.Pages;
 
 namespace FlowOS.Tests.Component;
@@ -47,13 +48,12 @@ public sealed class LandingPageTests : FlowOSTestContext
     }
 
     // #4384 — twitter:card=summary_large_image REQUIRES an og:image/twitter:image pair; declaring it
-    // with neither produced a broken/image-less preview on share. No default social-share asset exists
-    // in wwwroot yet, so this page follows the same conditional every other public page uses
-    // (StudioPublicHomePage, StudioClassesPage, PractitionerPublicProfilePage, BookingPage): "summary"
-    // when there is no image. If an image is ever added here, it must upgrade to summary_large_image
-    // together with a real og:image/twitter:image pair — never one without the other.
+    // with neither produced a broken/image-less preview on share. #4858 supplied the asset, so the
+    // condition this test was written to hold until is MET, and the assertion is inverted rather than
+    // deleted: what actually needs guarding never changed — the card type and the image pair move
+    // TOGETHER, never one without the other. Both directions are a defect, so both are asserted here.
     [Fact]
-    public void TwitterCard_IsSummary_NotSummaryLargeImage_SinceNoImageTagExists()
+    public void TwitterCard_IsSummaryLargeImage_AndTheImagePairIsPresent()
     {
         // HeadContent renders outside the component's own tree — HeadOutlet must render alongside it
         // for cut.Find to see the emitted <meta> tags (mirrors PublicContentPageTests' own convention).
@@ -69,9 +69,19 @@ public sealed class LandingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("summary", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
-            Assert.Empty(cut.FindAll("meta[property='og:image']"));
-            Assert.Empty(cut.FindAll("meta[name='twitter:image']"));
+            Assert.Equal("summary_large_image", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+
+            var ogImage = cut.Find("meta[property='og:image']").GetAttribute("content");
+            var twitterImage = cut.Find("meta[name='twitter:image']").GetAttribute("content");
+
+            // The pair must agree — two tags naming different images is a card whose preview depends on
+            // which crawler read it.
+            Assert.Equal(ogImage, twitterImage);
+            Assert.EndsWith(SocialImage.DefaultPath, ogImage);
+
+            // Absolute, not root-relative: a crawler cannot resolve "/brand/…". This is the half that
+            // looks right in markup and fails only in production, so it is asserted rather than eyeballed.
+            Assert.StartsWith("http", ogImage);
         });
     }
 }
