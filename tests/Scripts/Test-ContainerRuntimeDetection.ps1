@@ -27,7 +27,10 @@ function Assert-Equal {
     }
 }
 
-function New-Probe {
+# Not `New-Probe`: `New-` is on PSScriptAnalyzer's state-changing verb list, and this builds an
+# in-memory closure that touches nothing. Declaring SupportsShouldProcess to satisfy the rule would
+# advertise a side effect the function does not have.
+function Get-StubProbe {
     param([string[]]$Answering)
     return { param($endpoint) $Answering -contains $endpoint }.GetNewClosure()
 }
@@ -37,28 +40,28 @@ $docker = "unix:///var/run/docker.sock"
 $candidates = @($podman, $docker)
 
 # A preset DOCKER_HOST that answers is honoured as-is.
-$r = Resolve-ContainerEndpoint -Candidates $candidates -Probe (New-Probe @($podman, $docker)) `
+$r = Resolve-ContainerEndpoint -Candidates $candidates -Probe (Get-StubProbe @($podman, $docker)) `
     -Starter { $false } -PresetDockerHost $docker
 Assert-Equal $true    $r.Reachable "preset DOCKER_HOST that answers is reachable"
 Assert-Equal $docker  $r.Endpoint  "preset DOCKER_HOST is used verbatim"
 Assert-Equal 'DOCKER_HOST' $r.Source "preset DOCKER_HOST is reported as its own source"
 
 # A stale preset must lose to a working candidate — otherwise every suite is pointed at a dead socket.
-$r = Resolve-ContainerEndpoint -Candidates $candidates -Probe (New-Probe @($podman)) `
+$r = Resolve-ContainerEndpoint -Candidates $candidates -Probe (Get-StubProbe @($podman)) `
     -Starter { $false } -PresetDockerHost "unix:///run/user/1000/podman/stale.sock"
 Assert-Equal $true    $r.Reachable "stale preset falls through to a live candidate"
 Assert-Equal $podman  $r.Endpoint  "live candidate replaces the stale preset"
 Assert-Equal 'podman-socket' $r.Source "podman candidate is reported as podman-socket"
 
 # No preset, podman answers.
-$r = Resolve-ContainerEndpoint -Candidates $candidates -Probe (New-Probe @($podman)) `
+$r = Resolve-ContainerEndpoint -Candidates $candidates -Probe (Get-StubProbe @($podman)) `
     -Starter { $false } -PresetDockerHost $null
 Assert-Equal $true   $r.Reachable   "podman socket alone is enough"
 Assert-Equal $false  $r.AutoStarted "no auto-start when a candidate already answers"
 
 # Nothing answers, and starting the socket does not help: NOT reachable — the caller must skip,
 # never hand the suites an endpoint that is not there.
-$r = Resolve-ContainerEndpoint -Candidates $candidates -Probe (New-Probe @()) `
+$r = Resolve-ContainerEndpoint -Candidates $candidates -Probe (Get-StubProbe @()) `
     -Starter { $true } -PresetDockerHost $null
 Assert-Equal $false  $r.Reachable "unreachable when no endpoint answers even after a start attempt"
 Assert-Equal 'none'  $r.Source    "unreachable resolution carries no source"

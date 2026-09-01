@@ -16,7 +16,7 @@
     test failures, with the working recipe living in one developer's ~/.bashrc.
 #>
 
-function Test-ContainerEndpointAnswers {
+function Test-ContainerEndpoint {
     param([Parameter(Mandatory = $true)][string]$Endpoint)
 
     if ($Endpoint -match '^npipe://(?:\.|localhost)/pipe/(.+)$') {
@@ -49,7 +49,7 @@ function Test-ContainerEndpointAnswers {
     } catch { return $false }
 }
 
-function Get-ContainerEndpointCandidates {
+function Get-ContainerEndpointCandidate {
     $candidates = @()
 
     if ($IsWindows) {
@@ -72,8 +72,16 @@ function Get-ContainerEndpointCandidates {
 }
 
 function Start-PodmanUserSocket {
+    # The one function here that actually changes the machine's state, so it is the one that declares
+    # SupportsShouldProcess — the sibling helpers only read. Under -WhatIf the socket is left alone and
+    # the caller is told the start did not happen, which is the honest answer rather than a claimed one.
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([bool])]
+    param()
+
     if ($IsWindows) { return $false }
     if (-not (Get-Command "systemctl" -ErrorAction SilentlyContinue)) { return $false }
+    if (-not $PSCmdlet.ShouldProcess("podman.socket", "systemctl --user start")) { return $false }
 
     & systemctl --user start podman.socket *>$null
     return $LASTEXITCODE -eq 0
@@ -89,8 +97,8 @@ function Resolve-ContainerEndpoint {
     )
 
     if (-not $PSBoundParameters.ContainsKey('PresetDockerHost')) { $PresetDockerHost = $env:DOCKER_HOST }
-    if (-not $Candidates) { $Candidates = Get-ContainerEndpointCandidates }
-    if (-not $Probe) { $Probe = { param($e) Test-ContainerEndpointAnswers -Endpoint $e } }
+    if (-not $Candidates) { $Candidates = Get-ContainerEndpointCandidate }
+    if (-not $Probe) { $Probe = { param($e) Test-ContainerEndpoint -Endpoint $e } }
     if (-not $Starter) { $Starter = { Start-PodmanUserSocket } }
 
     $result = [pscustomobject]@{

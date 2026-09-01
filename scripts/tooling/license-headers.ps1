@@ -61,7 +61,7 @@ function Get-ExpectedIdentifier {
     return $null
 }
 
-function Get-TrackedSourceFiles {
+function Get-TrackedSourceFile {
     $patterns = $licensedTrees.Keys | ForEach-Object { "$_/**" }
     # `--others --exclude-standard` includes files that exist but are not committed yet, so a brand-new
     # source file is fixed by this script rather than only reported by the guard test — which walks the
@@ -91,7 +91,7 @@ $wrong = @()
 $missing = @()
 $applied = 0
 
-foreach ($relative in Get-TrackedSourceFiles) {
+foreach ($relative in Get-TrackedSourceFile) {
     $expected = Get-ExpectedIdentifier -RelativePath $relative
     if (-not $expected) { continue }
 
