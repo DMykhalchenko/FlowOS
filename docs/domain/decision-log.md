@@ -4404,3 +4404,57 @@ broken one (#4788).
 - Risks if Delayed: n/a — applied. A future PII-specific history scan remains open work, not committed
   to by this entry.
 - Next Action: close #4870 citing this entry; a PII-specific scan, if ever undertaken, gets its own DEC.
+
+---
+
+## DEC-104
+- Title: DCO bridge is prepared so external contributions are not gated on the constitutional CLA's
+  lawyer drafting; conversion path recorded as an operational plan, not a legal conclusion
+- Status: Decided
+- Priority: P2
+- Owner: Tesseract (#4855, under Epic #1080)
+- Supersedes: nothing. It implements the "prepare the bridge" instruction in Epic #1080 and does not
+  reopen the a-versus-b choice `docs/product/licensing-and-monetization.md` §17 defers to a lawyer.
+- Related: #1080 (Epic), #4855, §17 (Open Core Architecture — Constitutional CLA), constitution
+  Article II.5, `DCO.md`, `CONTRIBUTING.md`
+- Context: §17 names two options for the civic-org sub-question — (a) constitutional CLA now, naming a
+  future entity, or (b) a DCO bridge now that converts to the constitutional CLA on registration — and
+  states this is a lawyer call, not decided here. §17 also states plainly that a DCO "does NOT collect
+  rights, so the governance transfer remains impossible." Meanwhile attracting contributors through a
+  public repository is a live plan (#4855) that today terminates at a legal step nobody has started.
+  This entry prepares option (b)'s mechanics — text, mechanical enforcement, contributor-facing
+  explanation — so it is ready to use the moment the lawyer call lands on (b), without making that call.
+- Decision:
+  - The DCO (`DCO.md`, standard 1.1 text) is adopted as the **interim** sign-off requirement for kernel
+    contributions, enforced mechanically by the `.github/workflows/dco.yml` `dco` check: a commit
+    without a `Signed-off-by` trailer fails the check.
+  - Every DCO-signed contribution is, and remains, Apache 2.0 (constitution Article II.5) regardless of
+    which instrument later governs it — this is unaffected by the CLA question, since the DCO already
+    grants the project everything Apache 2.0 itself requires to use, modify, and distribute the
+    contribution as kernel code.
+  - What the DCO does **not** secure is the specific, additional right the constitutional CLA exists to
+    collect: the ability to transfer governance of that contribution's rights to the future civic
+    organisation on terms bound to the constitution (§17). That gap is real and is not closed by this
+    entry.
+  - **Conversion path (operational plan, not a legal conclusion — subject to the lawyer's confirmation
+    per #1080's open sub-question):** if the lawyer call selects option (b), contributions made during
+    the DCO-bridge period are carried forward by (i) asking each bridge-period contributor to
+    re-affirm under the constitutional CLA once it is executed and the civic organisation is
+    registered, on a best-effort basis; (ii) any contribution whose author cannot be reached or declines
+    remains covered by its original Apache 2.0 grant — still open forever per Article II.5, but without
+    the collective governance-transfer right the CLA adds. This plan does not itself decide (a) vs (b);
+    if the lawyer call selects (a) instead, this entry's DCO mechanism still stands as the bridge used
+    until the constitutional CLA is in effect, and the conversion-path text above does not apply.
+  - The a-versus-b choice remains explicitly deferred to the lawyer call tracked in Epic #1080; nothing
+    in this entry or in `DCO.md`/`CONTRIBUTING.md` presents the DCO as a substitute for that CLA.
+  - Making the `dco` check a **required** GitHub branch-protection status check (so an unsigned commit
+    cannot be merged even by an admin bypass) is a separate, explicit GitHub-settings mutation this
+    entry does not perform — per `AGENTS.md` → *Mutation safety rules*, that change needs the owner's
+    `--confirm`, proposed alongside PR #4855's review rather than applied silently.
+- Impacted Docs: `DCO.md` (new), `CONTRIBUTING.md` (new "Contributor sign-off (DCO)" section),
+  `.github/workflows/dco.yml` (new), this entry.
+- Risks if Delayed: low — no external contribution is pending today; the risk is only that the project
+  keeps attracting contributors (#4855's stated motivation) while still terminating at an unstarted
+  legal step.
+- Next Action: close #4855 citing this entry; request the owner's explicit `--confirm` to add `dco` as
+  a required branch-protection status check once the workflow has run green at least once on a real PR.
