@@ -68,6 +68,13 @@ jobs:
         # tool is missing rather than skipping — same reasoning as the PSScriptAnalyzer step above.
         run: sudo apt-get update && sudo apt-get install -y shfmt
 
+      - name: Install ruff
+        # ubuntu-latest ships Python and pipx but not ruff itself, and dev.ps1's python lint THROWS
+        # rather than skips when it is missing — same reasoning as the PSScriptAnalyzer/shfmt installs
+        # above. pipx (not pip) matches dev.ps1 setup's own install path and puts ruff on PATH via
+        # ~/.local/bin, which the runner image already carries.
+        run: pipx install ruff
+
       - name: npm ci
         # ubuntu-latest ships Node 20 already, which is all package.json's pinned devDependencies
         # (markdownlint-cli2, stylelint, eslint) need — no engines/.nvmrc pin exists to key a
