@@ -202,7 +202,12 @@
     // rail, not payment acceptance — PaymentProviderRail.IsOnline is true for Monobank and LiqPay and
     // FALSE for PrivatBank's «Термінал», because paying at the studio stays free (owner ruling on the
     // #4337 PR). That is why the free card names the terminal and this one does not.
-    private static readonly string[] ProCapabilities = ["Pricing.Pro.Cap3", "Pricing.Pro.Cap1", "Pricing.Pro.Cap2"];
+    //
+    // Shop is deliberately absent (#4894): ShopAdminClient gates correctly, but no tenant can act on
+    // the entitlement — Shop has no public-facing surface (#4765) and a card checkout is refused
+    // without a wired fiscalization path (docs/domain/shop.md:89). Listing a gated-but-unusable
+    // capability beside a price is the same defect as listing an unbuilt one; restore it once both land.
+    private static readonly string[] ProCapabilities = ["Pricing.Pro.Cap3", "Pricing.Pro.Cap2"];
 
     // The canon tiers. Two, because there is one paid subscription (#4402) — its three amounts are
     // periods, rendered inside this one card by the #4166 stacked list.

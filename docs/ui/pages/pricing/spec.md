@@ -98,8 +98,15 @@ teacher; never a raw list), so they are unchanged. `Home.HeroNote`'s own-data-ex
 | Capability | The gate that makes it true |
 |---|---|
 | **Online payments** — connect LiqPay or Monobank | `PaymentProviderConnectionsClient.IsProAsync` → `PaymentsSettingsBody`, on `PaymentProviderRail.IsOnline` (#4337) |
-| **Shop** | `ShopAdminClient` (#3181) |
 | **Achievements** | `AchievementsFeedSource` / `GamificationTriggerService` (#3182) |
+
+**Shop is gated but not listed here (#4894).** `ShopAdminClient` (#3181) is built and entitlement-checks
+correctly, but two things outside the code block a Pro subscriber from actually using it today: Shop has
+no public-facing surface (#4765 open) and a card checkout is blocked by the fiscalization gate
+(`docs/domain/shop.md:89` — a sale without a wired ПРРО path is a fiscal violation for the *selling
+tenant*, not FlowOS). A capability the page cannot substantiate must not sit beside a price it justifies
+(the acquirer-review contract above), so Shop returns to this table and to the Pro card once both land.
+The Pro card's «Pro росте в міру появи автоматизації» line already covers that future return.
 
 **Online payments is #4402's real content.** The gate shipped with #4337 and the page never listed it,
 so the page *under-sold* the tier it was pricing — the mirror of the defect it is careful about, and
@@ -290,9 +297,15 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 ## Discrepancies / backlog
 
-- **Pro is priced against three capabilities, not the blueprint's axis** — see above. Its price must
-  be justifiable by online payments + Shop + Achievements alone. Raising it as `pro/` fills is a
-  decision with its own consequence (existing subscribers), not a free move.
+- **Pro is priced against two listed capabilities plus Shop once it is sellable, not the blueprint's
+  axis** — see above. Its price must be justifiable by online payments + Achievements alone until Shop
+  returns; Shop's entitlement gate already exists and does not need to be raised, only unblocked
+  (#4765 public surface, DEC-084/085 fiscalization path). Raising the *listed* set further as `pro/`
+  fills is a decision with its own consequence (existing subscribers), not a free move.
+- **Shop removed from the Pro list pending #4765 + fiscalization (#4894)** — `ShopAdminClient` gates
+  correctly, but no tenant can act on the entitlement today: no public storefront to sell from, and a
+  card checkout is refused without a wired ПРРО path (`docs/domain/shop.md:89`). Restore the line once
+  both land, with the tenant-requirements caveat (КВЕД, ПРРО) the original wording lacked.
 - **The in-app surface still sells tiers this page does not name** — `/admin/settings/billing/plans`
   offers a real LiqPay checkout for `Starter` and `Business` (#4477, built against DEC-088) while Pro
   itself has no purchase path there. With DEC-088 corrected, that whole purchase list is wrong: filed
