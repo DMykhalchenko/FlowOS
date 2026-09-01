@@ -105,7 +105,7 @@
                 @Localizer["Plans.Acceptance.Prefix"]
                 @foreach (var (term, index) in _terms.Select((t, i) => (t, i)))
                 {
-                    @(index == 0 ? string.Empty : " · ")<a class="pc-plans-acceptance-link" href="@TermRoute(term.Kind)" target="_blank" rel="noopener">@Localizer[TermNameKey(term.Kind)] (@Localizer["Plans.Acceptance.Edition", term.Version])</a>
+                    @(index == 0 ? "\u00A0" : " · ")<a class="pc-plans-acceptance-link" href="@TermRoute(term.Kind)" target="_blank" rel="noopener">@Localizer[TermNameKey(term.Kind)] (@Localizer["Plans.Acceptance.Edition", term.Version])</a>
                 }
             </p>
         }
