@@ -281,6 +281,37 @@ public sealed class PractitionerProfileHandlerTests
         Assert.Equal("practitioner.profile_cannot_be_suspended", ex.Message);
     }
 
+    // #4888 — the catalog (SearchAsync) and the sitemap (ListPublicProfilesAsync) are documented to share
+    // one listability predicate (Status == Active, #3726), and Suspend() is the operator's only lever to
+    // pull a wrongly-public profile — a platform service account that went through onboarding — out of
+    // both. #4859 shipped that lever with no test proving it actually closes both doors; this is that
+    // proof, on both surfaces from one Suspend() call.
+    [Fact]
+    public async Task SuspendPractitionerProfile_RemovesItFromBothCatalogAndSitemapPredicates()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "FlowOS Admin"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+        await new ActivatePractitionerProfileHandler(repo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
+
+        Assert.Contains(await repo.ListPublicProfilesAsync(CancellationToken.None), p => p.ActorId == Actor);
+        Assert.Contains(
+            await repo.SearchAsync(null, null, 0, 20, CancellationToken.None),
+            p => p.Id == id);
+
+        await new SuspendPractitionerProfileHandler(repo)
+            .HandleAsync(new SuspendPractitionerProfileCommand(id, "platform.service_account"), CancellationToken.None);
+
+        Assert.DoesNotContain(await repo.ListPublicProfilesAsync(CancellationToken.None), p => p.ActorId == Actor);
+        Assert.DoesNotContain(
+            await repo.SearchAsync(null, null, 0, 20, CancellationToken.None),
+            p => p.Id == id);
+    }
+
     [Fact]
     public async Task AddDiscipline_Duplicate_Throws()
     {
