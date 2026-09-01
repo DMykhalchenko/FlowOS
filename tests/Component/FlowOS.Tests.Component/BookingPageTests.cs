@@ -116,9 +116,9 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     private sealed class FixedLookupScheduleClient(PublicSlotLookup lookup) : IPublicScheduleClient
     {
-        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>)>(("Demo Studio", []));
+            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>, TrialClassPolicyResult)>(("Demo Studio", [], TrialClassPolicyResult.Disabled));
 
         public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
             string tenantSlug, CancellationToken cancellationToken)
@@ -376,9 +376,9 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     private sealed class FakePublicScheduleClient : IPublicScheduleClient
     {
-        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>)>(("Demo Studio", []));
+            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>, TrialClassPolicyResult)>(("Demo Studio", [], TrialClassPolicyResult.Disabled));
 
         public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
             string tenantSlug, CancellationToken cancellationToken)

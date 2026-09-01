@@ -2,6 +2,7 @@
 @page "/p/{Slug}"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
@@ -142,6 +143,11 @@ else
                                 <span class="pub-session-info">
                                     <span class="pub-session-title">@session.Title</span>
                                     <span class="pub-session-meta">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm") · @session.StudioName</span>
+                                    @* #4903 — the session's studio's trial-class offer (spec → Trial offer mark). *@
+                                    @if (session.Trial is { Enabled: true } trial)
+                                    {
+                                        <span class="pub-session-trial">@(trial.Mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"])</span>
+                                    }
                                 </span>
                                 <span class="pub-session-chevron" aria-hidden="true">›</span>
                             </a>

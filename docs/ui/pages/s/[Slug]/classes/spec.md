@@ -67,6 +67,37 @@ Placement: on the card's footer line with the capacity state — price first (it
 
 The month day-cell aggregate shows density only, not price; the price appears in the tap-day agenda panel, which renders the same agenda card.
 
+## Trial offer mark (#4903)
+
+A studio may configure a first-class offer (`TenantTrialPolicy`, Payments module) — `Free` or
+`Discounted`. Until #4903 nothing on any public surface said so; a visitor could only discover it by
+opening the booking flow on a specific class (`EventDetail`/`BookingPage`'s own `.ev-trial-badge` /
+`.bk-trial-badge`, which answer a **different** question — *is this specific viewer still eligible*,
+requiring a client identity and per-discipline history this anonymous discovery card does not have).
+This mark answers a strictly weaker, honest question instead: **does this tenant currently offer a
+first-class deal at all** — a studio-level fact, not a per-visitor eligibility claim.
+
+Read: `GetTrialClassPolicyQueryHandler.HandleAsync(new GetTrialClassPolicyQuery(TenantId))` →
+`TrialClassPolicyResult(Enabled, Mode, DiscountedPriceKopecks)`, resolved once per page load (one
+tenant, one policy) in the same fresh DI child scope `PublicScheduleClient.GetPublicCalendarAsync`
+already opens (ADR-0014) — no new `ProjectReference` between Scheduling and Payments; the Web layer
+composes the two reads, the query itself does not join them.
+
+| State | Condition | Copy (key) | Placement |
+|---|---|---|---|
+| **Trial offered** | `PriceKopecks > 0` **and** tenant policy `Enabled` | «Перше заняття безкоштовне» (`StudioClasses.TrialOfferFree`, Mode = `Free`) / «Перше заняття зі знижкою» (`StudioClasses.TrialOfferDiscounted`, Mode = `Discounted`) | Outlined pill beside the price (footer line), reusing `.bk-trial-badge`'s visual language (`--take` outline, `--take-ink` text, never filled — must not compete with the book affordance) |
+| **No mark** | `PriceKopecks == 0`/`null`, **or** `Cancelled`, **or** policy not `Enabled` | — nothing rendered | — |
+
+**Free classes never carry the mark**, even when the policy is on: the row already says
+«Безкоштовно» (§ Price above), and restating "first class free" on a class that is free for everyone
+would be a redundant, confusing claim about a class the offer does not distinguish. **Absence reads
+as "no information," never as "this studio charges for a trial"** — the same absence rule the page's
+own Price section states for price itself (`#3416` trap): a tenant that never configured a policy
+must not read as having refused one. **No per-discipline check.** `TenantTrialPolicy` carries no
+discipline field — enforcement of the one-attempt-per-discipline rule stays exactly where it is today
+(`Booking.cs:152`, unchanged) — so the mark is the same for every priced row on the page, regardless
+of the row's own discipline.
+
 ## Booking gate (#3745, owner ruling 2026-08-06)
 
 Independent of any slot's own `ScheduleSlotStatus` (which this page already reads via

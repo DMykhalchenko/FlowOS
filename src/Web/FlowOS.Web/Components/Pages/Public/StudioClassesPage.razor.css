@@ -308,6 +308,21 @@
         color: var(--sumi-2, #574f43);
     }
 
+    /* #4903 — the trial-offer mark, beside a priced row only (canon § Trial offer mark). Outlined
+       (never filled) in the --take tone, same visual language as BookingPage's .bk-trial-badge — must
+       not compete with the book affordance further along the footer. --take-ink for text (#3493 — plain
+       --take fails AA as text on this page's paper), plain --take for the non-text outline. */
+    .cls-trial-badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 999px;
+        color: var(--take-ink, #4b6132);
+        box-shadow: inset 0 0 0 1px var(--take, #5e7a3f);
+        white-space: nowrap;
+    }
+
     /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above; .cls-spots--full below
        reuses this same run and needs the same fix. */
     .cls-spots {
@@ -550,6 +565,7 @@
         /* the shared capacity chip sits under the week row title; the book button shrinks to fit a column */
         .cls-week-row .cls-spots { font-size: 10px; }
         .cls-week-row .cls-price { font-size: 11px; }
+        .cls-week-row .cls-trial-badge { font-size: 10px; padding: 1px 7px; }
         .cls-week-row .cls-book-btn { margin-top: 4px; padding: 3px 10px; font-size: 11px; align-self: flex-start; }
 
         /* ── Month: §5 day-cell density grid (rounded cells, fixed day number, per-day count) ── */

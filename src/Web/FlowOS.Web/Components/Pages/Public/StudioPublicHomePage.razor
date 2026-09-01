@@ -5,6 +5,7 @@
 @using System.Globalization
 @using FlowOS.Web.Localization
 @using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
@@ -145,6 +146,7 @@ else
                                     <span class="pub-fd-title">@slot.Title</span>
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                                     <span class="pub-fd-seats">@SeatsLabel(slot.Available)</span>
+                                    @TrialBadge()
                                 </a>
                             </li>
                         }
@@ -154,6 +156,7 @@ else
                                 <span class="pub-fd-row pub-fd-row--inert">
                                     <span class="pub-fd-title">@slot.Title</span>
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                    @TrialBadge()
                                 </span>
                             </li>
                         }
@@ -345,4 +348,14 @@ else
         1 => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotLeftSingular"], available),
         _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available)
     };
+
+    // #4903 — the tenant's trial-class offer (spec → Розклад addendum). Unconditional on price: the
+    // AvailableSlotDto these rows read carries no PriceKopecks (spec → Discrepancies), so there is no
+    // free/priced distinction here to gate on, unlike the classes page's own row.
+    private RenderFragment TrialBadge() => @<text>
+        @if (_home?.Trial is { Enabled: true } trial)
+        {
+            <span class="pub-fd-trial">@(trial.Mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"])</span>
+        }
+    </text>;
 }

@@ -472,9 +472,9 @@ public abstract class FlowOSTestContext : BunitContext
             Guid instructorActorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PublicPractitionerSessionDto>>([]);
 
-        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>)>((null, []));
+            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>, TrialClassPolicyResult)>((null, [], TrialClassPolicyResult.Disabled));
 
         public Task<PublicSlotLookup> GetSlotDetailAsync(
             string tenantSlug, Guid slotId, CancellationToken cancellationToken)

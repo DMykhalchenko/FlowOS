@@ -1,6 +1,8 @@
 using System.Globalization;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components.Pages.Public;
@@ -23,10 +25,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     private IRenderedComponent<StudioPublicHomePage> RenderPage(
         bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null,
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
+        TrialClassPolicyResult? trial = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
@@ -248,6 +251,42 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // ── #4903: the trial-offer mark. Unconditional on price — AvailableSlotDto carries none. ──
+
+    [Fact]
+    public void PolicyEnabled_ShowsTheTrialMarkOnEachRow()
+    {
+        var cut = RenderPage(
+            trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pub-fd-trial")));
+        Assert.Contains("First class free", cut.Markup);
+    }
+
+    [Fact]
+    public void PolicyDisabled_ShowsNoTrialMark()
+    {
+        var cut = RenderPage(trial: TrialClassPolicyResult.Disabled, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pub-fd-row")));
+        Assert.Empty(cut.FindAll(".pub-fd-trial"));
+    }
+
+    // Gated rows lose the booking affordance but stay informational — the trial mark is informational
+    // too, so it survives the gate (canon § Розклад addendum).
+    [Fact]
+    public void GatedRow_StillShowsTheTrialMark()
+    {
+        var cut = RenderPage(
+            isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5),
+            trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pub-fd-row--inert")));
+        Assert.Contains("Discount on first class", cut.Markup);
+    }
+
     [Fact]
     public void SeveralSeatsLeft_RenderTheCount()
     {
@@ -258,12 +297,12 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
     private sealed class FakeStudioPublicHomeClient(
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
-        string? logoRef = null) : IStudioPublicHomeClient
+        string? logoRef = null, TrialClassPolicyResult? trial = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null,
-                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef));
+                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

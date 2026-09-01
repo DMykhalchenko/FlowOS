@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -411,6 +412,12 @@ public sealed class StudioPublicHomeClientTests
                 .Returns(Task.FromResult<IReadOnlyList<MembershipPlan>>(
                     (plans ?? []).Where(p => p.IsActive).ToList()));
 
+            // #4903 — no test in this file exercises the trial-offer mark; a tenant with no configured
+            // policy (null) is the correct default for every existing scenario here.
+            var trialPolicies = Substitute.For<ITenantTrialPolicyRepository>();
+            trialPolicies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<FlowOS.Modules.Payments.Domain.Aggregates.TenantTrialPolicy?>(null));
+
             var services = new ServiceCollection();
             services.AddScoped(_ => Tenants);
             services.AddScoped(_ => slotRepository);
@@ -419,9 +426,11 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => bookings);
             services.AddScoped(_ => practitionerProfiles);
             services.AddScoped(_ => membershipPlans);
+            services.AddScoped(_ => trialPolicies);
             services.AddScoped<GetAvailableSlotsHandler>();
             services.AddScoped<GetStudioInstructorsHandler>();
             services.AddScoped<GetMembershipPlansHandler>();
+            services.AddScoped<GetTrialClassPolicyQueryHandler>();
 
             _provider = services.BuildServiceProvider();
             Client = new StudioPublicHomeClient(_provider.GetRequiredService<IServiceScopeFactory>());

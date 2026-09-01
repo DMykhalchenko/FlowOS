@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using Bunit;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Scheduling;
@@ -270,6 +272,71 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains("cls-price", classes[0]);
         Assert.Contains("cls-spots", classes[1]);
         Assert.Contains("cls-book-btn", classes[2]);
+    }
+
+    // ── #4903: the trial-offer mark ──
+
+    private IRenderedComponent<StudioClassesPage> RenderPageWithTrial(TrialClassPolicyResult trial, params PublicClassSlot[] slots)
+    {
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots, trial: trial));
+        return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+    }
+
+    [Fact]
+    public void PricedSlot_WithFreePolicyEnabled_ShowsTheFreeTrialMark()
+    {
+        var cut = RenderPageWithTrial(
+            new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
+            Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-badge")));
+        Assert.Contains("First class free", cut.Markup);
+    }
+
+    [Fact]
+    public void PricedSlot_WithDiscountedPolicyEnabled_ShowsTheDiscountedTrialMark()
+    {
+        var cut = RenderPageWithTrial(
+            new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
+            Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-badge")));
+        Assert.Contains("Discount on first class", cut.Markup);
+    }
+
+    [Fact]
+    public void PricedSlot_WithPolicyDisabled_ShowsNoTrialMark()
+    {
+        var cut = RenderPageWithTrial(
+            TrialClassPolicyResult.Disabled,
+            Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price")));
+        Assert.Empty(cut.FindAll(".cls-trial-badge"));
+    }
+
+    // A free class already says «Безкоштовно» — restating "first class free" would be a redundant,
+    // confusing claim about a class the offer does not distinguish (canon § Trial offer mark).
+    [Fact]
+    public void FreeSlot_WithPolicyEnabled_ShowsNoTrialMark()
+    {
+        var cut = RenderPageWithTrial(
+            new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
+            Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 0));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price--free")));
+        Assert.Empty(cut.FindAll(".cls-trial-badge"));
+    }
+
+    [Fact]
+    public void CancelledSlot_WithPolicyEnabled_ShowsNoTrialMark()
+    {
+        var cut = RenderPageWithTrial(
+            new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
+            Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 88_800));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
+        Assert.Empty(cut.FindAll(".cls-trial-badge"));
     }
 
     // ── #3963: the same price, in the field a crawler reads ──
@@ -677,11 +744,13 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains(hrefs, h => h?.StartsWith("https://www.google.com/maps/dir/") == true);
     }
 
-    private sealed class FakePublicScheduleClient(PublicClassSlot[] slots, bool resolves = true, StudioNapProfile? nap = null) : IPublicScheduleClient
+    private sealed class FakePublicScheduleClient(
+        PublicClassSlot[] slots, bool resolves = true, StudioNapProfile? nap = null, TrialClassPolicyResult? trial = null) : IPublicScheduleClient
     {
-        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>)>(resolves ? ("Demo Studio", slots) : (null, []));
+            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>, TrialClassPolicyResult)>(
+                resolves ? ("Demo Studio", slots, trial ?? TrialClassPolicyResult.Disabled) : (null, [], TrialClassPolicyResult.Disabled));
 
         public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
             string tenantSlug, CancellationToken cancellationToken)
