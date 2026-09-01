@@ -92,7 +92,10 @@ public sealed class OrphanedHandlerGuardTests
         // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler
         // came off too (#2570) — «Відключити» in notification settings reaches it, and that is a privacy
         // control, not a convenience. The list shrinking with each fix is the only thing keeping it honest.
-        ["AddEventParticipantToClientBaseHandler"] = "#2559 — no caller since it was written",
+        ["AddEventParticipantToClientBaseHandler"] =
+            "#4921 — the intended writer for the TeacherStudentEdge trio below (INV-REL-002/DEC-032's "
+            + "no-studio ClientBase path), still no caller: the no-studio event/booking flow it needs "
+            + "doesn't exist, and whether it's still wanted post-DEC-094/hoteling is an open owner question",
         ["BlockFollowerHandler"] = "#2559 — a follower cannot be blocked from anywhere in the product",
         ["UnblockFollowerHandler"] = "#2559 — the other half of the block pair, equally unreachable",
         ["EnrolStudentHandler"] = "#2559 — LearningPaths is unreachable entirely",
@@ -101,9 +104,17 @@ public sealed class OrphanedHandlerGuardTests
         ["GetEnrollmentProgressQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
         ["GetPublishedLearningPathQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
         ["GetStudentEnrollmentsQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
-        ["EstablishTeacherEdgeHandler"] = "#2559 — the teacher-edge surface was never built",
-        ["SeverTeacherEdgeHandler"] = "#2559 — the teacher-edge surface was never built",
-        ["GetStudentsForTeacherHandler"] = "#2559 — the teacher-edge surface was never built",
+        ["EstablishTeacherEdgeHandler"] =
+            "#4921 — the channel-right SURVIVES DEC-097's owner ruling Q5 (confirmed on #4908, not a "
+            + "deliberately-separate-forever surface as this entry once read against closed #2559); the "
+            + "gap is that its only recorded writer, AddEventParticipantToClientBaseHandler, has no "
+            + "caller either, because the no-studio event/booking flow it needs doesn't exist yet",
+        ["SeverTeacherEdgeHandler"] = "#4921 — same gap as EstablishTeacherEdgeHandler, no writer surface yet",
+        ["GetStudentsForTeacherHandler"] = "#4921 — same gap as EstablishTeacherEdgeHandler, no writer surface "
+            + "yet. NOT the same type as GetNewStudentsForTeacherHandler (Queries/GetNewStudentsForTeacherQuery.cs), "
+            + "which reads the same table with a Take limit and IS wired into NewStudentsFeedSource — that one "
+            + "isn't in this list because it has a caller; the cell it feeds just isn't resolved for any "
+            + "teacher today (#4908 stopped FeedGroupPolicy.Resolve from offering it as an always-empty tab)",
         ["RevokeRelationshipChannelHandler"] = "#2559 — no caller since it was written",
         ["GetCollaborationHandler"] = "#2559 — no caller since it was written",
         ["SetSlugHandler"] = "#2559 — no caller since it was written",
@@ -164,8 +175,11 @@ public sealed class OrphanedHandlerGuardTests
         // IClientRelationshipsClient) — GetClientRelationshipsForTeacherHandler and
         // SetTeacherClientVisibilityHandler have real callers now and are removed from this list. The
         // OTHER flow — GetStudentsForTeacherHandler/EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler
-        // above — is a deliberately separate surface (DEC-094/DEC-097 owner ruling Q5) and stays orphaned
-        // under #2559.
+        // above — is a genuinely separate surface (DEC-097 owner ruling Q5: TeacherStudentEdge carries the
+        // channel-right, TeacherClientAct the append-only fact — the two answer different questions and
+        // convergence is a distinct future decision). #4908 (2026-09-01) corrected the reason this entry
+        // used to give: it is NOT "deliberately separate and done" — it stays orphaned because its only
+        // recorded writer has no caller of its own (#4921), not because the surface was a rejected design.
 
         // #4527 (T2 of #4504, studio bot in groups) — Application layer only, deliberately ahead of its
         // callers. #4528 (T3) wired ConfirmTelegramAnnouncementChannelHandler's real GetChatMemberAsync

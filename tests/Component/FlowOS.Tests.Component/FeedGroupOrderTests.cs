@@ -84,14 +84,16 @@ public sealed class FeedGroupOrderTests
     [Fact]
     public void Teacher_Ring_ImmediateNeighbours_AreTheTierOneCells()
     {
-        // Same law, different answer, from the same rank list: a teacher lives in «Розклад»/«Учні», so
-        // for them «Заняття» and «Люди» flank the anchor where a host gets «Гроші» and «Люди».
+        // Same law, different answer, from the same rank list: a teacher lives in «Розклад», so
+        // «Заняття» flanks the anchor. The other neighbour is «Гроші», not «Люди» (#4908): removing the
+        // always-empty «Учні» cell (TeacherRankOrder rank 2) demoted People's best-ranked surviving cell
+        // to «Клієнти» (rank 4), below Money's rank 3 — see FeedGroupPolicy.cs and FeedGroupPolicyTests.
         var top = TopRing(FeedGroupPolicy.Resolve(Teacher));
         var c = Array.IndexOf(top, FeedGroupPolicy.ActualId);
 
         var neighbours = new[] { top[c - 1], top[c + 1] };
         Assert.Contains(FeedGroupPolicy.SectionClasses, neighbours);
-        Assert.Contains(FeedGroupPolicy.SectionPeople, neighbours);
+        Assert.Contains(FeedGroupPolicy.SectionMoney, neighbours);
     }
 
     [Fact]
@@ -111,11 +113,14 @@ public sealed class FeedGroupOrderTests
     [Fact]
     public void Teacher_TopRing_IsFiveCells_AnchorCentredBetweenSections()
     {
+        // #4908 removed «Учні» (rank 2 in TeacherRankOrder, its always-empty cell) — People's
+        // best-ranked survivor is «Клієнти» at rank 4, now behind Money's rank 3, so People and Money
+        // swapped sides from the pre-#4908 order.
         Assert.Equal(
             [
-                FeedGroupPolicy.SectionCommunity, FeedGroupPolicy.SectionPeople,
+                FeedGroupPolicy.SectionCommunity, FeedGroupPolicy.SectionMoney,
                 FeedGroupPolicy.ActualId,
-                FeedGroupPolicy.SectionClasses, FeedGroupPolicy.SectionMoney,
+                FeedGroupPolicy.SectionClasses, FeedGroupPolicy.SectionPeople,
             ],
             TopRing(FeedGroupPolicy.Resolve(Teacher)));
     }
