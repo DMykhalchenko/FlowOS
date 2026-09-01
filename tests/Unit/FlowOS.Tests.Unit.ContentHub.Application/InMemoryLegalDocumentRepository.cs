@@ -25,6 +25,15 @@ internal sealed class InMemoryLegalDocumentRepository : ILegalDocumentRepository
     /// <summary>Status of every document at each save, so a test can see what a save actually committed.</summary>
     public List<IReadOnlyList<(int Version, LegalDocumentStatus Status)>> SaveSnapshots { get; } = [];
 
+    // Projects off the same in-memory list FindPublishedAsync reads, so the fake cannot answer the two
+    // questions differently the way two independent stubs would.
+    public Task<PublishedLegalEdition?> FindPublishedEditionAsync(LegalDocumentKind kind, CancellationToken ct)
+        => FindPublishedAsync(kind, ct).ContinueWith(
+            t => t.Result is { EffectiveFrom: { } from } d
+                ? new PublishedLegalEdition(d.Id.Value, d.Version.Value, from)
+                : null,
+            ct, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
     public Task<LegalDocument?> FindPublishedAsync(LegalDocumentKind kind, CancellationToken ct) =>
         Task.FromResult(_documents.SingleOrDefault(d => d.Kind == kind && d.Status == LegalDocumentStatus.Published));
 

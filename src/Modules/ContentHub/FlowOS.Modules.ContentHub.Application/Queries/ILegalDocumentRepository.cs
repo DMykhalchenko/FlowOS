@@ -4,10 +4,24 @@ using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
 namespace FlowOS.Modules.ContentHub.Application.Queries;
 
+/// <summary>Which edition of an instrument is in force: enough to cite it, not enough to render it.</summary>
+public sealed record PublishedLegalEdition(Guid DocumentId, int Version, DateTimeOffset EffectiveFrom);
+
 public interface ILegalDocumentRepository
 {
     /// <summary>The single currently-published version of a kind, or null if none has been published.</summary>
     Task<LegalDocument?> FindPublishedAsync(LegalDocumentKind kind, CancellationToken ct);
+
+    /// <summary>
+    /// The published version's IDENTITY only — no translations, no body text. For a caller that needs to
+    /// cite which edition is in force (a consent record, a checkout disclosure) rather than render it.
+    /// </summary>
+    /// <remarks>
+    /// Exists because <see cref="FindPublishedAsync"/> eagerly loads every locale's full Markdown body, and
+    /// a caller reading two integers off that is loading the entire instrument to do it — on every page
+    /// render and every purchase. Returns null when nothing of this kind is published.
+    /// </remarks>
+    Task<PublishedLegalEdition?> FindPublishedEditionAsync(LegalDocumentKind kind, CancellationToken ct);
 
     /// <summary>
     /// A specific version, whatever its status. Exists so a consent record can resolve the exact text

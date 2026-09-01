@@ -30,6 +30,15 @@ public sealed class LegalDocumentRepository : ILegalDocumentRepository
               .Include(d => d.Translations.OrderBy(t => t.Locale))
               .FirstOrDefaultAsync(d => d.Kind == kind && d.Status == LegalDocumentStatus.Published, ct);
 
+    // A projection, deliberately not an Include: the caller wants the edition, not the text. AsNoTracking
+    // because nothing here is ever written back through this path.
+    public Task<PublishedLegalEdition?> FindPublishedEditionAsync(LegalDocumentKind kind, CancellationToken ct)
+        => _db.LegalDocuments
+              .AsNoTracking()
+              .Where(d => d.Kind == kind && d.Status == LegalDocumentStatus.Published)
+              .Select(d => new PublishedLegalEdition(d.Id.Value, d.Version.Value, d.EffectiveFrom!.Value))
+              .FirstOrDefaultAsync(ct);
+
     public Task<LegalDocument?> FindAsync(LegalDocumentKind kind, DocumentVersion version, CancellationToken ct)
         => _db.LegalDocuments
               .Include(d => d.Translations.OrderBy(t => t.Locale))

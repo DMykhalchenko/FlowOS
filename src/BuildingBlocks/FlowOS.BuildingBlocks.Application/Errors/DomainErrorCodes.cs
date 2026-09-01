@@ -293,6 +293,11 @@ public static class DomainErrorCodes
         // sale is refused for a reason that is ours, not theirs.
         public const string TermsNotPublished = "platform.subscription.terms_not_published";
 
+        // #4890 — the editions the checkout displayed are no longer the ones in force (a new offer was
+        // published while the page sat open). User-facing: the buyer must be shown the new edition and
+        // accept THAT, so this asks them to look again rather than reporting a fault.
+        public const string TermsChanged = "platform.subscription.terms_changed";
+
         // Caller-bug guard, not user-facing: RequestSubscriptionCancellationHandler is only ever reached
         // from a surface that already loaded a subscription, so "no row" here means a stale UI call, not a
         // real user scenario — no localization needed, same as the domain's own invalid_transition.

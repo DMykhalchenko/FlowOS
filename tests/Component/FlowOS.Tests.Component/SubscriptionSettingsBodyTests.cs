@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Billing;
 using FlowOS.Web.Components.Shared.Settings;
@@ -301,8 +302,8 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
 
         // #4890 — this body never renders the acceptance line (it is the settings read, not the checkout),
         // so the fake answers empty rather than pretending to a surface it does not have.
-        public Task<IReadOnlyList<AcceptedTermsView>> GetTermsInForceAsync(CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<AcceptedTermsView>>([]);
+        public Task<IReadOnlyList<AcceptedTermsEdition>> GetTermsInForceAsync(CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<AcceptedTermsEdition>>([]);
         public bool CancellationRequestedForTenant { get; private set; }
         public bool CancellationRequestedForPractitioner { get; private set; }
         public bool FlipViewToCancelRequestedOnSuccess { get; set; }
@@ -320,7 +321,8 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         }
 
         public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-            TenantId tenant, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken)
+            TenantId tenant, BillingPeriod period, string? resultUrl,
+            IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
             => Task.FromResult(SubscriptionPurchaseResult.Fail("not_used_by_this_test"));
 
         public Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)

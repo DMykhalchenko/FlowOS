@@ -29,8 +29,12 @@ public interface ISubscriptionBillingClient
     // Server-authoritative until ReconcileBillingWebhookHandler's callback lands. Practitioner purchase is
     // out of scope here — the practitioner upgrade path still routes to the anonymous /pricing page
     // (PaymentsSettingsBody), which this task does not touch.
+    // acceptedTermsShown is what the caller's surface DISPLAYED as the terms being accepted. The handler
+    // refuses if it no longer matches what is in force, so a checkout that sat open across a new offer
+    // publication cannot record an edition the buyer never saw.
     Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-        TenantId tenant, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken);
+        TenantId tenant, BillingPeriod period, string? resultUrl,
+        IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken);
 
     // #4482 — schedules cancellation (Subscription.ScheduleCancellation): access continues until the
     // current period/trial ends, then the finalize sweep applies the terminal Cancel(). Mirrors the two Get
@@ -42,12 +46,9 @@ public interface ISubscriptionBillingClient
     // them before the buyer accepts. Deliberately the same resolver the purchase records from, not a second
     // read of the same documents: a checkout that displayed one edition while the row recorded another would
     // be worse evidence than none. Empty means no offer is in force — the purchase would be refused.
-    Task<IReadOnlyList<AcceptedTermsView>> GetTermsInForceAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<AcceptedTermsEdition>> GetTermsInForceAsync(CancellationToken cancellationToken);
 }
 
-// What the checkout shows about one instrument the buyer is about to accept: which document, and which
-// edition of it. The link is the page's concern — routes are a Web-layer fact, not a billing one.
-public sealed record AcceptedTermsView(AcceptedLegalDocumentKind Kind, int Version);
 
 // #4477 — either the signed LiqPay hosted-capture request the caller renders as an auto-submit form, or a
 // domain error key (Success=false) the page localizes — the plan is not purchasable, or the subject already
@@ -106,18 +107,22 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         => GetAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
 
     public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-        TenantId tenant, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken)
-        => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), period, resultUrl, cancellationToken);
+        TenantId tenant, BillingPeriod period, string? resultUrl,
+        IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
+        => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), period, resultUrl, acceptedTermsShown, cancellationToken);
 
     private async Task<SubscriptionPurchaseResult> StartPurchaseAsync(
-        SubscriptionSubject subject, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken)
+        SubscriptionSubject subject, BillingPeriod period, string? resultUrl,
+        IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<StartSubscriptionPurchaseHandler>();
         try
         {
             var request = await handler
-                .HandleAsync(new StartSubscriptionPurchaseCommand(subject, period, resultUrl), DateTimeOffset.UtcNow, cancellationToken)
+                .HandleAsync(
+                    new StartSubscriptionPurchaseCommand(subject, period, resultUrl, acceptedTermsShown),
+                    DateTimeOffset.UtcNow, cancellationToken)
                 .ConfigureAwait(false);
             return SubscriptionPurchaseResult.Ok(request.Data, request.Signature);
         }
@@ -133,12 +138,12 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
     public Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
         => RequestCancellationAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
 
-    public async Task<IReadOnlyList<AcceptedTermsView>> GetTermsInForceAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<AcceptedTermsEdition>> GetTermsInForceAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var resolver = scope.ServiceProvider.GetRequiredService<IAcceptedTermsResolver>();
         var documents = await resolver.ResolveInForceAsync(cancellationToken).ConfigureAwait(false);
-        return [.. documents.Select(d => new AcceptedTermsView(d.Kind, d.Version))];
+        return [.. documents.Select(d => new AcceptedTermsEdition(d.Kind, d.Version))];
     }
 
     private async Task<SubscriptionCancellationResult> RequestCancellationAsync(SubscriptionSubject subject, CancellationToken cancellationToken)

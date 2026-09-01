@@ -21,8 +21,12 @@ public sealed class AcceptedLegalDocumentKindParityGuardTests
 
         // The control: a guard over an empty set passes for the wrong reason. Both enums must be non-empty
         // and the accepted set must actually be a strict subset, or this test proves nothing.
+        // The control, phrased as the invariant and not as today's counts: a later change that makes a
+        // purchase also record TermsOfService would make the two sets equal in size, and a strict `<` here
+        // would then fail for a change that keeps the invariant perfectly — sending the next author to
+        // edit the guard instead of the code.
         Assert.NotEmpty(accepted);
-        Assert.True(accepted.Length < published.Length, "ContentHub publishes more kinds than a purchase accepts.");
+        Assert.True(accepted.Length <= published.Length, "A purchase cannot accept more kinds than exist.");
 
         var orphaned = accepted.Except(published).ToArray();
         Assert.True(
