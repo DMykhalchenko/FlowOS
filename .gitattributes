@@ -1,0 +1,39 @@
+# flowos-ops#1556. Without this file, line endings are decided per CLONE by the platform default:
+# git sets `core.autocrlf=true` when it clones on Windows, and every checkout there becomes CRLF.
+# Measured on a real clone of this repo with that setting: 4600+ files arrive CRLF without this file
+# and LF with it — the same experiment that reproduced the flowos-ops build-node failure.
+#
+# The visible symptom landed on flowos-ops first, where `.editorconfig` sets `end_of_line = lf` and
+# `dotnet format` therefore fails with `error ENDOFLINE` on essentially every file. THIS repo's
+# `.editorconfig` sets no `end_of_line` at all, so its `format` gate would stay green on a CRLF
+# checkout — quieter, not safer: the same clone still produces whole-file diffs from one-line edits,
+# CRLF creeping into the index, and shell scripts under `scripts/` that a container will not run.
+# Whether the format gate should also require LF here is a separate decision, filed on its own.
+#
+# `.editorconfig` could not prevent this in either repo regardless: it is read by the FORMATTER,
+# after the checkout that already broke the rule. Only git decides what git writes to disk, and only
+# a committed file decides it for every clone rather than one machine at a time.
+#
+# `text=auto` normalises in the INDEX (text files stored LF whatever the working tree holds) and
+# `eol=lf` checks them back out LF on every platform. Both halves are load-bearing: `text=auto` alone
+# still yields CRLF under `core.autocrlf=true` — measured, not assumed.
+* text=auto eol=lf
+
+# Binary types are named rather than left to `text=auto`'s content heuristic, which corrupts a file
+# silently on checkout when it guesses wrong — a failure that surfaces long after the commit.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.dll binary
+*.exe binary
+*.snk binary
