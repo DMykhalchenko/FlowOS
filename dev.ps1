@@ -20,7 +20,7 @@ $coverageReportDir  = Join-Path "artifacts" "coverage-report"
 $repoRoot = (Resolve-Path $PSScriptRoot).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $containerRuntimeScript = Join-Path $repoRoot "scripts/tooling/container-runtime.ps1"
-$nugetConfigPath = Join-Path $repoRoot ".nuget\NuGet.Config"
+$nugetConfigPath = Join-Path $repoRoot "NuGet.Config"
 
 if (-not (Test-Path -LiteralPath $containerRuntimeScript)) {
     throw "Container runtime helper not found: $containerRuntimeScript"

@@ -17,16 +17,32 @@ Captured from `dotnet restore FlowOS.sln --force` and `dotnet build FlowOS.sln -
 | RCS1155 | 1 | `SeedImages.cs` | Use `StringComparison` when comparing strings | **Fixed** — `.Equals(".png", StringComparison.OrdinalIgnoreCase)` |
 | CS0105 | 1 | `PractitionerContentHubPageTests.cs` | Duplicate `using` directive | **Fixed** — removed the duplicate |
 
-## NU1507 — does not reproduce
+## NU1507 — reproduced on a build node, and the shield was not where it was thought to be
 
-#2386 flagged NU1507 ("2 package sources defined, map with package source mapping") as the highest-volume
-warning. **It does not occur in the committed configuration.** `.nuget/NuGet.Config` declares a single
-source (`<clear/>` + nuget.org), and NU1507 only fires with **two or more** unmapped sources. It appears
-only on a dev machine that has added a second feed — e.g. the `FLOWOS_CLI_SOURCE` pre-release feed used to
-install the `flowos` global tool. A blanket `packageSourceMapping` (`* → nuget.org`) was deliberately
-**not** added: it would be inert for the single committed source and risks steering solution restore away
-from a legitimately-added private feed. If a second solution-restore source is ever committed, add its
-mapping alongside then.
+#2386 flagged NU1507 ("2 package sources defined, map with package source mapping") as the
+highest-volume warning. This section used to conclude that it **does not occur in the committed
+configuration** — a single source (`<clear/>` + nuget.org) means NU1507 cannot fire, and a second feed
+appears only on a machine that added one, e.g. to install the `flowos` global tool. Every sentence of
+that was true, and the conclusion drawn from it was wrong in two ways (flowos-ops#1554).
+
+**First, "only on a dev machine" is where the fleet lives.** A Windows build node must register the
+GitHub Packages feed to install the CLI, because credentials can only be stored on a registered
+source. On DESKTOP-1B0B89L, 2026-09-01, that produced NU1507 as an **error** on every csproj — the CI
+restore step runs with `TreatWarningsAsErrors=true` — and four consecutive runs died at `restore`,
+taking FlowOS#4850 and FlowOS#4852 down with them. The node registered, heartbeated and reported the
+correct CLI build throughout, so nothing short of running a job could see it.
+
+**Second, the committed configuration was not being read.** The file was at `.nuget/NuGet.Config`, and
+NuGet's config walk visits each *directory* from the project upward — a `.nuget` subfolder is not on
+that path. Measured with an isolated HOME carrying a two-source user config: with the shield under
+`.nuget/`, both sources stayed visible; with it at the repository root, one did. `dev.ps1` named the
+file explicitly on the command line, which is why local builds behaved as documented; CI runs a bare
+`dotnet restore` and never saw it.
+
+The file now sits at the repository root, where the walk finds it, and `NuGetSourceShieldTests`
+asserts both the location and that a second source cannot be added without a `packageSourceMapping`.
+The original decision not to add a blanket `* → nuget.org` mapping stands and is unchanged: it would
+be inert for a single source, and `<clear/>` already answers the question NU1507 asks.
 
 ## NU1608 — suppressed with reason (test-only)
 
