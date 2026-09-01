@@ -52,8 +52,15 @@ jobs:
           # global.json pins 10.0.300 with rollForward: disable, so a mismatched SDK is a hard failure
           # rather than a silent downgrade. Reading the version from that file keeps the two in step.
           global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/*.csproj'
+          # `cache: true` was here and its POST-job save step failed the whole run with "Cache folder
+          # path is retrieved for .NET CLI but doesn't exist on disk: /home/runner/.nuget/packages/" —
+          # after `dev.ps1 ci` itself had already printed "Stage 'ci' completed successfully." A
+          # post-step failure still reds the job (run 33541662719), so this was a false red exactly
+          # like the node fleet's own vstest-crash class, just from a different tool. Restore speed is
+          # a nice-to-have; a job that can fail AFTER its own work already passed is not. Revisit with
+          # an explicit `actions/cache` step (full control over the save path) if restore time becomes
+          # the bottleneck — not this action's bundled cache.
+          cache: false
 
       - name: Install PSScriptAnalyzer
         shell: pwsh
