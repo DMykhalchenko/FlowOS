@@ -60,8 +60,24 @@ _CHAT_ID = re.compile(r'chat_id\s*=\s*"?-?\d{6,}')
 # Extensions that can never carry a readable ops identifier and are excluded so the check
 # doesn't waste cycles matching noise inside binary content.
 _BINARY_ASSET_EXT = (
-    ".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".eot",
-    ".pdf", ".zip", ".dll", ".pdb", ".exe", ".so", ".dylib", ".webp", ".mp4",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".ico",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".eot",
+    ".pdf",
+    ".zip",
+    ".dll",
+    ".pdb",
+    ".exe",
+    ".so",
+    ".dylib",
+    ".webp",
+    ".mp4",
 )
 
 
@@ -77,7 +93,9 @@ def _rules(fp, content):
     # found: a routable IPv4 literal, and a Telegram chat id passed to `reply`. Applies to
     # every tracked non-binary file, not only .md — a .py test fixture is exactly as much a
     # leak as a doc, and restricting to .md is what let one back into HEAD unnoticed (#4870).
-    if not is_binary_asset and (_PUBLIC_IPV4.search(content) or _CHAT_ID.search(content)):
+    if not is_binary_asset and (
+        _PUBLIC_IPV4.search(content) or _CHAT_ID.search(content)
+    ):
         return IDENT
 
     # Lowercase `style=` only — an HTML inline style attribute. A PascalCase Blazor
