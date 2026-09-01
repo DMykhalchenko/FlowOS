@@ -40,14 +40,14 @@ jobs:
     # stops a hung step from spending the monthly quota unattended rather than predicting a duration.
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           # The secret scan reads `git archive HEAD`, and every other step reads the working tree, so
           # no step needs history. Full history is also what would make gitleaks fail permanently:
           # FlowOS#4183 left internal identifiers in past commits that HEAD no longer carries.
           fetch-depth: 1
 
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9  # v4.3.1
         with:
           # global.json pins 10.0.300 with rollForward: disable, so a mismatched SDK is a hard failure
           # rather than a silent downgrade. Reading the version from that file keeps the two in step.
