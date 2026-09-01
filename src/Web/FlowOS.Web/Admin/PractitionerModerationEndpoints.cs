@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Security;
 
@@ -13,6 +14,13 @@ namespace FlowOS.Web.Admin;
 // went through onboarding) had no path but a direct production database write. PlatformAdmin, not a
 // tenant policy: a PractitionerProfile is platform-owned (DEC-003), not tenant-owned, matching
 // AuthorizationPolicies.PlatformAdmin's own rule (#3553/#3567).
+//
+// #4888 — the by-id route above is the only one #4859 shipped, and the wrongly-public profile it exists
+// to fix is discovered from the PUBLIC surface (a slug, e.g. /p/flowos-admin) — the profile's GUID is
+// visible nowhere the operator already is, so exercising the fix meant a raw DB read to find the id
+// first. That extra hop is exactly the kind of friction that leaves a shipped fix unused (the same
+// two accounts were still public on 2026-09-01, one week after #4859 merged). The by-slug route takes
+// the identifier the operator actually has.
 internal static class PractitionerModerationEndpoints
 {
     internal static IEndpointRouteBuilder MapPractitionerModerationEndpoints(this IEndpointRouteBuilder app)
@@ -38,6 +46,29 @@ internal static class PractitionerModerationEndpoints
                 return ex.Message == "practitioner.profile_not_found"
                     ? Results.NotFound(new { error = ex.Message })
                     : Results.BadRequest(new { error = ex.Message });
+            }
+        });
+
+        group.MapPost("/by-slug/{slug}/suspend", async (
+            string slug,
+            SuspendPractitionerRequest request,
+            IPractitionerProfileRepository repository,
+            SuspendPractitionerProfileHandler handler,
+            CancellationToken ct) =>
+        {
+            var profile = await repository.FindBySlugAsync(slug, ct);
+            if (profile is null)
+                return Results.NotFound(new { error = "practitioner.profile_not_found" });
+
+            try
+            {
+                var result = await handler.HandleAsync(
+                    new SuspendPractitionerProfileCommand(profile.Id, request.ReasonCode), ct);
+                return Results.Ok(result);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
             }
         });
 
