@@ -75,7 +75,7 @@
     line-height: 1.4;
     color: var(--sumi-3);
 }
-.ins-unlinked-note svg { flex-shrink: 0; margin-top: 1px; }
+.ins-unlinked-note ::deep svg { flex-shrink: 0; margin-top: 1px; }
 
 /* #4750 — shown only for an unlinked row (see the .razor's LinkedActorId check). */
 .ins-del {

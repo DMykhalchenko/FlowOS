@@ -15,7 +15,7 @@
     color: var(--sumi-3);
     margin: 6px 2px var(--space-3);
 }
-.ci-unlinked-note svg { flex-shrink: 0; margin-top: 1px; }
+.ci-unlinked-note ::deep svg { flex-shrink: 0; margin-top: 1px; }
 
 .ci-avatar {
     display: flex;
