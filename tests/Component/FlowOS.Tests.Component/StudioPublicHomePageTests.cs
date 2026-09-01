@@ -155,15 +155,15 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     [Fact]
     public void Teachers_WithASlug_LinkToTheirPublicProfile_WithoutOneStayPlainText()
     {
-        var linked = new StudioPublicTeacher(Guid.NewGuid(), "Маргарита Михальченко", Guid.NewGuid(), null, "marharyta-mykhalchenko");
+        var linked = new StudioPublicTeacher(Guid.NewGuid(), "Тестова Практикиня", Guid.NewGuid(), null, "testova-praktykynia");
         var unlinked = new StudioPublicTeacher(Guid.NewGuid(), "Олена", null, null, null);
 
         var cut = RenderPage(teachers: [linked, unlinked]);
 
         cut.WaitForAssertion(() =>
         {
-            var link = cut.Find("a[href='/p/marharyta-mykhalchenko']");
-            Assert.Equal("Маргарита Михальченко", link.TextContent);
+            var link = cut.Find("a[href='/p/testova-praktykynia']");
+            Assert.Equal("Тестова Практикиня", link.TextContent);
 
             Assert.Contains("Олена", cut.Markup);
             Assert.DoesNotContain(cut.FindAll("a.sh-teacher-name"), a => a.TextContent == "Олена");

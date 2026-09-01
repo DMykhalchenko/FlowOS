@@ -30,13 +30,13 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
     {
         var actor = PlatformActorId.New();
         var roster = new FakeStudioInstructorRepository();
-        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        var (handler, provider) = Build(roster, actor, "Тестова Практикиня");
         using var _ = provider;
 
         await handler.HandleAsync(Message(actor), CancellationToken.None);
 
         var created = Assert.Single(roster.All);
-        Assert.Equal("Маргарита Михальченко", created.DisplayName);
+        Assert.Equal("Тестова Практикиня", created.DisplayName);
         Assert.Equal(actor, created.LinkedActorId);
         Assert.Equal(Tenant, created.TenantId);
     }
@@ -46,7 +46,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
     {
         var actor = PlatformActorId.New();
         var roster = new FakeStudioInstructorRepository();
-        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        var (handler, provider) = Build(roster, actor, "Тестова Практикиня");
         using var _ = provider;
 
         await handler.HandleAsync(Message(actor), CancellationToken.None);
@@ -65,7 +65,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         var existing = StudioInstructor.Create(Tenant, "Already Here");
         existing.LinkActor(actor);
         roster.All.Add(existing);
-        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        var (handler, provider) = Build(roster, actor, "Тестова Практикиня");
         using var _ = provider;
 
         await handler.HandleAsync(Message(actor), CancellationToken.None);
@@ -80,7 +80,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         // drains must still get its roster row, not be silently and permanently skipped.
         var actor = PlatformActorId.New();
         var roster = new FakeStudioInstructorRepository();
-        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко", activate: false);
+        var (handler, provider) = Build(roster, actor, "Тестова Практикиня", activate: false);
         using var _ = provider;
 
         await handler.HandleAsync(Message(actor), CancellationToken.None);
@@ -130,7 +130,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         var roster = new FakeStudioInstructorRepository();
         var placeholder = StudioInstructor.Create(Tenant, "Placeholder Instructor");
         roster.All.Add(placeholder);
-        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        var (handler, provider) = Build(roster, actor, "Тестова Практикиня");
         using var _ = provider;
 
         await handler.HandleAsync(Message(actor, placeholder.Id.Value), CancellationToken.None);
@@ -146,13 +146,13 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
     {
         var actor = PlatformActorId.New();
         var roster = new FakeStudioInstructorRepository();
-        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        var (handler, provider) = Build(roster, actor, "Тестова Практикиня");
         using var _ = provider;
 
         await handler.HandleAsync(Message(actor, Guid.NewGuid()), CancellationToken.None);
 
         var created = Assert.Single(roster.All);
-        Assert.Equal("Маргарита Михальченко", created.DisplayName);
+        Assert.Equal("Тестова Практикиня", created.DisplayName);
         Assert.Equal(actor, created.LinkedActorId);
     }
 
@@ -165,7 +165,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         var placeholder = StudioInstructor.Create(Tenant, "Placeholder Instructor");
         placeholder.LinkActor(otherActor);
         roster.All.Add(placeholder);
-        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        var (handler, provider) = Build(roster, actor, "Тестова Практикиня");
         using var _ = provider;
 
         await handler.HandleAsync(Message(actor, placeholder.Id.Value), CancellationToken.None);
@@ -183,7 +183,7 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
         var roster = new FakeStudioInstructorRepository();
         var placeholder = StudioInstructor.Create(Tenant, "Placeholder Instructor");
         roster.All.Add(placeholder);
-        var (handler, provider) = Build(roster, actor, "Маргарита Михальченко");
+        var (handler, provider) = Build(roster, actor, "Тестова Практикиня");
         using var _ = provider;
 
         await handler.HandleAsync(Message(actor, placeholder.Id.Value), CancellationToken.None);

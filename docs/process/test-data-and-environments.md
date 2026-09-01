@@ -74,6 +74,19 @@ See [deployment → Demo](../architecture/deployment.md#demo).
 3. Add its name to the relevant profile in `SeedProfile.ScenariosFor`.
 4. Add a unit test (idempotency / selection) and, if it touches persistence, an integration test.
 
+## The reference tenant's own facts live in configuration, not in the repository
+
+`SyntezStudioFacts.cs` holds only the studio's page STRUCTURE (which pages, which blocks, in which
+order). The studio's actual facts — its host's name, address, telephone, her biography, and the price
+list — are a real third party's personal and commercial data, and #4871 moved them out of tracked
+source into `ReferenceTenantOptions`, bound from the `Studios:ReferenceTenant` config section (same
+pattern as `Pricing:Merchant`, #4872). `reference-syntez` seeding and `SyntezProductionProvisioner`
+both read the facts from there and throw a loud, specific `syntez.reference_tenant_fact_missing:*`
+error if invoked unconfigured — deliberately not a placeholder, since a placeholder would end up as a
+person's name on a public page. Deployment secrets carry the real values (flowos-ops#1567 tracks
+provisioning them for staging/prod); nothing else needs `Studios:ReferenceTenant` set, because both
+callers are opt-in (the `reference` seed profile, or `SyntezProductionProvisioner`'s own env-var gate).
+
 ## The reference tenant answers on two slugs, and only one of them is current
 
 Until #3898 this tenant's slug was `sintez` — a transliteration of a studio written `Syntez`
@@ -94,8 +107,7 @@ links already published outside the app, not a second name for the tenant.
 
 ## Never QA-click through the `syntez` tenant
 
-Staging runs `FLOWOS_SEED_PROFILE=reference`, which seeds **two** tenants — `syntez` («Синтез»/
-Маргарита Михальченко) and `demo-stand` (`SeedProfile.cs`: `"reference" => ["reference-syntez",
+Staging runs `FLOWOS_SEED_PROFILE=reference`, which seeds **two** tenants — `syntez` («Синтез»/its founder) and `demo-stand` (`SeedProfile.cs`: `"reference" => ["reference-syntez",
 "demo-bookable-stand"]`). The stand was added deliberately by #3667, so a client path could be walked
 at all; the guidance below to click-test on `demo-stand` depends on it. `syntez` itself is
 deliberately seeded with **no schedule**: the reference studio's own

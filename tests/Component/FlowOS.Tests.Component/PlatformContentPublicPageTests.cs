@@ -66,18 +66,18 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
     [Fact]
     public void BackLink_IsLabelledWithDisplayName_NotTheSlug()
     {
-        _practitionerClient.Profile = MakeProfile("marharyta-mykhalchenko", "Маргарита Михальченко");
+        _practitionerClient.Profile = MakeProfile("testova-praktykynia", "Тестова Практикиня");
         _contentClient.Page = MakePage([]);
 
         var cut = Render<PlatformContentPublicPage>(p => p
-            .Add(c => c.ActorSlug, "marharyta-mykhalchenko")
+            .Add(c => c.ActorSlug, "testova-praktykynia")
             .Add(c => c.PageSlug, "about"));
 
         cut.WaitForAssertion(() =>
         {
             var back = cut.Find("a.pub-content-back");
-            Assert.Equal("← Маргарита Михальченко", back.TextContent);
-            Assert.Equal("/p/marharyta-mykhalchenko", back.GetAttribute("href"));
+            Assert.Equal("← Тестова Практикиня", back.TextContent);
+            Assert.Equal("/p/testova-praktykynia", back.GetAttribute("href"));
         });
     }
 

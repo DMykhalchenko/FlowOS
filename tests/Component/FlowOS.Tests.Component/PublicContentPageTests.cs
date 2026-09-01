@@ -246,7 +246,7 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         {
             Blocks =
             [
-                MakeCta(1, "Зателефонувати", "tel:+380633401101"),
+                MakeCta(1, "Зателефонувати", "tel:+380000000000"),
                 MakeCta(2, "Написати в Instagram", "https://www.instagram.com/syntez.yoga"),
             ],
         };

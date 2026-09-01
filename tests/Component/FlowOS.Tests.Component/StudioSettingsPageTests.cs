@@ -318,11 +318,11 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public async Task SelectingASuggestion_PersistsAddressAndCoordinates()
     {
         var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace("вул. Юрківська, 28", "Київ", 50.4738, 30.4901));
+            new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.4738, 30.4901));
 
         // Through the renderer's dispatcher — this is what the JS module's callback does at runtime.
         await body.InvokeAsync(() => body.Instance.OnSuggestions([
-            new StudioSettingsBody.PlaceSuggestion("place-1", "вул. Юрківська, 28", "Київ, Україна")
+            new StudioSettingsBody.PlaceSuggestion("place-1", "вул. Тестова, 1", "Київ, Україна")
         ]));
 
         body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".ssb-opt--sug")));
@@ -333,7 +333,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         body.WaitForAssertion(() =>
         {
-            Assert.Equal("вул. Юрківська, 28", _settingsClient.LastStreetAddress);
+            Assert.Equal("вул. Тестова, 1", _settingsClient.LastStreetAddress);
             Assert.Equal("Київ", _settingsClient.LastAddressLocality);
             Assert.Equal(50.4738, _settingsClient.LastLatitude);
             Assert.Equal(30.4901, _settingsClient.LastLongitude);
@@ -364,17 +364,17 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public void EditingAChosenAddressByHand_ClearsItsCoordinates()
     {
         var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace("вул. Юрківська, 28", "Київ", 50.4738, 30.4901),
+            new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.4738, 30.4901),
             new StudioSettingsDto(
-                "Studio", "вул. Юрківська, 28", "Київ", null, null, "UTC",
+                "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
                 IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
                 Latitude: 50.4738, Longitude: 30.4901));
 
-        body.Find("input[name=street-address]").Change("вул. Юрківська, 30");
+        body.Find("input[name=street-address]").Change("вул. Тестова, 2");
 
         body.WaitForAssertion(() =>
         {
-            Assert.Equal("вул. Юрківська, 30", _settingsClient.LastStreetAddress);
+            Assert.Equal("вул. Тестова, 2", _settingsClient.LastStreetAddress);
             Assert.Null(_settingsClient.LastLatitude);
             Assert.Null(_settingsClient.LastLongitude);
         });
@@ -415,9 +415,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public void EditingTheCityByHand_StillClearsStaleCoordinates()
     {
         var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace("вул. Юрківська, 28", "Київ", 50.4738, 30.4901),
+            new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.4738, 30.4901),
             new StudioSettingsDto(
-                "Studio", "вул. Юрківська, 28", "Київ", null, null, "UTC",
+                "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
                 IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
                 Latitude: 50.4738, Longitude: 30.4901));
 
