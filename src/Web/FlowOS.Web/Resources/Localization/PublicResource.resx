@@ -3230,9 +3230,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Pro.Note" xml:space="preserve">
     <value>When organising becomes a job of its own</value>
   </data>
-  <data name="Pricing.Pro.Cap1" xml:space="preserve">
-    <value>Shop — sell goods and take orders straight from the feed</value>
-  </data>
   <data name="Pricing.Pro.Cap2" xml:space="preserve">
     <value>Achievements — motivate clients through gamification</value>
   </data>

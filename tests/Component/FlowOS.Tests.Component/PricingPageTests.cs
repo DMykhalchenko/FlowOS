@@ -111,8 +111,9 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.Contains("5", cut.Markup);
         Assert.Empty(cut.FindAll(".pr-soon"));
 
-        // The capability list is not duplicated per period — still exactly the three gated capabilities.
-        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        // The capability list is not duplicated per period — still exactly the gated-and-usable
+        // capabilities (#4894: Shop is gated but not listed, pending #4765 + fiscalization).
+        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
     }
 
     // A configured merchant is the half an acquirer actually reads. Each row is rendered only when it
@@ -184,9 +185,8 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         var cut = Render<PricingPage>();
 
-        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
         Assert.Contains("Online payments", cut.Markup, StringComparison.Ordinal);
-        Assert.Contains("Shop", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("Achievements", cut.Markup, StringComparison.Ordinal);
 
         // Pro sells the ONLINE rail only. PaymentProviderRail.IsOnline is false for PrivatBankTerminal
@@ -195,6 +195,12 @@ public sealed class PricingPageTests : FlowOSTestContext
         // that is not gated, which is the same defect as selling one that is not built.
         Assert.DoesNotContain("PrivatBank", cut.Find(".pr-tier-pro").TextContent, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("PrivatBank", cut.Find(".pr-tier:first-child").TextContent, StringComparison.OrdinalIgnoreCase);
+
+        // Shop gates correctly (ShopAdminClient, #3181) but is deliberately absent here (#4894): no
+        // tenant can act on the entitlement today — no public storefront (#4765) and a card checkout is
+        // refused without a wired fiscalization path (docs/domain/shop.md:89). A capability that is
+        // gated but not usable is the same defect as one that is not built.
+        Assert.DoesNotContain("Shop", cut.Markup, StringComparison.Ordinal);
 
         // The positive half above makes this negative half mean something: the lists rendered, and
         // these are absent from them rather than the tiers having failed to render.
@@ -421,7 +427,7 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.Equal(6, cut.FindAll(".pr-amount").Count);
 
         // The capabilities are not duplicated per payer — the whole reason this is one card.
-        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
     }
 
     // With one payer the label would contrast with nothing, and this card carried no such line before the
