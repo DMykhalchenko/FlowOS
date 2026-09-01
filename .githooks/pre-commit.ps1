@@ -68,8 +68,10 @@ function Invoke-InternalIdentifierScan {
     # The same regexes the author-time PreToolUse guard uses, called as ONE source of truth
     # (FlowOS#4178). That guard only sees an Edit/Write, so a sed/heredoc rewrite — or any
     # commit made outside a Claude Code session — would otherwise reach the tree unexamined.
-    # Markdown only: these files ship verbatim on the open-core release.
-    $staged = @(& git diff --cached --name-only --diff-filter=ACMR -- "*.md")
+    # Every staged file, not only markdown: the whole repo ships verbatim on the open-core
+    # release, and a .md-only scan is exactly what let a leak back into HEAD unnoticed inside
+    # a .py test fixture (#4870). flowos-edit-guard.py itself excludes binary asset extensions.
+    $staged = @(& git diff --cached --name-only --diff-filter=ACMR)
     $staged = @($staged | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $repoRoot $_)) })
     if ($staged.Count -eq 0) { return }
 
@@ -83,7 +85,7 @@ function Invoke-InternalIdentifierScan {
     $guard = Join-Path $repoRoot ".claude/hooks/flowos-edit-guard.py"
     if (-not (Test-Path -LiteralPath $guard)) { return }
 
-    Write-Host "FlowOS pre-commit: scanning staged markdown for internal ops identifiers"
+    Write-Host "FlowOS pre-commit: scanning staged files for internal ops identifiers"
     & $python.Source $guard "--scan" @staged
     if ($LASTEXITCODE -ne 0) {
         throw @'
