@@ -5,7 +5,9 @@ using FlowOS.Modules.Relationships.Application.Queries;
 namespace FlowOS.Modules.Relationships.Application.Commands;
 
 // Student revokes the teacher's inbound channel-right (RES-009 privacy keystone).
-// The edge record is removed; RelationshipChannelRevoked stops notification delivery.
+// The edge record is RETAINED (docs/architecture/data-retention.md: deleting it on one
+// party's request would destroy the other party's own relationship record); the
+// RelationshipChannelRevoked consumer is what must stop notification delivery.
 public sealed record RevokeRelationshipChannelCommand(PlatformActorId StudentId, PlatformActorId TeacherId);
 
 public sealed class RevokeRelationshipChannelHandler
@@ -20,7 +22,6 @@ public sealed class RevokeRelationshipChannelHandler
             ?? throw new InvalidOperationException("relationships.edge_not_found");
 
         edge.RevokeChannel();
-        await _edges.RemoveTeacherEdgeAsync(edge, cancellationToken).ConfigureAwait(false);
         await _edges.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
