@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#4918 — CI on GitHub-hosted runners, as a SECOND executor beside the build-node fleet.
+#
+# This file deliberately contains no build steps, no test filter and no lint list. It runs
+# `./dev.ps1 ci`, which is already the single entry point the pre-push gate and the daemon pipeline
+# mirror. That is a design requirement, not brevity: the test filter has lived in three places before
+# and was consolidated to one (see CiTestSurface.cs's own header) — a workflow that re-declared the
+# steps here would make this the fourth copy, and the copies drift silently.
+#
+# ADVISORY BY CONSTRUCTION. `main`'s branch protection requires the `flowos/ci` context, which the
+# daemon posts. The check this workflow publishes is not a required context, so it gates nothing and
+# cannot block a merge while we measure it. Promoting it is a separate, deliberate decision.
+#
+# NOT DEPLOYMENT. AGENTS.md: "Deployment is command-driven, never GitHub Actions." This is CI only.
+name: ci
+
+# Quoted because bare `on` is the YAML 1.1 boolean `true` — yamllint flags it, and the file is linted
+# by our own lint-yaml step.
+"on":
+  pull_request:
+  push:
+    branches: [main]
+
+# Cost control, not tidiness: the repository is private until #4182 flips it, so runner minutes are
+# billed against the plan quota. Superseded runs are the largest avoidable spend at our push rate —
+# a force-push or a quick follow-up commit otherwise leaves a full run burning minutes for a commit
+# nobody will merge. `main` is excluded from cancellation: its runs are the record, not a preview.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    # A ceiling on money, not on patience. A node run of the same stage measured 43m07s wall; this
+    # stops a hung step from spending the monthly quota unattended rather than predicting a duration.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The secret scan reads `git archive HEAD`, and every other step reads the working tree, so
+          # no step needs history. Full history is also what would make gitleaks fail permanently:
+          # FlowOS#4183 left internal identifiers in past commits that HEAD no longer carries.
+          fetch-depth: 1
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # global.json pins 10.0.300 with rollForward: disable, so a mismatched SDK is a hard failure
+          # rather than a silent downgrade. Reading the version from that file keeps the two in step.
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        # `dev.ps1`'s lint THROWS when the analyzer is absent, which is the opposite of the daemon's
+        # lint-ps1 step (flowos-ops#1577 — it exits 0 having analysed nothing). Installing it here is
+        # what makes a red mean "findings", not "module missing" — and makes this workflow the first
+        # place lint-ps1 actually inspects the priority surface.
+        run: Install-Module PSScriptAnalyzer -Force -Scope CurrentUser -ErrorAction Stop
+
+      - name: dev.ps1 ci
+        shell: pwsh
+        # ubuntu-latest ships a working Docker socket, so Get-ContainerRuntime resolves an endpoint and
+        # the container-backed suites are INCLUDED. On the node fleet that is not guaranteed and can be
+        # misreported (flowos-ops#1573: a node advertised podman=y and silently skipped them), so a
+        # green here is a stronger statement than a green there — provided the log line is read.
+        run: ./dev.ps1 ci
