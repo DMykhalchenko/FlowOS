@@ -3,6 +3,7 @@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Application.Billing
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Billing
@@ -72,6 +73,17 @@
             <p class="pc-soon-text">@Localizer["Plans.AlreadySubscribed"]</p>
         </div>
     }
+    else if (!_termsKnown)
+    {
+        @* #4890 — the terms could not be established (nothing published, a kind this page cannot name, or
+           the read itself failed). The purchase would be refused server-side, so a live CTA here is a dead
+           end; worse, rendering the cards WITHOUT the acceptance line would put a working Buy button next
+           to no statement of what is being agreed to. The prices go with it: a price beside no purchasable
+           action is an advert, which is /pricing's job, not this surface's. *@
+        <p class="flow-inline-message flow-inline-message-error" role="alert">
+            @DomainErrorLocalizer.Localize(DomainErrorCodes.Subscription.TermsNotPublished)
+        </p>
+    }
     else
     {
         <div class="pc-plans" aria-label="@Localizer["Plans.PurchaseAria"]">
@@ -96,19 +108,16 @@
 
         @* #4890 — the acceptance line. One line under the grid rather than one per card: all three CTAs
            conclude the SAME contract, and repeating legal text three times on a 390px screen buries it.
-           It names the exact editions the purchase will record (SubscriptionClient.GetTermsInForceAsync —
-           the same resolver StartSubscriptionPurchaseHandler snapshots from), so what the buyer was shown
-           and what the row stores cannot disagree. *@
-        @if (_terms.Count > 0)
-        {
-            <p class="pc-plans-acceptance flow-muted">
-                @Localizer["Plans.Acceptance.Prefix"]
-                @foreach (var (term, index) in _terms.Select((t, i) => (t, i)))
-                {
-                    @(index == 0 ? "\u00A0" : " · ")<a class="pc-plans-acceptance-link" href="@TermRoute(term.Kind)" target="_blank" rel="noopener">@Localizer[TermNameKey(term.Kind)] (@Localizer["Plans.Acceptance.Edition", term.Version])</a>
-                }
-            </p>
-        }
+           It names the exact editions the purchase will record, and those same editions are carried INTO
+           the purchase (_terms below) so the handler refuses if they have moved on since this render —
+           the page reading "the same resolver" is not on its own enough to keep the two in step. *@
+        <p class="pc-plans-acceptance flow-muted">
+            @Localizer["Plans.Acceptance.Prefix"]
+            @foreach (var (term, index) in _terms.Select((t, i) => (t, i)))
+            {
+                @(index == 0 ? "\u00A0" : " · ")<a class="pc-plans-acceptance-link" href="@TermRoute(term.Kind)" target="_blank" rel="noopener">@Localizer[TermNameKey(term.Kind)] (@Localizer["Plans.Acceptance.Edition", term.Version])</a>
+            }
+        </p>
 
         @if (_message is not null)
         {
@@ -151,7 +160,13 @@
     private SubscriptionPurchaseResult? _checkout;
     private string? _message;
     private bool _isError;
-    private IReadOnlyList<AcceptedTermsView> _terms = [];
+    private IReadOnlyList<AcceptedTermsEdition> _terms = [];
+
+    // #4890 — "we know, and can name, every instrument this purchase concludes". FALSE deliberately covers
+    // three different causes (nothing published, a kind this page cannot name, a failed read), because the
+    // buyer-facing consequence is identical: we must not take money under terms we cannot state. Telling
+    // them apart is the log's job, not this flag's.
+    private bool _termsKnown;
 
     protected override async Task OnInitializedAsync()
     {
@@ -167,16 +182,17 @@
         {
             var view = await SubscriptionClient.GetForTenantAsync(_tenantId.Value, CancellationToken.None);
             _currentState = view.State;
-            // #4890 — read SEQUENTIALLY, never in parallel with the read above: both resolve their own child
-            // scope but the circuit is still one Blazor Server connection, and overlapping awaits here are the
-            // #2453 shape. Failure leaves _terms empty, which hides the line rather than showing a wrong
-            // edition — the purchase itself is refused server-side either way.
-            _terms = await SubscriptionClient.GetTermsInForceAsync(CancellationToken.None);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Loading subscription state failed for tenant {TenantId}", _tenantId);
         }
+
+        // #4890 — its OWN try, and sequential after the read above. Sequential because both resolve their
+        // own child scope but the circuit is still one Blazor Server connection, and overlapping awaits
+        // here are the #2453 shape. Its own catch because a shared one would let a failure in the state
+        // read skip this entirely, leaving _termsKnown false for a reason no log names.
+        await ReloadTermsAsync();
 
         _state = PageState.Ready;
     }
@@ -192,22 +208,26 @@
 
     private sealed record PlanOption(BillingPeriod Period, string NameKey, string DetailKey);
 
-    // The public routes the two accepted instruments live at (LegalDocumentPage.razor owns the same map for
-    // its own see-also links). Kept next to the render so adding a third accepted kind is one edit in one
-    // place; the fallbacks are unreachable today and exist only so an unmapped kind degrades to a working
-    // link rather than throwing inside a render.
+    // The routes and labels for the instruments this page can name. There is no fallback arm on purpose:
+    // labelling an unknown instrument «Публічна оферта» and pointing it at "/" would be a WRONG legal
+    // disclosure, which is worse than none. An unnameable kind instead makes _termsKnown false and
+    // withdraws the purchase, so the page can never take money under a term it could not put in front of
+    // the buyer — which is why these two can throw without that being reachable from a render.
+    private static bool CanName(AcceptedLegalDocumentKind kind)
+        => kind is AcceptedLegalDocumentKind.PublicOffer or AcceptedLegalDocumentKind.RefundPolicy;
+
     private static string TermRoute(AcceptedLegalDocumentKind kind) => kind switch
     {
         AcceptedLegalDocumentKind.PublicOffer => "/offer",
         AcceptedLegalDocumentKind.RefundPolicy => "/refund-policy",
-        _ => "/",
+        _ => throw new InvalidOperationException($"No public route for {kind}; CanName withdraws the purchase first."),
     };
 
     private static string TermNameKey(AcceptedLegalDocumentKind kind) => kind switch
     {
         AcceptedLegalDocumentKind.PublicOffer => "Plans.Acceptance.Offer",
         AcceptedLegalDocumentKind.RefundPolicy => "Plans.Acceptance.RefundPolicy",
-        _ => "Plans.Acceptance.Offer",
+        _ => throw new InvalidOperationException($"No label for {kind}; CanName withdraws the purchase first."),
     };
 
     // Reads the SAME source `StartSubscriptionPurchaseHandler` charges (SubscriptionPlanPricing.PriceFor) —
@@ -233,7 +253,8 @@
         try
         {
             var resultUrl = Navigation.ToAbsoluteUri("/admin/settings/billing/plans").ToString();
-            var result = await SubscriptionClient.StartPurchaseForTenantAsync(_tenantId.Value, period, resultUrl, CancellationToken.None);
+            var result = await SubscriptionClient.StartPurchaseForTenantAsync(
+                _tenantId.Value, period, resultUrl, _terms, CancellationToken.None);
             if (result.Success)
             {
                 _checkout = result;
@@ -242,6 +263,11 @@
             {
                 _isError = true;
                 _message = DomainErrorLocalizer.Localize(result.ErrorCode ?? string.Empty);
+                // A stale disclosure is the one refusal this page can ACT on rather than only report:
+                // re-read, so the line the buyer sees next is the edition now in force and a second click
+                // accepts THAT. Without it the message says "review the new edition" beside the old one.
+                if (result.ErrorCode == DomainErrorCodes.Subscription.TermsChanged)
+                    await ReloadTermsAsync();
             }
         }
         catch (Exception ex)
@@ -253,6 +279,27 @@
         finally
         {
             _pendingPeriod = null;
+        }
+    }
+
+    private async Task ReloadTermsAsync()
+    {
+        try
+        {
+            _terms = await SubscriptionClient.GetTermsInForceAsync(CancellationToken.None);
+            // Against the REQUIRED set, not merely "non-empty": with only the offer published this page
+            // rendered three live CTAs above a line naming the offer alone — a partial disclosure beside a
+            // working Buy button, which is the same defect as no disclosure at all. The server refused the
+            // click, so nothing was recorded, but a CTA whose only backstop is the server is a dead end
+            // dressed as an offer. Measured on the dev stand 2026-09-01 by unpublishing the refund policy.
+            _termsKnown = SubscriptionAcceptedTerms.Required.All(k => _terms.Any(t => t.Kind == k))
+                          && _terms.All(t => CanName(t.Kind));
+        }
+        catch (Exception ex)
+        {
+            _terms = [];
+            _termsKnown = false;
+            Logger.LogError(ex, "Loading the legal terms in force failed for tenant {TenantId}", _tenantId);
         }
     }
 

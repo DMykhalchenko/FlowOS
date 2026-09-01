@@ -12,7 +12,14 @@ namespace FlowOS.Modules.Platform.Application.Billing;
 //
 // #4890 — this is also the acceptance point: buying a public offer IS accepting it, so the editions in
 // force are snapshotted onto the row in the SAME transaction that creates it.
-public sealed record StartSubscriptionPurchaseCommand(SubscriptionSubject Subject, BillingPeriod Period, string? ResultUrl);
+// AcceptedTermsShown is what the buyer was actually told they were accepting. It is required, not
+// optional: a caller that cannot say what it displayed cannot conclude a contract, and making it
+// omittable would leave exactly the silent-divergence hole this issue is about.
+public sealed record StartSubscriptionPurchaseCommand(
+    SubscriptionSubject Subject,
+    BillingPeriod Period,
+    string? ResultUrl,
+    IReadOnlyList<AcceptedTermsEdition> AcceptedTermsShown);
 
 public sealed class StartSubscriptionPurchaseHandler
 {
@@ -51,10 +58,18 @@ public sealed class StartSubscriptionPurchaseHandler
         // #4890 — resolved BEFORE the row is created, so a purchase can never be committed without the
         // evidence of what was accepted. Refused rather than sold under unnameable terms: the offer is the
         // contract, and selling with no published edition to point at is the defect this closes, not an
-        // edge case to degrade through.
+        // edge case to degrade through. The REQUIRED set is checked here rather than trusted from the
+        // resolver — the resolver fetches, this handler decides what a sale needs.
         var accepted = await _acceptedTerms.ResolveInForceAsync(cancellationToken).ConfigureAwait(false);
-        if (accepted.Count == 0)
+        if (SubscriptionAcceptedTerms.Required.Any(k => accepted.All(d => d.Kind != k)))
             throw new InvalidOperationException("platform.subscription.terms_not_published");
+
+        // The disclosure and the evidence must describe the same editions, and the ONLY moment that can be
+        // established is this one. A circuit that rendered "ed. 3" hours ago is not evidence that ed. 3 is
+        // still in force — a deploy publishing ed. 4 in between is an ordinary event, not a race. Refusing
+        // here sends the buyer back to a page that re-reads; recording silently would forge the disclosure.
+        if (!ShowsExactly(command.AcceptedTermsShown, accepted))
+            throw new InvalidOperationException("platform.subscription.terms_changed");
 
         // Minted before the save so the acceptance and the order it settles under commit together — the
         // record must be able to say WHICH payment concluded the contract, not merely that one was started.
@@ -76,4 +91,10 @@ public sealed class StartSubscriptionPurchaseHandler
 
         return _provider.BuildHostedCaptureRequest(context);
     }
+
+    // Set equality on (kind, version) — order is a rendering concern, membership and edition are not.
+    private static bool ShowsExactly(
+        IReadOnlyList<AcceptedTermsEdition> shown, IReadOnlyList<AcceptedLegalDocument> inForce)
+        => shown.Count == inForce.Count
+           && inForce.All(d => shown.Any(s => s.Kind == d.Kind && s.Version == d.Version));
 }

@@ -141,6 +141,15 @@ public sealed class LegalDocumentSeederTests
         public List<LegalDocument> Documents { get; } = [];
         public bool ThrowOnSave { get; init; }
 
+        // Projects off the same store FindPublishedAsync reads, so the fake cannot answer the two
+        // questions differently the way two independent stubs would.
+        public Task<PublishedLegalEdition?> FindPublishedEditionAsync(LegalDocumentKind kind, CancellationToken ct)
+            => FindPublishedAsync(kind, ct).ContinueWith(
+                t => t.Result is { EffectiveFrom: { } from } d
+                    ? new PublishedLegalEdition(d.Id.Value, d.Version.Value, from)
+                    : null,
+                ct, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
         public Task<LegalDocument?> FindPublishedAsync(LegalDocumentKind kind, CancellationToken ct) =>
             Task.FromResult(Documents.SingleOrDefault(
                 d => d.Kind == kind && d.Status == LegalDocumentStatus.Published));

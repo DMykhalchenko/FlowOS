@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Billing;
 using FlowOS.Web.Components.Pages.Admin.Settings.Billing;
@@ -80,11 +81,11 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         });
     }
 
-    // The line is driven by what is actually in force, not by a constant — so when nothing is published it
-    // disappears rather than naming an edition that does not exist. (The purchase itself is refused
-    // server-side in that state; see StartSubscriptionPurchaseHandlerTests.)
+    // Nothing published → the purchase is WITHDRAWN, not merely undisclosed. An earlier revision of this
+    // page hid the line and left the cards: a working Buy button beside no statement of what is being
+    // agreed to, whose click would then record an acceptance the buyer never saw.
     [Fact]
-    public void Free_WithNothingPublished_ShowsNoAcceptanceLine_RatherThanAnUnnamedOne()
+    public void Free_WithNothingPublished_WithdrawsThePurchase_NotJustTheLine()
     {
         _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
         _client.Terms = [];
@@ -93,10 +94,71 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // The control: the page DID render its purchase cards, so an empty acceptance line is the
-            // absence of that one element, not a page that failed to load.
-            Assert.Contains("1 500 UAH", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
             Assert.Empty(cut.FindAll(".pc-plans-acceptance"));
+            Assert.Empty(cut.FindAll(".pc-plan"));
+            Assert.DoesNotContain("1 500 UAH", visible);
+            // The positive half, in the same run: the page rendered its refusal, so the three absences
+            // above are a withdrawn purchase and not a page that never loaded.
+            Assert.Contains("temporarily unavailable", visible);
+        });
+    }
+
+    // The case an empty-list test does NOT cover, and the one that actually happened: ONE required
+    // instrument published and the other not. The page used to read that as "terms known" — three live
+    // CTAs above a line naming the offer alone — because it checked non-emptiness instead of the required
+    // set. Found on the dev stand by unpublishing the refund policy, not by this suite.
+    [Fact]
+    public void Free_WithOnlyOneRequiredInstrumentPublished_WithdrawsThePurchase()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.Terms = [new(AcceptedLegalDocumentKind.PublicOffer, 3)];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Empty(cut.FindAll(".pc-plan"));
+            Assert.Empty(cut.FindAll(".pc-plans-acceptance"));
+            Assert.Contains("temporarily unavailable", visible);
+        });
+    }
+
+    // A failed READ is not the same fact as "nothing is published", but it has the same consequence: we
+    // cannot state what is being accepted, so we must not take money. Before this, a transient error left
+    // the cards live and the line gone.
+    [Fact]
+    public void Free_WhenTheTermsReadThrows_AlsoWithdrawsThePurchase()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.TermsThrow = new InvalidOperationException("contenthub unreachable");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".pc-plan"));
+            Assert.Contains("temporarily unavailable", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+        });
+    }
+
+    // The handler can only refuse a stale disclosure if the page tells it what it displayed. This asserts
+    // the two are the same list rather than two independent reads that happen to agree today.
+    [Fact]
+    public async Task Purchase_CarriesTheEditionsItDisplayed_IntoTheCommand()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.PurchaseResult = SubscriptionPurchaseResult.Ok("data", "sig");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pc-plan button")));
+        await cut.Find(".pc-plan button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(_client.LastTermsShown);
+            Assert.Equal(_client.Terms, _client.LastTermsShown);
         });
     }
 
@@ -200,7 +262,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
         // #4890 — the editions the acceptance line names. Defaults to both instruments in force, which is
         // the ordinary state; a test that wants the "nothing published" surface sets it empty.
-        public IReadOnlyList<AcceptedTermsView> Terms { get; set; } =
+        public IReadOnlyList<AcceptedTermsEdition> Terms { get; set; } =
         [
             new(AcceptedLegalDocumentKind.PublicOffer, 3),
             new(AcceptedLegalDocumentKind.RefundPolicy, 1),
@@ -214,11 +276,17 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
             => Task.FromResult(View);
 
+        // Captured so a test can prove the page carried the editions it DISPLAYED into the purchase —
+        // the whole point of the handler's staleness check is that these two are the same list.
+        public IReadOnlyList<AcceptedTermsEdition>? LastTermsShown { get; private set; }
+
         public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-            TenantId tenant, BillingPeriod period, string? resultUrl, CancellationToken cancellationToken)
+            TenantId tenant, BillingPeriod period, string? resultUrl,
+            IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
         {
             LastTenant = tenant;
             LastPeriod = period;
+            LastTermsShown = acceptedTermsShown;
             return Task.FromResult(PurchaseResult);
         }
 
@@ -229,7 +297,9 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         public Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
             => Task.FromResult(new SubscriptionCancellationResult(false, "not_used_by_this_test"));
 
-        public Task<IReadOnlyList<AcceptedTermsView>> GetTermsInForceAsync(CancellationToken cancellationToken)
-            => Task.FromResult(Terms);
+        public Exception? TermsThrow { get; set; }
+
+        public Task<IReadOnlyList<AcceptedTermsEdition>> GetTermsInForceAsync(CancellationToken cancellationToken)
+            => TermsThrow is not null ? Task.FromException<IReadOnlyList<AcceptedTermsEdition>>(TermsThrow) : Task.FromResult(Terms);
     }
 }

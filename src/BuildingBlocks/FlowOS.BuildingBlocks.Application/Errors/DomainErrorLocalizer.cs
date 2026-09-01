@@ -177,6 +177,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = "Онлайн-оплата тимчасово недоступна. Спробуйте пізніше.",
         [DomainErrorCodes.Subscription.CancellationAlreadyScheduled] = "Скасування вже заплановано — підписка діятиме до кінця поточного періоду.",
         [DomainErrorCodes.Subscription.TermsNotPublished] = "Оформлення підписки тимчасово недоступне: чинну редакцію оферти не опубліковано. Спробуйте пізніше.",
+        [DomainErrorCodes.Subscription.TermsChanged] = "Умови оферти оновилися, поки сторінка була відкрита. Перегляньте нову редакцію і спробуйте ще раз.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -344,6 +345,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = "Online payment is temporarily unavailable. Try again later.",
         [DomainErrorCodes.Subscription.CancellationAlreadyScheduled] = "Cancellation is already scheduled — the subscription stays active until the current period ends.",
         [DomainErrorCodes.Subscription.TermsNotPublished] = "Subscribing is temporarily unavailable: no current edition of the offer is published. Try again later.",
+        [DomainErrorCodes.Subscription.TermsChanged] = "The offer changed while this page was open. Review the new edition and try again.",
     };
 
     public static string Localize(string errorCode, string? culture = null)

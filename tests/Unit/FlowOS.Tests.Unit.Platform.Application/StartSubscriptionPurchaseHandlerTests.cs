@@ -25,7 +25,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var subs = new FakeSubscriptionRepository();
         var handler = Handler(subs);
 
-        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null), Now, CancellationToken.None);
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
 
         var stored = Assert.Single(subs.Stored);
         Assert.Equal(SubscriptionPlan.Pro, stored.Plan);
@@ -46,7 +46,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs, provider);
 
         var request = await handler.HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, period, "https://flowos/return"), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, period, "https://flowos/return", Shown), Now, CancellationToken.None);
 
         Assert.Equal("data", request.Data);
         Assert.Equal("sig", request.Signature);
@@ -72,7 +72,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs, provider);
 
         await handler.HandleAsync(
-            new StartSubscriptionPurchaseCommand(practitioner, period, null), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(practitioner, period, null, Shown), Now, CancellationToken.None);
 
         Assert.Equal(Money.FromUah(expectedUah), provider.CapturedContext!.Amount);
     }
@@ -85,7 +85,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null), Now, CancellationToken.None));
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.already_exists", ex.Message);
         Assert.Single(subs.Stored); // nothing new was added
@@ -103,7 +103,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var purchase = Handler(subs, provider);
 
         var request = await purchase.HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.SixMonth, null), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.SixMonth, null, Shown), Now, CancellationToken.None);
 
         // The bridge trial already grants entitlement on its own (Subscription.GrantsPro, unchanged by
         // this task) — so the composition this proves is what the trial CANNOT: a payment method attached
@@ -159,6 +159,15 @@ public sealed class StartSubscriptionPurchaseHandlerTests
     private static readonly AcceptedLegalDocument RefundPolicy = AcceptedLegalDocument.Create(
         AcceptedLegalDocumentKind.RefundPolicy, Guid.NewGuid(), 1, new DateTimeOffset(2026, 8, 3, 0, 0, 0, TimeSpan.Zero));
 
+    // What the surface "displayed" — the editions of the two documents above. The handler refuses a
+    // purchase whose disclosure no longer matches what is in force, so every ordinary test must pass the
+    // matching pair; the mismatch is its own test.
+    private static readonly IReadOnlyList<AcceptedTermsEdition> Shown =
+    [
+        new(AcceptedLegalDocumentKind.PublicOffer, 3),
+        new(AcceptedLegalDocumentKind.RefundPolicy, 1),
+    ];
+
     private sealed class StubAcceptedTermsResolver(params AcceptedLegalDocument[] documents) : IAcceptedTermsResolver
     {
         public Task<IReadOnlyList<AcceptedLegalDocument>> ResolveInForceAsync(CancellationToken cancellationToken)
@@ -175,7 +184,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
         var handler = Handler(subs, provider);
 
-        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null), Now, CancellationToken.None);
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
 
         var stored = Assert.Single(subs.Stored);
         Assert.Equal(Now, stored.TermsAcceptedAt);
@@ -197,7 +206,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs, provider, new StubAcceptedTermsResolver());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null), Now, CancellationToken.None));
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.terms_not_published", ex.Message);
         Assert.Empty(subs.Stored);
@@ -205,6 +214,61 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         // The control on the assertion above: the refusal happened BEFORE the provider was asked for a
         // checkout, so no buyer was ever sent to a payment page for a contract we could not record.
         Assert.Null(provider.CapturedContext);
+    }
+
+    // The required set is the HANDLER's, not the resolver's. A resolver that returns only the offer — a
+    // second implementation, or a bug in the one we have — must not be able to complete a sale under a
+    // shorter list than the seller requires.
+    [Fact]
+    public async Task AResolverThatOmitsARequiredInstrument_CannotCompleteTheSale()
+    {
+        var subs = new FakeSubscriptionRepository();
+        var handler = Handler(subs, null, new StubAcceptedTermsResolver(Offer));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
+
+        Assert.Equal("platform.subscription.terms_not_published", ex.Message);
+        Assert.Empty(subs.Stored);
+    }
+
+    // The load-bearing claim of #4890: what the buyer was SHOWN and what the row RECORDS cannot disagree.
+    // A circuit lives for hours, so a new edition published while the checkout sat open is an ordinary
+    // event — and recording ed. 4 against a page that said ed. 3 would forge the disclosure.
+    [Fact]
+    public async Task ACheckoutShowingASupersededEdition_IsRefused_AndRecordsNothing()
+    {
+        var subs = new FakeSubscriptionRepository();
+        var provider = new RecordingProvider();
+        var handler = Handler(subs, provider);
+        IReadOnlyList<AcceptedTermsEdition> staleDisclosure =
+            [new(AcceptedLegalDocumentKind.PublicOffer, 2), new(AcceptedLegalDocumentKind.RefundPolicy, 1)];
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(
+                new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, staleDisclosure), Now, CancellationToken.None));
+
+        Assert.Equal("platform.subscription.terms_changed", ex.Message);
+        Assert.Empty(subs.Stored);
+        // The control: the SAME handler and resolver accept the up-to-date disclosure, so the refusal is
+        // about the edition mismatch and not about the pair being rejected for some other reason.
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
+        Assert.Single(subs.Stored);
+    }
+
+    // Order is a rendering concern; membership and edition are not. A page that lists the refund policy
+    // first must not be refused for it.
+    [Fact]
+    public async Task TheDisclosureIsComparedAsASet_NotAsAnOrderedList()
+    {
+        var subs = new FakeSubscriptionRepository();
+        var handler = Handler(subs);
+        IReadOnlyList<AcceptedTermsEdition> reordered =
+            [new(AcceptedLegalDocumentKind.RefundPolicy, 1), new(AcceptedLegalDocumentKind.PublicOffer, 3)];
+
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, reordered), Now, CancellationToken.None);
+
+        Assert.Single(subs.Stored);
     }
 
     private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider

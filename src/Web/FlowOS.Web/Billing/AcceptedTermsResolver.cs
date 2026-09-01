@@ -22,36 +22,39 @@ namespace FlowOS.Web.Billing;
 /// </remarks>
 public sealed class AcceptedTermsResolver : IAcceptedTermsResolver
 {
-    // Every instrument a subscription purchase concludes. Both are acquirer-required (#4160) and both are
-    // part of what the checkout line tells the buyer they are accepting, so a missing one is a refusal,
-    // not a shorter list — see StartSubscriptionPurchaseHandler.
-    private static readonly (AcceptedLegalDocumentKind Accepted, LegalDocumentKind Published)[] Required =
-    [
-        (AcceptedLegalDocumentKind.PublicOffer, LegalDocumentKind.PublicOffer),
-        (AcceptedLegalDocumentKind.RefundPolicy, LegalDocumentKind.RefundPolicy),
-    ];
-
     private readonly ILegalDocumentRepository _documents;
 
     public AcceptedTermsResolver(ILegalDocumentRepository documents) => _documents = documents;
 
     public async Task<IReadOnlyList<AcceptedLegalDocument>> ResolveInForceAsync(CancellationToken cancellationToken)
     {
-        var accepted = new List<AcceptedLegalDocument>(Required.Length);
+        var accepted = new List<AcceptedLegalDocument>(SubscriptionAcceptedTerms.Required.Count);
 
-        foreach (var (acceptedKind, publishedKind) in Required)
+        // The required set is the HANDLER's (SubscriptionAcceptedTerms.Required) — this resolver fetches
+        // what it is asked for and reports what it found, so it cannot shorten the list a sale needs.
+        // A kind that is not currently published is simply absent; the handler refuses on the gap.
+        foreach (var kind in SubscriptionAcceptedTerms.Required)
         {
-            var document = await _documents.FindPublishedAsync(publishedKind, cancellationToken).ConfigureAwait(false);
-            // A published document always has an EffectiveFrom (Publish sets it and refuses without one),
-            // but the property is nullable for the draft state, so an unpublished row cannot slip through
-            // as a default timestamp — it is dropped, and the caller's completeness check refuses.
-            if (document?.EffectiveFrom is not { } effectiveFrom)
-                return [];
+            var edition = await _documents
+                .FindPublishedEditionAsync(ToPublishedKind(kind), cancellationToken)
+                .ConfigureAwait(false);
+            if (edition is null)
+                continue;
 
             accepted.Add(AcceptedLegalDocument.Create(
-                acceptedKind, document.Id.Value, document.Version.Value, effectiveFrom));
+                kind, edition.DocumentId, edition.Version, edition.EffectiveFrom));
         }
 
         return accepted;
     }
+
+    // Name-for-name, held by AcceptedLegalDocumentKindParityGuardTests. Throws rather than degrading on an
+    // unmapped kind: this runs at composition, where an unmapped required kind is a wiring defect, and
+    // silently dropping it would sell under a shorter list than the handler was told to require.
+    private static LegalDocumentKind ToPublishedKind(AcceptedLegalDocumentKind kind) => kind switch
+    {
+        AcceptedLegalDocumentKind.PublicOffer => LegalDocumentKind.PublicOffer,
+        AcceptedLegalDocumentKind.RefundPolicy => LegalDocumentKind.RefundPolicy,
+        _ => throw new InvalidOperationException($"No published legal document kind maps to {kind}."),
+    };
 }
