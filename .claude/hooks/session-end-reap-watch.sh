@@ -25,7 +25,7 @@ set -u
 
 [ "${FLOWOS_GUARD_OFF:-}" = "1" ] && exit 0
 command -v pgrep >/dev/null 2>&1 || exit 0
-command -v ps    >/dev/null 2>&1 || exit 0
+command -v ps >/dev/null 2>&1 || exit 0
 
 HOOK_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=/dev/null

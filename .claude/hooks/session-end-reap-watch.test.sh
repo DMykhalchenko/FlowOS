@@ -22,9 +22,16 @@ HOOK_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 TAG="flowos-watch-decoy-$$-$(date +%s)"
 export FLOWOS_WATCH_PATTERN="$TAG"
 
-pass=0; fail=0
-ok()  { pass=$((pass+1)); printf '  ok   %s\n' "$1"; }
-bad() { fail=$((fail+1)); printf '  FAIL %s\n' "$1"; }
+pass=0
+fail=0
+ok() {
+  pass=$((pass + 1))
+  printf '  ok   %s\n' "$1"
+}
+bad() {
+  fail=$((fail + 1))
+  printf '  FAIL %s\n' "$1"
+}
 
 cleanup=""
 reap_decoys() {
@@ -40,9 +47,10 @@ trap reap_decoys EXIT
 # run of this suite actually did: the ownership check "missed our own watch" while the foreign case
 # passed, which is the signature of a candidate set that is empty for the reason you did not think
 # of. These set a variable in the CURRENT shell instead.
-plant_own_decoy() {   # -> $DECOY ; child of THIS shell, shares our `claude` ancestor
+plant_own_decoy() { # -> $DECOY ; child of THIS shell, shares our `claude` ancestor
   bash -c "exec -a '$TAG' sleep 30" >/dev/null 2>&1 &
-  DECOY=$!; cleanup="$cleanup $DECOY"
+  DECOY=$!
+  cleanup="$cleanup $DECOY"
 }
 # A genuinely FOREIGN decoy needs a double fork. `setsid` alone starts a new session but the
 # process keeps its parent while that parent lives, so a plain `setsid ... &` from here is still a
@@ -50,8 +58,8 @@ plant_own_decoy() {   # -> $DECOY ; child of THIS shell, shares our `claude` anc
 # correctly reaped it, which the suite then reported as a peer-blackout defect. Wrapping it in
 # `( ... & )` lets the intermediate subshell exit immediately, orphaning the child to init, which
 # is what another session's abandoned watch actually looks like.
-plant_foreign_decoy() {   # -> $DECOY
-  ( setsid bash -c "exec -a '$TAG' sleep 30" >/dev/null 2>&1 & )
+plant_foreign_decoy() { # -> $DECOY
+  (setsid bash -c "exec -a '$TAG' sleep 30" >/dev/null 2>&1 &)
   sleep 0.2
   DECOY="$(pgrep -f "$TAG" | grep -vx "${own:-0}" | tail -1)"
   cleanup="$cleanup $DECOY"
@@ -63,26 +71,32 @@ alive() { kill -0 "$1" 2>/dev/null; }
 # of the file: ok/bad always return 0, so the old form was safe, but .shellcheckrc is explicit that
 # every finding is blocking here and that a guard file is exactly where a quoting habit must not
 # take root.
-assert_that() {  # assert_that <cond:0|1> <message-if-true> <message-if-false>
+assert_that() { # assert_that <cond:0|1> <message-if-true> <message-if-false>
   if [ "$1" -eq 0 ]; then ok "$2"; else bad "$3"; fi
 }
 assert_alive() { if alive "$1"; then ok "$2"; else bad "$3"; fi; }
-assert_dead()  { if alive "$1"; then bad "$3"; else ok "$2"; fi; }
+assert_dead() { if alive "$1"; then bad "$3"; else ok "$2"; fi; }
 
 # ------------------------------------------------------------------ guard: the real watch is safe
 # If the pattern seam ever stops working, everything below would target the live watch. Assert the
 # seam bites before planting anything: the real phrase must NOT be what we are matching.
 case "$FLOWOS_WATCH_PATTERN" in
-  *"flowos msg watch"*) bad "decoy pattern overlaps the real watch phrase — refusing to run"; exit 1 ;;
-  *)                    ok  "decoy pattern cannot match a real 'flowos msg watch'" ;;
+*"flowos msg watch"*)
+  bad "decoy pattern overlaps the real watch phrase — refusing to run"
+  exit 1
+  ;;
+*) ok "decoy pattern cannot match a real 'flowos msg watch'" ;;
 esac
 
 # ------------------------------------------------------------------ ownership query, both answers
-plant_own_decoy; own=$DECOY
-plant_foreign_decoy; foreign=$DECOY
+plant_own_decoy
+own=$DECOY
+plant_foreign_decoy
+foreign=$DECOY
 sleep 0.4
 if ! alive "$own" || ! alive "$foreign"; then
-  bad "decoys did not start; the controls never ran"; exit 1
+  bad "decoys did not start; the controls never ran"
+  exit 1
 fi
 # Sourced, not shelled out: own_watch_pids is a library function and its answer depends on the
 # CALLER's ancestry, so wrapping it in another shell measures that wrapper instead. The reaper
@@ -90,40 +104,45 @@ fi
 # shellcheck source=/dev/null
 . "$HOOK_DIR/watch-ownership.sh"
 owned="$(own_watch_pids 2>/dev/null | tr '\n' ' ')"
-case " $owned " in *" $own "*)     ok  "own_watch_pids finds a watch that IS ours" ;;
-                   *)              bad "own_watch_pids missed our own watch (pid $own)" ;; esac
+case " $owned " in *" $own "*) ok "own_watch_pids finds a watch that IS ours" ;;
+*) bad "own_watch_pids missed our own watch (pid $own)" ;; esac
 case " $owned " in *" $foreign "*) bad "own_watch_pids claimed a foreign watch (pid $foreign)" ;;
-                   *)              ok  "own_watch_pids refuses a watch with a different ancestry" ;; esac
+*) ok "own_watch_pids refuses a watch with a different ancestry" ;; esac
 
 # ------------------------------------------------------------------ the reaper acts on that answer
-out="$("$HOOK_DIR/session-end-reap-watch.sh" </dev/null 2>&1)"; rc=$?
+out="$("$HOOK_DIR/session-end-reap-watch.sh" </dev/null 2>&1)"
+rc=$?
 sleep 0.5
 if [ "$rc" -eq 0 ]; then ok "reaper exits 0"; else bad "reaper exited $rc (>128 means it signalled itself)"; fi
 if [ -z "$out" ]; then ok "reaper is silent"; else bad "reaper printed: $out"; fi
-assert_dead  "$own"     "reaper reaped our own watch" "reaper did not reap this session's own watch"
+assert_dead "$own" "reaper reaped our own watch" "reaper did not reap this session's own watch"
 assert_alive "$foreign" "reaper left another session's watch running" \
-                        "reaper KILLED a foreign watch — peer-blackout defect"
+  "reaper KILLED a foreign watch — peer-blackout defect"
 
 # ------------------------------------------------------------------ override
-plant_own_decoy; own2=$DECOY; sleep 0.3
+plant_own_decoy
+own2=$DECOY
+sleep 0.3
 FLOWOS_GUARD_OFF=1 "$HOOK_DIR/session-end-reap-watch.sh" </dev/null >/dev/null 2>&1
-rc=$?; sleep 0.3
+rc=$?
+sleep 0.3
 if [ "$rc" -eq 0 ]; then ok "FLOWOS_GUARD_OFF=1 exits 0"; else bad "FLOWOS_GUARD_OFF=1 exited $rc"; fi
 assert_alive "$own2" "FLOWOS_GUARD_OFF=1 reaped nothing" "override was ignored"
 
 # ------------------------------------------------------------------ no watch at all is not an error
 export FLOWOS_WATCH_PATTERN="flowos-watch-decoy-nothing-matches-$$"
-rc=0; "$HOOK_DIR/session-end-reap-watch.sh" </dev/null >/dev/null 2>&1 || rc=$?
+rc=0
+"$HOOK_DIR/session-end-reap-watch.sh" </dev/null >/dev/null 2>&1 || rc=$?
 if [ "$rc" -eq 0 ]; then ok "no matching watch exits 0"; else bad "no matching watch exited $rc"; fi
 
 # ------------------------------------------------------------------ status line
 sl="$HOOK_DIR/statusline.sh"
 render() { printf '%s' "$1" | "$sl" 2>/dev/null; }
 full='{"model":{"display_name":"Opus 5"},"context_window":{"used_percentage":73},"cost":{"total_cost_usd":4.33}}'
-case "$(render "$full")" in *"73%"*)   ok "statusline renders the context percentage" ;;
-                            *)         bad "statusline lost the percentage" ;; esac
+case "$(render "$full")" in *"73%"*) ok "statusline renders the context percentage" ;;
+*) bad "statusline lost the percentage" ;; esac
 case "$(render "$full")" in *"\$4.33"*) ok "statusline renders session cost" ;;
-                            *)         bad "statusline lost the cost" ;; esac
+*) bad "statusline lost the cost" ;; esac
 # The colour must change with the number, or the bar is decoration rather than a signal.
 lo="$(render '{"context_window":{"used_percentage":10}}')"
 hi="$(render '{"context_window":{"used_percentage":95}}')"
