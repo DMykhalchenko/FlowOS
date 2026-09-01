@@ -213,6 +213,55 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(_notificationsClient.MarkReadCalled));
     }
 
+    // #4760 — the button was gated on "the list is non-empty", so it survived its own completion: every row
+    // stays on screen after a mark-all, and a control that stays lit is the page saying nothing happened.
+    // The list assertion is the positive half — without it this passes for any reason the button could be
+    // missing, including a page that failed to render at all.
+    [Fact]
+    public void MarkAllRead_Button_IsAbsent_WhenEverythingIsAlreadyRead()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: true)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".mn-card"));
+            Assert.Empty(cut.FindAll("button.mn-mark-all"));
+        });
+    }
+
+    // The closure itself, end to end: press it and it leaves. This is the assertion the reporter was making
+    // in reverse — they pressed it and it stayed.
+    [Fact]
+    public void MarkAllRead_Button_LeavesAfterItsOwnClick()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.mn-mark-all")));
+
+        cut.Find("button.mn-mark-all").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".mn-card"));
+            Assert.Empty(cut.FindAll("button.mn-mark-all"));
+        });
+    }
+
     // #2864 — tapping a card marks THAT notification read (server-scoped) and deep-links to the surface its
     // subject lives on (booking.confirmed → /me/feed, «Актуальне» — #2907/#2903).
     [Fact]
@@ -406,6 +455,14 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             Guid actorId, CancellationToken cancellationToken)
         {
             MarkReadCalled = true;
+
+            // #4760 — the fake now MIRRORS the server: mark-all really flips the rows, verified against a
+            // live click (68 unread → 68 read in the DOM and 68 rows flipped in the database). A fake that
+            // recorded the call and left the data unread could never have shown the page's actual defect,
+            // because the button's condition was evaluated against state the fake refused to change.
+            if (NotificationsByActor.TryGetValue(actorId, out var current))
+                NotificationsByActor[actorId] = [.. current.Select(n => n with { IsRead = true })];
+
             return Task.FromResult(NotificationsAdminResult<bool>.Success(true));
         }
 
