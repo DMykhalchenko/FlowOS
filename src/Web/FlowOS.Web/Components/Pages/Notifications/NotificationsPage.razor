@@ -18,7 +18,11 @@
 <div class="mn-shell">
     <header class="mn-header">
         <h1 class="mn-title">@Localizer["MyNotifications.Title"]</h1>
-        @if (State == PageState.Ready && _notifications.Count > 0)
+        @* #4760 — the predicate is "something is still unread", not "the list is non-empty". Marking all
+           read leaves every row in place and changes only a weight and a dot, so a button that stayed lit
+           afterwards was the page's loudest statement that nothing had happened — the action worked, and
+           was reported as doing nothing. Its disappearance is the confirmation. *@
+        @if (State == PageState.Ready && _notifications.Any(n => !n.IsRead))
         {
             <button class="mn-mark-all" @onclick="MarkAllReadAsync" disabled="@_isMarkingRead">
                 @Localizer["MyNotifications.MarkAllRead"]
