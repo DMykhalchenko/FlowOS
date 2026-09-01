@@ -314,8 +314,9 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
   `/refund-policy`. **Contacts shipped** (#4161, [spec](../contacts/spec.md)) — neither is a gap any
   longer, listed here only until this backlog entry is next revised.
 - **`/terms` names an entity now** — `Legal/terms-of-service.uk.md` §«Юридична особа оператора» named
-  the entity as «зараз створюється» until #4160 replaced it with the actual operator (ФОП Михальченко
-  Данило Геннадійович) and a link to `/contacts` for requisites.
+  the entity as «зараз створюється» until #4160 replaced it with the actual operator (owner-supplied
+  via `Pricing:Merchant` config since #4872, never a literal name in tracked text) and a link to
+  `/contacts` for requisites.
 - **Shared public footer** — `Home.razor` owns the only full footer; every other public page
   improvises. Extraction is a standing UI debt, not this issue.
 - **Shared `.lp-btn` touch target is ~38px, below the 44px floor** — `wwwroot/css/app.css` gives the

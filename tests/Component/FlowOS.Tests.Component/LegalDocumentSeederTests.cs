@@ -2,7 +2,9 @@ using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Web.Legal;
+using FlowOS.Web.Pricing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -13,10 +15,11 @@ namespace FlowOS.Tests.Component;
 /// </summary>
 public sealed class LegalDocumentSeederTests
 {
-    private static IServiceProvider Services(ILegalDocumentRepository repository)
+    private static IServiceProvider Services(ILegalDocumentRepository repository, PricingMerchantOptions? merchant = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(repository);
+        services.AddSingleton(Options.Create(new PricingCatalogueOptions { Merchant = merchant ?? new() }));
         return services.BuildServiceProvider();
     }
 
@@ -75,6 +78,41 @@ public sealed class LegalDocumentSeederTests
         var current = Assert.Single(privacy, d => d.Version.Value == 2);
         Assert.Equal(LegalDocumentStatus.Published, current.Status);
         Assert.Equal("Body two — amended", current.FindTranslation(LocaleCode.Create("uk"))!.Body.Markdown);
+    }
+
+    // #4872 — the shipped templates carry no name or tax ID as literal text; the default reader (no
+    // readDocument seam) substitutes them from Pricing:Merchant at seed time.
+    [Fact]
+    public async Task SubstitutesConfiguredRequisitesIntoTheShippedTemplates()
+    {
+        var repo = new FakeRepository();
+        var merchant = new PricingMerchantOptions { LegalName = "FOP Test Seller", RegistrationId = "1234567890" };
+
+        await LegalDocumentSeeder.SeedAsync(Services(repo, merchant));
+
+        var offer = repo.Documents.Single(d => d.Kind == LegalDocumentKind.PublicOffer);
+        var body = offer.FindTranslation(LocaleCode.Create("en"))!.Body.Markdown;
+        Assert.Contains("FOP Test Seller", body);
+        Assert.Contains("1234567890", body);
+        Assert.DoesNotContain("{{Merchant", body);
+    }
+
+    // A deployment with nothing configured must never render a stale or borrowed identity — it gets an
+    // explicit placeholder instead, distinguishable from a real requisite.
+    [Fact]
+    public async Task RendersAnExplicitPlaceholderWhenNoMerchantIsConfigured()
+    {
+        var repo = new FakeRepository();
+
+        await LegalDocumentSeeder.SeedAsync(Services(repo));
+
+        var offer = repo.Documents.Single(d => d.Kind == LegalDocumentKind.PublicOffer);
+        var en = offer.FindTranslation(LocaleCode.Create("en"))!.Body.Markdown;
+        var uk = offer.FindTranslation(LocaleCode.Create("uk"))!.Body.Markdown;
+        Assert.Contains("Seller not configured", en);
+        Assert.Contains("не вказано", uk);
+        Assert.DoesNotContain("{{Merchant", en);
+        Assert.DoesNotContain("{{Merchant", uk);
     }
 
     // Every failure mode must degrade to the page's "not available yet" state. Throwing here would

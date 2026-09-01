@@ -2,8 +2,10 @@
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Web.Pricing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Legal;
 
@@ -51,16 +53,23 @@ public static class LegalDocumentSeeder
     ];
 
     /// <param name="readDocument">
-    /// Seam for tests only — reads one document by file name. Defaults to the shipped Markdown.
+    /// Seam for tests only — reads one document by file name. Defaults to the shipped Markdown with
+    /// the owner's requisites substituted in from <see cref="PricingCatalogueOptions.Merchant"/> — the
+    /// same configuration `/pricing` and `/contacts` already read (#4872). No fork exists per deployer:
+    /// every deployment reads the identical template and fills in its own requisites.
     /// </param>
     public static async Task SeedAsync(
         IServiceProvider services, Func<string, string>? readDocument = null, CancellationToken ct = default)
     {
         var logger = services.GetService<ILoggerFactory>()?.CreateLogger(typeof(LegalDocumentSeeder));
 
+        var merchant = services.GetService<IOptions<PricingCatalogueOptions>>()?.Value.Merchant
+            ?? new PricingMerchantOptions();
+
         try
         {
-            await ReconcileAsync(services, readDocument ?? ReadDocument, ct).ConfigureAwait(false);
+            await ReconcileAsync(services, readDocument ?? (fileName => ReadDocument(fileName, merchant)), ct)
+                .ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -134,7 +143,7 @@ public static class LegalDocumentSeeder
         return true;
     }
 
-    private static string ReadDocument(string fileName)
+    private static string ReadDocument(string fileName, PricingMerchantOptions merchant)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Legal", fileName);
 
@@ -143,6 +152,29 @@ public static class LegalDocumentSeeder
                 $"Legal document '{path}' is missing. Legal\\*.md must ship as Content with "
                 + "CopyToOutputDirectory in FlowOS.Web.csproj.");
 
-        return File.ReadAllText(path);
+        // fileName is always "<resource>.<locale>.md" (Documents above), so the segment before the
+        // extension is the locale — no separate locale parameter needed.
+        var locale = Path.GetFileNameWithoutExtension(fileName).Split('.') is [_, var loc] ? loc : "en";
+        return SubstituteMerchant(File.ReadAllText(path), merchant, locale);
+    }
+
+    // The templates carry no name or tax ID as literal text (#4872) — every deployment ships the same
+    // Markdown and fills in its own requisites from Pricing:Merchant, the config the pricing/contacts
+    // pages already read. An unconfigured deployment gets an explicit placeholder, never a stale or
+    // borrowed identity: the previous DoD failure this guards against is a fork silently keeping
+    // whichever owner's name was baked in at the time it was forked.
+    private static string SubstituteMerchant(string text, PricingMerchantOptions merchant, string locale)
+    {
+        var legalName = string.IsNullOrWhiteSpace(merchant.LegalName)
+            ? (locale == "uk" ? "[Продавця не вказано — налаштуйте Pricing:Merchant]" : "[Seller not configured — set Pricing:Merchant]")
+            : merchant.LegalName;
+
+        var registrationId = string.IsNullOrWhiteSpace(merchant.RegistrationId)
+            ? (locale == "uk" ? "не вказано" : "not set")
+            : merchant.RegistrationId;
+
+        return text
+            .Replace("{{MerchantLegalName}}", legalName, StringComparison.Ordinal)
+            .Replace("{{MerchantRegistrationId}}", registrationId, StringComparison.Ordinal);
     }
 }
