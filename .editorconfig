@@ -1,5 +1,22 @@
 root = true
 
+# flowos-ops#1559. `end_of_line` was absent from this file entirely, in every section, so
+# `dotnet format` fell back to the PLATFORM default — LF on Linux, CRLF on Windows. That was
+# survivable while every host was Linux and while a Windows clone got CRLF from git's own
+# `core.autocrlf=true` default: the checkout and the formatter agreed, by coincidence, per platform.
+#
+# FlowOS#4869 removed the coincidence. A committed `.gitattributes` now checks every text file out as
+# LF on every platform, which is what a repository should do — and on the Windows build node it left
+# LF files in front of a formatter still asking for CRLF. Measured there by Yoda, 2026-09-01: the
+# `format` step failed demanding CRLF, on a branch whose content was fine.
+#
+# So this line is not a style preference arriving late. It states, once, what the repository already
+# is: `git ls-files --eol` reports i/lf for all 4671 tracked text files. `EditorConfigLineEndingTests`
+# asserts it stays stated, because the failure it prevents is invisible on the platform most of this
+# work happens on.
+[*]
+end_of_line = lf
+
 [*.{cs,csx}]
 charset = utf-8
 
