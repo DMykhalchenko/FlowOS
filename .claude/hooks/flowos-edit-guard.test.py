@@ -121,29 +121,48 @@ CASES = [
         'throw new InvalidOperationException("booking.class_is_full");',
         False,
     ),
-    # --- #4178: internal ops identifiers must not reach a tracked .md -------------------
+    # --- #4178/#4870: internal ops identifiers must not reach any tracked file -----------
+    # Fixture values below are FAKE shapes chosen only to exercise the regexes — never the
+    # real staging address or chat ids AGENTS.md -> Internal identifiers refers to by name.
+    # A test file is a tracked file too (#4870), so writing a real one here would be the
+    # exact bug this suite exists to catch. flowos-guard:allow is the documented escape
+    # hatch for a deliberate, fake-shaped fixture value like these.
     (
         "staging host address in a doc",
         "AGENTS.md",
-        "`ssh flowos` resolves to `178.105.228.139` on every agent host",
+        "`ssh flowos` resolves to `93.184.216.34` on every agent host",  # flowos-guard:allow
         True,
     ),
     (
         "team chat id passed to reply",
         ".claude/agents/flowos-pr-author.md",
-        'reply(chat_id="-1004411815103", text="PR Author started")',
+        'reply(chat_id="-1009999999999", text="PR Author started")',  # flowos-guard:allow
         True,
     ),
     (
         "owner chat id, unquoted",
         "AGENTS.md",
-        'reply(chat_id=159142047, text="x")',
+        'reply(chat_id=987654321, text="x")',  # flowos-guard:allow
         True,
     ),
     (
         "host address in a skill",
         ".claude/skills/verify/SKILL.md",
-        "> `178.105.228.139` — recorded as the staging host",
+        "> `93.184.216.34` — recorded as the staging host",  # flowos-guard:allow
+        True,
+    ),
+    # #4870: the rule used to be markdown-scoped, so this exact shape reached HEAD unnoticed
+    # inside a .py test fixture. It must now block in any non-binary file, not only .md.
+    (
+        "staging host address in a .py test fixture",
+        ".claude/hooks/some-other-guard.test.py",
+        '"`ssh flowos` resolves to `93.184.216.34` on every agent host",',  # flowos-guard:allow
+        True,
+    ),
+    (
+        "chat id in a .cs file",
+        "src/App/Notify.cs",
+        'var payload = $"chat_id=-1009999999999";',  # flowos-guard:allow
         True,
     ),
     # fp: the calibration cases — measured across all 547 tracked .md, these were the only
@@ -190,12 +209,14 @@ CASES = [
         "the supergroup `$FLOWOS_TEAM_CHAT_ID` («FlowOS Ops»)",
         False,
     ),
-    # The rule is markdown-scoped: source files have their own reasons to hold an address.
+    # #4870: the rule used to be markdown-scoped ("source files have their own reasons to
+    # hold an address") — that premise is exactly what let a leak reach HEAD unnoticed in a
+    # .py fixture. A .cs file now blocks too, same as .md.
     (
-        "fp: same address in a .cs",
+        "a leaked address in a .cs is not exempt",
         "src/App/Svc.cs",
-        'var h = "178.105.228.139";',
-        False,
+        'var h = "93.184.216.34";',  # flowos-guard:allow
+        True,
     ),
     ("normal cs edit", "src/App/Svc.cs", "public int X => 1;", False),
 ]
@@ -211,19 +232,27 @@ def _scan_cases():
     guard_path = str(pathlib.Path(__file__).with_name("flowos-edit-guard.py"))
     results = []
     with tempfile.TemporaryDirectory() as d:
+        # Fake shapes only (see the header comment on the #4178/#4870 CASES above) — never
+        # the real staging address.
+        fake_addr = "93.184.216.34"  # flowos-guard:allow
         leak = pathlib.Path(d, "leak.md")
-        leak.write_text("host `178.105.228.139` here\n", encoding="utf-8")
+        leak.write_text(f"host `{fake_addr}` here\n", encoding="utf-8")
         clean = pathlib.Path(d, "clean.md")
         clean.write_text("host `$FLOWOS_STAGING_HOST` here\n", encoding="utf-8")
         allowed = pathlib.Path(d, "allowed.md")
         allowed.write_text(
-            "host `178.105.228.139` <!-- flowos-guard:allow -->\n", encoding="utf-8"
+            f"host `{fake_addr}` <!-- flowos-guard:allow -->\n", encoding="utf-8"
         )
+        # #4870: the leaked values that caused this issue lived in a .py test fixture,
+        # invisible to a .md-only scan. Prove --scan now catches a non-.md file too.
+        leak_py = pathlib.Path(d, "leak.test.py")
+        leak_py.write_text(f'HOST = "{fake_addr}"\n', encoding="utf-8")
 
         for label, path, expected in [
             ("--scan blocks a leaked address", leak, 2),
             ("--scan passes the redacted form", clean, 0),
             ("--scan honours flowos-guard:allow", allowed, 0),
+            ("--scan blocks a leaked address in a .py file (#4870)", leak_py, 2),
         ]:
             r = subprocess.run(
                 [sys.executable, guard_path, "--scan", str(path)],

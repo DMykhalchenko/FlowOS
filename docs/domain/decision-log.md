@@ -4365,3 +4365,42 @@ broken one (#4788).
   - Any future proposal to rank by Довіра now contradicts the constitution explicitly rather than
     finding support in it, and needs its own Article II.7 amendment to proceed.
 - Risks if Delayed: n/a — applied.
+
+---
+
+## DEC-103
+- Title: DEC-090 re-opened — its "HEAD is clean" premise was false; the scan's PII gap noted separately
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (re-opened on #4870, following DEC-090's own instruction to re-open rather than amend
+  when new information changes the risk profile)
+- Supersedes: nothing in DEC-090's decision itself. It corrects the premise DEC-090 was decided against.
+- Related: DEC-090, #4178, #4183, #4870
+- Context: DEC-090 accepted "no history rewrite" on two premises: (1) HEAD was clean — the three #4178
+  identifiers were redacted everywhere in the working tree, and only history still carried them; (2) a
+  targeted `git log -S` scan plus a full-history `gitleaks` run over that value set found nothing rising
+  to secrets/PII severity. #4870 found premise (1) false: the staging host IP and the team chat id were
+  present again in HEAD, in `.claude/hooks/flowos-edit-guard.test.py` — not carelessness but a mechanism
+  gap, `flowos-edit-guard.py`'s internal-identifier rule applied only to files ending `.md`, so a `.py`
+  fixture was invisible to both the author-time guard and the pre-commit `--scan` gate. Neither DEC-090's
+  history scan nor the guard could have caught this: the scan searched history, not HEAD, and the guard
+  didn't look at `.py` files at all.
+- Decision: **DEC-090's history-rewrite conclusion (accept as-is, no `git filter-repo`/BFG) is
+  unaffected and stands** — the corrected premise changes the working-tree finding, not the
+  cost/benefit case against rewriting history, which was never contingent on the extra HEAD instance.
+  What changes is the **HEAD claim itself**: "the identifiers stay redacted at HEAD per #4178" (DEC-090's
+  Impacted Docs line) was true only until the .py fixture reintroduced them, and is corrected here to:
+  the guard is now widened past `.md` (this issue's fix, `.claude/hooks/flowos-edit-guard.py` +
+  `.githooks/pre-commit.ps1`) so a non-.md leak at HEAD is caught going forward, both at author-time and
+  at commit-time.
+- The scan's separate, unaddressed gap: **DEC-090's `gitleaks` sweep was never asked to look for personal
+  data of third parties** — it scanned for the three named #4178 identifiers (a host address, two chat
+  ids) and for generic secret patterns. A PII scan is a different question with a different method
+  (name/email/phone patterns, not entropy-based secret detection) and was out of scope for #4183/DEC-090
+  by design, not by oversight discovered here — noted so a future reader doesn't read DEC-090's clean
+  `gitleaks` result as having covered PII, which it never claimed to.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry); `.claude/hooks/flowos-edit-guard.py`,
+  `.claude/hooks/flowos-edit-guard.test.py`, `.githooks/pre-commit.ps1` (the mechanism fix, #4870).
+- Risks if Delayed: n/a — applied. A future PII-specific history scan remains open work, not committed
+  to by this entry.
+- Next Action: close #4870 citing this entry; a PII-specific scan, if ever undertaken, gets its own DEC.

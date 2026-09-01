@@ -12,7 +12,9 @@ in the session env, for a deliberate exception.
 
 Rules are scoped so the DoD's false-positive cases can't trip them: the inline-style
 rule only fires on .razor; the generic-throw rule only in a /Domain/ path; Moq is matched
-via `using Moq` / `Mock<` (not the bare word), so "Moq" in a string is fine.
+via `using Moq` / `Mock<` (not the bare word), so "Moq" in a string is fine. The internal-
+identifier rule is the one exception scoped WIDE on purpose — it applies to every tracked
+non-binary file, because the leak it guards against is not language-specific (#4870).
 """
 
 import io
@@ -55,18 +57,27 @@ _PUBLIC_IPV4 = re.compile(
 # A literal chat id handed to the `reply` tool, rather than one resolved at runtime.
 _CHAT_ID = re.compile(r'chat_id\s*=\s*"?-?\d{6,}')
 
+# Extensions that can never carry a readable ops identifier and are excluded so the check
+# doesn't waste cycles matching noise inside binary content.
+_BINARY_ASSET_EXT = (
+    ".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".eot",
+    ".pdf", ".zip", ".dll", ".pdb", ".exe", ".so", ".dylib", ".webp", ".mp4",
+)
+
 
 # (predicate over (file_path_lower, content), message)
 def _rules(fp, content):
     is_razor = fp.endswith(".razor")
     is_cs = fp.endswith(".cs")
     is_domain = "/domain/" in fp.replace("\\", "/")
-    is_md = fp.endswith(".md")
+    is_binary_asset = fp.endswith(_BINARY_ASSET_EXT)
 
     # Shape-matched, never value-matched — this guard is itself a tracked file, so it must
     # recognise a leaked identifier without containing one. Two shapes cover every case #4178
-    # found: a routable IPv4 literal, and a Telegram chat id passed to `reply`.
-    if is_md and (_PUBLIC_IPV4.search(content) or _CHAT_ID.search(content)):
+    # found: a routable IPv4 literal, and a Telegram chat id passed to `reply`. Applies to
+    # every tracked non-binary file, not only .md — a .py test fixture is exactly as much a
+    # leak as a doc, and restricting to .md is what let one back into HEAD unnoticed (#4870).
+    if not is_binary_asset and (_PUBLIC_IPV4.search(content) or _CHAT_ID.search(content)):
         return IDENT
 
     # Lowercase `style=` only — an HTML inline style attribute. A PascalCase Blazor

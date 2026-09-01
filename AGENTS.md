@@ -340,9 +340,11 @@ concrete" — that is exactly the drift this section exists to stop, and it has 
 once (#1179 closed on the same cleanup; #4178 found the values back).
 
 A `PreToolUse` edit guard blocks the two shapes at author-time — a public IPv4 literal, and a
-`chat_id="<number>"` — in any tracked `.md` (`CLAUDE.md` → *Guardrail Hooks*). Redacting these
+`chat_id="<number>"` — in any tracked non-binary file, not only `.md` (`CLAUDE.md` → *Guardrail
+Hooks*). It was `.md`-only until #4870, which is exactly how the values came back into HEAD once
+already: a `.claude/hooks/*.test.py` fixture was invisible to the old path filter. Redacting these
 files does **not** redact **git history**, which still carries every value; that is #4183's
-scope, deliberately not this section's.
+scope, deliberately not this section's (see DEC-090/DEC-103, `docs/domain/decision-log.md`).
 
 ## Telegram Channel
 
