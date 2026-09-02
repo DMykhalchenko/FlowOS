@@ -102,6 +102,33 @@ def state_path(session_id: str) -> str:
     )
 
 
+def activity_path(session_id: str) -> str:
+    """flowos-ops#1605: written by flowos-heartbeat.py on EVERY tool call, unthrottled.
+
+    Deliberately not the heartbeat's own state file, which records the last daemon call
+    and is throttled to 300s — a 300s-coarse stamp cannot distinguish a session that made
+    a tool call since the last notification from one that did not, which is the entire
+    question here.
+    """
+    tmpdir = os.environ.get("TMPDIR", "/tmp")
+    return os.path.join(tmpdir, f"flowos-activity-{session_id or 'nosid'}.state")
+
+
+def read_activity(session_id: str) -> int:
+    """Unix time of this session's last tool call, or 0 if unknown — never raises.
+
+    0 is the FAIL-OPEN value on purpose: an unknown activity time can never be newer than
+    the previous notification, so the idle ladder behaves exactly as it did before this
+    signal existed. A notifier that goes silent because a stamp file is missing would be a
+    worse defect than the noise it was fixing.
+    """
+    try:
+        with open(activity_path(session_id), encoding="utf-8") as f:
+            return int(f.read().strip())
+    except Exception:
+        return 0
+
+
 def message_key(message: str) -> str:
     """FlowOS#3039: the key is the STATE, not the wording. Kept as a hash of the class so the
     on-disk state file format (key last_sent count) is unchanged and an in-flight state file from
@@ -111,36 +138,75 @@ def message_key(message: str) -> str:
 
 
 def read_state(path: str):
-    """Returns {"key", "last_sent", "count"} or None if absent/unparseable — never raises."""
+    """Returns {"key", "last_sent", "count", "activity"} or None — never raises.
+
+    Accepts BOTH the 3-field format written before flowos-ops#1605 and the 4-field one
+    written since. A legacy file reads as activity 0, which is the same fail-open value
+    read_activity() uses, so an in-flight state file from the previous version degrades to
+    the old behaviour rather than being discarded.
+    """
     try:
         with open(path, encoding="utf-8") as f:
             parts = f.read().strip().split()
-        if len(parts) != 3:
+        if len(parts) == 3:
+            key, last_sent, count = parts
+            activity = "0"
+        elif len(parts) == 4:
+            key, last_sent, count, activity = parts
+        else:
             return None
-        key, last_sent, count = parts
-        return {"key": key, "last_sent": int(last_sent), "count": int(count)}
+        return {
+            "key": key,
+            "last_sent": int(last_sent),
+            "count": int(count),
+            "activity": int(activity),
+        }
     except Exception:
         return None
 
 
-def write_state(path: str, key: str, last_sent: int, count: int) -> None:
+def write_state(
+    path: str, key: str, last_sent: int, count: int, activity: int = 0
+) -> None:
     try:
         with open(path, "w", encoding="utf-8") as f:
-            f.write(f"{key} {last_sent} {count}\n")
+            f.write(f"{key} {last_sent} {count} {activity}\n")
     except Exception:
         pass
 
 
-def should_send(state, key: str, now: int, ladder=BACKOFF_SECONDS):
+def should_send(
+    state, key: str, now: int, ladder=BACKOFF_SECONDS, activity=0, confirm=False
+):
     """Pure decision function — no I/O, easy to test.
 
     Returns (send: bool, next_count: int). A None/mismatched state means the blocked
     state just changed (or this is the first notification): send immediately. Otherwise
     the same state persists — gate by exponential backoff since the last actual send.
+
+    `confirm` (flowos-ops#1605) applies to the IDLE class only and answers a question the
+    notification text cannot: Claude Code emits "waiting for your input" when the MAIN LOOP
+    has been at the prompt for ~60s, which is also true of a session whose main loop is
+    parked while background subagents and Monitor tasks keep working. Those two are
+    indistinguishable from one event — but not from two. So an idle state is announced only
+    after a SECOND notification confirms no tool call happened in between:
+
+      * first idle event → record a baseline (count 0), send nothing;
+      * activity advanced since that baseline → the session was working, not waiting:
+        stay silent and re-baseline;
+      * activity unchanged → genuinely parked: send, then the usual ladder.
+
+    The cost is one notification interval (~60s) of latency on a genuinely idle session,
+    paid by the INFORMATIONAL class only. PERMISSION passes confirm=False and still fires
+    immediately, because that one is actionable and a person is really waiting.
     """
     if state is None or state["key"] != key:
-        return True, 1
+        return (False, 0) if confirm else (True, 1)
     count = state["count"]
+    if confirm and activity > state["activity"]:
+        return False, 0
+    if count == 0:
+        return True, 1
     required_wait = ladder[min(count - 1, len(ladder) - 1)]
     if now - state["last_sent"] >= required_wait:
         return True, count + 1
@@ -207,8 +273,19 @@ def main() -> int:
 
     kind = classify(msg)
     state = read_state(path)
-    send, next_count = should_send(state, key, now, backoff_for(kind))
+    activity = read_activity(session_id)
+    send, next_count = should_send(
+        state, key, now, backoff_for(kind), activity, confirm=(kind == IDLE)
+    )
+
+    # The state file is now written on EVERY event, not only after a send: the baseline and
+    # the moving activity stamp are what the next event compares against, so skipping the
+    # write on a suppressed event would leave the confirmation gate with nothing to read.
+    same_state = state is not None and state["key"] == key
     if not send:
+        write_state(
+            path, key, state["last_sent"] if same_state else now, next_count, activity
+        )
         return 0
 
     # "needs attention" is a claim about the session, and for an idle one it was false: a session
@@ -220,9 +297,18 @@ def main() -> int:
         else f"💤 {label} is idle: {msg}"
     )
     # Write the dedupe slot only after a successful send, so a failed send doesn't
-    # suppress a retry.
+    # suppress a retry — but record the activity stamp either way, since it describes the
+    # session and not the send.
     if send_telegram(text):
-        write_state(path, key, now, next_count)
+        write_state(path, key, now, next_count, activity)
+    else:
+        write_state(
+            path,
+            key,
+            state["last_sent"] if same_state else now,
+            state["count"] if same_state else 0,
+            activity,
+        )
     return 0
 
 
