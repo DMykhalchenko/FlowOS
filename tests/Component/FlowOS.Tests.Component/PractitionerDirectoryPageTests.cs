@@ -36,6 +36,13 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     private static IReadOnlyList<AngleSharp.Dom.IElement> PractitionerRows(IRenderedComponent<PractitionerDirectoryPage> cut) =>
         [.. cut.FindAll(".pd-row").Where(e => e.Closest(".pd-section") is null)];
 
+    // #4966 — the supply-side strip is a `.pd-key` that sits OUTSIDE both sections and renders in every
+    // state, including both empty ones (spec → Supply-side entry). Every pre-#4966 `.pd-key` assertion
+    // means "a key offered to the VISITOR about these results", which is a different key in a different
+    // place; four of them broke on the raw count. Same scoping shape as PractitionerRows above.
+    private static IReadOnlyList<AngleSharp.Dom.IElement> ResultKeys(IRenderedComponent<PractitionerDirectoryPage> cut) =>
+        [.. cut.FindAll(".pd-key").Where(e => e.Closest(".pd-forprac") is null)];
+
     public PractitionerDirectoryPageTests()
     {
         Services.AddSingleton<IDisciplineTaxonomyReader>(new StubTaxonomyReader());
@@ -122,6 +129,71 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.False(rows[1].QuerySelector("input")!.HasAttribute("checked"));  // Flow
     }
 
+    // ── supply-side entry (#4966) ────────────────────────────────────────────────────────────────
+    //
+    // The href is asserted whole, including the source marker, because the marker IS the deliverable:
+    // a link that works but arrives unattributed leaves the funnel unmeasurable, which is the thing
+    // this task was filed to fix. Structural, not copy-based — the test assembly carries no resx.
+    [Fact]
+    public void SupplyEntry_LinksToRegisterModeCarryingItsSourceMarker()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
+        Assert.Equal(
+            "/account/sign-in?mode=register&source=practitioner-directory",
+            cut.Find(".pd-forprac a").GetAttribute("href"));
+    }
+
+    // It must NOT point at /account/register: that route forwards a fixed allow-list of query
+    // parameters and then replace-navigates, so `source` would be dropped before analytics saw it and
+    // the funnel would read as zero rather than as broken. Asserted rather than commented, because the
+    // tempting "fix" for a reader who finds the URL ugly is exactly that substitution.
+    [Fact]
+    public void SupplyEntry_DoesNotRouteThroughTheParameterDroppingRedirect()
+    {
+        _discover.Results = [];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
+        Assert.DoesNotContain("/account/register", cut.Find(".pd-forprac a").GetAttribute("href"));
+    }
+
+    // The empty-unfiltered state is the one a visitor cannot fix and a practitioner can, so it is where
+    // this affordance matters most — and it is also the state whose pre-#4966 test asserted that NOTHING
+    // is offered. Both remain true, of different audiences: no result key, one supply key.
+    [Fact]
+    public void SupplyEntry_RendersEvenWhenTheCatalogIsEmpty()
+    {
+        _discover.Results = [];
+        _studios.Items = [];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
+        Assert.Empty(ResultKeys(cut));
+    }
+
+    // Placement is the decision this task turned on (spec → Supply-side entry): the page primary is
+    // opening a row, so the supply affordance is the LAST thing on the page, after both sections. A
+    // future edit that moves it above the results inverts the page's stated purpose, and would
+    // otherwise pass every other assertion here.
+    [Fact]
+    public void SupplyEntry_IsTheLastThingOnThePage_AfterBothSections()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
+        var shell = cut.Find(".pd-shell");
+        Assert.Equal("pd-forprac", shell.Children[^1].ClassName);
+        Assert.Contains("pd-section", shell.Children[^2].ClassName);
+    }
+
     [Fact]
     public void NoResults_WithoutAFilter_OffersNoAction()
     {
@@ -131,7 +203,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-note")));
         // Nothing a visitor can do about an empty platform — so nothing is offered.
-        Assert.Empty(cut.FindAll(".pd-key"));
+        Assert.Empty(ResultKeys(cut));
     }
 
     [Fact]
@@ -146,7 +218,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Navigation.NavigateTo("/practitioners?disciplines=Qigong");
         var filtered = Render<PractitionerDirectoryPage>();
 
-        filtered.WaitForAssertion(() => Assert.Single(filtered.FindAll(".pd-key")));
+        filtered.WaitForAssertion(() => Assert.Single(ResultKeys(filtered)));
         Assert.NotEqual(unfilteredNote, filtered.Find(".pd-note").TextContent);
     }
 
@@ -160,7 +232,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=alert]")));
         Assert.DoesNotContain("practitioner.search_unavailable", cut.Markup);
         // The error is recoverable in place: the retry key re-runs the same query.
-        Assert.Single(cut.FindAll(".pd-key"));
+        Assert.Single(ResultKeys(cut));
     }
 
     // "Is there more?" is answered by asking for one row past the window — there is no total-count
@@ -448,9 +520,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         Navigation.NavigateTo("/practitioners?disciplines=Qigong&locality=Kyiv");
         var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-key")));
+        cut.WaitForAssertion(() => Assert.Single(ResultKeys(cut)));
 
-        cut.Find(".pd-key").Click();
+        ResultKeys(cut).Single().Click();
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("locality=", Navigation.Uri));
         Assert.DoesNotContain("disciplines=", Navigation.Uri);

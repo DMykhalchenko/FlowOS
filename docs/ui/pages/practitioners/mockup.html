@@ -77,6 +77,13 @@ body { margin:0; font-family: var(--sans); }
 .pd-section { margin-top:40px; padding-top:24px; border-top:1px solid var(--line-1); }
 .pd-section-title { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 4px; }
 .pd-row-loc { margin-top:4px; display:block; font-size:var(--text-xs); color:var(--sumi-2); }
+
+/* Supply-side entry (#4966) — the page epilogue. Same hairline rule as a section so it reads as
+   part of the page rhythm, but no heading: it is not a third section, it is a closing line.
+   `.pd-key` weight, never a filled primary — the page primary is opening a row. */
+.pd-forprac { margin-top:40px; padding-top:24px; border-top:1px solid var(--line-1); }
+.pd-forprac-text { margin:0 0 4px; font-size:var(--text-sm); color:var(--sumi-2); }
+.pd-forprac .pd-key { display:inline-flex; align-items:center; text-decoration:none; }
 </style>
 </head>
 <body>
@@ -145,6 +152,15 @@ body { margin:0; font-family: var(--sans); }
         </a>
         <button class="pd-more">Show more</button>
       </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+      </div>
     </div>
 
     <!-- FILTERED — disciplines selected directly, flat, no element tier. URL: ?disciplines=Vinyasa,Flow -->
@@ -178,6 +194,15 @@ body { margin:0; font-family: var(--sans); }
         </a>
         <button class="pd-more">Show more</button>
       </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+      </div>
     </div>
 
     <!-- LOCATION FILTERED — a single locality selected, narrowing BOTH sections at once. URL:
@@ -209,6 +234,15 @@ body { margin:0; font-family: var(--sans); }
         </a>
         <button class="pd-more">Show more</button>
       </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+      </div>
     </div>
 
     <!-- INITIAL LOADING — filter bar already live above skeletons at the final row height. -->
@@ -238,6 +272,15 @@ body { margin:0; font-family: var(--sans); }
         </a>
         <button class="pd-more">Show more</button>
       </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+      </div>
     </div>
 
     <!-- EMPTY, NO FILTER — nothing the visitor can do about it, so nothing is offered. -->
@@ -262,6 +305,15 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-loc">Lviv</span>
         </a>
         <button class="pd-more">Show more</button>
+      </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
       </div>
     </div>
 
@@ -290,6 +342,15 @@ body { margin:0; font-family: var(--sans); }
         </a>
         <button class="pd-more">Show more</button>
       </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+      </div>
     </div>
 
     <!-- ERROR — filter bar stays usable; the key re-runs the same query. -->
@@ -316,6 +377,15 @@ body { margin:0; font-family: var(--sans); }
         </a>
         <button class="pd-more">Show more</button>
       </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+      </div>
     </div>
 
     <!-- STUDIOS: INITIAL LOADING (#3610) — practitioners already loaded (ready), studios independently loading. -->
@@ -339,6 +409,15 @@ body { margin:0; font-family: var(--sans); }
           <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
         </div>
       </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+      </div>
     </div>
 
     <!-- STUDIOS: EMPTY (#3610) — one empty state, no filter exists on this section. -->
@@ -358,6 +437,15 @@ body { margin:0; font-family: var(--sans); }
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
         <p class="pd-note">No studios have opened to the public yet.</p>
+      </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
       </div>
     </div>
 
@@ -388,6 +476,15 @@ body { margin:0; font-family: var(--sans); }
         <p class="pd-note">No studios match this filter.</p>
         <button class="pd-key">Clear filter</button>
       </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+      </div>
     </div>
 
     <!-- STUDIOS: ERROR (#3610) — independent of the Practitioners error state above. -->
@@ -408,6 +505,15 @@ body { margin:0; font-family: var(--sans); }
         <h2 class="pd-section-title">Studios</h2>
         <p class="pd-note" role="alert">Could not load studios just now.</p>
         <button class="pd-key">Try again</button>
+      </div>
+
+      <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
+           the page primary is opening a row, and a visitor looking for a teacher must not be pushed
+           toward registering as one. Renders in every state, including both empty ones — the
+           unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
+      <div class="pd-forprac">
+        <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
       </div>
     </div>
   </div>

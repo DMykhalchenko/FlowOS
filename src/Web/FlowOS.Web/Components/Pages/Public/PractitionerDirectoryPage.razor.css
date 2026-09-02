@@ -226,3 +226,29 @@
     font-size: var(--text-xs);
     color: var(--sumi-2);
 }
+
+/* Supply-side entry (#4966) — the page epilogue, not a third section: same hairline rule and rhythm
+   as .pd-section so it belongs to the page, but no heading, and secondary weight. A sticky CTA was
+   rejected in the spec: it would compete with the page primary on every screen of the scroll, on the
+   one page whose stated purpose is the opposite. At the end of the scroll it reaches the thumb zone
+   at 390px without pinning anything. */
+.pd-forprac {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line-1);
+}
+
+.pd-forprac-text {
+    margin: 0 0 4px;
+    font-size: var(--text-sm);
+    color: var(--sumi-2);
+}
+
+/* `.pd-key` is styled for <button>; as an <a> it needs the box and the underline reset, and the
+   44px min-height must come from the layout rather than a button's own line box. */
+.pd-forprac .pd-key {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+}

@@ -191,6 +191,27 @@
             }
         }
     </div>
+
+    @* Supply-side entry (#4966, spec → Supply-side entry). LAST child, after both sections, at
+       secondary weight: this page's primary action is opening a row, and a visitor who came looking
+       for a teacher must not be pushed toward registering as one. Outside both sections, so it needs
+       no branch per state — including empty-unfiltered, which offers a visitor nothing by design
+       because only a practitioner can fix it.
+
+       The href targets /account/sign-in?mode=register, NOT /account/register: that route is a
+       redirect forwarding a fixed allow-list (error, email, fullname, phone, invite) before a
+       replace-navigation, so `source` would be dropped before analytics ever saw it and the funnel
+       would read as zero rather than as broken.
+
+       The separator is a BARE `&`, not `&amp;`. Razor encodes attribute markup on output, so an
+       `&amp;` written here is served as `&amp;amp;` and the browser parses the second parameter as
+       `amp;source` — the marker silently stops being a parameter at all, and the funnel reads zero
+       for a reason no screenshot can show. Caught by the href assertion in
+       PractitionerDirectoryPageTests, not by looking at the page: the rendered link looked correct. *@
+    <div class="pd-forprac">
+        <p class="pd-forprac-text">@Localizer["Directory.ForPractitioners.Prompt"]</p>
+        <a class="pd-key" href="/account/sign-in?mode=register&source=practitioner-directory">@Localizer["Directory.ForPractitioners.Action"]</a>
+    </div>
 </div>
 
 @code {

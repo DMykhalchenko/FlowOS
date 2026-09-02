@@ -2981,6 +2981,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Directory.ShowMore" xml:space="preserve">
     <value>Show more</value>
   </data>
+  <data name="Directory.ForPractitioners.Prompt" xml:space="preserve">
+    <value>Teach? The catalog is open to new practitioners.</value>
+  </data>
+  <data name="Directory.ForPractitioners.Action" xml:space="preserve">
+    <value>Create a profile</value>
+  </data>
   <data name="Directory.Studios.Title" xml:space="preserve">
     <value>Studios</value>
   </data>

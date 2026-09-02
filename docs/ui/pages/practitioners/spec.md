@@ -34,6 +34,13 @@ bookable class) is treated as publicly listable. There is deliberately no separa
 `Tenant` and no studio-settings toggle; listability is *derived* from existing published content, not
 *declared*. See *Domain grounding — studios* below.
 
+**Since #4966 the page also carries ONE supply-side affordance.** The Purpose above defines this page
+entirely from the visitor's side, and that was a deliberate scope, not an oversight — but it made
+`/practitioners` the only public page showing practitioners at all, and therefore the page a teacher
+lands on when they go looking for evidence that FlowOS accepts new practitioners, with nothing at the
+end of it. See *Supply-side entry* below. The demand-side reading of this page is unchanged and stays
+primary; the affordance is an epilogue, not a second purpose.
+
 ## Domain grounding (verified against code 2026-08-05)
 
 The read is **in-process**, not an HTTP round-trip — this is server-rendered Blazor, so the page calls
@@ -291,6 +298,83 @@ practice the way a practitioner profile is, and the listability read has no taxo
 name; a studio with no locality set shows only its name, same degrade-gracefully rule the practitioner
 row's "no disciplines" case already follows.
 
+## Supply-side entry (#4966)
+
+**Decision: yes, one affordance, and it is the last thing on the page.** The alternative — leave the
+page purely demand-side and put practitioner acquisition somewhere else — was rejected on a
+measurement: on production 2026-09-02 the catalog listed **3** practitioner profiles, **2** of them
+service accounts. A catalog is the evidence a teacher uses to judge whether the platform is real, and
+this one is thin precisely because supply has no funnel. Sending them away to find one elsewhere
+assumes they will look.
+
+**Shape.** A single closing strip after BOTH sections: one line of copy and one secondary key. Not a
+banner, not a sticky CTA, not a card, and not a new route.
+
+| Property | Value |
+|---|---|
+| Position | last child of `.pd-shell`, after the Studios section |
+| Destination | `/account/sign-in?mode=register&source=practitioner-directory` |
+| Weight | secondary key (`.pd-key`), never a filled primary |
+| Copy keys | `Directory.ForPractitioners.Prompt`, `Directory.ForPractitioners.Action` |
+
+**Why last, and why not sticky.** The page's primary action is opening a practitioner or studio row —
+that is the Purpose, verbatim, and a visitor looking for a teacher must not be pushed toward
+registering as one. Two consequences follow and both are placement rules, not preferences:
+
+- *Hierarchy / reading flow.* A teacher forms their judgment BY reading the catalog. The invitation
+  is only persuasive after they have seen it, so the end of the scroll is where it is both least
+  intrusive and most convincing. A visitor who came for a teacher has already reached a row by then.
+- *No sticky CTA.* A sticky supply key would compete with the primary action on every screen of the
+  scroll, on the one page whose stated job is the opposite. The end-of-scroll position also lands in
+  the thumb zone at 390px without pinning anything.
+
+**It renders in every result state, including both empty ones.** The empty-unfiltered state says "No
+practitioners have published a profile yet" and offers the visitor nothing, by design — *a visitor*
+cannot fix it. A practitioner can, and that is exactly the state in which this affordance is most
+relevant. The strip sits outside both sections so it does not need a branch per state.
+
+**The source marker is `source=practitioner-directory`, and it is recorded here rather than only in
+the markup** so the funnel stays measurable if the markup moves. Two facts about it, both measured
+2026-09-02:
+
+- There is **no prior source-marker convention** in `src/Web` — `SupplyParameterFromQuery` is used for
+  `email`/`fullname`/`phone`/`invite`/`studio`, and a grep for `source|src|from|ref` returns nothing
+  (controlled against `invite`, which the same pattern finds). This marker establishes the shape; a
+  second funnel should follow it rather than invent a parallel one.
+- The link points at `/account/sign-in?mode=register`, **not** at `/account/register`, on purpose.
+  `RegisterPage` is a redirect that forwards a fixed allow-list of query parameters
+  (`error`, `email`, `fullname`, `phone`, `invite`) and then `NavigateTo(..., replace: true)` — an
+  unknown `source` would be **silently dropped before analytics ever saw it**, and the funnel would
+  read as zero rather than as broken. `SignInPage` does not bind `source` either, but it is the final
+  URL, so the marker survives in the address bar where a page-view records it.
+
+**The strongest case AGAINST this change, stated rather than left to be discovered.** A route to
+registration already reaches this page: `LandingLayout` renders «Почати» as
+`<a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">` in the public header, on
+every public page including this one (`LandingLayout.razor:39`, measured 2026-09-02). So #4966's
+phrasing — *"no route to creating a profile"* — is **not accurate**, and anyone re-reading this
+decision should know that before weighing it.
+
+The gap is narrower than the issue states, and it is still real:
+
+- **The header CTA says nothing about who it is for.** «Почати» on a catalog of teachers is
+  audience-less — start as a student, as a studio, as a teacher? The issue's other phrase is the
+  accurate one: there is *no statement that the catalog is open*. The strip states it.
+- **The header link carries no source marker**, so a registration arriving through it is
+  indistinguishable from one arriving from the landing page. The funnel this task exists to make
+  measurable cannot be measured through that link, and adding a marker to a layout-level CTA shared
+  by every public page would measure "public header", not "practitioner directory".
+- **Position relative to the evidence.** The header is above the catalog and top-right — the hardest
+  corner to reach on a phone, and seen *before* the visitor has any reason to be persuaded. The
+  strip is after the catalog, which is the evidence a teacher actually judges on.
+
+That the header CTA is itself a filled primary is a `LandingLayout` decision and out of scope here;
+it is the reason this strip is a `.pd-key` and not a second filled button on the same screen.
+
+**Not adopted here**, so a later reader does not re-litigate them: a "for teachers" landing route, a
+benefits list, a practitioner count, a top-of-page banner, and a modal. Each is a marketing surface
+rather than a catalog affordance, and the task's own scope is one route-level entry point.
+
 ## Paging
 
 `pageSize` 24 for **both** sections independently, each with its own **Show more** key that grows that
@@ -310,7 +394,7 @@ link, not just the name). Body ≥ 16px. No hover-only affordance — the row's 
 ## Localisation
 
 All copy via `IStringLocalizer<PublicResource>` (`Directory.*` keys for Practitioners, `Directory.Studios.*`
-for the Studios section, #3610), en + uk. Discipline **names** come from the taxonomy's `NameUk` when
+for the Studios section, #3610, `Directory.ForPractitioners.*` for the supply-side strip, #4966), en + uk. Discipline **names** come from the taxonomy's `NameUk` when
 the culture is uk (`DisciplineDisplayName`), not from resx — the taxonomy owns them. The Studios section
 has no discipline names to resolve, so it carries no taxonomy dependency of its own. Locality **values**
 (the chip labels) are owner-typed data (`Tenant.AddressLocality`), not resx — only the `Directory.FilterByLocation`
