@@ -216,6 +216,53 @@ if ($stagedCsFiles) {
     }
 }
 
+Write-Host "FlowOS pre-commit: formatting staged Python files"
+$stagedPyFiles = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -like "*.py" }
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to inspect staged files."
+}
+
+if ($stagedPyFiles) {
+    # #4879: `lint-py` (ruff format --check + ruff check) is a required CI step on push (#1394), but
+    # nothing local formatted a staged .py file before this — a .claude/hooks/*.py edit that skipped
+    # a manual `ruff format` passed every local check and only failed once it reached CI, sometimes
+    # after the PR's own head run had already gone green (#4877, #4307). Mirrors the .cs whitespace
+    # pass above: reformat in place and restage, rather than block on a manual fix. `ruff check`
+    # (lint) stays CI-only (dev.ps1's Invoke-PythonLint) — same format/lint split as
+    # `dotnet format whitespace` here vs the full `dotnet format --verify-no-changes` on push.
+    #
+    # ruff is not assumed present: `./dev.ps1 setup` bootstraps it (pipx install ruff) and
+    # docs/process/quality-gates.md documents it, but a contributor who hasn't run setup yet is
+    # exactly who this gate exists to catch — so a missing ruff BLOCKS with install instructions
+    # rather than silently skipping, which would reproduce the exact gap #4879 is closing.
+    $ruffCmd = Get-Command "ruff" -ErrorAction SilentlyContinue
+    if (-not $ruffCmd) {
+        throw "FlowOS pre-commit: ruff not found — cannot format staged .py file(s) ($($stagedPyFiles -join ', ')). Install with './dev.ps1 setup' (or: pipx install ruff). Do not bypass with --no-verify."
+    }
+
+    $ruffConfig = Join-Path $repoRoot ".ruff.toml"
+    if (-not (Test-Path -LiteralPath $ruffConfig)) {
+        throw "FlowOS pre-commit: ruff config not found at $ruffConfig — expected .ruff.toml at the repo root."
+    }
+
+    # @(...) is load-bearing, not decorative — a single staged file would otherwise splat
+    # character-by-character (same hazard the .cs block and dev.ps1's Invoke-PythonLint document).
+    $absolutePyPaths = @($stagedPyFiles | ForEach-Object { Join-Path $repoRoot $_ })
+
+    & ruff format --config $ruffConfig @absolutePyPaths
+    if ($LASTEXITCODE -ne 0) {
+        throw "ruff format failed on staged .py file(s)."
+    }
+
+    foreach ($file in $stagedPyFiles) {
+        & git add -- $file
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to restage formatted file '$file'."
+        }
+    }
+}
+
 $allStagedFiles = & git diff --cached --name-only 2>$null
 $compilableExts = @('.cs', '.razor', '.csproj', '.props', '.targets')
 $hasCompilable = $allStagedFiles | Where-Object { $compilableExts -contains [IO.Path]::GetExtension($_).ToLower() }
