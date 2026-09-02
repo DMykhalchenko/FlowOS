@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Studio instructors roster (#3335) — sibling to VenuesPage */
 
+/* 900px, not 560 — page-canon.md §8 "Tenant-Desktop for a self-contained list/record surface" (#4970):
+   uniform short cards reflow into a grid at wide width (below); the shell just needs room for it. */
 .ins-shell {
-    max-width: 560px;
+    max-width: 900px;
     margin: 0 auto;
     padding: var(--space-5) var(--space-4) var(--space-6);
     display: flex;
@@ -143,6 +145,17 @@ dialog.ins-confirm {
 
 dialog.ins-confirm::backdrop {
     background: rgba(0, 0, 0, .4);
+}
+
+/* #4970 — uniform, independent short rows with no per-row inline-expanding content reflow into a
+   responsive grid at wide width, the same idiom FindSpacePage's .fsp-grid already ships. Below this
+   width the list stays the single-column flex layout declared above. */
+@media (min-width: 768px) {
+    .ins-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: var(--space-2);
+    }
 }
 
 @media (min-width: 768px) {

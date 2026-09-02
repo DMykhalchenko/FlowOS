@@ -6,7 +6,7 @@
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/HostLeasesPage.razor` |
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` |
-| **Archetype** | Cross-tenant list (`/practitioner/*` family — `CollaborationsPage`, `RentChargesPage`), not a Стрічка feed cell. The fold rule (page-canon §6, "a management list is a feed cell") is per-tenant operational work; a practitioner's grants **across venues** have no single tenant to fold into. |
+| **Archetype** | Cross-tenant list (`/practitioner/*` family — `CollaborationsPage`, `RentChargesPage`), not a Стрічка feed cell. The fold rule (page-canon §6, "a management list is a feed cell") is per-tenant operational work; a practitioner's grants **across venues** have no single tenant to fold into. Tenant-Desktop: variable-height record rows, container widens to 900px at desktop, stays single-column (no master-detail — page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970). |
 | **Mockup** | `./mockup.html` |
 | **Status** | spec-first, not yet implemented (#4646, following #4626's domain-only `HostLease`/DEC-098) |
 

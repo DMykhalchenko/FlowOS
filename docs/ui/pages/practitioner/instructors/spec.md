@@ -23,6 +23,10 @@ spaces are the exact sibling pair — «Простори» and «Інструк�
 practitioner facet. It is not a `/admin/*` operational table and carries no toolbar / bespoke row-action language.
 Owner decision 2026-07-28 (#3335): dedicated `/practitioner/instructors` page (not a feed cell, not on Venues).
 
+**Desktop width (#4970):** Tenant-Mobile / Tenant-Desktop, same shape as Venues — at desktop width the roster
+reflows into a responsive grid (page-canon §8 "Tenant-Desktop for a self-contained list/record surface") rather
+than master-detail; each row already carries its full record and there is no detail to elasticize into.
+
 ## Component inventory
 
 - **Hero** — serif title «Інструктори» + one-line subtitle, with a single primary «Додати» pill (top-right on
