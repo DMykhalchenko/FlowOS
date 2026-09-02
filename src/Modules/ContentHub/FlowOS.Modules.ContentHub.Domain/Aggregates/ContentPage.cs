@@ -22,6 +22,8 @@ public sealed class ContentPage : ITenantOwned, IHasDomainEvents
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    public EffectiveSeo EffectiveSeo => Seo.Effective(Title, _blocks.FirstRichTextMarkdown(), _blocks.FirstImageMediaRef());
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 

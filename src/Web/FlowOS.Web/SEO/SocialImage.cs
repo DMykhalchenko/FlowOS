@@ -22,4 +22,15 @@ internal static class SocialImage
 
     /// <summary>The default card, absolute. Used wherever a surface has no image of its own.</summary>
     internal static string Default(string baseUri) => Absolute(baseUri, DefaultPath);
+
+    /// <summary>Site-root-relative path for a stored media reference — the one place this convention is spelled out.</summary>
+    internal static string MediaPath(string mediaRef) => "/media/" + mediaRef;
+
+    /// <summary>
+    /// The image a share card actually uses: the host's own absolute URL when set, else the page's
+    /// first image block made absolute, else the platform default (#4845 — a host who fills nothing
+    /// still ships a correct card, rather than the surface omitting og:image entirely).
+    /// </summary>
+    internal static string Resolve(string baseUri, string? explicitUrl, string? mediaRef) =>
+        explicitUrl ?? (mediaRef is { Length: > 0 } r ? Absolute(baseUri, MediaPath(r)) : Default(baseUri));
 }
