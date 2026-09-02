@@ -1357,7 +1357,7 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-053
 - Title: M6 neutral-phase TrustActType allow-list — positive-constancy acts only; penalty acts inert until M7
-- Status: Decided
+- Status: Decided — variant B shipped (#4924, 2026-09-02)
 - Priority: P0
 - Owner: Platform Domain Lead
 - Decision Deadline: before M6 ledger records any real entry (Gate G0; #1100)
@@ -1379,14 +1379,26 @@ code-anchor) and are removed from that file as they are formalized.
   stay in the enum but inert until M7 — a no-show/penalty is a recorded fact in the M7 act/presence
   pipeline (DEC-044/DEC-023), not an M6 trust evaluation, and the non-negative floor (invariant 5) makes
   their neutral-phase delta meaningless. The enum is NOT pruned (ordinal-storage corruption risk).
+- **Shipped as a deny-list, not the fixed 10-item allow-list this entry originally named.** DEC-078
+  (2026-08-13) priced 4 more acts — KnowledgeStrengthened/Weakened, SpaceStrengthened/Weakened — for
+  the reflection signal, without amending this entry; `config/trust/weights.neutral-v1.json` carries
+  14 keys today, not 10. `AppendActEntryHandler` therefore rejects exactly the 3 named penalty acts
+  (`trust.act_type_not_in_neutral_phase`) ahead of, and independent of, the config lookup, rather than
+  allow-listing a fixed 10 that would have wrongly rejected DEC-078's 4. This still satisfies variant
+  B's own reasoning: rejection does not depend on a value's absence from config, so a later edit that
+  prices `NoShow` cannot silently activate it (asserted directly in
+  `AppendActEntry_RejectsInertActType_EvenWhenConfigPricesIt`).
 - Constitutional alignment: DEC-027 (constancy now, interpretation later), RES-007 (trust ≠ mastery),
   DEC-044/DEC-023 (no system-as-judge; non-fulfilment is a fact), invariant 5 (non-negative floor).
 - Impacted Docs: trust-ledger-blueprint.md Open-Q5/§3, config/trust/weights.neutral-v1.json, TrustActType.cs.
 - Risks if Delayed: #1300/#1100 blocked; a penalty act appended in M6 is a permanent, floored,
   meaningless entry and a possible system-as-judge breach.
-- Next Action: add the allow-list guard + a domain test asserting the 3 penalty acts are rejected and
-  the 10 accepted (derive the guard from config keys if practical). Sub-question for implementer:
-  convert act_type to a string conversion (HasConversion<string>) before go-live so the enum is reorder-safe.
+- Next Action: none — guard + domain tests shipped in #4924 (`TrustLedgerHandlerTests`:
+  `AppendActEntry_RejectsNeutralPhaseInertActTypes`, `AppendActEntry_RejectsInertActType_EvenWhenConfigPricesIt`,
+  `AppendActEntry_AcceptsEveryConfiguredNeutralPhaseActType`). Still open, tracked separately: convert
+  `act_type` to a string conversion (`HasConversion<string>`) before go-live so the enum is reorder-safe
+  — this entry's own sub-question, not actioned here since it is a persistence migration, not part of
+  the M6 gate this DEC blocks.
 
 ---
 

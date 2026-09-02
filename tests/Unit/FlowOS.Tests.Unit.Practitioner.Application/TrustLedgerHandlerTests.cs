@@ -95,7 +95,9 @@ public sealed class TrustLedgerHandlerTests
         Assert.Equal("trust.ledger_not_found", ex.Message);
     }
 
-    // NoShow is a breach act — not priced in the neutral phase, so it has no configured base delta.
+    // BookingMadeOnTime is a positive-constancy act (DEC-053) allowed in the neutral phase, but the
+    // test Weights config above deliberately omits it — a genuine config gap, distinct from the
+    // deny-listed penalty acts below.
     [Fact]
     public async Task AppendActEntry_WhenActTypeNotConfigured_Throws()
     {
@@ -105,9 +107,102 @@ public sealed class TrustLedgerHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new AppendActEntryHandler(repo, Weights)
-                .HandleAsync(Append(TrustActType.NoShow), CancellationToken.None));
+                .HandleAsync(Append(TrustActType.BookingMadeOnTime), CancellationToken.None));
 
         Assert.Equal("trust.weight_not_configured_for_act", ex.Message);
+    }
+
+    // DEC-053 — LateCancellation, NoShow and ModuleAbandonedWithoutNotice stay in TrustActType but
+    // must never reach the M6 ledger; M7 records them as facts (DEC-044/DEC-023) instead.
+    [Theory]
+    [InlineData(TrustActType.LateCancellation)]
+    [InlineData(TrustActType.NoShow)]
+    [InlineData(TrustActType.ModuleAbandonedWithoutNotice)]
+    public async Task AppendActEntry_RejectsNeutralPhaseInertActTypes(TrustActType penaltyActType)
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new AppendActEntryHandler(repo, Weights)
+                .HandleAsync(Append(penaltyActType), CancellationToken.None));
+
+        Assert.Equal("trust.act_type_not_in_neutral_phase", ex.Message);
+    }
+
+    // DEC-053 variant B is exactly this: rejection must not depend on absence from config. If a
+    // future weights.neutral-v1.json edit priced NoShow, variant A (the config-only gate this entry
+    // replaced) would have silently let it through; the explicit guard still rejects it.
+    [Fact]
+    public async Task AppendActEntry_RejectsInertActType_EvenWhenConfigPricesIt()
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        var configPricingNoShow = JsonTrustWeightConfig.FromJson(
+            """{ "weightVersion": "neutral-v1", "multiplier": 1.0, "baseDelta": { "NoShow": -1 } }""");
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new AppendActEntryHandler(repo, configPricingNoShow)
+                .HandleAsync(Append(TrustActType.NoShow), CancellationToken.None));
+
+        Assert.Equal("trust.act_type_not_in_neutral_phase", ex.Message);
+    }
+
+    // DEC-053 (original 10) + DEC-078 (KnowledgeStrengthened/Weakened, SpaceStrengthened/Weakened) —
+    // every act type currently priced in config/trust/weights.neutral-v1.json must still be
+    // appendable; the guard rejects only the 3 named penalty acts, not a fixed list of 10.
+    [Theory]
+    [InlineData(TrustActType.BookingMadeOnTime)]
+    [InlineData(TrustActType.SessionCompleted)]
+    [InlineData(TrustActType.AttendanceConfirmed)]
+    [InlineData(TrustActType.ReviewLeftForSession)]
+    [InlineData(TrustActType.CancellationWithSufficientNotice)]
+    [InlineData(TrustActType.PorukaGranted)]
+    [InlineData(TrustActType.SubstitutionHandledWithNotice)]
+    [InlineData(TrustActType.ModulePublished)]
+    [InlineData(TrustActType.ModuleInstalled)]
+    [InlineData(TrustActType.ModuleDeprecatedWithNotice)]
+    [InlineData(TrustActType.KnowledgeStrengthened)]
+    [InlineData(TrustActType.KnowledgeWeakened)]
+    [InlineData(TrustActType.SpaceStrengthened)]
+    [InlineData(TrustActType.SpaceWeakened)]
+    public async Task AppendActEntry_AcceptsEveryConfiguredNeutralPhaseActType(TrustActType configuredActType)
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        var fullConfig = JsonTrustWeightConfig.FromJson(
+            """
+            {
+              "weightVersion": "neutral-v1",
+              "multiplier": 1.0,
+              "baseDelta": {
+                "BookingMadeOnTime": 1,
+                "SessionCompleted": 1,
+                "AttendanceConfirmed": 1,
+                "ReviewLeftForSession": 1,
+                "CancellationWithSufficientNotice": 1,
+                "PorukaGranted": 1,
+                "SubstitutionHandledWithNotice": 1,
+                "ModulePublished": 1,
+                "ModuleInstalled": 1,
+                "ModuleDeprecatedWithNotice": 1,
+                "KnowledgeStrengthened": 1,
+                "KnowledgeWeakened": -1,
+                "SpaceStrengthened": 1,
+                "SpaceWeakened": -1
+              }
+            }
+            """);
+
+        var result = await new AppendActEntryHandler(repo, fullConfig)
+            .HandleAsync(Append(configuredActType), CancellationToken.None);
+
+        Assert.Equal(1, result.EntryCount);
     }
 
     [Fact]
