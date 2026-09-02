@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Scheduling.Domain.ValueObjects;
 // happens to agree on both.
 //
 // It carries an opaque (Kind, Guid), never a foreign key: a practitioner is a platform actor with no
-// tenant (DEC-003), so a Scheduling row cannot hold an FK to them without joining across a context
+// tenant (DEC-011), so a Scheduling row cannot hold an FK to them without joining across a context
 // boundary this module must not cross. Structurally identical to
 // Platform.Domain.Subscriptions.SubscriptionSubject, and deliberately so — rule 7 says the entitlement
 // gate reads the EVENT OWNER's subscription, so a later slice of #4542 maps one onto the other. It is
@@ -30,7 +30,7 @@ public readonly record struct SlotOwner(SlotOwnerKind Kind, Guid Id)
     // independent — that is the whole point of DEC-094 — but they are not independent in this one
     // direction: SlotOwner.Studio(otherTenant) would name a venue that is not hosting the class as the
     // party who takes its money, and nothing downstream could tell that from a legitimate value.
-    // A PRACTITIONER owner is unconstrained by design: a platform actor has no tenant (DEC-003), and
+    // A PRACTITIONER owner is unconstrained by design: a platform actor has no tenant (DEC-011), and
     // being owned by someone outside the venue is exactly what hoteling means.
     public bool IsCoherentWith(TenantId tenantId) =>
         Kind != SlotOwnerKind.Studio || Id == tenantId.Value;

@@ -132,6 +132,23 @@ No supersession exists there, so nothing in the adopted check can see it. The re
 subject is that undocumented exceptions corrode an invariant. Tracked as #4861; named here because
 the limitation belongs next to the mechanism it limits.
 
+**The same #4861 sweep found two more of this shape the check would also miss, for the same reason:**
+DEC-012 (client portability) was superseded in substance by DEC-097, and DEC-060 (cancellation-window
+Pro-gate) was overtaken by DEC-093's closed set of what Pro sells — in neither case does the newer
+entry name the older one by number; the link is visible only through reading the code (DEC-097's
+shipped `TeacherClientAct`, DEC-093's enumerated Pro feature list) against the older entry's claim.
+The check's boundary stated above — supersession detector, not citation or contradiction validator —
+covers all three, not only the DEC-003 case.
+
+**Resolved on #4861 (2026-09-02).** `DEC-011` — "TeacherProfile tenancy scope" — already covered this
+ground under the aggregate's old name and needed only its stale `Status: Open` / hybrid `Current
+Direction` corrected to match what shipped, so it became the record rather than a new entry. Every
+wrong citation found (26 files: AGENTS.md, 18 code/test files, 7 other docs, plus the six later DEC
+entries in the log itself that repeated the same number) was repointed to DEC-011, and DEC-003 now
+carries a redirect note for anyone who lands there directly. The boundary this section draws did not
+move: the fix required a human to read DEC-011 and judge that its subject matched, which is exactly
+the step the adopted check still cannot automate.
+
 **What this changes about the mechanism:** nothing, and that is the point. The check answers "does
 this file know the decision it cites was replaced?" It cannot answer "does this file cite the
 *right* decision?", because that needs someone to read the entry and know the subject. Extending it

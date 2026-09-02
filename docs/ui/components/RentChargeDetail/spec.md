@@ -20,7 +20,7 @@ A debt is a **client's unpaid order**; a rent charge is a **teacher's rent oblig
 
 ## What a rent-charge row is
 
-A `RentCharge` in state `Due` — DEC-096's aggregate, `ITenantOwned` on the **landlord**. It carries the payer as a `RentPayer` subject VO (Practitioner or Studio, never a foreign key — DEC-003), the fixed `AmountKopecks` (copied at record time, never read live off the lease), and the occurrence it is for as an opaque ref that this sheet never parses.
+A `RentCharge` in state `Due` — DEC-096's aggregate, `ITenantOwned` on the **landlord**. It carries the payer as a `RentPayer` subject VO (Practitioner or Studio, never a foreign key — DEC-011), the fixed `AmountKopecks` (copied at record time, never read live off the lease), and the occurrence it is for as an opaque ref that this sheet never parses.
 
 Only `Due` rows are actionable. `Settled`/`Waived`/`Cancelled` are terminal — DEC-096 gives none of them a reversal, so the sheet renders the outcome and offers only «Назад».
 

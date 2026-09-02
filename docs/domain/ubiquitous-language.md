@@ -74,7 +74,7 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Related terms: Instructor, StudioCollaboration, TeacherPublicPage.
 - Must not be confused with: Instructor (tenant-scoped role assignment), User (auth identity).
 - Example: "TeacherProfile for Maria Kovalenko with 247 clients and 3 active studio collaborations."
-- Architectural note: the only aggregate in FlowOS that does not implement ITenantOwned. See DEC-003.
+- Architectural note: the only aggregate in FlowOS that does not implement ITenantOwned. See DEC-011.
 
 ## StudioCollaboration
 - Meaning: working relationship between a TeacherProfile and a Tenant. Has lifecycle (Invited → Active → Paused → Ended) and schedule scope (days, times).
