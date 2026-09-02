@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
@@ -57,6 +58,20 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.True(
             markup.IndexOf("Списується першим", StringComparison.Ordinal) < markup.IndexOf("Пізніший", StringComparison.Ordinal),
             "the membership consumption draws from must render before the others");
+    }
+
+    // #4854 — «Остання візита» disagreed in gender with «візит» (masculine), the outlier against
+    // «{0} візитів»/«Залишилось візитів: {0}» elsewhere in PublicResource.uk.resx.
+    [Fact]
+    public void LastSeenStatLabel_AgreesInGenderWithVisit()
+    {
+        InCulture("uk", () =>
+        {
+            var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false)));
+
+            Assert.Contains("Останній візит", cut.Markup);
+            Assert.DoesNotContain("Остання візита", cut.Markup);
+        });
     }
 
     // "Holds none" is an answer the operator needs — the client pays per class — not an empty region.
@@ -216,6 +231,20 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Status: "Active",
         ValidFrom: new DateTimeOffset(new DateTime(2026, 8, 1), TimeSpan.Zero),
         ValidUntil: validUntil);
+
+    private static void InCulture(string culture, Action body)
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+            body();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
 
     private static ClientCardModel MakeCard(
         string status, bool isErased, IReadOnlyList<MembershipDto>? memberships = null,
