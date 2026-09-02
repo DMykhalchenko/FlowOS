@@ -122,10 +122,12 @@ public sealed class RescheduleClient : IRescheduleClient
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(newSlotId)), cancellationToken)
             .ConfigureAwait(false);
-        if (detail is null)
+        // #4952 — a venue-less slot has no tenant to book a CRM client/membership/order against yet
+        // (out of this issue's scope); treated the same as a not-found target rather than crashing.
+        if (detail is null || detail.TenantId is not { } newTenantIdValue)
             return RescheduleOutcome.NotFound;
 
-        var tenantId = new TenantId(detail.TenantId);
+        var tenantId = new TenantId(newTenantIdValue);
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
             .ConfigureAwait(false);
@@ -228,7 +230,8 @@ public sealed class RescheduleClient : IRescheduleClient
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(originalSlotId)), cancellationToken)
             .ConfigureAwait(false);
-        if (detail is null)
+        // #4952 — a venue-less original has no tenant to cancel a tenant-scoped booking against yet.
+        if (detail is null || detail.TenantId is not { } originalTenantIdValue)
             return RescheduleOutcome.OriginalNotReleased;
 
         try
@@ -236,7 +239,7 @@ public sealed class RescheduleClient : IRescheduleClient
             await sp.GetRequiredService<CancelBookingHandler>()
                 .HandleAsync(
                     new CancelBookingCommand(
-                        new TenantId(detail.TenantId),
+                        new TenantId(originalTenantIdValue),
                         new BookingId(originalBookingId),
                         detail.StartUtc,
                         // O-2 (A): reschedule waives the original's cancellation window.

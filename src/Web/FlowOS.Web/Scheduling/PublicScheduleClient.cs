@@ -194,8 +194,11 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         // #3884 — the slot's own cover image, or its hall's photo, or nothing (same chain the discovery
         // views resolve in GetAvailableSlotsHandler.ImageUrl — one slot here, so no batching to do).
+        // #4952 — a tenant-owned off-site slot (no HallId) has no hall photo to fall back to.
         var imageUrl = slot.CoverImageUrl
-            ?? (await sp.GetRequiredService<IHallRepository>().FindAsync(slot.HallId, tenant.Id, cancellationToken).ConfigureAwait(false))?.PhotoUrl;
+            ?? (slot.HallId is { } hallId
+                ? (await sp.GetRequiredService<IHallRepository>().FindAsync(hallId, tenant.Id, cancellationToken).ConfigureAwait(false))?.PhotoUrl
+                : null);
 
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl);
         return new PublicSlotLookup(detail, AlreadyStarted: false);
@@ -215,8 +218,10 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             .HandleAsync(new GetPublicOpenSlotsQuery(now, now.AddDays(90)), cancellationToken)
             .ConfigureAwait(false);
 
+        // #4952 — a venue-less session has no studio/trial policy to resolve; excluded from this
+        // studio-branded profile view rather than failing the lookups below.
         var mine = slots
-            .Where(s => s.InstructorActorId == instructorActorId)
+            .Where(s => s.InstructorActorId == instructorActorId && s.TenantId.HasValue)
             .OrderBy(s => s.StartUtc)
             .Take(20)
             .ToList();
@@ -224,7 +229,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         var tenants = sp.GetRequiredService<ITenantRepository>();
         var tenantInfo = new Dictionary<Guid, (string Name, string Slug)>();
-        foreach (var tenantId in mine.Select(s => s.TenantId).Distinct())
+        foreach (var tenantId in mine.Select(s => s.TenantId!.Value).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (tenant is not null) tenantInfo[tenantId] = (tenant.Name, tenant.Slug);
@@ -241,11 +246,11 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         }
 
         return mine
-            .Where(s => tenantInfo.ContainsKey(s.TenantId))
+            .Where(s => tenantInfo.ContainsKey(s.TenantId!.Value))
             .Select(s =>
             {
-                var (name, slug) = tenantInfo[s.TenantId];
-                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[s.TenantId]);
+                var (name, slug) = tenantInfo[s.TenantId!.Value];
+                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[s.TenantId!.Value]);
             })
             .ToList();
     }

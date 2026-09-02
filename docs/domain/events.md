@@ -177,7 +177,9 @@ Event rules:
 - Producer Context: Scheduling
 - Consumer Contexts: Booking, Analytics; Integrations (Google Calendar sync, #4397 tree — not yet wired); Leasing (rent raiser, #4647)
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Capacity, Title, StartUtc, EndUtc, Location, HallId, Owner
-- Tenant Requirements: TenantId required
+- Tenant Requirements: TenantId nullable (DEC-109) — null for a venue-less (street/outdoor/pop-up,
+  DEC-107) slot, alongside a null `HallId`; non-null for every studio-hosted slot as before. A
+  consumer must treat a null `TenantId` as this legitimate case, not malformed data.
 - Idempotency Considerations: idempotent by ScheduleId/version
 - Location-resolution mechanism (#4409): `Location` is a display string, resolved by the Application-layer
   command handler (`CreateScheduleSlotHandler`/`CreateSlotSeriesHandler`) that already loads the `Hall`
@@ -209,7 +211,7 @@ Event rules:
 - Consumer Contexts: Booking, Notifications, Analytics; Integrations (calendar sync, #4438); Telegram
   (studio group announcement, #4530)
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Title, StartUtc, EndUtc, Location, Owner
-- Tenant Requirements: TenantId required
+- Tenant Requirements: TenantId nullable (DEC-109) — same venue-less case as `ScheduleCreated`.
 - Idempotency Considerations: use monotonic version
 - The field list above was `ScheduleId, ChangeSetVersion, UpdatedAtUtc` until #4543 — none of the three
   had ever existed on the record. Corrected here rather than in a separate pass because #4543 edits this
@@ -253,7 +255,7 @@ the latter.
 - Producer Context: Scheduling
 - Consumer Contexts: Booking, Website/Public Experience; Telegram (studio group announcement, #4530)
 - Required Data: TenantId, SlotId, OpenAtUtc, Capacity
-- Tenant Requirements: TenantId required
+- Tenant Requirements: TenantId nullable (DEC-109) — same venue-less case as `ScheduleCreated`.
 - Idempotency Considerations: repeat open events safe if state unchanged
 - Why the studio-announcement consumer (#4530) hangs here and NOT on `ScheduleCreated`: `ScheduleSlot.Create`
   leaves the slot `Draft` and `OpenBooking()` is a separate step, so `ScheduleCreated` fires for classes the
@@ -269,7 +271,7 @@ the latter.
 - Consumer Contexts: Booking, Notifications, Analytics; Integrations + Practitioner (calendar sync, #4412/#4434);
   Telegram (studio group announcement, #4530); Leasing (rent cancellation, #4647)
 - Required Data: TenantId, SlotId, CancelledAtUtc, ReasonCode, WasBookingOpen
-- Tenant Requirements: TenantId required
+- Tenant Requirements: TenantId nullable (DEC-109) — same venue-less case as `ScheduleCreated`.
 - Idempotency Considerations: cancellation processed once per slot version
 - Carries no class facts (no `Title`, no `StartUtc`), unlike its `ScheduleCreated`/`ScheduleUpdated`
   siblings (#4409/#4438); a consumer that needs them composes the slot read in the Web layer (#1904/#2517).

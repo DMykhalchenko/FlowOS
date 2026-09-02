@@ -51,7 +51,7 @@ public sealed class GetStudentFeedHandler
                     s.Title,
                     s.TimeRange.StartUtc,
                     s.TimeRange.EndUtc,
-                    s.TenantId.Value,
+                    s.TenantId?.Value,
                     instructor?.DisplayName ?? string.Empty,
                     s.Capacity);
             })
@@ -65,6 +65,7 @@ public sealed record StudentFeedSlotDto(
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
-    Guid TenantId,
+    // #4952 — nullable: a venue-less slot has none.
+    Guid? TenantId,
     string InstructorDisplayName,
     int CapacityTotal);

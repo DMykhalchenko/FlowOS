@@ -45,8 +45,15 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
     {
         var payload = JsonSerializer.Deserialize<ScheduleCreatedPayload>(message.Payload);
 
-        if (payload?.TenantId is null || payload.SlotId is null || payload.Owner is null)
+        if (payload?.SlotId is null || payload.Owner is null)
             throw new InvalidOperationException("outbox.schedule_created_unreadable");
+
+        // #4952/DEC-109 — a venue-less slot has no landlord tenant and no hall to authorise a rent
+        // charge against; DEC-094 rule 5's rent charge is specifically the hoteling case (a
+        // practitioner-owned class inside a STUDIO'S OWN hall), which needs both. Neither is missing
+        // data here — they are legitimate nulls on the event, not the "unreadable" shape above.
+        if (payload.TenantId is null || payload.HallId is null)
+            return;
 
         // A studio-owned class rents nothing: the venue and the earner are the same party, and a charge
         // would be the studio invoicing itself (RentPayer.IsCoherentWith refuses exactly that).
@@ -75,7 +82,7 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
         // yields a practitioner-owned slot this handler declines to charge for — which the warning below
         // is what makes visible rather than silent.
         var grant = grants
-            .Where(g => g.AuthorisesAt(payload.OccurredAtUtc, new HallId(payload.HallId)))
+            .Where(g => g.AuthorisesAt(payload.OccurredAtUtc, new HallId(payload.HallId.Value)))
             // Overlapping grants for one hall are possible (a renewal signed before the old one lapsed).
             // The most recently effective one is the rate the two parties last agreed; the id breaks a
             // remaining tie so the answer never depends on row order.
@@ -128,7 +135,7 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
         DateTimeOffset StartUtc,
         DateTimeOffset EndUtc,
         string? Location,
-        Guid HallId,
+        Guid? HallId,
         SlotOwnerPayload? Owner);
 
     private sealed record SlotOwnerPayload(SlotOwnerKind Kind, Guid Id);
@@ -157,8 +164,14 @@ public sealed class RentChargeOnClassCancelledHandler : IOutboxEventHandler
     {
         var payload = JsonSerializer.Deserialize<ClassCancelledPayload>(message.Payload);
 
-        if (payload?.TenantId is null || payload.SlotId is null)
+        if (payload?.SlotId is null)
             throw new InvalidOperationException("outbox.class_cancelled_unreadable");
+
+        // #4952/DEC-109 — a venue-less slot has no landlord tenant, so nothing was ever rented under
+        // this cancellation; a null TenantId here is the same legitimate case RentChargeOnScheduleCreatedHandler
+        // above already skips, not malformed data.
+        if (payload.TenantId is null)
+            return;
 
         var landlord = new TenantId(payload.TenantId.Value);
 

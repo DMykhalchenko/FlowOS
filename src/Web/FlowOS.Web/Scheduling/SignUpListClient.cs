@@ -74,7 +74,11 @@ public sealed class SignUpListClient : ISignUpListClient
 
         if (!SignUpVisibility.MayView(slot, viewer)) return null;
 
-        var tenantId = new TenantId(slot.TenantId);
+        // #4952 — the sign-up roster is tenant-scoped end to end (GetSlotBookingsAsync below); a
+        // venue-less slot has no roster to read yet (out of this issue's scope).
+        if (slot.TenantId is not { } slotTenantId) return null;
+
+        var tenantId = new TenantId(slotTenantId);
         var crm = sp.GetRequiredService<ICrmAdminClient>();
 
         var bookings = await sp.GetRequiredService<IBookingAdminClient>()
@@ -159,7 +163,9 @@ public static class SignUpVisibility
     /// <para>So the asymmetry is the design, not drift: the component's condition is deliberately
     /// STRICTER than this one. It may never be looser.</para>
     /// </summary>
-    public static bool MayView(Guid slotTenantId, Guid? instructorActorId, ClaimsPrincipal viewer)
+    // #4952 — nullable: a venue-less slot has no tenant, so the Host-of-tenant path below can never match
+    // for one; the instructor-actor path still can.
+    public static bool MayView(Guid? slotTenantId, Guid? instructorActorId, ClaimsPrincipal viewer)
     {
         var actorRaw = viewer.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         if (!Guid.TryParse(actorRaw, out var actorId)) return false;
@@ -176,7 +182,8 @@ public static class SignUpVisibility
         // snake_case and a camelCase spelling, so a literal "tenant_id" would silently refuse every host
         // whose principal happens to carry the other one.
         if (!viewer.IsInRole(FlowOSRoles.Host)) return false;
-        return TenantIntegrationAdminEndpoints.TryGetTenantId(viewer, out var tenantId)
-            && tenantId.Value == slotTenantId;
+        return slotTenantId.HasValue
+            && TenantIntegrationAdminEndpoints.TryGetTenantId(viewer, out var tenantId)
+            && tenantId.Value == slotTenantId.Value;
     }
 }

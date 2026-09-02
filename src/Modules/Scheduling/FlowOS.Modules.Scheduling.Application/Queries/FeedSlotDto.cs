@@ -8,7 +8,8 @@ public sealed record FeedSlotDto(
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
-    Guid TenantId,
+    // #4952 — nullable: a venue-less slot has none.
+    Guid? TenantId,
     string InstructorDisplayName,
     int CapacityTotal,
     // #2530 — where the class happens. Every feed row has a location slot and FlowCard draws a pin for

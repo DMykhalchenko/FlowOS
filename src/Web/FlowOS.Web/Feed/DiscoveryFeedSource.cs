@@ -53,8 +53,9 @@ internal sealed class DiscoveryFeedSource
         // «Мої вчителі» (#2061b1) / «Мої студії» (#2061b2) reuse this source scoped to followed teachers/studios.
         if (instructorFilter is not null)
             slots = [.. slots.Where(s => s.InstructorActorId is { } aid && instructorFilter.Contains(aid))];
+        // #4952 — a venue-less slot has no tenant, so it can never match a studio filter.
         if (studioFilter is not null)
-            slots = [.. slots.Where(s => studioFilter.Contains(s.TenantId))];
+            slots = [.. slots.Where(s => s.TenantId is { } stid && studioFilter.Contains(stid))];
 
         if (slots.Count == 0) return [];
 
@@ -62,8 +63,9 @@ internal sealed class DiscoveryFeedSource
         var halls = scope.ServiceProvider.GetRequiredService<IHallRepository>();
         var profiles = scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>();
 
+        // #4952 — a venue-less slot has no tenant/studio to resolve.
         var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? City)>();
-        foreach (var tenantId in slots.Select(s => s.TenantId).Distinct())
+        foreach (var tenantId in slots.Where(s => s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
@@ -74,7 +76,7 @@ internal sealed class DiscoveryFeedSource
         // happened NOWHERE — and in a feed of studios you have never visited, the place is half the
         // decision.
         var hallNames = new Dictionary<Guid, string>();
-        foreach (var tenantId in slots.Where(s => s.HallId.HasValue).Select(s => s.TenantId).Distinct())
+        foreach (var tenantId in slots.Where(s => s.HallId.HasValue && s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             foreach (var hall in await halls.GetByTenantAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false))
                 hallNames[hall.Id.Value] = hall.Name;
@@ -108,7 +110,9 @@ internal sealed class DiscoveryFeedSource
         return slots
             .Select(s =>
             {
-                var (name, slug, city) = tenantInfo.GetValueOrDefault(s.TenantId, (string.Empty, string.Empty, null));
+                var (name, slug, city) = s.TenantId is { } dtid
+                    ? tenantInfo.GetValueOrDefault(dtid, (string.Empty, string.Empty, (string?)null))
+                    : (string.Empty, string.Empty, (string?)null);
                 var (element, avatarRef) = s.InstructorActorId is { } aid
                     ? teacherInfo.GetValueOrDefault(aid)
                     : default;

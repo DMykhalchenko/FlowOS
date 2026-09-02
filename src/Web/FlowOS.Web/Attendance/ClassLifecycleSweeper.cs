@@ -64,29 +64,36 @@ public sealed class ClassLifecycleSweeper
         var opened = 0;
         foreach (var slot in candidates)
         {
+            // #4952 — attendance occurrence anchoring is tenant-scoped end to end (host resolution
+            // included); a venue-less (tenantless) slot has no tenant to anchor on. Out of this issue's
+            // scope (AC only requires booking/settlement/entitlement to read SlotOwner) — skip rather than
+            // guess at a tenantless attendance model.
+            if (slot.TenantId is not { } slotTenantId)
+                continue;
+
             var slotId = new AttendanceSlotId(slot.Id.Value);
 
             // Cheap pre-check so a slot a host already opened (or a prior sweep opened) costs no host
             // resolution. The command is idempotent regardless (belt and suspenders), but this avoids the
             // Identity read on the common already-open path.
-            var existing = await _occurrences.FindBySlotAsync(slotId, slot.TenantId, cancellationToken).ConfigureAwait(false);
+            var existing = await _occurrences.FindBySlotAsync(slotId, slotTenantId, cancellationToken).ConfigureAwait(false);
             if (existing is not null)
                 continue;
 
-            var host = await _hostResolver.ResolveHostActorAsync(slot.TenantId, cancellationToken).ConfigureAwait(false);
+            var host = await _hostResolver.ResolveHostActorAsync(slotTenantId, cancellationToken).ConfigureAwait(false);
             if (host is null)
             {
                 // Cannot anchor a class on nobody — skip rather than guess. Warning, not error: a studio
                 // with no Host account is a data state to notice, not a crash.
                 _logger.LogWarning(
                     "ClassLifecycle: slot {SlotId} (tenant {TenantId}) started but has no Host account to anchor an "
-                    + "occurrence on; skipping auto-open.", slot.Id.Value, slot.TenantId.Value);
+                    + "occurrence on; skipping auto-open.", slot.Id.Value, slotTenantId.Value);
                 continue;
             }
 
             await _open.HandleAsync(
                 new OpenOccurrenceOnScheduleCommand(
-                    slot.TenantId, slotId, TrustSubjectRef.From(host.Value), slot.TimeRange.EndUtc, slot.Discipline),
+                    slotTenantId, slotId, TrustSubjectRef.From(host.Value), slot.TimeRange.EndUtc, slot.Discipline),
                 cancellationToken).ConfigureAwait(false);
             opened++;
         }

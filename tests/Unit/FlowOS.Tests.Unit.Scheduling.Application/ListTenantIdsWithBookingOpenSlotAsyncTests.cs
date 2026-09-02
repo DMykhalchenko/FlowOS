@@ -49,7 +49,7 @@ public sealed class ListTenantIdsWithBookingOpenSlotAsyncTests
         var to = Now.AddDays(90);
 
         var oldPathSet = (await repo.GetBookingOpenByTenantIdsAndDateRangeAsync(candidateIds, from, to, CancellationToken.None))
-            .Select(s => s.TenantId)
+            .Select(s => s.TenantId!.Value)
             .ToHashSet();
         var newPathSet = await repo.ListTenantIdsWithBookingOpenSlotAsync(candidateIds, from, to, CancellationToken.None);
 

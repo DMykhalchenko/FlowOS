@@ -45,7 +45,8 @@ public sealed record PractitionerCalendarSlotDto(
     DateTimeOffset EndUtc,
     int Capacity,
     string Status,
-    Guid StudioTenantId)
+    // #4952 — nullable: a venue-less slot has no studio tenant.
+    Guid? StudioTenantId)
 {
     public static PractitionerCalendarSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -54,5 +55,5 @@ public sealed record PractitionerCalendarSlotDto(
         slot.TimeRange.EndUtc,
         slot.Capacity,
         slot.Status.ToString(),
-        slot.TenantId.Value);
+        slot.TenantId?.Value);
 }

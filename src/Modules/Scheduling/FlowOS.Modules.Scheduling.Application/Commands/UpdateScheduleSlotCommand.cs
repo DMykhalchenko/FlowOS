@@ -73,18 +73,23 @@ public sealed class UpdateScheduleSlotHandler
         var slot = await _repository.FindAsync(command.SlotId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("schedule.slot_not_found");
 
-        // The target space: the one named, or the class's current one. An edit must never be able to
-        // leave a class placeless (#2534) — the same reason it cannot clear the discipline (#2507).
+        // The target space: the one named, or the class's current one. #2534 requires a STUDIO-hosted
+        // class to have a space; DEC-109/INV-SCH-005 legalised a tenant-owned slot with NO hall at all
+        // (a studio's own off-site event) — so "no hall" is no longer automatically an error here, only
+        // "no hall AND the caller named one that doesn't exist" is. This handler still edits a
+        // tenant-owned slot only (ScheduleSlot.UpdateDetails refuses a venue-less target unconditionally).
         var hallId = command.HallId ?? slot.HallId;
-        var hall = await _halls.FindAsync(hallId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("schedule.hall_not_found");
+        var hall = hallId is { } targetHallId
+            ? await _halls.FindAsync(targetHallId, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.hall_not_found")
+            : null;
 
         // #3352 — the same availability check create enforces, re-run on every edit: a time/hall/instructor
         // move can create the exact double-booking a create call would have been refused for. The instructor
         // is the target one (named, or the class's current) — the same resolution AssignInstructor uses below.
         var targetInstructorId = command.InstructorId ?? slot.InstructorId;
         await SlotAvailabilityGuard.EnsureAvailableAsync(
-            _repository, command.TenantId, command.StartUtc, command.EndUtc, hall.Id, targetInstructorId,
+            _repository, command.TenantId, command.StartUtc, command.EndUtc, hall?.Id, targetInstructorId,
             excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
 
         // #4480 — checked for the TARGET instructor (named, or the slot's current one, same resolution as
@@ -108,8 +113,8 @@ public sealed class UpdateScheduleSlotHandler
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
-        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall.Name);
-        slot.UpdateDetails(command.Title, command.Discipline, hall.Id, command.Capacity, command.PriceKopecks, hall.Capacity, command.Description, hall.Name);
+        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name);
+        slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
         slot.SetCoverImage(command.CoverImageUrl);
 
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary

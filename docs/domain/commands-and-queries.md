@@ -724,7 +724,10 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Preconditions: instructor and schedule rules allow slot placement.
 - State Transition: `ScheduleSlot: Draft -> Published` (when opened)
 - Events Produced: `ScheduleCreated`, `BookingOpened` (if immediately open)
-- Error Codes: `schedule.slot_conflict`, `schedule.instructor_unavailable`
+- Error Codes: `schedule.slot_conflict`, `schedule.instructor_unavailable`, `schedule.slot_owner_required`
+  (DEC-109 — a venue-less/tenant-less slot must name a practitioner owner), `schedule.hall_requires_tenant`
+  (a `HallId` was given with no `TenantId`), `schedule.venueless_slot_requires_practitioner_owner` (a
+  tenant-less slot's owner must be `Practitioner`, never `Studio`)
 
 ### RequestBooking
 - Owning Context: Booking

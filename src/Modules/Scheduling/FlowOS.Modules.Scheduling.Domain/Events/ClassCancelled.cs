@@ -12,7 +12,8 @@ namespace FlowOS.Modules.Scheduling.Domain.Events;
 // class it was never told existed, which is exactly the leak the announcement consumer's draft guard
 // exists to prevent — and that path is reachable from SlotDetail's «Скасувати» key today.
 public sealed record ClassCancelled(
-    TenantId TenantId,
+    // #4952 — nullable: a venue-less (tenantless) ScheduleSlot can also be cancelled.
+    TenantId? TenantId,
     ScheduleSlotId SlotId,
     DateTimeOffset CancelledAtUtc,
     string ReasonCode,

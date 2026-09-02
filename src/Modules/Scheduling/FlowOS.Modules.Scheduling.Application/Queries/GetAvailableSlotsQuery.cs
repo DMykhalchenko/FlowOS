@@ -45,7 +45,7 @@ public sealed class GetAvailableSlotsHandler
                 result.Add(new AvailableSlotDto(
                     slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
                     slot.Capacity, available, InstructorName(slot.InstructorId, namesById),
-                    ImageUrl(slot.CoverImageUrl, slot.HallId.Value, photoUrlsByHallId)));
+                    ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId)));
         }
 
         return result;
@@ -53,9 +53,11 @@ public sealed class GetAvailableSlotsHandler
 
     // #3884 — an event's own cover image, or the space it is held in, or nothing: the same fallback chain
     // every public-page image reads, resolved once here rather than in each Web-layer client.
+    // #4952 — hallId is nullable: a venue-less slot (or a studio's off-site one) has no hall photo to fall
+    // back to, so it stays null rather than being looked up against Guid.Empty.
     public static string? ImageUrl(
-        string? coverImageUrl, Guid hallId, IReadOnlyDictionary<Guid, string> photoUrlsByHallId) =>
-        coverImageUrl ?? (photoUrlsByHallId.TryGetValue(hallId, out var photoUrl) ? photoUrl : null);
+        string? coverImageUrl, Guid? hallId, IReadOnlyDictionary<Guid, string> photoUrlsByHallId) =>
+        coverImageUrl ?? (hallId.HasValue && photoUrlsByHallId.TryGetValue(hallId.Value, out var photoUrl) ? photoUrl : null);
 
     public static async Task<IReadOnlyDictionary<Guid, string>> HallPhotoUrlsAsync(
         TenantId tenantId, IHallRepository halls, CancellationToken cancellationToken)
