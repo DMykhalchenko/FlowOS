@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# FlowOS#4918 — CI on GitHub-hosted runners, as a SECOND executor beside the build-node fleet.
+# FlowOS#4918 — CI on GitHub-hosted runners. Filed as a SECOND executor beside the build-node fleet;
+# as of 2026-09-02 (owner ruling, FlowOS#4951) it is the ONLY one that runs — the fleet is paused,
+# not decommissioned, and reversing that restores the two-executor arrangement this file was written
+# for. «пусть пока билдит GH, если будут машины помощнее - вернём назад».
 #
 # This file deliberately contains no build steps, no test filter and no lint list. It runs
 # `./dev.ps1 ci`, which is already the single entry point the pre-push gate and the daemon pipeline
@@ -8,9 +11,11 @@
 # and was consolidated to one (see CiTestSurface.cs's own header) — a workflow that re-declared the
 # steps here would make this the fourth copy, and the copies drift silently.
 #
-# ADVISORY BY CONSTRUCTION. `main`'s branch protection requires the `flowos/ci` context, which the
-# daemon posts. The check this workflow publishes is not a required context, so it gates nothing and
-# cannot block a merge while we measure it. Promoting it is a separate, deliberate decision.
+# NO LONGER ADVISORY. This was written when `main`'s branch protection required the daemon-posted
+# `flowos/ci` context and this workflow's check gated nothing. Measured under an admin credential on
+# 2026-09-02 (FlowOS#4951): protection now requires `ci` — this check — with `strict: false` and
+# `enforce_admins: false`. The promotion this paragraph called "a separate, deliberate decision"
+# already happened; the paragraph outlived it, which is the same drift #4951 exists to clear.
 #
 # NOT DEPLOYMENT. AGENTS.md: "Deployment is command-driven, never GitHub Actions." This is CI only.
 name: ci
