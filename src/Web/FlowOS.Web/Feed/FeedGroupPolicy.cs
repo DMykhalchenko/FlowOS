@@ -132,9 +132,11 @@ public static class FeedGroupPolicy
             // state was reachable with zero students ever having existed — indistinguishable from a
             // working roster that happens to be caught up. Per the repo's own convention for a cell with
             // nothing to show (#3181 — Pro-gated cells are simply absent, not present-and-empty), the fix
-            // is to not resolve the cell at all until a writer exists. #4921 tracks giving the trio a
-            // writer; when it lands, re-add the descriptor here (and NewStudentsId's TeacherRankOrder
-            // slot below).
+            // is to not resolve the cell at all until a writer exists. #4953 tracks giving the trio a
+            // caller — a teacher-space screen, NOT the no-studio event flow this comment pointed at
+            // through #4921 until DEC-107 point 4: both sides of those commands are PlatformActorId and
+            // no tenant appears in any of their signatures, so tenancy never blocked them. When it
+            // lands, re-add the descriptor here (and NewStudentsId's TeacherRankOrder slot below).
         }
 
         if (roles.Contains(FlowOSRoles.Host))

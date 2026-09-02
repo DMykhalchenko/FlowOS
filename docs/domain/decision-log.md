@@ -4670,3 +4670,61 @@ broken one (#4788).
 - Next Action: close #4851 citing this entry. If the owner wants the pricing-justification question
   (DEC-093's multiplier) revisited in light of this mechanism's near-zero launch yield, file that as
   its own issue rather than reopening it here.
+
+## DEC-107
+- Title: The venue-less event stays a product goal, but it is the same event spine with the venue made
+  optional — not a second, tenantless booking flow
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-02, answering #4921's first acceptance criterion), recorded by
+  Tesseract
+- Related: DEC-094 (hoteling — rules 1/2/7 name the EVENT OWNER, and contradiction 1 "ScheduleSlot has
+  no owner"), DEC-097 (the append-only `TeacherClientAct` chain, and owner ruling 5 — a studio-derived
+  act must not establish a `TeacherStudentEdge`), DEC-032 (the consent principle), DEC-011
+  (`PractitionerProfile` is platform-scoped), INV-REL-002, #4921 (the Feature that put the question),
+  #4543 (`SlotOwner`, shipped), #4952 (the venue-less slot), #4953 (the teacher's own «Мої учні» space)
+- Context: `AddEventParticipantToClientBaseHandler` is the single recorded writer of the no-studio
+  portable ClientBase path (INV-REL-002/DEC-032) and has had no caller since it was written (#2559).
+  #4908 established why: the no-studio event/booking flow it needs does not exist — the whole event
+  spine is tenant-scoped, and the tenant-scoped analogue `ResolveOrCreateLinkedClientCommand` is
+  reached from nine product call sites with no tenantless counterpart anywhere. Since DEC-094 moved the
+  economics to hoteling, whether the no-studio scenario is still wanted at all was an open owner
+  question that preceded any design. Re-measured 2026-09-02 before this entry: `SlotOwner` already
+  exists and already offers `SlotOwner.Practitioner(actorId)` (#4543, shipped), but `ScheduleSlot.Create`
+  still takes `TenantId` and `HallId` positionally-required, and #4543's own comment on `ownedBy` says
+  as much — "the only caller for which it would be wrong is the practitioner-created slot of rule 2,
+  which does not exist yet".
+- Decision:
+  1. **The venue-less (outdoor / street / pop-up) event REMAINS a product goal.** Under hoteling the
+     venue is a rented input, not a constitutive one — DEC-094 rules 1, 2 and 7 each name the event's
+     owner and never the tenant — so an event with no venue is not an exotic case at the edge of the
+     model, it is the ordinary case with one input absent.
+  2. **It is NOT designed as a separate tenantless booking flow.** It is the existing spine with the
+     venue made optional. The remaining gap is therefore two mandatory arguments, not a missing bounded
+     context: `ScheduleSlot`'s required `TenantId` and required `HallId`. Filed as **#4952**, on epic
+     #4542 as the tail of contradiction 1 whose head (#4543) already shipped.
+  3. **#4921 is blocked by #4952, and stops there.** `AddEventParticipantToClientBaseHandler` keeps its
+     `KnownOrphans` entry with the corrected reason: it is blocked on a slot that can exist without a
+     venue, not on a flow nobody has designed.
+  4. **The `TeacherStudentEdge` trio is split out — it was never blocked by any of this.**
+     `EstablishTeacherEdgeHandler`, `SeverTeacherEdgeHandler` and `GetStudentsForTeacherHandler` take
+     `PlatformActorId` on both sides; no tenant appears in any of their signatures, and the blueprint
+     (`practitioner-client-relationship-blueprint.md` §4, "One graph, two lenses") describes them as the
+     teacher's own action in the teacher's own space. What they lack is a screen, not an event flow.
+     Filed as **#4953**, unblocked by #4952 and independent of it. Their `KnownOrphans` reasons, which
+     pointed at the missing no-studio flow, were wrong and are corrected in the same change as this
+     entry.
+  5. **Who establishes the channel-right is deliberately NOT decided here** — it is deferred into
+     #4953, because it is a question about that trio's design and not about tenancy. What this entry
+     does fix is the reasoning that must not be repeated: DEC-097 ruling 5 forbade a studio-derived act
+     from establishing a `TeacherStudentEdge` **on consent grounds, not on tenancy grounds**, so
+     removing the tenant supplies none of the missing consent. A participant in a street class has
+     consented no more than a participant in a studio class, and an automatic edge on participation
+     stays forbidden in the venue-less case for exactly the reason it is forbidden in the studio case.
+- Impacted Docs: `docs/ui/pages/me/feed/spec.md` (the «Учні» cell's pointer moves from #4921 to #4953);
+  `tests/Architecture/.../OrphanedHandlerGuardTests.cs` `KnownOrphans` reasons for the four handlers.
+- Risks if Delayed: none for the mechanism — nothing is running on the wrong answer today. The risk this
+  entry removes is a documentary one: three handler reasons and one canon spec each named a blocker that
+  does not block them, which is how an allowlist entry stops being read.
+- Next Action: #4921 marked blocked-by #4952 and left there; #4953 planned independently. Revisit only
+  if the owner reopens rule 1.
