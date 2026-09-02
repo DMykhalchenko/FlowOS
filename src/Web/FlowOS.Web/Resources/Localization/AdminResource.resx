@@ -4141,4 +4141,31 @@
   <data name="ProposeHostLease.FixFields" xml:space="preserve">
     <value>Fill in the highlighted fields.</value>
   </data>
+  <data name="FindSpace.PageTitle" xml:space="preserve">
+    <value>Find your studio</value>
+  </data>
+  <data name="FindSpace.Title" xml:space="preserve">
+    <value>Find your studio</value>
+  </data>
+  <data name="FindSpace.Subtitle" xml:space="preserve">
+    <value>Studios where your disciplines are welcomed.</value>
+  </data>
+  <data name="FindSpace.NoDisciplinesConfigured" xml:space="preserve">
+    <value>Set your disciplines to find studios that welcome them.</value>
+  </data>
+  <data name="FindSpace.NoStudiosFound" xml:space="preserve">
+    <value>No studios currently welcome your disciplines. Try adjusting them.</value>
+  </data>
+  <data name="FindSpace.EditProfile" xml:space="preserve">
+    <value>Edit profile</value>
+  </data>
+  <data name="FindSpace.CollaborationRequested" xml:space="preserve">
+    <value>Collaboration requested</value>
+  </data>
+  <data name="FindSpace.RequestCollaboration" xml:space="preserve">
+    <value>Request collaboration</value>
+  </data>
+  <data name="FindSpace.SearchFailed" xml:space="preserve">
+    <value>Something went wrong while searching for studios. Please try again.</value>
+  </data>
 </root>

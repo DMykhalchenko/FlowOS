@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -182,6 +183,48 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("practitioner.collaboration_already_exists", cut.Markup));
         Assert.DoesNotContain("Collaboration requested", cut.Markup);
+    }
+
+    // #4780 — every string on this page was hardcoded English, with zero @Localizer usage: the page
+    // rendered identically regardless of the active locale. A markup-only assertion under the default
+    // (English) test culture would not have caught that regression; this pins the Ukrainian text
+    // actually appearing under a Ukrainian UI culture, and the English literal NOT appearing.
+    [Fact]
+    public void UnderUkrainianCulture_RendersUkrainianCopy_NotTheHardcodedEnglish()
+    {
+        InCulture("uk", () =>
+        {
+            var practitionerClient = new FakePractitionerClient
+            {
+                Profile = new PractitionerProfileDto(
+                    Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
+                    [], [], null, null, DateTimeOffset.UtcNow),
+            };
+            Services.AddSingleton<IPractitionerClient>(practitionerClient);
+            Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient());
+
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.Contains("Знайти студію", cut.Markup));
+            Assert.Contains("Студії, де вітають ваші дисципліни", cut.Markup);
+            Assert.Contains("Вкажіть свої дисципліни", cut.Markup);
+            Assert.DoesNotContain("Find your studio", cut.Markup, StringComparison.Ordinal);
+            Assert.DoesNotContain("Set your disciplines", cut.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    private static void InCulture(string culture, Action body)
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+            body();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
     }
 
     private static string ReadFindSpacePageCss()
