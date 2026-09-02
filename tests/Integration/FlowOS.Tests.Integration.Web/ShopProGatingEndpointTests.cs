@@ -59,6 +59,20 @@ public sealed class ShopProGatingEndpointTests : IDisposable
         Assert.Contains("platform.pro_required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
+    // #4901 — the first act at a Shop door is one of the trial's triggers: a non-Pro studio that has never
+    // had a subscription gets one on this very request and passes, rather than being refused outright.
+    [Fact]
+    public async Task NonProStudio_WithNoPriorSubscription_GrantsATrialAndPassesTheDoor()
+    {
+        _factory.Entitlement.IsPro = false;
+        _factory.TrialGrant.CanGrant = true;
+        using var client = Client();
+
+        var response = await client.SendAsync(Request(HttpMethod.Get, "/products?page=1&pageSize=20"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task ProStudio_PassesTheSameDoorThatRefusesANonProOne()
     {
@@ -145,6 +159,16 @@ internal sealed class MutableProEntitlementQuery : IProEntitlementQuery
     public Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
+// #4901 — the endpoint filter consults this before refusing a non-Pro subject. A toggleable fake, mirroring
+// MutableProEntitlementQuery, so a gating test can exercise both "no trial available" (the existing
+// refusal) and "first act grants a trial" (the gate now passes) without a real Platform DB.
+internal sealed class MutableProTrialGrantService : IProTrialGrantService
+{
+    public bool CanGrant { get; set; }
+    public Task<bool> EnsureTrialAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(CanGrant);
+    public Task<bool> EnsureTrialAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(CanGrant);
+}
+
 internal sealed class ShopGatingWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
@@ -153,6 +177,7 @@ internal sealed class ShopGatingWebFactory : WebApplicationFactory<Program>
     private readonly string _shopDbName = "shop-pro-" + Guid.NewGuid().ToString("N");
 
     public MutableProEntitlementQuery Entitlement { get; } = new();
+    public MutableProTrialGrantService TrialGrant { get; } = new();
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {
@@ -199,6 +224,9 @@ internal sealed class ShopGatingWebFactory : WebApplicationFactory<Program>
             // The gate under test — a toggleable fake stands in for the real subscription read (#3179), so a
             // single host exercises both the refused and the admitted paths without a Platform DB.
             services.AddSingleton<IProEntitlementQuery>(Entitlement);
+            // #4901 — the trial-grant fallback the gate consults before refusing; defaults to CanGrant=false
+            // so existing refusal tests are unaffected without opting in.
+            services.AddSingleton<IProTrialGrantService>(TrialGrant);
 
             services.AddAuthentication(MediaTestAuthHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, MediaTestAuthHandler>(MediaTestAuthHandler.SchemeName, _ => { });
