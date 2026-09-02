@@ -1222,6 +1222,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.Section.Clients" xml:space="preserve">
     <value>Clients</value>
   </data>
+  <data name="Settings.Section.Followers" xml:space="preserve">
+    <value>Followers</value>
+  </data>
   <data name="Settings.Section.Payments" xml:space="preserve">
     <value>Payments</value>
   </data>

@@ -211,6 +211,13 @@ public static class DomainErrorCodes
         public const string PracticeSinceInvalid = "practitioner.practice_since_invalid";
     }
 
+    public static class Relationships
+    {
+        // #4907 — the followed actor's own block. Thrown by FollowActorHandler when the would-be
+        // follower has been blocked by the actor they're trying to follow.
+        public const string FollowBlocked = "follow.blocked";
+    }
+
     public static class Media
     {
         public const string UploadEmpty = "media.upload_empty";

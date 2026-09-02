@@ -95,6 +95,67 @@ public sealed class FollowActorHandlerTests
     }
 
     [Fact]
+    public async Task Follow_WhenFollowedHasBlockedFollower_Throws()
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var followed = AnActor();
+        await new BlockFollowerHandler(repo).HandleAsync(new BlockFollowerCommand(followed, follower), default);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new FollowActorHandler(repo).HandleAsync(new FollowActorCommand(follower, followed), default));
+
+        Assert.Equal("follow.blocked", ex.Message);
+        Assert.Empty(repo.FollowEdges);
+    }
+
+    [Fact]
+    public async Task Follow_AfterUnblock_Succeeds()
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var followed = AnActor();
+        await new BlockFollowerHandler(repo).HandleAsync(new BlockFollowerCommand(followed, follower), default);
+        await new UnblockFollowerHandler(repo).HandleAsync(new UnblockFollowerCommand(followed, follower), default);
+
+        await new FollowActorHandler(repo).HandleAsync(new FollowActorCommand(follower, followed), default);
+
+        Assert.Single(repo.FollowEdges);
+    }
+
+    [Fact]
+    public async Task GetFollowers_ReturnsFollowerIds()
+    {
+        var repo = new FakeEdgeRepository();
+        var followed = AnActor();
+        var a = AnActor();
+        var b = AnActor();
+        var handler = new FollowActorHandler(repo);
+        await handler.HandleAsync(new FollowActorCommand(a, followed), default);
+        await handler.HandleAsync(new FollowActorCommand(b, followed), default);
+
+        var followers = await new GetFollowersHandler(repo).HandleAsync(new GetFollowersQuery(followed), default);
+
+        Assert.Equal(2, followers.Count);
+        Assert.Contains(a, followers);
+        Assert.Contains(b, followers);
+    }
+
+    [Fact]
+    public async Task GetFollowers_IncludesBlockedFollower_SoTheSurfaceCanUnblock()
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var followed = AnActor();
+        await new FollowActorHandler(repo).HandleAsync(new FollowActorCommand(follower, followed), default);
+        await new BlockFollowerHandler(repo).HandleAsync(new BlockFollowerCommand(followed, follower), default);
+
+        var followers = await new GetFollowersHandler(repo).HandleAsync(new GetFollowersQuery(followed), default);
+
+        Assert.Contains(follower, followers);
+    }
+
+    [Fact]
     public async Task IsFollowing_ReflectsEdgeState()
     {
         var repo = new FakeEdgeRepository();

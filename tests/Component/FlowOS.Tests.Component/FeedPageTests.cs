@@ -937,6 +937,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<IReadOnlyList<FlowOS.Web.Student.FollowerRowDto>> GetFollowersAsync(PlatformActorId owner, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FlowOS.Web.Student.FollowerRowDto>>([]);
+        public Task SetFollowerBlockedAsync(PlatformActorId owner, PlatformActorId follower, bool blocked, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     // #2276 — EventDetail's new host-only "Почати заняття" dock key needs this injected; the feed

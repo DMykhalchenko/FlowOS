@@ -153,6 +153,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Media.UploadTooLarge] = "Файл завеликий.",
         [DomainErrorCodes.Media.ContentTypeNotAllowed] = "Непідтримуваний формат файлу. Дозволені формати: JPEG, PNG, WebP.",
 
+        [DomainErrorCodes.Relationships.FollowBlocked] = "Ви не можете підписатися на цього практика.",
+
         [DomainErrorCodes.StudioCollaboration.NotInvited] = "Колаборація не перебуває у стані запрошення.",
         [DomainErrorCodes.StudioCollaboration.NotActive] = "Колаборація не активна.",
         [DomainErrorCodes.StudioCollaboration.NotPaused] = "Колаборація не призупинена.",
@@ -320,6 +322,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Media.UploadEmpty] = "The file is empty.",
         [DomainErrorCodes.Media.UploadTooLarge] = "The file is too large.",
         [DomainErrorCodes.Media.ContentTypeNotAllowed] = "Unsupported file format. Allowed formats: JPEG, PNG, WebP.",
+
+        [DomainErrorCodes.Relationships.FollowBlocked] = "You cannot follow this practitioner.",
 
         [DomainErrorCodes.StudioCollaboration.NotInvited] = "Collaboration is not in invited state.",
         [DomainErrorCodes.StudioCollaboration.NotActive] = "Collaboration is not active.",

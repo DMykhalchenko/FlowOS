@@ -3988,6 +3988,24 @@
   <data name="ClientRelationships.Loading" xml:space="preserve">
     <value>Завантажуємо ваших клієнтів…</value>
   </data>
+  <data name="Followers.Loading" xml:space="preserve">
+    <value>Завантажуємо ваших підписників…</value>
+  </data>
+  <data name="Followers.EmptyTitle" xml:space="preserve">
+    <value>Поки що на вас ніхто не підписаний</value>
+  </data>
+  <data name="Followers.EmptyHint" xml:space="preserve">
+    <value>Підписники з'являться тут, щойно хтось підпишеться на вас.</value>
+  </data>
+  <data name="Followers.Block" xml:space="preserve">
+    <value>Заблокувати</value>
+  </data>
+  <data name="Followers.Unblock" xml:space="preserve">
+    <value>Розблокувати</value>
+  </data>
+  <data name="Followers.UnknownActor" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
   <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
     <value>Поки що немає жодних стосунків із клієнтами</value>
   </data>

@@ -502,5 +502,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         public Task<bool> IsFollowingActorAsync(PlatformActorId f, PlatformActorId d, CancellationToken c) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId f, PlatformActorId d, bool follow, CancellationToken c) => Task.CompletedTask;
         public Task<bool> FollowsAnyoneAsync(PlatformActorId f, CancellationToken c) => Task.FromResult(false);
+        public Task<IReadOnlyList<FlowOS.Web.Student.FollowerRowDto>> GetFollowersAsync(PlatformActorId owner, CancellationToken c) => Task.FromResult<IReadOnlyList<FlowOS.Web.Student.FollowerRowDto>>([]);
+        public Task SetFollowerBlockedAsync(PlatformActorId owner, PlatformActorId follower, bool blocked, CancellationToken c) => Task.CompletedTask;
     }
 }

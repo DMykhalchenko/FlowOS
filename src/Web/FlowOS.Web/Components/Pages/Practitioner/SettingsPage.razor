@@ -60,6 +60,9 @@
             case "clients":
                 <ClientRelationshipsSettingsBody />
                 break;
+            case "followers":
+                <FollowersSettingsBody />
+                break;
             case "googleCalendar":
                 <GoogleCalendarSettingsBody />
                 break;
@@ -158,6 +161,9 @@
             // Payments/Subscription/Публічний фід below: visible to EVERY practitioner, not gated on
             // independence. A studio-employed practitioner still keeps their own personal calendar.
             ("googleCalendar", Localizer["Settings.Section.GoogleCalendar"]),
+            // #4907 — FollowBlock's safety valve: visible to EVERY practitioner, like clients/googleCalendar
+            // above, since blocking a follower has nothing to do with independence or studio employment.
+            ("followers", Localizer["Settings.Section.Followers"]),
         };
         if (_isIndependent)
         {
