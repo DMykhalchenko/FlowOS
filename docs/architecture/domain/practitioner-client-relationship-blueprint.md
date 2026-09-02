@@ -257,8 +257,15 @@ it composes the same primitives already documented here.
 - `FollowedStudiosFeedSource` (Web composition root) already composes "for every
   studio I follow → every open slot at that studio" with no instructor filter, so a
   guest teacher's slots reach that audience today with **zero domain change**. See
-  DEC-105 for the full decision record and the two questions it leaves open
-  (active notification fan-out; a "guest at" badge).
+  DEC-105 for the full decision record.
+- **That slot card carries the teacher, not just the class** — `DiscoverySlotFeedItemDto`
+  projects `InstructorDisplayName`, avatar and discipline element — so the studio's
+  audience sees *who* is teaching. **DEC-108** closed the first of DEC-105's two open
+  questions on that basis: no separate feed entry is added on `CollaborationActivated`,
+  because the only row shape that could carry one would put a person the follower has
+  **not** followed into «Обране», which is a follow lens and not a recommendation feed.
+  The second question — whether a guest teacher should read as a *guest* on those cards —
+  remains open.
 
 ---
 

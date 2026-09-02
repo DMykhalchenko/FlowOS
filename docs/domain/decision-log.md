@@ -4728,3 +4728,72 @@ broken one (#4788).
   does not block them, which is how an allowlist entry stops being read.
 - Next Action: #4921 marked blocked-by #4952 and left there; #4953 planned independently. Revisit only
   if the owner reopens rule 1.
+
+## DEC-108
+- Title: The studio's audience gets no separate feed entry when a guest teacher's collaboration
+  activates — the slot card already carries the teacher, and Обране is a follow lens, not a
+  recommendation feed
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (owner ruling, 2026-09-02, answering #4935's first acceptance criterion), recorded by
+  Tesseract
+- Supersedes: nothing. It closes the first of the two questions DEC-105 left open ("whether passive
+  feed presence is sufficient or an active fan-out is expected"); the second (a "guest at" badge)
+  stays open and is untouched by this entry.
+- Related: #4935 (the Feature that put the question), #4334 (Epic), DEC-105 (the studio's audience is
+  its `FollowEdge` follower set; left this question open), DEC-106 (the forward direction's ratified
+  value statement), #4905 / PR #4947 (the forward-direction sibling, shipped), #4906 (closed via
+  DEC-105), ADR-0016 (`FollowedRef`), DEC-032 (`StudioCollaboration` acceptance implies public slots),
+  `docs/ui/pages/me/feed/spec.md` §«Обране»
+- Context: #4935 proposed mirroring #4905 onto the studio's audience — a feed row
+  «`<Преподаватель>` тепер веде в `<Студія>`» shown to the studio's `FollowEdge` followers. Four
+  things were measured 2026-09-02 before this ruling, and three of them were not what the issue body
+  assumed:
+  1. `FollowedStudiosFeedSource` passes `studioFilter` and **no instructor filter** into
+     `DiscoveryFeedSource` (`DiscoveryFeedSource.cs` — the filters are separate parameters, and the
+     studio leg passes only one), so a guest teacher's open slots reach the studio's followers today.
+     This is DEC-105's finding, re-confirmed.
+  2. **The slot card is not anonymous.** `DiscoverySlotFeedItemDto` carries `InstructorDisplayName`,
+     `InstructorAvatarRef` and `InstructorElement`, hydrated per teacher by `DiscoveryFeedSource`. A
+     studio's follower sees **the teacher** — name, face and discipline aura — not merely "a class at
+     a studio I follow". DEC-105's "already satisfied" is therefore stronger than #4935 assumed: the
+     only interval left uncovered is between `CollaborationActivated` and the guest teacher's first
+     published slot at that tenant.
+  3. **#4905 was cheap for a reason that does not transfer.** It added no row: the followed-*person*
+     row already existed and already had a no-upcoming-class fallback sub-line, so the fact took a
+     slot that was otherwise spending itself on a generic placeholder (`FollowedPeopleFeedSource`,
+     «Поки без занять» → «Тепер веде в …»). The studio leg has **no row to land on** — canon ratifies
+     it as slot cards only (`docs/ui/pages/me/feed/spec.md` §«Обране»: followed people render as
+     person cards even class-less, followed studios' *slots* render as slot cards), and the same spec
+     names "a followed studio with no upcoming classes" as a legitimate renders-nothing state in the
+     empty-cell reason it computes (#2781).
+  4. A studio follow is reachable from exactly **one** surface — `EventDetail`'s hero action — so a
+     studio's audience is built out of people who already found a class there.
+- Decision:
+  1. **No feed entry is added to the studio's audience on `CollaborationActivated`.** #4935 is closed
+     via the second branch of its own first acceptance criterion (closed as unnecessary per DEC-105's
+     existing coverage), not deferred and not blocked.
+  2. **The literal mirror would have to invent a row, and the only available shape breaks the cell.**
+     A studio-side row does not exist; the shape that *could* carry the fact is a **person** row for a
+     teacher the follower does **not** follow. «Обране» is defined as one lens over everything the
+     student follows — putting an unchosen person in it turns a follow lens into a recommendation
+     feed, which is Discover's job and Discover's filter (page-canon §6c A). This is a constitutional
+     objection, not a cost estimate: the cheap version is the one that is wrong.
+  3. **What the studio actually gets is DEC-106's mechanism, and it is already stated.** The
+     studio-facing value of hosting a teacher is the teacher's *own* following seeing the studio as
+     the venue — ratified in DEC-106 and shipped. The reverse direction adds discovery of the teacher
+     by the studio's followers, and measurement 2 says that already happens on the slot card.
+  4. **No `IOutboxEventHandler` and no `GetFollowersOfStudioAsync(TenantId)` reverse index is
+     introduced**, which #4935 also required of any implementation. Nothing here reopens
+     DEC-035/036/037 (no trust delta) or DEC-093/DEC-094.
+  5. **The second DEC-105 open question is NOT answered here.** Whether a guest teacher should read as
+     a *guest* on those slot cards is a distinct UX/product call needing its own `/frontend-ux` pass
+     and a canon touch; it remains open exactly as DEC-105 left it.
+- Impacted Docs: this entry; `docs/architecture/domain/practitioner-client-relationship-blueprint.md`
+  §7.1 (its closing bullet named "the two questions it leaves open" — one is now closed, and a doc
+  that keeps advertising a settled question is how the question gets re-litigated).
+- Risks if Delayed: none — this entry removes work rather than scheduling it. The risk it removes is
+  the opposite one: #4935's body reads as an obvious cheap mirror of #4905, so the next reader would
+  have started implementing before measuring that the row #4905 reused has no counterpart here.
+- Next Action: close #4935 citing this entry. Re-open only if the owner rules that «Обране» should
+  carry unchosen people, which is a change to the cell's definition and not to this feature.
