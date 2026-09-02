@@ -198,3 +198,31 @@
     .lf-label      { transition: none; }
     .lf-bar        { transition: none; }
 }
+
+/* #4802 — `type="date"` renders its segment text and calendar-picker icon inside an internal
+   shadow tree Chromium/Safari mostly ignore ordinary `.lf-input` rules for, so it reads as a raw OS
+   control dropped into an otherwise washi-styled line field. The native popup itself stays untouched
+   (component-canon: never a desktop-style widget replacing what a device already does natively) —
+   this only brings the closed-state text and icon into the same visual language as every sibling field.
+   The icon's own light/dark hue already follows the theme via `color-scheme` (radzen-theme.css sets it
+   per `[data-theme]`), so this only mutes it — a light OPACITY, not a hue change, so it stays legible
+   whichever hue the browser drew: full opacity would look like a bold, high-volume icon next to the
+   deliberately quiet rest of the field; a heavier dim risked disappearing against --paper in dark theme. */
+.lf-input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+    color: inherit;
+}
+
+.lf-input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: opacity(0.65);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .lf-input[type="date"]:hover::-webkit-calendar-picker-indicator {
+        filter: opacity(0.9);
+    }
+}
+
+.lf-input[type="date"]:disabled::-webkit-calendar-picker-indicator {
+    cursor: not-allowed;
+}
