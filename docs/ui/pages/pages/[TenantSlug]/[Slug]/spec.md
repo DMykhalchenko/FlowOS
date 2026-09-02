@@ -79,9 +79,18 @@ A CTA renders as an inline-flex button (≥48px, the `--take` fill the platform 
 margin, so adjacent CTAs separate on one line and wrap on a narrow viewport rather than sitting in a
 fixed row.
 
-**Still unstyled on this page, and out of this fix's scope — tracked as #4812:** `.pub-content-richtext`,
-`.pub-content-embed`, `.pub-content-img-wrap`, `.pub-content-img`, `.pub-content-img-caption` — the same
-borrowed-class gap, not yet reported by a visitor. An unbounded image here has no `max-width`.
+### RichText/Embed/Image blocks have their own rules (#4812)
+
+The remaining member of the same borrowed-class family #4736 deliberately left out — `.pub-content-richtext`,
+`.pub-content-embed`, `.pub-content-img-wrap`, `.pub-content-img`, `.pub-content-img-caption` — now each
+have a rule in this component's own scoped stylesheet. Not yet reported by a visitor; found by the same
+code-read that found the CTA gap, with the mechanism confirmed live for the CTA half.
+
+The image is the consequential one: `.pub-content-img` is `max-width: 100%; height: auto`, so it is
+bounded by the 720px `.pub-content` column rather than rendering at its native size. `.pub-content-embed`
+(the iframe) is `width: 100%` with a `16 / 9` `aspect-ratio`, matching the platform sibling's own embed
+sizing. Neither gallery class (`.pub-content-gallery`, `.pub-content-gallery-item`) is in this fix — same
+gap, not yet reported, and out of #4812's stated scope; tracked separately as #4990.
 
 ## Behaviour
 
