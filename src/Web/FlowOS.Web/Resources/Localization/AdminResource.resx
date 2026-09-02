@@ -2636,7 +2636,7 @@
     <value>No collaborations yet.</value>
   </data>
   <data name="Collaborations.EmptyHint" xml:space="preserve">
-    <value>Studios can invite you to collaborate once your profile is active — or open your own studio to schedule independently.</value>
+    <value>A studio sends the invitation — when one arrives, you will see it here. Or open your own studio to schedule independently.</value>
   </data>
   <data name="Collaborations.HostOwnStudio" xml:space="preserve">
     <value>Open a studio</value>
