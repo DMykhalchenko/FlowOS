@@ -111,6 +111,19 @@ public sealed class EfEdgeRepository : IEdgeRepository
         return ids.Select(id => new TenantId(id)).ToList().AsReadOnly();
     }
 
+    // Reverse of GetFollowedActorsAsync (#4907) — deliberately unfiltered by block, unlike the forward
+    // query: the block-management surface needs to list an already-blocked follower so it can be
+    // unblocked, not hide the very row the surface exists to show.
+    public async Task<IReadOnlyList<PlatformActorId>> GetFollowersAsync(PlatformActorId followedId, CancellationToken cancellationToken)
+    {
+        var ids = await _db.FollowEdges
+            .Where(e => e.FollowedKind == FollowedKind.Actor && e.FollowedId == followedId.Value)
+            .Select(e => e.FollowerId.Value)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
+    }
+
     public Task<bool> IsFollowingAsync(PlatformActorId follower, FollowedRef followed, CancellationToken cancellationToken)
         => _db.FollowEdges.AnyAsync(
             e => e.FollowerId == follower && e.FollowedKind == followed.Kind && e.FollowedId == followed.Id,
@@ -136,6 +149,16 @@ public sealed class EfEdgeRepository : IEdgeRepository
         var ids = await _db.FollowBlocks
             .Where(e => e.BlockedId == blockedId)
             .Select(e => e.BlockerId.Value)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
+    }
+
+    public async Task<IReadOnlyList<PlatformActorId>> GetBlockedByActorAsync(PlatformActorId blockerId, CancellationToken cancellationToken)
+    {
+        var ids = await _db.FollowBlocks
+            .Where(e => e.BlockerId == blockerId)
+            .Select(e => e.BlockedId.Value)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();

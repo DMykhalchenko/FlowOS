@@ -1,0 +1,94 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Followers category body (#4907) — the followed actor's own safety-valve surface over FollowBlock
+   (TRC-FOLLOW-001 §4). Mirrors ClientRelationshipsSettingsBody's precedent: a private, self-only list
+   ring category, shared by both practitioner and student settings rings (a follower can be blocked
+   regardless of which kind of actor is followed). Rows use the shared AssistRow row-law
+   (component-canon §6a) with a FlowButton trailing control, inline-saving per row, no dock. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Student
+@inject IFollowClient FollowClient
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (_loading)
+{
+    <p class="fws-empty" aria-busy="true">@Localizer["Followers.Loading"]</p>
+}
+else if (_followers.Count == 0)
+{
+    <div class="fws-empty-state">
+        <p class="fws-muted">@Localizer["Followers.EmptyTitle"]</p>
+        <p class="fws-muted fws-empty-hint">@Localizer["Followers.EmptyHint"]</p>
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <p class="fws-message fws-message--error" role="alert">@_error</p>
+    }
+
+    <div class="fws-list">
+        @foreach (var f in _followers)
+        {
+            <AssistRow Icon="clients" Title="@TitleOf(f)">
+                <Trailing>
+                    <FlowButton Text="@(f.IsBlocked ? Localizer["Followers.Unblock"] : Localizer["Followers.Block"])"
+                                Style="@(f.IsBlocked ? FlowButtonStyle.Secondary : FlowButtonStyle.Destructive)"
+                                Disabled="@_saving.Contains(f.ActorId)"
+                                Click="@(_ => OnToggleAsync(f))" />
+                </Trailing>
+            </AssistRow>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<FollowerRowDto> _followers = [];
+    private readonly HashSet<PlatformActorId> _saving = [];
+    private bool _loading = true;
+    private string? _error;
+    private PlatformActorId? _ownerId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _ownerId = await GetActorIdAsync();
+        if (_ownerId is null) { _loading = false; return; }
+
+        _followers = await FollowClient.GetFollowersAsync(_ownerId.Value, CancellationToken.None);
+        _loading = false;
+    }
+
+    private async Task OnToggleAsync(FollowerRowDto f)
+    {
+        if (_ownerId is null || !_saving.Add(f.ActorId)) return;
+        _error = null;
+        try
+        {
+            var blocked = !f.IsBlocked;
+            await FollowClient.SetFollowerBlockedAsync(_ownerId.Value, f.ActorId, blocked, CancellationToken.None);
+            _followers = _followers
+                .Select(x => x.ActorId == f.ActorId ? x with { IsBlocked = blocked } : x)
+                .ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving.Remove(f.ActorId); }
+    }
+
+    private string TitleOf(FollowerRowDto f) =>
+        string.IsNullOrWhiteSpace(f.DisplayName) ? Localizer["Followers.UnknownActor"] : f.DisplayName;
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

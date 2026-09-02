@@ -96,8 +96,6 @@ public sealed class OrphanedHandlerGuardTests
             "#4921 — the intended writer for the TeacherStudentEdge trio below (INV-REL-002/DEC-032's "
             + "no-studio ClientBase path), still no caller: the no-studio event/booking flow it needs "
             + "doesn't exist, and whether it's still wanted post-DEC-094/hoteling is an open owner question",
-        ["BlockFollowerHandler"] = "#2559 — a follower cannot be blocked from anywhere in the product",
-        ["UnblockFollowerHandler"] = "#2559 — the other half of the block pair, equally unreachable",
         ["EnrolStudentHandler"] = "#2559 — LearningPaths is unreachable entirely",
         ["WithdrawEnrollmentHandler"] = "#2559 — LearningPaths is unreachable entirely",
         ["MarkStepCompleteHandler"] = "#2559 — LearningPaths is unreachable entirely",

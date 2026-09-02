@@ -55,6 +55,10 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
         => Task.FromResult<IReadOnlyList<PlatformActorId>>(
             _followEdges.Where(e => e.FollowerId == followerId && e.FollowedKind == FollowedKind.Actor).Select(e => new PlatformActorId(e.FollowedId)).ToList());
 
+    public Task<IReadOnlyList<PlatformActorId>> GetFollowersAsync(PlatformActorId followedId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PlatformActorId>>(
+            _followEdges.Where(e => e.FollowedKind == FollowedKind.Actor && e.FollowedId == followedId.Value).Select(e => e.FollowerId).ToList());
+
     public Task<bool> IsFollowingAsync(PlatformActorId follower, FollowedRef followed, CancellationToken ct)
         => Task.FromResult(_followEdges.Any(e => e.FollowerId == follower && e.Followed == followed));
 
@@ -76,6 +80,10 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
     public Task<IReadOnlyList<PlatformActorId>> GetActorsBlockingAsync(PlatformActorId blockedId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<PlatformActorId>>(
             _followBlocks.Where(e => e.BlockedId == blockedId).Select(e => e.BlockerId).ToList());
+
+    public Task<IReadOnlyList<PlatformActorId>> GetBlockedByActorAsync(PlatformActorId blockerId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PlatformActorId>>(
+            _followBlocks.Where(e => e.BlockerId == blockerId).Select(e => e.BlockedId).ToList());
 
     public Task AddFollowBlockAsync(FollowBlock block, CancellationToken ct)
     {

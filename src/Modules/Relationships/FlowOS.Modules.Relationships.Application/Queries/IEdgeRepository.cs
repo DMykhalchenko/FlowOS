@@ -21,6 +21,9 @@ public interface IEdgeRepository
     // showed a blocked follower the blocker's classes. There is deliberately no unfiltered variant — the
     // safety valve must not be something a new projection can fail to remember (TRC-FOLLOW-001 §4).
     Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken cancellationToken);
+    // Reverse of GetFollowedActorsAsync — who follows THIS actor (#4907). Unfiltered by block on purpose:
+    // the block surface itself needs to show an already-blocked follower so it can be unblocked.
+    Task<IReadOnlyList<PlatformActorId>> GetFollowersAsync(PlatformActorId followedId, CancellationToken cancellationToken);
     Task<bool> IsFollowingAsync(PlatformActorId follower, FollowedRef followed, CancellationToken cancellationToken);
 
     // #2650 — the studio leg, now the same table (ADR-0016). No block filter: a studio has no will and cannot
@@ -33,6 +36,9 @@ public interface IEdgeRepository
     Task<FollowBlock?> FindFollowBlockAsync(PlatformActorId blocker, PlatformActorId blocked, CancellationToken cancellationToken);
     // Actors who have blocked the given actor — the projection excludes their Intents from that actor's feed.
     Task<IReadOnlyList<PlatformActorId>> GetActorsBlockingAsync(PlatformActorId blockedId, CancellationToken cancellationToken);
+    // The blocker's OWN block list — who they, themselves, have blocked (#4907). Distinct from
+    // GetActorsBlockingAsync above, which answers the opposite direction (who blocks a given actor).
+    Task<IReadOnlyList<PlatformActorId>> GetBlockedByActorAsync(PlatformActorId blockerId, CancellationToken cancellationToken);
     Task AddFollowBlockAsync(FollowBlock block, CancellationToken cancellationToken);
     Task RemoveFollowBlockAsync(FollowBlock block, CancellationToken cancellationToken);
 
