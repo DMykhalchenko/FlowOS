@@ -53,6 +53,7 @@
   .lf.err .lf-label{color:var(--err)}
   .lf.err .lf-msg{color:var(--err);font-size:11px;margin-top:5px}
   .lf.dis{opacity:.45}.lf.dis .lf-input{cursor:not-allowed}
+  .lf-hint{margin:5px 0 0;color:var(--sumi-2);font-size:11px}
 
   /* ---- select : line + chevron ---- */
   .sel{position:relative;padding-top:16px}
@@ -109,6 +110,11 @@
   <div>
     <div class="lf err"><input class="lf-input" placeholder=" " value="abc"><span class="lf-label">Пароль</span><span class="lf-underline"></span><div class="lf-msg">Мінімум 8 символів</div></div>
     <div class="cap">error (line + label + message in --err)</div>
+  </div>
+  <div>
+    <div class="lf"><input class="lf-input" placeholder=" "><span class="lf-label">Meta-заголовок</span><span class="lf-underline"></span></div>
+    <p class="lf-hint">Замінити заголовок сторінки для пошукових систем</p>
+    <div class="cap">hint caption (#4844) — below the field, never the native placeholder</div>
   </div>
   <div>
     <div class="lf dis"><input class="lf-input" placeholder=" " value="studio-alpha" disabled><span class="lf-label">Тенант</span><span class="lf-underline"></span></div>

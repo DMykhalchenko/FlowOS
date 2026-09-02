@@ -132,6 +132,12 @@
     color: var(--rose-ink);
 }
 
+/* #4844 — caption text, same rhythm as .lf-msg above; .flow-muted (app.css) supplies the ink. */
+.lf-hint {
+    margin: 5px 0 0;
+    font-size: var(--text-xs, 11px);
+}
+
 /* Password eye toggle — quiet, no volume */
 .lf-eye {
     position: absolute;

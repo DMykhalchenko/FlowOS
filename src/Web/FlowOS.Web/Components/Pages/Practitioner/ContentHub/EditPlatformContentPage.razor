@@ -83,9 +83,9 @@ else
         @* ── SEO (collapsed by default) ──────────────────────────────── *@
         <details class="ch-seo">
             <summary>@Localizer["EditContent.SeoSummary"]</summary>
-            <FlowLineField Label="@Localizer["EditContent.MetaTitle"]" Name="page-meta-title" @bind-Value="_model.MetaTitle" />
-            <FlowLineField Label="@Localizer["EditContent.MetaDescription"]" Name="page-meta-description" @bind-Value="_model.MetaDescription" />
-            <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]" Name="page-og-image" @bind-Value="_model.OgImageUrl" />
+            <FlowLineField Label="@Localizer["EditContent.MetaTitle"]" Name="page-meta-title" Hint="@Localizer["EditContent.MetaTitlePlaceholder"]" @bind-Value="_model.MetaTitle" />
+            <FlowLineField Label="@Localizer["EditContent.MetaDescription"]" Name="page-meta-description" Hint="@Localizer["EditContent.MetaDescriptionPlaceholder"]" @bind-Value="_model.MetaDescription" />
+            <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]" Name="page-og-image" Hint="@Localizer["EditContent.OgImagePlaceholder"]" @bind-Value="_model.OgImageUrl" />
             <SeoPreviewCard Title="@(_model.Title ?? string.Empty)"
                             MetaTitle="@_model.MetaTitle"
                             MetaDescription="@_model.MetaDescription"

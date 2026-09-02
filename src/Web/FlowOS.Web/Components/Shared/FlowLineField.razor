@@ -56,6 +56,11 @@
     <p class="lf-msg" role="alert">@messages[0]</p>
 }
 
+@if (!string.IsNullOrWhiteSpace(Hint))
+{
+    <p class="lf-hint flow-muted">@Hint</p>
+}
+
 @if (!string.IsNullOrWhiteSpace(ForgotLink))
 {
     <a href="@ForgotLink" class="lf-forgot">@EffectiveForgotLabel</a>
@@ -71,6 +76,12 @@
     [Parameter] public string? ForgotLink { get; set; }
     // Falls back to the localized default when the caller doesn't override it (#2557).
     [Parameter] public string? ForgotLabel { get; set; }
+    // #4844 — optional caption below the field (e.g. what an SEO meta value is for).
+    // Rendered as a sibling <p>, never the native placeholder attribute: placeholder=" " (below) already
+    // drives the floating-label :not(:placeholder-shown) trick and must stay a single space, so any real
+    // hint text has to live outside the input. Same muted-caption idiom SignInPage already hand-rolls for
+    // the phone format hint (Common.PhoneFormatHint) — folded into the component so callers stop repeating it.
+    [Parameter] public string? Hint { get; set; }
 
     private string EffectiveForgotLabel => ForgotLabel ?? Localizer["SignIn.ForgotPassword"];
 

@@ -63,6 +63,30 @@ public sealed class FlowLineFieldTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".lf-msg"));
     }
 
+    // #4844 — Hint renders as a caption below the field; the native placeholder stays " " throughout
+    // (the floating-label trick), so this is the only way real help text reaches the DOM.
+    [Fact]
+    public void Hint_RendersAsCaption_AndInputPlaceholderStaysASingleSpace()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Meta-заголовок")
+            .Add(x => x.Value, string.Empty)
+            .Add(x => x.Hint, "Замінити заголовок сторінки для пошукових систем"));
+
+        Assert.Equal("Замінити заголовок сторінки для пошукових систем", cut.Find(".lf-hint").TextContent);
+        Assert.Equal(" ", cut.Find("input.lf-input").GetAttribute("placeholder"));
+    }
+
+    [Fact]
+    public void Hint_Unset_RendersNoCaption()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Name")
+            .Add(x => x.Value, string.Empty));
+
+        Assert.Empty(cut.FindAll(".lf-hint"));
+    }
+
     private RenderFragment FieldFragment(Model model) => builder =>
     {
         builder.OpenComponent<DataAnnotationsValidator>(0);
