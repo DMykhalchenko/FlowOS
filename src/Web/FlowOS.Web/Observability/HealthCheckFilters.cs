@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using System.Text.Json;
 
 namespace FlowOS.Web.Observability;
 
@@ -24,4 +26,42 @@ internal static class HealthCheckFilters
     internal static readonly Func<HealthCheckRegistration, bool> Ready = check => check.Tags.Contains("ready");
 
     internal static readonly Func<HealthCheckRegistration, bool> Deep = check => check.Tags.Contains("deep");
+
+    /// <summary>
+    /// <c>/health/migrations</c> — the narrow question "does this image have migrations the database has
+    /// not applied", asked on its own so a deploy step gets an unambiguous answer. Filtered rather than
+    /// folded into <c>deep</c>: a deep response that is Unhealthy for any of twenty reasons cannot tell a
+    /// machine which reason it was, and the deploy step needs exactly this one (FlowOS#4975).
+    /// </summary>
+    internal static readonly Func<HealthCheckRegistration, bool> Migrations = check => check.Tags.Contains("migrations");
+
+    /// <summary>
+    /// The default writer emits only the word "Unhealthy", which sends the operator back to the host to
+    /// find out WHICH migration is missing — the hunt that made 2026-09-02 take thirty minutes. This one
+    /// emits the check's description and data, so the deploy step can name the pending migrations in its
+    /// own failure output. Shape follows <c>docs/operations/health-checks.md</c> → Suggested Response Shape.
+    /// </summary>
+    internal static Task WriteMigrationsResponseAsync(HttpContext http, HealthReport report)
+    {
+        http.Response.ContentType = "application/json; charset=utf-8";
+
+        var payload = new
+        {
+            status = report.Status.ToString(),
+            timestampUtc = DateTimeOffset.UtcNow,
+            checks = report.Entries.Select(e => new
+            {
+                name = e.Key,
+                status = e.Value.Status.ToString(),
+                durationMs = (long)e.Value.Duration.TotalMilliseconds,
+                description = e.Value.Description,
+                data = e.Value.Data,
+            }),
+        };
+
+        // No exception detail: this endpoint is internal-only, but "internal-only" is a deployment
+        // property and not a reason to put a stack trace in a response body (health-checks.md →
+        // Exposure and Security). The check itself already reduces an exception to its type name.
+        return http.Response.WriteAsync(JsonSerializer.Serialize(payload));
+    }
 }

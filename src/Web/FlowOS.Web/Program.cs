@@ -777,7 +777,23 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
+// Every registered DbContext type, read off the service collection AFTER the modules have registered
+// theirs. Discovered rather than listed so a new module's context cannot be silently unchecked — the
+// coverage-gap shape #3948 found for workers (FlowOS#4975).
+var dbContextTypes = builder.Services
+    .Select(d => d.ServiceType)
+    .Where(t => t.IsClass && !t.IsAbstract && typeof(DbContext).IsAssignableFrom(t))
+    .Distinct()
+    .OrderBy(t => t.Name, StringComparer.Ordinal)
+    .ToList();
+
+// Resolved from the real container, never from a BuildServiceProvider() inside registration: that
+// builds a SECOND container whose singletons are not the app's (ASP0000).
+builder.Services.AddSingleton(sp => new FlowOS.Web.Observability.PendingMigrationsHealthCheck(
+    dbContextTypes, sp.GetRequiredService<IServiceScopeFactory>()));
+
 builder.Services.AddHealthChecks()
+    .AddCheck<FlowOS.Web.Observability.PendingMigrationsHealthCheck>("migrations", tags: ["deep", "migrations"])
     .AddDbContextCheck<PlatformDbContext>("platform-db", tags: ["ready", "deep"])
     .AddDbContextCheck<IntegrationsDbContext>("integrations-db", tags: ["ready", "deep"])
     .AddDbContextCheck<SchedulingDbContext>("scheduling-db", tags: ["ready", "deep"])
@@ -1102,6 +1118,7 @@ app.MapMediaEndpoints();
 app.MapHealthChecks("/health/live", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Live });
 app.MapHealthChecks("/health/ready", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Ready });
 app.MapHealthChecks("/health/deep", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Deep });
+app.MapHealthChecks("/health/migrations", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Migrations, ResponseWriter = FlowOS.Web.Observability.HealthCheckFilters.WriteMigrationsResponseAsync });
 app.MapBadgeEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
