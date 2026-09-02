@@ -25,6 +25,9 @@ namespace FlowOS.Tests.Component;
 // page with every remaining field filled and assert the panel actually becomes submittable, and that
 // submitting sends a description LiqPay's hosted page still needs, built from the order id instead of
 // typed by the admin.
+// #4781 — Callback URL / Return URL were mandatory raw inputs a host had no way to know a valid
+// value for. The page now computes both itself from NavigationManager.BaseUri, matching
+// BookingPage.razor/MembershipPurchasePage.razor.
 public sealed class CheckoutPageTests : FlowOSTestContext
 {
     private static readonly Guid TenantGuid = Guid.NewGuid();
@@ -48,14 +51,14 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         var cut = RenderPage();
         var panel = cut.FindComponent<FlowCreatePanel>();
 
-        // No description input exists on the page at all (#4758) — only order id, amount, callback,
-        // return url, and the client picker.
+        // No description, callback URL, or return URL input exists on the page at all (#4758, #4781)
+        // — only order id, amount, and the client picker.
         Assert.Empty(cut.FindAll("[name=checkout-description]"));
+        Assert.Empty(cut.FindAll("[name=checkout-callback]"));
+        Assert.Empty(cut.FindAll("[name=checkout-return]"));
 
         cut.Find("input[name=checkout-order-id]").Change("ORDER-1");
         cut.Find("input[name=checkout-amount]").Change("10000");
-        cut.Find("input[name=checkout-callback]").Change("https://example.test/callback");
-        cut.Find("input[name=checkout-return]").Change("https://example.test/return");
         await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
 
         // The bug: with `_description` still gating CanSubmit and no way left to set it, this stayed
@@ -67,6 +70,12 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.Equal("ORDER-1", _paymentClient.LastOrderId);
         Assert.False(string.IsNullOrWhiteSpace(_paymentClient.LastDescription));
         Assert.Contains("ORDER-1", _paymentClient.LastDescription);
+
+        // #4781 — the page must compute these itself; a host is never asked to type them.
+        Assert.False(string.IsNullOrWhiteSpace(_paymentClient.LastCallbackUrl));
+        Assert.Contains("/payments/callback", _paymentClient.LastCallbackUrl);
+        Assert.False(string.IsNullOrWhiteSpace(_paymentClient.LastReturnUrl));
+        Assert.EndsWith("/admin/payments", _paymentClient.LastReturnUrl);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
@@ -128,6 +137,8 @@ public sealed class CheckoutPageTests : FlowOSTestContext
     {
         public string? LastOrderId { get; private set; }
         public string? LastDescription { get; private set; }
+        public string? LastCallbackUrl { get; private set; }
+        public string? LastReturnUrl { get; private set; }
 
         public Task<PagedResult<PaymentDto>> GetPaymentsAsync(TenantId tenantId, PaymentStatus? status, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<PaymentDto>([], 0, page, pageSize));
@@ -138,6 +149,8 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         {
             LastOrderId = orderId;
             LastDescription = description;
+            LastCallbackUrl = callbackUrl;
+            LastReturnUrl = returnUrl;
             return Task.FromResult(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid()));
         }
     }

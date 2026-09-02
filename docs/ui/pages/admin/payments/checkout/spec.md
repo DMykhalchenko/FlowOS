@@ -17,11 +17,11 @@ Manually generate a LiqPay checkout for a client — order id, amount, callback/
 
 ## Component inventory
 
-`FlowClientPicker` · `FlowField`/`FlowInput` (order id, amount, callback URL, return URL) · `FlowButton` (back-link, submit) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies).
+`FlowClientPicker` · `FlowField`/`FlowInput` (order id, amount) · `FlowButton` (back-link, submit) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies).
 
 ## Behaviour
 
-Submit is gated by a computed `CanSubmit` (client selected + all text fields non-empty + amount parses as a positive integer of kopecks). On success (#2869), it renders a real **LiqPay checkout form** — a native `POST` to LiqPay's hosted checkout (`https://www.liqpay.ua/api/3/checkout`) carrying the generated `Data`/`Signature`, with a «Сплатити через LiqPay» submit that opens LiqPay in a new tab (the Blazor Server circuit survives the navigation; LiqPay returns the payer to `result_url`). LiqPay's hosted page renders card **and Apple Pay / Google Pay** on a supported device — the wallet methods are enabled by the payload's `paytypes=card,apay,gpay,privat24,liqpay`. It is no longer a raw-data debug surface. (Known IA follow-up: this is still an admin-initiated checkout; a customer-facing entry point to online payment is a separate surface.)
+Submit is gated by a computed `CanSubmit` (client selected + order id non-empty + amount parses as a positive integer of kopecks). `callbackUrl`/`returnUrl` are computed by the page itself from `NavigationManager.BaseUri` (`{baseUrl}/payments/callback?tenantId={id}`, `{baseUrl}/admin/payments`) — the same pattern `BookingPage.razor`/`MembershipPurchasePage.razor` use — rather than typed by the host; a host has no reason to know LiqPay's integration URLs (#4781). On success (#2869), it renders a real **LiqPay checkout form** — a native `POST` to LiqPay's hosted checkout (`https://www.liqpay.ua/api/3/checkout`) carrying the generated `Data`/`Signature`, with a «Сплатити через LiqPay» submit that opens LiqPay in a new tab (the Blazor Server circuit survives the navigation; LiqPay returns the payer to `result_url`). LiqPay's hosted page renders card **and Apple Pay / Google Pay** on a supported device — the wallet methods are enabled by the payload's `paytypes=card,apay,gpay,privat24,liqpay`. It is no longer a raw-data debug surface. (Known IA follow-up: this is still an admin-initiated checkout; a customer-facing entry point to online payment is a separate surface.)
 
 ## Required states (page-canon §8)
 
@@ -39,4 +39,5 @@ Submit is gated by a computed `CanSubmit` (client selected + all text fields non
 
 ## Change log
 
+- **#4781** — removed the mandatory Callback URL / Return URL fields, which required a host to know LiqPay's integration URLs to submit the form at all. The page now computes both itself from `NavigationManager.BaseUri`, matching `BookingPage.razor`/`MembershipPurchasePage.razor`.
 - **#4758** — removed two fields the owner reported as internal/confusing on a form a studio admin fills by hand: the `10000 = 100.00 грн` kopecks-conversion helper text under the amount field, and the description field entirely. LiqPay's checkout still receives a description (it renders on the payer-facing hosted page) — the page now builds one itself from the order id (`Замовлення {orderId}`) instead of asking the admin to type it.

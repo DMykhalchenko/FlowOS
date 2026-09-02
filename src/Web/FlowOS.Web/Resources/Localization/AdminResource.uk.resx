@@ -1285,12 +1285,6 @@
   <data name="Checkout.OrderDescription" xml:space="preserve">
     <value>Замовлення {0}</value>
   </data>
-  <data name="Checkout.CallbackUrl" xml:space="preserve">
-    <value>URL зворотного виклику</value>
-  </data>
-  <data name="Checkout.ReturnUrl" xml:space="preserve">
-    <value>URL повернення</value>
-  </data>
   <data name="Checkout.UrlPlaceholder" xml:space="preserve">
     <value>https://...</value>
   </data>

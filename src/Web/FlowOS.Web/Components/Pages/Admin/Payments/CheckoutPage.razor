@@ -9,6 +9,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CheckoutPage> Logger
+@inject NavigationManager Nav
 
 <PageTitle>@Localizer["Checkout.PageTitle"] — FlowOS</PageTitle>
 
@@ -46,16 +47,6 @@
                                    Type="number"
                                    @bind-Value="_amountText" />
                 </FlowFieldRow>
-                <FlowFieldRow>
-                    <FlowLineField Label="@Localizer["Checkout.CallbackUrl"]"
-                                   Name="checkout-callback"
-                                   Type="url"
-                                   @bind-Value="_callbackUrl" />
-                    <FlowLineField Label="@Localizer["Checkout.ReturnUrl"]"
-                                   Name="checkout-return"
-                                   Type="url"
-                                   @bind-Value="_returnUrl" />
-                </FlowFieldRow>
 
             @if (!string.IsNullOrWhiteSpace(_message))
             {
@@ -92,8 +83,6 @@
     private ClientDto? _selectedClient;
     private string _orderId = string.Empty;
     private string _amountText = string.Empty;
-    private string _callbackUrl = string.Empty;
-    private string _returnUrl = string.Empty;
 
     private string? _message;
     private bool _isSuccess;
@@ -109,9 +98,7 @@
     private bool CanSubmit =>
         _selectedClient is not null &&
         !string.IsNullOrWhiteSpace(_orderId) &&
-        long.TryParse(_amountText, out var amount) && amount > 0 &&
-        !string.IsNullOrWhiteSpace(_callbackUrl) &&
-        !string.IsNullOrWhiteSpace(_returnUrl);
+        long.TryParse(_amountText, out var amount) && amount > 0;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -132,9 +119,12 @@
         try
         {
             var description = Localizer["Checkout.OrderDescription", _orderId].Value;
+            var baseUrl = Nav.BaseUri.TrimEnd('/');
+            var callbackUrl = $"{baseUrl}/payments/callback?tenantId={_tenantId.Value.Value}";
+            var returnUrl = $"{baseUrl}/admin/payments";
             _checkoutResult = await PaymentClient.GenerateCheckoutAsync(
                 _tenantId.Value, _selectedClient.Id, _orderId, amountKopecks,
-                description, _callbackUrl, _returnUrl,
+                description, callbackUrl, returnUrl,
                 CancellationToken.None);
 
             _isSuccess = true;
