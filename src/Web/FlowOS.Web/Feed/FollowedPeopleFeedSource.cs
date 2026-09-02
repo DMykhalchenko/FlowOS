@@ -62,6 +62,7 @@ internal sealed class FollowedPeopleFeedSource
         var bookings = sp.GetRequiredService<IBookingRepository>();
         var personAvatar = sp.GetRequiredService<IPersonAvatarClient>();
         var taxonomy = sp.GetRequiredService<IDisciplineTaxonomyReader>().GetAll();
+        var instructors = sp.GetRequiredService<IStudioInstructorRepository>();
 
         var followed = await edges.GetFollowedActorsAsync(followerId, cancellationToken).ConfigureAwait(false);
         if (followed.Count == 0) return [];
@@ -94,9 +95,23 @@ internal sealed class FollowedPeopleFeedSource
             .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
             .ConfigureAwait(false);
 
+        // #4905 — a followed practitioner who just accepted a studio collaboration (DEC-032 consent,
+        // StudioInstructor.LinkActor) has nowhere else this fact surfaces: the roster link is silent by
+        // design (no notification, per #4851's honest limits), and a freshly-accepted collaboration
+        // typically has zero classes scheduled yet, so this row's own no-upcoming-class fallback is
+        // exactly where the fact belongs. Pull-only, as required — visible only when the follower opens
+        // this feed themselves.
+        var linkedInstructors = await instructors
+            .GetByLinkedActorIdsAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
+            .ConfigureAwait(false);
+        var linkedTenantsByActor = linkedInstructors
+            .Where(i => i.LinkedActorId.HasValue)
+            .GroupBy(i => i.LinkedActorId!.Value.Value)
+            .ToDictionary(g => g.Key, g => g.Select(i => i.TenantId.Value).Distinct().ToList());
+
         // Studio display name per distinct studio (GetPublicOpenSlotsHandler projects only a TenantId).
         var studioNames = new Dictionary<Guid, string>();
-        foreach (var tenantId in eligible.Select(s => s.TenantId).Distinct())
+        foreach (var tenantId in eligible.Select(s => s.TenantId).Concat(linkedTenantsByActor.Values.SelectMany(t => t)).Distinct())
         {
             var t = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (t is not null) studioNames[tenantId] = t.Name;
@@ -120,7 +135,22 @@ internal sealed class FollowedPeopleFeedSource
                 var has = upcoming.TryGetValue(p.ActorId, out var classes);
                 // «Поки без занять» for a followed person with no upcoming class — the follow is still
                 // visible and meaningful (the whole point of #2820), the row just has no event to lead with.
-                var subLine = has ? null : _localizer["Feed.Practitioner.NoClasses"].Value;
+                // #4905 — a fresh collaboration link takes that fallback slot instead: «Тепер веде в
+                // <Студія>» names the more relevant fact when one exists.
+                string? subLine;
+                if (has)
+                {
+                    subLine = null;
+                }
+                else
+                {
+                    var names = linkedTenantsByActor.TryGetValue(p.ActorId, out var tenantIds)
+                        ? tenantIds.Select(id => studioNames.GetValueOrDefault(id)).Where(n => !string.IsNullOrWhiteSpace(n)).ToList()
+                        : [];
+                    subLine = names.Count > 0
+                        ? _localizer["Feed.Practitioner.NowTeachesAt", string.Join(" · ", names)].Value
+                        : _localizer["Feed.Practitioner.NoClasses"].Value;
+                }
 
                 return new PractitionerFeedItemDto(
                     p.ActorId,

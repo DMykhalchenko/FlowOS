@@ -1876,6 +1876,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
     <value>No classes yet</value>
   </data>
+  <data name="Feed.Practitioner.NowTeachesAt" xml:space="preserve">
+    <value>Now teaches at {0}</value>
+  </data>
   <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
     <value>Nobody teaches your practices yet</value>
   </data>
