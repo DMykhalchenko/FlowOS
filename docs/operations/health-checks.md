@@ -11,6 +11,7 @@ Define a standard health-check model for FlowOS services.
 - `/health/live` - process liveness only
 - `/health/ready` - readiness for traffic
 - `/health/deep` - dependency checks for internal diagnostics
+- `/health/migrations` - whether this image has EF migrations its database has not applied
 
 ## Status Policy
 
@@ -69,6 +70,42 @@ reaches the Aspire dashboard with no further wiring):
 without a heartbeat — checked twice over, once from the real composition root and once from the types,
 because a conditionally-registered hosted service is absent from the first population.
 
+## Migration State (#4975)
+
+`/health/migrations` answers one question: **does the running image carry migrations the database has
+not applied?** It reports `Unhealthy` and names each pending migration, `Degraded` when a context
+could not be read (unknown is not "current"), and `Healthy` only when every registered context is
+current.
+
+The contexts are **discovered** from the service collection, not listed. A hand-written list is a
+second place to remember, and a new module's context missing from it would leave the check reporting
+`Healthy` while saying nothing about that module — the same silent-coverage shape `AddHeartbeatWorker`
+exists to prevent for workers. `PendingMigrationsHealthCheckGuardTests` fails the build when a
+registered `DbContext` is absent from the check.
+
+### Why it exists
+
+On 2026-09-02 a prod image carrying `20260902090848_ScheduleSlotVenueOptional` started against a
+database one migration behind. Every public studio page hitting `ScheduleSlotRepository` threw
+`42703: column s.geo_location does not exist` for **30 minutes**. Nothing detected it — a person did.
+
+`/health/ready` could not have. It is `AddDbContextCheck<T>` per context, which by default only calls
+`CanConnectAsync()`: the connection was healthy throughout, and only queries touching the absent
+column failed. Any deploy verification built on `ready` is blind to this class by construction — which
+is exactly what flowos-ops' `prod-verify` was, while its failure message said "startup or migration
+failure" (corrected in flowos-ops#1622). The deploy step that consumes this endpoint is
+flowos-ops#1636.
+
+### Why `deep` and its own endpoint — not `ready`, not `live`
+
+The same argument as the worker checks above, with one addition specific to this check. Failing `ready`
+would pull the instance out of rotation for something rotation cannot fix. Failing `live` restarts the
+container — and a restart **re-runs startup, which may apply the missing migration and erase the
+evidence that it was ever missing**, leaving a green stand and an unexplained outage window.
+
+It gets its own endpoint as well as a `deep` tag because a machine reading `deep` cannot tell which of
+twenty checks made it red, and the deploy step needs this one specifically.
+
 ## Timeout and Retry Policy
 
 - use short timeouts for checks to avoid thread/resource starvation
@@ -79,7 +116,7 @@ because a conditionally-registered hosted service is absent from the first popul
 ## Exposure and Security
 
 - expose `live` and `ready` publicly only if required by infrastructure
-- keep `deep` endpoint internal only
+- keep `deep` and `migrations` endpoints internal only
 - do not expose sensitive exception details in response payloads
 
 ## Suggested Response Shape
