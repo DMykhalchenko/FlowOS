@@ -12,6 +12,8 @@ Related:
   host's reason to switch, referenced from the coverage section below).
 - growth-and-external-integrations.md (TRC-PRODUCT-GROWTH-001) — tenant-centric growth
   blueprint, flagged as misaligned in the Acquisition section below.
+- decision-log.md DEC-106 (TRC-DOMAIN-DECISIONS-001) — the ratified frame for the studio-facing
+  visibility mechanism referenced in the Acquisition section below.
 - G0 record (market-thesis.md) — "how many such people" is empirical, to validate.
 
 ---
@@ -218,6 +220,14 @@ inflow of students saves it (there is no one to come for).
    marketing tactic.
 4. **Hosts via the free right to gather** (§18). Not "persuade a host to give up power," but
    "get for free what you pay other SaaS for + fill empty time." Removes the host bottleneck.
+5. **What a hosting studio gets back: the visibility a linked teacher's own following brings**
+   (DEC-106). When a teacher with students runs an event at a studio, that event reaches every
+   student who follows the teacher — in whichever studio it happens — because the relationship
+   graph is platform-scoped, not tenant-scoped (`GetStudentFeedQuery`). This is the studio-facing
+   answer to "what does the paid tier buy," and it carries two honest limits recorded alongside it
+   in DEC-106: it is pull-only (no notification fires on publish) and follow is manual and rare
+   (near zero at launch). It does not reopen DEC-094 — the teacher stays the primary customer; this
+   is a secondary benefit that flows to the studio, not a competing claim to the relationship.
 
 ### Misalignment flag: growth-and-external-integrations.md — RESOLVED (#1410)
 That blueprint was **tenant-centric and pre-pivot** — its funnel, SEO, and "Retain" (repeat
