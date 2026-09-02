@@ -199,6 +199,24 @@ public sealed class DockBottomReserveGuardTests
         Assert.Contains("white-space: nowrap", label, StringComparison.Ordinal);
     }
 
+    // #4815 — the same #3332 law, on the auth dock's own keys (app.css, not FlowDock.razor.css: the
+    // "EXACT nav-dock parity" comment above `.auth-dock` had drifted from #3332's fix). A fixed
+    // `width: 80px` + `text-overflow: ellipsis` clipped "Open my studio" to "Open my…" at 390px; the
+    // key must grow sideways instead, same as the nav dock.
+    [Fact]
+    public void AuthDockKeys_GrowSideways_InsteadOfEllipsising()
+    {
+        var block = DeclarationBlock(AppCss, ".auth-dock .adk");
+        Assert.False(Regex.IsMatch(block, @"(?<!min-)width\s*:\s*\d"),
+            "'.auth-dock .adk' must not declare a fixed width — a long label then clips instead of "
+            + "growing the key (#4815). Use min-width.");
+        Assert.Matches(@"min-width\s*:\s*\d", block);
+
+        var label = DeclarationBlock(AppCss, ".auth-dock .adk span");
+        Assert.Contains("white-space: nowrap", label, StringComparison.Ordinal);
+        Assert.DoesNotContain("text-overflow", label, StringComparison.Ordinal);
+    }
+
     // The first declaration block for an exact selector (the selector must start the line).
     private static string DeclarationBlock(string css, string selector)
     {
