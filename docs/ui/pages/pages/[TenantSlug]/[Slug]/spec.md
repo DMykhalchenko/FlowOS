@@ -24,6 +24,12 @@ The **studio/tenant-scoped** counterpart to [`../../../p/[ActorSlug]/pages/[Page
 
 Header (**tenant-name eyebrow, a LINK to `/s/{TenantSlug}`** → studio `Tenant.Name` surfaced through `PublicContentPageDto.TenantName`, composed in `PublicContentClient`; + title + optional published date, **labelled** — `<time>` with machine-readable `datetime`, rendered as `Опубліковано <date>`) + linear block stack. No `AuthDock`. Logo/brand-colour chrome is deferred (Tenant carries only Name/Slug today).
 
+### Share (#4849)
+
+The eyebrow and a **Share** button sit in one flex row (`.pub-content-toprow`, `justify-content: space-between`) above the title — the eyebrow, when present, on the left; Share always on the right (`margin-inline-start: auto`, so it holds its position whether or not the eyebrow renders). Same copy-link pattern the practitioner profile has carried since #2450 (`ShareAsync` → `js/share.js`'s `shareOrCopy`: native `navigator.share` where the platform offers it, clipboard copy as the fallback), reusing the icon-swap-to-check + 2s "Copied" feedback the profile page already uses. Localization keys are **`ContentPage.ActionShare`/`ContentPage.ActionShareCopied`**, not the profile's `PractitionerPublic.*` pair — this is a page a studio publishes, not a person's profile, so the key prefix follows the page's own existing `ContentPage.*` vocabulary (`ContentPage.Published`, `.Draft`, `.Archived`) rather than borrowing the profile's. The shared URL is `CanonicalUrl` (`/pages/{TenantSlug}/{Slug}`, the same value `og:url`/canonical already compute); the shared title is `Page.EffectiveTitle` (the same derived title the `<title>`/`og:title` tags use, per #4845) — never the raw, possibly-blank `MetaTitle`.
+
+Every actor is expected to promote their own Content Hub page; before this, the tenant-scoped and actor-scoped routes were the only two SEO-complete public surfaces with no way for the page's own owner to hand out a correct link by hand.
+
 ### The eyebrow is a back-link (#3720)
 
 It was plain text until #3720, which made this page a **dead end**: its only links were `/` and
@@ -95,6 +101,15 @@ borrowed-class gap, not yet reported by a visitor. An unbounded image here has n
 Other rows don't apply — anonymous, read-only, no mutations.
 
 ## Discrepancies / backlog
+
+- **#4849's "generated social image" half is NOT a rendered card.** The task named this page in
+  its "no default social asset" premise, but that premise was true only until #4845/#4858 (both
+  merged after #4849 was filed) wired the same `SocialImage.Resolve` fallback chain this page's
+  Behaviour section already describes — a page's own image, else the static platform default. No
+  code anywhere composites a page's title/identity into a rendered image; there is no rendering
+  endpoint, and none was built for this task (owner call, 2026-09-02) — the existing fallback
+  already turns a bare-line share into a card, which is what #4849 actually asked to stop
+  happening.
 
 - ~~SEO metadata is more complete here than on the sibling actor-scoped route~~ — **backported by #4843**, and the remaining `??`-vs-`IsNullOrWhiteSpace` asymmetry (#4865) — **closed by #4845**: this page no longer resolves SEO fallbacks itself at all. `PublicContentPageDto.From` computes the effective title/description/image once, via `SeoMetadata.Create` (which normalizes an emptied textbox to `null` at write time, in `UpdateContentPageCommand`) and `SeoMetadata.Effective`, so a cleared field can no longer be read as set — the same defect class #4843 and #4865 each closed on one route now cannot recur on either, because there is one implementation instead of two.
 - Tenant branding is **name-only** today (eyebrow). Logo + brand-colour chrome needs new `Tenant` fields and a design pass — deferred to a follow-up rather than scoped into #2227.

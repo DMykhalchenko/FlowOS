@@ -26,12 +26,47 @@
     margin-bottom: var(--space-6, 1.5rem);
 }
 
+.pub-content-toprow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2, 0.5rem);
+}
+
 .pub-content-back {
     display: inline-block;
     font-size: var(--text-sm, 0.875rem);
     color: var(--sumi-3, #6b6560);
     text-decoration: none;
     margin-bottom: var(--space-3, 0.75rem);
+}
+
+.pub-content-share {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 0.6rem;
+    margin-inline-start: auto;
+    margin-bottom: var(--space-3, 0.75rem);
+    background: none;
+    border: none;
+    border-radius: var(--r-md, 6px);
+    color: var(--sumi-3, #6b6560);
+    font: 600 0.8rem/1.2 var(--sans);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .pub-content-share:hover {
+        background: var(--take-lo);
+        color: var(--sumi, #2a2620);
+    }
+}
+
+.pub-content-share:focus-visible {
+    outline: 2px solid var(--sumi, #2a2620);
+    outline-offset: 2px;
 }
 
 @media (hover: hover) {

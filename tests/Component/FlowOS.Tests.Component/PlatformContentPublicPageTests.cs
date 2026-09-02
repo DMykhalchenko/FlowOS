@@ -82,6 +82,26 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         });
     }
 
+    // #4849 — the Share key must actually invoke the copy-link module, matching the practitioner
+    // profile's own Share behaviour (#2450) and the tenant sibling route's.
+    [Fact]
+    public void ShareButton_InvokesTheShareModule_AndShowsCopiedFeedback()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([]);
+        var shareModule = JSInterop.SetupModule($"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        shareModule.Setup<string>("shareOrCopy", _ => true).SetResult("copied");
+
+        var cut = Render<PlatformContentPublicPage>(p => p
+            .Add(c => c.ActorSlug, "someone")
+            .Add(c => c.PageSlug, "about"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-content-share")));
+        cut.Find(".pub-content-share").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Copied", cut.Find(".pub-content-share").TextContent));
+    }
+
     [Fact]
     public void UnknownProfile_ShowsStyledNotFound()
     {
