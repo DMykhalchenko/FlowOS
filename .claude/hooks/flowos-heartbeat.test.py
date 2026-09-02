@@ -124,10 +124,65 @@ def run_functional_case():
         return [] if ok else [("functional", True, False)]
 
 
+def run_activity_stamp_case():
+    """flowos-ops#1605 — the activity stamp must be written on EVERY tool call, NOT throttled.
+
+    notify-attention reads this file to tell a parked session from a working one across two
+    notifications ~60s apart. If it inherited the 300s heartbeat throttle, the two would look
+    identical for up to five minutes and the idle fix would silently revert to the behaviour
+    it replaced — fail-open, so nothing would look broken. That is what this asserts.
+    """
+    failures = []
+    hook.spawn_heartbeat = lambda: None
+    fake_now = [1000]
+    hook.time.time = lambda: fake_now[0]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["TMPDIR"] = tmp
+        sid = "deadbeef0000"
+
+        def invoke():
+            old_stdin = sys.stdin
+            sys.stdin = io.StringIO(json.dumps({"session_id": sid}))
+            try:
+                hook.main()
+            finally:
+                sys.stdin = old_stdin
+
+        def stamp():
+            with open(hook.activity_path(sid), encoding="utf-8") as f:
+                return int(f.read().strip())
+
+        invoke()
+        first = stamp()
+
+        # A second call well INSIDE the throttle window: the heartbeat spawn is suppressed,
+        # the activity stamp must still move.
+        fake_now[0] += 5
+        invoke()
+        second = stamp()
+
+        if first != 1000:
+            print(f"  ✗ [activity] first tool call must stamp 1000, got {first}")
+            failures.append("activity first")
+        elif second != 1005:
+            print(
+                f"  ✗ [activity] a call inside the throttle window must still stamp (expected 1005, got {second}) — the stamp inherited the heartbeat throttle"
+            )
+            failures.append("activity throttled")
+        else:
+            print(
+                "  ✓ [activity] every tool call stamps, including inside the heartbeat throttle window"
+            )
+
+    return failures
+
+
 def run():
     failures = run_should_send_cases()
     failures += run_functional_case()
-    total = 4 + 2
+    failures += run_activity_stamp_case()
+    total = 4 + 2 + 1
     print(f"\n{total - len(failures)}/{total} passed")
     return 1 if failures else 0
 

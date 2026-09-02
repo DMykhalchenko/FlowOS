@@ -193,13 +193,28 @@ def run_functional_case():
         else:
             print("  ✓ [functional] same state, different wording -> still 1 send")
 
-        # A real state change: permission (actionable) -> idle (informational). Different class,
-        # so it sends, and it must not claim the session "needs attention".
+        # A real state change: permission (actionable) -> idle (informational). Different class.
+        # flowos-ops#1605 CHANGED this deliberately: idle is no longer announced on the first
+        # event, because one event cannot distinguish "the operator is being kept waiting" from
+        # "the main loop is parked while background work runs". The first event records a
+        # baseline; the second confirms it. PERMISSION above is untouched and still immediate.
+        invoke("Claude is waiting for your input")
+
+        if len(sent) != 1:
+            print(
+                f"  ✗ the FIRST idle event must only baseline, not send, got {len(sent)}: {sent}"
+            )
+            ok = False
+        else:
+            print("  ✓ [functional] first idle event -> baseline only, no send")
+
+        # Second idle event with no tool activity in between -> genuinely parked, so announce it,
+        # and still not as "needs attention".
         invoke("Claude is waiting for your input")
 
         if len(sent) != 2:
             print(
-                f"  ✗ expected a send when the STATE changed (permission -> idle), got {len(sent)}: {sent}"
+                f"  ✗ a confirmed idle state must send on the second event, got {len(sent)}: {sent}"
             )
             ok = False
         elif "needs attention" in sent[1]:
@@ -209,10 +224,66 @@ def run_functional_case():
             ok = False
         else:
             print(
-                "  ✓ [functional] real state change -> a new send, announced as idle not attention"
+                "  ✓ [functional] confirmed idle -> a send, announced as idle not attention"
             )
 
         return [] if ok else [("functional", True, False)]
+
+
+def run_activity_confirmation_case():
+    """flowos-ops#1605 — THE regression test. A session that keeps making tool calls between
+    idle notifications must produce ZERO idle pings, and the control proves the suite can tell
+    the difference: the identical sequence with no tool activity does ping.
+
+    Fails without the fix: before it, every one of these events took the `state is None or
+    key mismatch` branch on the first and the ladder afterwards, so the busy session below sent
+    on event 1 exactly like the parked one.
+    """
+    failures = []
+
+    for label, busy, expected_sends in (
+        ("busy session (tool calls between notifications)", True, 0),
+        ("parked session (no tool calls) — control", False, 1),
+    ):
+        sent = []
+        hook.send_telegram = lambda text: (sent.append(text), True)[1]
+        hook.send_blocked_heartbeat = lambda: None
+
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["TMPDIR"] = tmp
+            os.environ["FLOWOS_SESSION_NAME"] = "test-session"
+            sid = "busysess0000" if busy else "parkedses000"
+            clock = {"t": 1_000_000}
+
+            def invoke():
+                payload = json.dumps(
+                    {"message": "Claude is waiting for your input", "session_id": sid}
+                )
+                old_stdin = sys.stdin
+                sys.stdin = io.StringIO(payload)
+                try:
+                    hook.main()
+                finally:
+                    sys.stdin = old_stdin
+
+            # Four notifications ~60s apart — the shape of the 45-minute window in the issue.
+            for i in range(4):
+                if busy:
+                    # a tool call happened since the previous notification
+                    with open(hook.activity_path(sid), "w", encoding="utf-8") as f:
+                        f.write(str(clock["t"]))
+                clock["t"] += 60
+                invoke()
+
+            ok = len(sent) == expected_sends
+            mark = "✓" if ok else "✗"
+            print(
+                f"  {mark} [activity: {label}] 4 idle notifications -> {len(sent)} send(s) (expected {expected_sends})"
+            )
+            if not ok:
+                failures.append(label)
+
+    return failures
 
 
 def run_classify_cases():
@@ -261,7 +332,8 @@ def run():
     failures += run_extract_cases()
     failures += run_classify_cases()
     failures += run_functional_case()
-    total = len(CASES) + 4 + 6 + 4
+    failures += run_activity_confirmation_case()
+    total = len(CASES) + 4 + 6 + 5 + 2
     print(f"\n{total - len(failures)}/{total} passed")
     return 1 if failures else 0
 
