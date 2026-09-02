@@ -107,10 +107,25 @@ else
   emit "  ⚠ msg watch NOT running — you will silently miss peer dispatches and collision flags (AGENTS.md → Telegram Channel; this has caused duplicate work twice). ${watch_recipe}"
 fi
 
-# 3. Build node — warn ONLY when this host is a registered node that's down/stale (the
-#    stale-node failure mode: the systemd unit died, the node aged out, CI stalled). An
-#    ordinary machine that was never a build node stays silent, so the ⚠ keeps meaning
-#    "something's wrong" instead of firing every session everywhere.
+# 3. Build node — informational only. The FLEET IS PAUSED (owner ruling 2026-09-02, FlowOS#4951:
+#    "не хочу чтобы рабочие машины сейчас брали билды, пусть пока билдит GH"), so a host that is
+#    registered but not serving is in the WANTED state and this block must not prescribe bringing
+#    it back. It did, until #4951: the line below told a session to run 'flowos node service
+#    install', a session did exactly that, and the owner rolled it back within the hour — a
+#    session-start ⚠ reads as an obligation, which is precisely why the wrong one is expensive.
+#
+#    It also does not tell anyone to STOP a node. Branch protection is NOT the reason — `main` already
+#    requires the GitHub Actions `ci` check, not the daemon's `flowos/ci` (contexts:["ci"], measured
+#    under an admin credential 2026-09-02), so GitHub's own merge gate survives a stopped fleet. The
+#    reason is `flowos pr merge`, the only merge path this project permits: `PipelineWatchService`
+#    enqueues a fleet run on every push whether or not a node is online, so at zero capacity every
+#    head acquires a permanently-queued run and `PrMergeGate`'s in-flight refusal fires before it can
+#    reach the GitHub-`ci` fallback flowos-ops#1588 added. Tracked as flowos-ops#1597.
+#
+#    Reversing the pause (rule 1's "если будут машины помощнее — вернём назад") means restoring the
+#    prescription here, not adding a new mechanism — this comment is the record of why it left.
+#    An ordinary machine that was never a build node stays silent either way, so the ⚠ keeps
+#    meaning "something's wrong" instead of firing every session everywhere.
 node_host="$(hostname 2>/dev/null || echo '')"
 node_line="$([ -n "$node_host" ] && timeout 6 flowos node list 2>/dev/null | grep -iF "$node_host" | head -1)"
 if pgrep -f 'flowos node serve' >/dev/null 2>&1; then
@@ -120,9 +135,9 @@ if pgrep -f 'flowos node serve' >/dev/null 2>&1; then
     emit "  • build node: serving${node_host:+ ($node_host)}"
   fi
 elif [ -n "$node_line" ]; then
-  emit "  ⚠ build node '${node_host}' is REGISTERED but 'flowos node serve' isn't running — it won't claim CI/deploy jobs. Restart: 'flowos node service install' (+ 'loginctl enable-linger \$USER')."
+  emit "  • build node '${node_host}': registered, not serving — EXPECTED while the fleet is paused (#4951). CI builds on the GitHub Actions 'ci' workflow. Do NOT start it to 'fix' this."
 elif [ "${FLOWOS_EXPECT_BUILD_NODE:-}" = "1" ]; then
-  emit "  ⚠ build node expected here (FLOWOS_EXPECT_BUILD_NODE=1) but not serving — 'flowos node service install'."
+  emit "  ⚠ build node expected here (FLOWOS_EXPECT_BUILD_NODE=1) but not serving. That variable is an explicit opt-out of the #4951 pause — if you did not set it deliberately, unset it rather than running 'flowos node service install'."
 fi
 
 # 3b. Claude Code usage budget (flowos-ops#827) — surface today's + rolling-7-day

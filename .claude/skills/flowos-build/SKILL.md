@@ -22,7 +22,9 @@ pwsh ./dev.ps1 fast
 pwsh ./dev.ps1 test
 
 # Full CI — build + unit tests + coverage XML + format check. Pre-push runs this ONLY when
-# FLOWOS_HOOK_CI=1 (opt-in); by default local CI is skipped and the daemon pipeline reports flowos/ci.
+# FLOWOS_HOOK_CI=1 (opt-in); by default local CI is skipped and CI runs on push — the GitHub Actions
+# `ci` workflow, which invokes this same entry point, plus the daemon pipeline's flowos/ci when the
+# build-node fleet is serving (paused by owner ruling 2026-09-02 — FlowOS#4951).
 pwsh ./dev.ps1 ci
 
 # Unit tests only, with Coverlet XML + HTML report (artifacts/coverage-report/)
@@ -48,7 +50,7 @@ pwsh ./dev.ps1 migration -Module Payments -Name AddPaymentExpiry
 
 Coverage HTML report is written to `artifacts/coverage-report/index.html`. `reportgenerator` must be installed first — `pwsh ./dev.ps1 setup` handles this.
 
-**Gates are non-blocking by default** — build and tests never block `commit`/`push`. Pre-commit runs only fast checks: gitleaks secret scan + `dotnet format` of staged files, plus two content gates that warn (never block) by default — **canon-check** (`flowos ui canon-check --staged`, when `src/Web/**` is staged; enforce with `FLOWOS_HOOK_CANON=1`) and **diagram-drift** (`flowos diagram check <touched-modules>`, when a module's `Domain/*.cs` is staged; enforce with `FLOWOS_HOOK_DIAGRAM=1`). A drift finding means a module's class diagram no longer matches its domain types — regenerate with `flowos diagram check --fix <Module>`. Pre-push skips local CI. Build + tests run on push via the daemon pipeline, which reports the `flowos/ci` check on the PR. Opt in to local synchronous gates with `FLOWOS_HOOK_BUILD=1` (pre-commit `./dev.ps1 fast`) or `FLOWOS_HOOK_CI=1` (pre-push `./dev.ps1 ci`) — both stamp-cached (below). If a gate (or a hook check) fails, fix it — never use `--no-verify`. SSH push drops (`Connection closed by remote host`) are mitigated by a keepalive: `git config core.sshCommand "ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4"`.
+**Gates are non-blocking by default** — build and tests never block `commit`/`push`. Pre-commit runs only fast checks: gitleaks secret scan + `dotnet format` of staged files, plus two content gates that warn (never block) by default — **canon-check** (`flowos ui canon-check --staged`, when `src/Web/**` is staged; enforce with `FLOWOS_HOOK_CANON=1`) and **diagram-drift** (`flowos diagram check <touched-modules>`, when a module's `Domain/*.cs` is staged; enforce with `FLOWOS_HOOK_DIAGRAM=1`). A drift finding means a module's class diagram no longer matches its domain types — regenerate with `flowos diagram check --fix <Module>`. Pre-push skips local CI. Build + tests run on push, and **two executors can post a check**: the GitHub Actions `ci` workflow (`.github/workflows/ci.yml`, which runs this same `./dev.ps1 ci` rather than re-declaring the steps) and the daemon pipeline, which posts `flowos/ci` from a build-node run. **The fleet is PAUSED by owner ruling (2026-09-02, FlowOS#4951)** — paused, not decommissioned — so GHA is what actually runs today. Do not start a build node to make a queued `flowos/ci` move. `main`'s required context is already the GitHub Actions `ci` check (`contexts:["ci"]`, measured under an admin credential 2026-09-02), so an unresolved `flowos/ci` does not block GitHub's gate — it blocks `flowos pr merge`, which is a tracked defect (flowos-ops#1597) rather than a chore for you. Opt in to local synchronous gates with `FLOWOS_HOOK_BUILD=1` (pre-commit `./dev.ps1 fast`) or `FLOWOS_HOOK_CI=1` (pre-push `./dev.ps1 ci`) — both stamp-cached (below). If a gate (or a hook check) fails, fix it — never use `--no-verify`. SSH push drops (`Connection closed by remote host`) are mitigated by a keepalive: `git config core.sshCommand "ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4"`.
 
 ## Container-backed suites — the endpoint, not the CLI (FlowOS#3434)
 

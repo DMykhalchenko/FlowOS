@@ -57,6 +57,28 @@ def record_sent(path: str, now: int) -> None:
         pass
 
 
+def activity_path(session_id: str) -> str:
+    tmpdir = os.environ.get("TMPDIR", "/tmp")
+    return os.path.join(tmpdir, f"flowos-activity-{session_id or 'nosid'}.state")
+
+
+def record_activity(session_id: str, now: int) -> None:
+    """flowos-ops#1605: stamp EVERY tool call, outside the heartbeat throttle.
+
+    `notify-attention` needs to know whether this session did anything between two idle
+    notifications (~60s apart), and the throttled state file above cannot answer that: it
+    is deliberately only refreshed every HEARTBEAT_INTERVAL_SECONDS, so a busy session and
+    a parked one look identical through it for up to five minutes. One small local write
+    per tool call is the cost; no process is spawned, so the fire-and-forget latency
+    argument for throttling the daemon call does not apply here.
+    """
+    try:
+        with open(activity_path(session_id), "w", encoding="utf-8") as f:
+            f.write(str(now))
+    except Exception:
+        pass
+
+
 def spawn_heartbeat() -> None:
     try:
         subprocess.Popen(
@@ -75,6 +97,7 @@ def main() -> int:
     session_id = extract_session_id(payload)
     path = state_path(session_id)
     now = int(time.time())
+    record_activity(session_id, now)
 
     if not should_send(path, now):
         return 0
