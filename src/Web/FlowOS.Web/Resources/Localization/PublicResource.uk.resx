@@ -1876,6 +1876,9 @@
   <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
     <value>Поки без занять</value>
   </data>
+  <data name="Feed.Practitioner.NowTeachesAt" xml:space="preserve">
+    <value>Тепер веде в {0}</value>
+  </data>
   <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
     <value>Поки ніхто не веде ваші практики</value>
   </data>
