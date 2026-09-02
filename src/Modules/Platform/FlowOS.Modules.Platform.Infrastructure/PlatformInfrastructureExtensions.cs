@@ -162,6 +162,11 @@ public static class PlatformInfrastructureExtensions
         // trial. The Web composition root enumerates the affected subjects (cross-schema) and calls this.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>();
 
+        // #4901 — the live, act-triggered sibling of the backfill above: grants the SAME trial the moment a
+        // subject first meets a Pro gate, instead of only at registration or at the next deploy's backfill.
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IProTrialGrantService,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.ProTrialGrantService>();
+
         // #4482 — the self-service cancel action; SubscriptionBillingClient resolves this per-operation
         // from a fresh scope (ADR-0014), so it is Scoped like every other handler here.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.RequestSubscriptionCancellationHandler>();

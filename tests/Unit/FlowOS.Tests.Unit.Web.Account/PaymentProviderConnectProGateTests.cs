@@ -20,13 +20,30 @@ public sealed class PaymentProviderConnectProGateTests
     [InlineData(true)]
     public async Task ConnectAsync_NonProSubject_RefusesWithProRequired(bool practitionerSubject)
     {
-        var client = ClientWith(isPro: false);
+        // canGrantTrial: false — this subject has already had (and lapsed) a subscription, so #4901's
+        // trial fallback grants nothing and the refusal stands.
+        var client = ClientWith(isPro: false, canGrantTrial: false);
 
         var result = await client.ConnectAsync(
             Subject(practitionerSubject), PaymentProvider.LiqPay, "credential", Guid.NewGuid(), CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Equal("platform.pro_required", result.ErrorCode);
+    }
+
+    // #4901 — connecting the first online provider is one of the trial's triggers: a subject that has NEVER
+    // had a subscription gets one on this very attempt and passes, rather than being refused outright.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConnectAsync_NonProSubjectWithNoPriorSubscription_GrantsATrialAndPassesTheGate(bool practitionerSubject)
+    {
+        var client = ClientWith(isPro: false, canGrantTrial: true);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConnectAsync(
+            Subject(practitionerSubject), PaymentProvider.LiqPay, "credential", Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Contains("ConnectPaymentProviderHandler", ex.Message, StringComparison.Ordinal);
     }
 
     // The owner's ruling narrows the gate to ONLINE rails: PrivatBank's «Термінал» is a card handed over at
@@ -79,10 +96,11 @@ public sealed class PaymentProviderConnectProGateTests
         ? PaymentsSubject.Practitioner(Guid.NewGuid())
         : PaymentsSubject.Studio(Guid.NewGuid());
 
-    private static PaymentProviderConnectionsClient ClientWith(bool isPro, bool? proKindIsPractitioner = null)
+    private static PaymentProviderConnectionsClient ClientWith(bool isPro, bool? proKindIsPractitioner = null, bool canGrantTrial = false)
     {
         var services = new ServiceCollection();
         services.AddScoped<IProEntitlementQuery>(_ => new StubEntitlementQuery(isPro, proKindIsPractitioner));
+        services.AddScoped<IProTrialGrantService>(_ => new StubTrialGrantService(canGrantTrial));
         return new PaymentProviderConnectionsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 
@@ -102,5 +120,14 @@ public sealed class PaymentProviderConnectProGateTests
 
         public Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken)
             => Task.FromResult(false);
+    }
+
+    // #4901 — stands in for the trial-grant fallback the gate consults before refusing. `canGrant: true`
+    // simulates a subject that has never had a subscription (the trial's own idempotency lives in
+    // ProTrialGrantServiceTests, not here — this only proves the CLIENT reacts correctly to either answer).
+    private sealed class StubTrialGrantService(bool canGrant) : IProTrialGrantService
+    {
+        public Task<bool> EnsureTrialAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(canGrant);
+        public Task<bool> EnsureTrialAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(canGrant);
     }
 }

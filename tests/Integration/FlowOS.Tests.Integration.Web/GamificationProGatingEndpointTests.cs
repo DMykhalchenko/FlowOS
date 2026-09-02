@@ -66,6 +66,20 @@ public sealed class GamificationProGatingEndpointTests : IDisposable
         Assert.Contains("platform.pro_required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
+    // #4901 — the first act at a Gamification door is one of the trial's triggers: a non-Pro studio that has
+    // never had a subscription gets one on this very request and passes, rather than being refused outright.
+    [Fact]
+    public async Task NonProStudio_WithNoPriorSubscription_GrantsATrialAndPassesTheDoor()
+    {
+        _factory.Entitlement.IsPro = false;
+        _factory.TrialGrant.CanGrant = true;
+        using var client = Client();
+
+        var response = await client.SendAsync(Request(HttpMethod.Get, "/gamification/rewards"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task ProStudio_PassesTheSameDoorThatRefusesANonProOne()
     {
@@ -146,6 +160,7 @@ internal sealed class GamificationGatingWebFactory : WebApplicationFactory<Progr
     private readonly string _dbName = "gami-pro-" + Guid.NewGuid().ToString("N");
 
     public MutableProEntitlementQuery Entitlement { get; } = new();
+    public MutableProTrialGrantService TrialGrant { get; } = new();
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {
@@ -191,6 +206,9 @@ internal sealed class GamificationGatingWebFactory : WebApplicationFactory<Progr
 
             // The gate under test — a toggleable fake stands in for the real subscription read (#3179).
             services.AddSingleton<IProEntitlementQuery>(Entitlement);
+            // #4901 — the trial-grant fallback the gate consults before refusing; defaults to CanGrant=false
+            // so existing refusal tests are unaffected without opting in.
+            services.AddSingleton<IProTrialGrantService>(TrialGrant);
 
             services.AddAuthentication(MediaTestAuthHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, MediaTestAuthHandler>(MediaTestAuthHandler.SchemeName, _ => { });

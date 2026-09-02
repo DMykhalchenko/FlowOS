@@ -171,9 +171,20 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         // payer who is not in the room. PrivatBank's «Термінал» is a card handed over at the desk — the same
         // «Оплата в студії» the free plan already offers, in plastic instead of cash — so gating it would
         // charge for the thing the free plan is defined by.
+        // #4901 — connecting the FIRST online provider is itself an act that needs Pro, so it is one of the
+        // trial's triggers: a subject refused above has never had a subscription and may never have chosen
+        // one, rather than having declined it. EnsureTrialAsync is idempotent (a lapsed subject gets nothing),
+        // so this never re-grants a trial that already ran out.
         if (provider.IsOnline()
             && !await IsProAsync(scope, subject, cancellationToken).ConfigureAwait(false))
-            return PaymentsAdminResult.Fail("platform.pro_required");
+        {
+            var trials = scope.ServiceProvider.GetRequiredService<IProTrialGrantService>();
+            var granted = subject.IsPractitioner
+                ? await trials.EnsureTrialAsync(new PlatformActorId(subject.Id), cancellationToken).ConfigureAwait(false)
+                : await trials.EnsureTrialAsync(new TenantId(subject.Id), cancellationToken).ConfigureAwait(false);
+            if (!granted)
+                return PaymentsAdminResult.Fail("platform.pro_required");
+        }
 
         var handler = scope.ServiceProvider.GetRequiredService<ConnectPaymentProviderHandler>();
         try
