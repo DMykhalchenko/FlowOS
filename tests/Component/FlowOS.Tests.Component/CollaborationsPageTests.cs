@@ -148,6 +148,24 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.Single(links);
     }
 
+    // #4968 — the empty hint used to read "… once your profile is active", a precondition every
+    // viewer of this page has already met: Activate() needs one discipline, SettingsPage activates in
+    // the same submit that saves them, and PractitionerGateLayout redirects anyone without them. The
+    // guard is on the CLAIM, not the sentence — any future rewording that reintroduces an activation
+    // precondition here fails, while an innocent copy edit does not.
+    [Fact]
+    public void EmptyState_DoesNotClaimTheProfileMustBecomeActive()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
+
+        var cut = RenderPage(AppFacet.Teacher);
+
+        var hint = cut.Find(".cl-empty-hint").TextContent;
+        Assert.NotEmpty(hint);
+        Assert.DoesNotContain("profile is active", hint, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("profile becomes active", hint, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void StatusPillRule_HasNoBackgroundOrPillRadius()
     {
