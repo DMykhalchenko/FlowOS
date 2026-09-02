@@ -240,6 +240,26 @@ student(PlatformActorId, from claim)
 Feed scope: **registered teachers only**. An unregistered teacher's slots are
 visible solely in the tenant-local studio schedule, never in the cross-tenant feed.
 
+### 7.1 The reverse direction — a studio's own audience sees its guest teachers (DEC-105)
+
+§7 above is the *forward* leg: a student's followed-teacher feed. The *reverse* leg —
+a studio's own audience seeing a guest teacher it hosts — is **not a new read model**:
+it composes the same primitives already documented here.
+
+- "The studio's audience" = the studio's `Relationships.FollowEdge` follower set
+  (`FollowedRef.ForStudio(tenantId)`, ADR-0016) — symmetric to `FollowedRef.ForActor`
+  above, and deliberately not CRM clients or bookings (DEC-105 — the same
+  RES-009 reasoning §4 gives for the forward edge: the relationship is not the
+  tenant's evidence to hold).
+- A "guest teacher" is derived, not stored: a `StudioInstructor` whose
+  `LinkedActorId` has an **Active** `StudioCollaboration` (DEC-032 consent) at that
+  tenant — the same roster-link facts §8 and §13.6 already describe.
+- `FollowedStudiosFeedSource` (Web composition root) already composes "for every
+  studio I follow → every open slot at that studio" with no instructor filter, so a
+  guest teacher's slots reach that audience today with **zero domain change**. See
+  DEC-105 for the full decision record and the two questions it leaves open
+  (active notification fan-out; a "guest at" badge).
+
 ---
 
 ## 8. Student↔tenant link — fix the existing defect (DEC-032 application)

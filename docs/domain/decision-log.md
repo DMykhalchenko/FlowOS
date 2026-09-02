@@ -4544,3 +4544,65 @@ broken one (#4788).
   legal step.
 - Next Action: close #4855 citing this entry; request the owner's explicit `--confirm` to add `dco` as
   a required branch-protection status check once the workflow has run green at least once on a real PR.
+
+## DEC-105
+- Title: "The studio's audience" (reverse roster visibility) is the studio's `FollowEdge`
+  follower set — not tenant CRM clients, bookings, or storefront visitors
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner call via #4906 domain-design review), recorded by Zenbook
+- Supersedes: nothing. It is the first definition of "studio audience" in this codebase; the term did
+  not exist as a domain concept before #4906.
+- Related: #4906 (Feature), #4334 (Epic), ADR-0010 (Relationships Platform Context), ADR-0016
+  (`FollowEdge` / `FollowedRef`), RES-009 (teacher↔student link is platform-owned, not
+  tenant-owned), DEC-032 (`StudioCollaboration` acceptance implies public/bookable slots)
+- Context: #4906 asks for a reverse visibility edge — a studio's own audience should see a guest
+  teacher it hosts via `StudioCollaboration`, turning the one-directional roster (teacher brings
+  students) into an audience exchange (studio also brings something). The issue states explicitly
+  that what counts as "the studio's audience" is undecided and non-trivial: a teacher's audience is
+  an explicit subscriber graph, but a studio has several candidate sets with different consent
+  shapes — tenant subscribers, CRM clients with active bookings, or storefront visitors.
+  Domain-design review (`flowos-domain-designer`, 2026-09-02) found that `Relationships.FollowEdge`
+  (ADR-0016) already generalises "followed" via `FollowedRef { Kind: Actor | Studio, Id }`, so
+  `FollowedRef.ForStudio(TenantId)` is an existing, shipped, consent-shaped "pull-subscribed to a
+  studio" edge — the same aggregate, same consent path (`EstablishFollow`/`Sever`, owner-only) as
+  teacher-follow. `FollowedStudiosFeedSource` already composes "for every studio I follow → every
+  open slot at that studio" with no filter on who the instructor is, so a guest teacher's slots
+  already reach that audience today, with zero domain change.
+- Decision:
+  - **The studio's audience is the set of platform actors holding an active `FollowEdge` with
+    `Followed = FollowedRef.ForStudio(tenantId)`.** This is deliberately symmetric with a teacher's
+    audience (`FollowedRef.ForActor`) and deliberately excludes tenant CRM clients, actors with
+    bookings, and anonymous storefront visitors — none of those are pull-subscribed platform
+    identities, and deriving audience from booking/act history would repeat the anti-pattern RES-009
+    already rejects for the teacher↔student edge (the studio holding the evidence of the
+    relationship, not the platform).
+  - A "guest teacher" at a tenant is a derived fact, not new stored state: a `StudioInstructor`
+    whose `LinkedActorId` corresponds to a practitioner holding an **Active** `StudioCollaboration`
+    at that tenant (set via `CollaborationActivated` → `CollaborationActivatedInstructorRosterHandler`).
+  - **Acceptance criterion "guest teacher is visible to the studio's audience in the feed" is
+    already satisfied by shipped code** (`FollowedStudiosFeedSource` + `DiscoveryFeedSource`,
+    verified by reading `src/Web/FlowOS.Web/Feed/DiscoveryFeedSource.cs` and
+    `FollowedStudiosFeedSource.cs`) — no new aggregate, entity, value object, or domain event is
+    added by this decision.
+  - **Pull-only / manual-subscription limits are satisfied by construction, not by a new invariant**:
+    studio-audience membership uses the same `FollowEdge` mechanism as teacher-follow, created only
+    by the follower's own action (ADR-0016 §4). No separate code path here could get consent wrong.
+    A guest teacher's slots are attributed at all only because the teacher already consented by
+    accepting the `StudioCollaboration` (DEC-032); this decision republishes already-public,
+    already-consented data into an already-consented follower list — it does not add a new consent
+    surface for the teacher.
+  - **Explicitly out of scope for this decision** (open questions, not decided here — see #4906):
+    whether passive feed presence is sufficient or an active notification fan-out on
+    `CollaborationActivated` is expected (would need a new `IOutboxEventHandler` and a reverse-index
+    query, `GetFollowersOfStudioAsync(TenantId)` — materially larger, its own Task); and whether a
+    guest teacher needs a distinguishing "guest at" badge in the feed (a UX/product call needing its
+    own `/frontend-ux` pass and canon touch, not decided by this entry).
+- Impacted Docs: this entry; `docs/architecture/domain/practitioner-client-relationship-blueprint.md`
+  gets a pointer to this decision so the studio-audience/guest-teacher composition is not re-derived
+  from source by the next reader.
+- Risks if Delayed: low — the underlying mechanism already ships; delay only means #4906 stays open
+  on an already-satisfied acceptance criterion for no domain reason.
+- Next Action: close #4906 citing this entry (acceptance criteria satisfied by existing shipped
+  behaviour, formalized here); file the notification-fan-out and guest-badge open questions as
+  separate issues only if the owner wants that scope pursued.
