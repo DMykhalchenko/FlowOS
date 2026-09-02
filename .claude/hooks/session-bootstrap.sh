@@ -114,11 +114,13 @@ fi
 #    install', a session did exactly that, and the owner rolled it back within the hour — a
 #    session-start ⚠ reads as an obligation, which is precisely why the wrong one is expensive.
 #
-#    It also does not tell anyone to STOP a node. Stopping the fleet is a sequenced operation, not
-#    a per-session action: `main`'s required context is still `flowos/ci`, which only a fleet run
-#    posts, so a node stopping before branch protection moves to the GitHub Actions `ci` context
-#    leaves every open PR with a required check nobody can close (FlowOS#4954 sat one node away
-#    from exactly that). That flip is tracked on #4951.
+#    It also does not tell anyone to STOP a node. Branch protection is NOT the reason — `main` already
+#    requires the GitHub Actions `ci` check, not the daemon's `flowos/ci` (contexts:["ci"], measured
+#    under an admin credential 2026-09-02), so GitHub's own merge gate survives a stopped fleet. The
+#    reason is `flowos pr merge`, the only merge path this project permits: `PipelineWatchService`
+#    enqueues a fleet run on every push whether or not a node is online, so at zero capacity every
+#    head acquires a permanently-queued run and `PrMergeGate`'s in-flight refusal fires before it can
+#    reach the GitHub-`ci` fallback flowos-ops#1588 added. Tracked as flowos-ops#1597.
 #
 #    Reversing the pause (rule 1's "если будут машины помощнее — вернём назад") means restoring the
 #    prescription here, not adding a new mechanism — this comment is the record of why it left.
