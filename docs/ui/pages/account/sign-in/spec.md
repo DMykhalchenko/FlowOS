@@ -13,7 +13,7 @@
 
 ## Layout (responsive) — flat form, dock like the nav-dock
 
-No panel: the form sits on the page tone (§0 lines-not-boxes). The `AuthDock` **is** the nav-dock — same `--dock` pill, 80px keys, hover/active/press-sink, lit-confirm glow (only the content differs).
+No panel: the form sits on the page tone (§0 lines-not-boxes). The `AuthDock` **is** the nav-dock — same `--dock` pill, min-width-80px keys that grow sideways for a long label rather than ellipsising it (#4815), hover/active/press-sink, lit-confirm glow (only the content differs).
 
 - **Language + theme** are one unit — [`AuthLangTheme`](../../../components/AuthLangTheme/spec.md): the `FlowLanguageSwitcher` in its **`Separated`** variant (`EN | UA`, active emphasized), with the theme toggle **directly under** it, ~6px gap, centred on the switcher's own middle (#2734). Not beside it, not top-right of the card.
 - **This is no longer a sign-in-only treatment (#3850).** The stack was ratified here first (#2656) while every other auth page kept a top-right toggle owned by `AccountLayout`, which `AccountLayout` then had to suppress for this one route. Navigating sign-in → forgot-password made the toggle jump corner-to-corner; owner ruling #3850 made the stack the norm for the whole funnel, `AccountLayout` renders no toggle at all, and the suppress-list is gone. See the component spec for what replaced it.

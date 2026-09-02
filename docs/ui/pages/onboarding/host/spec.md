@@ -66,11 +66,13 @@ shape of a plausible answer, and a Portland street does not do that for the audi
 
 **Step 4's confirm key is «Відкрити», not «Відкрити студію»** (owner call, 2026-08-31). Measured live
 at 390px: the `AuthDock` key's label slot renders 72px wide, and «Відкрити студію» needs 106px — it
-showed as «Відкрити …». The ceiling is not this page's: the ENGLISH «Open my studio» needs 86px in the
-same slot and has truncated since before this work, and `AuthDock` is shared across the whole auth
-funnel, so raising it is a sweep of its own — **#4815**. Shortening one label here is a deliberate local
-workaround around someone else's defect, recorded as such so the next reader does not mistake it for the
-translation's natural length.
+showed as «Відкрити …». The ceiling was not this page's: the ENGLISH «Open my studio» needed 86px in the
+same slot and had truncated since before this work, and `AuthDock` is shared across the whole auth
+funnel, so raising it was a sweep of its own — **#4815, shipped**: the key now grows sideways to fit its
+label instead of ellipsising it (matching FlowDock's own #3332 fix), so the slot is no longer a fixed
+72px ceiling. The shortened «Відкрити» here predates that fix and is left as-is — a translation choice,
+not a workaround forced by the ceiling anymore; reverting it to the fuller «Відкрити студію» is a
+separate, optional call for whoever owns that copy.
 
 The report named steps 1 and 3; a peer's comment added step 2; reading the page found step 4 and the
 dock in the same state. **Fixing the two steps that were reported would have left three-quarters of the
