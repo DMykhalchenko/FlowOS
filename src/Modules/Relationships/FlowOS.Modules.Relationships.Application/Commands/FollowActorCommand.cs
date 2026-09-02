@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
@@ -24,7 +25,7 @@ public sealed class FollowActorHandler
         // is the would-be FOLLOWER — the same direction FollowBlock.Open uses.
         var block = await _edges.FindFollowBlockAsync(command.FollowedId, command.FollowerId, cancellationToken).ConfigureAwait(false);
         if (block is not null)
-            throw new InvalidOperationException("follow.blocked");
+            throw new InvalidOperationException(DomainErrorCodes.Relationships.FollowBlocked);
 
         var edge = FollowEdge.Open(command.FollowerId, FollowedRef.ForActor(command.FollowedId));
         await _edges.AddFollowAsync(edge, cancellationToken).ConfigureAwait(false);
