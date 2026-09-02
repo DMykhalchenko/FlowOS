@@ -3035,7 +3035,7 @@
     <value>Rent charges</value>
   </data>
   <data name="RentCharges.Title" xml:space="preserve">
-    <value>What you owe</value>
+    <value>Settlements</value>
   </data>
   <data name="RentCharges.Loading" xml:space="preserve">
     <value>Loading…</value>

@@ -8,11 +8,13 @@
 | **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` |
 | **Archetype** | Cross-tenant list (`/practitioner/*` family — `CollaborationsPage`, `SpacesPage`), not a Стрічка feed cell. The fold rule (page-canon §6, "a management list is a feed cell") is per-tenant operational work; a practitioner's own cross-venue obligations have no single tenant to fold into. |
 | **Mockup** | `./mockup.html` |
-| **Status** | spec-first, not yet implemented (#4642, following #4625's domain-only `RentCharge`/DEC-096) |
+| **Status** | live — the page ships (`RentChargesPage.razor`, 89 lines), with `RentChargesPageTests` and the `RentChargesPageScopedCssTests` E2E scenario covering it. Read «spec-first, not yet implemented (#4642 …)» here until **#4969**, which is what that row said for as long as the page had existed: the spec was written ahead of the code, as intended, and then nothing moved the row when the code landed. |
 
 ## Purpose
 
 The practitioner's own list of rent charges owed **across every venue they lease from** — DEC-096's other half of "recorded and visible to the two parties" (the landlord's half lives in the «Оплати» feed cell, `RentChargeDetail`). **Read-only**: DEC-096 gives the practitioner no transition — only the landlord settles or waives (`RentCharge.Settle`/`Waive` read the caller's own tenant scope as the enforcement, and this route has none to offer). This page exists so a teacher can see what they owe without asking each studio individually, not so they can act on it.
+
+**Title — «Розрахунки» (#4969).** It read «Що ви винні» / "What you owe" until then. The old label was accusatory and answered neither "owed to whom" nor "for what", on a surface a practitioner sees routinely; the neutral term also survives the page becoming two-sided if it ever does. The string (`RentCharges.Title`) is reused as the header link on `/practitioner/collaborations`, so it names this page in two places and the rename moved both — see that page spec's #4642 bullet. The amount-in-a-badge idea raised alongside the rename was deliberately NOT taken: this page is read-only per DEC-096, and a total is a separate claim needing its own query.
 
 ## Entry point
 
