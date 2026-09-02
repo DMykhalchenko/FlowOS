@@ -1304,7 +1304,10 @@ switch ($Stage) {
         # green meaning the same thing. Costs ~12s.
         Invoke-Security -Enforce
         Invoke-Build -NoRestore
-        Invoke-Test -NoBuild -CollectCoverage
+        # Coverage collection temporarily disabled in `ci` (owner request, 2026-09-02) — re-enable
+        # by restoring -CollectCoverage once the cause of red `ci` checks on new PRs is confirmed
+        # and coverage is cleared as a contributor. Track: FlowOS#4942.
+        Invoke-Test -NoBuild
         Invoke-Format -VerifyOnly
         # FlowOS#4918: the twelfth pipeline step. `ci` claims to be the local mirror of the pipeline,
         # and it mirrored eleven of twelve — Invoke-Security is the `audit` step (vulnerable NuGet
