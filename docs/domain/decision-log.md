@@ -4606,3 +4606,67 @@ broken one (#4788).
 - Next Action: close #4906 citing this entry (acceptance criteria satisfied by existing shipped
   behaviour, formalized here); file the notification-fan-out and guest-badge open questions as
   separate issues only if the owner wants that scope pursued.
+
+## DEC-106
+- Title: The studio-facing value of the visibility mechanism — a teacher's own students see a
+  studio because they follow the teacher, not because they follow the studio
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (via #4851, sourced from a `flowos-marketing` measurement port, syntez-rnd
+  2026-08-31/09-01), recorded by Zenbook
+- Supersedes: nothing. This is the first ratified statement of the mechanism; it existed only as
+  code and as a private-repo growth memo before this entry.
+- Related: #4851 (this task), #4334 (Epic), DEC-094 (hoteling — primary customer and rent framing
+  this entry does not reopen), DEC-105 (the reverse direction — a studio's own audience seeing a
+  guest teacher via `FollowedRef.ForStudio`), DEC-093 (studio subscription pricing, ×3 over
+  practitioner, ruled on scale not on a named feature difference), RES-009 (teacher↔student bond is
+  platform-owned), `docs/product/target-audience.md` §Acquisition, `GetStudentFeedQuery.cs`
+- Context: a grep across `docs/` and every issue, open and closed, found no statement of the form "a
+  teacher who runs an event in a studio raises that studio's visibility for the teacher's own
+  students" — the nearest hit, `mission.md` L74-75, is about a studio giving an emerging
+  practitioner their first opportunity (trust multiplier), not about audience reach. The mechanism is
+  nonetheless fully built and deliberately cross-tenant: `GetStudentFeedHandler` resolves a student's
+  followed teachers to `StudioInstructor` rows by `LinkedActorId`, and
+  `IScheduleSlotRepository.GetBookingOpenByInstructorIdsAsync` carries no tenant predicate — a slot
+  reaches the feed of every student following that instructor, in whichever tenant the slot was
+  opened. `DEC-094` records the opposite-sounding but not-contradictory frame: the teacher is the
+  primary customer, the studio rents out space. Neither document explains what a studio gets for its
+  ×3 subscription price (DEC-093 L49-51 justifies the multiplier by scale, not by a named right or
+  feature); a `src/**` sweep for `SubscriptionSubjectKind.Studio` finds zero permission gates keyed
+  on it. The visibility a hosted teacher's own following brings is the only studio-facing answer
+  that exists in the system today.
+- Decision:
+  - **When a teacher with an established following runs an event at a studio, that event is pulled
+    into the feed of every student who follows the teacher — regardless of which studio the event is
+    at.** This is the studio's visibility benefit: hosting a teacher who has students exposes the
+    studio (as the event's venue) to an audience the studio did not itself build. The mechanism is
+    `GetStudentFeedQuery` / `GetBookingOpenByInstructorIdsAsync`, already shipped, unconditional on
+    tenant.
+  - **Two honest limits, stated alongside the benefit, never omitted from it:**
+    1. **Pull-only.** No outbox handler reacts to a slot's publication to notify a follower; a
+       student must open their own feed to see it. There is no push telling anyone "your teacher is
+       teaching."
+    2. **Follow is manual and rare.** No edge is created automatically after a session; a student
+       becomes an audience member only by finding and tapping "Стежити" in one of three UI surfaces.
+       The teacher's own-following that a studio can reach is therefore the subset of that teacher's
+       students who both registered on the platform **and** manually followed — at product launch,
+       close to zero. The mechanism is real and already-built; its yield on day one is not.
+  - **Relation to DEC-094, made explicit so this entry cannot be read as reopening it:** the teacher
+    remains the primary customer and the studio still only rents out space (DEC-094 rule 1: the event
+    owner takes the payment). This entry does not make the studio a co-owner of the audience or of
+    the event. It names a **derivative, secondary benefit that flows to the studio as a side-effect**
+    of hosting a teacher who has one — the studio's gain is reach, not revenue or ownership, and nets
+    to zero if the teacher has no following, which is consistent with "the practitioner is what the
+    network is built on," not a competing claim to it.
+  - **Not decided here:** whether this mechanism justifies the studio tier's current ×3 pricing
+    multiplier — that is DEC-093's ruling to revisit, not this entry's. This entry only establishes
+    that the mechanism is the ratified answer to "what does a studio get," so that question can be
+    evaluated against a named thing rather than against nothing.
+- Impacted Docs: `docs/product/target-audience.md` §Acquisition gets a pointer to this entry so the
+  studio side of acquisition is findable next to the practitioner side already written there.
+- Risks if Delayed: low for the mechanism itself (already shipped, unaffected by documentation
+  timing) — but every day the studio pricing tier goes unexplained in writing is a day the ×3
+  multiplier has no answer on record if asked.
+- Next Action: close #4851 citing this entry. If the owner wants the pricing-justification question
+  (DEC-093's multiplier) revisited in light of this mechanism's near-zero launch yield, file that as
+  its own issue rather than reopening it here.
