@@ -45,7 +45,7 @@ The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `no
 | Purpose | Command |
 |---------|---------|
 | Pre-planning scan (drift, metrics, CI, TODOs) | `flowos preplan` |
-| See test coverage and its trend | Read the **Test coverage** row of `project-health.md`. Coverage is collected by a `coverage` step that runs on **default-branch CI only** — one measurement per merge, which is the trend line (flowos-ops#625/#626). PR CI does not run it: collecting coverage re-runs the suite without build reuse, and PR CI is the throughput bottleneck — so a PR's coverage section is empty, deliberately. A build node needs `dotnet tool install --global dotnet-reportgenerator-globaltool`; without it the step fails visibly (it is optional, so it never fails the build) rather than reporting no number. |
+| See test coverage and its trend | Read the **Test coverage** row of `project-health.md`. Coverage is collected by a `coverage` step that runs on **default-branch CI only** — on a *build node*, so while the fleet is paused (FlowOS#4951) the trend line stops advancing and a flat coverage row means an unmeasured merge, not an unchanged one — one measurement per merge, which is the trend line (flowos-ops#625/#626). PR CI does not run it: collecting coverage re-runs the suite without build reuse, and PR CI is the throughput bottleneck — so a PR's coverage section is empty, deliberately. A build node needs `dotnet tool install --global dotnet-reportgenerator-globaltool`; without it the step fails visibly (it is optional, so it never fails the build) rather than reporting no number. |
 | Regenerate project-health / current-iteration reports on demand | `flowos report generate [--repo <owner>/<name>] [--all]` — same generator `ProjectReportScheduler` runs weekly (flowos-ops#550); writes to `.tmp/flowos/reports/<owner>-<name>/` |
 | Sync GitHub backlog to local store | `flowos sync` |
 | Governance drift across backlog | `flowos drift [--milestone <name>] [--failing-only]` |
@@ -76,7 +76,14 @@ The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `no
 
 **CI runs automatically on a push to an open PR** — as of flowos-ops#598. Do **not** trigger it by hand as a matter of course; that habit is a leftover from a real defect. `PipelineWatchService`, whose whole job is to notice a new PR head, was silently off on the VPS for the daemon's entire life there: the compose default was `${PIPELINE_ENABLED:-false}` and the variable never came along when the daemon moved hosts. **Zero** auto-triggered runs across 1973 — while `flowos issue finish` still ran CI once, so PRs showed a green check and nothing looked wrong. A `ci-on-push` health check now reports **Degraded** if it is ever off again.
 
-**The PR-gating CI run executes on a build node**, not inside the daemon (flowos-ops#597). `flowos pipeline list` names the node; runs from before flowos-ops#591 read `unrecorded`, because nothing recorded it then and a blank cell is not an invitation to guess.
+**The daemon's CI run executes on a build node**, not inside the daemon (flowos-ops#597). `flowos pipeline list` names the node; runs from before flowos-ops#591 read `unrecorded`, because nothing recorded it then and a blank cell is not an invitation to guess.
+
+> **It is no longer the PR-GATING run, and the fleet is PAUSED** (owner ruling 2026-09-02, FlowOS#4951 — «пусть пока > билдит GH», paused rather than decommissioned). `main`'s required context is the GitHub Actions `ci` check, not the
+> daemon's `flowos/ci` (measured under an admin credential, 2026-09-02). A `flowos/ci` left `queued, waiting for a node`
+> therefore does not block GitHub's merge gate — but it does block `flowos pr merge`, because `PipelineWatchService`
+> enqueues a fleet run on every push whether or not a node is online, so at zero capacity the in-flight refusal fires
+> before `PrMergeGate` can reach the GitHub-`ci` fallback flowos-ops#1588 added (flowos-ops#1597). **Do not start a node to clear it**;
+> that is a tracked defect, not a per-session chore.
 
 | Purpose | Command |
 |---------|---------|
@@ -90,7 +97,7 @@ The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `no
 | Deployed stack status | `podman ps` |
 | Container logs | `podman-compose -f compose.<env>.yaml logs -f web` (per `flowos-deploy` skill's compose files — that skill lives in the `flowos-ops` repo, not this one) |
 | Register / list build nodes | `flowos node register` · `flowos node list` |
-| Run as a build node (claim dispatched jobs) | `flowos node serve` · `flowos node service` (systemd user service) |
+| Run as a build node (claim dispatched jobs) | `flowos node serve` · `flowos node service` (systemd user service) — **the fleet is paused (FlowOS#4951); do not bring a node up to clear a queued `flowos/ci`** |
 | Bootstrap a node in one command | `flowos connect --tunnel <ssh-alias[:remote-port]> [--local-port <n>] [--serve] [--label <l>]` — idempotent: SSH tunnel + CLI init, and with `--serve` it registers and runs as a build node too |
 | Dispatch / list build-node jobs | `flowos job dispatch` · `flowos job list` |
 
