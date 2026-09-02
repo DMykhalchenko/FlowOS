@@ -26,7 +26,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `settings-target` | Still a standalone page today, but ratified to fold into a Settings-ring category — tracked by issue number. |
 | `profile-target` | Still a standalone page today, but ratified to fold into Profile's own edit-form drum — tracked by issue number. |
 | `linked-target` | Stays a dedicated page (not dissolving anywhere) but is ratified to gain a documented in-app link from elsewhere, since it currently has none — tracked by issue number. |
-| `admin-op` | A sanctioned `/admin/*` operational-management screen (page-canon §6's explicit carve-out — dedicated route, not projected into the feed). |
+| `admin-op` | A sanctioned `/platform/*` operational-management screen — `PlatformAdmin` authorization has no ring to project into, so these stay dedicated routes (page-canon §6, *Platform* section below). **Not** the old `/admin/*` studio carve-out: page-canon §6 retired that one (#2473) and every former `/admin/*` list route now redirects into a feed cell — see the *Admin / studio* section below. |
 
 ## Public / unauthenticated
 
@@ -163,36 +163,38 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 
-Every `list`/detail route below is `admin-op` per page-canon §6's explicit `/admin/*` carve-out (dedicated management screens, not projected into the feed) unless noted otherwise.
+**The `/admin/*` studio carve-out itself is RETIRED (page-canon §6, #2473).** Every one of the 13 former
+management-list screens now redirects into a Стрічка feed group — the fold is complete in code, route
+by route below. `admin-op` no longer applies to anything in this section; it survives only for the
+genuinely distinct `/platform/*` carve-out (see below).
 
 | Route | Page | Kind | Layout / Auth |
 |---|---|---|---|
-| `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | `admin-op` | gate / auth |
-| `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | `admin-op` | gate / auth |
+| `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | redirect | → `/me/feed?group=practitioners` — **folded into the «Практики» cell (#2543, epic #2473)** |
+| `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | redirect | → `/me/feed?group=slots` — **folded into the «Заняття» cell (#2532, epic #2473)** |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/import` | `Scheduling/ImportSchedulePage.razor` | `drill-in` | gate / auth — a §4a **form** (batch create), not a list: see `pages/admin/schedule/import/spec.md`. Entry point is an assist row in the «Заняття» feed cell. |
-| `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | `admin-op` | gate / auth |
+| `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | redirect | → `/me/feed?group=bookings` — **folded into the «Бронювання» cell (#2536, epic #2473)** |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
-| `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | `admin-op` | gate / auth |
+| `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | redirect | → `/me/feed?group=waitlist` — **folded into the «Лист очікування» cell (#2517, epic #2473)** |
 | `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | redirect | → `/calendar` — **retired, and NOT folded into a cell (#2527)**: it wrote the superseded `AttendanceRecord` model; attendance is marked on the class roster (ADR-0012's successor model). See `pages/admin/attendance/spec.md`. |
-| `/admin/crm` | `Admin/Crm/ClientListPage.razor` | `admin-op` | gate / auth |
+| `/admin/crm` | `Admin/Crm/ClientListPage.razor` | redirect | → `/me/feed?group=clients` — **folded into the «Клієнти» cell (#2540 shipped the cell, #2613 finished the fold — epic #2473)** |
 | `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | `drill-in` | gate / auth |
 | `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | `redirect` | gate / auth — **resolved (#2424)**: was a near-total duplicate of `/admin/crm`'s `?id=` inspector (FlowOS#1864's flagged alt-nav pair, confirmed still live in the 2026-07-11 audit, #2421). Had zero inbound links anywhere in the app. Now a thin redirect to `/admin/crm?id={ClientId}`, preserving any bookmark/deep-link |
-| `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | `admin-op` | gate / auth |
+| `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | redirect | → `/me/feed?group=memberships` — **folded into the «Абонементи» cell (#2529, epic #2473)** |
 | `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
 | `/admin/memberships/{MembershipId:guid}/edit` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
-| `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | `admin-op` | gate / auth — ⚠️ status filter is an unstyled native `<select>` |
+| `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | redirect | → `/me/feed?group=payments` — **folded into the «Оплати» cell (#2479, epic #2473)** |
 | `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | `drill-in` | gate / auth |
-| `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | `admin-op` | gate / auth |
-| `/admin/notifications/preferences` | `Admin/Notifications/NotificationPreferencesPage.razor` | `admin-op` | gate / auth |
+| `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | redirect | → `/me/feed?group=notifications` — **folded into the «Сповіщення» cell (#2514, epic #2473)** |
 | `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | redirect | → `/me/feed?group=achievements` — **folded into the «Досягнення» cell (#2506, epic #2473)**. The ⚠ this row used to carry ("verify vs deprecated Щаблі/numeric-leaderboard decisions") is **resolved**: RES-007 removed the *trust* tiers, not client achievements, and this screen never rendered a leaderboard — see `pages/admin/gamification/spec.md`. |
-| `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | `admin-op` | gate / auth — ⚠️ DataGrid overflows horizontally at 390px (no scroll wrapper) |
+| `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | redirect | → `/me/feed?group=products` — **folded into the «Товари» cell (#2512, epic #2473)** |
 | `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
 | `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
-| `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | `admin-op` | gate / auth — ⚠️ same DataGrid overflow |
+| `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | redirect | → `/me/feed?group=orders` — **folded into the «Замовлення» cell (#2520, epic #2473)** |
 | `/admin/shop/orders/new` | `Admin/Shop/PlaceOrderPage.razor` | `drill-in` | gate / auth |
-| `/admin/content` | `Admin/Content/ContentHubPage.razor` | `admin-op` | gate / auth |
+| `/admin/content` | `Admin/Content/ContentHubPage.razor` | redirect | → `/me/feed?group=content` — **folded into the «Контент» cell (#2510, epic #2473)** |
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | `drill-in` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | `drill-in` | gate / auth |
 | `/admin/settings` | `Admin/Settings/SettingsPage.razor` | `dock` (gear) | `MainLayout` / **staff** |
