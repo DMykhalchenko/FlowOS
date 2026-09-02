@@ -341,11 +341,20 @@
                             <FlowIcon Name="image" Size="24" />
                         </div>
                     }
-                    <label class="flow-btn-link" for="cs-cover-input">
-                        <FlowIcon Name="image" Size="14" />
-                        @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
-                    </label>
-                    <InputFile id="cs-cover-input" class="cs-cover-input" accept="image/jpeg,image/png,image/webp" OnChange="HandleCoverImageFileAsync" />
+                    @* #4766 — migrated off the raw InputFile onto FlowUpload's crop step (CropShape.Wide,
+                       same 16:9 shape the event-detail hero renders into). TriggerContent reproduces the
+                       old FlowIcon + label chrome; Label still carries the aria-label FlowUpload hands to
+                       assistive tech when a custom trigger is set. *@
+                    <FlowUpload Label="@(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)"
+                                TriggerClass="flow-btn-link"
+                                CropShape="CropShape.Wide"
+                                OnCropped="HandleCroppedCoverImage"
+                                OnTooLarge="@(_ => _coverImageNotice = Localizer["CreateSlot.CoverImageFileTooLarge"])">
+                        <TriggerContent>
+                            <FlowIcon Name="image" Size="14" />
+                            @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
+                        </TriggerContent>
+                    </FlowUpload>
                     @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
                     {
                         <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
@@ -476,7 +485,6 @@
     // ScheduleClient.UploadSlotCoverImageAsync only on save, and the resulting media URL is what's
     // carried into Create/UpdateSlotAsync. _coverImagePreview also seeds from the slot's existing
     // CoverImageUrl on edit-load, so "no new file picked" on an edit keeps the current image.
-    private const long MaxCoverImageBytes = 5 * 1024 * 1024;
     private string? _coverImagePreview;
     private byte[]? _pendingCoverImageBytes;
     private string? _pendingCoverImageContentType;
@@ -871,31 +879,15 @@
         _bookedCount = availability?.BookedCount;
     }
 
-    // #2095 — mirrors VenuesPage.HandlePhotoFileAsync: buffer the picked file (capped at 5 MB, matching
-    // the Hall/Venues photo control), show an immediate data-URI preview, and hold the bytes for upload
-    // on save (not on pick — an abandoned create/edit should never orphan an uploaded file).
-    private async Task HandleCoverImageFileAsync(InputFileChangeEventArgs e)
+    // #4766 — mirrors VenuesPage.HandleCroppedPhoto: FlowUpload's crop step already applied the size
+    // guard to the cropped output (OnTooLarge), so it is not repeated here. Hold the cropped bytes for
+    // upload on save (not on pick — an abandoned create/edit should never orphan an uploaded file).
+    private void HandleCroppedCoverImage(CroppedImage image)
     {
-        var file = e.File;
         _coverImageNotice = null;
-        if (file.Size > MaxCoverImageBytes)
-        {
-            _coverImageNotice = Localizer["CreateSlot.CoverImageFileTooLarge"];
-            return;
-        }
-        try
-        {
-            using var ms = new MemoryStream();
-            await file.OpenReadStream(MaxCoverImageBytes).CopyToAsync(ms);
-            _pendingCoverImageBytes = ms.ToArray();
-            _pendingCoverImageContentType = file.ContentType;
-            _coverImagePreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(_pendingCoverImageBytes)}";
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Cover image upload failed");
-            _coverImageNotice = Localizer["CreateSlot.CoverImageUploadError"];
-        }
+        _pendingCoverImageBytes = image.Bytes;
+        _pendingCoverImageContentType = image.ContentType;
+        _coverImagePreview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
     }
 
     // Resolves the cover image URL to carry into the save commands: uploads the pending file if one was
