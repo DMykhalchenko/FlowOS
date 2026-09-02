@@ -31,6 +31,16 @@ resolve the actor — no extra query), never the `ActorSlug` route parameter. Th
 `href`, not its text — the same rule the sibling tenant page already followed for its
 tenant-name eyebrow (`/pages/{tenant}/{page}` → `/s/{tenant}`).
 
+**Share (#4849).** Same row-and-behaviour pair as the sibling tenant route: the back-link and a
+**Share** button share one flex row (`.pub-content-toprow`), Share pinned right
+(`margin-inline-start: auto`) so it holds its position whether or not the back-link renders (it
+does not when `_authorSlug` is null). `ShareAsync` calls the same `js/share.js` `shareOrCopy` the
+practitioner profile (#2450) and the tenant sibling route use — native share, clipboard fallback,
+icon-swap-to-check + 2s "Copied". Localization keys **`ContentPage.ActionShare`/`.ActionShareCopied`**
+(shared with the tenant sibling — this route and that one are, per this spec's own Purpose section,
+"deliberately the same design"). Shares `CanonicalUrl` and `_page.EffectiveTitle` — the same derived
+values the `<title>`/`og:title`/canonical tags already use (#4845), never the raw author input.
+
 ## Behaviour
 
 1. **Resolve author** by `ActorSlug` → if no profile, or the practitioner's public page doesn't resolve, fall to the not-found branch (see States) — this route does **not** independently reject a suspended/draft actor; it relies on `GetPublicProfileBySlugAsync` returning null for a non-discoverable actor (same privacy boundary as `/p/{slug}` itself — trust-economy.md §7).
@@ -53,6 +63,12 @@ tenant-name eyebrow (`/pages/{tenant}/{page}` → `/s/{tenant}`).
 Other rows (background refresh, partial failure, validation, mutation-*) don't apply — this is a read-only anonymous render.
 
 ## Discrepancies / backlog
+
+- **#4849's "generated social image" half is NOT a rendered card here either** — same call as the
+  tenant sibling route, and for the same reason: `SocialImage.Resolve`'s fallback chain (own image
+  → static platform default) already closed the "og:image never omitted" gap #4849 named, via
+  #4843/#4845, both merged after #4849 was filed. No per-page title/identity image generation was
+  built (owner call, 2026-09-02).
 
 - Loading state is plain text ("Loading…"), not a skeleton reserving the final layout's dimensions — page-canon §8's "initial loading" row calls for "zero layout shift while data is in flight"; this page will shift once content resolves.
 - The not-found branch is a single generic message for three distinct causes (no author / no page / unpublished page) — correct for privacy (never confirm a specific cause), but worth a design pass on whether *some* differentiation is safe to add without leaking existence (e.g. distinguishing "bad slug entirely" from "content not public yet" is arguably safe if the author's own root profile at `/p/{ActorSlug}` still resolves).

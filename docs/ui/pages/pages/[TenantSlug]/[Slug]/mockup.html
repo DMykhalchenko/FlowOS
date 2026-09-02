@@ -25,6 +25,13 @@ h1.block-heading { font-family:var(--serif); font-size:var(--text-2xl); margin:0
 .notfound-text { color:var(--sumi-3); font-size:var(--text-sm); }
 .flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; }
 .blank-gap-note { color:var(--rose); font-size:12px; padding-top:24px; }
+/* #4849 — the eyebrow + Share sit in one flex row; Share holds the right edge via
+   margin-inline-start:auto whether or not the eyebrow renders (no tenant name → Share alone). */
+.pub-content-toprow { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; }
+.pub-content-share { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 10px;
+  margin-inline-start:auto; background:none; border:none; border-radius:var(--r-md); color:var(--sumi-2);
+  font:600 13px/1.2 var(--sans); cursor:pointer; }
+.pub-content-share svg { width:17px; height:17px; }
 /* #4736 — a CTA is a button with its own margin. The MARGIN is the separator: two adjacent CTAs
    used to render as one run-on word because this class had no rule at all in the page's own
    scoped sheet. --take-dark, not --take: --ink-on-take on plain --take is 3.70:1 (#3393/#3493). */
@@ -43,6 +50,13 @@ h1.block-heading { font-family:var(--serif); font-size:var(--text-2xl); margin:0
     </div>
 
     <div class="state-panel is-active" data-state="loaded">
+      <div class="pub-content-toprow">
+        <a class="pub-content-eyebrow flow-link" href="#">&larr; Riverside Yoga Studio</a>
+        <button type="button" class="pub-content-share">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg>
+          <span>Share</span>
+        </button>
+      </div>
       <h1 class="block-heading">Studio policies</h1>
       <!-- #4736 — this mockup was ALREADY right: it has carried the "Published" predicate since
            it was drawn, and the CODE was the half that drifted, rendering the date bare until a

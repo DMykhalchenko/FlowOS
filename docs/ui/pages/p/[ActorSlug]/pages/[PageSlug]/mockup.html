@@ -17,8 +17,14 @@ body { margin:0; font-family: var(--sans); }
 .state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
 .state-panel { display:none; }
 .state-panel.is-active { display:block; }
-.pub-header { display:flex; align-items:center; gap:8px; margin-bottom:24px; font-size:var(--text-sm); }
+.pub-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:24px; font-size:var(--text-sm); }
 .pub-header a { color:var(--sumi-3); text-decoration:none; }
+/* #4849 — Share holds the right edge via margin-inline-start:auto whether or not the back-link
+   renders (no author back-link → Share alone, still right-aligned). */
+.pub-content-share { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 10px;
+  margin-inline-start:auto; background:none; border:none; border-radius:var(--r-md); color:var(--sumi-3);
+  font:600 13px/1.2 var(--sans); cursor:pointer; }
+.pub-content-share svg { width:17px; height:17px; }
 h1.block-heading { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 20px; }
 .block { margin-bottom:22px; line-height:1.7; color:var(--sumi-2); }
 .block--cta a { color:var(--take); text-decoration:none; }
@@ -38,7 +44,13 @@ h1.block-heading { font-family:var(--serif); font-size:var(--text-2xl); margin:0
     </div>
 
     <div class="state-panel is-active" data-state="loaded">
-      <div class="pub-header"><a href="#">← Ada Lovelace</a></div>
+      <div class="pub-header">
+        <a href="#">← Ada Lovelace</a>
+        <button type="button" class="pub-content-share">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg>
+          <span>Share</span>
+        </button>
+      </div>
       <h1 class="block-heading">About my teaching</h1>
       <div class="block">I've been teaching Vinyasa and restorative yoga for over a decade,
       focused on making the practice accessible regardless of experience level.</div>

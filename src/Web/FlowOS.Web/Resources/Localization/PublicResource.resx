@@ -1429,6 +1429,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ContentPage.Archived" xml:space="preserve">
     <value>Archived</value>
   </data>
+  <data name="ContentPage.ActionShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ContentPage.ActionShareCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
   <data name="Feed.GroupProducts" xml:space="preserve">
     <value>Products</value>
   </data>

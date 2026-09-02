@@ -4,6 +4,7 @@
 @attribute [AllowAnonymous]
 @using System.Globalization
 @using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Web.Components
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Localization
 @using FlowOS.Web.SEO
@@ -11,24 +12,25 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<PublicContentPage> Logger
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>@(Page?.EffectiveTitle ?? Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
 <HeadContent>
     @if (Page is not null)
     {
-        var canonical = Nav.BaseUri.TrimEnd('/') + "/pages/" + TenantSlug + "/" + Slug;
         <meta name="description" content="@Page.EffectiveDescription" />
         <meta property="og:title" content="@Page.EffectiveTitle" />
         <meta property="og:description" content="@Page.EffectiveDescription" />
         <meta property="og:type" content="article" />
-        <meta property="og:url" content="@canonical" />
+        <meta property="og:url" content="@CanonicalUrl" />
         <meta property="og:image" content="@SocialImage.Resolve(Nav.BaseUri, Page.EffectiveOgImageUrl, Page.EffectiveOgImageMediaRef)" />
         @* #3757 — this was the one og:*-complete surface missing twitter:* entirely, so a link shared
            to Twitter/X degraded to a bare og:* fallback while every other public page carried a card. *@
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content="@Page.EffectiveTitle" />
         <meta name="twitter:description" content="@Page.EffectiveDescription" />
-        <link rel="canonical" href="@canonical" />
+        <link rel="canonical" href="@CanonicalUrl" />
     }
 </HeadContent>
 
@@ -71,13 +73,22 @@ else if (Page is not null)
                page's only links were / and /practitioners: a visitor arriving from search could reach
                the whole platform and never the studio whose page they were reading. The actor-scoped
                sibling route has carried a back-to-author link here since it was built. *@
-            @if (!string.IsNullOrWhiteSpace(Page.TenantName))
-            {
-                @* The ← is the affordance. Without it the eyebrow is a link that reads as a label —
-                   verified live: the row was indistinguishable from static text. The actor-scoped
-                   sibling route has always prefixed its back-link this way; this is that pattern. *@
-                <a class="pub-content-eyebrow" href="@($"/s/{TenantSlug}")">← @Page.TenantName</a>
-            }
+            <div class="pub-content-toprow">
+                @if (!string.IsNullOrWhiteSpace(Page.TenantName))
+                {
+                    @* The ← is the affordance. Without it the eyebrow is a link that reads as a label —
+                       verified live: the row was indistinguishable from static text. The actor-scoped
+                       sibling route has always prefixed its back-link this way; this is that pattern. *@
+                    <a class="pub-content-eyebrow" href="@($"/s/{TenantSlug}")">← @Page.TenantName</a>
+                }
+                @* #4849 — every actor is expected to promote this page themselves; the practitioner
+                   profile has carried this same copy-link share since #2450, and a page with nothing
+                   to promote it stayed unshareable by design gap, not by intent. *@
+                <button type="button" class="pub-content-share" @onclick="ShareAsync">
+                    <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="17" />
+                    <span>@(_justCopied ? Localizer["ContentPage.ActionShareCopied"] : Localizer["ContentPage.ActionShare"])</span>
+                </button>
+            </div>
             <h1 class="pub-content-title">@Page.Title</h1>
             @if (Page.PublishedAt is not null)
             {
@@ -165,6 +176,13 @@ else if (Page is not null)
     private bool _notFound;
     private bool _error;
 
+    // Share (#4849): same copy-link pattern as the practitioner profile (#2450) — native share
+    // where the platform offers it, clipboard copy as the fallback.
+    private IJSObjectReference? _shareModule;
+    private bool _justCopied;
+
+    private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/pages/" + TenantSlug + "/" + Slug;
+
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
@@ -193,5 +211,27 @@ else if (Page is not null)
         {
             _loading = false;
         }
+    }
+
+    private async Task ShareAsync()
+    {
+        if (Page is null) return;
+
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, Page.EffectiveTitle);
+
+        if (result != "copied") return;
+
+        _justCopied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _justCopied = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shareModule is not null)
+            await _shareModule.DisposeAsync();
     }
 }
