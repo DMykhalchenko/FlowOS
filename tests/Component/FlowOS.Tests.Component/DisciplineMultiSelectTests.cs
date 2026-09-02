@@ -5,10 +5,12 @@ using FlowOS.Web.Components.Shared;
 namespace FlowOS.Tests.Component;
 
 // FlowOS#4104 — the shared discipline-selection component (component-canon §2 — Discipline
-// multiselect). Three properties get their own test, mirroring how the retired DisciplineChips/
-// .ob-disc-row surfaces were verified: the Dropdown trigger must actually gate the panel; select-all
-// must toggle every filtered entry, not just the visible label; and Inline mode must never render a
-// trigger at all (it has no open/closed state to gate).
+// multiselect). Each behaviour the retired DisciplineChips/.ob-disc-row surfaces were verified for
+// gets its own test: the Dropdown trigger must actually gate the panel; select-all must toggle every
+// filtered entry, not just the visible label; Inline mode must never render a trigger at all (it has
+// no open/closed state to gate); and the trigger's empty-state summary must not restate the label
+// above it (FlowOS#4964). Deliberately not a count — this line said "Three properties" through six
+// later additions, which is what a number in a comment does.
 public sealed class DisciplineMultiSelectTests : FlowOSTestContext
 {
     private static readonly DisciplineTaxonomyEntry[] Entries =
@@ -43,6 +45,27 @@ public sealed class DisciplineMultiSelectTests : FlowOSTestContext
             .Add(c => c.Label, "Дисципліни"));
 
         Assert.Contains("2", cut.Find(".dms-trigger .val").TextContent);
+    }
+
+    // FlowOS#4964 — the empty slot rendered `Label`, so together with the `dms-label` span directly
+    // above it the control printed the same words twice in its DEFAULT state. The assertion is the
+    // RELATIONSHIP, not the copy: whatever the empty summary says, it must not restate the label
+    // sitting above it, and it must not be blank — deleting the text would satisfy a bare NotEqual.
+    [Fact]
+    public void Dropdown_TriggerText_DoesNotRepeatTheLabel_WhenNothingIsSelected()
+    {
+        const string Label = "Дисципліни";
+
+        var cut = Render<DisciplineMultiSelect>(p => p
+            .Add(c => c.Entries, Entries)
+            .Add(c => c.Selected, new HashSet<string>())
+            .Add(c => c.Label, Label));
+
+        Assert.Equal(Label, cut.Find(".dms-label").TextContent.Trim());
+
+        var summary = cut.Find(".dms-trigger .val").TextContent.Trim();
+        Assert.NotEmpty(summary);
+        Assert.NotEqual(Label, summary);
     }
 
     [Fact]

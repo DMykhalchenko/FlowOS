@@ -274,6 +274,9 @@
   <data name="Common.Unpublish" xml:space="preserve">
     <value>Зняти з публікації</value>
   </data>
+  <data name="Common.All" xml:space="preserve">
+    <value>Усі</value>
+  </data>
   <data name="Common.Archive" xml:space="preserve">
     <value>Архівувати</value>
   </data>

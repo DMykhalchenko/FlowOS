@@ -114,9 +114,12 @@
 
     private bool AnySelected => Entries.Any(e => Selected.Contains(e.Name));
 
+    // The trigger states the SELECTION; the `dms-label` above states what is being selected. The empty
+    // slot said `Label` until #4964, which printed the same words twice in the control's default state
+    // — both spec rules obeyed, and obeying both is what doubled it (spec.md → Behaviour §2).
     private string TriggerText => Selected.Count switch
     {
-        0 => Label,
+        0 => Shared["Common.All"].Value,
         1 => DisciplineDisplayName.Resolve(Selected.First(), Entries),
         _ => string.Format(Shared["Common.NSelected"], Selected.Count)
     };

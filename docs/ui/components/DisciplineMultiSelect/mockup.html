@@ -51,6 +51,16 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 
 <div class="col">
+  <h1>DisciplineMultiSelect — Dropdown, nothing selected</h1>
+  <p class="sub">The default state. The trigger reads <code>Усі</code> — it states the SELECTION, while the label above states what is being selected. It repeated the label here until FlowOS#4964, which printed the same words twice, one line above the other.</p>
+  <span class="dms-label">Дисципліни</span>
+  <button class="dms-trigger" type="button">
+    <span class="val">Усі</span>
+    <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
+</div>
+
+<div class="col">
   <h1>DisciplineMultiSelect — Dropdown, closed</h1>
   <p class="sub">Trigger = canon Select shape (line + chevron, label above, no box). Summary text, never a raw comma list.</p>
   <span class="dms-label">Дисципліни</span>
