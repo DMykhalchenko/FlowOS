@@ -63,32 +63,50 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
+    // #4952 — `tenantIds.Contains(s.TenantId.Value)` throws at query-translation time
+    // (System.ArgumentException in NpgsqlArrayConverter.ArrayConversionExpression: "Expression of
+    // type 'TenantId' cannot be used for parameter of type 'Nullable<TenantId>'"), not at runtime —
+    // a known Npgsql/EF Core provider limitation building an array converter over a value-converted
+    // NULLABLE element type (npgsql/efcore.pg#2189). Two-step instead: translatable predicates go to
+    // SQL, the tenant-id-list filter runs in-memory — the same shape `GetBookingOpenByInstructorIdsAsync`
+    // already uses for `InstructorId.Value.Value`, for the identical reason (EF/Npgsql can't translate
+    // Contains over a nullable-converted id). Perf note: the date-range/status predicates still bound the
+    // materialised set, but it is no longer tenant-scoped at the DB level — acceptable for now, revisit if
+    // this becomes a hot path across many tenants.
     public async Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(
         IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-        // #4952 — a null-tenant (venue-less) slot can never belong to a tenant-id list; excluded explicitly
-        // since `TenantId` is now nullable and Contains has no lifted overload for it.
-        => await _db.ScheduleSlots
+    {
+        var tenantIdSet = tenantIds.ToHashSet();
+        var candidates = await _db.ScheduleSlots
                     .Where(s =>
-                        s.TenantId.HasValue && tenantIds.Contains(s.TenantId.Value) &&
                         s.Status == ScheduleSlotStatus.BookingOpen &&
                         s.TimeRange.StartUtc >= from &&
                         s.TimeRange.StartUtc < to)
-                    .OrderBy(s => s.TimeRange.StartUtc)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
+        return candidates
+            .Where(s => s.TenantId is { } tid && tenantIdSet.Contains(tid))
+            .OrderBy(s => s.TimeRange.StartUtc)
+            .ToList();
+    }
 
     public async Task<IReadOnlyList<ScheduleSlot>> GetPublishedForFeedByTenantIdsAsync(
         IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-        => await _db.ScheduleSlots
+    {
+        var tenantIdSet = tenantIds.ToHashSet();
+        var candidates = await _db.ScheduleSlots
                     .Where(s =>
-                        s.TenantId.HasValue && tenantIds.Contains(s.TenantId.Value) &&
                         s.Status == ScheduleSlotStatus.BookingOpen &&
                         s.IncludeInPublicFeed &&
                         s.TimeRange.StartUtc >= from &&
                         s.TimeRange.StartUtc <= to)
-                    .OrderBy(s => s.TimeRange.StartUtc)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
+        return candidates
+            .Where(s => s.TenantId is { } tid && tenantIdSet.Contains(tid))
+            .OrderBy(s => s.TimeRange.StartUtc)
+            .ToList();
+    }
 
     public async Task<IReadOnlySet<TenantId>> ListTenantIdsWithBookingOpenSlotAsync(
         IReadOnlyCollection<TenantId> candidateTenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
@@ -96,9 +114,10 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         if (candidateTenantIds.Count == 0)
             return new HashSet<TenantId>();
 
-        var ids = await _db.ScheduleSlots
+        var candidateSet = candidateTenantIds.ToHashSet();
+        var tenantIds = await _db.ScheduleSlots
             .Where(s =>
-                s.TenantId.HasValue && candidateTenantIds.Contains(s.TenantId.Value) &&
+                s.TenantId != null &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 s.TimeRange.StartUtc >= from &&
                 s.TimeRange.StartUtc < to)
@@ -107,7 +126,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return ids.ToHashSet();
+        return tenantIds.Where(candidateSet.Contains).ToHashSet();
     }
 
     public async Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(
