@@ -51,6 +51,17 @@ public sealed class CanonInputSizeGuardTests
             $"Violations:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
     }
 
+    // #4802 — a native `type="date"` FlowLineField renders its segment text and calendar-picker icon
+    // inside an internal shadow tree most `.lf-input` rules don't reach, so it reads as a raw OS
+    // control next to a text FlowLineField unless these two shadow-part selectors are present.
+    [Fact]
+    public void LfInput_DateType_StylesTheShadowParts()
+    {
+        var css = File.ReadAllText(FlowLineFieldCss);
+        Assert.Contains(".lf-input[type=\"date\"]::-webkit-datetime-edit-fields-wrapper", css, StringComparison.Ordinal);
+        Assert.Contains(".lf-input[type=\"date\"]::-webkit-calendar-picker-indicator", css, StringComparison.Ordinal);
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
