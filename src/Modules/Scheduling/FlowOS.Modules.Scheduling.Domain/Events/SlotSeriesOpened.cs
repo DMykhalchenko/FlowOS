@@ -15,7 +15,8 @@ namespace FlowOS.Modules.Scheduling.Domain.Events;
 // "the series" itself (RecurrenceGroupId links independent ScheduleSlot rows; it does not own them), and
 // the first occurrence is the one already tracked by this SaveChanges.
 public sealed record SlotSeriesOpened(
-    TenantId TenantId,
+    // #4952 — nullable: a venue-less (tenantless) series can also open together.
+    TenantId? TenantId,
     Guid RecurrenceGroupId,
     ScheduleSlotId FirstSlotId,
     string Title,

@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Scheduling.Domain.Entities;
 
-public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
+// DEC-109 — sheds ITenantOwned: a venue-less (street/outdoor/pop-up, DEC-107) slot has no tenant at all.
+// TenantId/HallId are now the (optional) VENUE; Owner (SlotOwner, unchanged, #4543) stays the entitlement
+// and payment authority regardless of whether a venue exists. See TenantOwnershipCoverageTests.DeclaredExceptions.
+public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 {
     private readonly List<object> _domainEvents = [];
 
     public ScheduleSlotId Id { get; private set; }
-    public TenantId TenantId { get; private set; }
+    // DEC-109 — nullable: present iff a venue (hall) has been resolved against this slot. Null for a fully
+    // venue-less, practitioner-owned slot (DEC-107). Distinct from Owner: a practitioner can already own a
+    // slot (SlotOwner.Practitioner) INSIDE a studio's hall, so TenantId independently answers "whose
+    // isolation/venue scope," not "whose money."
+    public TenantId? TenantId { get; private set; }
     // DEC-094 rule 1 (#4543) — WHO owns this event, as opposed to WHERE it happens. TenantId stays the
     // isolation boundary and the venue; this is the party whose payment rail and whose subscription a
     // later slice of #4542 will read (rules 1 and 7). For every slot that existed before this field, and
@@ -25,10 +33,16 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     public StudioInstructorId? InstructorId { get; private set; }
     // DEC-034: links this slot to a RecurringSchedule materialisation group; null = standalone slot.
     public Guid? RecurrenceGroupId { get; private set; }
-    // #2534 — the SPACE this class is held in. Required: a class nobody can find their way to is not a
-    // class, and the feed's location slot had nothing to show for as long as this was optional (#2530).
-    // Capacity ≤ hall.Capacity (INV-SCH-HALL-001).
-    public HallId HallId { get; private set; }
+    // #2534 — the SPACE this class is held in, when it has one. Required for a tenant-owned slot (a class
+    // nobody can find their way to is not a class, #2530); null for a venue-less slot (DEC-107/DEC-109).
+    // Capacity ≤ hall.Capacity (INV-SCH-HALL-001) is conditional on HallId.HasValue.
+    public HallId? HallId { get; private set; }
+    // DEC-109/#4952 — an optional GPS point for a street/outdoor/pop-up slot with no hall. Shared-kernel
+    // VO (FlowOS.BuildingBlocks.Domain.Geo), the same one Practitioner's outdoor host facet (RES-003)
+    // already uses for the same concept. Independent of the free-text `location` display string
+    // ScheduleCreated/ScheduleUpdated already carry (#4409) — that string stays the display value for
+    // both the hall case ("Studio Hall A") and the venue-less case (a typed address, or blank).
+    public GeoCoordinates? GeoLocation { get; private set; }
     // Discipline taxonomy key (a plain slug carried from the Practitioner taxonomy by the Web host);
     // null = no discipline. Scheduling stores only the string — it never references Practitioner types.
     public string? Discipline { get; private set; }
@@ -65,19 +79,20 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
 
     private ScheduleSlot(
         ScheduleSlotId id,
-        TenantId tenantId,
+        TenantId? tenantId,
         SlotOwner owner,
         string title,
         TimeRange timeRange,
         int capacity,
         StudioInstructorId? instructorId,
         Guid? recurrenceGroupId,
-        HallId hallId,
+        HallId? hallId,
         string? discipline,
         long? priceKopecks,
         string? description,
         string? coverImageUrl,
-        ScheduleEventType eventType)
+        ScheduleEventType eventType,
+        GeoCoordinates? geoLocation)
     {
         Id = id;
         TenantId = tenantId;
@@ -89,6 +104,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         InstructorId = instructorId;
         RecurrenceGroupId = recurrenceGroupId;
         HallId = hallId;
+        GeoLocation = geoLocation;
         Discipline = discipline;
         PriceKopecks = priceKopecks;
         Description = description;
@@ -123,12 +139,12 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     // a class that already happened is a different, attendance-side concern and does not go through here
     // (see CreateHistoricalFixture for the one remaining legitimate producer of a past-started slot).
     public static ScheduleSlot Create(
-        TenantId tenantId,
+        TenantId? tenantId,
         string title,
         TimeRange timeRange,
         int capacity,
         string discipline,
-        HallId hallId,
+        HallId? hallId,
         StudioInstructorId? instructorId = null,
         Guid? recurrenceGroupId = null,
         int? hallCapacity = null,
@@ -148,12 +164,15 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         // default is WRONG for everyone — an untagged discipline was. This default is right for every
         // caller that exists, and the only caller for which it would be wrong is the practitioner-created
         // slot of rule 2, which does not exist yet and will be written against this parameter.
-        SlotOwner? ownedBy = null)
+        SlotOwner? ownedBy = null,
+        // DEC-109/#4952 — the optional GPS point for a venue-less slot. Independent of `location` (the
+        // display string) — see the GeoLocation property comment.
+        GeoCoordinates? geoLocation = null)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -162,12 +181,12 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     // e.g. DemoTeacherRegularCycleScenario's "conducted yesterday" seed) — named for exactly that, so it
     // is never mistaken for a second live-create path the way the pre-#2836 gap was.
     public static ScheduleSlot CreateHistoricalFixture(
-        TenantId tenantId,
+        TenantId? tenantId,
         string title,
         TimeRange timeRange,
         int capacity,
         string discipline,
-        HallId hallId,
+        HallId? hallId,
         StudioInstructorId? instructorId = null,
         Guid? recurrenceGroupId = null,
         int? hallCapacity = null,
@@ -176,16 +195,17 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         string? coverImageUrl = null,
         ScheduleEventType eventType = ScheduleEventType.Class,
         string? location = null,
-        SlotOwner? ownedBy = null)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy);
+        SlotOwner? ownedBy = null,
+        GeoCoordinates? geoLocation = null)
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation);
 
     private static ScheduleSlot CreateCore(
-        TenantId tenantId,
+        TenantId? tenantId,
         string title,
         TimeRange timeRange,
         int capacity,
         string discipline,
-        HallId hallId,
+        HallId? hallId,
         StudioInstructorId? instructorId,
         Guid? recurrenceGroupId,
         int? hallCapacity,
@@ -194,7 +214,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         string? coverImageUrl,
         ScheduleEventType eventType,
         string? location,
-        SlotOwner? ownedBy)
+        SlotOwner? ownedBy,
+        GeoCoordinates? geoLocation)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -211,11 +232,18 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         if (capacity <= 0)
             throw new InvalidOperationException("schedule.capacity_invalid");
 
+        // INV-SCH-HALL-001, now conditional (DEC-109): a venue-less slot has no hall to bound capacity by.
         if (hallCapacity.HasValue && capacity > hallCapacity.Value)
             throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
 
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
+
+        // DEC-109 — a hall is always a tenant's own row; naming one without the tenant that owns it is
+        // meaningless. The reverse is legal: a studio hosting its own off-site event keeps its TenantId
+        // with no HallId. Implication, not equivalence — deliberately, so that case stays open.
+        if (hallId.HasValue && !tenantId.HasValue)
+            throw new InvalidOperationException("schedule.hall_requires_tenant");
 
         // #3330 — Series must always agree with RecurrenceGroupId; the two are not independent facts
         // about the same slot, so a caller cannot claim one without the other.
@@ -235,7 +263,23 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         // so no creation path can produce an unowned slot. A caller that says nothing owns it through its
         // tenant; a caller that hands over a default(SlotOwner) is refused rather than silently
         // tenant-owned, because that is a caller who meant to name an owner and lost it.
-        var resolvedOwner = ownedBy ?? SlotOwner.Studio(tenantId);
+        // DEC-109 — a tenant-less slot has no "the studio" default: ownedBy becomes REQUIRED, and must
+        // name a practitioner (a Studio-kind owner is meaningless with no tenant to name).
+        SlotOwner resolvedOwner;
+        if (tenantId.HasValue)
+        {
+            resolvedOwner = ownedBy ?? SlotOwner.Studio(tenantId.Value);
+        }
+        else
+        {
+            if (ownedBy is null)
+                throw new InvalidOperationException("schedule.slot_owner_required");
+
+            resolvedOwner = ownedBy.Value;
+
+            if (resolvedOwner.Kind != SlotOwnerKind.Practitioner)
+                throw new InvalidOperationException("schedule.venueless_slot_requires_practitioner_owner");
+        }
 
         if (resolvedOwner.IsUnowned)
             throw new InvalidOperationException("schedule.slot_owner_required");
@@ -243,9 +287,9 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         if (!resolvedOwner.IsCoherentWith(tenantId))
             throw new InvalidOperationException("schedule.slot_owner_tenant_mismatch");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType);
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation);
         slot.AddDomainEvent(new ScheduleCreated(
-            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId.Value, resolvedOwner));
+            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner));
 
         if (instructorId.HasValue)
             slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
@@ -354,7 +398,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     public void UpdateDetails(
         string title,
         string discipline,
-        HallId hallId,
+        HallId? hallId,
         int capacity,
         long? priceKopecks,
         int? hallCapacity,
@@ -362,6 +406,12 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         string? location = null)
     {
         EnsureNotCancelled();
+
+        // DEC-109 — UpdateDetails' `hallId` parameter stayed positional-required (this method has no
+        // venue-less caller yet), so a venue-less slot reaching here would silently gain a hall with no
+        // tenant to own it. Refuse rather than let CreateCore's own invariant go unchecked on the edit path.
+        if (!TenantId.HasValue)
+            throw new InvalidOperationException("schedule.hall_requires_tenant");
 
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");

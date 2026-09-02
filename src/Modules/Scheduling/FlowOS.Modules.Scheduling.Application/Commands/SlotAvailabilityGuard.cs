@@ -15,16 +15,21 @@ internal static class SlotAvailabilityGuard
 {
     public static async Task EnsureAvailableAsync(
         IScheduleSlotRepository repository,
-        TenantId tenantId,
+        TenantId? tenantId,
         DateTimeOffset startUtc,
         DateTimeOffset endUtc,
-        HallId hallId,
+        HallId? hallId,
         StudioInstructorId? instructorId,
         ScheduleSlotId? excludeSlotId,
         CancellationToken cancellationToken)
     {
+        // #4952 — venue-less double-booking guard is a known gap, tracked separately, not this issue's
+        // scope: a tenant-less slot has no (tenant, hall) pair to query overlaps by.
+        if (tenantId is null)
+            return;
+
         var overlapping = await repository
-            .GetOverlappingAsync(tenantId, startUtc, endUtc, hallId, instructorId, excludeSlotId, cancellationToken)
+            .GetOverlappingAsync(tenantId.Value, startUtc, endUtc, hallId, instructorId, excludeSlotId, cancellationToken)
             .ConfigureAwait(false);
 
         if (overlapping.Count == 0)

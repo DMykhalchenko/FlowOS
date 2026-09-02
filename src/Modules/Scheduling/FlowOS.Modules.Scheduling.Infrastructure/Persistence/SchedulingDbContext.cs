@@ -13,6 +13,8 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 
 public sealed class SchedulingDbContext : DbContext
 {
+    private static readonly JsonSerializerOptions GeoJsonOptions = new();
+
     public SchedulingDbContext(DbContextOptions<SchedulingDbContext> options) : base(options) { }
 
     public DbSet<ScheduleSlot> ScheduleSlots => Set<ScheduleSlot>();
@@ -35,8 +37,11 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.Id)
              .HasConversion(id => id.Value, raw => new ScheduleSlotId(raw))
              .HasColumnName("id");
+            // #4952/DEC-109 — nullable: a venue-less slot has no tenant at all.
             b.Property(s => s.TenantId)
-             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new TenantId(raw.Value) : (TenantId?)null)
              .HasColumnName("tenant_id");
             b.Property(s => s.Title).HasColumnName("title").HasMaxLength(120);
             b.Property(s => s.Status).HasColumnName("status");
@@ -47,10 +52,28 @@ public sealed class SchedulingDbContext : DbContext
                  raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
              .HasColumnName("instructor_id");
             b.Property(s => s.RecurrenceGroupId).HasColumnName("recurrence_group_id");
-            // #2534 — every class has a space; the column is no longer nullable.
+            // #2534/#4952 — a tenant-owned slot usually has a space; a venue-less (DEC-107/DEC-109) or
+            // off-site slot has none.
             b.Property(s => s.HallId)
-             .HasConversion(id => id.Value, raw => new HallId(raw))
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
              .HasColumnName("hall_id");
+            // DEC-109/#4952 — optional GPS point for a street/outdoor/pop-up slot. Same JSON-column shape
+            // as HostFacet's own GeoCoordinates? mapping (Practitioner module) — the pair-or-nothing
+            // constraint already lives in the VO's own construction, not in a second column pair here.
+            b.Property(s => s.GeoLocation)
+             .HasConversion(
+                 v => v.HasValue ? JsonSerializer.Serialize(v.Value, GeoJsonOptions) : null,
+                 s => string.IsNullOrEmpty(s) ? default(FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates?) : JsonSerializer.Deserialize<FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates>(s, GeoJsonOptions))
+             .HasColumnName("geo_location")
+             .HasColumnType("jsonb")
+             .IsRequired(false);
+            b.Property(s => s.GeoLocation)
+             .Metadata.SetValueComparer(new ValueComparer<FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates?>(
+                 (a, b2) => a.Equals(b2),
+                 v => v.HasValue ? v.Value.GetHashCode() : 0,
+                 v => v));
             b.Property(s => s.Discipline).HasColumnName("discipline").HasMaxLength(120);
             b.Property(s => s.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(s => s.Description).HasColumnName("description").HasMaxLength(2000);

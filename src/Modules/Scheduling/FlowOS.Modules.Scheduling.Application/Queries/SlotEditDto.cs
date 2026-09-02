@@ -31,7 +31,7 @@ public sealed record SlotEditDto(
         slot.TimeRange.StartUtc,
         slot.TimeRange.EndUtc,
         slot.Capacity,
-        slot.HallId.Value,
+        slot.HallId?.Value,
         slot.Discipline,
         slot.PriceKopecks,
         slot.Status.ToString(),

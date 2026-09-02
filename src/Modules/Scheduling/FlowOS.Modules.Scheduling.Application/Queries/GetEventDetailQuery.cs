@@ -48,9 +48,11 @@ public sealed class GetEventDetailHandler
             }
         }
 
-        // #2534 — every class has a space, so this is a lookup, not a maybe. A null name means the space
-        // row is gone, not that the class was placeless.
-        var hall = await _halls.FindAsync(slot.HallId, slot.TenantId, cancellationToken).ConfigureAwait(false);
+        // #2534/#4952 — a tenant-owned class always has a space, so this is a lookup, not a maybe; a
+        // venue-less slot (DEC-107/DEC-109) has neither HallId nor TenantId to look up.
+        var hall = slot.HallId.HasValue && slot.TenantId.HasValue
+            ? await _halls.FindAsync(slot.HallId.Value, slot.TenantId.Value, cancellationToken).ConfigureAwait(false)
+            : null;
         var hallName = hall?.Name;
 
         return new EventDetailDto(
@@ -58,7 +60,7 @@ public sealed class GetEventDetailHandler
             slot.Title,
             slot.TimeRange.StartUtc,
             slot.TimeRange.EndUtc,
-            slot.TenantId.Value,
+            slot.TenantId?.Value,
             slot.Owner,
             instructorName,
             instructorActorId?.Value,

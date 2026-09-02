@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.Events;
@@ -971,5 +972,90 @@ public sealed class ScheduleSlotTests
         slot.SetIncludeInPublicFeed(true);
 
         Assert.True(slot.IncludeInPublicFeed);
+    }
+
+    // #4952/DEC-109 — a venue-less (street/outdoor/pop-up, DEC-107) slot: no tenant, no hall, owned by
+    // the practitioner directly. TenantId and HallId both null and Owner.Kind is Practitioner.
+    [Fact]
+    public void Create_VenueLess_Succeeds()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var slot = ScheduleSlot.Create(
+            null, "Street Yoga", ValidRange(), 10, "Hatha", null,
+            ownedBy: SlotOwner.Practitioner(actorId));
+
+        Assert.Null(slot.TenantId);
+        Assert.Null(slot.HallId);
+        Assert.Equal(SlotOwnerKind.Practitioner, slot.Owner.Kind);
+        Assert.Equal(actorId.Value, slot.Owner.Id);
+    }
+
+    // A hall is always a tenant's own row; naming one without the tenant that owns it is meaningless.
+    [Fact]
+    public void Create_WithHallButNoTenant_ThrowsHallRequiresTenant()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(
+                null, "Street Yoga", ValidRange(), 10, "Hatha", Space,
+                ownedBy: SlotOwner.Practitioner(actorId)));
+
+        Assert.Equal("schedule.hall_requires_tenant", ex.Message);
+    }
+
+    // A tenant with no hall is legal (a studio's own off-site event) — the invariant above is an
+    // implication, not an equivalence.
+    [Fact]
+    public void Create_WithTenantButNoHall_Succeeds()
+    {
+        var tenantId = TenantId.New();
+
+        var slot = ScheduleSlot.Create(tenantId, "Off-site Retreat", ValidRange(), 10, "Hatha", null);
+
+        Assert.Equal(tenantId, slot.TenantId);
+        Assert.Null(slot.HallId);
+    }
+
+    // No tenant, no default owner: a caller who says nothing about ownership is refused rather than
+    // silently defaulting to a studio that does not exist.
+    [Fact]
+    public void Create_WithNoTenantAndNoOwner_ThrowsSlotOwnerRequired()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(null, "Street Yoga", ValidRange(), 10, "Hatha", null));
+
+        Assert.Equal("schedule.slot_owner_required", ex.Message);
+    }
+
+    // A Studio-kind owner is meaningless with no tenant to name as that studio.
+    [Fact]
+    public void Create_WithNoTenantAndStudioOwner_ThrowsVenuelessSlotRequiresPractitionerOwner()
+    {
+        var otherTenant = TenantId.New();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(
+                null, "Street Yoga", ValidRange(), 10, "Hatha", null,
+                ownedBy: SlotOwner.Studio(otherTenant)));
+
+        Assert.Equal("schedule.venueless_slot_requires_practitioner_owner", ex.Message);
+    }
+
+    [Fact]
+    public void SlotOwner_IsCoherentWith_NullTenant_TrueForPractitioner()
+    {
+        var owner = SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid()));
+
+        Assert.True(owner.IsCoherentWith(null));
+    }
+
+    [Fact]
+    public void SlotOwner_IsCoherentWith_NullTenant_FalseForStudio()
+    {
+        var owner = SlotOwner.Studio(TenantId.New());
+
+        Assert.False(owner.IsCoherentWith(null));
     }
 }

@@ -11,7 +11,10 @@ namespace FlowOS.Modules.Scheduling.Application.Commands;
 // #2507 — Discipline is required. A class without a practice is nobody's class: since #2500 the
 // student's disciplines hard-filter discovery, so an untagged slot reaches no feed at all.
 public sealed record CreateScheduleSlotCommand(
-    TenantId TenantId,
+    // #4952/DEC-109 — nullable: a venue-less (street/outdoor/pop-up, DEC-107) slot has no tenant at all.
+    // When null, CreatedByActorId is REQUIRED (the practitioner is the only legal owner of a slot with
+    // no studio to default to).
+    TenantId? TenantId,
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
@@ -81,14 +84,33 @@ public sealed class CreateScheduleSlotHandler
         if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
-        var hall = await ResolveSpaceAsync(command.TenantId, command.HallId, cancellationToken).ConfigureAwait(false);
+        // #4952/DEC-109 — a tenant-less slot has no studio hall to resolve and no default owner: the
+        // caller must name the practitioner. Validated HERE, before any lookup, so the domain's own
+        // schedule.slot_owner_required/venueless_slot_requires_practitioner_owner guards are
+        // defense-in-depth, not the only gate.
+        if (command.TenantId is null && command.CreatedByActorId is null)
+            throw new InvalidOperationException("schedule.slot_owner_required");
 
-        // #3352 — refuse a hall/instructor already committed to another overlapping, non-cancelled class.
-        await SlotAvailabilityGuard.EnsureAvailableAsync(
-            _repository, command.TenantId, command.StartUtc, command.EndUtc, hall.Id, command.InstructorId,
-            excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+        Domain.Entities.Hall? hall = null;
+        SlotOwner? owner;
+        if (command.TenantId is { } tenantId)
+        {
+            hall = await ResolveSpaceAsync(tenantId, command.HallId, cancellationToken).ConfigureAwait(false);
 
-        var owner = await ResolveOwnerAsync(command, hall.Id, cancellationToken).ConfigureAwait(false);
+            // #3352 — refuse a hall/instructor already committed to another overlapping, non-cancelled class.
+            await SlotAvailabilityGuard.EnsureAvailableAsync(
+                _repository, tenantId, command.StartUtc, command.EndUtc, hall.Id, command.InstructorId,
+                excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
+            owner = await ResolveOwnerAsync(command, tenantId, hall.Id, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            // No tenant, no venue: nothing to check for double-booking here (SlotAvailabilityGuard's
+            // known, separately tracked gap — #4952 scope note) and no grant to look up. The caller
+            // already named the owner via CreatedByActorId (checked above).
+            owner = SlotOwner.Practitioner(command.CreatedByActorId!.Value);
+        }
 
         var slot = ScheduleSlot.Create(
             command.TenantId,
@@ -96,14 +118,14 @@ public sealed class CreateScheduleSlotHandler
             new TimeRange(command.StartUtc, command.EndUtc),
             command.Capacity,
             command.Discipline,
-            hall.Id,
+            hall?.Id,
             command.InstructorId,
-            hallCapacity: hall.Capacity,
+            hallCapacity: hall?.Capacity,
             priceKopecks: command.PriceKopecks,
             description: command.Description,
             coverImageUrl: command.CoverImageUrl,
             eventType: command.EventType,
-            location: hall.Name,
+            location: hall?.Name,
             ownedBy: owner);
 
         if (command.OpenForBooking)
@@ -123,7 +145,7 @@ public sealed class CreateScheduleSlotHandler
     // Null, not SlotOwner.Studio(...), when there is no grant: ScheduleSlot.CreateCore is the one place
     // ownership is decided, and letting it apply its own default keeps that true.
     private async Task<SlotOwner?> ResolveOwnerAsync(
-        CreateScheduleSlotCommand command, HallId hallId, CancellationToken cancellationToken)
+        CreateScheduleSlotCommand command, TenantId tenantId, HallId hallId, CancellationToken cancellationToken)
     {
         if (command.CreatedByActorId is not { } actorId)
             return null;
@@ -135,7 +157,7 @@ public sealed class CreateScheduleSlotHandler
         var now = DateTimeOffset.UtcNow;
 
         var grants = await _grants
-            .ListForActorAsync(command.TenantId, actorId, now, cancellationToken)
+            .ListForActorAsync(tenantId, actorId, now, cancellationToken)
             .ConfigureAwait(false);
 
         return grants.Any(g => g.AuthorisesAt(now, hallId))
@@ -167,7 +189,9 @@ public sealed class CreateScheduleSlotHandler
 // never mistaken for a second live-create path. Same shape and validation as CreateScheduleSlotCommand;
 // the only difference is calling ScheduleSlot.CreateHistoricalFixture instead of ScheduleSlot.Create.
 public sealed record CreateHistoricalScheduleSlotCommand(
-    TenantId TenantId,
+    // #4952 — nullable for compile-time consistency with ScheduleSlot; no venue-less seed producer wires
+    // this path yet (out of this issue's scope, per the domain design report).
+    TenantId? TenantId,
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
@@ -202,20 +226,24 @@ public sealed class CreateHistoricalScheduleSlotHandler
         if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
+        // #4952 — this fixture producer has no venue-less caller yet (out of scope); require a tenant.
+        var tenantId = command.TenantId
+            ?? throw new InvalidOperationException("schedule.hall_requires_tenant");
+
         Domain.Entities.Hall hall;
         if (command.HallId is { } id)
         {
-            hall = await _halls.FindAsync(id, command.TenantId, cancellationToken).ConfigureAwait(false)
+            hall = await _halls.FindAsync(id, tenantId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("schedule.hall_not_found");
         }
         else
         {
-            var spaces = await _halls.GetByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+            var spaces = await _halls.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
             hall = spaces.Count > 0 ? spaces[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
         }
 
         var slot = ScheduleSlot.CreateHistoricalFixture(
-            command.TenantId,
+            tenantId,
             command.Title,
             new TimeRange(command.StartUtc, command.EndUtc),
             command.Capacity,

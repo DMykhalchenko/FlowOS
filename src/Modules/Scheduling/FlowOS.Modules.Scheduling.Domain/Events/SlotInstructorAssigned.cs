@@ -5,7 +5,8 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 namespace FlowOS.Modules.Scheduling.Domain.Events;
 
 public sealed record SlotInstructorAssigned(
-    TenantId TenantId,
+    // #4952 — nullable: a venue-less (tenantless) ScheduleSlot can also have an instructor assigned.
+    TenantId? TenantId,
     ScheduleSlotId SlotId,
     StudioInstructorId InstructorId,
     DateTimeOffset OccurredAtUtc);

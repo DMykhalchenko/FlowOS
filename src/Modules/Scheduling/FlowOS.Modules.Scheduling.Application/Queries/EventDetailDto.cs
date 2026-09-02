@@ -10,7 +10,8 @@ public sealed record EventDetailDto(
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
-    Guid TenantId,
+    // #4952 — nullable: a venue-less event has none.
+    Guid? TenantId,
     // DEC-094 rule 1 (#4544) — WHO owns the event, which is not the same question as the TenantId above
     // (where it happens). Required and positional rather than trailing-optional: a defaulted owner would
     // silently mean "the venue", which is precisely the routing this field exists to end.

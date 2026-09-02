@@ -56,7 +56,7 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
             _store.Where(s =>
-                tenantIds.Contains(s.TenantId) &&
+                s.TenantId.HasValue && tenantIds.Contains(s.TenantId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 s.TimeRange.StartUtc >= from &&
                 s.TimeRange.StartUtc < to)
@@ -67,7 +67,7 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
             _store.Where(s =>
-                tenantIds.Contains(s.TenantId) &&
+                s.TenantId.HasValue && tenantIds.Contains(s.TenantId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 s.IncludeInPublicFeed &&
                 s.TimeRange.StartUtc >= from &&
@@ -79,11 +79,11 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         IReadOnlyCollection<TenantId> candidateTenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlySet<TenantId>>(
             _store.Where(s =>
-                candidateTenantIds.Contains(s.TenantId) &&
+                s.TenantId.HasValue && candidateTenantIds.Contains(s.TenantId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 s.TimeRange.StartUtc >= from &&
                 s.TimeRange.StartUtc < to)
-            .Select(s => s.TenantId)
+            .Select(s => s.TenantId!.Value)
             .ToHashSet());
 
     public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(
@@ -137,7 +137,7 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         TenantId tenantId,
         DateTimeOffset startUtc,
         DateTimeOffset endUtc,
-        HallId hallId,
+        HallId? hallId,
         StudioInstructorId? instructorId,
         ScheduleSlotId? excludeSlotId,
         CancellationToken cancellationToken)
@@ -147,7 +147,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
                 s.Status != ScheduleSlotStatus.Cancelled &&
                 s.TimeRange.StartUtc < endUtc &&
                 s.TimeRange.EndUtc > startUtc &&
-                (s.HallId == hallId || (instructorId.HasValue && s.InstructorId == instructorId)) &&
+                ((hallId.HasValue && s.HallId == hallId)
+                    || (instructorId.HasValue && s.InstructorId == instructorId)
+                    || (!hallId.HasValue && !instructorId.HasValue && s.HallId == null && s.InstructorId == null)) &&
                 (excludeSlotId == null || s.Id != excludeSlotId))
             .ToList());
 

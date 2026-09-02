@@ -58,7 +58,7 @@ public sealed class GetPublicClassCalendarHandler
                 slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
                 slot.Capacity, booked, status, slot.PriceKopecks,
                 GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById),
-                GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId.Value, photoUrlsByHallId)));
+                GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId)));
         }
 
         return result;

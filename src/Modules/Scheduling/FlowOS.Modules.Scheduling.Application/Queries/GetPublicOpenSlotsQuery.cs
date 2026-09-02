@@ -71,7 +71,7 @@ public sealed class GetPublicOpenSlotsHandler
                     : default;
                 return new PublicSlotDto(
                     s.Id.Value,
-                    s.TenantId.Value,
+                    s.TenantId?.Value,
                     s.Title,
                     s.TimeRange.StartUtc,
                     s.TimeRange.EndUtc,
@@ -79,7 +79,7 @@ public sealed class GetPublicOpenSlotsHandler
                     name,
                     actorId,
                     s.Discipline,
-                    s.HallId.Value);
+                    s.HallId?.Value);
             })
             .ToList();
     }
@@ -87,7 +87,8 @@ public sealed class GetPublicOpenSlotsHandler
 
 public sealed record PublicSlotDto(
     Guid SlotId,
-    Guid TenantId,
+    // #4952 — nullable: a venue-less slot has none.
+    Guid? TenantId,
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,

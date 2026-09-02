@@ -52,7 +52,9 @@ public interface IScheduleSlotRepository
         TenantId tenantId,
         DateTimeOffset startUtc,
         DateTimeOffset endUtc,
-        HallId hallId,
+        // #4952 — nullable: SlotAvailabilityGuard skips this call entirely for a tenant-less slot, but a
+        // tenant-owned, venue-less (off-site) slot can still reach here with no hall to check against.
+        HallId? hallId,
         StudioInstructorId? instructorId,
         ScheduleSlotId? excludeSlotId,
         CancellationToken cancellationToken);

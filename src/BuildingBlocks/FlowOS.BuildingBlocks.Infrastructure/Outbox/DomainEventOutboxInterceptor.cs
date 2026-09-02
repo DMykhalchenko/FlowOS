@@ -70,8 +70,15 @@ public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
             // events belong to its tenant, a platform-owned one's belong to the platform. 32 of the
             // 106 event types carry no TenantId of their own, so reading it off the event would
             // either fabricate one or drop the event.
+            //
+            // INullableTenantOwned (DEC-109) is checked before ITenantOwned's own — never after —
+            // for an aggregate that is SOMETIMES tenant-owned (ScheduleSlot: a studio's own hall vs.
+            // a venue-less event): reading its real, possibly-null TenantId is correct in both cases,
+            // where falling through to `_ => null` would wrongly null out the 99% case that DOES have
+            // a tenant, because that aggregate no longer implements ITenantOwned at all.
             TenantId? tenant = entry.Entity switch
             {
+                INullableTenantOwned owned => owned.TenantId,
                 ITenantOwned owned => owned.TenantId,
                 _ => null,
             };

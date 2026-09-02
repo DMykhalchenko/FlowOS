@@ -12,7 +12,8 @@ namespace FlowOS.Modules.Scheduling.Domain.Events;
 // own module's boundary. See docs/domain/events.md for the mechanism this task chose and why the
 // HallId-only alternative was rejected.
 public sealed record ScheduleCreated(
-    TenantId TenantId,
+    // #4952 — nullable: a venue-less (tenantless) ScheduleSlot can now be created.
+    TenantId? TenantId,
     ScheduleSlotId SlotId,
     DateTimeOffset OccurredAtUtc,
     int Capacity,
@@ -24,7 +25,7 @@ public sealed record ScheduleCreated(
     // raiser has to find the grant that authorised this creation, and a grant may be scoped to ONE hall;
     // a name cannot answer that. Additive for the same reason and in the same shape as Location (#4409):
     // the consumer would otherwise need a follow-up query into another module's write model.
-    Guid HallId,
+    Guid? HallId,
     // DEC-094 rule 1 (#4543) — the party that owns the event, carried so a consumer never has to infer
     // the earner from TenantId. Under hoteling the venue and the owner are different parties.
     SlotOwner Owner);

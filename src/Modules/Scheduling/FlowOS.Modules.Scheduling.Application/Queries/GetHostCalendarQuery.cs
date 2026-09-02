@@ -44,15 +44,15 @@ public sealed class GetHostCalendarHandler
               .ToDictionary(i => i.Id)
             : new Dictionary<Domain.ValueObjects.StudioInstructorId, Domain.Entities.StudioInstructor>();
 
-        // #2534 — every class has a space, so there is no "no hall" lane any more: the day is a set of
-        // spaces, each with its timetable. The lane that used to collect placeless classes had no meaning
-        // for a host anyway ("where is this happening?" — nowhere).
+        // #2534 — every tenant-owned class HAD a space, so there was no "no hall" lane. #4952/DEC-109
+        // reopened one case: a studio's own off-site event carries a TenantId with no HallId. That slot
+        // groups into a single null-keyed lane rather than being dropped from the day.
         var lanes = slots
-            .GroupBy(s => s.HallId.Value)
-            .OrderBy(g => hallMap.GetValueOrDefault(g.Key) ?? string.Empty)
+            .GroupBy(s => s.HallId?.Value)
+            .OrderBy(g => g.Key.HasValue ? hallMap.GetValueOrDefault(g.Key.Value) ?? string.Empty : string.Empty)
             .Select(g => new HostCalendarLaneDto(
                 g.Key,
-                hallMap.GetValueOrDefault(g.Key),
+                g.Key.HasValue ? hallMap.GetValueOrDefault(g.Key.Value) : null,
                 g.OrderBy(s => s.TimeRange.StartUtc)
                  .Select(s => new HostCalendarSlotDto(
                      s.Id.Value,
@@ -61,7 +61,7 @@ public sealed class GetHostCalendarHandler
                      s.TimeRange.EndUtc,
                      s.Capacity,
                      s.Status.ToString(),
-                     s.HallId.Value,
+                     s.HallId?.Value,
                      s.InstructorId.HasValue && instructorMap.TryGetValue(s.InstructorId.Value, out var inst)
                          ? inst.DisplayName
                          : null))
