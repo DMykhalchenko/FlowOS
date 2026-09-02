@@ -1,11 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* SeoPreviewCard — #2270. Read-only reflection of already-bound SEO fields: how the page will render
-   in a Google-style search result and in a social share card. Updates when a field commits (blur /
-   Enter) — FlowLineField binds on the change event, not oninput (see FlowLineField.razor's own
-   comment), so this is not a per-keystroke preview. Mirrors the EXACT fallback logic
-   PublicContentPage.razor already uses (MetaTitle ?? Title, MetaDescription ?? Title, OgImageUrl with
-   no fallback) — verified against that page's HeadContent block, not assumed, so the preview never
-   shows something the public page wouldn't actually render. *@
+@* SeoPreviewCard — #2270/#4845. Read-only reflection of already-bound SEO fields: how the page will
+   render in a Google-style search result and in a social share card. Updates when a field commits
+   (blur / Enter) — FlowLineField binds on the change event, not oninput (see FlowLineField.razor's own
+   comment), so this is not a per-keystroke preview. Calls the SAME SeoMetadata.Effective the public
+   routes call, over the SAME blocks the editor is holding, so this is not a second implementation of
+   the fallback chain — it cannot show something the public page wouldn't actually render. *@
+@using FlowOS.Modules.ContentHub.Domain.ValueObjects
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.SEO
 @inject IStringLocalizer<AdminResource> Localizer
 
 <div class="seopv">
@@ -34,16 +36,7 @@
     <section class="seopv-block" aria-label="@Localizer["EditContent.SeoPreviewShareLabel"]">
         <p class="seopv-block-label">@Localizer["EditContent.SeoPreviewShareLabel"]</p>
         <div class="seopv-og">
-            @if (!string.IsNullOrWhiteSpace(OgImageUrl))
-            {
-                <img class="seopv-og-img" src="@OgImageUrl" alt="" loading="lazy" />
-            }
-            else
-            {
-                <div class="seopv-og-img seopv-og-img--empty" aria-hidden="true">
-                    <FlowIcon Name="image" Size="24" />
-                </div>
-            }
+            <img class="seopv-og-img" src="@EffectiveOgImageSrc" alt="" loading="lazy" />
             <div class="seopv-og-body">
                 <div class="seopv-og-host">@Host</div>
                 <div class="seopv-og-title">@EffectiveTitle</div>
@@ -58,6 +51,7 @@
     [Parameter] public string? MetaTitle { get; set; }
     [Parameter] public string? MetaDescription { get; set; }
     [Parameter] public string? OgImageUrl { get; set; }
+    [Parameter] public IReadOnlyList<ContentBlockEditorItem>? Blocks { get; set; }
     [Parameter, EditorRequired] public string Slug { get; set; } = "";
     [Parameter] public string Host { get; set; } = "";
 
@@ -65,10 +59,21 @@
     // show it in place of the localized "tenant slug not available" placeholder (#4848).
     [Parameter] public string? PathSegment { get; set; }
 
-    // Same fallback PublicContentPage.razor's HeadContent already uses for og:title/description and
-    // <PageTitle> — MetaDescription falls back to Title, NOT a rich-text excerpt (verified against
-    // that page's code, not the original task premise, which assumed an excerpt fallback that doesn't
-    // exist).
-    private string EffectiveTitle => string.IsNullOrWhiteSpace(MetaTitle) ? Title : MetaTitle;
-    private string EffectiveDescription => string.IsNullOrWhiteSpace(MetaDescription) ? Title : MetaDescription;
+    // Computed once per parameter set, not once per markup read — the derivation runs a regex
+    // pipeline over the rich-text excerpt and this template reads it several times.
+    private EffectiveSeo _effective;
+
+    protected override void OnParametersSet()
+    {
+        var firstRichTextMarkdown = Blocks?.FirstOrDefault(b => b.BlockType == "RichText")?.Markdown;
+        var firstImageMediaRef = Blocks?.FirstOrDefault(b => b.BlockType == "Image")?.ImageMediaRef;
+        _effective = new SeoMetadata(MetaTitle, MetaDescription, OgImageUrl)
+            .Effective(Title, firstRichTextMarkdown, firstImageMediaRef);
+    }
+
+    private string EffectiveTitle => _effective.Title;
+    private string EffectiveDescription => _effective.Description;
+
+    private string EffectiveOgImageSrc => _effective.OgImageUrl
+        ?? (_effective.OgImageMediaRef is { Length: > 0 } mediaRef ? SocialImage.MediaPath(mediaRef) : SocialImage.DefaultPath);
 }

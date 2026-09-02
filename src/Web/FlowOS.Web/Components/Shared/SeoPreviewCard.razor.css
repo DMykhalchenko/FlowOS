@@ -84,13 +84,6 @@
     background: var(--paper-deep, #dccdb2);
 }
 
-.seopv-og-img--empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--sumi-4, #b3a68d);
-}
-
 .seopv-og-body {
     padding: var(--space-3);
 }

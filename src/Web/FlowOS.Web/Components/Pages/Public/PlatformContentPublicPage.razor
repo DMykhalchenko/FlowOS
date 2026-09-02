@@ -6,6 +6,7 @@
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.SEO
 @inject IPractitionerClient PractitionerClient
 @inject IPublicPlatformContentClient ContentClient
 @inject NavigationManager Nav
@@ -25,27 +26,22 @@ else if (_page is null)
 }
 else
 {
-    @* #4843 — the fallback chain is SeoPreviewCard's, and deliberately so: the editor shows the host a
-       preview built on "MetaTitle if non-empty, else Title" (SeoPreviewCard.razor's EffectiveTitle), so
-       a public page that renders anything else makes that preview a promise the surface does not keep.
-       Non-empty, not non-null: an emptied textbox is stored as "" rather than null, which satisfied the
-       old `is not null` gate and emitted an empty description. The suffix this title used to carry
-       ("— FlowOS") is gone with it — appending it to a title the host typed themselves overwrites their
-       choice, and the sibling tenant route /pages/{TenantSlug}/{Slug} never carried one. *@
-    <PageTitle>@EffectiveTitle</PageTitle>
+    @* #4843/#4845 — the fallback chain is SeoMetadata.Effective's (shared with SeoPreviewCard and the
+       sibling tenant route), so a public page never renders something the preview didn't promise. The
+       suffix this title used to carry ("— FlowOS") is gone — appending it to a title the host typed
+       themselves overwrites their choice, and the sibling route /pages/{TenantSlug}/{Slug} never
+       carried one. *@
+    <PageTitle>@_page.EffectiveTitle</PageTitle>
     <HeadContent>
-        <meta name="description" content="@EffectiveDescription" />
-        <meta property="og:title" content="@EffectiveTitle" />
-        <meta property="og:description" content="@EffectiveDescription" />
+        <meta name="description" content="@_page.EffectiveDescription" />
+        <meta property="og:title" content="@_page.EffectiveTitle" />
+        <meta property="og:description" content="@_page.EffectiveDescription" />
         <meta property="og:type" content="article" />
         <meta property="og:url" content="@CanonicalUrl" />
-        @if (!string.IsNullOrWhiteSpace(_page.OgImageUrl))
-        {
-            <meta property="og:image" content="@_page.OgImageUrl" />
-        }
+        <meta property="og:image" content="@SocialImage.Resolve(Nav.BaseUri, _page.EffectiveOgImageUrl, _page.EffectiveOgImageMediaRef)" />
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="@EffectiveTitle" />
-        <meta name="twitter:description" content="@EffectiveDescription" />
+        <meta name="twitter:title" content="@_page.EffectiveTitle" />
+        <meta name="twitter:description" content="@_page.EffectiveDescription" />
         <link rel="canonical" href="@CanonicalUrl" />
     </HeadContent>
 
@@ -164,10 +160,6 @@ else
         _page = await ContentClient.GetPublishedPageAsync(actorId, PageSlug, CancellationToken.None);
         _loading = false;
     }
-
-    private string EffectiveTitle => string.IsNullOrWhiteSpace(_page!.MetaTitle) ? _page.Title : _page.MetaTitle;
-
-    private string EffectiveDescription => string.IsNullOrWhiteSpace(_page!.MetaDescription) ? _page.Title : _page.MetaDescription;
 
     private string CanonicalUrl => $"{Nav.BaseUri.TrimEnd('/')}/p/{ActorSlug}/pages/{PageSlug}";
 }

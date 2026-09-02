@@ -91,6 +91,25 @@ public class ContentPageHandlersTests
         Assert.Equal("content.page_not_found", ex.Message);
     }
 
+    // #4845 — an emptied textbox reaches the command as "", not null; the handler must normalize it
+    // so a cleared field falls back to the derived value instead of persisting as a stored "".
+    [Fact]
+    public async Task Update_EmptyStringSeoFields_PersistAsNull()
+    {
+        var repo = new FakeContentPageRepository();
+        var page = Page("about");
+        repo.Seed(page);
+        var handler = new UpdateContentPageHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new UpdateContentPageCommand(Tenant, page.Id, "About", OneBlock(), "", "  ", ""),
+            CancellationToken.None);
+
+        Assert.Null(dto.MetaTitle);
+        Assert.Null(dto.MetaDescription);
+        Assert.Null(dto.OgImageUrl);
+    }
+
     [Fact]
     public async Task Publish_MarksPagePublished()
     {

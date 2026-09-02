@@ -25,7 +25,7 @@ public sealed class UpdateContentPageHandler
             ?? throw new InvalidOperationException("content.page_not_found");
 
         var blocks = command.Blocks.Select(r => r.ToBlock()).ToList();
-        var seo = new SeoMetadata(command.MetaTitle, command.MetaDescription, command.OgImageUrl);
+        var seo = SeoMetadata.Create(command.MetaTitle, command.MetaDescription, command.OgImageUrl);
         page.UpdateContent(command.Title, blocks, seo, DateTimeOffset.UtcNow);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

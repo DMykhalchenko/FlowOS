@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Media;
 using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -196,6 +197,48 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         });
     }
 
+    // #4845 — MetaDescription blank, but the page has a RichText block: description/og:description
+    // derive from an excerpt of that block, not from a repeat of the title.
+    [Fact]
+    public void Description_DerivesFromFirstRichTextBlock_WhenMetaDescriptionUnset()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([new ContentBlockDto(Guid.NewGuid(), 1, "RichText", null, null, "## A calm space\n\nWe teach vinyasa and restorative practice.", null, null, null, null, null, null, null, null, null)]);
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("A calm space We teach vinyasa and restorative practice.", cut.Find("meta[name='description']").GetAttribute("content")));
+    }
+
+    // #4845 — no explicit OgImageUrl, but the page has an image block: og:image is the block's own
+    // media ref, made absolute, never omitted.
+    [Fact]
+    public void OgImage_DerivesFromFirstImageBlock_WhenNoExplicitOgImageUrl()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([new ContentBlockDto(Guid.NewGuid(), 1, "Image", null, null, null, null, null, null, null, null, "p.abc.def", "A photo", null, null)]);
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() =>
+            Assert.EndsWith("/media/p.abc.def", cut.Find("meta[property='og:image']").GetAttribute("content"), StringComparison.Ordinal));
+    }
+
+    // #4845 — neither an explicit image nor an image block: the card is never actually imageless, it
+    // falls back to the platform's default share asset.
+    [Fact]
+    public void OgImage_FallsBackToPlatformDefault_WhenNothingDerivable()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([]);
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() =>
+            Assert.EndsWith("/brand/og-default.png", cut.Find("meta[property='og:image']").GetAttribute("content"), StringComparison.Ordinal));
+    }
+
     // Parity with the sibling tenant route /pages/{TenantSlug}/{Slug}, which has carried all of this
     // since #3757 — the asymmetry was written down in three specs and fixed in none of them.
     [Fact]
@@ -218,12 +261,21 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         });
     }
 
+    // Builds the DTO the way production `PublicContentPageDto.From` does — via SeoMetadata.Effective
+    // over the page's own blocks — so a test fixture cannot drift from what the real derivation emits.
     private static PublicContentPageDto MakePage(
         IReadOnlyList<ContentBlockDto> blocks,
         string? metaTitle = null,
         string? metaDescription = null,
-        string? ogImageUrl = null) =>
-        new("about", "About", blocks, metaTitle, metaDescription, ogImageUrl, DateTimeOffset.UtcNow);
+        string? ogImageUrl = null)
+    {
+        var seo = SeoMetadata.Create(metaTitle, metaDescription, ogImageUrl).Effective(
+            "About",
+            blocks.FirstOrDefault(b => b.BlockType == "RichText")?.Markdown,
+            blocks.FirstOrDefault(b => b.BlockType == "Image")?.ImageMediaRef);
+
+        return new("about", "About", blocks, seo.Title, seo.Description, seo.OgImageUrl, seo.OgImageMediaRef, DateTimeOffset.UtcNow);
+    }
 
     private sealed class FakePublicPlatformContentClient : IPublicPlatformContentClient
     {

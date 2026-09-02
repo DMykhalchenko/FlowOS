@@ -6,31 +6,28 @@
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Localization
+@using FlowOS.Web.SEO
 @inject IPublicContentClient ContentClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<PublicContentPage> Logger
 
-<PageTitle>@(Page?.MetaTitle ?? Page?.Title ?? Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
+<PageTitle>@(Page?.EffectiveTitle ?? Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
 <HeadContent>
     @if (Page is not null)
     {
-        var description = Page.MetaDescription ?? Page.Title;
         var canonical = Nav.BaseUri.TrimEnd('/') + "/pages/" + TenantSlug + "/" + Slug;
-        <meta name="description" content="@description" />
-        <meta property="og:title" content="@(Page.MetaTitle ?? Page.Title)" />
-        <meta property="og:description" content="@description" />
+        <meta name="description" content="@Page.EffectiveDescription" />
+        <meta property="og:title" content="@Page.EffectiveTitle" />
+        <meta property="og:description" content="@Page.EffectiveDescription" />
         <meta property="og:type" content="article" />
         <meta property="og:url" content="@canonical" />
-        @if (Page.OgImageUrl is not null)
-        {
-            <meta property="og:image" content="@Page.OgImageUrl" />
-        }
+        <meta property="og:image" content="@SocialImage.Resolve(Nav.BaseUri, Page.EffectiveOgImageUrl, Page.EffectiveOgImageMediaRef)" />
         @* #3757 — this was the one og:*-complete surface missing twitter:* entirely, so a link shared
            to Twitter/X degraded to a bare og:* fallback while every other public page carried a card. *@
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="@(Page.MetaTitle ?? Page.Title)" />
-        <meta name="twitter:description" content="@description" />
+        <meta name="twitter:title" content="@Page.EffectiveTitle" />
+        <meta name="twitter:description" content="@Page.EffectiveDescription" />
         <link rel="canonical" href="@canonical" />
     }
 </HeadContent>

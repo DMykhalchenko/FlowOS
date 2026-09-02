@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.ContentHub;
 using Microsoft.AspNetCore.Components.Web;
@@ -203,6 +204,76 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         });
     }
 
+    // #4845 — MetaDescription blank, but the page has a RichText block: og:description/description
+    // derive from an excerpt of that block, not from a repeat of the title.
+    [Fact]
+    public void Emits_DescriptionExcerpt_FromFirstRichTextBlock_WhenMetaDescriptionUnset()
+    {
+        _client.Page = MakePage("about", "About Us", "## A calm space\n\nWe teach vinyasa and restorative practice.");
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PublicContentPage>(1);
+            builder.AddAttribute(2, nameof(PublicContentPage.TenantSlug), "studio1");
+            builder.AddAttribute(3, nameof(PublicContentPage.Slug), "about");
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            var expected = "A calm space We teach vinyasa and restorative practice.";
+            Assert.Equal(expected, cut.Find("meta[name='description']").GetAttribute("content"));
+            Assert.Equal(expected, cut.Find("meta[property='og:description']").GetAttribute("content"));
+        });
+    }
+
+    // #4845 — no explicit OgImageUrl, but the page has an image block: og:image is the block's own
+    // media ref, made absolute, never omitted.
+    [Fact]
+    public void Emits_OgImage_FromFirstImageBlock_WhenNoExplicitOgImageUrl()
+    {
+        _client.Page = MakePageWithImageBlock("about", "About Us", "p.abc.def");
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PublicContentPage>(1);
+            builder.AddAttribute(2, nameof(PublicContentPage.TenantSlug), "studio1");
+            builder.AddAttribute(3, nameof(PublicContentPage.Slug), "about");
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+            Assert.EndsWith("/media/p.abc.def", cut.Find("meta[property='og:image']").GetAttribute("content"), StringComparison.Ordinal));
+    }
+
+    // #4845 — neither an explicit image nor an image block: the card is never actually imageless, it
+    // falls back to the platform's default share asset.
+    [Fact]
+    public void Emits_PlatformDefaultOgImage_WhenNothingDerivable()
+    {
+        _client.Page = MakePage("about", "About Us", "Body");
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PublicContentPage>(1);
+            builder.AddAttribute(2, nameof(PublicContentPage.TenantSlug), "studio1");
+            builder.AddAttribute(3, nameof(PublicContentPage.Slug), "about");
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+            Assert.EndsWith("/brand/og-default.png", cut.Find("meta[property='og:image']").GetAttribute("content"), StringComparison.Ordinal));
+    }
+
     // #3757 — this was the one og:*-complete public surface missing twitter:* entirely: a link shared
     // to Twitter/X degraded to a bare og:* fallback while every other public page carried a card.
     [Fact]
@@ -319,14 +390,35 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         throw new InvalidOperationException("FlowOS.sln not found walking up from " + AppContext.BaseDirectory);
     }
 
+    // Builds the DTO the way production `PublicContentPageDto.From` does — via SeoMetadata.Effective
+    // over the page's own blocks — so a test fixture cannot drift from what the real derivation emits.
     private static PublicContentPageDto MakePage(
         string slug, string title, string body,
         string? metaTitle = null, string? metaDescription = null, string? ogImageUrl = null)
-        => new(slug, title,
-            string.IsNullOrWhiteSpace(body)
-                ? []
-                : [new FlowOS.Modules.ContentHub.Application.Queries.ContentBlockDto(Guid.NewGuid(), 1, "RichText", null, null, body, null, null, null, null, null, null, null, null, null)],
-            metaTitle, metaDescription, ogImageUrl, DateTimeOffset.UtcNow);
+    {
+        var blocks = string.IsNullOrWhiteSpace(body)
+            ? new List<ContentBlockDto>()
+            : new List<ContentBlockDto> { new(Guid.NewGuid(), 1, "RichText", null, null, body, null, null, null, null, null, null, null, null, null) };
+
+        var seo = SeoMetadata.Create(metaTitle, metaDescription, ogImageUrl).Effective(
+            title,
+            blocks.FirstOrDefault(b => b.BlockType == "RichText")?.Markdown,
+            blocks.FirstOrDefault(b => b.BlockType == "Image")?.ImageMediaRef);
+
+        return new(slug, title, blocks, seo.Title, seo.Description, seo.OgImageUrl, seo.OgImageMediaRef, DateTimeOffset.UtcNow);
+    }
+
+    private static PublicContentPageDto MakePageWithImageBlock(string slug, string title, string imageMediaRef)
+    {
+        var blocks = new List<ContentBlockDto>
+        {
+            new(Guid.NewGuid(), 1, "Image", null, null, null, null, null, null, null, null, imageMediaRef, "A photo", null, null),
+        };
+
+        var seo = SeoMetadata.Empty.Effective(title, null, imageMediaRef);
+
+        return new(slug, title, blocks, seo.Title, seo.Description, seo.OgImageUrl, seo.OgImageMediaRef, DateTimeOffset.UtcNow);
+    }
 
     private sealed class FakePublicContentClient : IPublicContentClient
     {

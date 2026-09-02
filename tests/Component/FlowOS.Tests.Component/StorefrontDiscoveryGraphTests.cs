@@ -429,7 +429,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     }
 
     private static PublicContentPageDto ContentPage(string slug, string title)
-        => new(slug, title, [], null, null, null, DateTimeOffset.UtcNow);
+        => new(slug, title, [], title, title, null, null, DateTimeOffset.UtcNow);
 
     private static PublicPractitionerProfileDto Profile()
         => new(Guid.NewGuid(), Guid.NewGuid(), "Marharyta Mykhalchenko", ActorSlug, [], [], null);

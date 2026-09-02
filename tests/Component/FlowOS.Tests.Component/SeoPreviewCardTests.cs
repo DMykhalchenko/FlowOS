@@ -1,11 +1,11 @@
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.ContentHub;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2270 — the fallback logic here must mirror PublicContentPage.razor's own HeadContent exactly
-// (MetaTitle/MetaDescription fall back to Title, NOT a rich-text excerpt) so the preview never shows
-// something the public page wouldn't actually render.
+// #2270/#4845 — this preview calls the SAME SeoMetadata.Effective the public routes call, so it cannot
+// diverge from what a public page would actually render.
 public sealed class SeoPreviewCardTests : FlowOSTestContext
 {
     [Fact]
@@ -24,10 +24,8 @@ public sealed class SeoPreviewCardTests : FlowOSTestContext
         Assert.Equal("A calm space for practice.", cut.Find(".seopv-og-desc").TextContent.Trim());
     }
 
-    // Verified against PublicContentPage.razor: `Page.MetaDescription ?? Page.Title` — Title, not an
-    // excerpt of the page's RichText blocks.
     [Fact]
-    public void FallsBackToTitle_ForBothMetaTitleAndMetaDescription_WhenUnset()
+    public void FallsBackToTitle_WhenUnset_AndPageHasNoTextBlock()
     {
         var cut = Render<SeoPreviewCard>(p => p
             .Add(c => c.Title, "About us")
@@ -40,6 +38,22 @@ public sealed class SeoPreviewCardTests : FlowOSTestContext
         Assert.Equal("About us", cut.Find(".seopv-og-desc").TextContent.Trim());
     }
 
+    // #4845 — MetaDescription blank, but the page has a RichText block: the description is now an
+    // excerpt of that block, not a repeat of the title.
+    [Fact]
+    public void DerivesDescription_FromFirstRichTextBlock_WhenMetaDescriptionUnset()
+    {
+        var cut = Render<SeoPreviewCard>(p => p
+            .Add(c => c.Title, "About us")
+            .Add(c => c.Slug, "about-us")
+            .Add(c => c.Blocks, new List<ContentBlockEditorItem>
+            {
+                new() { BlockType = "RichText", Markdown = "## A calm space\n\nWe teach vinyasa and restorative practice." },
+            }));
+
+        Assert.Equal("A calm space We teach vinyasa and restorative practice.", cut.Find(".seopv-serp-desc").TextContent.Trim());
+    }
+
     [Fact]
     public void ShowsRealImage_WhenOgImageUrlSet()
     {
@@ -50,18 +64,36 @@ public sealed class SeoPreviewCardTests : FlowOSTestContext
 
         var img = cut.Find(".seopv-og-img");
         Assert.Equal("https://cdn.example/photo.jpg", img.GetAttribute("src"));
-        Assert.Empty(cut.FindAll(".seopv-og-img--empty"));
     }
 
+    // #4845 — no explicit OgImageUrl, but the page has an image block: that block's media ref stands
+    // in, exactly as a public route's og:image would.
     [Fact]
-    public void ShowsEmptyStatePlaceholder_WhenOgImageUrlUnset()
+    public void ShowsFirstBlockImage_WhenNoExplicitOgImageUrl()
+    {
+        var cut = Render<SeoPreviewCard>(p => p
+            .Add(c => c.Title, "About us")
+            .Add(c => c.Slug, "about-us")
+            .Add(c => c.Blocks, new List<ContentBlockEditorItem>
+            {
+                new() { BlockType = "Image", ImageMediaRef = "p.abc.def" },
+            }));
+
+        var img = cut.Find(".seopv-og-img");
+        Assert.Equal("/media/p.abc.def", img.GetAttribute("src"));
+    }
+
+    // #4845 — neither an explicit image nor an image block: the card is never actually imageless, it
+    // falls back to the platform's default share asset instead of an empty-state placeholder.
+    [Fact]
+    public void ShowsPlatformDefaultImage_WhenNothingDerivable()
     {
         var cut = Render<SeoPreviewCard>(p => p
             .Add(c => c.Title, "About us")
             .Add(c => c.Slug, "about-us"));
 
-        Assert.Single(cut.FindAll(".seopv-og-img--empty"));
-        Assert.Empty(cut.FindAll("img.seopv-og-img"));
+        var img = cut.Find(".seopv-og-img");
+        Assert.Equal("/brand/og-default.png", img.GetAttribute("src"));
     }
 
     [Fact]
