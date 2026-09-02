@@ -1279,17 +1279,11 @@
   <data name="Checkout.AmountKopecks" xml:space="preserve">
     <value>Amount (kopecks)</value>
   </data>
-  <data name="Checkout.AmountHelp" xml:space="preserve">
-    <value>10000 = 100.00 UAH</value>
-  </data>
   <data name="Checkout.AmountPlaceholder" xml:space="preserve">
     <value>10000</value>
   </data>
-  <data name="Checkout.Description" xml:space="preserve">
-    <value>Description</value>
-  </data>
-  <data name="Checkout.DescriptionPlaceholder" xml:space="preserve">
-    <value>Payment description</value>
+  <data name="Checkout.OrderDescription" xml:space="preserve">
+    <value>Order {0}</value>
   </data>
   <data name="Checkout.CallbackUrl" xml:space="preserve">
     <value>Callback URL</value>

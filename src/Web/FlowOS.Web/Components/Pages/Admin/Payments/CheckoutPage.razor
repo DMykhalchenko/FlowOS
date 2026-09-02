@@ -46,10 +46,6 @@
                                    Type="number"
                                    @bind-Value="_amountText" />
                 </FlowFieldRow>
-                <p class="flow-muted flow-field-help">@Localizer["Checkout.AmountHelp"]</p>
-                <FlowLineField Label="@Localizer["Checkout.Description"]"
-                               Name="checkout-description"
-                               @bind-Value="_description" />
                 <FlowFieldRow>
                     <FlowLineField Label="@Localizer["Checkout.CallbackUrl"]"
                                    Name="checkout-callback"
@@ -96,7 +92,6 @@
     private ClientDto? _selectedClient;
     private string _orderId = string.Empty;
     private string _amountText = string.Empty;
-    private string _description = string.Empty;
     private string _callbackUrl = string.Empty;
     private string _returnUrl = string.Empty;
 
@@ -115,7 +110,6 @@
         _selectedClient is not null &&
         !string.IsNullOrWhiteSpace(_orderId) &&
         long.TryParse(_amountText, out var amount) && amount > 0 &&
-        !string.IsNullOrWhiteSpace(_description) &&
         !string.IsNullOrWhiteSpace(_callbackUrl) &&
         !string.IsNullOrWhiteSpace(_returnUrl);
 
@@ -137,9 +131,10 @@
 
         try
         {
+            var description = Localizer["Checkout.OrderDescription", _orderId].Value;
             _checkoutResult = await PaymentClient.GenerateCheckoutAsync(
                 _tenantId.Value, _selectedClient.Id, _orderId, amountKopecks,
-                _description, _callbackUrl, _returnUrl,
+                description, _callbackUrl, _returnUrl,
                 CancellationToken.None);
 
             _isSuccess = true;

@@ -13,11 +13,11 @@
 
 ## Purpose
 
-Manually generate a LiqPay checkout for a client — order id, amount, description, callback/return URLs — reached from `/admin/payments`'s "New checkout" action.
+Manually generate a LiqPay checkout for a client — order id, amount, callback/return URLs — reached from `/admin/payments`'s "New checkout" action.
 
 ## Component inventory
 
-`FlowClientPicker` · `FlowField`/`FlowInput` (order id, amount, description, callback URL, return URL) · `FlowButton` (back-link, submit) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies).
+`FlowClientPicker` · `FlowField`/`FlowInput` (order id, amount, callback URL, return URL) · `FlowButton` (back-link, submit) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies).
 
 ## Behaviour
 
@@ -35,4 +35,8 @@ Submit is gated by a computed `CanSubmit` (client selected + all text fields non
 ## Discrepancies / backlog
 
 - No `EditForm`/`DataAnnotationsValidator` — unlike the sibling create-forms in `/admin/shop/products/new` and `/admin/crm/new`, invalid input (e.g. non-numeric amount) just leaves the submit button disabled with no explanatory per-field message. A user can't tell *why* the button won't enable.
-- Amount is entered and validated as raw kopecks-as-a-string (`Type="number"` with a help hint), rather than a UAH amount converted via `Money.FromUah` the way `/admin/shop/products/new`'s price field does — an inconsistent money-entry convention between two sibling admin forms.
+- Amount is entered and validated as raw kopecks-as-a-string (`Type="number"`), rather than a UAH amount converted via `Money.FromUah` the way `/admin/shop/products/new`'s price field does — an inconsistent money-entry convention between two sibling admin forms.
+
+## Change log
+
+- **#4758** — removed two fields the owner reported as internal/confusing on a form a studio admin fills by hand: the `10000 = 100.00 грн` kopecks-conversion helper text under the amount field, and the description field entirely. LiqPay's checkout still receives a description (it renders on the payer-facing hosted page) — the page now builds one itself from the order id (`Замовлення {orderId}`) instead of asking the admin to type it.
