@@ -1285,12 +1285,6 @@
   <data name="Checkout.OrderDescription" xml:space="preserve">
     <value>Order {0}</value>
   </data>
-  <data name="Checkout.CallbackUrl" xml:space="preserve">
-    <value>Callback URL</value>
-  </data>
-  <data name="Checkout.ReturnUrl" xml:space="preserve">
-    <value>Return URL</value>
-  </data>
   <data name="Checkout.UrlPlaceholder" xml:space="preserve">
     <value>https://...</value>
   </data>
