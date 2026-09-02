@@ -168,7 +168,9 @@ def test_subprocess_at_cap_emits_additionalcontext() -> None:
 # THE CONTROL: without this, nothing proves the hook discriminates at all.
 def test_subprocess_below_cap_silent() -> None:
     with tempfile.TemporaryDirectory() as d:
-        stdout = "\n".join(f"line{i}" for i in range(3))  # 3 lines, cap is 6 -> below cap
+        stdout = "\n".join(
+            f"line{i}" for i in range(3)
+        )  # 3 lines, cap is 6 -> below cap
         r = _run(_payload("s2", "ls -la ~/.flowos/ | head -6", stdout), d)
         check("exit 0", r.returncode == 0, r.stderr)
         check("below cap -> silent", r.stdout.strip() == "", repr(r.stdout))
@@ -186,7 +188,9 @@ def test_subprocess_non_set_producing_at_cap_silent() -> None:
     with tempfile.TemporaryDirectory() as d:
         stdout = "\n".join(f"line{i}" for i in range(20))
         r = _run(_payload("s4", "cat file.txt | head -20", stdout), d)
-        check("cat | head at cap -> still silent", r.stdout.strip() == "", repr(r.stdout))
+        check(
+            "cat | head at cap -> still silent", r.stdout.strip() == "", repr(r.stdout)
+        )
 
 
 def test_subprocess_summary_mismatch_emits() -> None:
@@ -204,7 +208,11 @@ def test_subprocess_dedup_same_command_once() -> None:
         first = _run(_payload("dup", cmd, stdout), d)
         second = _run(_payload("dup", cmd, stdout), d)
         check("first fires", first.stdout.strip() != "", repr(first.stdout))
-        check("repeat of same command silent", second.stdout.strip() == "", repr(second.stdout))
+        check(
+            "repeat of same command silent",
+            second.stdout.strip() == "",
+            repr(second.stdout),
+        )
 
 
 def test_subprocess_never_reruns_the_command() -> None:
@@ -245,8 +253,16 @@ def test_report_reflects_counts() -> None:
             timeout=30,
         )
         check("report exit 0", r.returncode == 0, r.stderr)
-        check("report counts 2 invocations", "Bash commands seen:              2" in r.stdout, r.stdout)
-        check("report counts 1 cap fire", "cap fired (line count == N):     1" in r.stdout, r.stdout)
+        check(
+            "report counts 2 invocations",
+            "Bash commands seen:              2" in r.stdout,
+            r.stdout,
+        )
+        check(
+            "report counts 1 cap fire",
+            "cap fired (line count == N):     1" in r.stdout,
+            r.stdout,
+        )
 
 
 def main() -> int:

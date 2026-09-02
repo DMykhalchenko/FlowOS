@@ -203,7 +203,9 @@ def handle(payload: dict) -> dict | None:
         if key not in seen:
             seen.add(key)
             state["seen_summary"] = list(seen)[-_SEEN_CAP:]
-            messages.append(_SUMMARY_MSG.format(summary=summary_n, enumerated=enumerated_n))
+            messages.append(
+                _SUMMARY_MSG.format(summary=summary_n, enumerated=enumerated_n)
+            )
 
     if not messages:
         return None
