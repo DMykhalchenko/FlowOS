@@ -54,6 +54,9 @@ public sealed class TenantOwnershipCoverageTests
     //    PlatformAdmin), non-null for studio users — the same "may be a platform actor instead" shape
     //    DEC-011 already carves out for PractitionerProfile. It also extends ASP.NET's
     //    IdentityUser<Guid>, so it cannot satisfy ITenantOwned's non-nullable TenantId contract as-is.
+    //    (ScheduleSlot is the same nullable shape (DEC-109/#4952) but is NOT listed here — it
+    //    implements INullableTenantOwned instead, checked directly below, which is the shape's
+    //    proper home rather than a per-type name exception.)
     private static readonly HashSet<string> DeclaredExceptions = new(StringComparer.Ordinal)
     {
         "FlowOS.Modules.Platform.Domain.Tenants.Tenant",
@@ -65,13 +68,15 @@ public sealed class TenantOwnershipCoverageTests
     {
         var violations = DomainTypesCarryingTenantId()
             .Where(t => !DeclaredExceptions.Contains(t.FullName ?? string.Empty))
-            .Where(t => !typeof(ITenantOwned).IsAssignableFrom(t) && !typeof(IPlatformOwned).IsAssignableFrom(t))
+            .Where(t => !typeof(ITenantOwned).IsAssignableFrom(t)
+                     && !typeof(IPlatformOwned).IsAssignableFrom(t)
+                     && !typeof(INullableTenantOwned).IsAssignableFrom(t))
             .ToList();
 
         Assert.True(
             violations.Count == 0,
             "The following domain-layer types carry a TenantId-typed member but implement neither "
-            + "ITenantOwned nor IPlatformOwned (AGENTS.md hard invariant):\n"
+            + "ITenantOwned, IPlatformOwned, nor INullableTenantOwned (AGENTS.md hard invariant):\n"
             + string.Join("\n", violations.Select(t => $"  - {t.FullName}")));
     }
 }

@@ -27,11 +27,17 @@ public sealed class ScheduleCreatedGoogleCalendarSyncHandler : IOutboxEventHandl
     {
         var payload = JsonSerializer.Deserialize<ScheduleCreatedPayload>(message.Payload);
 
-        if (payload?.TenantId is null || payload.SlotId is null || string.IsNullOrWhiteSpace(payload.Title)
+        if (payload?.SlotId is null || string.IsNullOrWhiteSpace(payload.Title)
             || payload.StartUtc is null || payload.EndUtc is null)
         {
             throw new InvalidOperationException("outbox.schedule_created_unreadable");
         }
+
+        // #4952/DEC-109 — a venue-less slot belongs to no tenant, so there is no studio's connected
+        // Google Calendar to sync it to. A null TenantId here is that legitimate case, not unreadable
+        // data.
+        if (payload.TenantId is null)
+            return;
 
         await _sync.HandleAsync(
             new SyncSessionToCalendarCommand(
@@ -65,8 +71,13 @@ public sealed class ClassCancelledGoogleCalendarSyncHandler : IOutboxEventHandle
     {
         var payload = JsonSerializer.Deserialize<ClassCancelledPayload>(message.Payload);
 
-        if (payload?.TenantId is null || payload.SlotId is null)
+        if (payload?.SlotId is null)
             throw new InvalidOperationException("outbox.class_cancelled_unreadable");
+
+        // #4952/DEC-109 — see ScheduleCreatedGoogleCalendarSyncHandler: a venue-less slot was never
+        // synced to a calendar in the first place, so there is nothing to remove.
+        if (payload.TenantId is null)
+            return;
 
         await _remove.HandleAsync(
             new RemoveSessionFromCalendarCommand(new TenantId(payload.TenantId.Value), payload.SlotId.Value),
@@ -96,11 +107,16 @@ public sealed class ScheduleUpdatedGoogleCalendarSyncHandler : IOutboxEventHandl
     {
         var payload = JsonSerializer.Deserialize<ScheduleUpdatedPayload>(message.Payload);
 
-        if (payload?.TenantId is null || payload.SlotId is null || string.IsNullOrWhiteSpace(payload.Title)
+        if (payload?.SlotId is null || string.IsNullOrWhiteSpace(payload.Title)
             || payload.StartUtc is null || payload.EndUtc is null)
         {
             throw new InvalidOperationException("outbox.schedule_updated_unreadable");
         }
+
+        // #4952/DEC-109 — see ScheduleCreatedGoogleCalendarSyncHandler: a venue-less slot has nothing
+        // synced to update.
+        if (payload.TenantId is null)
+            return;
 
         await _update.HandleAsync(
             new UpdateSessionCalendarEventCommand(

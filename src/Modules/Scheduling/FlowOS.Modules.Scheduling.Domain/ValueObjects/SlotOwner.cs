@@ -32,6 +32,10 @@ public readonly record struct SlotOwner(SlotOwnerKind Kind, Guid Id)
     // party who takes its money, and nothing downstream could tell that from a legitimate value.
     // A PRACTITIONER owner is unconstrained by design: a platform actor has no tenant (DEC-011), and
     // being owned by someone outside the venue is exactly what hoteling means.
-    public bool IsCoherentWith(TenantId tenantId) =>
-        Kind != SlotOwnerKind.Studio || Id == tenantId.Value;
+    // DEC-109 — tenantId is now nullable (a venue-less slot has none). A Studio-kind owner can never be
+    // coherent with no tenant at all (there is no venue to be that studio's own); ScheduleSlot's own
+    // create-time invariant already refuses that combination before this is reached, so this stays a
+    // pure predicate, not the only gate.
+    public bool IsCoherentWith(TenantId? tenantId) =>
+        Kind != SlotOwnerKind.Studio || (tenantId.HasValue && Id == tenantId.Value.Value);
 }

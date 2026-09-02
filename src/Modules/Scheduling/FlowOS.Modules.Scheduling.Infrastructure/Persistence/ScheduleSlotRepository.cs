@@ -65,9 +65,11 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
 
     public async Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(
         IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        // #4952 — a null-tenant (venue-less) slot can never belong to a tenant-id list; excluded explicitly
+        // since `TenantId` is now nullable and Contains has no lifted overload for it.
         => await _db.ScheduleSlots
                     .Where(s =>
-                        tenantIds.Contains(s.TenantId) &&
+                        s.TenantId.HasValue && tenantIds.Contains(s.TenantId.Value) &&
                         s.Status == ScheduleSlotStatus.BookingOpen &&
                         s.TimeRange.StartUtc >= from &&
                         s.TimeRange.StartUtc < to)
@@ -79,7 +81,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.ScheduleSlots
                     .Where(s =>
-                        tenantIds.Contains(s.TenantId) &&
+                        s.TenantId.HasValue && tenantIds.Contains(s.TenantId.Value) &&
                         s.Status == ScheduleSlotStatus.BookingOpen &&
                         s.IncludeInPublicFeed &&
                         s.TimeRange.StartUtc >= from &&
@@ -96,11 +98,11 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
 
         var ids = await _db.ScheduleSlots
             .Where(s =>
-                candidateTenantIds.Contains(s.TenantId) &&
+                s.TenantId.HasValue && candidateTenantIds.Contains(s.TenantId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 s.TimeRange.StartUtc >= from &&
                 s.TimeRange.StartUtc < to)
-            .Select(s => s.TenantId)
+            .Select(s => s.TenantId!.Value)
             .Distinct()
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -182,17 +184,26 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         TenantId tenantId,
         DateTimeOffset startUtc,
         DateTimeOffset endUtc,
-        HallId hallId,
+        HallId? hallId,
         StudioInstructorId? instructorId,
         ScheduleSlotId? excludeSlotId,
         CancellationToken cancellationToken)
+        // #4952 — hallId can be null for a tenant-owned, venue-less (off-site) slot. That is NOT the
+        // same gap SlotAvailabilityGuard skips for a fully tenant-less slot (this method is only ever
+        // called with a real tenantId — the caller already returned early otherwise): two off-site
+        // slots for the SAME tenant with neither a hall nor an instructor named have no other resource
+        // to conflict on, so the third arm below treats "neither named" itself as the matching signal,
+        // rather than letting the hall/instructor OR collapse to false and pass every such pair as
+        // non-overlapping.
         => await _db.ScheduleSlots
                     .Where(s =>
                         s.TenantId == tenantId &&
                         s.Status != ScheduleSlotStatus.Cancelled &&
                         s.TimeRange.StartUtc < endUtc &&
                         s.TimeRange.EndUtc > startUtc &&
-                        (s.HallId == hallId || (instructorId.HasValue && s.InstructorId == instructorId)) &&
+                        ((hallId.HasValue && s.HallId == hallId)
+                            || (instructorId.HasValue && s.InstructorId == instructorId)
+                            || (!hallId.HasValue && !instructorId.HasValue && s.HallId == null && s.InstructorId == null)) &&
                         (excludeSlotId == null || s.Id != excludeSlotId))
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);

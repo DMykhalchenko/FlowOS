@@ -110,8 +110,9 @@ internal static class IcalFeedEndpoints
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
+        // #4952 — a venue-less session has no tenant to resolve halls under.
         var hallNameByHallId = new Dictionary<Guid, string>();
-        foreach (var sessionTenantId in sessions.Select(s => s.TenantId).Distinct())
+        foreach (var sessionTenantId in sessions.Where(s => s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             var halls = await hallRepository
                 .GetByTenantAsync(new TenantId(sessionTenantId), ct)

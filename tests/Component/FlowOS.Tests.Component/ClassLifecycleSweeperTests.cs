@@ -57,7 +57,7 @@ public sealed class ClassLifecycleSweeperTests
         var slot = SlotStartedAt(Now.AddMinutes(-10));
         var h = new Harness(enabled: true, candidates: [slot], host: AnActor());
         // A prior manual open (Host Present) already exists for this slot.
-        h.Store.Add(ActOccurrence.Open(slot.TenantId, new AttSlotId(slot.Id.Value), TrustSubjectRef.From(AnActor()), slot.TimeRange.EndUtc));
+        h.Store.Add(ActOccurrence.Open(slot.TenantId!.Value, new AttSlotId(slot.Id.Value), TrustSubjectRef.From(AnActor()), slot.TimeRange.EndUtc));
 
         var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
 

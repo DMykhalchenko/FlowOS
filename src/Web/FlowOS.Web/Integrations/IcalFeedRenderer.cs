@@ -34,7 +34,11 @@ internal static class IcalFeedRenderer
 
         foreach (var session in sessions)
         {
-            var location = hallNameByHallId.GetValueOrDefault(session.HallId, "Online");
+            // #4952 — a venue-less session has no hall; falls back to the same "Online" default a
+            // tenant-owned slot with no hall entry uses.
+            var location = session.HallId is { } hallId
+                ? hallNameByHallId.GetValueOrDefault(hallId, "Online")
+                : "Online";
 
             WriteLine(sb, "BEGIN:VEVENT");
             WriteLine(sb, $"UID:flowos-{session.Id}@flowos.local");

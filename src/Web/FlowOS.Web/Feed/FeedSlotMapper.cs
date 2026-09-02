@@ -25,8 +25,10 @@ internal static class FeedSlotMapper
         if (slots.Count == 0)
             return [];
 
+        // #4952 — a venue-less slot has no tenant/studio to resolve; it renders with an empty studio name
+        // and no city, matching the "no sealed occurrence contributes nothing" convention below.
         var studios = new Dictionary<Guid, (string Name, string? City)>();
-        foreach (var tenantId in slots.Select(s => s.TenantId).Distinct())
+        foreach (var tenantId in slots.Where(s => s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             studios[tenantId] = (tenant?.Name ?? string.Empty, tenant?.AddressLocality);
@@ -37,7 +39,9 @@ internal static class FeedSlotMapper
         return slots
             .Select(s =>
             {
-                var (studioName, city) = studios.GetValueOrDefault(s.TenantId, (string.Empty, null));
+                var (studioName, city) = s.TenantId is { } tid
+                    ? studios.GetValueOrDefault(tid, (string.Empty, (string?)null))
+                    : (string.Empty, (string?)null);
                 int? attended = attendedBySlot is not null && attendedBySlot.TryGetValue(s.Id, out var count)
                     ? count
                     : null;
@@ -66,7 +70,9 @@ internal static class FeedSlotMapper
         CancellationToken cancellationToken)
     {
         var result = new Dictionary<Guid, int>();
-        foreach (var byTenant in slots.Where(s => s.EndUtc <= now).GroupBy(s => s.TenantId))
+        // #4952 — a venue-less slot has no tenant to resolve attendance against; it keeps its default
+        // «Відбулося» like any slot with no sealed occurrence.
+        foreach (var byTenant in slots.Where(s => s.EndUtc <= now && s.TenantId.HasValue).GroupBy(s => s.TenantId!.Value))
         {
             var slotIds = byTenant.Select(s => s.Id).Distinct().ToList();
             var outcomes = await attendance.ForSlotsAsync(byTenant.Key, slotIds, cancellationToken).ConfigureAwait(false);
@@ -97,8 +103,8 @@ internal static class FeedSlotMapper
         var names = new Dictionary<Guid, string>();
 
         // Halls are tenant-scoped, so they resolve per tenant rather than by a flat id lookup — one read
-        // per studio in the window, not one per slot.
-        foreach (var tenantId in slots.Where(s => s.HallId.HasValue).Select(s => s.TenantId).Distinct())
+        // per studio in the window, not one per slot. A venue-less slot has neither, so it drops out here.
+        foreach (var tenantId in slots.Where(s => s.HallId.HasValue && s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             var tenantHalls = await halls
                 .GetByTenantAsync(new TenantId(tenantId), cancellationToken)

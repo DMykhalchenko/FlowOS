@@ -4728,3 +4728,53 @@ broken one (#4788).
   does not block them, which is how an allowlist entry stops being read.
 - Next Action: #4921 marked blocked-by #4952 and left there; #4953 planned independently. Revisit only
   if the owner reopens rule 1.
+
+## DEC-109
+- Title: `ScheduleSlot` sheds `ITenantOwned` for a nullable `TenantId` — the venue is optional, the owner
+  (`SlotOwner`) is not
+- Status: Decided
+- Priority: P2
+- Related: DEC-107 (venue-less event stays a product goal), DEC-094 rules 1/2/7 (event owner vs. venue),
+  DEC-011 (`PractitionerProfile` is platform-scoped), DEC-095/ADR-0019 (`PaymentProviderConnection`
+  drops tenancy for a subject — the closest precedent, not an identical shape), #4543 (`SlotOwner`,
+  shipped), #4952 (this feature)
+- Context: `ScheduleSlot.Create` requires `TenantId` and `HallId` positionally. DEC-107 ratified a fully
+  venue-less event as in-scope, same event spine. Neither of the two named exception patterns fits as-is:
+  `IPlatformOwned` requires a type to carry no `TenantId` at all, ever, but `ScheduleSlot` is sometimes
+  tenant-owned (the ordinary studio-hall case) and sometimes not; `PaymentProviderConnection`'s full drop
+  of tenancy (ADR-0019) fits a subject for which `TenantId` was always redundant, but on `ScheduleSlot`
+  `TenantId` is not redundant with `Owner` even today — a practitioner can already own a slot
+  (`SlotOwner.Practitioner`) inside a studio's hall (`TenantId` = studio), so `TenantId` independently
+  answers "whose hall/isolation scope," separate from "whose money/entitlement." Reconstructing `TenantId`
+  from `Owner` would silently collapse that already-shipped distinction. The actual precedent already
+  lives in this codebase: `FlowOSUser` carries a nullable `TenantId` (null for platform-scoped users, the
+  same "may be a platform actor instead" shape DEC-011 carves out) and is handled as a `DeclaredExceptions`
+  entry in `TenantOwnershipCoverageTests`, not via `IPlatformOwned` — it cannot satisfy `ITenantOwned`'s
+  non-nullable contract as-is, and neither can a `ScheduleSlot` that must sometimes have no tenant at all.
+- Decision: `ScheduleSlot` no longer implements `ITenantOwned`; `TenantId` becomes `TenantId?`, present iff
+  the slot has a resolved hall/venue (`HallId.HasValue ⟹ TenantId.HasValue`, not the reverse — a studio's
+  own off-site event may still carry `TenantId` with no `HallId`). `HallId` becomes `HallId?` for the same
+  reason. `TenantOwnershipCoverageTests.DeclaredExceptions` gains
+  `FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot`, joining `Tenant` and `FlowOSUser` as a third
+  member of the nullable-`TenantId` exception class — distinct from the `IPlatformOwned` four.
+  `SlotOwner` (unchanged, #4543) remains the sole authority for entitlement/payment per DEC-094 rules 1/7;
+  a venue-less slot (`TenantId is null`) must be owned by `SlotOwner.Practitioner`, never `SlotOwner.Studio`
+  — a studio-kind owner is meaningless without a tenant to name.
+- Consequence: Tenant-scoped reads (repository, feed, availability) treat a null-tenant slot as visible
+  only through an `Owner`-scoped predicate, never a tenant-scoped query filter — mirroring ADR-0019's
+  precedent for `PaymentProviderConnection`. Outbox rows for `ScheduleCreated`/`ScheduleUpdated` on a
+  venue-less slot carry a null tenant (the outbox tenant column is already nullable). `SlotAvailabilityGuard`
+  has no actor-scoped double-booking check for a venue-less slot yet — a known, separately tracked gap, not
+  newly introduced by this change (the shipped #4543 practitioner-owned-in-a-tenant case already has the
+  same exposure). `BookingPage.razor`'s payment-rail resolution moves from reading `Slot.TenantId` to
+  reading `Slot.Owner`, closing DEC-094's own recorded open contradiction #2 ("settlement follows the
+  venue") for this path.
+- AGENTS.md: added a short second bullet under the `ITenantOwned` exceptions paragraph naming this second,
+  narrower exception class (nullable-`TenantId` `DeclaredExceptions`: `Tenant`, `FlowOSUser`, now
+  `ScheduleSlot`), distinct from the `IPlatformOwned` four.
+- Impacted Docs: `docs/domain/invariants.md` (INV-SCH-HALL-001 formalized, now conditional on
+  `HallId.HasValue`); `docs/architecture/domain/scheduling-booking-blueprint.md` (the "every ScheduleSlot
+  is tenant-owned" line corrected).
+- Risks if Delayed: none — #4952 simply cannot ship without this boundary decided; the domain model
+  reflects it as of this entry.
+- Next Action: none; implemented in the same change as #4952.

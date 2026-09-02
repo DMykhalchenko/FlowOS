@@ -158,6 +158,27 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `schedule.practitioner_calendar_unavailable`
 
+### INV-SCH-HALL-001
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: `Capacity ≤ Hall.Capacity`, conditional on `HallId.HasValue` (DEC-109/#4952) — a venue-less slot
+  has no hall to bound capacity by, so the check no-ops rather than refusing. Previously implicit (a code
+  comment on `ScheduleSlot.cs`, never a documented invariant); formalized here in the same change that
+  made `HallId` optional.
+- Severity: Medium
+- Error Code: `schedule.slot_capacity_exceeds_hall`
+
+### INV-SCH-005
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: DEC-109/#4952 — `HallId.HasValue` implies `TenantId.HasValue` (a hall is always a tenant's own
+  row; naming one without the tenant that owns it is meaningless). Implication, not equivalence: a
+  tenant with no hall is legal (a studio's own off-site event). A venue-less slot (`TenantId` null) must
+  be owned by `SlotOwner.Practitioner` — a `Studio`-kind owner is meaningless with no tenant to name.
+- Severity: High
+- Error Code: `schedule.hall_requires_tenant`, `schedule.venueless_slot_requires_practitioner_owner`,
+  `schedule.slot_owner_required`
+
 ---
 
 ## Booking

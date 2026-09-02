@@ -423,7 +423,11 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("event_type");
 
-                    b.Property<Guid>("HallId")
+                    b.Property<string>("GeoLocation")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("geo_location");
+
+                    b.Property<Guid?>("HallId")
                         .HasColumnType("uuid")
                         .HasColumnName("hall_id");
 
@@ -455,7 +459,7 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 

@@ -32,11 +32,12 @@ public sealed record GetPractitionerCalendarConflictsQuery(PlatformActorId Actor
 
 // The practitioner's own view: which of their sessions conflict, and where — Title is the STUDIO's own
 // class data (the practitioner already owns it), not personal-calendar content.
-public sealed record PractitionerCalendarConflictDto(Guid SessionId, Guid TenantId, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc);
+// #4952 — TenantId is nullable: a venue-less session has none.
+public sealed record PractitionerCalendarConflictDto(Guid SessionId, Guid? TenantId, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc);
 
 // The studio-admin-facing view (DoD, #4435): only an "unavailable" indicator — no Title, no reason, no
 // personal-event content of any kind, because none of those ever crossed into this DTO's shape at all.
-public sealed record StudioCalendarConflictDto(Guid SessionId, Guid TenantId, DateTimeOffset StartUtc, DateTimeOffset EndUtc, bool Unavailable);
+public sealed record StudioCalendarConflictDto(Guid SessionId, Guid? TenantId, DateTimeOffset StartUtc, DateTimeOffset EndUtc, bool Unavailable);
 
 public sealed class GetPractitionerCalendarConflictsHandler
 {

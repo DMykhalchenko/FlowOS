@@ -296,7 +296,10 @@ Key behaviors:
 
 ## 7. Tenant Rules
 
-- Every `ScheduleSlot`, `Booking`, `WaitlistEntry`, and `AttendanceRecord` is tenant-owned and must carry `TenantId`.
+- `Booking`, `WaitlistEntry`, and `AttendanceRecord` are tenant-owned and must carry `TenantId`.
+  `ScheduleSlot`'s `TenantId` is nullable (DEC-109/#4952): present iff the slot has a resolved venue
+  (hall); null for a venue-less (street/outdoor/pop-up, DEC-107) slot, which is owned directly by a
+  practitioner (`SlotOwner.Practitioner`) rather than a tenant. See `TenantOwnershipCoverageTests.DeclaredExceptions`.
 - Availability queries are always tenant-scoped.
 - Calendar projections are always tenant-scoped.
 - Public booking surfaces read availability without authentication but must scope to the tenant identified by slug/domain.

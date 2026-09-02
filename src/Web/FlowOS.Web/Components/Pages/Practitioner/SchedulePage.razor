@@ -117,7 +117,7 @@
                 s.Title,
                 s.StartUtc,
                 s.EndUtc,
-                _studioNames.GetValueOrDefault(s.StudioTenantId, string.Empty),
+                s.StudioTenantId is { } stid ? _studioNames.GetValueOrDefault(stid, string.Empty) : string.Empty,
                 InstructorDisplayName: string.Empty,
                 CapacityTotal: s.Capacity))
             .ToList();

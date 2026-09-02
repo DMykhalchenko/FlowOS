@@ -143,8 +143,10 @@ internal sealed class PractitionerDiscoveryFeedSource
             .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
             .ConfigureAwait(false);
 
+        // #4952 — a venue-less slot has no tenant to resolve a studio name or count bookings against
+        // (both below are tenant-scoped); it drops out of this feed rather than fail those lookups.
         var eligible = slots
-            .Where(s => s.InstructorActorId.HasValue && byActor.ContainsKey(s.InstructorActorId.Value))
+            .Where(s => s.InstructorActorId.HasValue && byActor.ContainsKey(s.InstructorActorId.Value) && s.TenantId.HasValue)
             .ToList();
 
         // #2696 — the row now leads with the soonest class's studio + fill, so both need resolving
@@ -152,7 +154,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         // name, and the confirmed-booking count isn't projected by GetPublicOpenSlotsHandler at all
         // (only the slot's total Capacity is). One tenant lookup per distinct studio, not per slot.
         var studioNames = new Dictionary<Guid, string>();
-        foreach (var tenantId in eligible.Select(s => s.TenantId).Distinct())
+        foreach (var tenantId in eligible.Select(s => s.TenantId!.Value).Distinct())
         {
             var t = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (t is not null) studioNames[tenantId] = t.Name;
@@ -162,12 +164,12 @@ internal sealed class PractitionerDiscoveryFeedSource
         foreach (var s in eligible.OrderBy(s => s.StartUtc))
         {
             var booked = await bookings
-                .CountConfirmedForSlotAsync(new TenantId(s.TenantId), new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId), cancellationToken)
+                .CountConfirmedForSlotAsync(new TenantId(s.TenantId!.Value), new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId), cancellationToken)
                 .ConfigureAwait(false);
             var list = upcoming.TryGetValue(s.InstructorActorId!.Value, out var existing) ? existing : upcoming[s.InstructorActorId!.Value] = [];
             list.Add(new PractitionerClassDto(
                 s.SlotId, s.Title, s.StartUtc, s.EndUtc,
-                studioNames.GetValueOrDefault(s.TenantId, ""), s.Capacity, booked));
+                studioNames.GetValueOrDefault(s.TenantId.Value, ""), s.Capacity, booked));
         }
 
         return byActor.Values

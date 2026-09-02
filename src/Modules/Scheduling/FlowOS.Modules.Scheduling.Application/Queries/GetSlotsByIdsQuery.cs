@@ -23,8 +23,8 @@ public sealed class GetSlotsByIdsQueryHandler
 
         return slots
             .Select(s => new FeedSlotDto(
-                s.Id.Value, s.Title, s.TimeRange.StartUtc, s.TimeRange.EndUtc, s.TenantId.Value,
-                InstructorDisplayName: string.Empty, s.Capacity, s.HallId.Value))
+                s.Id.Value, s.Title, s.TimeRange.StartUtc, s.TimeRange.EndUtc, s.TenantId?.Value,
+                InstructorDisplayName: string.Empty, s.Capacity, s.HallId?.Value))
             .ToList();
     }
 }

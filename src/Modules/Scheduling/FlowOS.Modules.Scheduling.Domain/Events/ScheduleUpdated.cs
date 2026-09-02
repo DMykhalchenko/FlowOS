@@ -10,7 +10,8 @@ namespace FlowOS.Modules.Scheduling.Domain.Events;
 // calendar payload — Google's events.update is a full-resource PUT (see IGoogleCalendarAdapter), so the
 // consumer always needs a complete current snapshot, not a diff of what changed.
 public sealed record ScheduleUpdated(
-    TenantId TenantId,
+    // #4952 — nullable: a venue-less (tenantless) ScheduleSlot can also be updated.
+    TenantId? TenantId,
     ScheduleSlotId SlotId,
     DateTimeOffset OccurredAtUtc,
     string Title,

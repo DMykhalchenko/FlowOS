@@ -54,8 +54,15 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Deserialize<SlotInstructorAssignedPayload>(message.Payload);
-        if (payload?.TenantId is null || payload.SlotId is null || payload.InstructorId is null)
+        if (payload?.SlotId is null || payload.InstructorId is null)
             throw new InvalidOperationException("outbox.slot_instructor_assigned_unreadable");
+
+        // #4952/DEC-109 — a venue-less slot has no tenant, and this whole sync path is keyed by one:
+        // GetSlotForEditQuery and PreparePractitionerCalendarSyncCommand both require a TenantId to look
+        // the slot up against a studio roster. A null TenantId is that legitimate venue-less case, not
+        // malformed data — there is no studio roster to resolve the instructor's LinkedActorId from.
+        if (payload.TenantId is null)
+            return;
 
         var tenantId = new TenantId(payload.TenantId.Value);
 
@@ -161,8 +168,13 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Deserialize<ClassCancelledPayload>(message.Payload);
-        if (payload?.TenantId is null || payload.SlotId is null)
+        if (payload?.SlotId is null)
             throw new InvalidOperationException("outbox.class_cancelled_unreadable");
+
+        // #4952/DEC-109 — see SlotInstructorAssignedPractitionerCalendarSyncHandler: the delete path is
+        // also keyed by (TenantId, SessionId); a venue-less slot has none synced to delete.
+        if (payload.TenantId is null)
+            return;
 
         var tenantId = new TenantId(payload.TenantId.Value);
 

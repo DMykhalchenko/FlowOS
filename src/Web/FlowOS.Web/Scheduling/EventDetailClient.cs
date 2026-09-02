@@ -203,6 +203,17 @@ public sealed class EventDetailClient : IEventDetailClient
 
     public EventDetailClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
+    // #4952/DEC-109 — every method on this client assumes a tenant (attendance, following,
+    // rescheduling, membership, payment-rail resolution), and none of that is wired for a venue-less
+    // slot yet — deliberately out of #4952's own scope (a venue-less slot can be CREATED but not yet
+    // BOOKED end-to-end). One named guard, not eleven uncontrolled `detail.TenantId!.Value` null-forgives,
+    // so a venue-less detail reaching this client fails with a domain error a caller can recognise,
+    // rather than a generic InvalidOperationException indistinguishable from a real bug.
+    private static TenantId RequireTenantId(EventDetailDto detail) =>
+        detail.TenantId is { } tenantId
+            ? new TenantId(tenantId)
+            : throw new InvalidOperationException("booking.venue_less_slot_not_yet_bookable");
+
     public async Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -214,7 +225,7 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return null;
 
-        var tenantId = new TenantId(detail.TenantId);
+        var tenantId = RequireTenantId(detail);
         var booked = await sp.GetRequiredService<IBookingRepository>()
             .CountConfirmedForSlotAsync(tenantId, new SlotId(slotId), cancellationToken)
             .ConfigureAwait(false);
@@ -241,9 +252,13 @@ public sealed class EventDetailClient : IEventDetailClient
                 instructorProfileSlug = profile.Slug.Value;
         }
 
+        // #4952 — this view model's TenantId stays required: attendance, following, rescheduling and
+        // membership below all read it unconditionally, and none of those flows are wired for a
+        // venue-less slot yet (out of this issue's scope). RequireTenantId above already threw for a
+        // venue-less detail, so `tenantId.Value` here is never a null-forgive.
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
-            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description, detail.CoverImageUrl, detail.HallPhotoUrl,
+            tenant?.Name ?? string.Empty, tenantId.Value, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description, detail.CoverImageUrl, detail.HallPhotoUrl,
             // #3812 — same Tenant field the storefront reads (Tenant.IsBookingOpen(now) / BookingOpensAtUtc);
             // a missing tenant (should not happen, GetEventDetailHandler already resolved TenantId) defaults
             // open rather than surfacing a phantom gate.
@@ -281,7 +296,7 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null || detail.PriceKopecks is not > 0 || string.IsNullOrEmpty(detail.Discipline))
             return false;
 
-        var tenantId = new TenantId(detail.TenantId);
+        var tenantId = RequireTenantId(detail);
         // Read-only: a mere viewer must NOT mint a CRM record (mirrors HasUsableMembershipAsync). No linked
         // client ⇒ a true newcomer with no bookings, so eligibility rests on the policy + discipline alone;
         // TrialEligibilityLookup reads an empty client id as "no confirmed bookings".
@@ -306,7 +321,7 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return RegisterOutcome.NotFound;
 
-        var tenantId = new TenantId(detail.TenantId);
+        var tenantId = RequireTenantId(detail);
 
         // #3745 — the launch gate. This path is reachable from /calendar, /me/event/{id}, /me/feed —
         // every one of them [Authorize] only, none scoped to the public storefront — so a signed-in
@@ -448,7 +463,7 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return RegisterOutcome.NotFound;
 
-        var tenantId = new TenantId(detail.TenantId);
+        var tenantId = RequireTenantId(detail);
 
         // #3745 — the launch gate: joining a waitlist is a commitment the studio makes to a person, the
         // same class of thing #3671/#3672/#3684/#3655 are still not ready to honour before 28.08.
@@ -503,7 +518,7 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return null;
 
-        var tenantId = new TenantId(detail.TenantId);
+        var tenantId = RequireTenantId(detail);
         var client = await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
         if (client is null)
             return null;
@@ -543,7 +558,7 @@ public sealed class EventDetailClient : IEventDetailClient
     {
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
-        return detail is null ? null : new TenantId(detail.TenantId);
+        return detail is null ? null : RequireTenantId(detail);
     }
 
     public async Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
@@ -561,7 +576,7 @@ public sealed class EventDetailClient : IEventDetailClient
         {
             await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
                 new CancelBookingCommand(
-                    new TenantId(detail.TenantId),
+                    RequireTenantId(detail),
                     new BookingId(bookingId),
                     detail.StartUtc,
                     BookingCancellationWindow,
@@ -589,7 +604,7 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return null;
 
-        var tenantId = new TenantId(detail.TenantId);
+        var tenantId = RequireTenantId(detail);
 
         // Same flow resolution BookingPage.razor uses (#2950/#2981) — the studio's payment-timing policy,
         // whether the class is priced, and whether an online provider can actually charge.
@@ -598,7 +613,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // is the OWNER's (DEC-094 rules 1 and 6). BookingPage resolves the same pair the same way, and
         // must: the two surfaces answering "can this class be paid online" differently is #3402's whole
         // reason for sharing this read.
-        var policy = await paymentsClient.GetPaymentTimingPolicyAsync(detail.TenantId, cancellationToken).ConfigureAwait(false);
+        var policy = await paymentsClient.GetPaymentTimingPolicyAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
         var connections = await paymentsClient.GetConnectionsAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
         var liqPayConnected = connections.Any(c => c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
         var flow = BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, liqPayConnected);
@@ -621,7 +636,7 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null || detail.PriceKopecks is not > 0)
             return null;
 
-        var tenantId = new TenantId(detail.TenantId);
+        var tenantId = RequireTenantId(detail);
 
         // #3637 — the caller's `bookingId` decides which order this checkout is FOR, and the handlers below
         // authorize on (tenant, orderId) alone, so this is the only place the actor is tied to the booking.

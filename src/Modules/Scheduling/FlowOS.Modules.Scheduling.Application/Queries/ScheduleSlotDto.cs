@@ -11,8 +11,10 @@ public sealed record ScheduleSlotDto(
     int Capacity,
     string Status,
     string EventType = "Class",
-    Guid TenantId = default,
-    Guid HallId = default,
+    // #4952 — nullable: a venue-less slot has neither. Guid.Empty (the old `default`) was already a
+    // stand-in for "none"; a real null replaces it rather than adding a second "no value" convention.
+    Guid? TenantId = null,
+    Guid? HallId = null,
     string? Description = null,
     DateTimeOffset UpdatedAt = default,
     int Sequence = 0)
@@ -25,8 +27,8 @@ public sealed record ScheduleSlotDto(
         slot.Capacity,
         slot.Status.ToString(),
         slot.EventType.ToString(),
-        slot.TenantId.Value,
-        slot.HallId.Value,
+        slot.TenantId?.Value,
+        slot.HallId?.Value,
         slot.Description,
         slot.UpdatedAt,
         slot.Sequence);

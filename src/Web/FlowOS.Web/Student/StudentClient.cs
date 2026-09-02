@@ -123,9 +123,10 @@ public sealed class StudentClient : IStudentClient
 
         if (slots.Count == 0) return [];
 
-        // Batch-resolve unique tenant names.
+        // Batch-resolve unique tenant names. #4952 — a venue-less slot has none; it renders with an
+        // empty studio name.
         var studioNames = new Dictionary<Guid, string>();
-        foreach (var tenantId in slots.Select(s => s.TenantId).Distinct())
+        foreach (var tenantId in slots.Where(s => s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             studioNames[tenantId] = tenant?.Name ?? string.Empty;
@@ -136,7 +137,7 @@ public sealed class StudentClient : IStudentClient
             s.Title,
             s.StartUtc,
             s.EndUtc,
-            studioNames.GetValueOrDefault(s.TenantId, string.Empty),
+            s.TenantId is { } stid ? studioNames.GetValueOrDefault(stid, string.Empty) : string.Empty,
             s.InstructorDisplayName,
             CapacityTotal: s.CapacityTotal)).ToList();
     }
