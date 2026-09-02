@@ -6,7 +6,7 @@
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor` |
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
-| **Archetype** | Tenant-Mobile — card list + bottom-sheet form |
+| **Archetype** | Tenant-Mobile / Tenant-Desktop — card list + bottom-sheet form; at desktop width the list reflows into a responsive grid (page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970) — no master-detail, no invented detail pane |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | none dedicated |
 | **Status** | scaffolded — spec pending → this pass |

@@ -5,7 +5,9 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 /// behind them: Blazor CSS isolation scopes a `.razor.css` to the component that declares it, and
 /// RentChargesPage had none of its own. Measured live 2026-08-28: `.cl-shell` computed
 /// `max-width: none` and the element carried no scope attribute at all, against
-/// /practitioner/collaborations (which owns the classes) reporting `max-width: 560px`.
+/// /practitioner/collaborations (which owns the classes) reporting `max-width: 560px` (since
+/// widened to 900px, #4970 — page-canon §8 "Tenant-Desktop for a self-contained list/record
+/// surface").
 ///
 /// No component test can catch this — bUnit/AngleSharp renders markup without applying any
 /// stylesheet, scoped or otherwise, so a class with no rules behind it and a class with real rules
@@ -21,7 +23,7 @@ public sealed class RentChargesPageScopedCssTests : IClassFixture<PlaywrightFixt
     public RentChargesPageScopedCssTests(PlaywrightFixture pw) => _pw = pw;
 
     [SkippableFact]
-    public async Task RentChargesPage_ClShell_ComputedMaxWidth_Is560px()
+    public async Task RentChargesPage_ClShell_ComputedMaxWidth_Is900px()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(
             _pw, BrowserProfile.Desktop);
@@ -33,7 +35,7 @@ public sealed class RentChargesPageScopedCssTests : IClassFixture<PlaywrightFixt
         var maxWidth = await page.EvaluateAsync<string>(
             "() => getComputedStyle(document.querySelector('.cl-shell')).maxWidth");
 
-        Assert.Equal("560px", maxWidth);
+        Assert.Equal("900px", maxWidth);
     }
 
     [SkippableFact]

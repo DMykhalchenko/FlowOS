@@ -5,8 +5,12 @@
    no scope attribute at all, while /practitioner/collaborations (which declares them) reported 560px.
    Only the rules this page actually uses are here — no `.cl-actions`/`.cl-btn`/`.cl-message` etc., since
    this page is read-only and offers no per-row action (spec: "no action buttons at all"). */
+/* 900px, not 560 — page-canon.md §8 "Tenant-Desktop for a self-contained list/record surface" (#4970):
+   a variable-height record-row surface widens on desktop rather than staying mobile-width, matching the
+   family's other Tenant-Desktop pages (SchedulePage, FindSpacePage). max-width alone still shrinks
+   correctly on narrow viewports — no media query needed. */
 .cl-shell {
-    max-width: 560px;
+    max-width: 900px;
     margin: 0 auto;
     padding: 32px 20px max(32px, env(safe-area-inset-bottom));
     display: flex;
