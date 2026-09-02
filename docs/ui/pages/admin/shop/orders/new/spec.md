@@ -27,7 +27,7 @@ Adding an already-present product increments its quantity instead of duplicating
 
 | State | Handling |
 |---|---|
-| not-Pro (#3181) | Shop is a Pro capability — a non-Pro studio is **redirected to `/me/feed`** on load and the form never renders (the endpoint filter is the real security boundary; this shuts the route door too). Interim gate; #3183 replaces the bare redirect with the paywall / upgrade UX. |
+| not-Pro (#3181) | Shop is a Pro capability — a non-Pro studio is **redirected to `/me/feed`** on load and the form never renders (the endpoint filter is the real security boundary; this shuts the route door too). Three doors, all shut: `ProEntitlementEndpointFilter` on `/products`/`/orders` is the security boundary, this redirect shuts the URL door, and #3183's shipped feed replaces «Товари»/«Замовлення» with the «Розблокувати Pro» cell, so there is no nav path to the form either — #3183 chose the feed-cell upgrade affordance, not a per-page paywall interstitial (#4614). |
 | forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
 | empty line items | `FlowField`/line-item list only renders once at least one product has been added — no placeholder copy for the "nothing added yet" moment |
 | validation failure | **Gap** — same as checkout: submit just stays disabled, no per-field/per-row inline errors |
