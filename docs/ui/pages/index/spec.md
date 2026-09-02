@@ -109,8 +109,12 @@ stated precedence, that document governs; vision.md now carries a note pointing 
    Practitioners, Bring to city, Privacy, Terms, cookie manager) plus four added #3976: Pricing, FAQ
    (`#faq` in-page anchor — real, not a placeholder), "Our thesis" and Open source. **Pricing is a
    real link as of #4151** — it points at `/pricing` ([spec](../pricing/spec.md)) and carries no
-   `data-coming-soon`. "Our thesis" and Open source still have no page behind them and keep the
-   `data-coming-soon` treatment: a small "soon" tag rather than a dead 404 link. **Contacts added
+   `data-coming-soon`. "Our thesis" and Open source still have no page behind them. **#4911
+   (corrects #3976):** a fragment `href` never 404s, but it still rendered as a real `<a class="lp-link">`
+   — same typography, same hover affordance — so it read as a link that goes nowhere, which is worse
+   than a 404 for a visitor checking whether the product is real. Both now render as a non-interactive
+   `<span class="lp-link" data-coming-soon>` (no `href`, not focusable/clickable) carrying the same
+   "soon" tag — the promise stays visible without pretending to be a destination. **Contacts added
    #4161** — it points at `/contacts` ([spec](../contacts/spec.md)), placed next to Privacy/Terms in
    the legal-link cluster since it carries the same seller-requisites content as `/pricing`'s
    disclosure block, on its own address. **Feedback added #4153** — it points at `/feedback`

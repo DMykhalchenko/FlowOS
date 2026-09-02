@@ -337,5 +337,6 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
   included) is under the ergonomics minimum on touch. It is a shared primitive predating this page,
   and raising it here alone would make `/pricing` the only public surface with a different key
   height — a global fix, filed separately rather than smuggled into this diff.
-- **`#our-thesis-soon` / `#open-source-soon`** — the two remaining `data-coming-soon` footer anchors
-  are untouched here; only Pricing becomes real.
+- **"Our thesis" / "Open source"** — the two remaining `data-coming-soon` footer items were untouched
+  by *this* page becoming real; #4911 later turned them from dead fragment anchors into non-interactive
+  spans (see `docs/ui/pages/index/spec.md` §8).

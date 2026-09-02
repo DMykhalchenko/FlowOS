@@ -179,11 +179,14 @@ html:has(body .lp-root), body:has(.lp-root) {
     padding: 6px 4px;
 }
 @media (hover: hover) {
-    .lp-link:hover { color: var(--take-ink); }
+    .lp-link:not([data-coming-soon]):hover { color: var(--take-ink); }
 }
 /* The cookie-settings re-entry is a <button> (calls consent.js, not a nav href) — strip button chrome
    so it reads identically to the sibling footer links. */
 button.lp-link { background: none; border: 0; cursor: pointer; font-family: inherit; }
+/* #4911 — "Our thesis" / "Open source" have no destination yet: a plain, non-interactive <span>,
+   so no pointer cursor and no hover affordance implies a destination that isn't there. */
+.lp-link[data-coming-soon] { cursor: default; }
 
 .lp-btn {
     display: inline-flex;
