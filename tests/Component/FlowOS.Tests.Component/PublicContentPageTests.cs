@@ -180,6 +180,34 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         });
     }
 
+    // #4865 — an editor who types into MetaDescription and then clears it saves "" (not null): the
+    // old `??` fallback treated that as set and emitted an empty description, disagreeing with the
+    // SeoPreviewCard shown while editing (string.IsNullOrWhiteSpace). Mirrors #4843 on the sibling
+    // /p/{ActorSlug}/pages/{PageSlug} route.
+    [Fact]
+    public void Falls_Back_To_Title_When_MetaDescription_Is_Empty_Not_Null()
+    {
+        _client.Page = MakePage("about", "About Us", "Body", metaDescription: "");
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PublicContentPage>(1);
+            builder.AddAttribute(2, nameof(PublicContentPage.TenantSlug), "studio1");
+            builder.AddAttribute(3, nameof(PublicContentPage.Slug), "about");
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("About Us", cut.Find("meta[name='description']").GetAttribute("content"));
+            Assert.Equal("About Us", cut.Find("meta[property='og:description']").GetAttribute("content"));
+            Assert.Equal("About Us", cut.Find("meta[name='twitter:description']").GetAttribute("content"));
+        });
+    }
+
     [Fact]
     public void Emits_Og_Image_Meta_When_Present()
     {

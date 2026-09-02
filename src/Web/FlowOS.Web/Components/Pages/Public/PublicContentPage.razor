@@ -11,26 +11,25 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<PublicContentPage> Logger
 
-<PageTitle>@(Page?.MetaTitle ?? Page?.Title ?? Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
+<PageTitle>@(Page is not null ? EffectiveTitle : Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
 <HeadContent>
     @if (Page is not null)
     {
-        var description = Page.MetaDescription ?? Page.Title;
         var canonical = Nav.BaseUri.TrimEnd('/') + "/pages/" + TenantSlug + "/" + Slug;
-        <meta name="description" content="@description" />
-        <meta property="og:title" content="@(Page.MetaTitle ?? Page.Title)" />
-        <meta property="og:description" content="@description" />
+        <meta name="description" content="@EffectiveDescription" />
+        <meta property="og:title" content="@EffectiveTitle" />
+        <meta property="og:description" content="@EffectiveDescription" />
         <meta property="og:type" content="article" />
         <meta property="og:url" content="@canonical" />
-        @if (Page.OgImageUrl is not null)
+        @if (!string.IsNullOrWhiteSpace(Page.OgImageUrl))
         {
             <meta property="og:image" content="@Page.OgImageUrl" />
         }
         @* #3757 — this was the one og:*-complete surface missing twitter:* entirely, so a link shared
            to Twitter/X degraded to a bare og:* fallback while every other public page carried a card. *@
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="@(Page.MetaTitle ?? Page.Title)" />
-        <meta name="twitter:description" content="@description" />
+        <meta name="twitter:title" content="@EffectiveTitle" />
+        <meta name="twitter:description" content="@EffectiveDescription" />
         <link rel="canonical" href="@canonical" />
     }
 </HeadContent>
@@ -167,6 +166,12 @@ else if (Page is not null)
     private bool _loading = true;
     private bool _notFound;
     private bool _error;
+
+    // #4865 — mirrors #4843's fix on the sibling /p/{ActorSlug}/pages/{PageSlug} route: a cleared SEO
+    // textbox is stored as "" rather than null, which `is not null`/`??` treats as set.
+    private string EffectiveTitle => string.IsNullOrWhiteSpace(Page!.MetaTitle) ? Page.Title : Page.MetaTitle;
+
+    private string EffectiveDescription => string.IsNullOrWhiteSpace(Page!.MetaDescription) ? Page.Title : Page.MetaDescription;
 
     protected override async Task OnParametersSetAsync()
     {
