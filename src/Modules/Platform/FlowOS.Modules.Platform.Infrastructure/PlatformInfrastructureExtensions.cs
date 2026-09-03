@@ -6,6 +6,7 @@ using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Auth;
+using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Modules.Platform.Infrastructure.Conversion;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Places;
@@ -171,18 +172,14 @@ public static class PlatformInfrastructureExtensions
         // from a fresh scope (ADR-0014), so it is Scoped like every other handler here.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.RequestSubscriptionCancellationHandler>();
 
-        // #3180c — the platform-billing LiqPay provider + its single merchant credential (config, not
-        // per-tenant). Stateless (only IOptions), so a singleton; a separate context from client→studio Payments.
-        services.Configure<FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>(
-            configuration.GetSection(FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions.SectionName));
-        services.AddSingleton<FlowOS.Modules.Platform.Application.Billing.IBillingProvider,
-            FlowOS.Modules.Platform.Infrastructure.Billing.LiqPayBillingProvider>();
+        // #3180c/#5031 — the platform-billing acquirer (signer + callback verifier + charge transport) and
+        // its single merchant credential (config, not per-tenant): LiqPay unless PlatformBilling:Provider
+        // names another. A separate context from the client→studio Payments module.
+        services.AddPlatformBillingProvider(configuration);
 
-        // #3180d — webhook reconciliation: the authoritative async result path. Verifier + token hasher are
+        // #3180d — webhook reconciliation: the authoritative async result path. The token hasher is
         // stateless (singleton); the repositories and callback log share the scoped PlatformDbContext so the
         // handler commits the transition, the new payment method, and the dedup row in one transaction.
-        services.AddSingleton<FlowOS.Modules.Platform.Application.Billing.IBillingSignatureVerifier,
-            FlowOS.Modules.Platform.Infrastructure.Billing.LiqPayBillingSignatureVerifier>();
         services.AddSingleton<FlowOS.Modules.Platform.Application.Billing.IBillingTokenHasher,
             FlowOS.Modules.Platform.Infrastructure.Billing.Sha256BillingTokenHasher>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.IBillingPaymentMethodRepository,
@@ -200,22 +197,13 @@ public static class PlatformInfrastructureExtensions
 
         // #3180f — the renewal scheduler + trial-lapse worker: the FIRST real outbound HTTP in platform
         // billing. The charge parameters (price, description, callback URL) come from PlatformBillingOptions;
-        // the transport is a typed HttpClient pointed at the configured LiqPay API base; the scheduler is a
+        // the transport that posts the charge is registered with the acquirer above; the scheduler is a
         // hosted service driving InitiateSubscriptionChargeHandler per due subject in its own scope.
         services.AddSingleton(sp =>
         {
             var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
                 FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>>().Value;
             return new FlowOS.Modules.Platform.Application.Billing.SubscriptionChargeOptions(o.Description, o.ServerCallbackUrl);
-        });
-        services.AddHttpClient<FlowOS.Modules.Platform.Application.Billing.IBillingHttpTransport,
-            FlowOS.Modules.Platform.Infrastructure.Billing.LiqPayBillingHttpTransport>((sp, client) =>
-        {
-            var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
-                FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>>().Value;
-            var baseUrl = string.IsNullOrWhiteSpace(o.ApiBaseUrl) ? "https://www.liqpay.ua/" : o.ApiBaseUrl;
-            client.BaseAddress = new Uri(baseUrl);
-            client.Timeout = TimeSpan.FromSeconds(30);
         });
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IBillingReceiptEmailResolver,
             FlowOS.Modules.Platform.Infrastructure.Billing.BillingReceiptEmailResolver>();

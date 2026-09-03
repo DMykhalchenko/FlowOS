@@ -9,6 +9,13 @@ public sealed class PlatformBillingOptions
 {
     public const string SectionName = "PlatformBilling";
 
+    // #5031 — which acquirer this stand bills through. Empty means the default, LiqPay; a name that is not
+    // registered refuses to boot rather than falling back (PlatformBillingProviderServiceCollectionExtensions).
+    // The single acquirer was a single point of failure for all platform revenue: on 2026-09-03 the LiqPay
+    // merchant was refused activation, and an approved second one could not have restored billing, because
+    // the code knew exactly one provider.
+    public string Provider { get; set; } = string.Empty;
+
     public string LiqPayPublicKey { get; set; } = string.Empty;
     public string LiqPayPrivateKey { get; set; } = string.Empty;
 

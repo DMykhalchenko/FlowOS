@@ -31,6 +31,7 @@ defeat provenance.
 | `adr/0010-relationships-platform-context.md` | TRC-ADR-0010 | Architecture decision: teacher↔student relationship & student feed |
 | `adr/0011-media-storage-and-serving.md` | TRC-ADR-0011 | Architecture decision: media storage & serving (port + adapters, R2) |
 | `adr/0012-act-and-presence-proof.md` | TRC-ADR-0012 | Architecture decision: act/occurrence proof + nature-matched edges (M7) |
+| `adr/0020-platform-billing-selects-its-acquirer-by-configuration.md` | TRC-ADR-0020 | Architecture decision: platform billing selects its acquirer by configuration |
 
 ## Architecture
 
