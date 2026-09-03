@@ -187,6 +187,43 @@
     margin: 1rem 0 0.3rem;
 }
 
+/* #4812 — same borrowed-class gap as #4736 (#4663): these five classes had no rule at all in this
+   component's scope. RichText/Embed/Image were the rest of the block family #4736 deliberately left
+   out; the image pair was the most consequential of them — an unbounded <img> in this 720px column had
+   nothing telling it to fit. */
+.pub-content-richtext {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--sumi, #2a2620);
+}
+
+.pub-content-embed {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    margin: 1.5rem 0;
+    border: none;
+    border-radius: var(--r-md, 6px);
+}
+
+.pub-content-img-wrap {
+    margin: 1.5rem 0;
+}
+
+.pub-content-img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--r-md, 6px);
+}
+
+.pub-content-img-caption {
+    margin-top: 0.5rem;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--sumi-3, #6b6560);
+    text-align: center;
+}
+
 /* #4736 — this class had no rule at all, so two adjacent Cta blocks rendered as bare inline anchors
    with no whitespace between them («ЗателефонуватиНаписати в Instagram», reported on production). The
    class was borrowed from the platform sibling's stylesheet, and Blazor scopes CSS per component: a
