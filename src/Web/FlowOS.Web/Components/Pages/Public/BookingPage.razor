@@ -96,6 +96,42 @@ else if (_state == BookState.Loading || Slot is null)
         <p class="bk-loading">@Localizer["Booking.Loading"]</p>
     </div>
 }
+else if (_state == BookState.SignInRequired)
+{
+    @* #5030 — an anonymous visitor keeps the thread they clicked: the card names the class, when, where
+       and how much before anything asks them to sign in, instead of the bare sign-in form #5030 reported
+       (738 chars, zero occurrences of the class name or its price). Booking itself still requires an
+       account (#3794 — unchanged), so this state offers sign-in inline rather than removing the wall. *@
+    <div class="bk-shell" data-track-event="begin_booking">
+        <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+
+        <div class="bk-slot-card">
+            <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
+            <div class="bk-slot-title">@Slot.Title</div>
+            <div class="bk-slot-studio">@Slot.StudioName</div>
+            @DirectionsAction
+            @if (IsPriced)
+            {
+                <span class="bk-spots">@Localizer["Booking.PriceLabel", PriceDisplay]</span>
+            }
+            else
+            {
+                <span class="bk-spots">@Localizer["StudioClasses.Free"]</span>
+            }
+            @if (Slot.Available <= 2)
+            {
+                <span class="bk-spots-urgent">@(Slot.Available == 1 ? Localizer["Booking.SpotLeftSingular", Slot.Available] : Localizer["Booking.SpotsLeftPlural", Slot.Available])</span>
+            }
+            else
+            {
+                <span class="bk-spots">@Localizer["Booking.SpotsAvailable", Slot.Available, Slot.Capacity]</span>
+            }
+        </div>
+
+        <p class="bk-pay-prompt">@Localizer["Booking.SignInPrompt"]</p>
+        <a class="bk-confirm-btn" href="@SignInUrl">@Localizer["Booking.SignInCta"]</a>
+    </div>
+}
 else if (_state == BookState.Success)
 {
     <div class="bk-shell">
@@ -265,14 +301,9 @@ else
         }
     </text>;
 
-    // #3794 — set right before the sign-in redirect below. This component carries its own
-    // [SupplyParameterFromQuery] (ReturnedBookingId), so NavigationManager.NavigateTo re-notifies THIS
-    // still-mounted instance's query-parameter subscription before the router has swapped it out for the
-    // sign-in page, re-entering OnParametersSetAsync with the same route parameters — an infinite
-    // navigate loop, caught by the component test for this exact redirect. Once set, every re-entry is a
-    // no-op: the component is on its way out and must not repeat any of its work, including the redirect
-    // itself (NavigateTo is not idempotent against a component that keeps asking).
-    private bool _redirectingToSignIn;
+    // #5030 — the returnUrl this route sends an anonymous visitor to sign in with, and the same string
+    // OnParametersSetAsync used to build inline before the SignInRequired state existed to render it.
+    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/s/{Slug}/book/{SlotId}")}";
 
     private BookState _state = BookState.Loading;
     private bool _isSubmitting;
@@ -397,9 +428,6 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_redirectingToSignIn)
-            return;
-
         _state = BookState.Loading;
         _errorKey = null;
         _payChoice = PayChoice.None;
@@ -418,26 +446,20 @@ else
             return;
         }
 
-        // #3794 — the auth wall moves HERE, after the slot is known to be genuinely bookable, replacing
-        // the page-wide [Authorize] attribute that used to redirect an anonymous visitor before either of
-        // the checks above ran. Same redirect RedirectToSignIn.razor performs on any other authorized
-        // route; done here explicitly because this route is no longer blanket-[Authorize]d. Slot is left
-        // unassigned until after this check, so HeadContent never renders a bookable slot's JSON-LD for a
-        // request that is about to be redirected away from it.
+        // #3794 — the auth wall stays HERE, after the slot is known to be genuinely bookable: a visitor
+        // who was never going to see a bookable slot is never sent toward sign-in at all. #5030 — it no
+        // longer navigates away sight-unseen. Slot is assigned and the studio address is loaded (both
+        // anonymous-safe reads — no CRM client, no payment policy) so SignInRequired can render the same
+        // slot card every other state does, with price and seats, before asking the visitor to sign in.
+        Slot = lookup.Detail;
+        _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
+
         var auth = AuthenticationStateTask is not null ? await AuthenticationStateTask : null;
         if (auth?.User.Identity?.IsAuthenticated != true)
         {
-            _redirectingToSignIn = true;
-            var returnUrl = $"/s/{Slug}/book/{SlotId}";
-            Nav.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
+            _state = BookState.SignInRequired;
             return;
         }
-
-        Slot = lookup.Detail;
-
-        // #3522 — independent of the slot: if this returns nothing the card renders exactly as before,
-        // because the presence rule already omits the link without a usable address.
-        _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
 
         // The TIMING policy stays the VENUE's, deliberately: «оплата онлайн / у студії» is a question
         // about the desk the money can be handed over at, which belongs to whoever keeps the room. What
@@ -805,6 +827,6 @@ else
         string? UtmSource, string? UtmMedium, string? UtmCampaign,
         string? UtmTerm, string? UtmContent, string? ReferrerHost);
 
-    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned }
+    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned, SignInRequired }
     private enum PayChoice { None, Online, Studio }
 }

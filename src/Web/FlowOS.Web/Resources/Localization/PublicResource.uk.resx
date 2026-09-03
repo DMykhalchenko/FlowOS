@@ -934,6 +934,12 @@
   <data name="Booking.MembershipCovers" xml:space="preserve">
     <value>Ваш активний абонемент покриває це заняття — оплата не потрібна.</value>
   </data>
+  <data name="Booking.SignInPrompt" xml:space="preserve">
+    <value>Увійдіть, щоб забронювати це місце.</value>
+  </data>
+  <data name="Booking.SignInCta" xml:space="preserve">
+    <value>Увійти та забронювати</value>
+  </data>
   <data name="Booking.PayAndBook" xml:space="preserve">
     <value>Забронювати й оплатити</value>
   </data>

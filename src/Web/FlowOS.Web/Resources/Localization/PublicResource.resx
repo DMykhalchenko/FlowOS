@@ -934,6 +934,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.MembershipCovers" xml:space="preserve">
     <value>Your active membership covers this class — no payment needed.</value>
   </data>
+  <data name="Booking.SignInPrompt" xml:space="preserve">
+    <value>Sign in to book this spot.</value>
+  </data>
+  <data name="Booking.SignInCta" xml:space="preserve">
+    <value>Sign in to book</value>
+  </data>
   <data name="Booking.PayAndBook" xml:space="preserve">
     <value>Book &amp; pay</value>
   </data>

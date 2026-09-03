@@ -159,6 +159,27 @@ public sealed class StudioPublicHomeClientTests
         Assert.Equal(2, harness.CountedForTenants.Count);
     }
 
+    // #5030 — the studio front door showed no price at all on its upcoming-classes row: one navigation
+    // later, /s/{Slug}/book/{SlotId} showed the same slot's price. AvailableSlotDto now carries it.
+    [Fact]
+    public async Task Upcoming_CarriesThePricedSlotsPrice_AndTheUnpricedSlotsNull()
+    {
+        var tenant = ActiveTenant();
+        var now = DateTimeOffset.UtcNow;
+        var priced = Slot(tenant.Id, now.AddHours(1), priceKopecks: 35_000);
+        var free = Slot(tenant.Id, now.AddHours(2));
+
+        using var harness = Build(tenant, [priced, free]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        var pricedRow = page.UpcomingSlots.Single(s => s.Id == priced.Id.Value);
+        var freeRow = page.UpcomingSlots.Single(s => s.Id == free.Id.Value);
+        Assert.Equal(35_000, pricedRow.PriceKopecks);
+        Assert.Null(freeRow.PriceKopecks);
+    }
+
     [Fact]
     public async Task Teachers_MapThroughWithTheirLinkAndAvatar()
     {
@@ -331,10 +352,10 @@ public sealed class StudioPublicHomeClientTests
         return tenant;
     }
 
-    private static ScheduleSlot Slot(TenantId tenantId, DateTimeOffset start, int capacity = 10) =>
+    private static ScheduleSlot Slot(TenantId tenantId, DateTimeOffset start, int capacity = 10, long? priceKopecks = null) =>
         ScheduleSlot.Create(
             tenantId, "Ранкова практика", new TimeRange(start, start.AddHours(1)),
-            capacity, "yoga", HallId.New());
+            capacity, "yoga", HallId.New(), priceKopecks: priceKopecks);
 
     private static Harness Build(
         Tenant tenant,

@@ -72,7 +72,10 @@ public sealed record PublicPractitionerSessionDto(
     // #4903 — the session's own studio's trial-class offer (spec → Trial offer mark), resolved once
     // per distinct tenant among the batch rather than once per session. Disabled for a studio with no
     // configured policy. Trailing and defaulted so existing construction sites keep compiling.
-    TrialClassPolicyResult? Trial = null);
+    TrialClassPolicyResult? Trial = null,
+    // #5030 — null = no price row, 0 = free, >0 = kopecks, read straight off PublicSlotDto.PriceKopecks.
+    // Trailing and defaulted so existing construction sites keep compiling.
+    long? PriceKopecks = null);
 
 public interface IPublicScheduleClient
 {
@@ -250,7 +253,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             .Select(s =>
             {
                 var (name, slug) = tenantInfo[s.TenantId!.Value];
-                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[s.TenantId!.Value]);
+                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[s.TenantId!.Value], s.PriceKopecks);
             })
             .ToList();
     }

@@ -139,7 +139,7 @@ studios right. CTA returns to bounded width.
 
 **Avatar sizing (#3947).** The hero avatar is `FlowAvatar Size="140" CorePortion="0.85"` — the same profile-hero pair `components/Profile/spec.md` §*Identity hero* defines, so this page's identity hero reads at the same visual weight as `/me/profile`'s own-profile hero. The photo is composited by `FlowAvatar` itself via `ImageSrc` (an SVG `<image>` clipped into the core), not a separately-sized `<img>` overlay — the previous hand-rolled overlay (`Size="96"`, a fixed-inset `<img>`) is what let the two heroes drift to different pixel sizes with no shared token.
 | About | The practitioner's «Про себе» bio (`.pub-bio`, under the identity cluster, centred, preserves line breaks). Built #2773 — `PublicPractitionerProfileDto.Bio` ← `PractitionerProfile.Bio`. Absent (no empty box) when unset. | profile projection |
-| Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label; each row links to `/s/{tenantSlug}/book/{slotId}`. Absent entirely when there are none (same posture as Сторінки below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
+| Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
 | Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
 | Primary CTA | "Book a session" — scrolls to / opens the soonest bookable session, routing into `/book/{sessionId}` | — |
@@ -190,11 +190,16 @@ dedupe within the one DI scope the call already opens, ADR-0014), not once per s
 "one tenant, one lookup" posture `classes/spec.md`'s page-load read takes, just batched across
 multiple tenants here instead of one.
 
-**Unconditional on price**, for the same reason `s/[Slug]/spec.md`'s Розклад rows are:
-`PublicPractitionerSessionDto` carries no `PriceKopecks` either. Mark: same copy keys
-(`StudioClasses.TrialOfferFree` / `StudioClasses.TrialOfferDiscounted`) and visual as the other two
-surfaces, placed in `.pub-session-meta` alongside the time/studio line. No mark when the session's
-studio has no policy `Enabled`.
+**Still unconditional on price (#5030).** `PublicPractitionerSessionDto` now carries `PriceKopecks`
+(read straight off `PublicSlotDto.PriceKopecks`, threaded from `ScheduleSlot.PriceKopecks`) and the
+row shows it — `PublicPriceDisplay.Format` when priced, «Безкоштовно» when null or zero, `.pub-session-price`,
+placed beside the time/studio line, same convention as `classes/spec.md` → *Price*. The trial mark
+itself stays ungated on price, deliberately: `classes/spec.md`'s row gates the mark because a free row
+already says so and the mark would read as redundant beside it; this page did not have that
+distinction to gate on before #5030, and #5030 fixes the missing price display without also revisiting
+the mark's gating — that stays the same open question `s/[Slug]/spec.md`'s Розклад addendum names, not
+resolved here. Mark: same copy keys (`StudioClasses.TrialOfferFree` / `StudioClasses.TrialOfferDiscounted`)
+and visual as the other two surfaces. No mark when the session's studio has no policy `Enabled`.
 
 Session availability uses the washi indicator rule (`archetypes.md` §3.2,
 `calendar-hoteling-spec.md`): text + colour, never colour alone — `--take`

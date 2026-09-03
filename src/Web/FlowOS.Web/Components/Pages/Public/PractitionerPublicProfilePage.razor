@@ -4,6 +4,7 @@
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
@@ -143,6 +144,16 @@ else
                                 <span class="pub-session-info">
                                     <span class="pub-session-title">@session.Title</span>
                                     <span class="pub-session-meta">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm") · @session.StudioName</span>
+                                    @* #5030 — price, same convention as the studio pages: PublicPriceDisplay.Format when
+                                       priced, «Безкоштовно» when null or zero, never blank. *@
+                                    @if (session.PriceKopecks is { } kopecks && kopecks > 0)
+                                    {
+                                        <span class="pub-session-price">@PublicPriceDisplay.Format(kopecks)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="pub-session-price pub-session-price--free">@Localizer["StudioClasses.Free"]</span>
+                                    }
                                     @* #4903 — the session's studio's trial-class offer (spec → Trial offer mark). *@
                                     @if (session.Trial is { Enabled: true } trial)
                                     {
