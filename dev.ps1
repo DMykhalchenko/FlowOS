@@ -20,12 +20,18 @@ $coverageReportDir  = Join-Path "artifacts" "coverage-report"
 $repoRoot = (Resolve-Path $PSScriptRoot).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $containerRuntimeScript = Join-Path $repoRoot "scripts/tooling/container-runtime.ps1"
+$runnerCrashScript = Join-Path $repoRoot "scripts/tooling/runner-crash.ps1"
 $nugetConfigPath = Join-Path $repoRoot "NuGet.Config"
 
 if (-not (Test-Path -LiteralPath $containerRuntimeScript)) {
     throw "Container runtime helper not found: $containerRuntimeScript"
 }
 . $containerRuntimeScript
+
+if (-not (Test-Path -LiteralPath $runnerCrashScript)) {
+    throw "Runner-crash helper not found: $runnerCrashScript"
+}
+. $runnerCrashScript
 
 function Invoke-Step {
     param(
@@ -48,6 +54,25 @@ function Invoke-DotNet {
     & dotnet @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet command failed: dotnet $($Arguments -join ' ')"
+    }
+}
+
+# Runs `dotnet` while still streaming its output live (Tee-Object, so a long CI run is not silent for
+# minutes) and returns both the exit code and the text, which the crash predicate above needs.
+# `$LASTEXITCODE` is the last NATIVE command's code and is unaffected by piping into a cmdlet.
+function Invoke-DotNetCaptured {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$Arguments
+    )
+
+    $captured = $null
+    & dotnet @Arguments 2>&1 | Tee-Object -Variable captured
+    $exitCode = $LASTEXITCODE
+
+    return [pscustomobject]@{
+        ExitCode = $exitCode
+        Output   = ($captured | Out-String)
     }
 }
 
@@ -720,7 +745,22 @@ function Invoke-Test {
     Invoke-Step -Name $stepName -Action {
         $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
                         "--filter", $testFilter) + $noBuildArg + $coverageArgs
-        Invoke-DotNet -Arguments $dotnetArgs
+
+        $result = Invoke-DotNetCaptured -Arguments $dotnetArgs
+        if ($result.ExitCode -eq 0) { return }
+
+        # ONE retry, and only for a crash that reached no verdict (flowos-ops#1645). Anything else —
+        # a real failure, a build error, a filter that matched nothing — falls straight through, so
+        # this cannot turn a red suite green by re-rolling it.
+        if (-not (Test-RunnerCrashWithoutVerdict -Output $result.Output)) {
+            throw "dotnet command failed: dotnet $($dotnetArgs -join ' ')"
+        }
+
+        Write-Host "  [test] the runner crashed in teardown after the tests finished — no verdict was reached (flowos-ops#862). Retrying once." -ForegroundColor Yellow
+        $retry = Invoke-DotNetCaptured -Arguments $dotnetArgs
+        if ($retry.ExitCode -ne 0) {
+            throw "dotnet command failed after a runner-crash retry: dotnet $($dotnetArgs -join ' ')"
+        }
     }
 }
 
