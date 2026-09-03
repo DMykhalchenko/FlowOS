@@ -60,6 +60,14 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
 > matching Article III-B.2 (weight-parameter quorum) was re-keyed off the active Довіра-bearing
 > participant base in the same ratification.
 
+> **Threat split, 2026-08-31 (`docs/product/governance-threat-model.md`).** #1082's civic-org
+> recipient entity is scoped to the sale/drift threat (Article II.7) only. It is **not** justified
+> by fear of hostile seizure — a sole proprietorship has no shares, board, or membership register to
+> forge, and standing up civic-org structures to guard against seizure would create exactly that
+> attack surface. Seizure risk is answered operationally (kernel already open, no fund custody,
+> data export shipped, trademark in progress, custody separation/mirror/backup still open) — see the
+> threat-model doc for the full split and the restated question for the #1411 legal consult.
+
 ---
 
 ## THE LOAD-BEARING GAPS (declared, no mechanism)
