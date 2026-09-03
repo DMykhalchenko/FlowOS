@@ -844,6 +844,24 @@
   <data name="StudioClasses.Tomorrow" xml:space="preserve">
     <value>Завтра</value>
   </data>
+  <data name="StudioShop.PageTitleSuffix" xml:space="preserve">
+    <value> — Магазин</value>
+  </data>
+  <data name="StudioShop.MetaDescriptionSuffix" xml:space="preserve">
+    <value> — перегляньте товари студії.</value>
+  </data>
+  <data name="StudioShop.Loading" xml:space="preserve">
+    <value>Завантаження товарів…</value>
+  </data>
+  <data name="StudioShop.Subtitle" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
+  <data name="StudioShop.Empty" xml:space="preserve">
+    <value>Товарів поки немає.</value>
+  </data>
+  <data name="StudioShop.OutOfStock" xml:space="preserve">
+    <value>Немає в наявності</value>
+  </data>
   <data name="Booking.PageTitleDefault" xml:space="preserve">
     <value>Запис на заняття — FlowOS</value>
   </data>

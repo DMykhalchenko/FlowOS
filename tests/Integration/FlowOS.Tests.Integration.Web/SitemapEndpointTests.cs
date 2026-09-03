@@ -115,6 +115,11 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Assert.Contains($"{BaseUrl}/s/syntez/classes", _locations);
     }
 
+    // #4765 — the public storefront, same listable-studio predicate as classes.
+    [Fact]
+    public void Advertises_the_storefront_shop()
+        => Assert.Contains($"{BaseUrl}/s/syntez/shop", _locations);
+
     [Fact]
     public void Advertises_published_content_hub_pages_of_both_kinds()
     {
@@ -149,6 +154,7 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         // honoured and the sitemap did not. An opt-in observed by one public surface of two is not one.
         Assert.DoesNotContain($"{BaseUrl}/s/quiet-studio", _locations);
         Assert.DoesNotContain($"{BaseUrl}/s/quiet-studio/classes", _locations);
+        Assert.DoesNotContain($"{BaseUrl}/s/quiet-studio/shop", _locations);
     }
 
     [Fact]

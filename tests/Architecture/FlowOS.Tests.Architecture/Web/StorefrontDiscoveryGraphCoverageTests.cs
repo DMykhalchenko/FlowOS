@@ -34,6 +34,9 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["PractitionerDirectoryPage.razor"] = "rows → /p/{slug} and /s/{slug}",
         ["StudioPublicHomePage.razor"] = "→ /s/{slug}/classes, /pages/{slug}/{page}, /p/{slug}",
         ["StudioClassesPage.razor"] = "→ /s/{slug} (back), /s/{slug}/book/{id}",
+        // #4765 — the shop's product grid has no per-product detail route in this slice (see its spec's
+        // *Scope*), so its only onward edge is the same back-to-studio one the class list owes.
+        ["StudioShopPage.razor"] = "→ /s/{slug} (back to studio, header + empty-state action)",
         ["PublicContentPage.razor"] = "→ /s/{tenant} (back, via the tenant-name eyebrow)",
         ["PractitionerPublicProfilePage.razor"] = "→ /p/{slug}/pages/{page}, /s/{slug}/book/{id} (Sessions list, #4087), /s/{slug} (Where I teach list, #4087)",
         ["PlatformContentPublicPage.razor"] = "→ /p/{slug} (back-to-author)",

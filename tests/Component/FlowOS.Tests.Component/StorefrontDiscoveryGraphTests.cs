@@ -7,11 +7,13 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Scheduling;
+using FlowOS.Web.Shop;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -152,6 +154,39 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             Assert.Equal($"/s/{StudioSlug}", action.GetAttribute("href"));
             AssertDoesNotLink([action.GetAttribute("href")!], "/",
                 "an empty schedule must not walk a visitor who came for this studio out of it.");
+        });
+    }
+
+    // ── shop → studio front door (#4765) ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Shop_LinksBackToTheStudioFrontDoor()
+    {
+        Services.AddSingleton<IPublicShopClient>(ShopWithOneProduct());
+
+        var cut = Render<StudioShopPage>(p => p.Add(c => c.Slug, StudioSlug));
+
+        cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), $"/s/{StudioSlug}",
+                "a visitor can land on the shop directly (an old Instagram link, a search result) and must be able to reach the studio"));
+    }
+
+    // Same rule the empty class schedule owes (#3720): with nothing to show, the header link is the
+    // only carrier and has no decoration at rest, so the empty state's own action must not walk a
+    // visitor who came for this studio's shop out of it entirely.
+    [Fact]
+    public void Shop_WhenEmpty_SendsTheVisitorToTheStudio_NotToThePlatformRoot()
+    {
+        Services.AddSingleton<IPublicShopClient>(ShopWithNoProducts());
+
+        var cut = Render<StudioShopPage>(p => p.Add(c => c.Slug, StudioSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            var action = cut.Find(".shp-empty-action");
+            Assert.Equal($"/s/{StudioSlug}", action.GetAttribute("href"));
+            AssertDoesNotLink([action.GetAttribute("href")!], "/",
+                "an empty shop must not walk a visitor who came for this studio out of it.");
         });
     }
 
@@ -459,6 +494,23 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             10, 2, PublicClassStatus.Open, 50_000);
         client.GetPublicCalendarAsync(StudioSlug, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(("Demo Studio", (IReadOnlyList<PublicClassSlot>)[slot], TrialClassPolicyResult.Disabled));
+        return client;
+    }
+
+    private static IPublicShopClient ShopWithNoProducts()
+    {
+        var client = Substitute.For<IPublicShopClient>();
+        client.GetPublicProductsAsync(StudioSlug, Arg.Any<CancellationToken>())
+            .Returns(("Demo Studio", (IReadOnlyList<ProductDto>)[]));
+        return client;
+    }
+
+    private static IPublicShopClient ShopWithOneProduct()
+    {
+        var client = Substitute.For<IPublicShopClient>();
+        var product = new ProductDto(Guid.NewGuid(), "Yoga Mat", "Equipment", 50_000, 10, IsAvailable: true, ImageRef: null);
+        client.GetPublicProductsAsync(StudioSlug, Arg.Any<CancellationToken>())
+            .Returns(("Demo Studio", (IReadOnlyList<ProductDto>)[product]));
         return client;
     }
 

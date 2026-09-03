@@ -1,0 +1,116 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/s/{Slug}/shop"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Shop
+@inject IPublicShopClient Shop
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioShop.PageTitleSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
+<HeadContent>
+    @if (StudioName is not null)
+    {
+        var description = StudioName + Localizer["StudioShop.MetaDescriptionSuffix"];
+        var url = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/shop";
+        <meta name="description" content="@description" />
+        <link rel="canonical" href="@url" />
+    }
+</HeadContent>
+
+@if (_notFound)
+{
+    <div class="shp-not-found">
+        <p>@Localizer["StudioClasses.NotFound"]</p>
+        <a href="/">@Localizer["StudioClasses.BackToHome"]</a>
+    </div>
+}
+else if (!_loaded)
+{
+    <div class="shp-shell" aria-busy="true" aria-label="@Localizer["StudioShop.Loading"]">
+        <div class="shp-skel shp-skel--hdr"></div>
+        <div class="shp-cards">
+            <div class="shp-skel shp-skel--card"></div>
+            <div class="shp-skel shp-skel--card"></div>
+            <div class="shp-skel shp-skel--card"></div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="shp-shell">
+        <div class="shp-header">
+            <a class="shp-studio-home" href="/s/@Slug">
+                <h1 class="shp-studio-name">@StudioName</h1>
+            </a>
+            <p class="shp-subtitle">@Localizer["StudioShop.Subtitle"]</p>
+        </div>
+
+        @if (_products.Count == 0)
+        {
+            <div class="shp-empty">
+                <p class="shp-empty-msg">@Localizer["StudioShop.Empty"]</p>
+                <a class="shp-empty-action" href="/s/@Slug">@Localizer["StudioClasses.BackToStudio"]</a>
+            </div>
+        }
+        else
+        {
+            <div class="shp-cards">
+                @foreach (var product in _products)
+                {
+                    var outOfStock = product.StockCount <= 0;
+                    <div class="shp-card @(outOfStock ? "shp-card--out" : "")">
+                        <div class="shp-img">
+                            @if (product.ImageRef is { Length: > 0 } imageRef)
+                            {
+                                <img src="/media/@imageRef" alt="" />
+                            }
+                        </div>
+                        <div class="shp-main">
+                            <p class="shp-name">@product.Name</p>
+                            <p class="shp-cat">@product.Category</p>
+                            <div class="shp-footer">
+                                <span class="shp-price">@PublicPriceDisplay.Format(product.PriceKopecks)</span>
+                                @if (outOfStock)
+                                {
+                                    <span class="shp-stock">@Localizer["StudioShop.OutOfStock"]</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private string? StudioName { get; set; }
+    private bool _notFound;
+    private bool _loaded;
+    private IReadOnlyList<ProductDto> _products = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loaded = false;
+        _notFound = false;
+
+        var (name, products) = await Shop.GetPublicProductsAsync(Slug, CancellationToken.None);
+        if (name is null)
+        {
+            _notFound = true;
+        }
+        else
+        {
+            StudioName = name;
+            _products = products;
+        }
+
+        _loaded = true;
+    }
+}

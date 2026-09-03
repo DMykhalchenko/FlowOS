@@ -93,6 +93,9 @@ internal static class SitemapEndpoints
             // empty, rather than the page that says who the studio is.
             entries.Add(new($"/s/{slug}", "weekly", "0.8"));
             entries.Add(new($"/s/{slug}/classes", "daily", "0.7"));
+            // #4765 — the public storefront: same listable-studio predicate as classes, lower priority
+            // (weekly, not daily) since a product catalogue changes far less often than a class schedule.
+            entries.Add(new($"/s/{slug}/shop", "weekly", "0.6"));
         }
 
         foreach (var page in publishedTenantPages)

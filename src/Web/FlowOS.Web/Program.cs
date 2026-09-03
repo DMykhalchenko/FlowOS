@@ -359,6 +359,7 @@ builder.Services.AddScoped<IPublicPlatformContentClient, PublicPlatformContentCl
 builder.Services.AddScoped<IPublicLegalDocumentClient, PublicLegalDocumentClient>();
 builder.Services.AddScoped<ILegalDocumentAdminClient, LegalDocumentAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
+builder.Services.AddScoped<IPublicShopClient, PublicShopClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>();
