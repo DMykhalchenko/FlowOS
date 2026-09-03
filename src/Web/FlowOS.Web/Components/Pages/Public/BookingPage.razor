@@ -287,7 +287,7 @@ else
 
     // #2950 — the studio's booking payment policy + whether an online provider (LiqPay) can actually charge.
     private PaymentTimingPolicy _policy = PaymentTimingPolicy.Off;
-    private bool _liqPayConnected;
+    private bool _onlineProviderConnected;
     private PayChoice _payChoice = PayChoice.None;
     private LiqPayCheckoutResult? _checkout;
 
@@ -324,7 +324,7 @@ else
     // charges nothing online, exactly what a membership-drawn booking is.
     private BookingPayFlow PayFlow => _hasMembership
         ? BookingPayFlow.StudioOnly
-        : BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _liqPayConnected);
+        : BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _onlineProviderConnected);
 
     // #2982 — what the payment record says was charged, for the receipt line. Deliberately distinct from
     // PriceDisplay (the slot's current price): the two can differ, and only one of them is a fact.
@@ -446,8 +446,13 @@ else
         // #4544 — the owner's rail (DEC-094 rules 1 and 6). Asking the venue here is what made a
         // practitioner's own connection invisible on the page that decides whether they can be paid at all.
         var connections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
-        _liqPayConnected = connections.Any(c =>
-            c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
+        // #5014 — this used to check PaymentProvider.LiqPay specifically, so a studio that connected
+        // Monobank instead had a working online provider that "оплатити зараз" never saw. Any
+        // connected rail classified IsOnline() (Monobank or LiqPay) qualifies.
+        _onlineProviderConnected = connections.Any(c =>
+            c.Status == "Connected" &&
+            Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
+            provider.IsOnline());
 
         // #2982 — back from the hosted checkout. Read the payment's actual state; do NOT treat the
         // redirect as proof of payment (the student's browser performs it whether they paid, abandoned,

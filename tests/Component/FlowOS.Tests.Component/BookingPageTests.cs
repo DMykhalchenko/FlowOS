@@ -190,15 +190,15 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     private IRenderedComponent<BookingPage> RenderReady(
         TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
-        bool hasMembership = false)
+        bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
 
-        // Optional pay-timing + a connected LiqPay provider so BookingPayFlow.Choice is resolved and the
+        // Optional pay-timing + a connected online provider so BookingPayFlow.Choice is resolved and the
         // pre-confirm price row (bk-pay-price) actually renders — under the default (Off) test fixture the
         // row is gated off entirely, which would make this fix untestable.
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOptionalPayments());
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOptionalPayments(connectedProvider));
         Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
 
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
@@ -289,6 +289,20 @@ public sealed class BookingPageTests : FlowOSTestContext
         // The two halves of the trap, both gone: no failure framing, and nothing left to press twice.
         Assert.Empty(cut.FindAll(".bk-error-box"));
         Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+    }
+
+    // A studio that connected Monobank (not LiqPay) still has an online rail (PaymentProviderRail.IsOnline)
+    // and must still see "Оплатити зараз" — the check used to hardcode PaymentProvider.LiqPay and silently
+    // fell back to studio-only for every other online provider (reported live: a host had Monobank
+    // connected and PaymentTimingPolicy.Optional set, and students never saw a pay-now option).
+    [Fact]
+    public void OnlinePayOption_IsOffered_WhenOnlyMonobankIsConnected()
+    {
+        var cut = RenderReady(trialPolicy: null, connectedProvider: PaymentProvider.Monobank);
+
+        // Two radio options render only when BookingPayFlow.Choice was resolved, i.e. an online provider
+        // was recognised as connected — a StudioOnly flow (the bug) renders no radiogroup at all.
+        Assert.Equal(2, cut.FindAll(".bk-pay-opt").Count);
     }
 
     [Fact]
@@ -430,16 +444,16 @@ public sealed class BookingPageTests : FlowOSTestContext
             => Task.FromResult(false);
     }
 
-    private sealed class ConnectedOptionalPayments : IPaymentProviderConnectionsClient
+    private sealed class ConnectedOptionalPayments(PaymentProvider connected = PaymentProvider.LiqPay) : IPaymentProviderConnectionsClient
     {
         // #4337 — the connect-time Pro gate is about the SETTINGS surface; this fixture is a studio that
-        // already has a live LiqPay connection, so it is Pro.
+        // already has a live online connection, so it is Pro.
         public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
 
         public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([
                 new PaymentProviderConnectionDto(
-                    Guid.NewGuid(), PaymentProvider.LiqPay.ToString(), "Connected", 1,
+                    Guid.NewGuid(), connected.ToString(), "Connected", 1,
                     null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)
             ]);
 
