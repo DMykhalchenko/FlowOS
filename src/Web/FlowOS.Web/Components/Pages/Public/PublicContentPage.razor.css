@@ -257,3 +257,40 @@
     outline: 2px solid var(--sumi, #2a2620);
     outline-offset: 2px;
 }
+
+/* #4990 — same borrowed-class gap as #4736/#4812: these classes had no rule in this component's own
+   scoped stylesheet, so a Gallery block rendered as an unstyled row of native-size images. Grid matches
+   the practitioner profile's own `.pub-gallery` (#3720), bounded by the 720px `.pub-content` column like
+   every other block type here rather than the profile page's full-bleed section. */
+.pub-content-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3, 0.75rem);
+    margin: 1.5rem 0;
+}
+
+@media (min-width: 540px) {
+    .pub-content-gallery {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.pub-content-gallery-item {
+    margin: 0;
+}
+
+.pub-content-gallery-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--r-md, 6px);
+    background: var(--paper-2);
+}
+
+.pub-content-gallery-caption {
+    margin-top: 0.5rem;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--sumi-3, #6b6560);
+    text-align: center;
+}
