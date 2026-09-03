@@ -89,8 +89,20 @@ code-read that found the CTA gap, with the mechanism confirmed live for the CTA 
 The image is the consequential one: `.pub-content-img` is `max-width: 100%; height: auto`, so it is
 bounded by the 720px `.pub-content` column rather than rendering at its native size. `.pub-content-embed`
 (the iframe) is `width: 100%` with a `16 / 9` `aspect-ratio`, matching the platform sibling's own embed
-sizing. Neither gallery class (`.pub-content-gallery`, `.pub-content-gallery-item`) is in this fix — same
-gap, not yet reported, and out of #4812's stated scope; tracked separately as #4990.
+sizing.
+
+### Gallery block has its own rules (#4990)
+
+The remaining member of the same family — `.pub-content-gallery`, `.pub-content-gallery-item`,
+`.pub-content-gallery-img`, `.pub-content-gallery-caption` — was the one #4812 explicitly left out.
+Same defect: no CSS rule anywhere in the repo for these classes (the platform sibling route never had
+one either, so there was nothing to borrow from — the gap predates both routes). A `Gallery` block
+rendered as a bare row of native-size `<img>`s.
+
+Now a 2-column grid (3 columns from 540px), square-cropped thumbnails (`object-fit: cover`), bounded by
+the same 720px `.pub-content` column as every other block type here — not the practitioner profile's
+full-bleed `.pub-gallery` section, which sits outside that column. Each item's optional caption matches
+`.pub-content-img-caption`'s treatment.
 
 ## Behaviour
 
