@@ -52,6 +52,34 @@ public sealed class ListSubscriptionsQueryHandlerTests
         Assert.Equal(3, row.DiscountRemainingPeriods);
     }
 
+    // #4917 — the operator's read of #4890's evidence.
+    [Fact]
+    public async Task AnAcceptedSubscription_CarriesItsEvidence_AndAGrandfatheredOneCarriesNone()
+    {
+        var accepted = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new TenantId(Guid.NewGuid())), SubscriptionPlan.Pro,
+            BillingPeriod.Month, Now, TimeSpan.FromDays(1));
+        var docs = new[] { AcceptedLegalDocument.Create(AcceptedLegalDocumentKind.PublicOffer, Guid.NewGuid(), 3, Now) };
+        accepted.RecordTermsAcceptance(docs, "CAP-3F81A2", Now);
+
+        var grandfathered = Subscription.StartTrial(
+            SubscriptionSubject.Practitioner(new PlatformActorId(Guid.NewGuid())), SubscriptionPlan.Pro,
+            BillingPeriod.Month, Now, TimeSpan.FromDays(14));
+
+        var handler = new ListSubscriptionsQueryHandler(new FakeSubscriptionRepository(accepted, grandfathered));
+        var rows = (await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None)).Items;
+
+        var acceptedRow = rows.Single(r => r.SubjectKind == SubscriptionSubjectKind.Studio);
+        Assert.Equal(3, Assert.Single(acceptedRow.AcceptedTerms).Version);
+        Assert.Equal(Now, acceptedRow.TermsAcceptedAt);
+        Assert.Equal("CAP-3F81A2", acceptedRow.TermsAcceptanceOrderId);
+
+        var grandfatheredRow = rows.Single(r => r.SubjectKind == SubscriptionSubjectKind.Practitioner);
+        Assert.Empty(grandfatheredRow.AcceptedTerms);
+        Assert.Null(grandfatheredRow.TermsAcceptedAt);
+        Assert.Null(grandfatheredRow.TermsAcceptanceOrderId);
+    }
+
     [Fact]
     public async Task AnEmptyPlatform_ReturnsAnEmptyLedger_NotAFailure()
     {

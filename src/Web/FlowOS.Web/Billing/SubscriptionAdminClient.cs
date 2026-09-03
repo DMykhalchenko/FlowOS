@@ -69,9 +69,15 @@ public sealed record SubscriptionLedgerRow(
     DateTimeOffset? CancelledAt,
     int? DiscountPercentOff,
     string? DiscountReason,
-    int? DiscountRemainingPeriods)
+    int? DiscountRemainingPeriods,
+    IReadOnlyList<AcceptedLegalDocument> AcceptedTerms,
+    DateTimeOffset? TermsAcceptedAt,
+    string? TermsAcceptanceOrderId)
 {
     public bool HasDiscount => DiscountPercentOff is not null;
+
+    // #4917 — empty (never null) on a historical row: no acceptance to show is honest, not a gap.
+    public bool HasAcceptedTerms => AcceptedTerms.Count > 0;
 }
 
 // ADR-0014: every operation resolves what it needs from a FRESH IServiceScopeFactory child scope rather
@@ -107,7 +113,10 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 item.CancelledAt,
                 item.DiscountPercentOff,
                 item.DiscountReason,
-                item.DiscountRemainingPeriods));
+                item.DiscountRemainingPeriods,
+                item.AcceptedTerms,
+                item.TermsAcceptedAt,
+                item.TermsAcceptanceOrderId));
         }
 
         return new SubscriptionLedgerView(rows, ledger.Truncated);

@@ -27,6 +27,9 @@ public sealed record ListSubscriptionsQuery;
 /// </remarks>
 public sealed record SubscriptionLedger(IReadOnlyList<SubscriptionLedgerItem> Items, bool Truncated);
 
+// #4917 — the operator's read of #4890's evidence: which editions this subject accepted, when, and under
+// which order. AcceptedTerms is empty (never null) on a row with no acceptance — a historical subscription
+// or a grandfather-backfilled trial — which the page renders as an absent disclosure, not an empty one.
 public sealed record SubscriptionLedgerItem(
     SubscriptionSubjectKind SubjectKind,
     Guid SubjectId,
@@ -36,7 +39,10 @@ public sealed record SubscriptionLedgerItem(
     DateTimeOffset? CancelledAt,
     int? DiscountPercentOff,
     string? DiscountReason,
-    int? DiscountRemainingPeriods);
+    int? DiscountRemainingPeriods,
+    IReadOnlyList<AcceptedLegalDocument> AcceptedTerms,
+    DateTimeOffset? TermsAcceptedAt,
+    string? TermsAcceptanceOrderId);
 
 public sealed class ListSubscriptionsQueryHandler
 {
@@ -64,6 +70,9 @@ public sealed class ListSubscriptionsQueryHandler
             s.CancelledAt,
             s.Discount?.PercentOff,
             s.Discount?.Reason,
-            s.Discount?.RemainingPeriods))], truncated);
+            s.Discount?.RemainingPeriods,
+            s.AcceptedTerms,
+            s.TermsAcceptedAt,
+            s.TermsAcceptanceOrderId))], truncated);
     }
 }

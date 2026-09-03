@@ -110,6 +110,45 @@
     overflow-wrap: anywhere;
 }
 
+/* #4917 — the acceptance evidence, collapsed by default (retrieved on demand, not scanned open). */
+.sb-terms {
+    margin-top: 6px;
+}
+
+.sb-terms > summary {
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--sumi-2);
+    list-style: none;
+}
+
+.sb-terms > summary::-webkit-details-marker {
+    display: none;
+}
+
+.sb-terms > summary::before {
+    content: '▸ ';
+}
+
+.sb-terms[open] > summary::before {
+    content: '▾ ';
+}
+
+.sb-terms-list {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    font-size: 11px;
+    color: var(--sumi-2);
+    line-height: 1.6;
+}
+
+.sb-terms-meta {
+    font-size: 11px;
+    color: var(--sumi-2);
+    margin: 4px 0 0;
+    font-family: var(--num);
+}
+
 .sb-when {
     font-size: 11px;
     color: var(--sumi-2);
