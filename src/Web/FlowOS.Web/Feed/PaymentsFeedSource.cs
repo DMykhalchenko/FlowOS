@@ -68,9 +68,17 @@ internal sealed class PaymentsFeedSource
         var rentCharges = await _rentCharges
             .GetForLandlordAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
+        // #4904 — money the studio collected TWICE for one order. Merged the same way debts and rent
+        // charges are: one list, not a fourth competing place to look (canon: components/CreditDetail
+        // /spec.md). Deliberately NOT passed `from`/`to`: GetOverSettledOrdersQuery has no window of its
+        // own, and a credit does not age out the way a debt does (see the query's own remark).
+        var credits = await _payments
+            .GetOverSettledAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
+
         return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p)))
             .Concat(debts.Where(d => !d.HasSettlementInFlight).Select(d => (IEventFeedItem)new DebtFeedItem(d)))
             .Concat(rentCharges.Select(r => (IEventFeedItem)new RentChargeFeedItem(r)))
+            .Concat(credits.Select(c => (IEventFeedItem)new CreditFeedItem(c)))
             .OrderByDescending(i => i.FeedTime)
             .ToList();
     }

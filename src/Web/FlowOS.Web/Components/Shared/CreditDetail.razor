@@ -1,0 +1,66 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* CreditDetail — the «Оплати» detail sheet for an OVER-SETTLED ORDER (#4904, canon
+   docs/ui/components/CreditDetail). Deliberately not DebtDetail with a negative sign, and not
+   PaymentDetail: a credit's next-move question ("will this be given back?") differs from both.
+
+   Read-only in v1: the domain confirms only SettleRefundCommand, which fires on a Payment already
+   RefundOwed — not on an arbitrary over-settled Order — so offering a refund key here would be a key
+   that is offered and then refuses (component-canon §6b). The dock carries only «Закрити». *@
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@implements IDisposable
+
+<div class="cd-shell">
+    @* FOCUS = the amount collected TWICE, not either individual settlement. *@
+    <header class="cd-hero">
+        <div class="cd-hero-ctx">@(Credit.Credit.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
+        <h1 class="cd-hero-title">@Money.FromKopecks(-Credit.Credit.OutstandingKopecks).ToDisplay()</h1>
+        <div class="cd-hero-sub">@Credit.Credit.Description</div>
+    </header>
+
+    <div class="cd-rows">
+        <div class="cd-row">
+            <span class="cd-row-tx">@AdminLocalizer["Payments.CreditAccruedVsSettled",
+                Money.FromKopecks(Credit.Credit.AmountDueKopecks).ToDisplay(),
+                Money.FromKopecks(Credit.Credit.SettledKopecks).ToDisplay()]</span>
+        </div>
+    </div>
+
+    <p class="cd-note">@AdminLocalizer["Payments.CreditManualNote"]</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CreditFeedItem Credit { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Guid _loadedOrderId;
+
+    protected override void OnParametersSet()
+    {
+        // Same guard as its siblings: the feed's own re-renders must not re-Enter the dock on every tick.
+        if (Credit.Credit.OrderId == _loadedOrderId)
+            return;
+
+        _loadedOrderId = Credit.Credit.OrderId;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [DockKey.Exit(Localizer, CloseAsync)]));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    public void Dispose() => Dock.Exit();
+}

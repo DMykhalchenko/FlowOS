@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Members** | *Item-open:* `EventDetail` · `BookingDetail` · `ClientDetail` · `SlotDetail` · `WaitlistDetail` · `OrderDetail` · `MembershipDetail` · `PractitionerDetail` · `PaymentDetail` · `SpaceDetail` · `StudentDetail`. *Create-form (§6b nested menu):* `RecordPaymentSheet` · `SendNotificationSheet` · `JoinWaitlistSheet` |
+| **Members** | *Item-open:* `EventDetail` · `BookingDetail` · `ClientDetail` · `SlotDetail` · `WaitlistDetail` · `OrderDetail` · `MembershipDetail` · `PractitionerDetail` · `PaymentDetail` · `SpaceDetail` · `StudentDetail` · `CreditDetail`. *Create-form (§6b nested menu):* `RecordPaymentSheet` · `SendNotificationSheet` · `JoinWaitlistSheet` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/*Detail.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — master-detail (item-open detail) · §6 (the feed-item row law) · §1 (danger + touch) |
 | **Status** | spec-done (#2621) — **one spec for the family**, not one per member |
@@ -33,6 +33,7 @@ That is precisely how it kept being re-broken. Writing eleven leaf specs would h
 | `OrderDetail` | «Замовлення» | **Скасувати** *(Danger)* | `Order.Cancel` **refuses a Pending order** — the row offered it anyway until #2520 |
 | `WaitlistDetail` | «Черга» | Покинути чергу | queue position |
 | `PractitionerDetail` | «Discover» / «Практики» | Стежити / Не стежити | follow edge |
+| `CreditDetail` | «Оплати» (credit rows, #4904) | *(none — read-only)* | `SettleRefundCommand` only fires on a `Payment` already `RefundOwed`, not on an arbitrary over-settled `Order` — no refund key is offered until a command that applies to the `Order` exists (see `CreditDetail` spec → *Open*) |
 
 ## Create-form members (#2964)
 

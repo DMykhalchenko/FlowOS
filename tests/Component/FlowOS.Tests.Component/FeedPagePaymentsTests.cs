@@ -133,6 +133,56 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             outstandingKopecks, 0, outstandingKopecks, DateTimeOffset.UtcNow, "Марта Дорошенко",
             HasSettlementInFlight: false));
 
+    private static CreditFeedItem Credit(string description, long overpaidKopecks) =>
+        new(new HostCreditView(
+            Guid.NewGuid(), $"order-{Guid.NewGuid()}", Guid.NewGuid(), description,
+            AmountDueKopecks: overpaidKopecks, SettledKopecks: overpaidKopecks * 2,
+            OutstandingKopecks: -overpaidKopecks, DateTimeOffset.UtcNow, "Ірина Левченко"));
+
+    // #4904 — the cell's fourth kind. Same defect shape as the debt test above: a row-render loop keyed
+    // to a fixed set of `is` checks silently drops whatever kind is missing from it.
+    [Fact]
+    public void PaymentsGroup_RendersCreditRows_AlongsidePayments()
+    {
+        var store = new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000), Credit("Абонемент 8 занять", 30000)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Contains("Абонемент 8 занять", cut.Markup);
+        Assert.Contains("Vinyasa drop-in", cut.Markup);
+        Assert.Equal(2, cut.FindAll(".fd-item").Count);
+    }
+
+    // The row must read as an OVERPAYMENT, never as a receipt or a debt — «Переплата», not «Оплачено» or
+    // «Не оплачено».
+    [Fact]
+    public void ACreditRow_NamesTheOverpayment()
+    {
+        var store = new PaymentsOnlyFeedStore([Credit("Абонемент 8 занять", 30000)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Contains("Переплата", cut.Markup);
+    }
+
+    // Tapping a credit row opens CreditDetail, and the dock offers nothing beyond «Закрити» — the
+    // domain-scoped decision recorded in the CreditDetail spec (no command applies generically to an
+    // over-settled Order today), not an oversight to add a key to later.
+    [Fact]
+    public void TappingACreditRow_OpensCreditDetail_WithOnlyTheCloseKey()
+    {
+        var store = new PaymentsOnlyFeedStore([Credit("Абонемент 8 занять", 30000)]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        cut.Find(".fc-open").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<CreditDetail>()));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Single(dock.Current!.Keys!);
+    }
+
     [Fact]
     public void PaymentsGroup_RendersPendingPayments_ViaFlowCard()
     {
@@ -490,6 +540,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostDebtView>>([]);
 
+        public Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostCreditView>>([]);
 
 
         public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
