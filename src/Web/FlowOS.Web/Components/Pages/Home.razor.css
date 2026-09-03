@@ -359,8 +359,12 @@ p { margin: 0; }
    revisit if that ever becomes a legibility problem in practice. */
 .lp-footer-marks { display: flex; align-items: center; gap: 12px; width: 100%; }
 .lp-mark { display: inline-flex; align-items: center; opacity: 0.9; }
-.lp-mark:hover, .lp-mark:focus-visible { opacity: 1; }
+.lp-mark:focus-visible { opacity: 1; }
 .lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
+
+@media (hover: hover) {
+    .lp-mark:hover { opacity: 1; }
+}
 
 /* ── Responsive ── */
 @media (min-width: 880px) {
