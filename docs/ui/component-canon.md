@@ -413,6 +413,12 @@ as §12 (`CookieConsent`) — not a Feed, Form or Settings, not a §4 modal. Ful
   `App.razor` like `CookieConsent`: installability is meaningless on anonymous public pages, which
   never render the nav-dock this signal counts against, and `MainLayout` is where a
   `NavigationManager` naturally scopes to the authenticated circuit the engagement count is about.
+- **Wide viewport (`min-width: 768px`) is a placement change, not a redesign (#4972).** The
+  page-spanning bottom band becomes a quiet corner card anchored near the header — same copy, same
+  keys, same two variant bodies, same three gates (engagement, consent, 14-day dismissal), one CSS
+  breakpoint. No icon-only affordance: the `FlowIcon` registry has no install/download glyph, and
+  adding one is a separate canon decision. Full spec: `components/InstallPrompt/spec.md` → *Wide-viewport
+  placement*.
 
 ## 14. Transactional letter (foreign surface) — `EmailLetter`
 

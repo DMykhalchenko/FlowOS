@@ -26,6 +26,22 @@
     border-radius: var(--r-md);
 }
 
+/* #4972 — >=768px (the AccountLayout/FlowCalendar desktop breakpoint): a PLACEMENT change only.
+   Same content, same keys, same gates — the page-spanning bottom band becomes a quiet corner card
+   near the header, because on an otherwise-empty wide page the full-width band was "the largest
+   thing on screen" (owner review, spec.md → Wide-viewport placement). No icon-only redesign: there
+   is no install/download glyph in FlowIcon today. */
+@media (min-width: 768px) {
+    .ip {
+        left: auto;
+        right: 16px;
+        bottom: auto;
+        top: calc(54px + env(safe-area-inset-top, 0px) + 16px);
+        width: min(360px, calc(100vw - 32px));
+        margin-inline: 0;
+    }
+}
+
 .ip-body {
     display: flex;
     align-items: center;

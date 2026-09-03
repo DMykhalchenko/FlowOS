@@ -64,6 +64,11 @@
   .ip-share { display:inline-block; width:16px; height:16px; vertical-align:-3px; margin:0 2px; }
   .ip-share circle { fill:var(--sumi-2); }
   .ip-share line { stroke:var(--sumi-2); stroke-width:1.6; }
+
+  /* ── #4972 — wide viewport (>=768px): quiet corner card, not a page-spanning band ── */
+  .fauxheader { position:absolute; left:0; right:0; top:0; height:54px;
+                border-bottom:1px solid var(--line-1); }
+  .frame.desktop .ip { left:auto; right:16px; bottom:auto; top:70px; width:min(360px, calc(100% - 32px)); }
 </style>
 </head>
 <body>
@@ -93,11 +98,36 @@
     </div>
   </div>
 
-  <!-- Dark, wide -->
+  <!-- Dark, wide, still BELOW the 768px desktop breakpoint — band layout unchanged -->
   <div>
-    <p class="frame-note">Install banner · app shell · dark · 640px</p>
+    <p class="frame-note">Install banner · app shell · dark · 640px (below the 768px breakpoint)</p>
     <div class="frame wide shell" data-theme="dark">
-      <div class="pagehint">Ширший екран — банер тримається знизу, без модального затемнення.</div>
+      <div class="pagehint">Ширший екран, ще нижче breakpoint — банер тримається знизу, без модального затемнення.</div>
+      <section class="ip" role="region" aria-label="Встановити застосунок">
+        <p class="ip-copy">Встановіть FlowOS як застосунок — швидший запуск, робота офлайн.</p>
+        <div class="ip-keys">
+          <button class="ip-key primary">Встановити</button>
+          <button class="ip-key ghost">Не зараз</button>
+        </div>
+      </section>
+      <nav class="navdock" aria-label="Навігація">
+        <div class="pill">
+          <div class="k on"><span class="g"></span>Стрічка</div>
+          <div class="k"><span class="g"></span>Календар</div>
+          <div class="k"><span class="g"></span>Профіль</div>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- #4972 — desktop, quiet corner placement (>=768px): same content, anchored near the header
+       instead of spanning the bottom — this is the fix for "the card is the largest thing on screen" -->
+  <div>
+    <p class="frame-note">Install banner · desktop, quiet corner placement · light · 900px</p>
+    <div class="frame wide desktop shell" data-theme="light" style="width:900px; height:340px;">
+      <div class="fauxheader"></div>
+      <div class="pagehint" style="top:54px;">≥768px — картка більше не займає всю ширину знизу: вона
+        сідає тихо у верхньому правому куті, під шапкою.</div>
       <section class="ip" role="region" aria-label="Встановити застосунок">
         <p class="ip-copy">Встановіть FlowOS як застосунок — швидший запуск, робота офлайн.</p>
         <div class="ip-keys">

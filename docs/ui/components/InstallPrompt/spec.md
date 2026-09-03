@@ -137,6 +137,27 @@ dismissible by keyboard (Tab to the dismiss/acknowledge key, Enter). The inline 
 iOS copy is decorative (the surrounding text already names the action) — no separate `aria-label` on
 the glyph itself.
 
+## Wide-viewport placement (#4972)
+
+At **`min-width: 768px`** (the desktop breakpoint already used for `AccountLayout`/`FlowCalendar`),
+the banner stops spanning the width of the page and anchors instead as a **quiet corner card, near
+the header** — `top` (below `.flow-header`, offset clear of its bottom hairline), `right`-anchored,
+`width: min(360px, …)`. Below 768px it stays the full-width bottom-anchored band described above.
+
+This is a **placement change only** — content, copy, keys, both variant bodies (Chromium/iOS), and
+every gate (engagement count, consent-decided, 14-day dismissal floor) are byte-for-byte the same as
+the narrow layout. The owner review that opened #4972 was reacting to a desktop card that was "the
+largest thing on screen" on an otherwise-empty page — the fix is footprint, not a new control: no new
+icon, no icon-only affordance, no popover. Inventing a compact icon-button variant was considered and
+rejected for this task — there is no install/download glyph in the `FlowIcon` registry today, and
+adding one is its own canon-reviewed decision, not a P4 task's to make silently.
+
+A single CSS breakpoint switches both position and width; there is no JS branch on viewport, matching
+`component-canon.md`'s "CSS breakpoint, never `if (IsMobile)`" rule (§6b, §page-canon "Responsive
+disclosure").
+
+See `mockup.html` → *desktop, quiet corner placement* for the exact panel.
+
 ## Out of scope
 
 Web-push permission wiring is a **separate** system surface (#3841) with its own consent/quiet-hours
