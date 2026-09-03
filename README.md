@@ -54,16 +54,19 @@ So the missing badges are an unmade decision, not a truthful silence, and adding
 change rather than a consequence of this one — the argument the paragraph was making ("a badge that
 can only ever be grey teaches you to stop reading the row") is sound and simply did not apply here.
 
-There are no GitHub Actions in this repository: CI is the `flowos` daemon posting a `flowos/ci`
-commit status, and these badges resolve against that daemon's published results rather than against a
-workflow-status endpoint. See [flowos-ops#1325](https://github.com/DMykhalchenko/flowos-ops/issues/1325)
+CI runs as a GitHub Actions workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) —
+`main`'s required status check is `ci`, that workflow's own verdict. The `flowos-ops` daemon also
+posts a `flowos/ci` status from its own build-node pipeline, but that fleet is currently paused by
+owner decision, so `flowos/ci` no longer gates merges; see AGENTS.md → *Implementation Lifecycle* for
+the full history and current state. These badges resolve against the daemon's published results
+rather than the GitHub Actions run directly. See [flowos-ops#1325](https://github.com/DMykhalchenko/flowos-ops/issues/1325)
 for the endpoint contract and [Quality Gates](docs/process/quality-gates.md) for what each gate
 enforces.
 
 ## Repository Status
 
-Implementation is underway — 17 bounded-context modules are live under `src/Modules/`
-(Attendance, Booking, ContentHub, CRM, Gamification, Integrations, LearningPaths,
+Implementation is underway — 18 bounded-context modules are live under `src/Modules/`
+(Attendance, Booking, ContentHub, CRM, Gamification, Integrations, LearningPaths, Leasing,
 Memberships, Messenger, Notifications, Payments, Platform, Practitioner, Relationships,
 Scheduling, Shop, Telegram), with 70+ UI page specs under `docs/ui/pages/`. Staging is
 deployed. Current milestone and active work are tracked live on the
@@ -71,7 +74,10 @@ deployed. Current milestone and active work are tracked live on the
 [Issues](https://github.com/DMykhalchenko/FlowOS/issues) — there is no static status
 snapshot here, since it would go stale immediately (milestones are added continuously —
 see AGENTS.md → *Current Roadmap*). Roadmap *phases* (design intent, not live state):
-[Development Roadmap](docs/planning/development-roadmap.md).
+[Development Roadmap](docs/planning/development-roadmap.md). A third-party developer/app
+ecosystem — outside developers building modules studios can install, alongside studios'
+own custom modules — is under active design; see the open Epics under
+[GitHub Milestones](https://github.com/DMykhalchenko/FlowOS/milestones) for current status.
 
 ## Start Here
 
@@ -93,6 +99,16 @@ see AGENTS.md → *Current Roadmap*). Roadmap *phases* (design intent, not live 
 - [Security model](docs/architecture/security.md)
 - [Tenant strategy](docs/architecture/tenant-strategy.md)
 - [Testing strategy](docs/architecture/testing-strategy.md)
+
+## Open Core
+
+`src/**` (every module, `BuildingBlocks`, the `Web` host) is the kernel: **Apache 2.0, open
+forever** — Constitution [Article II.5](docs/product/product-constitution.md) commits to this
+irreversibly, and the kernel builds, migrates, and runs standalone with no commercial code
+present. `pro/**`, when populated, holds separately-licensed commercial code under its own
+`pro/LICENSE` — the boundary runs by directory, never by feature flag, and the kernel never
+references it. See [Open-Core Boundary Blueprint](docs/architecture/domain/open-core-boundary-blueprint.md)
+for the full structural and licensing model.
 
 ## Working Rules
 
@@ -120,10 +136,11 @@ Stage-based local entrypoint (`./dev.ps1 <stage>`; PowerShell — install `pwsh`
 
 **Gates are non-blocking by default.** Pre-commit runs only fast, non-build checks (secret scan,
 staged-file formatting, plus warn-only canon/diagram-drift checks); pre-push skips local CI
-entirely. The real build+test gate runs on push via the `flowos-ops` daemon pipeline, which
-reports a `flowos/ci` status check on the PR — there is no GitHub Actions build/CI workflow in
-this repo (deployment and CI are both daemon/CLI-driven, see
-`docs/adr/0008-cloud-hosting-and-cloudflare-edge.md`).
+entirely. The real build+test gate runs in GitHub Actions (`ci`, `.github/workflows/ci.yml`),
+which is `main`'s required status check; the `flowos-ops` daemon also posts a `flowos/ci` status
+from its own pipeline, but that build-node fleet is paused by owner decision and no longer gates
+merges (see AGENTS.md → *Implementation Lifecycle*). Deployment stays daemon/CLI-driven regardless
+(see `docs/adr/0008-cloud-hosting-and-cloudflare-edge.md`).
 Opt in to synchronous local gates with `FLOWOS_HOOK_BUILD=1` (pre-commit runs `fast`) or
 `FLOWOS_HOOK_CI=1` (pre-push runs `ci`). Full detail: the `flowos-build` skill.
 
