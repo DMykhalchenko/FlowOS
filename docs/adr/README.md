@@ -52,3 +52,5 @@ Each ADR must include:
 | [0016](0016-what-can-be-followed.md) | What Can Be Followed — the Studio-Follow Leg | Accepted |
 | [0017](0017-order-and-settlement-ledger-in-payments.md) | An Order Carries a Ledger of Settlements | Accepted |
 | [0018](0018-derived-mermaid-diagrams-supersede-structurizr-dsl.md) | Derived Mermaid Diagrams Supersede the Structurizr-DSL Clause of ADR-0006 | Accepted |
+| [0019](0019-payment-connection-belongs-to-a-subject-not-a-tenant.md) | A Payment Provider Connection Belongs to a Subject, Not to a Tenant | Accepted |
+| [0020](0020-platform-billing-selects-its-acquirer-by-configuration.md) | Platform Billing Selects Its Acquirer by Configuration | Accepted |

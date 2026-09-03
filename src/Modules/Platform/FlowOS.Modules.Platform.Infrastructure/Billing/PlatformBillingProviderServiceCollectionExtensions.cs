@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Application.Billing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace FlowOS.Modules.Platform.Infrastructure.Billing;
+
+/// <summary>
+/// The acquirer platform billing runs through (#5031), selected by <c>PlatformBilling:Provider</c> —
+/// <c>liqpay</c> by default, and nothing else registered yet.
+/// </summary>
+/// <remarks>
+/// One acquirer is a single point of failure for every hryvnia FlowOS collects, and on 2026-09-03 it stopped
+/// being hypothetical: the LiqPay merchant was refused activation, the refusal stated as final. A second
+/// approved acquirer would not have restored billing on its own, because the composition root named one
+/// implementation directly. So
+/// the deliverable here is the SELECTION, not a second acquirer: adding one is a case in <see
+/// cref="AddPlatformBillingProvider"/> plus its three classes, and no change to the commands that charge.
+///
+/// An acquirer is three seams, not one — the request signer (<see cref="IBillingProvider"/>), the callback
+/// verifier (<see cref="IBillingSignatureVerifier"/>) and the transport that posts a server-side charge
+/// (<see cref="IBillingHttpTransport"/>). They are selected together because a half-swapped set is worse
+/// than either whole one: it signs with acquirer A and validates acquirer B's callbacks, which fails as an
+/// unexplained rejection of every real payment rather than as a refusal to boot.
+///
+/// Its own extension rather than a private method in <c>AddPlatformInfrastructure</c>, for the reason
+/// <c>AddPrivacyExportStore</c> is one: the selection has a fail-fast rule worth testing on its own, and
+/// reaching it through the whole module's registration would mean standing up Identity and OpenIddict to
+/// assert a one-word configuration mistake.
+/// </remarks>
+public static class PlatformBillingProviderServiceCollectionExtensions
+{
+    // One entry per acquirer — the name as it is written back into the options, and the registration
+    // that wires its three seams. Matching is case-insensitive by the comparison below, NOT by every
+    // constant happening to be authored lowercase, which a `switch` on a lowercased input would have
+    // depended on silently.
+    private static readonly (string Name, Action<IServiceCollection> Register)[] Acquirers =
+    [
+        (PlatformBillingProviders.LiqPay, AddLiqPay),
+    ];
+
+    public static IServiceCollection AddPlatformBillingProvider(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var section = configuration.GetSection(PlatformBillingOptions.SectionName);
+        services.Configure<PlatformBillingOptions>(section);
+
+        var configured = section[nameof(PlatformBillingOptions.Provider)];
+        var selected = string.IsNullOrWhiteSpace(configured)
+            ? PlatformBillingProviders.LiqPay
+            : configured.Trim();
+
+        foreach (var (name, register) in Acquirers)
+        {
+            if (!string.Equals(name, selected, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // Write the acquirer that was actually registered back into the bound options, canonically
+            // cased. Without this the effective default lives only in this method: a stand that configures
+            // nothing binds Provider = "" and anything asking the options which acquirer is active — a
+            // health surface, a diagnostic — reads "unconfigured" on a stand that is configured.
+            services.PostConfigure<PlatformBillingOptions>(o => o.Provider = name);
+            register(services);
+            return services;
+        }
+
+        // A name nobody registered must not resolve to the default. Falling back would bill through
+        // LiqPay on a stand whose operator believes — and whose runbook says — it is billing through
+        // someone else, and the only symptom would be money arriving in the wrong merchant account.
+        throw new InvalidOperationException("platform.billing.provider_not_supported");
+    }
+
+    private static void AddLiqPay(IServiceCollection services)
+    {
+        // Stateless (only IOptions), hence singletons — #3180c for the signer, #3180d for the verifier.
+        services.AddSingleton<IBillingProvider, LiqPayBillingProvider>();
+        services.AddSingleton<IBillingSignatureVerifier, LiqPayBillingSignatureVerifier>();
+
+        // #3180f — the outbound server-side charge: a typed HttpClient pointed at the configured LiqPay
+        // server-API root, overridable so a non-prod stand can point elsewhere.
+        services.AddHttpClient<IBillingHttpTransport, LiqPayBillingHttpTransport>((sp, client) =>
+        {
+            var o = sp.GetRequiredService<IOptions<PlatformBillingOptions>>().Value;
+            var baseUrl = string.IsNullOrWhiteSpace(o.ApiBaseUrl) ? "https://www.liqpay.ua/" : o.ApiBaseUrl;
+            client.BaseAddress = new Uri(baseUrl);
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+    }
+}

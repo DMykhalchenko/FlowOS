@@ -350,8 +350,11 @@ legal-document links already in this footer (#4160/#4161).
 - **Scope is a code fact, not a marketing choice**: exactly the providers `IBillingProvider` actually
   integrates, **not** every rail `PaymentProviderRail` classifies as online. Showing a mark for a
   rail the platform cannot process through would be a false claim in the opposite direction. Today
-  that is LiqPay alone — `LiqPayBillingProvider` is the Platform module's only registered
-  `IBillingProvider`; Monobank is not wired into platform billing at all, independent of whether a
+  that is LiqPay alone. Since #5031 the acquirer is chosen by `PlatformBilling:Provider` (ADR-0020),
+  but **this mark does not read that setting** — it is literal markup in `Home.razor`, so a stand that
+  selected a different acquirer would keep showing LiqPay's mark until someone edits the footer. That
+  makes the footer a fourth thing a second acquirer must change, beyond the three classes and the
+  `case` ADR-0020 enumerates. Monobank is not wired into platform billing at all, independent of whether a
   studio can connect Monobank for its own client payments via `PaymentProviderConnection` (a
   different, tenant-scoped system).
 - **Visual weight**: quiet — same size class as the wordmark in this footer, not a marketing badge.
