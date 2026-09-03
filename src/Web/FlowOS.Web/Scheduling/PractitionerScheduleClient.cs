@@ -2,6 +2,8 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -52,7 +54,25 @@ public sealed class PractitionerScheduleClient : IPractitionerScheduleClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPractitionerCalendarHandler>();
-        return await handler.HandleAsync(new GetPractitionerCalendarQuery(tenantIds, from, to), cancellationToken).ConfigureAwait(false);
+        var days = await handler.HandleAsync(new GetPractitionerCalendarQuery(tenantIds, from, to), cancellationToken).ConfigureAwait(false);
+
+        // Booked-count enrichment — Scheduling has no reference to Booking, so this composes here, same
+        // pattern as DefaultActiveFeedStore's feed enrichment (#3191). Reported live (#5018): the host
+        // calendar kept showing full availability after a real booking, because this field was never
+        // filled in at all — not a staleness bug, a wiring gap.
+        var slotIds = days.SelectMany(d => d.Slots).Where(s => s.Capacity > 0).Select(s => new SlotId(s.Id)).ToList();
+        if (slotIds.Count == 0)
+            return days;
+
+        var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+        var counts = await bookings.CountConfirmedForSlotsAsync(slotIds, cancellationToken).ConfigureAwait(false);
+
+        return days
+            .Select(d => d with
+            {
+                Slots = d.Slots.Select(s => s with { BookedCount = counts.GetValueOrDefault(new SlotId(s.Id)) }).ToList(),
+            })
+            .ToList();
     }
 
     public async Task<IReadOnlyList<ScheduleSlotDto>> GetUnclaimedOpenSlotsAsync(
