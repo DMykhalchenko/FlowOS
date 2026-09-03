@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Platform.Infrastructure.Billing;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Platform.Application;
@@ -311,9 +312,13 @@ public sealed class ReconcileBillingWebhookHandlerTests
         var subs = new FakeSubscriptionRepository(seeded);
         var methods = new FakeBillingPaymentMethodRepository();
         var callbacks = new FakeBillingCallbackLog();
+        // The REAL LiqPay translator, not a stub: every payload below is a genuine LiqPay callback shape,
+        // and #5041 moved the decode/classify out of the handler without changing what those payloads do.
+        // Swapping in a stub here would have made this suite pass while the LiqPay behaviour regressed.
         var handler = new ReconcileBillingWebhookHandler(
-            new StubSignatureVerifier(signatureValid), new StubTokenHasher(), subs, methods, callbacks,
-            new BillingReconcileOptions(allowSandbox));
+            new StubSignatureVerifier(signatureValid),
+            new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(allowSandbox)),
+            new StubTokenHasher(), subs, methods, callbacks);
         return new TestEnv(handler, subs, methods, callbacks);
     }
 

@@ -16,13 +16,14 @@ namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 /// approved acquirer would not have restored billing on its own, because the composition root named one
 /// implementation directly. So
 /// the deliverable here is the SELECTION, not a second acquirer: adding one is a case in <see
-/// cref="AddPlatformBillingProvider"/> plus its three classes, and no change to the commands that charge.
+/// cref="AddPlatformBillingProvider"/> plus its four classes, and no change to the commands that charge.
 ///
-/// An acquirer is three seams, not one — the request signer (<see cref="IBillingProvider"/>), the callback
-/// verifier (<see cref="IBillingSignatureVerifier"/>) and the transport that posts a server-side charge
-/// (<see cref="IBillingHttpTransport"/>). They are selected together because a half-swapped set is worse
-/// than either whole one: it signs with acquirer A and validates acquirer B's callbacks, which fails as an
-/// unexplained rejection of every real payment rather than as a refusal to boot.
+/// An acquirer is four seams, not one — the request signer (<see cref="IBillingProvider"/>), the callback
+/// verifier (<see cref="IBillingSignatureVerifier"/>), the transport that posts a server-side charge (<see
+/// cref="IBillingHttpTransport"/>) and the translator that reads its callbacks (<see
+/// cref="IBillingCallbackTranslator"/>, #5041). They are selected together because a half-swapped set is
+/// worse than either whole one: it signs with acquirer A and validates acquirer B's callbacks, which fails
+/// as an unexplained rejection of every real payment rather than as a refusal to boot.
 ///
 /// Its own extension rather than a private method in <c>AddPlatformInfrastructure</c>, for the reason
 /// <c>AddPrivacyExportStore</c> is one: the selection has a fail-fast rule worth testing on its own, and
@@ -46,6 +47,12 @@ public static class PlatformBillingProviderServiceCollectionExtensions
     {
         var section = configuration.GetSection(PlatformBillingOptions.SectionName);
         services.Configure<PlatformBillingOptions>(section);
+
+        // #3211 — the sandbox-gating policy (default false → prod-safe). The POLICY is the platform's, but
+        // its only consumer is the selected acquirer's callback translator (#5041), so it is registered
+        // with the acquirer rather than beside the reconcile handler that no longer reads it.
+        services.AddSingleton(sp => new BillingReconcileOptions(
+            sp.GetRequiredService<IOptions<PlatformBillingOptions>>().Value.AllowSandboxSuccess));
 
         var configured = section[nameof(PlatformBillingOptions.Provider)];
         var selected = string.IsNullOrWhiteSpace(configured)
@@ -77,6 +84,10 @@ public static class PlatformBillingProviderServiceCollectionExtensions
         // Stateless (only IOptions), hence singletons — #3180c for the signer, #3180d for the verifier.
         services.AddSingleton<IBillingProvider, LiqPayBillingProvider>();
         services.AddSingleton<IBillingSignatureVerifier, LiqPayBillingSignatureVerifier>();
+
+        // #5041 — the callback translator: LiqPay's field names and status words, so the reconcile core
+        // works on a provider-agnostic result. Stateless apart from the sandbox-gating policy record.
+        services.AddSingleton<IBillingCallbackTranslator, LiqPayBillingCallbackTranslator>();
 
         // #3180f — the outbound server-side charge: a typed HttpClient pointed at the configured LiqPay
         // server-API root, overridable so a non-prod stand can point elsewhere.

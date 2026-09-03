@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Text.Json;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -18,17 +17,20 @@ public sealed class ResolveStuckChargeHandler
     private readonly ISubscriptionRepository _subscriptions;
     private readonly IBillingProvider _provider;
     private readonly IBillingHttpTransport _transport;
+    private readonly IBillingCallbackTranslator _callbacks;
     private readonly ReconcileBillingWebhookHandler _reconcile;
 
     public ResolveStuckChargeHandler(
         ISubscriptionRepository subscriptions,
         IBillingProvider provider,
         IBillingHttpTransport transport,
+        IBillingCallbackTranslator callbacks,
         ReconcileBillingWebhookHandler reconcile)
     {
         _subscriptions = subscriptions;
         _provider = provider;
         _transport = transport;
+        _callbacks = callbacks;
         _reconcile = reconcile;
     }
 
@@ -46,27 +48,14 @@ public sealed class ResolveStuckChargeHandler
         if (result.Outcome != BillingTransportOutcome.Delivered || string.IsNullOrWhiteSpace(result.SyncResponseBody))
             return;
 
-        if (ParseStatus(result.SyncResponseBody) is not { } status)
+        // The acquirer reads its own status-response shape (#5041); the order id stays OURS, taken from the
+        // pending-charge marker rather than the body, so a provider that echoes it differently cannot
+        // redirect the transition onto another order.
+        if (_callbacks.TranslateStatusResponse(orderId, result.SyncResponseBody) is not { } outcome)
             return; // unrecognized response shape — leave in-flight for the next sweep.
 
         // A stuck charge is a renewal/conversion TOKEN charge — the card is already on file, so the status
-        // response carries no new token to save; the transition is driven by the status alone.
-        await _reconcile.ReconcileResultAsync(orderId, status, cardToken: null, cardMask: null, cardBrand: null, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    // The LiqPay server-API status response is a plain JSON object carrying the same "status" vocabulary the
-    // webhook classifies. Malformed JSON is treated as "unknown" (leave in-flight), never as a failure.
-    private static string? ParseStatus(string body)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(body);
-            return doc.RootElement.TryGetProperty("status", out var status) ? status.GetString() : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        // response carries no new token to save; the transition is driven by the outcome alone.
+        await _reconcile.ReconcileResultAsync(outcome, cancellationToken).ConfigureAwait(false);
     }
 }
