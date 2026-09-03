@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Media;
 using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
@@ -23,6 +24,12 @@ public interface IContentAdminClient
     Task<ContentPageDto> CreatePageWithBlocksAsync(TenantId tenantId, string slug, string title, IReadOnlyList<ContentBlockRequest> blocks, CancellationToken cancellationToken);
     Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken);
     Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken);
+
+    /// Uploads an OG/share image and returns its `/media/{ref}` URL — tenant-**public**-scoped (#4846),
+    /// because the OG image is read by anonymous social crawlers on the page's public route, unlike the
+    /// tenant-claim-gated media a `ForTenant` upload would produce.
+    Task<string> UploadOgImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken);
+
     Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken);
     Task<ContentPageDto> PublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken);
     Task<ContentPageDto> UnpublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken);
@@ -97,6 +104,21 @@ public sealed class ContentAdminClient : IContentAdminClient
                 new UpdateContentPageCommand(tenantId, new ContentPageId(id), title, blocks, metaTitle, metaDescription, ogImageUrl),
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<string> UploadOgImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
+
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+
+        var mediaRef = await uploads
+            .UploadAsync(new MediaContent(buffer.ToArray(), contentType), MediaScope.ForPublicTenant(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return $"/media/{mediaRef.Key}";
     }
 
     public async Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)

@@ -1,0 +1,61 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.Extensions.Localization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<AdminResource> Loc
+
+@* OgImagePicker (#4846) — the addendum row under the manual-URL OG image FlowLineField. No MediaAsset
+   index exists (docs/architecture/media-capability.md), so this offers only what the host can already
+   reach without leaving the editor: the images this page's own blocks already reference, plus upload. *@
+
+<div class="ogp-root">
+    @if (ExistingRefs.Count > 0)
+    {
+        <div class="ogp-existing" role="group" aria-label="@Loc["OgImagePicker.ExistingLabel"]">
+            @foreach (var mediaRef in ExistingRefs)
+            {
+                var captured = mediaRef;
+                var selected = captured == SelectedValue;
+                <button type="button"
+                        class="@("ogp-thumb" + (selected ? " ogp-thumb--selected" : ""))"
+                        disabled="@Disabled"
+                        aria-pressed="@(selected ? "true" : "false")"
+                        aria-label="@Loc["OgImagePicker.PickAria"]"
+                        @onclick="@(() => OnPick.InvokeAsync(captured))">
+                    <img src="@captured" alt="" loading="lazy" />
+                </button>
+            }
+        </div>
+    }
+
+    <FlowUpload Label="@Loc["OgImagePicker.UploadNew"]"
+                MaxBytes="MaxBytes"
+                Disabled="@(Disabled || Uploading)"
+                OnUpload="OnUpload"
+                OnTooLarge="OnTooLarge"
+                OnUnsupported="OnUnsupported" />
+
+    @if (Uploading)
+    {
+        <span class="ogp-uploading" aria-live="polite">@Loc["OgImagePicker.Uploading"]</span>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="ogp-error" role="alert">@Error</p>
+    }
+</div>
+
+@code {
+    private const long MaxBytes = 5 * 1024 * 1024;
+
+    [Parameter] public string? SelectedValue { get; set; }
+    [Parameter] public IReadOnlyList<string> ExistingRefs { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback<string> OnPick { get; set; }
+    [Parameter, EditorRequired] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
+    [Parameter] public bool Uploading { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<long> OnTooLarge { get; set; }
+    [Parameter] public EventCallback OnUnsupported { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+}

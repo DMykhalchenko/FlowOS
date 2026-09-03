@@ -38,6 +38,12 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
 .block-editor { border:1px dashed var(--line-1); border-radius:var(--r-md); padding:16px; color:var(--sumi-3); font-size:13px; }
 details.seo { margin-bottom:18px; }
 details.seo summary { font-size:13px; color:var(--sumi-3); cursor:pointer; }
+/* OgImagePicker (#4846) — own canon+mockup at ../../../components/OgImagePicker/ */
+.og-picker { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 18px; }
+.og-picker-thumb { width:44px; height:44px; border-radius:8px; overflow:hidden; border:2px solid transparent; padding:0; cursor:pointer; background:var(--paper-2); }
+.og-picker-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.og-picker-thumb--selected { border-color:var(--take); }
+.og-picker-upload { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 14px; border-radius:var(--r-pill); color:var(--take); font-size:13px; cursor:pointer; }
 /* SeoPreviewCard (#2270) — verbatim from SeoPreviewCard.razor.css; own canon at ../../../components/SeoPreviewCard/ */
 .seopv { display:flex; flex-direction:column; gap:16px; margin-top:8px; }
 .seopv-block-label { margin:0 0 8px; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-3); }
@@ -110,6 +116,12 @@ details.seo summary { font-size:13px; color:var(--sumi-3); cursor:pointer; }
       <div class="flow-field-row"><label>Meta title</label><input class="flow-input" placeholder="(falls back to Title)" maxlength="300"><p class="field-counter">0/60</p></div>
       <div class="flow-field-row"><label>Meta description</label><input class="flow-input" maxlength="500"><p class="field-counter">0/155</p></div>
       <div class="flow-field-row"><label>OG image URL</label><input class="flow-input" maxlength="1000"><p class="field-counter">0/1000</p></div>
+      <!-- OgImagePicker (#4846) — pick an image already used on this page, or upload a new one; the URL field above stays the manual/external fallback -->
+      <div class="og-picker">
+        <button class="og-picker-thumb og-picker-thumb--selected" aria-label="Use this image as the OG image" aria-pressed="true"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='%235e7a3f'/%3E%3C/svg%3E" alt=""></button>
+        <button class="og-picker-thumb" aria-label="Use this image as the OG image" aria-pressed="false"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='%23a8874f'/%3E%3C/svg%3E" alt=""></button>
+        <label class="og-picker-upload">+ Upload new</label>
+      </div>
       <!-- SeoPreviewCard (#2270) — own canon+mockup at docs/ui/components/SeoPreviewCard/ -->
       <div class="seopv">
         <section class="seopv-block">

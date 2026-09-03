@@ -102,6 +102,9 @@ public sealed class CreatePlatformContentPageTests : FlowOSTestContext
             return Task.FromResult(new ContentPageDto(id, "slug", title, [], metaTitle, metaDescription, ogImageUrl, "Draft", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
         }
 
+        public Task<string> UploadOgImageAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<ContentPageDto> ChangeSlugAsync(PlatformActorId actorId, Guid id, string slug, CancellationToken ct)
             => throw new NotSupportedException();
 

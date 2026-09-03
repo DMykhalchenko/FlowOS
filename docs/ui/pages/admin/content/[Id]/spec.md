@@ -17,7 +17,7 @@ Edits an existing `ContentPage`: title, slug, blocks, and the optional SEO field
 
 ## Component inventory
 
-`FlowCreatePanel` (title = the page's own title once loaded, `ParentHref="/admin/content"`) · status + updated-at meta row · `EditForm`/`DataAnnotationsValidator` · `FlowForm`/`FlowField`/`FlowInput` (Title, Slug, SEO fields inside a native `<details>`) · `SeoPreviewCard` (#2270, own canon at `../../../components/SeoPreviewCard/spec.md`) inside the same disclosure · `ContentBlockEditor` · lifecycle `FlowButton`s (Publish / Unpublish / Archive — destructive style for Archive) shown conditionally by `_page.Status`.
+`FlowCreatePanel` (title = the page's own title once loaded, `ParentHref="/admin/content"`) · status + updated-at meta row · `EditForm`/`DataAnnotationsValidator` · `FlowForm`/`FlowField`/`FlowInput` (Title, Slug, SEO fields inside a native `<details>`) · `OgImagePicker` (#4846, own canon at `../../../components/OgImagePicker/spec.md`) directly under the OG image `FlowLineField` · `SeoPreviewCard` (#2270, own canon at `../../../components/SeoPreviewCard/spec.md`) inside the same disclosure · `ContentBlockEditor` · lifecycle `FlowButton`s (Publish / Unpublish / Archive — destructive style for Archive) shown conditionally by `_page.Status`.
 
 ## SEO preview (#2270)
 
@@ -26,6 +26,8 @@ The SEO `<details>` disclosure holds the three raw `FlowLineField`s and, below t
 Each of the three fields carries its `EditContent.*Placeholder` resx string as `FlowLineField`'s `Hint` parameter (#4844) — three untranslated-jargon labels (`Meta-заголовок`, `Meta-опис`, `URL зображення OG`) previously had no explanation of what they do or where the values come from; the guidance existed in both locale resx files already but nothing rendered it. Same fix on `/practitioner/content/{Id:guid}` (`EditPlatformContentPage`, the practitioner-side twin of this editor).
 
 Each field also carries `MaxLength` (the persisted column width) and `CounterThreshold` (the practical limit — where a search-snippet/share-card actually truncates, deliberately different from the column width) — see `FlowLineField`'s own canon (#4847): MetaTitle `MaxLength=300` `CounterThreshold=SeoMetadata.TitleExcerptMaxLength` (60), MetaDescription `MaxLength=500` `CounterThreshold=SeoMetadata.DescriptionExcerptMaxLength` (155), OgImageUrl `MaxLength=1000` `CounterThreshold=1000` (no separate practical limit exists for a URL, so the counter tracks the same cap the `maxlength` attribute enforces). Before #4847 the only limits were the persistence-layer column widths, invisible to the host until `SaveChanges` failed as a raw database error; `maxlength` now makes that unreachable from the form, and the counter surfaces the *practical* limit the column width never represented.
+
+Directly under the OG image field, `OgImagePicker` (#4846, own canon at `../../../components/OgImagePicker/spec.md`) offers thumbnails of the images already referenced by this page's own `Image`/`Gallery` blocks plus an "upload new" trigger — the manual URL field above stays the fallback for an externally-hosted asset. Picking or uploading writes into the same `_model.OgImageUrl` the field already binds; no new domain command exists, the value still travels through the existing `UpdatePageWithBlocksAsync` Save. Upload goes through `ContentAdminClient.UploadOgImageAsync`, tenant-**public**-scoped (`MediaScope.ForPublicTenant`) — not `ForTenant` — because the OG image is read by anonymous social crawlers on the published public page.
 
 ## Behaviour
 

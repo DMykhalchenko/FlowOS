@@ -19,7 +19,7 @@ Full editor for one content page: title/slug metadata, a block-based body editor
 
 ## Component inventory
 
-`FlowIcon` (back, link, save, publish, unpublished, archive) · `FlowField`/`FlowInput` (title/slug/meta fields) · `ContentBlockEditor` (the block drum) · `SeoPreviewCard` (#4848, own canon at `../../../../components/SeoPreviewCard/spec.md`) inside the SEO disclosure · `FlowButton` (Unpublish/Archive secondary actions) · hand-rolled `ch-dock` contextual dock (Закрити · Guide (disabled) · Save/Publish).
+`FlowIcon` (back, link, save, publish, unpublished, archive) · `FlowField`/`FlowInput` (title/slug/meta fields) · `ContentBlockEditor` (the block drum) · `OgImagePicker` (#4846, own canon at `../../../../components/OgImagePicker/spec.md`) directly under the OG image `FlowLineField` · `SeoPreviewCard` (#4848, own canon at `../../../../components/SeoPreviewCard/spec.md`) inside the SEO disclosure · `FlowButton` (Unpublish/Archive secondary actions) · hand-rolled `ch-dock` contextual dock (Закрити · Guide (disabled) · Save/Publish).
 
 ## Behaviour
 
@@ -32,6 +32,8 @@ Below the three raw SEO `FlowLineField`s, inside the same `<details>` disclosure
 Same three `EditContent.*Placeholder` resx strings render as each field's `Hint` caption here too (#4844) — this route reuses the identical `EditContent.MetaTitle`/`MetaDescription`/`OgImageUrl` labels and their `*Placeholder` help text from `AdminResource`, so the fix landed on both editors in one change (`../../../admin/content/[Id]/spec.md` §SEO preview has the full rationale).
 
 Same `MaxLength`/`CounterThreshold` pair on all three fields too (#4847), landed on both editors together — see `../../../admin/content/[Id]/spec.md`'s SEO preview section for the values and rationale (`FlowLineField`'s own canon has the component-level behaviour).
+
+Same `OgImagePicker` (#4846) directly under the OG image field, landed on both editors together — see `../../../admin/content/[Id]/spec.md`'s SEO preview section for the full rationale. One difference: upload here goes through `PlatformContentAdminClient.UploadOgImageAsync`, `MediaScope.ForPlatform(actorId)` — platform content pages have no tenant to scope to, and platform-scoped media is already policy-readable by any authenticated caller (same scope `PersonAvatarClient` uses for the avatar).
 
 ## Required states (page-canon §8)
 

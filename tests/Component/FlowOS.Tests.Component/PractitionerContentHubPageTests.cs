@@ -186,6 +186,9 @@ public sealed class PractitionerContentHubPageTests : FlowOSTestContext
         public Task<ContentPageDto> UpdatePageAsync(PlatformActorId actorId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken ct)
             => throw new NotSupportedException();
 
+        public Task<string> UploadOgImageAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<ContentPageDto> ChangeSlugAsync(PlatformActorId actorId, Guid id, string slug, CancellationToken ct)
             => throw new NotSupportedException();
 

@@ -38,6 +38,12 @@ details.seo summary { font-size:12px; color:var(--sumi-3); cursor:pointer; }
 .dock button:last-child { border-right:none; color:var(--take); }
 .dock button:disabled { opacity:.4; }
 .gap-note { font-size:11px; color:var(--rose); margin-top:20px; }
+/* OgImagePicker (#4846) — own canon+mockup at ../../../components/OgImagePicker/, same shape as the admin editor's */
+.og-picker { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 16px; }
+.og-picker-thumb { width:44px; height:44px; border-radius:8px; overflow:hidden; border:2px solid transparent; padding:0; cursor:pointer; background:var(--paper-2); }
+.og-picker-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.og-picker-thumb--selected { border-color:var(--take); }
+.og-picker-upload { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 14px; border-radius:var(--r-pill); color:var(--take); font-size:13px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -58,6 +64,12 @@ details.seo summary { font-size:12px; color:var(--sumi-3); cursor:pointer; }
   <details class="seo"><summary>SEO</summary>
     <div class="lf"><label>Meta title</label><input placeholder="Назва для пошуковиків" maxlength="300"></div>
     <p class="lf-counter">0/60</p>
+    <div class="lf"><label>URL зображення OG</label><input placeholder="https://..." maxlength="1000"></div>
+    <!-- OgImagePicker (#4846) — pick an image already used on this page, or upload a new one -->
+    <div class="og-picker">
+      <button class="og-picker-thumb og-picker-thumb--selected" aria-label="Використати це зображення як OG" aria-pressed="true"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='%235e7a3f'/%3E%3C/svg%3E" alt=""></button>
+      <label class="og-picker-upload">+ Завантажити нове</label>
+    </div>
   </details>
   <p class="msg msg-ok">Збережено.</p>
   <div class="secondary">
