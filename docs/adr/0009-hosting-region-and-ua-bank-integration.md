@@ -48,6 +48,20 @@ Findings from official documentation (read 2026-06-09):
 - Payment status changes are delivered by **webhook**: the acquiring backend performs up to
   **3 POST attempts** until it receives `HTTP 200 OK`, signing the body with **ECDSA** in the
   `X-Sign` header (verify against the merchant public key from `api.monobank.ua/api/merchant/pubkey`).
+- **Three encoding facts that sentence does not carry, each of which silently defeats verification**
+  (re-read against the live doc 2026-09-03, #5050/#5051 — the implementation got all three wrong and
+  every callback failed the signature check for months, indistinguishable from a forgery):
+  - `GET /api/merchant/pubkey` **requires `X-Token`** — an unauthenticated call is a documented `400`,
+    not a key. The token is per-tenant here, so the key fetch is not something a process-wide singleton
+    can do on its own.
+  - The `key` it returns is **base64 of a PEM block**, not a PEM block. .NET's `ImportFromPem` throws on
+    the raw value.
+  - `X-Sign` is a **DER (ASN.1 SEQUENCE)** ECDSA signature — the doc's samples verify it with Go
+    `ecdsa.VerifyASN1` and PHP `openssl_verify`. .NET's `ECDsa.VerifyData` defaults to IEEE P1363 and
+    rejects every DER signature unless `DSASignatureFormat.Rfc3279DerSequence` is named explicitly.
+  - The doc also states the cache contract: keep the key, and **re-fetch when verification stops
+    working** — that is how a key rotation is survived, and omitting it turns one rotation into a
+    permanent outage.
 - **Operational caveat (community-confirmed):** if your endpoint repeatedly answers with a
   non-200 status, **your IP can be temporarily banned**. The webhook handler must be wrapped
   in try/catch and must always return 200 once the signature is verified. This is an

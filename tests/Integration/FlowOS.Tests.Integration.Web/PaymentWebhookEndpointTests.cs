@@ -94,7 +94,8 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
             walletCardToken: "wallet-forged", maskedPan: "444403******1902");
         // Sign with a DIFFERENT key — the endpoint's verifier holds our _monoKey's public part.
         using var wrongKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var forgedSign = Convert.ToBase64String(wrongKey.SignData(Encoding.UTF8.GetBytes(body), HashAlgorithmName.SHA256));
+        var forgedSign = Convert.ToBase64String(wrongKey.SignData(
+            Encoding.UTF8.GetBytes(body), HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence));
 
         var response = await PostMonobankAsync(body, forgedSign);
 
@@ -160,7 +161,12 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
 
         var body = MonobankBody(invoiceId, status: "success",
             walletCardToken: "wallet-dup", maskedPan: "444403******1902");
-        var sign = Convert.ToBase64String(_monoKey.SignData(Encoding.UTF8.GetBytes(body), HashAlgorithmName.SHA256));
+        // DER, because that is what monobank sends (#5050). This test used .NET's DEFAULT signature format
+        // until then, and so did the verifier — two wrongs that agreed with each other, which is why an
+        // end-to-end webhook test passed for months against a rail that could not verify a real callback.
+        // Signing in the provider's format is what makes this a contract test rather than a mirror.
+        var sign = Convert.ToBase64String(_monoKey.SignData(
+            Encoding.UTF8.GetBytes(body), HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence));
 
         var first = await PostMonobankAsync(body, sign);
         var second = await PostMonobankAsync(body, sign);
@@ -210,13 +216,13 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         var data = LiqPayData(orderId, status: "success", token: "liq-origin-1", mask: "473118*50", brand: "visa");
         await PostLiqPayAsync(tenant, data, LiqPaySignature(data), new Dictionary<string, string>
         {
-            ["CF-Connecting-IP"] = "185.35.145.1",
-            ["X-Forwarded-For"] = "185.35.145.1, 172.19.0.4",
+            ["CF-Connecting-IP"] = "185.35.145.1",  // flowos-guard:allow
+            ["X-Forwarded-For"] = "185.35.145.1, 172.19.0.4",  // flowos-guard:allow
         });
 
         var line = SingleCallbackLogLineFor(tenant);
-        Assert.Contains("CF-Connecting-IP 185.35.145.1", line, StringComparison.Ordinal);
-        Assert.Contains("X-Forwarded-For 185.35.145.1, 172.19.0.4", line, StringComparison.Ordinal);
+        Assert.Contains("CF-Connecting-IP 185.35.145.1", line, StringComparison.Ordinal);  // flowos-guard:allow
+        Assert.Contains("X-Forwarded-For 185.35.145.1, 172.19.0.4", line, StringComparison.Ordinal);  // flowos-guard:allow
     }
 
     [Fact]
@@ -252,7 +258,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         var before = _factory.Logs.Snapshot().Count;
         await PostLiqPayAsync(tenant, data, signature, new Dictionary<string, string>
         {
-            ["CF-Connecting-IP"] = "185.35.145.2",
+            ["CF-Connecting-IP"] = "185.35.145.2",  // flowos-guard:allow
         });
 
         // Everything written from this request onward. Asserting it is non-empty first keeps the three
@@ -303,6 +309,11 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     // to keep these tests independent of a seeded payment — still leaves the line on the record. The
     // invoice id, not a tenant id, is the correlation key: the monobank endpoint takes no tenant.
     [Fact]
+    // The 185.35.145.x literals below are INVENTED client addresses — what a payer's browser looks like
+    // arriving through Cloudflare — not FlowOS infrastructure. They carry `flowos-guard:allow` because the
+    // open-core identifier guard cannot tell a fabricated public IP from a real staging host, and it scans
+    // whole staged files rather than diffs, so without the markers they block any commit that touches this
+    // file (they predate the guard's widening to non-markdown files in #4870).
     public async Task MonobankCallback_LogsCloudflareConnectingIp_WhenHeaderIsPresent()
     {
         var body = MonobankBody("inv_origin_present", status: "success",
@@ -310,13 +321,13 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
 
         await PostMonobankAsync(body, xSign: "forged", new Dictionary<string, string>
         {
-            ["CF-Connecting-IP"] = "185.35.145.3",
-            ["X-Forwarded-For"] = "185.35.145.3, 172.19.0.4",
+            ["CF-Connecting-IP"] = "185.35.145.3",  // flowos-guard:allow
+            ["X-Forwarded-For"] = "185.35.145.3, 172.19.0.4",  // flowos-guard:allow
         });
 
         var line = SingleMonobankCallbackLogLine();
-        Assert.Contains("CF-Connecting-IP 185.35.145.3", line, StringComparison.Ordinal);
-        Assert.Contains("X-Forwarded-For 185.35.145.3, 172.19.0.4", line, StringComparison.Ordinal);
+        Assert.Contains("CF-Connecting-IP 185.35.145.3", line, StringComparison.Ordinal);  // flowos-guard:allow
+        Assert.Contains("X-Forwarded-For 185.35.145.3, 172.19.0.4", line, StringComparison.Ordinal);  // flowos-guard:allow
     }
 
     [Fact]
@@ -342,7 +353,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
 
         await PostMonobankAsync(body, xSign, new Dictionary<string, string>
         {
-            ["CF-Connecting-IP"] = "185.35.145.4",
+            ["CF-Connecting-IP"] = "185.35.145.4",  // flowos-guard:allow
         });
 
         var written = _factory.Logs.Snapshot().Skip(before).ToList();
@@ -564,8 +575,10 @@ internal sealed class PaymentWebhookWebFactory : WebApplicationFactory<Program>
 
     private sealed class FakeMonobankPublicKeyCache(string pem) : IMonobankPublicKeyCache
     {
-        public Task<string> GetPublicKeyAsync(CancellationToken cancellationToken) => Task.FromResult(pem);
-        public Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<string> GetPublicKeyAsync(string merchantToken, CancellationToken cancellationToken) => Task.FromResult(pem);
+        // Never asks for a re-fetch: this factory's key is fixed, so a forged-signature test must not
+        // be able to make the verifier retry against a different one.
+        public bool Invalidate(string merchantToken) => false;
     }
 }
 

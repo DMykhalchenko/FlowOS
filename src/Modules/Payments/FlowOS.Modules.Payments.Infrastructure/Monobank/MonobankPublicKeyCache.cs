@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Payments.Application.Queries;
+using System.Collections.Concurrent;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace FlowOS.Modules.Payments.Infrastructure.Monobank;
@@ -9,33 +13,100 @@ namespace FlowOS.Modules.Payments.Infrastructure.Monobank;
 public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
 {
     private readonly HttpClient _http;
-    private volatile string? _cachedKey;
-    private readonly Lock _lock = new();
 
-    public MonobankPublicKeyCache(HttpClient http) => _http = http;
+    // One entry per merchant token, because the token is what authorizes the fetch (#5051) and tokens are
+    // per-tenant — correct whether or not monobank returns the same key to every merchant, which this code
+    // deliberately does not assume. Keyed by a HASH of the token, never the plaintext: the value is only a
+    // lookup key, and this dictionary lives for the life of the process, so keying it by the credential
+    // would leave every merchant token the app has ever decrypted sitting in memory for no reason. A
+    // ConcurrentDictionary rather than a lock — the cost of two callers racing is one redundant GET.
+    private readonly ConcurrentDictionary<string, CachedKey> _keysByToken = new(StringComparer.Ordinal);
+    private readonly TimeProvider _clock;
 
-    public async Task<string> GetPublicKeyAsync(CancellationToken cancellationToken)
+    // How young an entry has to be for Invalidate to leave it alone. A real key rotation recovers within
+    // this window; a flood of forged callbacks costs at most one fetch inside it. See IMonobankPublicKeyCache.
+    private static readonly TimeSpan RefetchCooldown = TimeSpan.FromMinutes(1);
+
+    // ONE constructor, with the clock optional — the shape the rest of the codebase uses (ProEntitlementQuery,
+    // StudioTime, CreateBookingHandler). This is a typed HttpClient, and the typed-client factory needs a
+    // constructor taking HttpClient that it can pick unambiguously; a second overload made it refuse to
+    // locate one at all, which ProductionServiceGraphTests caught and a filtered local run did not.
+    public MonobankPublicKeyCache(HttpClient http, TimeProvider? clock = null)
     {
-        string? key;
-        lock (_lock) key = _cachedKey;
-        if (key is not null)
-            return key;
-
-        await RefreshAsync(cancellationToken).ConfigureAwait(false);
-        lock (_lock) return _cachedKey!;
+        _http = http;
+        _clock = clock ?? TimeProvider.System;
     }
 
-    public async Task RefreshAsync(CancellationToken cancellationToken)
+    public async Task<string> GetPublicKeyAsync(string merchantToken, CancellationToken cancellationToken)
     {
-        var response = await _http.GetFromJsonAsync<PubKeyResponse>(
-            "https://api.monobank.ua/api/merchant/pubkey", cancellationToken).ConfigureAwait(false);
+        var cacheKey = CacheKey(merchantToken);
+        if (_keysByToken.TryGetValue(cacheKey, out var cached))
+            return cached.Pem;
 
-        if (response?.Key is null)
+        var pem = await FetchAsync(merchantToken, cancellationToken).ConfigureAwait(false);
+        _keysByToken[cacheKey] = new CachedKey(pem, _clock.GetUtcNow());
+        return pem;
+    }
+
+    public bool Invalidate(string merchantToken)
+    {
+        var cacheKey = CacheKey(merchantToken);
+        if (!_keysByToken.TryGetValue(cacheKey, out var cached))
+            return false;
+
+        // Too young to have rotated — refuse, so a forged-callback loop cannot turn itself into a
+        // request flood against monobank's pubkey endpoint.
+        if (_clock.GetUtcNow() - cached.FetchedAt < RefetchCooldown)
+            return false;
+
+        return _keysByToken.TryRemove(cacheKey, out _);
+    }
+
+    private static string CacheKey(string merchantToken)
+        => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(merchantToken)));
+
+    private async Task<string> FetchAsync(string merchantToken, CancellationToken cancellationToken)
+    {
+        // X-Token is REQUIRED on this endpoint — without it monobank answers 400 "Токен відсутній", which
+        // is what this client did until #5051. It is set per request rather than as a default header
+        // because the token belongs to a tenant's connection, not to the process.
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.monobank.ua/api/merchant/pubkey");
+        request.Headers.Add("X-Token", merchantToken);
+
+        using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankNotConfigured);
 
-        lock (_lock)
-            _cachedKey = response.Key;
+        PubKeyResponse? payload;
+        try
+        {
+            payload = await response.Content
+                .ReadFromJsonAsync<PubKeyResponse>(cancellationToken).ConfigureAwait(false);
+        }
+        catch (JsonException)
+        {
+            // A 200 that is not JSON — a proxy or WAF interstitial, typically. Every other failure of
+            // this fetch is reported as MonobankNotConfigured; letting this one escape as a raw
+            // JsonException would surface as an unclassified 500 on an anonymous endpoint.
+            throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankNotConfigured);
+        }
+
+        if (string.IsNullOrWhiteSpace(payload?.Key))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankNotConfigured);
+
+        // The field is base64 OF A PEM BLOCK, not a PEM block. Decoding here rather than at the
+        // verification site keeps the encoding a fact about this endpoint, where it belongs.
+        try
+        {
+            return Encoding.UTF8.GetString(Convert.FromBase64String(payload.Key));
+        }
+        catch (FormatException)
+        {
+            throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankNotConfigured);
+        }
     }
 
     private sealed record PubKeyResponse([property: JsonPropertyName("key")] string? Key);
+
+    private readonly record struct CachedKey(string Pem, DateTimeOffset FetchedAt);
 }

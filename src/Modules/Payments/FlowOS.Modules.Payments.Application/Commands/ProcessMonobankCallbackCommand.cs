@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 
@@ -23,15 +24,20 @@ public sealed record ProcessMonobankCallbackCommand(
 public sealed class ProcessMonobankCallbackHandler
 {
     private readonly IPaymentRepository _repository;
+    private readonly IOrderRepository _orders;
+    private readonly IPaymentProviderCredentialResolver _credentials;
     private readonly IMonobankSignatureService _signature;
     private readonly SaveStoredPaymentMethodHandler _saveStoredPaymentMethod;
     private readonly ILogger<ProcessMonobankCallbackHandler> _logger;
 
     public ProcessMonobankCallbackHandler(
-        IPaymentRepository repository, IMonobankSignatureService signature,
+        IPaymentRepository repository, IOrderRepository orders,
+        IPaymentProviderCredentialResolver credentials, IMonobankSignatureService signature,
         SaveStoredPaymentMethodHandler saveStoredPaymentMethod, ILogger<ProcessMonobankCallbackHandler> logger)
     {
         _repository = repository;
+        _orders = orders;
+        _credentials = credentials;
         _signature = signature;
         _saveStoredPaymentMethod = saveStoredPaymentMethod;
         _logger = logger;
@@ -39,12 +45,57 @@ public sealed class ProcessMonobankCallbackHandler
 
     public async Task HandleAsync(ProcessMonobankCallbackCommand command, CancellationToken cancellationToken)
     {
-        if (!_signature.VerifySignature(command.RawBody, command.XSignBase64))
-            throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankInvalidSignature);
-
+        // #5051 — the signature check needs a merchant token, because the key that validates it is behind
+        // an authenticated endpoint (GET /api/merchant/pubkey requires X-Token) and that token is
+        // per-tenant. So the payment is LOOKED UP first, to learn whose token to fetch the key with.
+        //
+        // The ordering rule this relaxes is "reject a forgery before touching any row", and it is relaxed
+        // only as far as a READ: nothing below mutates anything until the signature has been verified.
+        // The lookup leaks no oracle either — an unknown invoice and a verified one both answer 200.
         var payment = await _repository.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId(command.InvoiceId), cancellationToken).ConfigureAwait(false);
         if (payment is null)
             return; // Unknown invoice — monobank may send callbacks for invoices from other tools; safe to ignore.
+
+        // The PAYEE, not the tenant: the callback must be validated against the very connection that
+        // minted the invoice (DEC-094 rule 1, the same rule CreateMonobankInvoiceHandler follows when it
+        // resolves the token to create it). Under hoteling that is the event owner, not the venue.
+        var order = await _orders.FindAsync(payment.OrderId, payment.TenantId, cancellationToken).ConfigureAwait(false);
+        if (order is null)
+        {
+            // A payment whose order has vanished cannot name a payee, so there is no key to check the
+            // signature against. UNVERIFIABLE, not invalid — and the difference decides the status code:
+            // this is reached by an unauthenticated caller who merely knows an invoiceId, so throwing
+            // would let one 500 the endpoint at will and would loop monobank's retries against a
+            // condition no retry can fix (ADR-0009's IP-ban caveat). Say so and stop.
+            _logger.LogError(
+                "monobank callback for invoice {InvoiceId} matched a payment whose order {OrderId} was not found; the callback cannot be verified and was ignored.",
+                command.InvoiceId, payment.OrderId);
+            return;
+        }
+
+        // A studio may legally disconnect its provider once nothing is blocking-pending, and monobank's
+        // walletData tokenization webhook (or a redelivery) can arrive after that — at which point the
+        // resolver refuses with payment.provider_not_connected. Same reasoning as above: unverifiable
+        // rather than invalid, and a 500 here would loop the provider forever against a studio that has
+        // deliberately left. The saveCard token is lost in that window, which is the narrower bug —
+        // tracked separately rather than papered over by verifying against somebody else's key.
+        ResolvedProviderCredential credential;
+        try
+        {
+            credential = await _credentials
+                .ResolveAsync(order.Payee, PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogError(
+                ex, "monobank callback for invoice {InvoiceId} could not resolve the payee's credential; the callback cannot be verified and was ignored.",
+                command.InvoiceId);
+            return;
+        }
+
+        if (!await _signature.VerifySignatureAsync(
+                command.RawBody, command.XSignBase64, credential.PlaintextCredential, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankInvalidSignature);
 
         var now = DateTimeOffset.UtcNow;
 
