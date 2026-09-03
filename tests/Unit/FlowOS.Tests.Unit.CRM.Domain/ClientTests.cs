@@ -226,6 +226,50 @@ public sealed class ClientTests
         Assert.Equal("crm.client_email_invalid", ex.Message);
     }
 
+    // #5017 — a display name on file must win over the email-derived fallback, not just be accepted.
+    [Fact]
+    public void CreateLinked_WithDisplayName_SplitsFirstAndLastName()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), "student@example.com", "Марина Коваль");
+
+        Assert.Equal("Марина", client.FirstName);
+        Assert.Equal("Коваль", client.LastName);
+    }
+
+    [Fact]
+    public void CreateLinked_WithSingleWordDisplayName_LeavesLastNameEmpty()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), "student@example.com", "Марина");
+
+        Assert.Equal("Марина", client.FirstName);
+        Assert.Equal(string.Empty, client.LastName);
+    }
+
+    [Fact]
+    public void CreateLinked_NoDisplayName_FallsBackToEmailLocalPart()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), "student@example.com");
+
+        Assert.Equal("student", client.FirstName);
+        Assert.Equal(string.Empty, client.LastName);
+    }
+
+    [Fact]
+    public void CreateLinked_WithPhone_SetsNormalizedPhone()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), "student@example.com", phone: "+380501234567");
+
+        Assert.Equal("+380501234567", client.Phone);
+    }
+
+    [Fact]
+    public void CreateLinked_NoPhone_LeavesPhoneNull()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), "student@example.com");
+
+        Assert.Null(client.Phone);
+    }
+
     // --- Link (DEC-032) ---
 
     [Fact]

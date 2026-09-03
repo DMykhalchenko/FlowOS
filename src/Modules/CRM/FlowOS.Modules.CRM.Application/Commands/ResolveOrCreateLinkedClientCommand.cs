@@ -12,10 +12,17 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 //   1. Find existing Client by (tenant, LinkedActorId) → return Id (idempotent re-booking).
 //   2. Find by (tenant, email) → call Link(actorId) → save → return Id (binds pre-existing record).
 //   3. Create new minimal linked Client → save → return Id (first booking on this tenant).
+//
+// DisplayName/Phone (#5017) are the actor's own StudentProfile/PractitionerProfile.DisplayName and
+// confirmed platform phone, resolved by the CALLER (Web composition root) — CRM never reaches into
+// Relationships or Identity itself. Only step 3 (a brand-new Client) uses them; steps 1-2 resolve an
+// existing record whose own name/phone are the studio's to edit from here on.
 public sealed record ResolveOrCreateLinkedClientCommand(
     TenantId TenantId,
     PlatformActorId ActorId,
-    string Email);
+    string Email,
+    string? DisplayName = null,
+    string? Phone = null);
 
 public sealed class ResolveOrCreateLinkedClientHandler
 {
@@ -49,7 +56,7 @@ public sealed class ResolveOrCreateLinkedClientHandler
         }
 
         // 3 — no record; create a minimal linked client
-        var created = Client.CreateLinked(command.TenantId, command.ActorId, command.Email);
+        var created = Client.CreateLinked(command.TenantId, command.ActorId, command.Email, command.DisplayName, command.Phone);
         await _repository.AddAsync(created, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return created.Id;

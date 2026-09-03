@@ -14,6 +14,9 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Telegram;
@@ -31,6 +34,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly ResolveOrCreateLinkedClientHandler _resolveClient;
     private readonly IsActorSlotInstructorHandler _isSlotInstructor;
     private readonly UserManager<FlowOSUser> _users;
+    private readonly IStudentClient _students;
+    private readonly IPractitionerClient _practitioners;
     private readonly FlowOS.Web.Booking.UsableMembershipLookup _usableMembership;
     private readonly ITenantStatusQuery _tenantStatus;
 
@@ -44,6 +49,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         ResolveOrCreateLinkedClientHandler resolveClient,
         IsActorSlotInstructorHandler isSlotInstructor,
         UserManager<FlowOSUser> users,
+        IStudentClient students,
+        IPractitionerClient practitioners,
         FlowOS.Web.Booking.UsableMembershipLookup usableMembership,
         ITenantStatusQuery tenantStatus)
     {
@@ -56,6 +63,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         _resolveClient = resolveClient;
         _isSlotInstructor = isSlotInstructor;
         _users = users;
+        _students = students;
+        _practitioners = practitioners;
         _usableMembership = usableMembership;
         _tenantStatus = tenantStatus;
     }
@@ -211,8 +220,12 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         if (string.IsNullOrWhiteSpace(user?.Email))
             return null;
 
+        // #5017 — name a brand-new client from the actor's own profile, not the email, when one is on file.
+        var (displayName, phone) = await LinkedClientIdentityResolver.ResolveAsync(
+            _students, _practitioners, user, actorId, cancellationToken).ConfigureAwait(false);
+
         var created = await _resolveClient
-            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actorId, user.Email), cancellationToken)
+            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actorId, user.Email, displayName, phone), cancellationToken)
             .ConfigureAwait(false);
 
         return created.Value;
