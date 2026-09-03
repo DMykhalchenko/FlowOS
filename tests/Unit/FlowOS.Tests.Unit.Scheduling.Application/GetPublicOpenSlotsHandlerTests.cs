@@ -45,6 +45,22 @@ public sealed class GetPublicOpenSlotsHandlerTests
         Assert.Null(Assert.Single(result).InstructorActorId);
     }
 
+    // #5030 — the practitioner profile's Sessions region and the discovery feed read this DTO for their
+    // price display; before this it carried none at all.
+    [Fact]
+    public async Task ProjectsPriceKopecks_FromTheSlot_AndNullWhenUnpriced()
+    {
+        var priced = ScheduleSlot.CreateHistoricalFixture(Tenant, "Хатха", new TimeRange(Now, Later), 10, "Hatha", Space, priceKopecks: 35_000);
+        priced.OpenBooking();
+        var free = ScheduleSlot.CreateHistoricalFixture(Tenant, "Open Mat", new TimeRange(Now, Later), 10, "Hatha", Space);
+        free.OpenBooking();
+
+        var result = await Handle(instructors: [], slots: [priced, free]);
+
+        Assert.Equal(35_000, result.Single(d => d.SlotId == priced.Id.Value).PriceKopecks);
+        Assert.Null(result.Single(d => d.SlotId == free.Id.Value).PriceKopecks);
+    }
+
     // #2500 — the student's disciplines are a HARD filter on discovery (page-canon §6c A). Until this,
     // the query took no discipline at all and did not project one, so the onboarding gate forced a
     // choice that changed nothing about what the student saw.

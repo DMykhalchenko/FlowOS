@@ -45,7 +45,8 @@ public sealed class GetAvailableSlotsHandler
                 result.Add(new AvailableSlotDto(
                     slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
                     slot.Capacity, available, InstructorName(slot.InstructorId, namesById),
-                    ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId)));
+                    ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
+                    slot.PriceKopecks));
         }
 
         return result;
@@ -99,4 +100,9 @@ public sealed record AvailableSlotDto(
     int Available,
     string? InstructorName = null,
     // #3884 — the slot's own cover image, or its hall's photo, or nothing: see GetAvailableSlotsHandler.ImageUrl.
-    string? ImageUrl = null);
+    string? ImageUrl = null,
+    // #5030 — null = no price row, 0 = free, >0 = kopecks (same convention as PublicSlotDetail.PriceKopecks
+    // and PublicClassSlot.PriceKopecks). Trailing and optional so every existing construction site keeps
+    // compiling. Before this the studio home page's upcoming-classes row and the practitioner profile's
+    // sessions row were the only two public surfaces with no way to show a price at all.
+    long? PriceKopecks = null);

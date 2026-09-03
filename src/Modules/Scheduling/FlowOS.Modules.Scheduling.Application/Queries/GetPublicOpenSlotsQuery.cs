@@ -79,7 +79,8 @@ public sealed class GetPublicOpenSlotsHandler
                     name,
                     actorId,
                     s.Discipline,
-                    s.HallId?.Value);
+                    s.HallId?.Value,
+                    s.PriceKopecks);
             })
             .ToList();
     }
@@ -97,4 +98,7 @@ public sealed record PublicSlotDto(
     Guid? InstructorActorId,
     string? Discipline,
     // #2530 — where the class happens (see FeedSlotDto.HallId).
-    Guid? HallId = null);
+    Guid? HallId = null,
+    // #5030 — null = no price row, 0 = free, >0 = kopecks (same convention as AvailableSlotDto and
+    // PublicSlotDetail). Trailing and optional so every existing construction site keeps compiling.
+    long? PriceKopecks = null);

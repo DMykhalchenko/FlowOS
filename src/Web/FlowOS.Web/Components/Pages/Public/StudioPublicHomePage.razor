@@ -6,6 +6,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Modules.Memberships.Application.Queries
 @using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
@@ -145,6 +146,7 @@ else
                                 <a class="pub-fd-row" href="/s/@Slug/book/@slot.Id">
                                     <span class="pub-fd-title">@slot.Title</span>
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                    @Price(slot)
                                     <span class="pub-fd-seats">@SeatsLabel(slot.Available)</span>
                                     @TrialBadge()
                                 </a>
@@ -156,6 +158,7 @@ else
                                 <span class="pub-fd-row pub-fd-row--inert">
                                     <span class="pub-fd-title">@slot.Title</span>
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                    @Price(slot)
                                     @TrialBadge()
                                 </span>
                             </li>
@@ -349,13 +352,26 @@ else
         _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available)
     };
 
-    // #4903 — the tenant's trial-class offer (spec → Розклад addendum). Unconditional on price: the
-    // AvailableSlotDto these rows read carries no PriceKopecks (spec → Discrepancies), so there is no
-    // free/priced distinction here to gate on, unlike the classes page's own row.
+    // #4903 — the tenant's trial-class offer (spec → Розклад addendum). Unconditional on price, same as
+    // the classes page's own trial mark.
     private RenderFragment TrialBadge() => @<text>
         @if (_home?.Trial is { Enabled: true } trial)
         {
             <span class="pub-fd-trial">@(trial.Mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"])</span>
+        }
+    </text>;
+
+    // #5030 — price, in the same place a visitor sees it one navigation later on /s/{slug}/book/{id} and
+    // on /s/{slug}/classes (StudioClassesPage.Price). Null and 0 are one state — «Безкоштовно» — matching
+    // BookingPaymentFlowResolver's own `PriceKopecks is > 0` reading.
+    private RenderFragment Price(AvailableSlotDto slot) => @<text>
+        @if (slot.PriceKopecks is { } kopecks && kopecks > 0)
+        {
+            <span class="pub-fd-price">@PublicPriceDisplay.Format(kopecks)</span>
+        }
+        else
+        {
+            <span class="pub-fd-price pub-fd-price--free">@Localizer["StudioClasses.Free"]</span>
         }
     </text>;
 }

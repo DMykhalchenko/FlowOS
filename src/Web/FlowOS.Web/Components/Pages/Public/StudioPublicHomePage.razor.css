@@ -188,6 +188,19 @@ a.pub-fd-row:focus-visible {
     opacity: 0.75;
 }
 
+/* #5030 — the price, same weight/place as StudioClassesPage's .cls-price: it is what decides whether the
+   visitor reads on, and a free class says so quietly rather than showing nothing (page canon § Price). */
+.pub-fd-price {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pub-fd-price--free {
+    font-weight: 500;
+    opacity: 0.75;
+}
+
 /* #4903 — the trial-offer mark. Outlined pill (never filled), same visual language as BookingPage's
    .bk-trial-badge — must not compete with the row's own book affordance. */
 .pub-fd-trial {

@@ -135,6 +135,8 @@
         font-size: 15px;
         font-weight: 700;
         cursor: pointer;
+        text-decoration: none;
+        text-align: center;
         transition: background 150ms, box-shadow 150ms;
     }
 

@@ -161,17 +161,26 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     // A genuinely bookable slot still requires sign-in — #3794 only moves WHERE that wall sits, not
-    // whether it exists. The returnUrl must round-trip back to this exact slot, same as [Authorize] did.
+    // whether it exists. #5030 — it must not navigate an anonymous visitor away sight-unseen: the visitor
+    // keeps the thread they clicked (class name + price + seats stay on screen) and is offered a sign-in
+    // link whose returnUrl round-trips back to this exact slot, same as [Authorize] used to.
     [Fact]
-    public void AnonymousVisitor_BookableSlot_RedirectsToSignInWithReturnUrl()
+    public void AnonymousVisitor_BookableSlot_SeesClassContextAndPriceInsteadOfBeingRedirected()
     {
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, nav) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Contains("/account/sign-in", nav.Uri));
-        Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), nav.Uri);
+        cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains("Demo Studio", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains(PublicPriceDisplay.Format(FullPriceKopecks), cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("/account/sign-in", nav.Uri);
+
+        var signInLink = cut.Find("a.bk-confirm-btn");
+        var href = signInLink.GetAttribute("href");
+        Assert.Contains("/account/sign-in", href, StringComparison.Ordinal);
+        Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
     }
 
     // Discovery-graph edge (page-canon §6, StorefrontDiscoveryGraphCoverageTests → EdgesOwed["BookingPage.razor"],
