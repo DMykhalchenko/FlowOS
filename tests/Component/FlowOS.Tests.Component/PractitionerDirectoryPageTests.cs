@@ -254,6 +254,96 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Equal(24, PractitionerRows(overfull).Count);
     }
 
+    // #4965 — window-honest, not a total: the count states what the loaded window can actually prove.
+    // Unlike the rest of this suite, PublicResource's compiled satellite resources DO resolve in this
+    // test host (ProjectReference pulls the embedded .resx), so the copy itself is asserted rather than
+    // an echoed key.
+    [Fact]
+    public void ResultCount_StatesTheExactCount_WhenTheWindowHoldsEverything()
+    {
+        _discover.Results =
+        [
+            Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood")),
+            Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire")),
+        ];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
+        // Exact — the loaded count IS the true total for this filter, not a guess.
+        Assert.Equal("2 practitioners", cut.Find(".pd-count").TextContent);
+    }
+
+    // No total-count read exists behind this page (spec.md → Result count) — an overfull window states
+    // a lower bound, never a total it cannot prove.
+    [Fact]
+    public void ResultCount_StatesALowerBound_WhenTheWindowIsOverfull()
+    {
+        _discover.Results = [.. Enumerable.Range(0, 25).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-more")));
+        // "24+", never "25" — the 25th row was the probe, not content (see ShowMore_AppearsOnlyWhenTheWindowIsOverfull).
+        Assert.Equal("24+ practitioners", cut.Find(".pd-count").TextContent);
+    }
+
+    // Singular is a distinct form, not "1 practitioners" — the naive-N bug the DoD calls out by name.
+    [Fact]
+    public void ResultCount_UsesTheSingularForm_ForExactlyOneResult()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
+        Assert.Equal("1 practitioner", cut.Find(".pd-count").TextContent);
+    }
+
+    // Ukrainian's Slavic three-form rule (1 / 2-4 / 5+) is a different split than en's one/other — the
+    // naive "N практики" the DoD calls out by name is wrong for most N. Reuses the same helper the
+    // Profile hero already ships (ProfileMetaFormatter), so this only proves the wiring, not the rule.
+    [Fact]
+    public void ResultCount_IsPluralCorrect_ForUkrainian()
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            _discover.Results =
+            [
+                Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood")),
+                Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire")),
+            ];
+
+            var cut = Render<PractitionerDirectoryPage>();
+
+            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
+            Assert.Equal("2 практики", cut.Find(".pd-count").TextContent);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
+    // The Studios section deliberately does NOT get a count (spec.md → Result count): its own HasMore
+    // answers "are there more CANDIDATE tenants", not "are there more listable results" — a window can
+    // return zero listable rows while HasMore is still true, so an "N+" line there would assert a lower
+    // bound the data does not support.
+    [Fact]
+    public void ResultCount_IsNotOfferedOnTheStudiosSection()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+        _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
+        _studios.HasMore = true;
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
+        Assert.Empty(cut.FindAll(".pd-section .pd-count"));
+    }
+
     [Fact]
     public void ShowMore_GrowsTheRequestedWindow()
     {

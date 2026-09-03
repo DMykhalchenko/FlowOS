@@ -3005,6 +3005,24 @@
   <data name="Directory.Studios.Error" xml:space="preserve">
     <value>Не вдалося завантажити студії.</value>
   </data>
+  <data name="Directory.Count.One" xml:space="preserve">
+    <value>{0} практик</value>
+  </data>
+  <data name="Directory.Count.Few" xml:space="preserve">
+    <value>{0} практики</value>
+  </data>
+  <data name="Directory.Count.Many" xml:space="preserve">
+    <value>{0} практиків</value>
+  </data>
+  <data name="Directory.CountAtLeast.One" xml:space="preserve">
+    <value>{0}+ практик</value>
+  </data>
+  <data name="Directory.CountAtLeast.Few" xml:space="preserve">
+    <value>{0}+ практики</value>
+  </data>
+  <data name="Directory.CountAtLeast.Many" xml:space="preserve">
+    <value>{0}+ практиків</value>
+  </data>
   <data name="Home.Practitioners" xml:space="preserve">
     <value>Практики</value>
   </data>

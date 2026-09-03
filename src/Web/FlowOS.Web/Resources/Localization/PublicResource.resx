@@ -3005,6 +3005,24 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Directory.Studios.Error" xml:space="preserve">
     <value>Could not load studios just now.</value>
   </data>
+  <data name="Directory.Count.One" xml:space="preserve">
+    <value>{0} practitioner</value>
+  </data>
+  <data name="Directory.Count.Few" xml:space="preserve">
+    <value>{0} practitioners</value>
+  </data>
+  <data name="Directory.Count.Many" xml:space="preserve">
+    <value>{0} practitioners</value>
+  </data>
+  <data name="Directory.CountAtLeast.One" xml:space="preserve">
+    <value>{0}+ practitioner</value>
+  </data>
+  <data name="Directory.CountAtLeast.Few" xml:space="preserve">
+    <value>{0}+ practitioners</value>
+  </data>
+  <data name="Directory.CountAtLeast.Many" xml:space="preserve">
+    <value>{0}+ practitioners</value>
+  </data>
   <data name="Home.Practitioners" xml:space="preserve">
     <value>Practitioners</value>
   </data>

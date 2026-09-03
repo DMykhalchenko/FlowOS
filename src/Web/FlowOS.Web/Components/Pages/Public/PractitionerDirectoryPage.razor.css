@@ -207,6 +207,13 @@
     font-size: var(--text-sm);
 }
 
+/* #4965 — the ready-state result count, window-honest rather than a total (spec.md → Result count). */
+.pd-count {
+    margin: 0 0 12px;
+    color: var(--sumi-2);
+    font-size: var(--text-sm);
+}
+
 /* Studios section (#3610) — its own heading below Practitioners, own independent load state. */
 .pd-section {
     margin-top: 40px;
