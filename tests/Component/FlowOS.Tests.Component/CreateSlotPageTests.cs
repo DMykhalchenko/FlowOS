@@ -1712,6 +1712,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "Draft", (eventType ?? ScheduleEventType.Class).ToString()));
         }
 
+        public Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken ct) => throw new NotSupportedException();
+
         public Task<ScheduleSlotDto> CancelSlotAsync(
             TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
         {

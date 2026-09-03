@@ -1660,6 +1660,12 @@
   <data name="Slot.Unavailable" xml:space="preserve">
     <value>Викладач недоступний</value>
   </data>
+  <data name="Slot.RemoveFromFeed" xml:space="preserve">
+    <value>Прибрати з фіду</value>
+  </data>
+  <data name="Slot.AddToFeed" xml:space="preserve">
+    <value>Додати у фід</value>
+  </data>
   <data name="Feed.GroupBookings" xml:space="preserve">
     <value>Бронювання</value>
   </data>

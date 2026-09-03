@@ -25,6 +25,11 @@ public interface IScheduleAdminClient
     Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true);
     Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
+    // TRC-ICAL-FEED-001 (#5025) — the per-session half of the public iCal feed: include this one session
+    // in the studio's feed, or hold it back. The feed-level token (enable/rotate/disable) is a different
+    // aggregate in a different module and stays in PublicCalendarFeedSettingsBody.
+    Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken cancellationToken);
+
     Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
 
     // The «Заняття» cell's window (#2532): every slot starting in [from, to], ANY status — drafts included,
@@ -163,6 +168,15 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<OpenSlotForBookingHandler>();
         return await handler.HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetSlotIncludeInPublicFeedHandler>();
+        return await handler.HandleAsync(
+            new SetSlotIncludeInPublicFeedCommand(tenantId, new ScheduleSlotId(slotId), includeInPublicFeed),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)

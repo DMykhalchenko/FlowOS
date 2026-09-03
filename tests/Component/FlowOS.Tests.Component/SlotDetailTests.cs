@@ -71,10 +71,135 @@ public sealed class SlotDetailTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cancel class"));
     }
 
+    // ── #5025 — the per-session public-iCal-feed toggle (TRC-ICAL-FEED-001) ────────────────────────────
+    // The key's LABEL names the act, so it flips with state: an included slot offers «Прибрати з фіду»
+    // (EN "Hide from feed"), an excluded one «Додати у фід». Component tests resolve EN copy.
+
+    private FakeScheduleAdminClient UseRecordingClient()
+    {
+        var client = new FakeScheduleAdminClient(unavailable: false);
+        Services.AddScoped<IScheduleAdminClient>(_ => client);
+        return client;
+    }
+
+    private IRenderedComponent<SlotDetail> RenderSlot(ScheduleSlotDto slot) => Render<SlotDetail>(ps => ps
+        .Add(p => p.Slot, slot)
+        .Add(p => p.TenantId, Guid.NewGuid())
+        .Add(p => p.StatusLabel, "Open"));
+
+    private static ScheduleSlotDto Slot(string status, bool includeInPublicFeed) => new(
+        Guid.NewGuid(), "Vinyasa Flow", Start, Start.AddHours(1), 10, status,
+        IncludeInPublicFeed: includeInPublicFeed);
+
+    [Fact]
+    public void IncludedSlot_OffersTheHideKey()
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add to feed");
+    }
+
+    [Fact]
+    public void ExcludedSlot_OffersTheAddKey()
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: false));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add to feed"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Hide from feed");
+    }
+
+    // A Draft is on its way to BookingOpen, so the toggle is a pre-setting rather than a no-op — the one
+    // state where "the feed cannot see it today" is deliberately NOT a reason to withhold the key.
+    [Fact]
+    public void DraftSlot_StillOffersTheFeedKey()
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot("Draft", includeInPublicFeed: true));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
+    }
+
+    // Cancel is terminal and the feed read requires BookingOpen, so on a cancelled class the key could
+    // never change what a subscriber sees. The positive control is «Назад», present in every state.
+    [Fact]
+    public void CancelledSlot_OffersNoFeedKey()
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot("Cancelled", includeInPublicFeed: true));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Hide from feed" or "Add to feed");
+    }
+
+    [Fact]
+    public async Task PressingTheHideKey_SendsFalseAndFlipsTheLabel()
+    {
+        var client = UseRecordingClient();
+        var slot = Slot("BookingOpen", includeInPublicFeed: true);
+        var cut = RenderSlot(slot);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
+
+        var key = dock.Current!.Keys!.Single(k => k.Label == "Hide from feed");
+        await cut.InvokeAsync(key.OnClick);
+
+        var call = Assert.Single(client.FeedCalls);
+        Assert.Equal(slot.Id, call.SlotId);
+        Assert.False(call.Include);
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add to feed"));
+    }
+
+    // The sheet must SURVIVE the toggle. FeedPage.SlotChanged clears the selection, so raising OnChanged
+    // here closes the sheet the user is still using — which is what the live click actually did before
+    // the fix, while every test in this file passed, because none of them hosts SlotDetail inside
+    // FeedPage. This asserts the callback is not raised at all, which is the part a test CAN hold.
+    [Fact]
+    public async Task PressingTheFeedKey_DoesNotRaiseOnChanged()
+    {
+        UseRecordingClient();
+        var changed = 0;
+        var slot = Slot("BookingOpen", includeInPublicFeed: true);
+        var cut = Render<SlotDetail>(ps => ps
+            .Add(p => p.Slot, slot)
+            .Add(p => p.TenantId, Guid.NewGuid())
+            .Add(p => p.StatusLabel, "Open")
+            .Add(p => p.OnChanged, () => { changed++; }));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
+
+        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Label == "Hide from feed").OnClick);
+
+        // Positive control in the same render: the toggle DID run (so a zero here means "not raised",
+        // not "nothing happened at all").
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add to feed"));
+        Assert.Equal(0, changed);
+    }
+
     private sealed class FakeScheduleAdminClient(bool unavailable) : IScheduleAdminClient
     {
         public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
             => Task.FromResult(unavailable);
+
+        // #5025 — records what the toggle actually sent. A dock key that reports success while the command
+        // never fires is the failure mode SlotDetail's own #4471 note warns about, so the assertion is on
+        // this list, never on the key's label alone.
+        public List<(Guid SlotId, bool Include)> FeedCalls { get; } = [];
+
+        public Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken ct)
+        {
+            FeedCalls.Add((slotId, includeInPublicFeed));
+            return Task.FromResult(new ScheduleSlotDto(slotId, "Vinyasa Flow", Start, Start.AddHours(1), 10, "BookingOpen",
+                IncludeInPublicFeed: includeInPublicFeed));
+        }
 
         public Task<FlowOS.BuildingBlocks.Application.Pagination.PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();

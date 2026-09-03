@@ -17,7 +17,11 @@ public sealed record ScheduleSlotDto(
     Guid? HallId = null,
     string? Description = null,
     DateTimeOffset UpdatedAt = default,
-    int Sequence = 0)
+    int Sequence = 0,
+    // TRC-ICAL-FEED-001 (#5025) — what SlotDetail's feed toggle reads back. Defaults to true, the same
+    // value ScheduleSlot's constructor and the column's DB default carry, so a DTO built positionally
+    // without it still describes an included slot rather than silently claiming an excluded one.
+    bool IncludeInPublicFeed = true)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -31,5 +35,6 @@ public sealed record ScheduleSlotDto(
         slot.HallId?.Value,
         slot.Description,
         slot.UpdatedAt,
-        slot.Sequence);
+        slot.Sequence,
+        slot.IncludeInPublicFeed);
 }

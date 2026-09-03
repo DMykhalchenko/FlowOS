@@ -1660,6 +1660,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Slot.Unavailable" xml:space="preserve">
     <value>Instructor unavailable</value>
   </data>
+  <data name="Slot.RemoveFromFeed" xml:space="preserve">
+    <value>Hide from feed</value>
+  </data>
+  <data name="Slot.AddToFeed" xml:space="preserve">
+    <value>Add to feed</value>
+  </data>
   <data name="Feed.GroupBookings" xml:space="preserve">
     <value>Bookings</value>
   </data>
