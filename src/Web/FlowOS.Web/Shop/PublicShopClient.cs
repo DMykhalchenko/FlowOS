@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Shop.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,14 @@ public sealed class PublicShopClient : IPublicShopClient
         var tenant = await sp.GetRequiredService<ITenantRepository>()
             .FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null) return (null, []);
+
+        // #3181 — Shop is a Pro capability, enforced here too (defense-in-depth alongside the admin
+        // form pages' own IsProAsync check): a tenant that downgraded from Pro can still hold old
+        // products with IsAvailable == true, and this is the read that would otherwise still show them
+        // to an anonymous visitor. Not-Pro reads as an empty shop, not a 404 — the studio itself is real.
+        var isPro = await sp.GetRequiredService<IProEntitlementQuery>()
+            .IsProAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
+        if (!isPro) return (tenant.Name, []);
 
         var products = await sp.GetRequiredService<GetPublicProductsQueryHandler>()
             .HandleAsync(new GetPublicProductsQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
