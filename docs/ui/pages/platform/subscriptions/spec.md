@@ -60,6 +60,14 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
 - **Status is dot + text**, never colour alone: Пробний · Активна · Прострочена · Призупинена · Скасована.
 - **Discount line** — «100% · <причина> · безстроково» or «… · ще N періодів». Absent, not empty, on a row
   without one.
+- **«Договір» disclosure** (#4917) — a native `<details>` under the row, present only when the row's
+  `AcceptedTerms` is non-empty. Collapsed by default: it is evidence an operator retrieves on demand
+  («покажите договір з цим клієнтом»), not something every row needs open to be scanned. Expanded, it
+  lists each accepted edition («Публічна оферта, ред. 3», «Політика повернень, ред. 1») and a meta line —
+  «Прийнято <date> · замовлення <order_id>». **Absent, not «без акцепту», on a historical row** — a
+  subscription created before #4890 (or by the grandfather backfill) has no acceptance to show, and that
+  is an honest gap, not a defect this surface flags (see the Task's «Что НЕ входит»). No new route, no
+  identifier the operator doesn't already have: the ledger row IS the identifier.
 - **Two row actions, and each is gated on the guard of the method it calls** — the two guards are not the
   same one, so the keys do not share a predicate:
   - **«Знижка»** opens the inline form. A **Cancelled** row has no «Знижка» key at all: `GrantDiscount`
@@ -136,7 +144,9 @@ takes nothing but the subject, so there is nothing to type.
 
 - **Data** — `ListSubscriptionsQuery`, one page, no pagination, bounded at 200. FlowOS sells one paid tier
   to a subject count that is small by construction (DEC-093); when it is not, that bound is where
-  pagination gets added, not a filter row bolted on now.
+  pagination gets added, not a filter row bolted on now. The same query now carries each row's
+  `AcceptedTerms`/`TermsAcceptedAt`/`TermsAcceptanceOrderId` (#4890's evidence, #4917's reader) — an owned
+  collection on `Subscription`, loaded with the aggregate, no second query.
 - **The bound announces itself.** The rows it drops are the oldest-**started** ones, which is exactly
   where a long-standing partner comp lives — so the count line ends «показано перші 200, є ще» rather
   than reporting the truncated count as the total. A silent cap on this surface contradicts its own

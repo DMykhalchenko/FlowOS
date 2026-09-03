@@ -3907,6 +3907,18 @@
   <data name="SubscriptionLedger.DiscountPeriods" xml:space="preserve">
     <value>ще періодів: {0}</value>
   </data>
+  <data name="SubscriptionLedger.TermsSummary" xml:space="preserve">
+    <value>Договір</value>
+  </data>
+  <data name="SubscriptionLedger.TermsKindPublicOffer" xml:space="preserve">
+    <value>Публічна оферта, ред. {0}</value>
+  </data>
+  <data name="SubscriptionLedger.TermsKindRefundPolicy" xml:space="preserve">
+    <value>Політика повернень, ред. {0}</value>
+  </data>
+  <data name="SubscriptionLedger.TermsMeta" xml:space="preserve">
+    <value>Прийнято {0} · замовлення {1}</value>
+  </data>
   <data name="SubscriptionLedger.Grant" xml:space="preserve">
     <value>Знижка</value>
   </data>

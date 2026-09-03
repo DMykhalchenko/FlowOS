@@ -483,6 +483,53 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.Equal(2, _client.ListCalls);
     }
 
+    // ── #4917 — the acceptance evidence disclosure ───────────────────────────────────────────────────
+
+    /// <summary>
+    /// The operator's whole DoD: see the accepted editions, when, and under which order — reachable
+    /// from the row they are already on, no navigation and no identifier they don't already have.
+    /// </summary>
+    [Fact]
+    public void ARowWithAcceptedTerms_ShowsWhichEditions_WhenAndUnderWhichOrder()
+    {
+        var acceptedAt = new DateTimeOffset(2026, 8, 12, 10, 0, 0, TimeSpan.Zero);
+        _client.Rows =
+        [
+            Row("Сінтез", SubscriptionViewState.Active,
+                acceptedTerms:
+                [
+                    AcceptedLegalDocument.Create(AcceptedLegalDocumentKind.PublicOffer, Guid.NewGuid(), 3, acceptedAt),
+                    AcceptedLegalDocument.Create(AcceptedLegalDocumentKind.RefundPolicy, Guid.NewGuid(), 1, acceptedAt),
+                ],
+                termsAcceptedAt: acceptedAt,
+                termsAcceptanceOrderId: "CAP-3F81A2"),
+        ];
+
+        var cut = RenderLedger();
+
+        cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
+        var details = cut.Find(".sb-terms");
+        Assert.Contains("3", details.TextContent);
+        Assert.Contains("1", details.TextContent);
+        Assert.Contains("CAP-3F81A2", details.TextContent);
+    }
+
+    /// <summary>
+    /// A historical row (pre-#4890, or the grandfather backfill) has no acceptance to show — and that is
+    /// an honest absence, not a "no contract" claim the page should assert. The row simply carries no
+    /// disclosure at all.
+    /// </summary>
+    [Fact]
+    public void ARowWithNoAcceptedTerms_ShowsNoDisclosure()
+    {
+        _client.Rows = [Row("Простір Тиша", SubscriptionViewState.Trialing)];
+
+        var cut = RenderLedger();
+
+        cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
+        Assert.Empty(cut.FindAll(".sb-terms"));
+    }
+
     private static AngleSharp.Dom.IElement RemoveKey(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         cut.FindAll("button.sb-act")
             .First(b => b.TextContent.Contains("Remove", StringComparison.OrdinalIgnoreCase));
@@ -519,9 +566,12 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
             new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com")], "test"))));
 
     private static SubscriptionLedgerRow Row(
-        string? label, SubscriptionViewState state, int? percentOff = null, string? reason = null) =>
+        string? label, SubscriptionViewState state, int? percentOff = null, string? reason = null,
+        IReadOnlyList<AcceptedLegalDocument>? acceptedTerms = null,
+        DateTimeOffset? termsAcceptedAt = null, string? termsAcceptanceOrderId = null) =>
         new(SubscriptionSubjectKind.Studio, Guid.NewGuid(), label, state,
-            null, DateTimeOffset.UtcNow.AddDays(20), null, percentOff, reason, null);
+            null, DateTimeOffset.UtcNow.AddDays(20), null, percentOff, reason, null,
+            acceptedTerms ?? [], termsAcceptedAt, termsAcceptanceOrderId);
 
     private sealed class AllowPlatformAdminGate : IPlatformAdminGate
     {

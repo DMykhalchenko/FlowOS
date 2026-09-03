@@ -35,6 +35,14 @@
   /* The reason is shown, not hidden behind a click: it is what makes this an audit trail. */
   .sb-disc { display:block; font-size:12px; line-height:1.5; color:var(--sumi-2); margin-top:5px;
              padding-left:9px; border-left:2px solid var(--line-1); overflow-wrap:anywhere; }
+  /* Collapsed by default (#4917): evidence retrieved on demand, not scanned open on every row. */
+  .sb-terms { margin-top:6px; }
+  .sb-terms > summary { cursor:pointer; font-size:12px; color:var(--sumi-2); list-style:none; }
+  .sb-terms > summary::-webkit-details-marker { display:none; }
+  .sb-terms > summary::before { content:"Договір ▸ "; }
+  .sb-terms[open] > summary::before { content:"Договір ▾ "; }
+  .sb-terms-list { margin:6px 0 0; padding-left:16px; font-size:12px; color:var(--sumi-2); line-height:1.6; }
+  .sb-terms-meta { font-size:12px; color:var(--sumi-2); margin:4px 0 0; font-family:var(--num); }
   .pill { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--sumi-2); }
   .dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-3); flex:none; }
   .dot.active { background:var(--take); }
@@ -103,6 +111,15 @@
           <span class="pill"><i class="dot active"></i>Активна</span>
           <span class="sb-sep">·</span><span class="sb-when">до 12 вересня</span>
           <span class="sb-disc">100% · партнерська угода · безстроково</span>
+          <!-- Collapsed evidence, present only because AcceptedTerms is non-empty for this row. -->
+          <details class="sb-terms">
+            <summary>Договір</summary>
+            <ul class="sb-terms-list">
+              <li>Публічна оферта, ред. 3</li>
+              <li>Політика повернень, ред. 1</li>
+            </ul>
+            <p class="sb-terms-meta">Прийнято 12 серпня · замовлення CAP-3F81A2</p>
+          </details>
         </span>
         <span class="sb-acts">
           <button class="sb-act">Зняти</button>

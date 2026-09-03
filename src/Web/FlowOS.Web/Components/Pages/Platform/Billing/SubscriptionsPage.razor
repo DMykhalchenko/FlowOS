@@ -156,6 +156,22 @@
                        rather than a button. *@
                     <span class="sb-disc">@DiscountText(row)</span>
                 }
+                @if (row.HasAcceptedTerms)
+                {
+                    @* #4917 — collapsed by default: evidence retrieved on demand («покажите договір з цим
+                       клієнтом»), not something every row needs open to be scanned. Absent, not empty, on
+                       a historical row (no `<details>` at all) — an honest gap, not a defect this flags. *@
+                    <details class="sb-terms">
+                        <summary>@Localizer["SubscriptionLedger.TermsSummary"]</summary>
+                        <ul class="sb-terms-list">
+                            @foreach (var doc in row.AcceptedTerms)
+                            {
+                                <li>@TermsKindText(doc)</li>
+                            }
+                        </ul>
+                        <p class="sb-terms-meta">@TermsMetaText(row)</p>
+                    </details>
+                }
             </span>
             @if (!IsOpen(row) && (CanRemove(row) || CanGrant(row)))
             {
@@ -489,11 +505,16 @@
         if (when is not { } moment)
             return string.Empty;
 
-        var date = StudioTime.ToDisplay(moment).ToString("d MMMM", CultureInfo.CurrentCulture);
+        var date = FormatDate(moment);
         return row.State == SubscriptionViewState.Cancelled
             ? date
             : string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.Until"], date);
     }
+
+    // Shared by WhenText and TermsMetaText — both render a studio-local calendar date, and a change to
+    // that rendering (format, culture, a StudioTime fix) must not need to land in two places.
+    private string FormatDate(DateTimeOffset moment) =>
+        StudioTime.ToDisplay(moment).ToString("d MMMM", CultureInfo.CurrentCulture);
 
     private string DiscountText(SubscriptionLedgerRow row)
     {
@@ -502,6 +523,26 @@
             : Localizer["SubscriptionLedger.DiscountIndefinite"].Value;
 
         return $"{row.DiscountPercentOff}% · {row.DiscountReason} · {span}";
+    }
+
+    // #4917 — the edition line inside the «Договір» disclosure. AcceptedLegalDocumentKind is Platform's
+    // own vocabulary (not ContentHub's), so this is a local switch, not a shared mapper.
+    private string TermsKindText(AcceptedLegalDocument doc)
+    {
+        var key = doc.Kind switch
+        {
+            AcceptedLegalDocumentKind.PublicOffer => "SubscriptionLedger.TermsKindPublicOffer",
+            AcceptedLegalDocumentKind.RefundPolicy => "SubscriptionLedger.TermsKindRefundPolicy",
+            _ => throw new InvalidOperationException($"platform.subscription.unmapped_accepted_kind:{doc.Kind}"),
+        };
+        return string.Format(CultureInfo.CurrentCulture, Localizer[key], doc.Version);
+    }
+
+    private string TermsMetaText(SubscriptionLedgerRow row)
+    {
+        var date = row.TermsAcceptedAt is { } accepted ? FormatDate(accepted) : string.Empty;
+        return string.Format(
+            CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.TermsMeta"], date, row.TermsAcceptanceOrderId);
     }
 
     private string ReplacesText(SubscriptionLedgerRow row) => string.Format(
