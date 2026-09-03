@@ -27,7 +27,13 @@ public sealed class DockKeyIconGuardTests
         Assert.NotEmpty(known);   // if the parse breaks, fail loudly rather than pass vacuously
 
         var missing = new List<string>();
-        var dockKey = new Regex(@"new DockKey\(\s*[^,]+,\s*""(?<icon>[a-z0-9-]+)""", RegexOptions.Compiled);
+        // #5025 — the character class carries the underscore. It did not until SlotDetail's «Прибрати з
+        // фіду» key named "visibility_off", the first DockKey icon with one: BOTH regexes here stopped at
+        // `-`, so the name matched neither side and the guard skipped the key in silence — the exact
+        // "compiles, tests green, glyph absent" shape #2621 exists to catch, reproduced inside its own
+        // check. Fourteen glyphs FlowIcon can draw were invisible to KnownGlyphs for the same reason, so
+        // widening only the DockKey side would have flagged a valid key instead. Both, or neither.
+        var dockKey = new Regex(@"new DockKey\(\s*[^,]+,\s*""(?<icon>[a-z0-9_-]+)""", RegexOptions.Compiled);
 
         foreach (var file in Directory.EnumerateFiles(
                      Path.Combine(root, "src"), "*.razor", SearchOption.AllDirectories))
@@ -52,7 +58,7 @@ public sealed class DockKeyIconGuardTests
         var flowIcon = File.ReadAllText(
             Path.Combine(root, "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowIcon.razor"));
 
-        return [.. Regex.Matches(flowIcon, @"case\s+""(?<name>[a-z0-9-]+)""\s*:").Select(m => m.Groups["name"].Value)];
+        return [.. Regex.Matches(flowIcon, @"case\s+""(?<name>[a-z0-9_-]+)""\s*:").Select(m => m.Groups["name"].Value)];
     }
 
     private static string FindRepoRoot()

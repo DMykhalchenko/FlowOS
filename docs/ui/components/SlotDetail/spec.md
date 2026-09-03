@@ -5,7 +5,7 @@
 | **Type** | `SlotDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/SlotDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
-| **Status** | spec-done (#2621); **the studio-admin unavailable badge added in #4471** — read-only status, not a dock key, so it is documented in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row rather than restated here |
+| **Status** | spec-done (#2621); **the per-session public-iCal-feed toggle key added in #5025** — «Прибрати з фіду»/«Додати у фід», a dock key like every other action on this sheet, so its states, gating and its one deliberate departure (it does not raise `OnChanged`, because that would close the sheet) are in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row; **the studio-admin unavailable badge added in #4471** — read-only status, not a dock key, so it is documented in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row rather than restated here |
 
 ## What it is
 

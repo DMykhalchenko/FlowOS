@@ -8,7 +8,10 @@
      · «Відкрити запис» — Draft only. The domain refuses re-opening an open slot, and a key that cannot
        succeed is the same lie as a chevron that opens nothing (#2506).
      · «Скасувати» — a DANGER key with a reason code, and never on an already-cancelled class. Reason
-       first: a cancellation without a reason is not auditable. *@
+       first: a cancellation without a reason is not auditable.
+     · «Прибрати з фіду»/«Додати у фід» (#5025) — the per-session public-iCal-feed toggle. A dock key and
+       not a body switch: it mutates THIS sheet's own aggregate, and component-canon §6b's «a row control
+       that mutates FlowOS state ... belongs on the dock» has no exception for a toggle. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
@@ -90,6 +93,11 @@
     // (Feature #4401, studio-admin half). Loaded async in OnParametersSetAsync below.
     private bool _isUnavailable;
 
+    // #5025 — held locally rather than read off Slot on every render: the toggle's own success is what
+    // flips the key's label, and the host's reload that refreshes the DTO arrives afterwards (or, for a
+    // host that reuses the instance without re-fetching, not at all). Seeded on selection-change below.
+    private bool _includeInPublicFeed;
+
     private bool IsDraft => Slot.Status == nameof(ScheduleSlotStatus.Draft);
     private bool IsCancelled => Slot.Status == nameof(ScheduleSlotStatus.Cancelled);
 
@@ -110,6 +118,7 @@
         _askingReason = false;
         _reasonCode = string.Empty;
         _isUnavailable = false;
+        _includeInPublicFeed = Slot.IncludeInPublicFeed;
         RefreshDock();
 
         // #4471 — generation token, same reasoning as EventDetail.LoadAsync: FeedPage reuses one SlotDetail
@@ -135,6 +144,17 @@
 
         if (IsDraft)
             keys.Add(new DockKey(Localizer["Slot.OpenForBooking"].Value, "check", OpenForBookingAsync, DockKeyKind.Primary, Enabled: !_busy));
+
+        // #5025 — no aggregate guard exists (SetIncludeInPublicFeed always succeeds), so the absence here is
+        // the feed READ's rule instead: GetPublishedForFeedByTenantIdsAsync requires BookingOpen, and Cancel
+        // is terminal, so on a cancelled class the key could never change what a subscriber sees. A Draft
+        // still gets it — a draft is on its way to BookingOpen, so the toggle is a pre-setting, not a no-op.
+        if (!IsCancelled)
+        {
+            keys.Add(_includeInPublicFeed
+                ? new DockKey(Localizer["Slot.RemoveFromFeed"].Value, "visibility_off", ToggleFeedAsync, Enabled: !_busy)
+                : new DockKey(Localizer["Slot.AddToFeed"].Value, "visibility", ToggleFeedAsync, Enabled: !_busy));
+        }
 
         if (!IsCancelled && NotYetStarted)
         {
@@ -185,6 +205,50 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Opening slot {SlotId} for booking failed", Slot.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // #5025 — reversible by the same key, so no confirmation step and no Danger tint: the label/glyph flip
+    // IS the feedback. Optimistic only after the command returns; a failure leaves the old label standing
+    // next to the error notice rather than showing a state the database does not hold.
+    private async Task ToggleFeedAsync()
+    {
+        if (_busy || IsCancelled) return;
+
+        var next = !_includeInPublicFeed;
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await ScheduleClient.SetSlotIncludeInPublicFeedAsync(new TenantId(TenantId), Slot.Id, next, CancellationToken.None);
+            _includeInPublicFeed = next;
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+            // Deliberately NOT OnChanged: FeedPage.SlotChanged clears the selection, so raising it CLOSES
+            // this sheet. That is right for «Відкрити запис»/«Скасувати» — the slot's state changed enough
+            // that the user is done with it — and wrong for a reversible toggle, which must leave the user
+            // in place to read the new label or flip it straight back. Nothing behind needs the refresh:
+            // the «Заняття» row renders status and time, never feed inclusion. Caught by clicking the key
+            // on a live server (#5025) — the dock came back as Стрічка·Календар·Профіль, which no unit or
+            // component test would have shown, because neither one hosts the sheet in FeedPage.
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Setting public-feed inclusion for slot {SlotId} failed", Slot.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
 

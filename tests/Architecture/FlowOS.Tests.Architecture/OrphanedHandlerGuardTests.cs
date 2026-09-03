@@ -169,11 +169,13 @@ public sealed class OrphanedHandlerGuardTests
         // TRC-ICAL-FEED-001 (#4398) — the public iCal feed epic is four vertical Tasks: Scheduling flag +
         // query (#4403), token issuance (#4404), the Web .ics endpoint (#4405, shipped —
         // GetPublishedSessionsForFeedHandler's caller is FlowOS.Web.Integrations.IcalFeedEndpoints), and
-        // the Settings UI (#4406) — SetSlotIncludeInPublicFeedHandler's intended caller.
-        // #4902 (2026-09-03): #4406 CLOSED without delivering this toggle — its DoD covered only the
+        // the per-session toggle (#4406, then #5025) — SetSlotIncludeInPublicFeedHandler's intended caller.
+        // #4902 (2026-09-03): #4406 CLOSED without delivering that toggle — its DoD covered only the
         // feed-level enable/disable/regenerate section (IssueFeedToken/RegenerateFeedToken/
-        // DisableFeedToken), never a per-session include/exclude control. Redirected to #5025.
-        ["SetSlotIncludeInPublicFeedHandler"] = "#5025 — Settings UI per-session toggle, not yet built",
+        // DisableFeedToken), never a per-session include/exclude control. #5025 shipped it, and NOT in
+        // Settings: the flag belongs to one ScheduleSlot, so it is a dock key on SlotDetail
+        // («Прибрати з фіду»/«Додати у фід») reaching the handler through
+        // IScheduleAdminClient.SetSlotIncludeInPublicFeedAsync. Entry removed — the handler has a caller.
 
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4397) — the Studio shared Google Calendar sync Feature's
         // command layer (#4411), landed ahead of the Settings UI toggle that will call it — same shape as
