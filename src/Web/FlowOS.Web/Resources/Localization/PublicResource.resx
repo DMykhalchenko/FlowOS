@@ -1874,7 +1874,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Following</value>
   </data>
   <data name="Feed.GroupPractitioners" xml:space="preserve">
-    <value>Practitioners</value>
+    <value>Instructors</value>
   </data>
   <data name="Feed.Practitioner.Invite" xml:space="preserve">
     <value>Invite</value>
@@ -2964,13 +2964,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Privacy Policy</value>
   </data>
   <data name="Directory.PageTitle" xml:space="preserve">
-    <value>Practitioners — FlowOS</value>
+    <value>Instructors — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
-    <value>Browse practitioners on FlowOS and find a teacher by discipline.</value>
+    <value>Browse instructors on FlowOS and find a teacher by discipline.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
-    <value>Practitioners</value>
+    <value>Instructors</value>
   </data>
   <data name="Directory.Subtitle" xml:space="preserve">
     <value>Teachers publishing their practice on FlowOS.</value>
@@ -3024,25 +3024,25 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Could not load studios just now.</value>
   </data>
   <data name="Directory.Count.One" xml:space="preserve">
-    <value>{0} practitioner</value>
+    <value>{0} instructor</value>
   </data>
   <data name="Directory.Count.Few" xml:space="preserve">
-    <value>{0} practitioners</value>
+    <value>{0} instructors</value>
   </data>
   <data name="Directory.Count.Many" xml:space="preserve">
-    <value>{0} practitioners</value>
+    <value>{0} instructors</value>
   </data>
   <data name="Directory.CountAtLeast.One" xml:space="preserve">
-    <value>{0}+ practitioner</value>
+    <value>{0}+ instructor</value>
   </data>
   <data name="Directory.CountAtLeast.Few" xml:space="preserve">
-    <value>{0}+ practitioners</value>
+    <value>{0}+ instructors</value>
   </data>
   <data name="Directory.CountAtLeast.Many" xml:space="preserve">
-    <value>{0}+ practitioners</value>
+    <value>{0}+ instructors</value>
   </data>
   <data name="Home.Practitioners" xml:space="preserve">
-    <value>Practitioners</value>
+    <value>Instructors</value>
   </data>
   <data name="Home.LookingForTeacher" xml:space="preserve">
     <value>Looking for a teacher?</value>
@@ -3054,7 +3054,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>FlowOS home</value>
   </data>
   <data name="PublicHeader.Practitioners" xml:space="preserve">
-    <value>Practitioners</value>
+    <value>Instructors</value>
   </data>
   <data name="PublicHeader.SignIn" xml:space="preserve">
     <value>Sign in</value>

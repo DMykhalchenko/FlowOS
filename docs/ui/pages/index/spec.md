@@ -215,7 +215,7 @@ Primary persona on the landing page: **Studio owner / operator**.
 ### 3.1 Navigation (sticky) — **not this page's, and not in this page's markup**
 
 `LandingLayout` renders the sticky banner for every public page, `/` included: wordmark → `/`,
-**Практики**, and — anonymous visitors only — **Увійти** · **Почати**, then the language switcher
+**Викладачі**, and — anonymous visitors only — **Увійти** · **Почати**, then the language switcher
 (#3612, owner ruling 2026-08-05; page-canon.md → *Layout-selection matrix*). `Home.razor` renders no
 header of its own; it starts at the hero. Change the bar in the layout, never here.
 

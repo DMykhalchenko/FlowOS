@@ -1,10 +1,10 @@
-# Practitioners (`/admin/practitioners` → «Практики» feed cell) — page spec
+# Practitioners (`/admin/practitioners` → «Викладачі» feed cell) — page spec
 
 | field | value |
 |---|---|
 | **Route** | `/admin/practitioners` — **redirect only** |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/PractitionerBrowsePage.razor` (a redirect) |
-| **Cell** | «Практики» (`FeedGroupPolicy.PractitionersId`), host facet |
+| **Cell** | «Викладачі» (`FeedGroupPolicy.PractitionersId`), host facet |
 | **Detail** | `PractitionerDetail` (shared with the student's Discover — component-canon §6b) |
 | **Archetype** | Feed cell (relationship feed) — page-canon §6, §6c A |
 | **Status** | folded (#2543, epic #2473) |
