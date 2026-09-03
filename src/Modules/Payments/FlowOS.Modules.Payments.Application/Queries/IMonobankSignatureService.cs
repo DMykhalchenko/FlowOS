@@ -2,10 +2,14 @@
 namespace FlowOS.Modules.Payments.Application.Queries;
 
 /// <summary>
-/// Verifies monobank webhook ECDSA signatures against the cached merchant public key.
-/// Key is resolved from <see cref="IMonobankPublicKeyCache"/> — never injected directly.
+/// Verifies a monobank webhook's X-Sign against the key monobank publishes for the merchant.
 /// </summary>
+/// <remarks>
+/// The key is resolved through <see cref="IMonobankPublicKeyCache"/>, never injected — but the TOKEN that
+/// fetches it must be supplied by the caller, because GET /api/merchant/pubkey requires one and the
+/// merchant token is per-tenant (#5051).
+/// </remarks>
 public interface IMonobankSignatureService
 {
-    bool VerifySignature(string body, string xSignBase64);
+    Task<bool> VerifySignatureAsync(string body, string xSignBase64, string merchantToken, CancellationToken cancellationToken);
 }
