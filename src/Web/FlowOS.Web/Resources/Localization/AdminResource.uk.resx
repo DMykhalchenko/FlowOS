@@ -643,9 +643,6 @@
   <data name="CreateSlot.CoverImageFileTooLarge" xml:space="preserve">
     <value>Файл надто великий (макс. 5 МБ).</value>
   </data>
-  <data name="CreateSlot.CoverImageUploadError" xml:space="preserve">
-    <value>Не вдалося завантажити зображення. Спробуйте інший файл.</value>
-  </data>
   <data name="CreateSlot.TitlePlaceholder" xml:space="preserve">
     <value>Ранкова Віньяса</value>
   </data>

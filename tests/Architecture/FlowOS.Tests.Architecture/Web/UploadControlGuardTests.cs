@@ -34,9 +34,7 @@ public sealed class UploadControlGuardTests
         // allowlist entry that explains WHY a file is different is the most durable kind: nobody deletes
         // a reason. So: a different affordance is not a reason to be on this list.
 
-        // Being changed concurrently by #2651 (its accept="image/*" is broader than the server allowlist).
-        // Migrated the moment that lands — two agents must not rewrite one file at once.
-        ["CreateSlotPage.razor"] = "class cover — held for #2651, then migrated",
+        // #4766 removed CreateSlotPage.razor — migrated to FlowUpload (CropShape.Wide), matching Venues.
     };
 
     [Fact]

@@ -78,23 +78,6 @@
     margin: 0 2px;
 }
 
-/* opacity:0 is load-bearing on iOS Safari — WebKit renders its own "Choose File" chrome for
-   <input type="file"> raw beneath the styled «Додати зображення» trigger, doubled (#2764).
-   The #2757 clip/opacity rule was correct CSS but NEVER APPLIED: InputFile renders its <input> from
-   inside its OWN component, so the input carries class="cs-cover-input" but NOT this page's scoped
-   `b-*` attribute — a bare `.cs-cover-input` scoped rule cannot match it (verified live: computed
-   opacity:1, position:static). `::deep` is the fix: `.cs-cover-wrap` is this page's element and does
-   carry the scope, so `::deep` matches the un-scoped input descendant. */
-.cs-cover-wrap ::deep .cs-cover-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    opacity: 0;
-}
-
 /* #3659 — the draft escape hatch is a SAVE action, so it has to be TAPPABLE, not merely visible.
    The shared `.flow-btn-link` idiom is `display:inline; padding:0`, which measures 12px tall live —
    right for an inline «додати викладача» link inside a sentence, too thin for a mis-tap-sensitive

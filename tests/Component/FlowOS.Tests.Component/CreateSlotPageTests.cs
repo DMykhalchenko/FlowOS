@@ -397,11 +397,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("A gentle morning practice.", _scheduleClient.LastDescription);
     }
 
-    // #2095 — picking a cover-image file uploads it via ScheduleClient.UploadSlotCoverImageAsync on save
-    // (same upload-then-store-URL shape as the Hall/Venues photo control) and carries the resulting URL
-    // into CreateSlotAsync.
+    // #4766 — cropping a cover image (FlowUpload's OnCropped, CropShape.Wide — not the raw InputFile
+    // this test used before the migration off it) uploads it via ScheduleClient.UploadSlotCoverImageAsync
+    // on save (same upload-then-store-URL shape as the Hall/Venues photo control) and carries the
+    // resulting URL into CreateSlotAsync.
     [Fact]
-    public void Should_Upload_And_Pass_CoverImageUrl_When_File_Picked()
+    public async Task Should_Upload_And_Pass_CoverImageUrl_When_Cropped()
     {
         var cut = RenderPage();
 
@@ -410,8 +411,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         SelectDiscipline(cut);
         SelectSpace(cut);
         SelectInstructor(cut);
-        var input = cut.FindComponent<InputFile>();
-        input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "cover.jpg", contentType: "image/jpeg"));
+        var upload = cut.FindComponent<FlowUpload>();
+        await cut.InvokeAsync(() => upload.Instance.OnCropped.InvokeAsync(new CroppedImage([1, 2, 3], "image/jpeg", "cover.jpg")));
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.UploadCalled);

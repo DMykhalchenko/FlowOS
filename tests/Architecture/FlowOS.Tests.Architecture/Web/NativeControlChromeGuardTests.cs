@@ -20,11 +20,13 @@ namespace FlowOS.Tests.Architecture.Web;
 /// day it is added rather than on the day it is reported.
 ///
 /// That candidate set is a deliberate simplification, not a claim about CSS: a parent's scoped sheet
-/// CAN reach a child through `::deep`, and two places here do exactly that (FlowUpload's `.fu ::deep
-/// .fu-input`, CreateSlotPage's `.cs-cover-wrap ::deep .cs-cover-input`). Both are `InputFile`
-/// (`type=file`), which this guard excludes by canon anyway, so the gap is dormant today — but a
-/// native control whose only chrome strip arrives via a parent's `::deep` would be reported as a
-/// violation it cannot fix. Caught in review by Zenbook on PR #3422, recorded rather than papered over.
+/// CAN reach a child through `::deep`, and FlowUpload's own sheet does exactly that (`.fu ::deep
+/// .fu-input`) to hide its internal `InputFile` — every caller (Profile, VenuesPage, CreateSlotPage)
+/// inherits the hide for free rather than each declaring its own `::deep` rule (#4766 removed
+/// CreateSlotPage's, which predated its migration onto FlowUpload). `InputFile` (`type=file`) is
+/// excluded by canon anyway, so the gap is dormant today — but a native control whose only chrome
+/// strip arrives via a parent's `::deep` would be reported as a violation it cannot fix. Caught in
+/// review by Zenbook on PR #3422, recorded rather than papered over.
 ///
 /// Shape copied from WebClientScopeIsolationGuardTests (#2454): an explicit allowlist that shrinks,
 /// each entry carrying its reason, so the remaining debt is a ledger anyone can read instead of a
