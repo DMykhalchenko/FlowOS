@@ -114,7 +114,7 @@
                                        Name="student-city"
                                        Value="@_locationOpenedWith"
                                        ValueChanged="@(v => _locationDraft = v)"
-                                       maxlength="120"
+                                       MaxLength="120"
                                        oninput="@LocationInputCallback"
                                        onkeydown="@LocationKeyCallback" />
                     <button type="button" class="pf-loc-save" disabled="@_locationBusy" @onclick="SaveLocationAsync">@EffectiveLocationSaveLabel</button>
