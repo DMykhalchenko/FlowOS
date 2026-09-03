@@ -4886,3 +4886,39 @@ broken one (#4788).
   (new example row), `PublicResource.resx`/`.uk.resx` (`Feed.GuestInstructor`).
 - Risks if Delayed: none — #4936 simply does not close without this ruling.
 - Next Action: none; implemented in the same change as #4936.
+
+## DEC-111
+- Title: `_archive/` and other curated historical docs are retained as-is when repo visibility flips
+  to public — no pre-publish purge beyond what #4178–#4181 already covered
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (owner ruling, 2026-09-03), recorded by Tesseract
+- Supersedes: nothing. Resolves the open question #4182 was filed to surface.
+- Related: #4182 (Task, this decision's predicate), #1080 (Epic — Open Core & Legal Contour),
+  #4178/#4179/#4180/#4181 (sibling grooming tasks — secrets/infra redaction, README drift,
+  `.tmp/` gitignore coverage, license-header policy — already landed), #4183 (separate escalation,
+  only if a genuine historical leak is later found), #3247/#3246 (prior initiative that curated
+  `_archive/` into per-area folders with READMEs), `docs/architecture/documentation-governance.md`
+  (append-only-history principle).
+- Context: #4182 asked the owner to choose, before flipping `DMykhalchenko/FlowOS` from private to
+  public, between (a) keeping `_archive/` and other historical docs as they stand, or (b) deleting
+  specific files from the working tree (which would not remove them from git history — that
+  escalation is #4183's separate scope). `_archive/` holds 58 markdown files already organized into
+  `general/`, `product/`, `ui/`, `ui-drafts/` with per-folder READMEs stating "nothing here is
+  deleted — it is preserved for provenance and history," consistent with the append-only-history
+  principle this repo already runs on.
+- Decision:
+  - **Retain `_archive/` and other historical docs exactly as-is.** No working-tree deletion pass
+    beyond the secrets/PII/infra-identifier redaction #4178–#4181 already performed.
+  - **Rationale (owner ruling):** for an open-core project, visible provenance — how a decision was
+    reached, what was tried and superseded — is a trust feature, not a liability to hide. This is
+    consistent with the append-only-history principle already governing `docs/domain/decision-log.md`
+    itself.
+  - **Scope boundary unchanged:** this decision covers ordinary process/product history. It does not
+    reach a genuine leak (secrets, credentials, PII) — #4178/#4870/#4871/#4872/#4873 already handled
+    the known instances of that class, and any newly-discovered instance still escalates through
+    #4183 (git-history scrub), not through this decision.
+- Impacted Docs: none — this ruling changes no working-tree content, only records the choice #4182
+  required before visibility could flip.
+- Risks if Delayed: none — #4182 was the only thing blocked on this, and it is closed by this entry.
+- Next Action: close #4182, referencing this entry as its recorded decision.
