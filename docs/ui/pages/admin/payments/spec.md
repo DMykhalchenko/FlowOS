@@ -28,6 +28,7 @@ Payments were the **honest first fold**: their feed twin already existed (#2326/
 ## Dropped, on purpose and on the record
 
 - **A narrow status query** («show me only the refunds»). The filter's real job — surfacing what is actionable — is done better by the axis, but a targeted *historical* query has **no home yet**. It is written down here rather than quietly lost, because what a fold costs is exactly the thing that gets forgotten.
+  - **First concrete instance resolved (#4904):** over-settled orders were exactly this — a narrow, unbounded query (`GetOverSettledOrdersQuery`, #3782) with no caller and no home. Its home is the axis, same as everything else in this fold: a **fourth row kind** in «Оплати» (feed spec → «Оплати»), not a new screen or a status filter. Referenced here and closed, not reopened — the general "narrow status query has no home" gap stands for whatever the next such query turns out to be.
 
 ## Discrepancies / backlog
 

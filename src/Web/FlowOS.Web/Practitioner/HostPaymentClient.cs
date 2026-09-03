@@ -25,6 +25,21 @@ public sealed record HostDebtView(
     // payment row already stands for the obligation, and DebtDetail's «Записати» would be refused here.
     bool HasSettlementInFlight);
 
+// #4904 — an order that has been settled TWICE, the inverse of HostDebtView. Deliberately NOT a
+// HostDebtView with a negative sign — a credit's next move (give it back / apply elsewhere / keep and
+// record why) differs from a debt's, so it is its own kind (canon: CreditDetail spec).
+public sealed record HostCreditView(
+    Guid OrderId,
+    string SubjectRef,
+    Guid ClientId,
+    string Description,
+    long AmountDueKopecks,
+    long SettledKopecks,
+    // Negative by construction — see GetOverSettledOrdersQuery's own remark.
+    long OutstandingKopecks,
+    DateTimeOffset CreatedAt,
+    string? ClientDisplayName);
+
 public sealed record HostPaymentView(
     Guid PaymentId,
     string OrderId,
@@ -52,6 +67,12 @@ public interface IHostPaymentClient
     // GetInWindowAsync because a debt is an ORDER with an unsettled balance, not a Payment: the two are
     // different kinds, and collapsing them would make a debt indistinguishable from a receipt.
     Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    // #4904 — every order this tenant has settled TWICE, tenant-wide. Deliberately not windowed like
+    // GetOutstandingInWindowAsync: GetOverSettledOrdersQuery has no from/to of its own (a credit sitting
+    // undetected in the ledger does not become less real for being old), and this client must not impose
+    // a window the query was built to reject.
+    Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken);
     Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken);
 
     // #3416 — the studio waives what this order owes (an invited guest, a make-good, one of their own).
@@ -121,6 +142,18 @@ public sealed class HostPaymentClient : IHostPaymentClient
             d.OrderId, d.SubjectRef, d.ClientId, d.Description,
             d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName,
             d.HasSettlementInFlight)).ToList();
+    }
+
+    public async Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetOverSettledOrdersQueryHandler>();
+        var dtos = await handler.HandleAsync(
+            new GetOverSettledOrdersQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
+
+        return dtos.Select(d => new HostCreditView(
+            d.OrderId, d.SubjectRef, d.ClientId, d.Description,
+            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName)).ToList();
     }
 
     public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)

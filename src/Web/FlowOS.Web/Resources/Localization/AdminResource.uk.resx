@@ -3121,6 +3121,12 @@
   <data name="Payments.PartialRemainderNotSupported" xml:space="preserve">
     <value>Решту цього ордера поки не можна записати звідси.</value>
   </data>
+  <data name="Payments.CreditAccruedVsSettled" xml:space="preserve">
+    <value>Нараховано {0} / отримано {1}</value>
+  </data>
+  <data name="Payments.CreditManualNote" xml:space="preserve">
+    <value>Студія отримала більше, ніж належало за цим замовленням. Можливі наступні кроки: повернути різницю клієнту, зарахувати як передоплату за наступне замовлення, або лишити й зафіксувати причину. Жоден з них поки не має кнопки тут.</value>
+  </data>
   <data name="Payments.MethodCash" xml:space="preserve">
     <value>Готівка</value>
   </data>

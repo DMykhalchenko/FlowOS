@@ -65,7 +65,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedHostLease is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -351,7 +351,7 @@
                            OfType<PaymentFeedItem>() would have silently dropped every debt row here,
                            leaving the feed source's merge invisible. *@
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPayments"]" @ref="_drum">
-                            @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or RentChargeFeedItem).ToList(); }
+                            @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or RentChargeFeedItem or CreditFeedItem).ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = rows[i];
@@ -367,6 +367,10 @@
                                     else if (item is RentChargeFeedItem rentCharge)
                                     {
                                         <FlowCard Item="@rentCharge" OnOpen="@(() => OpenRentCharge(rentCharge))" BeltManaged="true" />
+                                    }
+                                    else if (item is CreditFeedItem credit)
+                                    {
+                                        <FlowCard Item="@credit" OnOpen="@(() => OpenCredit(credit))" BeltManaged="true" />
                                     }
                                     else
                                     {
@@ -946,6 +950,13 @@
                                   OnResolved="@(() => RentChargeResolved(rentCharge))"
                                   OnClose="ClearSelection" />
             }
+            else if (_selectedCredit is { } credit)
+            {
+                @* #4904 — an over-settled order is its own kind: money collected TWICE, the inverse of a
+                   debt. Read-only in v1 (no dock key beyond «Закрити») — see CreditDetail spec → Dock. *@
+                <CreditDetail Credit="credit" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                              OnClose="ClearSelection" />
+            }
             else if (_selectedHostLease is { } hostLease)
             {
                 @* #4646 — a lease is a PERMISSION, not money, so it is neither RentChargeDetail nor
@@ -1104,6 +1115,10 @@
     // #4642 — the rent-charge half of the «Оплати» cell's selection: a teacher's rent OBLIGATION to this
     // studio, a different aggregate from both a payment and a debt.
     private RentChargeFeedItem? _selectedRentCharge;
+
+    // #4904 — the credit half of the «Оплати» cell's selection: an over-settled order, the inverse of a
+    // debt and a different aggregate state from a rent charge.
+    private CreditFeedItem? _selectedCredit;
     private HostLeaseFeedItem? _selectedHostLease;
     private string _query = string.Empty;
 
@@ -1710,6 +1725,10 @@
         ClearSelection();
     }
 
+    // #4904 — a credit row opens CreditDetail (read-only). The row stands for an over-settled order, the
+    // inverse of a debt; there is nothing to record here, so no "resolved/recorded" callback exists.
+    private void OpenCredit(CreditFeedItem item) => _selectedCredit = item;
+
     // #4646 — a lease row opens HostLeaseDetail: a permission, not money, so neither money sheet fits.
     private void OpenHostLease(HostLeaseFeedItem item) => _selectedHostLease = item;
 
@@ -1865,6 +1884,7 @@
         _selectedPayment = null;
         _selectedDebt = null;
         _selectedRentCharge = null;
+        _selectedCredit = null;
         _selectedHostLease = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
         // disjunction over every selection field, so a client left set here pins the whole detail pane open

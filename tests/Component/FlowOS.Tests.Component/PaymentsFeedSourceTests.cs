@@ -157,6 +157,41 @@ public sealed class PaymentsFeedSourceTests
         Assert.Equal(To, rentCharges.LastTo);
     }
 
+    // #4904 — money collected TWICE for one order, merged the same way debts/rent charges are.
+    [Fact]
+    public async Task GetAsync_MergesCreditRows_AlongsidePaymentsAndDebts()
+    {
+        var pending = View("Vinyasa drop-in", 15000, "Daria Koval", "Pending");
+        var credit = Credit("Абонемент 8 занять", -30000, "Ірина Левченко");
+        var client = new FakePaymentClient([pending], credits: [credit]);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        Assert.Equal(2, items.Count);
+        Assert.Contains(items, i => i is PaymentFeedItem);
+        Assert.Contains(items, i => i is CreditFeedItem);
+    }
+
+    // The credit query has no window of its own (GetOverSettledOrdersQuery's own remark: a credit
+    // sitting undetected in the ledger does not become less real for being old) — the source must call
+    // it with the tenant alone, never with the cell's from/to.
+    [Fact]
+    public async Task GetAsync_PassesOnlyTheTenant_ToTheCreditQuery()
+    {
+        var client = new FakePaymentClient([]);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
+
+        await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        Assert.Equal(TenantId.Value, client.LastOverSettledTenantId);
+    }
+
+    private static HostCreditView Credit(string description, long outstandingKopecks, string clientDisplayName) => new(
+        Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.NewGuid(), description,
+        AmountDueKopecks: -outstandingKopecks, SettledKopecks: -outstandingKopecks * 2,
+        OutstandingKopecks: outstandingKopecks, DateTimeOffset.UtcNow, clientDisplayName);
+
     private static RentChargeDto RentCharge(string payerName, long amountKopecks, DateTimeOffset recordedAt) => new(
         Guid.NewGuid(), TenantId.Value, LandlordName: string.Empty, PayerKind: "Practitioner",
         PayerId: Guid.NewGuid(), PayerDisplayName: payerName, OccurrenceRef: $"slot-{Guid.NewGuid():N}",
@@ -198,11 +233,13 @@ public sealed class PaymentsFeedSourceTests
 
     private sealed class FakePaymentClient(
         IReadOnlyList<HostPaymentView> payments,
-        IReadOnlyList<HostDebtView>? debts = null) : IHostPaymentClient
+        IReadOnlyList<HostDebtView>? debts = null,
+        IReadOnlyList<HostCreditView>? credits = null) : IHostPaymentClient
     {
         public Guid? LastTenantId { get; private set; }
         public DateTimeOffset? LastFrom { get; private set; }
         public DateTimeOffset? LastTo { get; private set; }
+        public Guid? LastOverSettledTenantId { get; private set; }
 
         public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
             Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
@@ -222,6 +259,12 @@ public sealed class PaymentsFeedSourceTests
             => throw new NotSupportedException();
         public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostDebtView>>(debts ?? []);
+
+        public Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken)
+        {
+            LastOverSettledTenantId = tenantId;
+            return Task.FromResult<IReadOnlyList<HostCreditView>>(credits ?? []);
+        }
 
 
 
