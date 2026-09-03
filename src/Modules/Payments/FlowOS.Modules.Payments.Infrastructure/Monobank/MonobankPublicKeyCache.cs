@@ -14,29 +14,27 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
 {
     private readonly HttpClient _http;
 
-    // Keyed by merchant token because the token is what authorizes the fetch (#5051) and the tokens are
-    // per-tenant. Whether monobank returns the SAME key to every merchant is not something this code
-    // assumes either way: one entry per token is correct under both readings, and costs one small string
-    // per connected merchant. A ConcurrentDictionary rather than a lock: the cost of two callers racing
-    // is one redundant GET, not a wrong key.
-    // Keyed by a HASH of the token, never the token itself: the value is only a lookup key, and this
-    // dictionary lives for the life of the process, so keying it by the plaintext would leave every
-    // merchant credential this app has ever decrypted sitting in memory with no reason to.
+    // One entry per merchant token, because the token is what authorizes the fetch (#5051) and tokens are
+    // per-tenant — correct whether or not monobank returns the same key to every merchant, which this code
+    // deliberately does not assume. Keyed by a HASH of the token, never the plaintext: the value is only a
+    // lookup key, and this dictionary lives for the life of the process, so keying it by the credential
+    // would leave every merchant token the app has ever decrypted sitting in memory for no reason. A
+    // ConcurrentDictionary rather than a lock — the cost of two callers racing is one redundant GET.
     private readonly ConcurrentDictionary<string, CachedKey> _keysByToken = new(StringComparer.Ordinal);
-    private readonly TimeProvider _time;
+    private readonly TimeProvider _clock;
 
     // How young an entry has to be for Invalidate to leave it alone. A real key rotation recovers within
     // this window; a flood of forged callbacks costs at most one fetch inside it. See IMonobankPublicKeyCache.
     private static readonly TimeSpan RefetchCooldown = TimeSpan.FromMinutes(1);
 
-    public MonobankPublicKeyCache(HttpClient http) : this(http, TimeProvider.System)
-    {
-    }
-
-    public MonobankPublicKeyCache(HttpClient http, TimeProvider time)
+    // ONE constructor, with the clock optional — the shape the rest of the codebase uses (ProEntitlementQuery,
+    // StudioTime, CreateBookingHandler). This is a typed HttpClient, and the typed-client factory needs a
+    // constructor taking HttpClient that it can pick unambiguously; a second overload made it refuse to
+    // locate one at all, which ProductionServiceGraphTests caught and a filtered local run did not.
+    public MonobankPublicKeyCache(HttpClient http, TimeProvider? clock = null)
     {
         _http = http;
-        _time = time;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<string> GetPublicKeyAsync(string merchantToken, CancellationToken cancellationToken)
@@ -46,7 +44,7 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
             return cached.Pem;
 
         var pem = await FetchAsync(merchantToken, cancellationToken).ConfigureAwait(false);
-        _keysByToken[cacheKey] = new CachedKey(pem, _time.GetUtcNow());
+        _keysByToken[cacheKey] = new CachedKey(pem, _clock.GetUtcNow());
         return pem;
     }
 
@@ -58,7 +56,7 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
 
         // Too young to have rotated — refuse, so a forged-callback loop cannot turn itself into a
         // request flood against monobank's pubkey endpoint.
-        if (_time.GetUtcNow() - cached.FetchedAt < RefetchCooldown)
+        if (_clock.GetUtcNow() - cached.FetchedAt < RefetchCooldown)
             return false;
 
         return _keysByToken.TryRemove(cacheKey, out _);
