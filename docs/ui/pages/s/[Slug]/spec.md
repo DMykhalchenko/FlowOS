@@ -363,7 +363,7 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
 
 ## Chrome, locale, SEO
 
-- `LandingLayout` owns the header (wordmark · Практики · Увійти/Почати for anonymous ·
+- `LandingLayout` owns the header (wordmark · Викладачі · Увійти/Почати for anonymous ·
   `FlowLanguageSwitcher`). **This page authors content only** — it must not render a bar of its
   own (#3612), and the locale switcher must remain hit-testable over the page's content (#3614).
 - The page is indexable and must carry its own title/description and be reachable in the sitemap

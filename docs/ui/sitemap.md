@@ -170,7 +170,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 
 | Route | Page | Kind | Layout / Auth |
 |---|---|---|---|
-| `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | redirect | → `/me/feed?group=practitioners` — **folded into the «Практики» cell (#2543, epic #2473)** |
+| `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | redirect | → `/me/feed?group=practitioners` — **folded into the «Викладачі» cell (#2543, epic #2473)** |
 | `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | redirect | → `/me/feed?group=slots` — **folded into the «Заняття» cell (#2532, epic #2473)** |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |

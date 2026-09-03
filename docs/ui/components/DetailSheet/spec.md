@@ -32,7 +32,7 @@ That is precisely how it kept being re-broken. Writing eleven leaf specs would h
 | `MembershipDetail` | «Абонементи» | Редагувати · **Призупинити** *(Danger)* | membership status |
 | `OrderDetail` | «Замовлення» | **Скасувати** *(Danger)* | `Order.Cancel` **refuses a Pending order** — the row offered it anyway until #2520 |
 | `WaitlistDetail` | «Черга» | Покинути чергу | queue position |
-| `PractitionerDetail` | «Discover» / «Практики» | Стежити / Не стежити | follow edge |
+| `PractitionerDetail` | «Discover» / «Викладачі» | Стежити / Не стежити | follow edge |
 | `CreditDetail` | «Оплати» (credit rows, #4904) | *(none — read-only)* | `SettleRefundCommand` only fires on a `Payment` already `RefundOwed`, not on an arbitrary over-settled `Order` — no refund key is offered until a command that applies to the `Order` exists (see `CreditDetail` spec → *Open*) |
 
 ## Create-form members (#2964)

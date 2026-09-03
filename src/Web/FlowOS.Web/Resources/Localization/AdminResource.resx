@@ -3425,7 +3425,7 @@
     <value>Active discipline filters</value>
   </data>
   <data name="Practitioners.ListAria" xml:space="preserve">
-    <value>Practitioners</value>
+    <value>Instructors</value>
   </data>
   <data name="Practitioners.Loading" xml:space="preserve">
     <value>Loading practitioners…</value>

@@ -1856,7 +1856,7 @@
     <value>Відписатися</value>
   </data>
   <data name="Feed.GroupPractitioners" xml:space="preserve">
-    <value>Практики</value>
+    <value>Викладачі</value>
   </data>
   <data name="Feed.Practitioner.Invite" xml:space="preserve">
     <value>Запросити</value>
@@ -2946,13 +2946,13 @@
     <value>Політику приватності</value>
   </data>
   <data name="Directory.PageTitle" xml:space="preserve">
-    <value>Практики — FlowOS</value>
+    <value>Викладачі — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
-    <value>Перегляньте практиків на FlowOS і знайдіть вчителя за дисципліною.</value>
+    <value>Перегляньте викладачів на FlowOS і знайдіть вчителя за дисципліною.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
-    <value>Практики</value>
+    <value>Викладачі</value>
   </data>
   <data name="Directory.Subtitle" xml:space="preserve">
     <value>Вчителі, які ведуть свою практику на FlowOS.</value>
@@ -3015,16 +3015,16 @@
     <value>{0} практиків</value>
   </data>
   <data name="Directory.CountAtLeast.One" xml:space="preserve">
-    <value>{0}+ практик</value>
+    <value>{0}+ викладач</value>
   </data>
   <data name="Directory.CountAtLeast.Few" xml:space="preserve">
-    <value>{0}+ практики</value>
+    <value>{0}+ викладачі</value>
   </data>
   <data name="Directory.CountAtLeast.Many" xml:space="preserve">
-    <value>{0}+ практиків</value>
+    <value>{0}+ викладачів</value>
   </data>
   <data name="Home.Practitioners" xml:space="preserve">
-    <value>Практики</value>
+    <value>Викладачі</value>
   </data>
   <data name="Home.LookingForTeacher" xml:space="preserve">
     <value>Шукаєш вчителя?</value>
@@ -3036,7 +3036,7 @@
     <value>Головна FlowOS</value>
   </data>
   <data name="PublicHeader.Practitioners" xml:space="preserve">
-    <value>Практики</value>
+    <value>Викладачі</value>
   </data>
   <data name="PublicHeader.SignIn" xml:space="preserve">
     <value>Увійти</value>

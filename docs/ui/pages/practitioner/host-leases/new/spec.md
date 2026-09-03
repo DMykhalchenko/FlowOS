@@ -17,7 +17,7 @@ The **studio's** side of DEC-098: offer a named practitioner a hall (or the whol
 
 ## Why a form on this route, and not a key on `PractitionerDetail`
 
-The near-twin, `InviteCollaborationCommand`, is issued **inline from the «Практики» feed cell's detail dock** (#2543), and this route deliberately does not copy that. An invite takes **no arguments** — the dock key is the whole act. A lease proposal takes four (whom, which hall, which window, what rate), and component-canon §6b lets a detail body own an *input* only as the argument of the dock key it gates; four fields, two of them dates, is a create surface wearing a sheet. §4a already owns that shape, and the route pair `/practitioner/collaborations` + `/practitioner/collaborations/new` is the precedent for a studio-side create sitting one segment under the list its subject lives on.
+The near-twin, `InviteCollaborationCommand`, is issued **inline from the «Викладачі» feed cell's detail dock** (#2543), and this route deliberately does not copy that. An invite takes **no arguments** — the dock key is the whole act. A lease proposal takes four (whom, which hall, which window, what rate), and component-canon §6b lets a detail body own an *input* only as the argument of the dock key it gates; four fields, two of them dates, is a create surface wearing a sheet. §4a already owns that shape, and the route pair `/practitioner/collaborations` + `/practitioner/collaborations/new` is the precedent for a studio-side create sitting one segment under the list its subject lives on.
 
 ## Entry point
 
@@ -46,7 +46,7 @@ The «Оренда» feed cell's group-level `AssistRow` («Запропонув
 |---|---|
 | loading (halls + practitioners) | The two selects render disabled with a loading placeholder; the dock's submit key stays disabled until both resolve. |
 | forbidden (no studio tenant) | Dedicated `flow-state-panel` — this page is the venue's, and an actor with no tenant has nothing to lease out. |
-| no practitioners yet | The Практик select renders its empty-state placeholder and the submit key stays disabled, with a hint pointing at the «Практики» cell — an empty picker with a live submit key is a key that cannot work. |
+| no practitioners yet | The Практик select renders its empty-state placeholder and the submit key stays disabled, with a hint pointing at the «Викладачі» cell — an empty picker with a live submit key is a key that cannot work. |
 | no halls yet | Not an error: «вся студія» is always offered, so a venue that has never defined a hall can still lease. |
 | validation failure | Per-field inline `ValidationMessage`s via `DataAnnotationsValidator`. |
 | mutation failure | Inline `flow-inline-message-error`, domain message localized via `DomainErrorLocalizer`; the dock re-enables. |
