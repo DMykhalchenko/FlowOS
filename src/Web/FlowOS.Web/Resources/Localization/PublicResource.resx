@@ -3252,7 +3252,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Pricing</value>
   </data>
   <data name="Pricing.MetaDescription" xml:space="preserve">
-    <value>FlowOS platform pricing: a free-forever tier for running your practice by hand, and Pro for the automation. Payment terms, refunds and seller details.</value>
+    <value>FlowOS platform pricing: a free-forever tier for running your practice by hand, and Pro for the automation it delivers today. Payment terms, refunds and seller details.</value>
   </data>
   <data name="Pricing.Title" xml:space="preserve">
     <value>FlowOS pricing</value>
@@ -3387,7 +3387,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Legal documents</value>
   </data>
   <data name="Pricing.Pro.Growing" xml:space="preserve">
-    <value>Pro grows as the automation lands. You are charged for what it does today, and we say so here before we say it anywhere else.</value>
+    <value>Pro grows with the product: you pay for what it can do today, and this is where we say so before we say it anywhere else. Some advanced capability will ship as separate modules — outside the Pro price.</value>
   </data>
   <data name="Contacts.PageTitle" xml:space="preserve">
     <value>Contacts</value>

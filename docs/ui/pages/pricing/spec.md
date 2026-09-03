@@ -106,7 +106,9 @@ no public-facing surface (#4765 open) and a card checkout is blocked by the fisc
 (`docs/domain/shop.md:89` — a sale without a wired ПРРО path is a fiscal violation for the *selling
 tenant*, not FlowOS). A capability the page cannot substantiate must not sit beside a price it justifies
 (the acquirer-review contract above), so Shop returns to this table and to the Pro card once both land.
-The Pro card's «Pro росте в міру появи автоматизації» line already covers that future return.
+The Pro card's «Pro росте разом із продуктом» line covers that future return — Shop is inside
+the Pro price boundary already, only blocked on the two prerequisites above — but it does **not** cover
+everything the product ever automates (see the boundary below).
 
 **Online payments is #4402's real content.** The gate shipped with #4337 and the page never listed it,
 so the page *under-sold* the tier it was pricing — the mirror of the defect it is careful about, and
@@ -131,6 +133,18 @@ capabilities beside a price**, contradicting the in-app surface. A capability na
 is a claim the product has to answer for, and this page is read by an acquirer whose job is to ask.
 Pinned by `PricingPageTests.TheProTier_ListsOnlyWhatIsActuallyGated`; when a `pro/` slice ships, that
 test is the thing that fails and the copy follows it — never the reverse.
+
+**The growth promise is bounded, not withdrawn (#5043).** The Pro card's original line, «Pro росте в
+міру появи автоматизації», read literally committed Pro to every future automation the product ever
+gains — including capability the product intends to sell as separate modules rather than fold into the
+Pro price (see epic #5032 for the third-party side of that surface). That was a wider promise than the
+product intends to keep, made on the one page an acquirer reads as the offer. The promise itself is not
+withdrawn: what Pro includes today keeps growing as the gates in the table above grow. The rewritten
+line, «Pro росте разом із продуктом… Деякі просунуті можливості вийдуть окремими модулями — поза ціною
+Pro» (`Pricing.Pro.Growing`), and the metadata line, «…і Pro — за автоматизацію, яку він уже дає»
+(`Pricing.MetaDescription`), say the same bounded thing: Pro's growth is real, but a capability sold as
+a separate module is still an automation gain, just not one Pro's price covers. Written by
+`flowos-content-author`, not improvised here.
 
 ## Where the numbers come from — and what happens when they are absent
 
