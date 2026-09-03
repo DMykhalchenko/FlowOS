@@ -58,6 +58,8 @@ public sealed class SitemapCoverageTests
         ["/contacts"] = "static — seller legal entity, registration, address, email, phone, support hours",
         ["/s/{Slug}"] = "one per LISTABLE studio — the catalog's own predicate, shared in code via IPublicStudioDirectoryClient.GetAllListableStudiosAsync",
         ["/s/{Slug}/classes"] = "one per listable studio, same predicate",
+        // #4765 — the public storefront, same listable-studio predicate as classes.
+        ["/s/{Slug}/shop"] = "one per listable studio, same predicate",
         ["/pages/{TenantSlug}/{Slug}"] = "one per Published ContentPage whose tenant is listable (IContentPageRepository.ListPublishedPagesAsync)",
         ["/p/{Slug}"] = "one per PUBLIC profile (IPractitionerProfileRepository.ListPublicProfilesAsync — Draft/Suspended/Deleted are hidden by the page, so they are not advertised)",
         ["/p/{ActorSlug}/pages/{PageSlug}"] = "one per Published PlatformContentPage whose author has a public profile",

@@ -118,6 +118,20 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
         Assert.NotEmpty(await fake.Content.ReadAsStringAsync());
     }
 
+    // #4765 — the new StudioShopRoute joins the same studioMatch chain as classes/home; asserted
+    // directly since a regex slip (e.g. matching "/shopping" or missing the trailing-slash case) would
+    // otherwise only be caught by inspection.
+    [Fact]
+    public async Task UnknownStudioShopSlug_AnswersHttp404_WhileTheRealOneAnswers200()
+    {
+        var real = await _client.GetAsync("/s/real-studio/shop");
+        var fake = await _client.GetAsync("/s/no-such-studio/shop");
+
+        Assert.Equal(HttpStatusCode.OK, real.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, fake.StatusCode);
+        Assert.NotEmpty(await fake.Content.ReadAsStringAsync());
+    }
+
     // A suspended tenant must answer exactly like an unknown one — the one-message rule, now over HTTP
     // status too, not just the body (spec → Required states).
     [Fact]

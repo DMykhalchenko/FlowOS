@@ -42,6 +42,9 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex StudioClassesRoute =
         new(@"^/s/(?<slug>[^/]+)/classes/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex StudioShopRoute =
+        new(@"^/s/(?<slug>[^/]+)/shop/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex StudioHomeRoute =
         new(@"^/s/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -201,7 +204,9 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IPublicPlatformContentClient platformContentPages,
         CancellationToken cancellationToken)
     {
-        var studioMatch = StudioClassesRoute.Match(path) is { Success: true } classes ? classes : StudioHomeRoute.Match(path);
+        var studioMatch = StudioClassesRoute.Match(path) is { Success: true } classes ? classes
+            : StudioShopRoute.Match(path) is { Success: true } shop ? shop
+            : StudioHomeRoute.Match(path);
         if (studioMatch.Success)
         {
             var tenant = await tenants.FindBySlugAsync(studioMatch.Groups["slug"].Value, cancellationToken)

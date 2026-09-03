@@ -1,0 +1,206 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.shp-not-found {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 48px 24px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--sumi-3, #897e6c);
+    text-align: center;
+}
+
+.shp-shell {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.shp-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.shp-studio-home {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -11px 0;
+    padding: 11px 0;
+    color: inherit;
+    text-decoration: none;
+    width: fit-content;
+}
+
+@media (hover: hover) {
+    .shp-studio-home:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+
+.shp-studio-home:focus-visible {
+    outline: 2px solid var(--sumi, #2a2620);
+    outline-offset: 2px;
+}
+
+.shp-studio-name {
+    margin: 0;
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+    line-height: 1.2;
+}
+
+.shp-subtitle {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-2, #574f43);
+}
+
+.shp-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.shp-card {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--paper-2, #f3ecdd);
+    border: 1px solid var(--line-1, rgba(42,38,32,.1));
+}
+
+.shp-card--out .shp-img {
+    opacity: .5;
+}
+
+.shp-img {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    background: var(--paper-1, #ece2ca);
+    overflow: hidden;
+}
+
+.shp-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.shp-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.shp-name {
+    margin: 0;
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+    line-height: 1.3;
+}
+
+.shp-cat {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 12px;
+    color: var(--sumi-3, #897e6c);
+}
+
+.shp-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.shp-price {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+}
+
+/* --sumi-2, not --sumi-3 (#3438 pattern) — same AA floor the classes page's meta lines use. */
+.shp-stock {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 12px;
+    color: var(--sumi-2, #574f43);
+}
+
+.shp-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 32px 16px;
+    text-align: center;
+}
+
+.shp-empty-msg {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-2, #574f43);
+}
+
+.shp-empty-action {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink, #4b6132);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .shp-empty-action:hover { text-decoration: underline; }
+}
+
+/* Loading skeleton (zero layout shift) — same pattern as StudioClassesPage's cls-skel. */
+.shp-skel {
+    border-radius: 8px;
+    background: var(--paper-2, #f3ecdd);
+    animation: shp-pulse 1.4s ease-in-out infinite;
+}
+
+.shp-skel--hdr {
+    height: 28px;
+    width: 55%;
+    margin-bottom: 4px;
+}
+
+.shp-skel--card {
+    height: 88px;
+    border-radius: 12px;
+}
+
+@keyframes shp-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shp-skel { animation: none; }
+}
+
+@media (max-width: 480px) {
+    .shp-shell {
+        padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+    }
+}
