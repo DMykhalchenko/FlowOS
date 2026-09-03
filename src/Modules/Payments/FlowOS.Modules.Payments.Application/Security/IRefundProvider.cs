@@ -16,11 +16,19 @@ public enum RefundOutcome
 
 public sealed record RefundResult(RefundOutcome Outcome, string? FailureCode = null);
 
-// DEC-069-A (#3419) ruling #3 — v1 ships one implementation of this seam, LiqPayRefundProvider. Monobank
-// is a fast follow behind the same interface once its invoice/cancel semantics are verified against live
-// docs; this interface is that seam, not a promise that a second implementation exists yet.
+// DEC-069-A (#3419) ruling #3 — v1 shipped one implementation of this seam, LiqPayRefundProvider. It is a
+// seam per RAIL, not a single service: which one a refund goes to is decided by the provider that took
+// the money (DEC-094 rule 1), read off the charge row's own Payment.Provider and resolved through
+// IRefundProviderRegistry. #5054 — until then the only registered implementation was resolved
+// unconditionally, so a monobank charge was refunded through LiqPay carrying a monobank invoice
+// reference: it cannot land, and the reconciliation worker then re-queries LiqPay about it forever.
 public interface IRefundProvider
 {
+    // The rail this implementation refunds. The registry keys on it, and two implementations claiming the
+    // same one is a configuration error that refuses rather than picking arbitrarily (on first resolution,
+    // which ProductionServiceGraphTests turns into a build failure).
+    PaymentProvider Provider { get; }
+
     // #4544 — the PAYEE, not the tenant: a refund must go back through the very connection that took the
     // money (DEC-094 rule 1), and under hoteling that is the event's owner rather than the venue. Read it
     // off the order the settlement belongs to; refunding through a different party's credential is

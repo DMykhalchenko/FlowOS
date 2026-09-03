@@ -99,10 +99,11 @@ public sealed class BookingSettlesToTheEventOwnerTests
         orders.FindAsync(order.Id, Venue, Arg.Any<CancellationToken>()).Returns(order);
 
         var provider = Substitute.For<IRefundProvider>();
+        provider.Provider.Returns(PaymentProvider.LiqPay); // #5054 — the registry resolves by rail
         provider.RefundAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
-        await new SettleRefundHandler(payments, orders, provider).HandleAsync(
+        await new SettleRefundHandler(payments, orders, new RefundProviderRegistry([provider])).HandleAsync(
             new SettleRefundCommand(Venue, charge.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         await provider.Received(1).RefundAsync(practitioner, charge.ProviderOrderRef, 25_000, Arg.Any<CancellationToken>());

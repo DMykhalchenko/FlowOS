@@ -154,6 +154,15 @@ public static class DomainErrorCodes
         public const string MonobankNotConfigured = "payment.monobank_not_configured";
         public const string MonobankInvalidSignature = "payment.monobank_invalid_signature";
         public const string MonobankInvoiceCreateFailed = "payment.monobank_invoice_create_failed";
+        // #5054 — a refund was requested for a rail with no refund implementation registered. Distinct
+        // from "not configured": the studio's connection is fine, FlowOS simply cannot reverse a charge
+        // on that provider yet. User-facing, because the host presses «Повернути» and must be told why
+        // nothing happened rather than watching a refund that silently went to the wrong provider.
+        public const string RefundProviderUnsupported = "payment.refund_provider_unsupported";
+        // #5054 — two refund implementations claim the same rail. A composition mistake with no safe
+        // resolution, so it refuses rather than picking one; localized because it surfaces through the
+        // same host-facing catch as every other payment error, and a raw key on screen is #4671 again.
+        public const string RefundProviderDuplicate = "payment.refund_provider_duplicate";
         public const string StoredMethodTokenRequired = "payment.stored_method_token_required";
         public const string StoredMethodTokenHashRequired = "payment.stored_method_token_hash_required";
         public const string StoredMethodNotFound = "payment.stored_method_not_found";

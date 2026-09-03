@@ -28,6 +28,8 @@ public sealed class LiqPayRefundProvider : IRefundProvider
         _credentialResolver = credentialResolver;
     }
 
+    public PaymentProvider Provider => PaymentProvider.LiqPay;
+
     public Task<RefundResult> RefundAsync(ConnectionOwner payee, string providerOrderRef, long amountKopecks, CancellationToken cancellationToken)
         => CallAsync(payee, providerOrderRef, "refund", amountKopecks, cancellationToken);
 

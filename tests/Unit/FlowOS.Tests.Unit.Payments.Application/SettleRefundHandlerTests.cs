@@ -70,6 +70,16 @@ public sealed class SettleRefundHandlerTests
         return orders;
     }
 
+    // #5054 — the handler now resolves the refund seam by RAIL. These cases all charge through LiqPay,
+    // so the substitute declares that rail and the registry hands it back. Stubbing Provider explicitly
+    // rather than leaning on the enum's default: a substitute that answered the default would pass this
+    // suite even if the handler asked for a rail nobody charged.
+    private static IRefundProviderRegistry Registry(IRefundProvider provider)
+    {
+        provider.Provider.Returns(PaymentProvider.LiqPay);
+        return new RefundProviderRegistry([provider]);
+    }
+
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
@@ -89,7 +99,7 @@ public sealed class SettleRefundHandlerTests
         provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
-        var handler = new SettleRefundHandler(payments, Orders(order), provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
         var attempt = await handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
@@ -114,7 +124,7 @@ public sealed class SettleRefundHandlerTests
         provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedRejected, "insufficient_funds")));
 
-        var handler = new SettleRefundHandler(payments, Orders(order), provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
         var attempt = await handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
@@ -138,7 +148,7 @@ public sealed class SettleRefundHandlerTests
         provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.Unknown)));
 
-        var handler = new SettleRefundHandler(payments, Orders(order), provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
         var attempt = await handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
@@ -162,7 +172,7 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(pendingAttempt, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        var handler = new SettleRefundHandler(payments, Orders(order), provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
@@ -180,7 +190,7 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        var handler = new SettleRefundHandler(payments, Orders(order), provider);
+        var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
