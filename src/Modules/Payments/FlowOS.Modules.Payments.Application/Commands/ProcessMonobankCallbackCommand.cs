@@ -117,10 +117,23 @@ public sealed class ProcessMonobankCallbackHandler
             // An unrecognised status therefore leaves the payment UNCHANGED and says so, the same shape
             // #2371 settled on two blocks below for a callback that carries no status at all. Guessing
             // "failed" from an unknown word is the one answer that cannot be walked back.
-            if (command.Status is "success" or "processing")
+            // #5052 — `processing` is NOT a settlement. It sits in monobank's invoice-status vocabulary
+            // alongside created and hold as an in-flight state, and settling on it hands the client a seat
+            // and a membership before the money is confirmed. Should the invoice then resolve to failure,
+            // nothing can walk that back: the row is Completed, so IsSettleable is false and the failure
+            // branch below returns without touching it — the mirror image of the #3830 trap above.
+            //
+            // Only a terminal outcome moves the payment. The three known non-terminal states are named
+            // explicitly rather than left to the unrecognised-status branch, so that a genuinely unknown
+            // word still raises a warning while an ordinary in-flight ping does not.
+            if (command.Status is "success")
                 payment.MarkCompletedByMonobank(command.RawBody, now);
             else if (command.Status is "failure" or "expired" or "reversed")
                 payment.MarkFailedByMonobank(command.FailureCode ?? "monobank.provider_failed", command.RawBody, now);
+            else if (command.Status is "created" or "processing" or "hold")
+                _logger.LogInformation(
+                    "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",
+                    command.InvoiceId, command.Status);
             else
                 _logger.LogWarning(
                     "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",

@@ -435,6 +435,14 @@ This is a source of truth for:
 - Error Code: `payment.amount_invalid` (negative amount guard, shared with `Order.Create`)
 - Note: Decided 2026-07-31 (Zenbook↔Tesseract, issue #3447 comment thread) as option 1 of four considered ("recalculate" vs. "forgive silently" vs. "forbid the reschedule" vs. "tenant policy"): recalculating is the only option where the order's own number always equals what is actually owed, and a comp/waiver stays a deliberate human act rather than a side effect of moving a booking.
 
+### INV-PAY-020
+- Context: Payments
+- Aggregate: Payment (application-enforced — `ProcessMonobankCallbackHandler` status classification, #5052)
+- Rule: A payment is settled only by a **terminal** provider outcome. A provider's non-terminal status — monobank's `created`, `processing` and `hold` — leaves the payment `Pending` and is never treated as money received. The classification lives in the application layer by necessity: the aggregate is told an *intent* (`MarkCompletedByMonobank`) and never sees the provider's vocabulary, so it cannot enforce this itself.
+- Severity: Critical
+- Note (#5052): settling on `processing` grants the membership and confirms the seat before the money is confirmed, and it cannot be walked back — the row is `Completed`, so `IsSettleable` is false and the `failure` that follows returns without touching it. That is the mirror image of the #3830 trap in the same method, where an intermediate status was read as a *refusal* instead. Both directions have the same root: an in-flight status is not an outcome.
+- Note: This invariant governs **which** callback may settle, not **which of several** callbacks wins. Monobank does not guarantee webhook ordering and names `modifiedDate` as the tiebreaker; FlowOS reads neither, so today the first terminal callback wins permanently. Tracked separately as #5060, because correcting a terminal state means re-granting a membership and re-taking a possibly-resold seat — a compensation path, not a status flip.
+
 ---
 
 ## Notifications

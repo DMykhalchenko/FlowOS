@@ -1288,11 +1288,16 @@ public sealed class PaymentApplicationTests
     // Failed. That was invisible while nothing consumed MonobankPaymentFailed; once a subscriber cancels
     // the membership purchase and voids its order on that event, the genuine "success" that follows is
     // swallowed by MarkCompletedByMonobank's IsSettleable guard and the client is charged for nothing.
+    //
+    // #5052 renamed this from "UnrecognisedStatus": hold and created are now classified explicitly as
+    // known non-terminal states rather than falling through to the unknown-word branch. The behaviour
+    // asserted here is the same for both branches — the payment is left alone — which is what the name
+    // now says.
     [Theory]
     [InlineData("hold")]
     [InlineData("created")]
     [InlineData("some_status_monobank_added_later")]
-    public async Task ProcessMonobankCallback_UnrecognisedStatus_LeavesThePaymentPending(string status)
+    public async Task ProcessMonobankCallback_NonSettlingStatus_LeavesThePaymentPending(string status)
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_hold" };
@@ -1314,6 +1319,69 @@ public sealed class PaymentApplicationTests
         // Failed here would swallow the real settlement silently, which is the defect, not the status.
         payment.MarkCompletedByMonobank("{}", DateTimeOffset.UtcNow);
         Assert.Equal(PaymentStatus.Completed, payment.Status);
+    }
+
+    // #5052 — `processing` used to sit in the SUCCESS branch, so an in-flight invoice settled the payment
+    // before the money was confirmed. The status assertion alone would not catch a regression that merely
+    // stopped raising the event, so the discriminating assertion is the EVENT: MonobankPaymentCompleted is
+    // what grants the membership and confirms the seat, and it must not exist for a non-terminal status.
+    [Fact]
+    public async Task ProcessMonobankCallback_ProcessingStatus_DoesNotSettleThePayment()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_proc" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-proc", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_proc", "processing", null, "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_proc"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status);
+        Assert.DoesNotContain(
+            payment.DomainEvents,
+            e => e is FlowOS.Modules.Payments.Domain.Events.MonobankPaymentCompleted);
+    }
+
+    // The control for the test above: leaving `processing` alone must not have cost us the settlement that
+    // follows it. Without this, "never settles on processing" would be satisfied by a handler that never
+    // settles at all — monobank's docs allow success to arrive either side of processing, so both orders
+    // are asserted rather than the one that reads as natural.
+    [Theory]
+    [InlineData("processing", "success")]
+    [InlineData("success", "processing")]
+    public async Task ProcessMonobankCallback_ProcessingAroundSuccess_StillCompletesExactlyOnce(string first, string second)
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_seq" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-seq", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance);
+
+        foreach (var status in new[] { first, second })
+        {
+            await handler.HandleAsync(
+                new ProcessMonobankCallbackCommand("inv_seq", status, null, "{}", "sig"),
+                CancellationToken.None);
+        }
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_seq"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+
+        // Exactly one, whichever order they arrived in: the membership must not be granted twice.
+        Assert.Single(
+            payment.DomainEvents,
+            e => e is FlowOS.Modules.Payments.Domain.Events.MonobankPaymentCompleted);
     }
 
     // The other half of the whitelist: a genuine terminal refusal must still fail the payment, or the
