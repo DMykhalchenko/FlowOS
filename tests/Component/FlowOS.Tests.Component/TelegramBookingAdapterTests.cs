@@ -59,6 +59,8 @@ public sealed class TelegramBookingAdapterTests
             resolveClient: null!,
             isSlotInstructor: null!,
             users: null!,
+            students: null!,
+            practitioners: null!,
             usableMembership: null!,
             tenantStatus: null!);
 
