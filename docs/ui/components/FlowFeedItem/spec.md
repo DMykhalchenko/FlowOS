@@ -22,7 +22,7 @@ Reflects the shipped `FlowCard.razor` (#1944).
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Item` | `IEventFeedItem` | — *(EditorRequired)* | The projected row: instructor/studio, title, time/location, capacity, `AccentElement`, `MetaIcon` (the detail line's glyph, default `location-pin` — #4023), `BookingId`. |
+| `Item` | `IEventFeedItem` | — *(EditorRequired)* | The projected row: instructor/studio, title, time/location, capacity, `AccentElement`, `MetaIcon` (the detail line's glyph, default `location-pin` — #4023), `BookingId`, `IsGuestInstructor` (eyebrow "· гість" marker, default `false` — #4936/DEC-105). |
 | `OnOpen` | `EventCallback` | — | Next-move — invoked by the trailing open-detail chevron (`fc-open`). |
 | `Depth` | `int` | `0` | Distance from the «зараз» focus (§6 perspective). `0` = focus (full size + lit take line + avatar aura); higher recedes and fades. Clamped to `[0..4]` for the CSS class. |
 | `Stream` | `bool` | `false` | Suppresses the ended-class past-mark (`fc-card--past` grayscale + «Відбулося» / §6c) so a finished row reads as ordinary and ages out unmarked. Per-row time (`fc-rtime`/`fc-rwhen`) is unaffected — a stream still shows *when*. Set on the **student living-stream facet** (#3334, drum retired) and on **«Клієнти»** (#3373, drum kept — see §6c note below for why); every other operational (teacher/host) feed leaves it `false` and keeps the mark. |
@@ -163,6 +163,21 @@ The right column's relative day (`fc-rwhen`) covers ±a week in words (today · 
 
 - **Composes:** `FlowAvatar` (person accent — thin ring + discipline aura), `FlowIcon` (check badge, location pin, open chevron). Type-accent projections use the squircle `FlowIcon` (border-radius 33%, type colour).
 - **Composed by:** the **FeedPage drum** (`Components/Pages/Student/FeedPage.razor` → `.fd-item` wrappers), and detail sheets (the *expanded* same item). **Not** composed by any `FlowFeed<TItem>` — that host was removed (#1944).
+
+## Guest instructor marker (#4936 / DEC-105, owner ruling 2026-09-03)
+
+A teacher with an **Active** `StudioCollaboration` at the row's tenant is a **guest**, not a resident —
+`IEventFeedItem.IsGuestInstructor` (default `false`) says so; `DiscoveryFeedSource` (shared by
+`FollowedStudiosFeedSource`) is the only source that populates it today, by joining each instructor
+actor's collaborations to the slot's tenant. The row is otherwise byte-identical to a resident's — same
+accent, same essence, same detail line — so without a marker a studio's own audience cannot tell it hosts
+this person rather than employs them, which is the legibility DEC-105 left open.
+
+The eyebrow (`fc-studio`, §6 person-focus law: studio-only for a person row) appends `" · <label>"` when
+`IsGuestInstructor` is true — the same "append a label" shape the booked-state row already uses (mockup:
+*Booked state*, «… · ви записані»). **Text only, one neutral ink** (`--sumi`, canon §6a-ink) — no colour,
+no badge, no second line. The label is `Localizer["Feed.GuestInstructor"]` (`Feed.GuestInstructor` resx
+key, en "guest" / uk "гість").
 
 ## Discrepancies / backlog
 

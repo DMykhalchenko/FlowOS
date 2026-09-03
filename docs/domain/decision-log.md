@@ -4849,3 +4849,40 @@ broken one (#4788).
 - Risks if Delayed: none — #4952 simply cannot ship without this boundary decided; the domain model
   reflects it as of this entry.
 - Next Action: none; implemented in the same change as #4952.
+
+## DEC-110
+- Title: A guest teacher's row carries an eyebrow marker («… · гість») distinguishing them from a
+  studio's resident instructors in the studio's own audience feed
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (owner ruling via #4936, 2026-09-03), recorded by Zenbook
+- Supersedes: nothing. Closes the second of DEC-105's two open questions (the first closed by
+  DEC-108) — whether a guest teacher needs a distinguishing mark or undifferentiated presence is
+  enough.
+- Related: #4936 (Task), #4906 / DEC-105 (guest teacher is a derived fact: a `StudioInstructor` whose
+  `LinkedActorId` holds an Active `StudioCollaboration` at that tenant), #4334 (Epic), DEC-108 (the
+  sibling ruling that closed DEC-105's first question), `docs/ui/components/FlowFeedItem/spec.md`,
+  `docs/ui/component-canon.md` §6
+- Context: DEC-105 established that the audience-exchange the product wants — "the studio's own
+  audience becomes an asset it can offer the teacher" — already reaches the audience today via
+  `FollowedStudiosFeedSource` + `DiscoveryFeedSource`, with the row reading identically whether the
+  instructor is a resident or a guest. #4935/DEC-108 measured that the card already carries the
+  teacher's name, face and discipline aura, which narrows the remaining question to wording/form, not
+  reach: should the row say *this person is a guest here*.
+- Decision:
+  - **Yes — a small eyebrow marker, not a badge or a new visual element.** The eyebrow (`fc-studio`,
+    studio-only for a person row per canon §6) appends `" · гість"` when the instructor is a guest,
+    the same "append a label" shape the booked-state row already uses (`FlowFeedItem` mockup, «…
+    ви записані»). Text only, one neutral ink (`--sumi`, canon §6a-ink) — no colour, no badge, no
+    second line.
+  - **"Guest" is per (actor, tenant), not per actor** — a practitioner can be a resident of one studio
+    and a guest at another, so `IsGuestInstructor` is computed against the row's own tenant, not
+    "has any active collaboration anywhere."
+  - **Scope: `DiscoveryFeedSource` only** (shared by `FollowedStudiosFeedSource`) — the two sources
+    named in DEC-105 as already carrying the audience-exchange. `IEventFeedItem.IsGuestInstructor`
+    defaults `false`, so every other projection is byte-identical.
+- Impacted Docs: `docs/ui/components/FlowFeedItem/spec.md` (new *Guest instructor marker* section,
+  `Item` API row), `docs/ui/component-canon.md` §6 (person-focus row law), `FlowFeedItem/mockup.html`
+  (new example row), `PublicResource.resx`/`.uk.resx` (`Feed.GuestInstructor`).
+- Risks if Delayed: none — #4936 simply does not close without this ruling.
+- Next Action: none; implemented in the same change as #4936.

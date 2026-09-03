@@ -1738,6 +1738,9 @@
   <data name="Feed.Booked" xml:space="preserve">
     <value>У вас є запис</value>
   </data>
+  <data name="Feed.GuestInstructor" xml:space="preserve">
+    <value>гість</value>
+  </data>
   <data name="Feed.Happened" xml:space="preserve">
     <value>Відбулося</value>
   </data>

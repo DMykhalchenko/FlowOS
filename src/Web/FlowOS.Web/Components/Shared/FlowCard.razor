@@ -21,7 +21,14 @@
         @* Person-focus (#2097, layout Smith 2026-07-09): left column stacks studio (context) →
            teacher (essence) → practice name (detail). With no named instructor the practice name
            takes the essence line and there is no separate practice row. *@
-        <div class="fc-studio">@Item.StudioName</div>
+        <div class="fc-studio">
+            @Item.StudioName
+            @if (Item.IsGuestInstructor)
+            {
+                @* #4936 / DEC-105 — same eyebrow line, "· <label>" pattern already used for studio · class. *@
+                <span class="fc-studio-guest">&nbsp;· @Localizer["Feed.GuestInstructor"]</span>
+            }
+        </div>
         <div class="fc-title">@_essence</div>
         @if (_hasPractice || !string.IsNullOrEmpty(Item.Location))
         {

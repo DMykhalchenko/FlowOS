@@ -42,4 +42,13 @@ public interface IEventFeedItem : IFeedItem
     // most projections that populate StudioName populate it with an actual name (a studio, a client), so
     // the default keeps every existing projection byte-identical; the status-eyebrow ones override it.
     bool StudioNameIsEntityName => true;
+
+    // #4936 / DEC-105 — whether the row's instructor is a GUEST at StudioName rather than a resident:
+    // a StudioInstructor whose LinkedActorId holds an Active StudioCollaboration at that tenant. The
+    // studio's own audience (FollowedStudiosFeedSource) and Discover both read the same eyebrow, so a
+    // guest teacher's class reads identically to a resident's unless the row says otherwise — DEC-105
+    // left that legibility question open. Defaults false: only the two sources that resolve a
+    // per-tenant collaboration join (DiscoveryFeedSource, shared by FollowedStudiosFeedSource) can
+    // populate it; every other projection keeps its byte-identical eyebrow.
+    bool IsGuestInstructor => false;
 }
