@@ -31,6 +31,8 @@ Below the three raw SEO `FlowLineField`s, inside the same `<details>` disclosure
 
 Same three `EditContent.*Placeholder` resx strings render as each field's `Hint` caption here too (#4844) — this route reuses the identical `EditContent.MetaTitle`/`MetaDescription`/`OgImageUrl` labels and their `*Placeholder` help text from `AdminResource`, so the fix landed on both editors in one change (`../../../admin/content/[Id]/spec.md` §SEO preview has the full rationale).
 
+Same `MaxLength`/`CounterThreshold` pair on all three fields too (#4847), landed on both editors together — see `../../../admin/content/[Id]/spec.md`'s SEO preview section for the values and rationale (`FlowLineField`'s own canon has the component-level behaviour).
+
 ## Required states (page-canon §8)
 
 | State | Handling |

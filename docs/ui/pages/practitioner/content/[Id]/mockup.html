@@ -22,6 +22,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .lf label { display:block; font-size:12px; color:var(--sumi-3); margin-bottom:4px; }
 .lf input { width:100%; border:none; border-bottom:1px solid var(--line-1); background:transparent; font:14px var(--sans); color:var(--sumi); padding:6px 2px; }
 .lf input:focus { outline:none; border-bottom-color:var(--take); }
+.lf-counter { margin:5px 0 0; font-size:11px; color:var(--sumi-3); text-align:right; }
+.lf-counter-over { color:var(--ouchre-ink); }
 .drum { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:16px 0; margin:20px 0; color:var(--sumi-3); font-size:13px; }
 details.seo { margin-bottom:20px; }
 details.seo summary { font-size:12px; color:var(--sumi-3); cursor:pointer; }
@@ -54,7 +56,8 @@ details.seo summary { font-size:12px; color:var(--sumi-3); cursor:pointer; }
   <div class="lf"><label>Slug</label><input value="pro-praktyku"></div>
   <div class="drum">[ блок-редактор — заголовок, markdown, cta, embed, галерея ]</div>
   <details class="seo"><summary>SEO</summary>
-    <div class="lf"><label>Meta title</label><input placeholder="Назва для пошуковиків"></div>
+    <div class="lf"><label>Meta title</label><input placeholder="Назва для пошуковиків" maxlength="300"></div>
+    <p class="lf-counter">0/60</p>
   </details>
   <p class="msg msg-ok">Збережено.</p>
   <div class="secondary">

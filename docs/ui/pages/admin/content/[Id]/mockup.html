@@ -33,6 +33,8 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
 .flow-field-row { margin-bottom:18px; }
 .flow-field-row label { display:block; font-size:var(--text-sm); color:var(--sumi-2); margin-bottom:6px; }
 .flow-input { width:100%; border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:8px 10px; font:14px var(--sans); background:var(--paper); color:var(--sumi); }
+.field-counter { margin:5px 0 0; font-size:11px; color:var(--sumi-3); text-align:right; }
+.field-counter.over { color:var(--ouchre-ink); }
 .block-editor { border:1px dashed var(--line-1); border-radius:var(--r-md); padding:16px; color:var(--sumi-3); font-size:13px; }
 details.seo { margin-bottom:18px; }
 details.seo summary { font-size:13px; color:var(--sumi-3); cursor:pointer; }
@@ -105,9 +107,9 @@ details.seo summary { font-size:13px; color:var(--sumi-3); cursor:pointer; }
     <div class="flow-field-row"><label>Slug</label><input class="flow-input" value="about-us"></div>
     <div class="flow-field-row"><label>Blocks</label><div class="block-editor">2 blocks · RichText, Image</div></div>
     <details class="seo" open><summary>SEO</summary>
-      <div class="flow-field-row"><label>Meta title</label><input class="flow-input" placeholder="(falls back to Title)"></div>
-      <div class="flow-field-row"><label>Meta description</label><input class="flow-input"></div>
-      <div class="flow-field-row"><label>OG image URL</label><input class="flow-input"></div>
+      <div class="flow-field-row"><label>Meta title</label><input class="flow-input" placeholder="(falls back to Title)" maxlength="300"><p class="field-counter">0/60</p></div>
+      <div class="flow-field-row"><label>Meta description</label><input class="flow-input" maxlength="500"><p class="field-counter">0/155</p></div>
+      <div class="flow-field-row"><label>OG image URL</label><input class="flow-input" maxlength="1000"><p class="field-counter">0/1000</p></div>
       <!-- SeoPreviewCard (#2270) — own canon+mockup at docs/ui/components/SeoPreviewCard/ -->
       <div class="seopv">
         <section class="seopv-block">

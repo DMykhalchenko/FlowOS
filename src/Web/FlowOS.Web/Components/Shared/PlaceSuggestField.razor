@@ -22,6 +22,7 @@
     <FlowLineField Label="@Label"
                    Name="@Name"
                    Value="@Value"
+                   MaxLength="@MaxLength"
                    OnValueChange="OnInputChanged"
                    @attributes="InputAttributes" />
     @* Gated on the provider, not only on having rows — see StudioSettingsBody's identical note: a
@@ -54,6 +55,7 @@
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
     [Parameter] public string? Name { get; set; }
     [Parameter] public string Value { get; set; } = string.Empty;
+    [Parameter] public int? MaxLength { get; set; }
     // Fired on every commit — typed (on change/blur, same as FlowLineField) AND on a suggestion pick.
     // The component owns typing + suggestions only, never a save: StudioSettingsBody auto-saves per row
     // (#2648) from this callback, ProfileBioEditBody batches into its contextual dock (§4a) instead —

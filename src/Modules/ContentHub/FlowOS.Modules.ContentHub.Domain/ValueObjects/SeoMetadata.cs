@@ -13,6 +13,9 @@ public readonly record struct SeoMetadata(
 
     public const int DescriptionExcerptMaxLength = 155;
 
+    /// <summary>Practical title length before a search-engine snippet truncates it — not the persisted column width (#4847).</summary>
+    public const int TitleExcerptMaxLength = 60;
+
     private static readonly Regex MarkdownImagePattern = new(@"!\[[^\]]*\]\([^)]*\)", RegexOptions.Compiled);
     private static readonly Regex MarkdownLinkPattern = new(@"\[([^\]]*)\]\([^)]*\)", RegexOptions.Compiled);
     private static readonly Regex MarkdownLineMarkerPattern =

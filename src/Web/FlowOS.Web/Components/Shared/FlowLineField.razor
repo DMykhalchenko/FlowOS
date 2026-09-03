@@ -28,8 +28,10 @@
            required="@Required"
            disabled="@Disabled"
            placeholder=" "
+           maxlength="@MaxLength"
            class="lf-input @CssClass"
            @onchange="OnChange"
+           @oninput="OnInput"
            @attributes="AdditionalAttributes" />
     <label for="@_id" class="lf-label">@Label</label>
     <div class="lf-bar" aria-hidden="true"></div>
@@ -61,6 +63,11 @@
     <p class="lf-hint flow-muted">@Hint</p>
 }
 
+@if (CounterThreshold is { } threshold)
+{
+    <p class="lf-counter @(LiveLength > threshold ? "lf-counter-over" : "")" aria-live="polite">@LiveLength/@threshold</p>
+}
+
 @if (!string.IsNullOrWhiteSpace(ForgotLink))
 {
     <a href="@ForgotLink" class="lf-forgot">@EffectiveForgotLabel</a>
@@ -83,6 +90,19 @@
     // the phone format hint (Common.PhoneFormatHint) — folded into the component so callers stop repeating it.
     [Parameter] public string? Hint { get; set; }
 
+    // #4847 — hard cap matching the persisted column width, so a value that would fail SaveChanges as a
+    // database error is instead unreachable from the form. Native maxlength, not client validation.
+    [Parameter] public int? MaxLength { get; set; }
+
+    // #4847 — the PRACTICAL limit (e.g. where a search snippet truncates), deliberately not MaxLength:
+    // a value can be well under the column width and still read as "too long" for what actually shows.
+    // Renders a live "N/threshold" counter, tinted once N exceeds threshold. Updates on @oninput (below),
+    // NOT through the CurrentValue/@onchange commit pipeline the rest of this component uses — it only
+    // ever writes the private _liveLength field, never CurrentValueAsString, so it cannot reproduce the
+    // per-keystroke reset the class-level comment warns about (nothing here feeds back into the input's
+    // bound `value` attribute mid-typing).
+    [Parameter] public int? CounterThreshold { get; set; }
+
     private string EffectiveForgotLabel => ForgotLabel ?? Localizer["SignIn.ForgotPassword"];
 
     /// Legacy standalone change callback (raw ChangeEventArgs) — preserved for the Value/OnValueChange
@@ -93,6 +113,14 @@
 
     private readonly string _id = $"lf-{Guid.NewGuid():N}";
     private bool _showPassword;
+
+    // #4847 — null until the user types; falls back to the bound value's length (handles a field that
+    // loads pre-filled). Set only from OnInput, never from a parameter re-render, so a sibling field's
+    // unrelated change re-rendering this component mid-typing can't snap the counter back — the same
+    // hazard the class-level comment describes for CurrentValueAsString, avoided here by never routing
+    // through it.
+    private int? _typedLength;
+    private int LiveLength => _typedLength ?? CurrentValueAsString?.Length ?? 0;
 
     private string InputType => Type == "password" && _showPassword ? "text" : Type;
 
@@ -126,6 +154,10 @@
         CurrentValueAsString = e.Value?.ToString();
         await OnValueChange.InvokeAsync(e);
     }
+
+    // #4847 — per-keystroke, deliberately: only feeds the counter (never CurrentValue/the EditContext),
+    // so it carries none of the reset risk @onchange-only binding exists to avoid.
+    private void OnInput(ChangeEventArgs e) => _typedLength = e.Value?.ToString()?.Length ?? 0;
 
     // Mirrors PhoneNumber.Normalize (FlowOS.BuildingBlocks.Domain.Contact) so a value that will fail
     // server-side is already visibly wrong before submit: strip everything but digits, restoring a

@@ -3,6 +3,7 @@
 @using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Modules.ContentHub.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Localization
@@ -85,14 +86,20 @@
                             <FlowLineField Label="@Localizer["EditContent.MetaTitle"]"
                                            Name="content-meta-title"
                                            Hint="@Localizer["EditContent.MetaTitlePlaceholder"]"
+                                           MaxLength="300"
+                                           CounterThreshold="SeoMetadata.TitleExcerptMaxLength"
                                            @bind-Value="_model.MetaTitle" />
                             <FlowLineField Label="@Localizer["EditContent.MetaDescription"]"
                                            Name="content-meta-description"
                                            Hint="@Localizer["EditContent.MetaDescriptionPlaceholder"]"
+                                           MaxLength="500"
+                                           CounterThreshold="SeoMetadata.DescriptionExcerptMaxLength"
                                            @bind-Value="_model.MetaDescription" />
                             <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]"
                                            Name="content-og-image"
                                            Hint="@Localizer["EditContent.OgImagePlaceholder"]"
+                                           MaxLength="1000"
+                                           CounterThreshold="1000"
                                            @bind-Value="_model.OgImageUrl" />
                             <SeoPreviewCard Title="@(_model.Title ?? string.Empty)"
                                             MetaTitle="@_model.MetaTitle"

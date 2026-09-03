@@ -6,6 +6,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.ContentHub.Application.Commands
 @using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Modules.ContentHub.Domain.ValueObjects
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
@@ -83,9 +84,9 @@ else
         @* ── SEO (collapsed by default) ──────────────────────────────── *@
         <details class="ch-seo">
             <summary>@Localizer["EditContent.SeoSummary"]</summary>
-            <FlowLineField Label="@Localizer["EditContent.MetaTitle"]" Name="page-meta-title" Hint="@Localizer["EditContent.MetaTitlePlaceholder"]" @bind-Value="_model.MetaTitle" />
-            <FlowLineField Label="@Localizer["EditContent.MetaDescription"]" Name="page-meta-description" Hint="@Localizer["EditContent.MetaDescriptionPlaceholder"]" @bind-Value="_model.MetaDescription" />
-            <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]" Name="page-og-image" Hint="@Localizer["EditContent.OgImagePlaceholder"]" @bind-Value="_model.OgImageUrl" />
+            <FlowLineField Label="@Localizer["EditContent.MetaTitle"]" Name="page-meta-title" Hint="@Localizer["EditContent.MetaTitlePlaceholder"]" MaxLength="300" CounterThreshold="SeoMetadata.TitleExcerptMaxLength" @bind-Value="_model.MetaTitle" />
+            <FlowLineField Label="@Localizer["EditContent.MetaDescription"]" Name="page-meta-description" Hint="@Localizer["EditContent.MetaDescriptionPlaceholder"]" MaxLength="500" CounterThreshold="SeoMetadata.DescriptionExcerptMaxLength" @bind-Value="_model.MetaDescription" />
+            <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]" Name="page-og-image" Hint="@Localizer["EditContent.OgImagePlaceholder"]" MaxLength="1000" CounterThreshold="1000" @bind-Value="_model.OgImageUrl" />
             <SeoPreviewCard Title="@(_model.Title ?? string.Empty)"
                             MetaTitle="@_model.MetaTitle"
                             MetaDescription="@_model.MetaDescription"
