@@ -25,7 +25,7 @@
 @inject IEventDetailClient EventDetail
 @inject NavigationManager Nav
 @inject CreateBookingHandler BookingHandler
-@inject GenerateLiqPayCheckoutHandler CheckoutHandler
+@inject GenerateOnlineCheckoutHandler CheckoutHandler
 @inject IPaymentProviderConnectionsClient Payments
 @inject ResolveOrCreateLinkedClientHandler ResolveClient
 @inject FlowOS.Web.Booking.TrialEligibilityLookup TrialEligibility
@@ -177,8 +177,9 @@ else if (_state == BookState.Returned)
 }
 else if (_state == BookState.PayRedirect && _checkout is not null)
 {
-    @* The spot is reserved; the class is paid online. A scriptless native form POST to LiqPay's hosted
-       checkout (same pattern as the admin CheckoutPage) — CSP-safe (no inline script). *@
+    @* The spot is reserved; the class is paid online, against whichever provider the owner actually has
+       Connected (#5047 — never assumed to be LiqPay). Both branches are scriptless by construction — CSP
+       stays at script-src 'self', no inline script, no auto-navigate on render. *@
     <div class="bk-shell">
         <div class="bk-slot-card">
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
@@ -187,11 +188,21 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
             @DirectionsAction
         </div>
         <p class="bk-pay-prompt">@Localizer["Booking.ReservedPayPrompt", PriceDisplay]</p>
-        <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
-            <input type="hidden" name="data" value="@_checkout.Data" />
-            <input type="hidden" name="signature" value="@_checkout.Signature" />
-            <button type="submit" class="bk-confirm-btn">@Localizer["Booking.PayNow", PriceDisplay]</button>
-        </form>
+        @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
+        {
+            @* A native form POST needs script-generated fields for monobank's hosted checkout (there are
+               none — it is a plain redirect), so a link is the scriptless equivalent of the LiqPay form
+               below: one user gesture, no auto-navigate. *@
+            <a class="bk-confirm-btn" href="@_checkout.MonobankRedirectUrl">@Localizer["Booking.PayNow", PriceDisplay]</a>
+        }
+        else
+        {
+            <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+                <input type="hidden" name="data" value="@_checkout.LiqPayData" />
+                <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
+                <button type="submit" class="bk-confirm-btn">@Localizer["Booking.PayNow", PriceDisplay]</button>
+            </form>
+        }
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
     </div>
 }
@@ -320,7 +331,7 @@ else
     private PaymentTimingPolicy _policy = PaymentTimingPolicy.Off;
     private bool _onlineProviderConnected;
     private PayChoice _payChoice = PayChoice.None;
-    private LiqPayCheckoutResult? _checkout;
+    private OnlineCheckoutResult? _checkout;
 
     // #2982 — the payment record behind a return, when there is one. A null Status means no payment row
     // exists for this order at all (checkout abandoned before the provider created one) — an expected
@@ -534,6 +545,7 @@ else
             _checkout = await EventDetail.InitiateBookingPaymentAsync(
                 SlotId, booking, actor,
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
+                monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 returnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={booking}",
                 CancellationToken.None);
         }
@@ -702,8 +714,10 @@ else
                 return;
             }
 
-            // Online prepay: generate a LiqPay checkout against the studio's connected credential; the
-            // callback (POST /payments/callback) settles the payment. The spot is already held, so a paid
+            // Online prepay: generate a checkout against whichever online provider the owner has connected
+            // (#5047, GenerateOnlineCheckoutHandler — never assumed to be LiqPay); the callback (POST
+            // /payments/callback for LiqPay, /payments/mono/callback for monobank) settles the payment. The
+            // spot is already held, so a paid
             // class is booked-and-paid; an abandoned payment leaves a booking to collect at the studio
             // (Required-policy prepay-enforcement — auto-releasing an unpaid hold — is #2951 follow-up).
             // #3643 — a discounted-trial claim charges TRIAL.DiscountedPriceKopecks, resolved from the SAME
@@ -724,13 +738,14 @@ else
                 payerClientId = await payerScope.ServiceProvider.GetRequiredService<IPaymentPayerResolver>()
                     .ResolveFromActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
             }
-            _checkout = await CheckoutHandler.HandleAsync(new GenerateLiqPayCheckoutCommand(
+            _checkout = await CheckoutHandler.HandleAsync(new GenerateOnlineCheckoutCommand(
                 // #4544 — the money goes to whoever OWNS the class, not to the studio it happens in
                 // (DEC-094 rule 1). Every existing slot is studio-owned, so this is today's routing for
                 // all of them, and the practitioner case is the one that used to be unroutable.
                 Slot.TenantId, Slot.Owner.ToPayee(), payerClientId, orderId,
                 amountDueKopecks, Slot.Title,
-                CallbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
+                LiqPayCallbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
+                MonobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 // #2982 — return to THIS page carrying the booking, not to the class list. The old
                 // ReturnUrl pointed at /s/{slug}/classes, so a student who had just paid on a third-party
                 // site was dropped onto an ordinary list that said nothing about either the booking or

@@ -60,7 +60,10 @@ page and the admin catalog (#3731) that authors the plans — not a backend.
   cancelled purchase as a bought membership.
 - **Money**: `OrderOnMembershipPurchaseRequestedHandler` provisions the Order **from the event
   snapshot** at request time (#3736 / ADR-0017), correlated by `MembershipPurchaseOrderId`. Checkout
-  is the same `GenerateLiqPayCheckoutCommand` the booking page uses.
+  is the same `GenerateOnlineCheckoutCommand` the booking page uses — against whichever online
+  provider the studio actually has Connected (#5047), never assumed to be LiqPay. Before #5047 this
+  page called `GenerateLiqPayCheckoutCommand` unconditionally, so a studio connected only to monobank
+  had a working "Придбати" button that refused every purchase with `payment.provider_not_connected`.
 - **The grant**: `MembershipGrantOnSettlementHandler` (+ four provider subclasses) creates the
   `Membership` through the ordinary `Membership.Create` factory on settlement, idempotently. Its twin
   `MembershipPurchaseCancellationHandler` (+ five) cancels the purchase on a failed/expired payment,
@@ -163,9 +166,11 @@ A **plan card** (`mp-plan-card`) — name · terms · price — rendered in ever
    re-navigating. Keys this page owns: **`membership.plan_not_found`** and
    **`membership.plan_not_available`** (both — see *Domain grounding*), plus the payment-refusal tier
    below. #3741's translations need both.
-6. **PayRedirect** — a native form POST to the provider's hosted checkout. Scriptless by construction,
-   so the CSP stays at `script-src 'self'` and no third-party origin is admitted — the same mechanism
-   as #2950/#2951, not a second one.
+6. **PayRedirect** — a scriptless affordance to the provider's hosted checkout: a native form POST for
+   LiqPay, a plain link to the hosted invoice for monobank (#5047 — which provider is resolved
+   server-side, not assumed). Scriptless by construction either way, so the CSP stays at
+   `script-src 'self'` and no third-party origin is admitted — the same mechanism as #2950/#2951, not a
+   second one.
 7. **PayRedirect is also a LOAD state (#3637's lesson, and #3739 asks for it by name).** On load, a
    client whose `MembershipPurchase` for this plan is still `Requested` with money owed on its order
    re-enters PayRedirect with a **working** checkout, instead of being shown the buy key again.

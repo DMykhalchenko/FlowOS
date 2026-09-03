@@ -271,9 +271,9 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string orderId, string callbackUrl,
             string returnUrl, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult> StartCheckoutAsync(
+        public Task<FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult> StartCheckoutAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId payer, string orderId,
-            long amountKopecks, string description, string callbackUrl, string returnUrl,
+            long amountKopecks, string description, string callbackUrl, string monobankWebHookUrl, string returnUrl,
             CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

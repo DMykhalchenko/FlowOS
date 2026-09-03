@@ -86,7 +86,7 @@ public sealed class PayPathBookingStatusGuardTests
 
         var checkout = await client.InitiateBookingPaymentAsync(
             slotId, bookings[0].Id.Value, new PlatformActorId(ActorGuid),
-            "https://example.test/callback", "https://example.test/return", CancellationToken.None);
+            "https://example.test/callback", "https://example.test/mono-callback", "https://example.test/return", CancellationToken.None);
 
         Assert.Null(checkout);
     }
@@ -103,7 +103,7 @@ public sealed class PayPathBookingStatusGuardTests
 
         var reached = await Assert.ThrowsAsync<PaymentsReachedSentinel>(() => client.InitiateBookingPaymentAsync(
             slotId, bookings[0].Id.Value, new PlatformActorId(ActorGuid),
-            "https://example.test/callback", "https://example.test/return", CancellationToken.None));
+            "https://example.test/callback", "https://example.test/mono-callback", "https://example.test/return", CancellationToken.None));
 
         Assert.NotNull(reached);
     }
@@ -119,7 +119,7 @@ public sealed class PayPathBookingStatusGuardTests
 
         var checkout = await client.InitiateBookingPaymentAsync(
             slotId, Guid.NewGuid(), new PlatformActorId(ActorGuid),
-            "https://example.test/callback", "https://example.test/return", CancellationToken.None);
+            "https://example.test/callback", "https://example.test/mono-callback", "https://example.test/return", CancellationToken.None);
 
         Assert.Null(checkout);
     }

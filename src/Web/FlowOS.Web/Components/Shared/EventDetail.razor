@@ -302,11 +302,20 @@
                 {
                     var priceDisplay = Money.FromKopecks(_paymentState.PriceKopecks).ToDisplay();
                     <p class="ev-step-hint">@Localizer["Detail.PayPrompt", priceDisplay]</p>
-                    <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
-                        <input type="hidden" name="data" value="@_checkout.Data" />
-                        <input type="hidden" name="signature" value="@_checkout.Signature" />
-                        <button type="submit" class="ev-pay-btn">@Localizer["Detail.PayNowButton", priceDisplay]</button>
-                    </form>
+                    @* #5047 — which provider generated this checkout is decided server-side; see BookingPage's
+                       PayRedirect state for the same branch and its rationale. *@
+                    @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
+                    {
+                        <a class="ev-pay-btn" href="@_checkout.MonobankRedirectUrl">@Localizer["Detail.PayNowButton", priceDisplay]</a>
+                    }
+                    else
+                    {
+                        <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+                            <input type="hidden" name="data" value="@_checkout.LiqPayData" />
+                            <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
+                            <button type="submit" class="ev-pay-btn">@Localizer["Detail.PayNowButton", priceDisplay]</button>
+                        </form>
+                    }
                 }
                 else
                 {
@@ -655,7 +664,7 @@
     // generated. OwesPayment drives the dock key (#3637 — NeedsPayment did, and offering the key on a
     // membership-drawn booking is what made the debt real); _checkout only exists while Step.Pay is open.
     private BookingPaymentState? _paymentState;
-    private FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult? _checkout;
+    private FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult? _checkout;
     private bool _payLoading;
 
     // #3172 — whether the viewer holds a usable membership, resolved when the booking step opens
@@ -1138,9 +1147,10 @@
         return Task.CompletedTask;
     }
 
-    // #3402 — opens the payment step and generates a real LiqPay checkout for the existing booking, the
-    // same command BookingPage.razor's own checkout uses (GenerateLiqPayCheckoutCommand), just called
-    // later, for a booking that was already reserved without ever reaching a payment step.
+    // #3402 — opens the payment step and generates a checkout for the existing booking against whichever
+    // online provider the owner has connected (#5047, GenerateOnlineCheckoutCommand — never assumed to be
+    // LiqPay), the same command BookingPage.razor's own checkout uses, just called later, for a booking
+    // that was already reserved without ever reaching a payment step.
     private async Task OpenPayFromDock()
     {
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
@@ -1157,6 +1167,7 @@
             _checkout = await Client.InitiateBookingPaymentAsync(
                 SlotId, _myBookingId.Value, _actor.Value,
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
+                monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 returnUrl: Nav.Uri,
                 CancellationToken.None);
         }

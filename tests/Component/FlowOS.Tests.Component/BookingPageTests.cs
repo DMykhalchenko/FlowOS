@@ -96,6 +96,16 @@ public sealed class BookingPageTests : FlowOSTestContext
             Substitute.For<IPaymentProviderCredentialResolver>(),
             AlwaysProEntitlement(),
             NullLogger<GenerateLiqPayCheckoutHandler>.Instance));
+        // #5047 — no online connection seeded here, so GenerateOnlineCheckoutHandler's resolver falls
+        // through to LiqPay (its own default when nothing is Connected), preserving this fixture's
+        // pre-#5047 behaviour exactly. Monobank routing itself is covered by GenerateOnlineCheckoutHandlerTests.
+        Services.AddScoped(sp => new GenerateOnlineCheckoutHandler(
+            new EmptyPaymentProviderConnectionRepository(),
+            sp.GetRequiredService<GenerateLiqPayCheckoutHandler>(),
+            new CreateMonobankInvoiceHandler(
+                Substitute.For<IPaymentRepository>(), new OrderProvisioner(Substitute.For<IOrderRepository>()),
+                Substitute.For<IMonobankApiClient>(), Substitute.For<IPaymentProviderCredentialResolver>(),
+                new EmptyPaymentProviderConnectionRepository())));
         Services.AddScoped(_ => new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
         Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
@@ -112,6 +122,19 @@ public sealed class BookingPageTests : FlowOSTestContext
                 .Add(p => p.SlotId, SlotId)));
 
         return (cut.FindComponent<BookingPage>(), Services.GetRequiredService<NavigationManager>());
+    }
+
+    // #5047 — GenerateOnlineCheckoutHandler's own resolver, seeded with nothing so it falls through to
+    // its LiqPay default; these tests are about the booking flow around the checkout call, not provider
+    // routing (see GenerateOnlineCheckoutHandlerTests for that).
+    private sealed class EmptyPaymentProviderConnectionRepository : IPaymentProviderConnectionRepository
+    {
+        public Task<PaymentProviderConnection?> FindAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
+            => Task.FromResult<PaymentProviderConnection?>(null);
+        public Task<IReadOnlyList<PaymentProviderConnection>> GetByOwnerAsync(ConnectionOwner owner, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>([]);
+        public Task AddAsync(PaymentProviderConnection connection, CancellationToken ct) => Task.CompletedTask;
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class FixedLookupScheduleClient(PublicSlotLookup lookup) : IPublicScheduleClient
@@ -241,6 +264,16 @@ public sealed class BookingPageTests : FlowOSTestContext
             credentialResolver ?? Substitute.For<IPaymentProviderCredentialResolver>(),
             AlwaysProEntitlement(),
             NullLogger<GenerateLiqPayCheckoutHandler>.Instance));
+        // #5047 — no online connection seeded here, so GenerateOnlineCheckoutHandler's resolver falls
+        // through to LiqPay (its own default when nothing is Connected), preserving this fixture's
+        // pre-#5047 behaviour exactly. Monobank routing itself is covered by GenerateOnlineCheckoutHandlerTests.
+        Services.AddScoped(sp => new GenerateOnlineCheckoutHandler(
+            new EmptyPaymentProviderConnectionRepository(),
+            sp.GetRequiredService<GenerateLiqPayCheckoutHandler>(),
+            new CreateMonobankInvoiceHandler(
+                Substitute.For<IPaymentRepository>(), new OrderProvisioner(Substitute.For<IOrderRepository>()),
+                Substitute.For<IMonobankApiClient>(), Substitute.For<IPaymentProviderCredentialResolver>(),
+                new EmptyPaymentProviderConnectionRepository())));
         Services.AddScoped(_ => new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
         Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
@@ -446,8 +479,9 @@ public sealed class BookingPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
-            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+        public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+            string returnUrl, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<bool> HasCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
             => Task.FromResult(false);

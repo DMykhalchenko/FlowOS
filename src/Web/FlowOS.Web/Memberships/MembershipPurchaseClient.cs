@@ -128,10 +128,13 @@ public interface IMembershipPurchaseClient
     Task<LiqPayCheckoutResult?> ResumeCheckoutAsync(
         TenantId tenantId, string orderId, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
 
-    /// <summary>The first checkout for a freshly requested purchase.</summary>
-    Task<LiqPayCheckoutResult> StartCheckoutAsync(
+    /// <summary>
+    /// The first checkout for a freshly requested purchase, against whichever online provider the studio
+    /// actually has Connected (#5047) — never assumed to be LiqPay.
+    /// </summary>
+    Task<OnlineCheckoutResult> StartCheckoutAsync(
         TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
-        string callbackUrl, string returnUrl, CancellationToken cancellationToken);
+        string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken);
 }
 
 public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
@@ -259,9 +262,9 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
                 cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<LiqPayCheckoutResult> StartCheckoutAsync(
+    public async Task<OnlineCheckoutResult> StartCheckoutAsync(
         TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
-        string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+        string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -272,13 +275,13 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         var payerClientId = await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentPayerResolver>()
             .ResolveFromActorAsync(tenantId, payer, cancellationToken).ConfigureAwait(false);
 
-        return await sp.GetRequiredService<GenerateLiqPayCheckoutHandler>()
+        return await sp.GetRequiredService<GenerateOnlineCheckoutHandler>()
             .HandleAsync(
-                new GenerateLiqPayCheckoutCommand(
+                new GenerateOnlineCheckoutCommand(
                     // #4544 — a membership is the studio's own sale (see OrderOnMembershipPurchaseRequestedHandler);
                     // its order is provisioned with the same payee, so this agrees with it rather than racing it.
                     tenantId, ConnectionOwner.Studio(tenantId), payerClientId, orderId, amountKopecks, description,
-                    CallbackUrl: callbackUrl, ReturnUrl: returnUrl),
+                    LiqPayCallbackUrl: callbackUrl, MonobankWebHookUrl: monobankWebHookUrl, ReturnUrl: returnUrl),
                 cancellationToken).ConfigureAwait(false);
     }
 }

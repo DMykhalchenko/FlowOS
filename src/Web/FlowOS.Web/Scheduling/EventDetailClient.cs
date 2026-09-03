@@ -179,8 +179,9 @@ public interface IEventDetailClient
     // class isn't priced or the debt behind it cannot be charged — settled already, or the existing attempt
     // is no longer resumable. The caller should have checked BookingPaymentState.NeedsPayment first; this is
     // the belt to that suspenders.
-    Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
-        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
+    Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+        string returnUrl, CancellationToken cancellationToken);
 
     // #4471 — the practitioner's own conflict indicator (Feature #4401's read-only surfacing half):
     // does this session overlap one of the instructor's personal-calendar busy blocks?
@@ -630,8 +631,9 @@ public sealed class EventDetailClient : IEventDetailClient
         return new BookingPaymentState(flow, detail.PriceKopecks ?? 0, status.CanPay, status.HasOutstandingDebt);
     }
 
-    public async Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
-        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+    public async Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+        string returnUrl, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -676,9 +678,14 @@ public sealed class EventDetailClient : IEventDetailClient
         // the same charge rather than a second aimed at the same debt.
         if (existing.CanResumeCheckout)
         {
-            return await sp.GetRequiredService<ResumeLiqPayCheckoutHandler>().HandleAsync(
+            var resumed = await sp.GetRequiredService<ResumeLiqPayCheckoutHandler>().HandleAsync(
                 new ResumeLiqPayCheckoutQuery(tenantId, orderId, callbackUrl, returnUrl),
                 cancellationToken).ConfigureAwait(false);
+            // #5047 — null here means "nothing to resume", the same answer this branch always returned when
+            // the resume handler declined (a missing/placeholder credential) — including the monobank case
+            // ResumeLiqPayCheckoutHandler now also declines rather than mis-resolving a LiqPay credential
+            // for it.
+            return resumed is null ? null : OnlineCheckoutResult.FromLiqPay(resumed);
         }
 
         if (!existing.CanOpenCheckout)
@@ -689,11 +696,13 @@ public sealed class EventDetailClient : IEventDetailClient
         var payerClientId = await sp.GetRequiredService<IPaymentPayerResolver>()
             .ResolveFromActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
 
-        return await sp.GetRequiredService<GenerateLiqPayCheckoutHandler>().HandleAsync(
-            new GenerateLiqPayCheckoutCommand(
+        // #5047 — against whichever online provider the class's owner actually has Connected, not
+        // assumed to be LiqPay.
+        return await sp.GetRequiredService<GenerateOnlineCheckoutHandler>().HandleAsync(
+            new GenerateOnlineCheckoutCommand(
                 // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
                 tenantId, detail.Owner.ToPayee(), payerClientId, orderId,
-                detail.PriceKopecks.Value, detail.Title, callbackUrl, returnUrl),
+                detail.PriceKopecks.Value, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl),
             cancellationToken).ConfigureAwait(false);
     }
 
