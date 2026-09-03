@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Profile;
@@ -62,6 +63,7 @@ internal sealed class DiscoveryFeedSource
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
         var halls = scope.ServiceProvider.GetRequiredService<IHallRepository>();
         var profiles = scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>();
+        var collaborations = scope.ServiceProvider.GetRequiredService<GetCollaborationsByActorHandler>();
 
         // #4952 — a venue-less slot has no tenant/studio to resolve.
         var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? City)>();
@@ -98,6 +100,10 @@ internal sealed class DiscoveryFeedSource
         var faces = await _personAvatar.GetManyAsync(teacherActorIds, cancellationToken).ConfigureAwait(false);
 
         var teacherInfo = new Dictionary<Guid, (string? Element, string? AvatarRef)>();
+        // #4936 / DEC-105 — "guest at THAT tenant" is per (actor, tenant), not per actor: a
+        // practitioner can be a resident of one studio and a guest at another, so the set is keyed
+        // on the pair rather than collapsed to "has any active collaboration anywhere".
+        var activeCollaborationTenants = new Dictionary<Guid, HashSet<Guid>>();
         foreach (var actorId in teacherActorIds)
         {
             var profile = await profiles
@@ -105,6 +111,14 @@ internal sealed class DiscoveryFeedSource
                 .ConfigureAwait(false);
             var primary = profile?.Disciplines.Count > 0 ? profile.Disciplines[0] : null;
             teacherInfo[actorId.Value] = (primary?.Element, faces.GetValueOrDefault(actorId.Value));
+
+            var actorCollaborations = await collaborations
+                .HandleAsync(new GetCollaborationsByActorQuery(actorId), cancellationToken)
+                .ConfigureAwait(false);
+            activeCollaborationTenants[actorId.Value] = actorCollaborations
+                .Where(c => c.Status == nameof(CollaborationStatus.Active))
+                .Select(c => c.TenantId)
+                .ToHashSet();
         }
 
         return slots
@@ -116,6 +130,9 @@ internal sealed class DiscoveryFeedSource
                 var (element, avatarRef) = s.InstructorActorId is { } aid
                     ? teacherInfo.GetValueOrDefault(aid)
                     : default;
+                var isGuest = s.InstructorActorId is { } gaid && s.TenantId is { } gtid
+                    && activeCollaborationTenants.TryGetValue(gaid, out var tenantSet)
+                    && tenantSet.Contains(gtid);
                 return new DiscoverySlotFeedItemDto(
                     s.SlotId,
                     s.Title,
@@ -127,7 +144,8 @@ internal sealed class DiscoveryFeedSource
                     s.Capacity,
                     element,
                     avatarRef,
-                    FeedSlotMapper.Place(s.HallId, hallNames, city));
+                    FeedSlotMapper.Place(s.HallId, hallNames, city),
+                    isGuest);
             })
             .ToList();
     }
@@ -144,7 +162,8 @@ public sealed record DiscoverySlotFeedItemDto(
     int CapacityTotal,
     string? InstructorElement,
     string? InstructorAvatarRef,
-    string? Place = null) : IEventFeedItem
+    string? Place = null,
+    bool IsGuest = false) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -158,4 +177,6 @@ public sealed record DiscoverySlotFeedItemDto(
     string? IEventFeedItem.Location => Place;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;
+    // #4936 / DEC-105 — see IEventFeedItem.IsGuestInstructor.
+    bool IEventFeedItem.IsGuestInstructor => IsGuest;
 }

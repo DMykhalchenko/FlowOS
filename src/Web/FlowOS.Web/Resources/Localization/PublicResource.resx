@@ -1741,6 +1741,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Booked" xml:space="preserve">
     <value>You have a booking</value>
   </data>
+  <data name="Feed.GuestInstructor" xml:space="preserve">
+    <value>guest</value>
+  </data>
   <data name="Feed.Happened" xml:space="preserve">
     <value>Finished</value>
   </data>

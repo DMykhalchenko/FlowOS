@@ -1,0 +1,128 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Profile;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #4936 / DEC-105/DEC-110 — "guest at THAT tenant" is per (actor, tenant): a practitioner can be a
+// resident of one studio and a guest at another, so the join must scope the collaboration lookup to
+// the row's own tenant rather than "has any Active collaboration anywhere".
+public sealed class DiscoveryFeedSourceGuestInstructorTests
+{
+    private static readonly TenantId HostTenant = new(Guid.NewGuid());
+    private static readonly TenantId OtherTenant = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset Later = Now.AddHours(1);
+    private static readonly HallId Space = HallId.New();
+
+    [Fact]
+    public async Task InstructorWithActiveCollaborationAtThisTenant_IsMarkedGuest()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var collaboration = ActiveCollaborationAt(HostTenant, actorId);
+
+        var result = await GetAsync(actorId, collaborations: [collaboration]);
+
+        Assert.True(Assert.Single(result).IsGuest);
+    }
+
+    [Fact]
+    public async Task InstructorWithActiveCollaborationAtADifferentTenant_IsNotMarkedGuestHere()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var collaboration = ActiveCollaborationAt(OtherTenant, actorId);
+
+        var result = await GetAsync(actorId, collaborations: [collaboration]);
+
+        Assert.False(Assert.Single(result).IsGuest);
+    }
+
+    [Fact]
+    public async Task InstructorWithNoCollaboration_IsNotMarkedGuest()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var result = await GetAsync(actorId, collaborations: []);
+
+        Assert.False(Assert.Single(result).IsGuest);
+    }
+
+    [Fact]
+    public async Task InstructorWithAnInvitedNotYetActiveCollaboration_IsNotMarkedGuest()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var invited = StudioCollaboration.Invite(HostTenant, actorId, PractitionerProfileId.New());
+
+        var result = await GetAsync(actorId, collaborations: [invited]);
+
+        Assert.False(Assert.Single(result).IsGuest);
+    }
+
+    private static StudioCollaboration ActiveCollaborationAt(TenantId tenant, PlatformActorId actorId)
+    {
+        var collaboration = StudioCollaboration.Invite(tenant, actorId, PractitionerProfileId.New());
+        collaboration.Accept();
+        return collaboration;
+    }
+
+    private static async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
+        PlatformActorId instructorActorId, IReadOnlyList<StudioCollaboration> collaborations)
+    {
+        var instructor = StudioInstructor.Create(HostTenant, "Гостя");
+        instructor.LinkActor(instructorActorId);
+
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            HostTenant, "Ранкова Хатха", new TimeRange(Now, Later), 10, "yoga", Space, instructor.Id);
+        slot.OpenBooking();
+
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.GetAllBookingOpenByDateRangeAsync(default, default, default)
+            .ReturnsForAnyArgs([slot]);
+
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.GetByIdsAsync(default!, default).ReturnsForAnyArgs([instructor]);
+
+        var tenants = Substitute.For<ITenantRepository>();
+        tenants.FindAsync(HostTenant, Arg.Any<CancellationToken>())
+            .Returns(Tenant.Create(HostTenant, "Простір Ко", "prostir-ko"));
+
+        var halls = Substitute.For<IHallRepository>();
+        halls.GetByTenantAsync(default!, default).ReturnsForAnyArgs([]);
+
+        var profiles = Substitute.For<IPractitionerProfileRepository>();
+
+        var collaborationRepo = Substitute.For<IStudioCollaborationRepository>();
+        collaborationRepo.GetByActorAsync(instructorActorId, Arg.Any<CancellationToken>())
+            .Returns(collaborations);
+
+        var services = new ServiceCollection();
+        services.AddScoped(_ => slots);
+        services.AddScoped(_ => instructors);
+        services.AddScoped(_ => tenants);
+        services.AddScoped(_ => halls);
+        services.AddScoped(_ => profiles);
+        services.AddScoped(_ => collaborationRepo);
+        services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<GetOwnPractitionerProfileHandler>();
+        services.AddScoped<GetCollaborationsByActorHandler>();
+        await using var provider = services.BuildServiceProvider();
+
+        var source = new DiscoveryFeedSource(
+            Substitute.For<IPersonAvatarClient>(),
+            provider.GetRequiredService<IServiceScopeFactory>());
+
+        return await source.GetAsync(Now.AddMinutes(-5), Later.AddDays(1), CancellationToken.None);
+    }
+}
