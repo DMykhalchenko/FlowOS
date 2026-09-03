@@ -40,9 +40,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
-        bool myBookingIsTrial = false, bool hasCalendarConflict = false)
+        bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false)
     {
-        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict));
+        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted));
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
     }
@@ -481,6 +481,42 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         cut.WaitForAssertion(() => Assert.Contains("ev-trial-badge", cut.Markup));
+    }
+
+    // #5000 — a studio running a Discounted-mode trial policy must see Detail.DiscountedTrialBadge, not the
+    // Free wording BookingPage.razor would never show for the same policy.
+    [Fact]
+    public void TrialBadge_DiscountedModeOffer_RendersDiscountedWording()
+    {
+        var id = Guid.NewGuid();
+        UseClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            trialEligible: true, trialIsDiscounted: true);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Discounted first class"));
+        Assert.DoesNotContain(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Free trial");
+    }
+
+    // #5000 — the discounted wording must also persist for the viewer's OWN already-claimed Discounted-mode
+    // booking, the same way #3674 already persists the Free wording past eligibility being used up.
+    [Fact]
+    public void TrialBadge_OwnBookingIsDiscountedTrial_RendersDiscountedWording()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        UseClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 35000),
+            myBooking: bookingId, trialEligible: false, myBookingIsTrial: true, trialIsDiscounted: true);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Discounted first class"));
     }
 
     // #2247 — a described slot renders the blurb paragraph; a slot with no description renders no ev-desc.
@@ -1010,8 +1046,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult<Guid?>(null);
-        public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(false);
-        public Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(false);
+        public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(FlowOS.Web.Booking.TrialEligibility.None);
+        public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult((false, false));
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
@@ -1051,6 +1087,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #3674 — the viewer's OWN confirmed booking is itself a trial, distinct from _trialEligible (can a
         // NEW one still be claimed).
         private readonly bool _myBookingIsTrial;
+        // #5000 — whether the trial (offered or the viewer's own booking) runs under the studio's
+        // Discounted mode rather than Free.
+        private readonly bool _trialIsDiscounted;
         // #4471 — the practitioner's own calendar-conflict flag (Feature #4401).
         private readonly bool _hasCalendarConflict;
         public bool Registered { get; private set; }
@@ -1063,10 +1102,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public string? CheckoutRefusal { get; set; }
         public FakeEventDetailClient(
             EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
-            bool myBookingIsTrial = false, bool hasCalendarConflict = false)
+            bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false)
         {
             _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible;
-            _myBookingIsTrial = myBookingIsTrial; _hasCalendarConflict = hasCalendarConflict;
+            _myBookingIsTrial = myBookingIsTrial; _hasCalendarConflict = hasCalendarConflict; _trialIsDiscounted = trialIsDiscounted;
         }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
@@ -1078,8 +1117,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_myBooking);
-        public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(_trialEligible);
-        public Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(_myBookingIsTrial);
+        public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
+            Task.FromResult(new FlowOS.Web.Booking.TrialEligibility(_trialEligible, false, _trialEligible && _trialIsDiscounted));
+        public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) =>
+            Task.FromResult((_myBookingIsTrial, _myBookingIsTrial && _trialIsDiscounted));
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
