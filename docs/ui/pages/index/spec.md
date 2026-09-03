@@ -120,7 +120,9 @@ stated precedence, that document governs; vision.md now carries a note pointing 
    disclosure block, on its own address. **Feedback added #4153** — it points at `/feedback`
    ([spec](../feedback/spec.md)), placed directly after Contacts: both are "how to reach us" links,
    Contacts being the legal/requisites address and Feedback the message-box for a bug report or
-   suggestion.
+   suggestion. **Payment-provider trust marks added #5021** — a new row, above the copyright line,
+   carrying the acquirer's own brand mark for whichever online payment rail(s) `IBillingProvider`
+   actually integrates (today: LiqPay only); see §3.10 below.
 
 **CTA treatment** — already the canon-compliant take-ink text key (component-canon §3), not a
 filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here.
@@ -331,6 +333,31 @@ the only two entry points. Note the distinction the cookie note below already dr
 **explain** the policy; the cookie-settings button **changes** a choice.
 
 **Locale-density entry point (#2635).** The footer also carries a single, deliberately *secondary* link — «Немає нас у вашому місті?» / "Not in your city yet?" → `/bring-flowos` — to the public locale-density conversion form (`docs/ui/components/ConversionForm/`). It must stay quiet and never compete with the practitioner-first primary CTA: a person whose city already has density *uses* FlowOS (that is the real conversion, #1410); this link is only for the person whose locale has none yet. It is NOT the retired «request access» motion.
+
+**Payment-provider trust marks (#5021).** A fourth footer region (`lp-footer-marks`), between the
+link list and the copyright line: the acquirer's own brand mark(s) for whichever online payment
+rail(s) the platform actually has wired in `IBillingProvider` (today: LiqPay only). Not decorative —
+LiqPay's own merchant requirements (`liqpay.ua/information/requirements`, req #9) and Article 7 of
+the Ukrainian e-commerce law require this, the same class of obligation as the seller-requisites and
+legal-document links already in this footer (#4160/#4161).
+
+- **Placement**: its own row directly above `lp-copy` — proximity to the legal/seller-info links
+  above it (same "things an acquirer's review checks" cluster), not mixed into the product-link list
+  (a payment mark is not a navigation destination).
+- **Content**: the provider's own logo asset (SVG, from the provider's brand book), wrapped in a
+  link to the provider's own site (`https://www.liqpay.ua`) per their brand-book usage terms, `alt`
+  text naming the provider (`"LiqPay"`) — never a bare decorative image.
+- **Scope is a code fact, not a marketing choice**: exactly the providers `IBillingProvider` actually
+  integrates, **not** every rail `PaymentProviderRail` classifies as online. Showing a mark for a
+  rail the platform cannot process through would be a false claim in the opposite direction. Today
+  that is LiqPay alone — `LiqPayBillingProvider` is the Platform module's only registered
+  `IBillingProvider`; Monobank is not wired into platform billing at all, independent of whether a
+  studio can connect Monobank for its own client payments via `PaymentProviderConnection` (a
+  different, tenant-scoped system).
+- **Visual weight**: quiet — same size class as the wordmark in this footer, not a marketing badge.
+  The shipped asset's fixed mid-gray fill (`#4B4C4B`) is not theme-swapped; verified legible in both
+  light and dark theme by screenshot rather than assumed, since LiqPay's brand book only recommends
+  (does not require) a separate monochrome variant for dark backgrounds.
 
 > **Note — this page spec predates the practitioner-first pivot (#1410).** §4 below still describes «Request access» CTAs pointing to a single lead form; the shipped landing (`Home.razor`) leads with "Create your practice" (the free practitioner kernel) instead. Treat §4 as historical until this spec is reconciled; the footer entry point above is the current, correct placement for the conversion form.
 
