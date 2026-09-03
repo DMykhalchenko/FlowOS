@@ -138,6 +138,21 @@
     font-size: var(--text-xs, 11px);
 }
 
+/* #4847 — live character counter (CounterThreshold), same rhythm as .lf-hint. The PRACTICAL limit
+   (e.g. search-snippet truncation), not the native maxlength — --ouchre-ink once it's exceeded is
+   deliberately a caution tone, not --rose-ink: the value is still savable (maxlength is the hard
+   stop), this is only a "the rest won't show" warning. */
+.lf-counter {
+    margin: 5px 0 0;
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+    text-align: right;
+}
+
+.lf-counter-over {
+    color: var(--ouchre-ink);
+}
+
 /* Password eye toggle — quiet, no volume */
 .lf-eye {
     position: absolute;

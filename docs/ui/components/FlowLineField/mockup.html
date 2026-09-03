@@ -54,6 +54,8 @@
   .lf.err .lf-msg{color:var(--err);font-size:11px;margin-top:5px}
   .lf.dis{opacity:.45}.lf.dis .lf-input{cursor:not-allowed}
   .lf-hint{margin:5px 0 0;color:var(--sumi-2);font-size:11px}
+  .lf-counter{margin:5px 0 0;color:var(--sumi-3);font-size:11px;text-align:right}
+  .lf-counter-over{color:var(--ouchre-ink)}
 
   /* ---- select : line + chevron ---- */
   .sel{position:relative;padding-top:16px}
@@ -119,6 +121,11 @@
   <div>
     <div class="lf dis"><input class="lf-input" placeholder=" " value="studio-alpha" disabled><span class="lf-label">Тенант</span><span class="lf-underline"></span></div>
     <div class="cap">disabled</div>
+  </div>
+  <div>
+    <div class="lf"><input class="lf-input" placeholder=" " value="Йога-студія на Хрещатику — заняття для всіх рівнів, щоденні групи"><span class="lf-label">Meta-заголовок</span><span class="lf-underline"></span></div>
+    <p class="lf-counter lf-counter-over">65/60</p>
+    <div class="cap">counter (#4847) — practical threshold (search-snippet truncation), tints --ouchre-ink once exceeded; MaxLength (column width, e.g. 300) is a separate, higher hard cap set via native maxlength</div>
   </div>
 </div></div>
 

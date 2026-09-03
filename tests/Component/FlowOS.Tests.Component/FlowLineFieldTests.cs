@@ -87,6 +87,47 @@ public sealed class FlowLineFieldTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".lf-hint"));
     }
 
+    // #4847 — MaxLength sets the native attribute so the browser refuses further keystrokes; that is
+    // the mechanism that makes an over-column-width SaveChanges failure unreachable from the form.
+    [Fact]
+    public void MaxLength_SetsNativeMaxlengthAttribute()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Meta title")
+            .Add(x => x.Value, string.Empty)
+            .Add(x => x.MaxLength, 300));
+
+        Assert.Equal("300", cut.Find("input.lf-input").GetAttribute("maxlength"));
+    }
+
+    // #4847 — CounterThreshold renders live, per keystroke: unlike the rest of this component it must
+    // NOT wait for commit/blur, since a counter that only updates on blur is not a counter at all.
+    [Fact]
+    public void CounterThreshold_UpdatesLiveOnInput_BeforeCommit()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Meta title")
+            .Add(x => x.Value, string.Empty)
+            .Add(x => x.CounterThreshold, 60));
+
+        Assert.Equal("0/60", cut.Find(".lf-counter").TextContent);
+
+        cut.Find("input.lf-input").Input(new string('a', 65));
+
+        Assert.Equal("65/60", cut.Find(".lf-counter").TextContent);
+        Assert.Contains("lf-counter-over", cut.Find(".lf-counter").ClassList);
+    }
+
+    [Fact]
+    public void CounterThreshold_Unset_RendersNoCounter()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Name")
+            .Add(x => x.Value, string.Empty));
+
+        Assert.Empty(cut.FindAll(".lf-counter"));
+    }
+
     private RenderFragment FieldFragment(Model model) => builder =>
     {
         builder.OpenComponent<DataAnnotationsValidator>(0);
