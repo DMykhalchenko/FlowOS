@@ -3,19 +3,21 @@
 Trace IDs: TRC-NOTIFICATIONS-001, TRC-INT-001
 Related: #3680 (parent), #3708 (superseded design), #3709, #3710, #3854 (this correction)
 
-## Status today (post-#3854)
+## Status today (post-#3858, #4902)
 
-There is currently **no code path that can create a `MessengerIdentityBinding`.** #3708 shipped an
-OAuth-login flow (`/connect/messenger/{surface}/start` → Meta consent → `GET /me`) that stored the
-returned Graph API user id as the binding's `PageScopedUserId` and activated it immediately. #3854
-confirmed against Meta's own Messenger Platform documentation that this id is **never** a valid Send API
-page-scoped id (PSID) — the OAuth flow could not have worked, and has been removed (see
-`MessengerIdentityBinding.cs`, `IMetaOAuthClient.cs` for the retained comments explaining why).
+**Shipped.** #3708's OAuth-login flow (`/connect/messenger/{surface}/start` → Meta consent → `GET /me`)
+stored the returned Graph API user id as the binding's `PageScopedUserId` and activated it immediately.
+#3854 confirmed against Meta's own Messenger Platform documentation that this id is **never** a valid
+Send API page-scoped id (PSID) — the OAuth flow could not have worked, and was removed (see
+`MessengerIdentityBinding.cs`, `IMetaOAuthClient.cs` for the retained comments explaining why). #3858
+then built the corrected design below in full: `MessengerLinkCode`, the `Pending` binding status, and
+`MessengerWebhookProcessor`/`BindMessengerIdentityHandler` as the real inbound-webhook caller, wired into
+Settings via `MessengerConnectClient`.
 
-`MessengerIdentityBinding.CreateActive`/`Reconnect` and `CreateActiveMessengerIdentityBindingHandler`
-remain in the codebase — the *operation* they implement ("create/reconnect an Active binding given a
-real page-scoped id") is still correct. They have no caller today (tracked in
-`OrphanedHandlerGuardTests.KnownOrphans`) pending the corrected design below.
+`CreateActiveMessengerIdentityBindingHandler` — the pre-#3858 "create/reconnect an Active binding given a
+real page-scoped id" operation this doc used to say was still correct, just uncalled — was **deleted**
+in #4902: `BindMessengerIdentityHandler` (below) already does that job as part of resolving a Pending
+binding, so the older handler had no gap left to fill, not merely no caller yet.
 
 ## The confirmed Meta constraint
 
@@ -42,7 +44,7 @@ This is the direct analog of Telegram's `t.me/<bot>?start=<code>` deep link + `/
 handling — both platforms support organic-inbound-first correlation via a one-time code, they just deliver
 it through a `ref` field instead of a command payload.
 
-## Corrected design (for the follow-up Feature issue — not yet implemented)
+## Corrected design (shipped in #3858)
 
 Mirror `TelegramIdentityBinding` / `TelegramLinkCode` exactly:
 
