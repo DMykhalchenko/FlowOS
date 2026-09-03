@@ -7,6 +7,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
 @inject IDiscoverClient Discover
@@ -106,6 +107,10 @@
     }
     else
     {
+        @* #4965 — window-honest, not a total: SearchPractitionersAsync reads pageSize+1 to answer
+           "is there more" and has no total-count read (spec.md → Result count). Exact count when the
+           window holds everything; "N+" when more exist beyond it. *@
+        <p class="pd-count" aria-live="polite">@ResultCountText</p>
         @foreach (var practitioner in _results)
         {
             <a class="pd-row" href="@($"/p/{practitioner.ProfileSlug}")">
@@ -261,6 +266,14 @@
     private IReadOnlyList<string> _localities = [];
 
     private bool HasFilter => _disciplines.Length > 0 || _locality is not null;
+
+    // #4965 — window-honest, not a total (spec.md → Result count): _hasMore means one more row
+    // answered "yes" without a total-count read, so a plain "N" would silently mean "how many I have
+    // loaded so far" once the window is overfull. Reuses the same Ukrainian three-form plural helper
+    // the profile hero already uses, so this page adds no second copy of that rule.
+    private string ResultCountText => _hasMore
+        ? ProfileMetaFormatter.Plural(Localizer, "Directory.CountAtLeast", _results.Count)
+        : ProfileMetaFormatter.Plural(Localizer, "Directory.Count", _results.Count);
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/practitioners";
 

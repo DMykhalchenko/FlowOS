@@ -256,12 +256,40 @@ remain correct for fills and hairlines and are wrong here.
 | State | Behaviour |
 |---|---|
 | **initial loading** | Row skeletons at the final row height — the filter bar is already interactive above them (zero layout shift when results land). |
-| **ready** | Result rows, newest-irrelevant order = the repository's own order; each row links to `/p/{Slug}`. |
+| **ready** | A window-honest result count (`.pd-count`, see *Result count* below), then result rows, newest-irrelevant order = the repository's own order; each row links to `/p/{Slug}`. |
 | **empty (no filter)** | "No practitioners have published a profile yet." No action offered — a visitor cannot fix this. |
 | **empty (filtered)** | "No practitioners match this filter." + a **Clear filter** key, which is the one relevant next move. Distinct copy from the unfiltered case: the two are different facts about the world. |
 | **error** | Inline message + **Try again** (re-runs the same query); the filter bar stays usable. |
 | **background refresh** | Re-filtering swaps rows without a full skeleton flash: skeletons only on first load. |
 | **unauthorized / forbidden / tenant** | N/A — the surface is anonymous and platform-scoped. Stating this is the point; a public page with a 403 branch is a page someone mis-scoped. |
+
+## Result count (#4965)
+
+**Decision: window-honest, not a total.** `SearchPractitionersAsync` deliberately reads `pageSize+1`
+to answer "is there more?" without a total-count read (*Domain grounding* above) — adding one to
+state an exact "N results" figure would be the total-count read the page's own comment already
+disclaims. So the ready state states what it actually knows:
+
+- **The window holds everything** (`_hasMore == false`): the exact count of the loaded rows —
+  `Directory.Count.*` — because at that point the loaded count *is* the true total for the active
+  filter, not a guess.
+- **The window is overfull** (`_hasMore == true`): `Directory.CountAtLeast.*`, an explicit "N+"
+  (e.g. "24+ practitioners") — a lower bound, stated as one, never rounded up into a false total.
+
+Rendered as `.pd-count`, one line above the result rows, in the **Practitioners** section only —
+`aria-live="polite"` so a re-filter's new count is announced the same way the row swap already is
+(*Required states* → background refresh). Plural-correct for both locales via the shared Slavic
+three-form helper (`ProfileMetaFormatter.Plural`, already used by the Profile hero and Discover's
+`PractitionerDetail`) rather than a second copy of the one/few/many rule.
+
+**The Studios section deliberately does NOT get this treatment.** Its own `HasMore`
+(`GetListableStudiosAsync`) answers a different question than the Practitioners one: it compares the
+**candidate** tenant total against the take, not the listable-result count (*Domain grounding —
+studios* above), and the *Discrepancies / backlog* candidate-window under-fill note records that a
+window can return **zero** listable rows while `HasMore` is still `true`. A "N+" line built on that
+signal would assert a lower bound the data does not support — the same dishonesty this task exists to
+avoid, just on the other section. Fixing that needs the denormalized listable-tenant read the backlog
+note already names, not a copy-only change; until then the Studios section states no count at all.
 
 ## Studios section (#3610)
 
@@ -382,8 +410,9 @@ section's window to the next 24. Same "grow the window, no offset page" shape fo
 (above). The Studios section's `GetListableStudiosAsync` pages the **candidate** tenant window, not the
 listable result — see *Discrepancies / backlog* for why this can under-fill a page.
 
-There is no "N results" count for either section, because neither has a total-count read. A count that
-silently means "how many I have loaded so far" is a precise false fact.
+There is no total-count read for either section (*Domain grounding* above), so neither section's count
+— where one exists — states a total. The Practitioners section states a window-honest count instead
+(*Result count* above, #4965); the Studios section states none, for the reason recorded there.
 
 ## Responsive
 
