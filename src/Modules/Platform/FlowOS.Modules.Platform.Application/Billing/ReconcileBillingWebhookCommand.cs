@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Text;
-using System.Text.Json;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
 namespace FlowOS.Modules.Platform.Application.Billing;
 
-// The authoritative async result path for platform billing (#3180d). LiqPay POSTs the outcome of a hosted
-// capture or a token charge to /platform/billing/callback; this command is the ONLY thing that turns that
-// signed, unauthenticated payload into a Subscription/BillingPaymentMethod transition. Server-authoritative:
-// the UI never infers billing state, it reads what this writes.
+// The authoritative async result path for platform billing (#3180d). The acquirer POSTs the outcome of a
+// hosted capture or a token charge to /platform/billing/callback; this command is the ONLY thing that turns
+// that signed, unauthenticated payload into a Subscription/BillingPaymentMethod transition. Server-
+// authoritative: the UI never infers billing state, it reads what this writes.
 //
 // Data+Signature are the raw provider fields exactly as posted — the signature is verified over the raw
 // Data before anything is decoded or mutated, so a forged callback cannot move a single row.
@@ -23,67 +21,61 @@ public sealed class ReconcileBillingWebhookHandler
     // made it the subject's own subscription.Period, read per-subscription in ApplyAsync below.
     private static readonly DunningPolicy Dunning = new(MaxAttempts: 3, RetryDelays: [TimeSpan.FromDays(1), TimeSpan.FromDays(3)]);
 
-    // LiqPay terminal statuses this slice acts on. Only these drive a transition; any other value
-    // (processing, wait_secure, hold_wait, and post-success events like reversed/expired we do NOT yet
-    // handle) is treated as non-final — neither acted on nor deduped, so the eventual terminal callback (a
-    // DIFFERENT status, hence a distinct dedup key) still lands, and a reversal is never mis-read as a
-    // renewal charge-failure that would wrongly start dunning.
-    // Only "success" is unconditionally a paid success. "sandbox" is gated by config (#3211) — see Classify.
-    private static readonly HashSet<string> FailureStatuses = new(StringComparer.OrdinalIgnoreCase) { "failure", "error" };
-
     private readonly IBillingSignatureVerifier _signature;
+    private readonly IBillingCallbackTranslator _callbacks;
     private readonly IBillingTokenHasher _tokenHasher;
     private readonly ISubscriptionRepository _subscriptions;
     private readonly IBillingPaymentMethodRepository _paymentMethods;
     private readonly IBillingCallbackLog _callbackLog;
-    private readonly BillingReconcileOptions _options;
 
     public ReconcileBillingWebhookHandler(
         IBillingSignatureVerifier signature,
+        IBillingCallbackTranslator callbacks,
         IBillingTokenHasher tokenHasher,
         ISubscriptionRepository subscriptions,
         IBillingPaymentMethodRepository paymentMethods,
-        IBillingCallbackLog callbackLog,
-        BillingReconcileOptions options)
+        IBillingCallbackLog callbackLog)
     {
         _signature = signature;
+        _callbacks = callbacks;
         _tokenHasher = tokenHasher;
         _subscriptions = subscriptions;
         _paymentMethods = paymentMethods;
         _callbackLog = callbackLog;
-        _options = options;
     }
 
     public async Task HandleAsync(ReconcileBillingWebhookCommand command, CancellationToken cancellationToken)
     {
         // Reject a forgery BEFORE decoding or touching any row — the signature is the only authentication an
-        // unauthenticated webhook has. Then hand the decoded result to the shared reconcile core.
+        // unauthenticated webhook has. Then let the acquirer's own adapter translate its payload into the
+        // provider-agnostic result the core below works on (#5041).
         if (!_signature.Verify(command.Data, command.Signature))
             throw new InvalidOperationException("platform.billing.invalid_signature");
 
-        var payload = Decode(command.Data);
-        await ReconcileResultAsync(payload.OrderId, payload.Status, payload.CardToken, payload.CardMask, payload.CardBrand, cancellationToken)
-            .ConfigureAwait(false);
+        await ReconcileResultAsync(_callbacks.Translate(command.Data), cancellationToken).ConfigureAwait(false);
     }
 
-    // The reconcile core, shared by the unauthenticated webhook (above, after signature-verify + decode) and
-    // the stuck-charge status re-query (#3216 / 3180g). The status re-query is a TRUSTED direct API response to
-    // a request WE issued, not an untrusted callback, so it reaches here already decoded and WITHOUT a
-    // signature step — the (order_id, status) dedup remains the exactly-once guarantee either way, so a status
-    // result and a late original callback for the same charge apply exactly one and no-op the other.
-    public async Task ReconcileResultAsync(
-        string orderId, string status, string? cardToken, string? cardMask, string? cardBrand, CancellationToken cancellationToken)
+    // The reconcile core, shared by the unauthenticated webhook (above, after signature-verify + translate)
+    // and the stuck-charge status re-query (#3216 / 3180g). The status re-query is a TRUSTED direct API
+    // response to a request WE issued, not an untrusted callback, so it reaches here already translated and
+    // WITHOUT a signature step — the (order_id, status) dedup remains the exactly-once guarantee either way,
+    // so a status result and a late original callback for the same charge apply exactly one and no-op the
+    // other.
+    //
+    // Nothing below names an acquirer: the outcome arrives classified, and the status word is carried only
+    // as the opaque second half of the dedup key. That is what lets a second acquirer ship as an adapter
+    // rather than an edit here.
+    public async Task ReconcileResultAsync(BillingCallbackResult result, CancellationToken cancellationToken)
     {
-        if (!BillingOrderReference.TryParse(orderId, out var order))
+        if (!BillingOrderReference.TryParse(result.OrderId, out var order))
             throw new InvalidOperationException("platform.billing.order_unrecognized");
 
-        var outcome = Classify(status);
-        if (outcome == ChargeOutcome.Pending)
+        if (result.Outcome == BillingChargeOutcome.Pending)
             return; // a non-terminal notification — nothing to apply, nothing to dedup.
 
         // Idempotency: a replay of the same (order_id, status) is a no-op; the unique index backs this up for
         // a replay that races past the check.
-        if (await _callbackLog.IsProcessedAsync(orderId, status, cancellationToken).ConfigureAwait(false))
+        if (await _callbackLog.IsProcessedAsync(result.OrderId, result.StatusKey, cancellationToken).ConfigureAwait(false))
             return;
 
         var now = DateTimeOffset.UtcNow;
@@ -94,19 +86,18 @@ public sealed class ReconcileBillingWebhookHandler
             // An orphaned result — no subscription for this subject (a stale/foreign order that still parsed).
             // ACKNOWLEDGE it (dedup + 200) rather than throw, which would 500 the webhook and make the provider
             // retry the doomed callback forever — the out-of-state-callback policy the transitions follow (#3210).
-            await _callbackLog.RecordAsync(orderId, status, now, cancellationToken).ConfigureAwait(false);
+            await _callbackLog.RecordAsync(result.OrderId, result.StatusKey, now, cancellationToken).ConfigureAwait(false);
             await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
-        var payload = new CallbackPayload(orderId, status, cardToken, cardMask, cardBrand);
-        await ApplyAsync(order, outcome, payload, subscription, now, cancellationToken).ConfigureAwait(false);
+        await ApplyAsync(order, result, subscription, now, cancellationToken).ConfigureAwait(false);
 
         // Stage the dedup row and commit everything — the transition, any new payment method, and the dedup
         // row — in ONE SaveChanges (the repositories share the scoped PlatformDbContext). The unique
         // (order_id, status) index makes a concurrent replay roll the whole transaction back rather than
         // transition twice, so the reconcile is atomic and exactly-once.
-        await _callbackLog.RecordAsync(orderId, status, now, cancellationToken).ConfigureAwait(false);
+        await _callbackLog.RecordAsync(result.OrderId, result.StatusKey, now, cancellationToken).ConfigureAwait(false);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -117,7 +108,7 @@ public sealed class ReconcileBillingWebhookHandler
     // only after this returns, the provider would retry the same doomed callback forever. So every branch
     // is guarded by the exact precondition the aggregate enforces; an out-of-state callback is a no-op.
     private async Task ApplyAsync(
-        BillingOrderReference order, ChargeOutcome outcome, CallbackPayload payload,
+        BillingOrderReference order, BillingCallbackResult result,
         Subscription subscription, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var periodEnd = now.AddMonths(subscription.Period.Months());
@@ -129,9 +120,9 @@ public sealed class ReconcileBillingWebhookHandler
             // a suspended subject to Active. A Cancelled subject cannot attach a card (AttachPaymentMethod
             // refuses it — they must resubscribe first), so an out-of-order capture on one is acknowledged
             // without transitioning rather than looping the provider's retries.
-            case BillingChargePurpose.Capture when outcome == ChargeOutcome.Success
+            case BillingChargePurpose.Capture when result.Outcome == BillingChargeOutcome.Success
                 && subscription.Status != SubscriptionStatus.Cancelled:
-                var methodId = await SavePaymentMethodAsync(order.Subject, payload, now, cancellationToken).ConfigureAwait(false);
+                var methodId = await SavePaymentMethodAsync(order.Subject, result, now, cancellationToken).ConfigureAwait(false);
                 subscription.AttachPaymentMethod(methodId, now);
                 if (subscription.Status != SubscriptionStatus.Active)
                     subscription.Activate(now, periodEnd);
@@ -142,7 +133,7 @@ public sealed class ReconcileBillingWebhookHandler
             // event, acknowledged without transitioning.
             case BillingChargePurpose.Renewal when subscription.Status
                 is SubscriptionStatus.Active or SubscriptionStatus.PastDue:
-                if (outcome == ChargeOutcome.Success)
+                if (result.Outcome == BillingChargeOutcome.Success)
                     subscription.Renew(now, periodEnd, periodEnd);
                 else
                     subscription.RecordChargeFailure(now, Dunning);
@@ -153,7 +144,7 @@ public sealed class ReconcileBillingWebhookHandler
             // grace). ExpireTrial's trial-ended precondition holds because the scheduler only fires a
             // conversion charge once TrialEndsAt<=now.
             case BillingChargePurpose.Conversion when subscription.Status == SubscriptionStatus.Trialing:
-                if (outcome == ChargeOutcome.Success)
+                if (result.Outcome == BillingChargeOutcome.Success)
                     subscription.Activate(now, periodEnd);
                 else
                     subscription.ExpireTrial(now);
@@ -169,68 +160,26 @@ public sealed class ReconcileBillingWebhookHandler
     // duplicate to guard against and no need to match a prior token. A genuinely new capture of the same
     // card under a new order_id is a new charge and a new row; the newest attached method wins.
     private async Task<BillingPaymentMethodId> SavePaymentMethodAsync(
-        SubscriptionSubject subject, CallbackPayload payload, DateTimeOffset now, CancellationToken cancellationToken)
+        SubscriptionSubject subject, BillingCallbackResult result, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(payload.CardToken))
+        if (string.IsNullOrWhiteSpace(result.CardToken))
             throw new InvalidOperationException("platform.billing.capture_token_missing");
 
-        var tokenHash = _tokenHasher.Hash(payload.CardToken);
+        var tokenHash = _tokenHasher.Hash(result.CardToken);
         var method = BillingPaymentMethod.Save(
-            subject, BillingProvider.LiqPay, new RecurringToken(payload.CardToken), tokenHash,
-            ParseCardDisplay(payload.CardMask, payload.CardBrand), now);
+            subject, _callbacks.Provider, new RecurringToken(result.CardToken), tokenHash,
+            CardDisplayFrom(result), now);
         await _paymentMethods.AddAsync(method, cancellationToken).ConfigureAwait(false);
         return method.Id;
     }
 
-    private ChargeOutcome Classify(string status)
-    {
-        if (string.Equals(status, "success", StringComparison.OrdinalIgnoreCase))
-            return ChargeOutcome.Success;
-        // "sandbox" activates a REAL subscription, so it counts as success only where explicitly allowed
-        // (non-prod). In production it is inert — treated as non-terminal, so it neither transitions nor
-        // dedups (#3211).
-        if (string.Equals(status, "sandbox", StringComparison.OrdinalIgnoreCase))
-            return _options.AllowSandboxSuccess ? ChargeOutcome.Success : ChargeOutcome.Pending;
-        if (FailureStatuses.Contains(status))
-            return ChargeOutcome.Failure;
-        return ChargeOutcome.Pending;
-    }
-
-    // The webhook's decoded fields. CardToken/CardMask/CardBrand are present only on a hosted-capture
-    // (action:pay + recurringbytoken) callback — LiqPay's reusable-token fields for the saved card.
-    private static CallbackPayload Decode(string data)
-    {
-        var json = Encoding.UTF8.GetString(Convert.FromBase64String(data));
-        using var doc = JsonDocument.Parse(json);
-        var root = doc.RootElement;
-        return new CallbackPayload(
-            OrderId: GetString(root, "order_id"),
-            Status: GetString(root, "status"),
-            CardToken: GetOptional(root, "token"),
-            CardMask: GetOptional(root, "sender_card_mask2"),
-            CardBrand: GetOptional(root, "sender_card_type"));
-    }
-
-    private static string GetString(JsonElement root, string name)
-        => root.TryGetProperty(name, out var value) ? value.GetString() ?? string.Empty : string.Empty;
-
-    private static string? GetOptional(JsonElement root, string name)
-        => root.TryGetProperty(name, out var value) ? value.GetString() : null;
-
-    // sender_card_mask2 is "473118*50" — six BIN digits, a "*", then only the last TWO digits (that is all
-    // LiqPay discloses; the mirrored Payments callback reads the same two). So the shown tail is the
-    // trailing two chars, never four — [^4..] on "473118*50" would return "8*50", a "*" and a BIN digit.
-    // Expiry is never in this callback and is never guessed; brand is LiqPay's own sender_card_type, stored
-    // raw (Platform keeps no card-brand lookup — that lives in the separate Payments context).
-    private static CardDisplay ParseCardDisplay(string? cardMask, string? cardBrand)
-    {
-        var brand = string.IsNullOrWhiteSpace(cardBrand) ? "card" : cardBrand;
-        var last = string.IsNullOrWhiteSpace(cardMask) || cardMask.Length < 2 ? "00" : cardMask[^2..];
-        return new CardDisplay(brand, last);
-    }
-
-    private sealed record CallbackPayload(
-        string OrderId, string Status, string? CardToken, string? CardMask, string? CardBrand);
-
-    private enum ChargeOutcome { Success, Failure, Pending }
+    // Placeholders for what the acquirer did not disclose, and nothing more: the tail is stored exactly as
+    // the adapter reports it (two digits from LiqPay, four from an acquirer that discloses four) — reshaping
+    // it here is how a rule that belonged to one acquirer would quietly truncate the next one's. Expiry is
+    // never in a callback and is never guessed; brand is stored raw as the acquirer names it (Platform keeps
+    // no card-brand lookup — that lives in the separate Payments context).
+    private static CardDisplay CardDisplayFrom(BillingCallbackResult result)
+        => new(
+            string.IsNullOrWhiteSpace(result.CardBrand) ? "card" : result.CardBrand,
+            string.IsNullOrWhiteSpace(result.CardLast) ? "00" : result.CardLast);
 }

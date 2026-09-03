@@ -30,8 +30,8 @@ public sealed class PlatformBillingProviderSelectionTests
         Assert.IsType<LiqPayBillingProvider>(sp.GetRequiredService<IBillingProvider>());
     }
 
-    // The acquirer is three seams, and a half-swapped set signs with one and validates the other's
-    // callbacks — so the selection must carry all three, not only the request signer.
+    // The acquirer is four seams, and a half-swapped set signs with one and reads the other's callbacks —
+    // so the selection must carry all four, not only the request signer.
     [Fact]
     public void SelectionCarriesTheWholeAcquirer()
     {
@@ -40,6 +40,30 @@ public sealed class PlatformBillingProviderSelectionTests
         Assert.IsType<LiqPayBillingProvider>(sp.GetRequiredService<IBillingProvider>());
         Assert.IsType<LiqPayBillingSignatureVerifier>(sp.GetRequiredService<IBillingSignatureVerifier>());
         Assert.IsType<LiqPayBillingHttpTransport>(sp.GetRequiredService<IBillingHttpTransport>());
+        Assert.IsType<LiqPayBillingCallbackTranslator>(sp.GetRequiredService<IBillingCallbackTranslator>());
+    }
+
+    // #5041 — the sandbox gate must reach the acquirer's TRANSLATOR, which is what classifies the word now.
+    // Asserted by translating a real sandbox payload through the resolved graph, not by reading the options
+    // record back: a translator registered without the policy, or one that classified "sandbox" as a paid
+    // success unconditionally, would pass an options-only assertion green — and that is exactly the
+    // prod-safety property (#3211) this is named for. The default (nothing configured) must be inert.
+    [Theory]
+    [InlineData(null, BillingChargeOutcome.Pending)]
+    [InlineData("true", BillingChargeOutcome.Success)]
+    public void SandboxGate_ReachesTheAcquirersTranslator(string? configured, BillingChargeOutcome expected)
+    {
+        var config = new Dictionary<string, string?>();
+        if (configured is not null)
+            config["PlatformBilling:AllowSandboxSuccess"] = configured;
+
+        using var sp = Resolve(config);
+        var payload = Convert.ToBase64String(
+            System.Text.Encoding.UTF8.GetBytes("""{"order_id":"o-1","status":"sandbox"}"""));
+
+        var result = sp.GetRequiredService<IBillingCallbackTranslator>().Translate(payload);
+
+        Assert.Equal(expected, result.Outcome);
     }
 
     [Theory]

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Platform.Infrastructure.Billing;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Platform.Application;
@@ -84,12 +85,13 @@ public sealed class ResolveStuckChargeHandlerTests
     private static TestEnv Env(Subscription sub, BillingTransportOutcome outcome, string? syncBody)
     {
         var subs = new FakeSubscriptionRepository(sub);
+        var translator = new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(AllowSandboxSuccess: false));
         var reconcile = new ReconcileBillingWebhookHandler(
-            new AlwaysValidVerifier(), new StubHasher(), subs, new NoMethodRepository(),
-            new InMemoryCallbackLog(), new BillingReconcileOptions(AllowSandboxSuccess: false));
+            new AlwaysValidVerifier(), translator, new StubHasher(), subs, new NoMethodRepository(),
+            new InMemoryCallbackLog());
         var provider = new StatusRecordingProvider();
         var transport = new StubTransport(outcome, syncBody);
-        var handler = new ResolveStuckChargeHandler(subs, provider, transport, reconcile);
+        var handler = new ResolveStuckChargeHandler(subs, provider, transport, translator, reconcile);
         return new TestEnv(handler, provider);
     }
 

@@ -52,7 +52,7 @@ The state is conveyed by **status line — dot + text** (§4), never a filled pi
 
 Raw card data is never stored or rendered (`billing-subscription-ux.md:25`). The card-on-file is shown from `BillingPaymentMethod.Display` (`CardDisplay`) as **brand + masked tail**, e.g. «Visa •• 50».
 
-**Reality gate (premise-checked against the code, #3221):** the LiqPay callback that is the *only* construction site of `CardDisplay` (`ReconcileBillingWebhookCommand.cs:227`) discloses `sender_card_mask2 = "473118*50"` — **only the last TWO digits**, and **no expiry at all** (the code comment is explicit: *"Expiry is never in this callback and is never guessed"*, `:221`). So:
+**Reality gate (premise-checked against the code, #3221; re-checked after #5041 moved the field names into the acquirer's adapter):** the LiqPay callback that is the *only* construction site of `CardDisplay` (`ReconcileBillingWebhookHandler.CardDisplayFrom`, fed by `LiqPayBillingCallbackTranslator`, which is where the two-digit rule now lives) discloses `sender_card_mask2 = "473118*50"` — **only the last TWO digits**, and **no expiry at all** (the code comment is explicit: *"Expiry is never in a callback and is never guessed"*). So:
 
 - The tail shown is **two** digits, masked (`•• 50`), never a fabricated four.
 - **Expiry is not rendered** — there is no source for it in the platform-billing context. The blueprint's "brand, last4, expiry" is an aspiration the current LiqPay integration does not meet; rendering an expiry would mean an always-empty field. Adding expiry (a `CardDisplay` change + a change to what LiqPay capture we parse) is a **separate backend task**, flagged to the owner, not part of this UI slice.

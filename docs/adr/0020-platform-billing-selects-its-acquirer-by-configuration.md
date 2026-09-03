@@ -31,8 +31,9 @@ to boot.** `liqpay` is the default and the only name registered today; its behav
 
 Three rules carry the decision:
 
-1. **An acquirer is the whole set of three seams, not just the request signer.** `IBillingProvider`,
-   `IBillingSignatureVerifier` and `IBillingHttpTransport` are registered together, in one branch of
+1. **An acquirer is the whole set of seams, not just the request signer.** `IBillingProvider`,
+   `IBillingSignatureVerifier`, `IBillingHttpTransport` and — since #5041 — `IBillingCallbackTranslator` are
+   registered together, in one branch of
    `PlatformBillingProviderServiceCollectionExtensions.AddPlatformBillingProvider`. A half-swapped set —
    signing with acquirer A, validating acquirer B's callbacks — fails as an unexplained rejection of every
    real payment rather than as a refusal to boot.
@@ -41,10 +42,12 @@ Three rules carry the decision:
    both say otherwise, and the only symptom is money arriving in the wrong merchant account, discovered at
    reconciliation. Empty or absent means "not configured" — the default — because that is what
    `.env.example` ships.
-3. **Adding an acquirer touches no command.** It is three classes plus one `case`. The commands, the
-   `Subscription` aggregate and the reconcile handler depend on the ports only, and continue to.
+3. **Adding an acquirer touches no command.** It is four classes plus one `case` (three when this ADR was
+   accepted; #5041 added the callback translator, which is what made the claim true of the reconcile
+   handler too). The commands, the `Subscription` aggregate and the reconcile handler depend on the ports
+   only, and continue to.
 
-`PlatformBillingProviderSelectionTests` pins all three, including the refusal — if that test ever passes by
+`PlatformBillingProviderSelectionTests` pins all four, including the refusal — if that test ever passes by
 resolving LiqPay, the selection has become decoration.
 
 ## What a second acquirer must implement
@@ -65,6 +68,23 @@ this port satisfied some other way; the reconcile handler will not mutate a row 
 A transport error is *not* a charge failure: the money may well have moved, so the charge stays in flight
 and dunning must not start. The synchronous response body is for logging and must never drive a transition.
 
+**`IBillingCallbackTranslator`** (#5041) — reads the acquirer's own callback and its status-query response,
+and returns a `BillingCallbackResult`: the order id verbatim, the raw status word (carried opaquely as the
+second half of the idempotency key), a `Success`/`Failure`/`Pending` outcome, and — when the callback is a
+capture — the card token, the brand, and the **tail the acquirer discloses, already extracted from its own
+mask format**. Two digits for LiqPay (`sender_card_mask2` discloses no more), four for an acquirer that
+discloses four; the reconcile core stores what it is given and never re-derives it, because a shortening
+rule belonging to one acquirer would silently truncate the next one's tail into a number no cardholder
+recognizes. The adapter also declares which `BillingProvider` a card captured through it belongs to.
+
+Everything acquirer-shaped about a callback lives here — payload encoding, field names, status vocabulary,
+mask format, and whether a sandbox/test status counts as a paid success (the platform supplies the policy as
+`BillingReconcileOptions`; the acquirer supplies the word). A status the adapter does not recognize must
+come back `Pending`, never `Failure`: pending is neither applied nor deduped, so the eventual terminal
+notification still lands. The order id is the one field with no safe fallback — a callback without one 500s
+the webhook into the acquirer's retry loop, so an acquirer that can post one must have that closed before
+adoption.
+
 ## What the callback surface must look like
 
 The webhook is `POST /platform/billing/callback` (`PlatformBillingEndpoints`), unauthenticated, its URL
@@ -84,12 +104,14 @@ acquirer's adapter feeds it:
 
 - The single point of failure is now a one-line configuration change plus an adapter, instead of a change to
   the composition root and every registration around it.
-- **The callback vocabulary is still LiqPay's**, and this ADR does not change that: `ReconcileBilling
-  WebhookHandler` decodes base64 JSON with LiqPay field names (`order_id`, `status`, `token`,
-  `sender_card_mask2`, `sender_card_type`) and classifies against LiqPay status words (`success`, `sandbox`,
-  `failure`, `error`). A second acquirer must therefore ship an adapter that translates its callback into
-  that shape, or that decode/classify step must move behind a port first — tracked as #5041. Named here
-  rather than left for the next reader to discover mid-integration.
+- **The callback vocabulary was still LiqPay's when this ADR was accepted, and no longer is** —
+  `ReconcileBillingWebhookHandler` decoded base64 JSON with LiqPay field names (`order_id`, `status`,
+  `token`, `sender_card_mask2`, `sender_card_type`) and classified against LiqPay status words (`success`,
+  `sandbox`, `failure`, `error`), so a second acquirer had to reshape its callback into LiqPay's before it
+  could be reconciled. **#5041 closed that**: the decode and the classification moved behind
+  `IBillingCallbackTranslator` (`LiqPayBillingCallbackTranslator` for LiqPay), and the reconcile core now
+  works on a provider-agnostic `BillingCallbackResult`. `ResolveStuckChargeHandler`'s status-response
+  parsing moved with it. The residual named here is therefore closed, not outstanding.
 - `PlatformBillingOptions` keeps its LiqPay-named keys (`LiqPayPublicKey`/`LiqPayPrivateKey`) — they are
   deployed secrets in every stand's compose and SOPS store, and renaming them is a deployment change, not a
   code one. A second acquirer adds its own keys alongside.
@@ -100,7 +122,7 @@ acquirer's adapter feeds it:
   That is flowos-ops#1123's shape again; tracked as flowos-ops#1658 and to be closed before the selector is
   real in any deployed environment. It costs nothing today, because LiqPay is also the default.
 - **The landing footer's acquirer mark does not read the setting** — it is literal markup in `Home.razor`
-  (#5021, a LiqPay merchant requirement), so a second acquirer is four changes, not three.
+  (#5021, a LiqPay merchant requirement), so a second acquirer is five changes, not four.
 - One callback route is shared by all acquirers. Since only the selected one is registered, there is no
   ambiguity about which verifier a payload is checked against.
 - **Not decided here:** runtime failover between two live acquirers, or per-subject routing. The selection

@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 using Xunit;
 
@@ -129,14 +130,17 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.False(await afterTrial.IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
 
         var reconcile = new ReconcileBillingWebhookHandler(
-            new AcceptAllSignatureVerifier(), new StubTokenHasher(), subs, methods,
-            new FakeCallbackLog(), new BillingReconcileOptions(AllowSandboxSuccess: false));
+            new AcceptAllSignatureVerifier(),
+            new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(AllowSandboxSuccess: false)),
+            new StubTokenHasher(), subs, methods, new FakeCallbackLog());
 
         Assert.True(BillingOrderReference.TryParse(provider.CapturedContext!.OrderId, out var order));
         // Captured BEFORE the call: the reconcile core stamps its own DateTimeOffset.UtcNow (not the test's
         // fixed Now), so this is a lower bound the actual periodEnd must be at or after.
         var beforeReconcile = DateTimeOffset.UtcNow;
-        await reconcile.ReconcileResultAsync(order.ToOrderId(), "success", "tok_new", "473118*50", "Visa", CancellationToken.None);
+        await reconcile.ReconcileResultAsync(
+            new BillingCallbackResult(order.ToOrderId(), "success", BillingChargeOutcome.Success, "tok_new", "50", "Visa"),
+            CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, stored.Status);
         Assert.NotNull(stored.PaymentMethodId);
