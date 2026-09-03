@@ -156,10 +156,11 @@
                     <span class="ev-row-ic"><FlowIcon Name="payment" Size="18" /></span>
                     <span class="ev-row-tx">@(priceKopecks == 0 ? Localizer["Detail.Free"].Value : Money.FromKopecks(priceKopecks).ToDisplay())</span>
                     @* #3259 — free-trial offer for an eligible newcomer, on a priced class. Outlined badge (§ spec),
-                       never competes with the dock's «Записатися». *@
+                       never competes with the dock's «Записатися». #5000 — a Discounted-mode trial says so
+                       (matches BookingPage.razor), instead of always reading as the Free wording. *@
                     @if ((_trialEligible || _myBookingIsTrial) && priceKopecks > 0)
                     {
-                        <span class="ev-trial-badge">@Localizer["Detail.TrialBadge"]</span>
+                        <span class="ev-trial-badge">@(_trialIsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
                     }
                 </div>
             }
@@ -610,6 +611,9 @@
     // used — without this flag the badge simply vanished after booking, leaving the raw slot price on
     // screen with no word telling the student it was free.
     private bool _myBookingIsTrial;
+    // #5000 — true when either the offered trial or the viewer's own trial booking runs under the studio's
+    // Discounted mode, so the badge can say so instead of always reading as the Free wording.
+    private bool _trialIsDiscounted;
     private bool _isFollowing;
     private bool _isFollowingStudio;
     private string _email = string.Empty;
@@ -793,12 +797,14 @@
             var paymentState = bookingId is { } bid
                 ? await Client.GetBookingPaymentStateAsync(SlotId, bid, CancellationToken.None)
                 : null;
-            var trialEligible = model is not null && _actor is not null
-                && await Client.GetTrialEligibilityAsync(SlotId, _actor.Value, CancellationToken.None);
+            var trial = model is not null && _actor is not null
+                ? await Client.GetTrialEligibilityAsync(SlotId, _actor.Value, CancellationToken.None)
+                : FlowOS.Web.Booking.TrialEligibility.None;
             // #3674 — whether the viewer's OWN booking (if any) is itself a trial, so the badge survives
             // past the point where GetTrialEligibilityAsync correctly stops offering a new one.
-            var myBookingIsTrial = bookingId is { } bidForTrial && _actor is not null
-                && await Client.IsMyBookingTrialAsync(SlotId, bidForTrial, _actor.Value, CancellationToken.None);
+            var myBookingTrial = bookingId is { } bidForTrial && _actor is not null
+                ? await Client.IsMyBookingTrialAsync(SlotId, bidForTrial, _actor.Value, CancellationToken.None)
+                : (IsTrial: false, IsDiscounted: false);
             var following = model?.InstructorActorId is { } tid && _actor is not null
                 && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
             var followingStudio = model is not null && _actor is not null
@@ -814,8 +820,9 @@
             _model = model;
             _myBookingId = bookingId;
             _paymentState = paymentState;
-            _trialEligible = trialEligible;
-            _myBookingIsTrial = myBookingIsTrial;
+            _trialEligible = trial.TrialApplies;
+            _myBookingIsTrial = myBookingTrial.IsTrial;
+            _trialIsDiscounted = trial.IsDiscounted || myBookingTrial.IsDiscounted;
             _isFollowing = following;
             _isFollowingStudio = followingStudio;
             _hasCalendarConflict = hasCalendarConflict;

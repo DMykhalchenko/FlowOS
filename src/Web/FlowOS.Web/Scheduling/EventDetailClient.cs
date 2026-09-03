@@ -147,7 +147,9 @@ public interface IEventDetailClient
     // otherwise a student who paid nothing sees the slot's full price with no word telling them it is
     // free. Ownership is asserted the same way InitiateBookingPaymentAsync does: read-only, never mints a
     // CRM client, and false for a booking the actor does not own.
-    Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken);
+    // #5000 — IsDiscounted rides alongside IsTrial so a booking made under a Discounted-mode policy keeps
+    // showing Detail.DiscountedTrialBadge after IsTrial alone would only justify Detail.TrialBadge.
+    Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken);
     Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
 
     // #4344 — the studio's cancellation window, exposed so a SURFACE can decide whether to offer the key
@@ -159,10 +161,13 @@ public interface IEventDetailClient
     // is still Booking.Cancel; this only stops the surface from offering what the aggregate refuses.
     TimeSpan CancellationWindow { get; }
     // #3259 — is this slot a FREE TRIAL for this viewer (an eligible newcomer)? Read-only: never mints a CRM
-    // client just to show a badge (mirrors HasUsableMembershipAsync). False when the class is not priced, has
-    // no discipline, the studio's trial policy is off, or the viewer already has a confirmed booking in the
-    // discipline. A viewer with no linked client is a true newcomer (no bookings) and rests on policy alone.
-    Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
+    // client just to show a badge (mirrors HasUsableMembershipAsync). TrialApplies is false when the class is
+    // not priced, has no discipline, the studio's trial policy is off, or the viewer already has a confirmed
+    // booking in the discipline. A viewer with no linked client is a true newcomer (no bookings) and rests on
+    // policy alone.
+    // #5000 — returns the full struct, not just TrialApplies, so a caller can tell a Discounted-mode trial
+    // (Detail.DiscountedTrialBadge) from a Free-mode one (Detail.TrialBadge), matching BookingPage.razor.
+    Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
 
     // #3402 — whether an existing booking on this slot still needs an online payment. Returns null when
     // there is no active booking to ask about (mirrors GetMyBookingIdAsync's null-means-nothing shape).
@@ -284,7 +289,7 @@ public sealed class EventDetailClient : IEventDetailClient
         return membershipId is not null;
     }
 
-    public async Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    public async Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -294,7 +299,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // A trial only means anything on a priced class in a known discipline (TrialEligibilityLookup re-checks
         // this too — the guard here just avoids the client lookup when it cannot possibly apply).
         if (detail is null || detail.PriceKopecks is not > 0 || string.IsNullOrEmpty(detail.Discipline))
-            return false;
+            return FlowOS.Web.Booking.TrialEligibility.None;
 
         var tenantId = RequireTenantId(detail);
         // Read-only: a mere viewer must NOT mint a CRM record (mirrors HasUsableMembershipAsync). No linked
@@ -303,10 +308,9 @@ public sealed class EventDetailClient : IEventDetailClient
         var client = await sp.GetRequiredService<IClientRepository>()
             .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
 
-        var trial = await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
+        return await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
             .ResolveAsync(tenantId, client?.Id.Value ?? Guid.Empty, detail.Discipline, slotPriced: true, cancellationToken)
             .ConfigureAwait(false);
-        return trial.TrialApplies;
     }
 
     public async Task<RegisterOutcome> RegisterAsync(
@@ -531,27 +535,28 @@ public sealed class EventDetailClient : IEventDetailClient
         return active?.Id.Value;
     }
 
-    public async Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
+    public async Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
         var tenantId = await ResolveTenantIdAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
         if (tenantId is null)
-            return false;
+            return (false, false);
 
         var client = await sp.GetRequiredService<IClientRepository>()
             .FindByLinkedActorAsync(tenantId.Value, actor, cancellationToken).ConfigureAwait(false);
         if (client is null)
-            return false;
+            return (false, false);
 
         var bookings = await sp.GetRequiredService<IBookingRepository>()
             .GetByClientAsync(tenantId.Value, new ClientId(client.Id.Value), 0, 200, cancellationToken)
             .ConfigureAwait(false);
 
-        return bookings.Any(b =>
+        var booking = bookings.FirstOrDefault(b =>
             b.Id.Value == bookingId && b.SlotId == new SlotId(slotId)
             && b.Status == BookingStatus.Confirmed && b.IsTrial);
+        return booking is null ? (false, false) : (true, booking.IsDiscountedTrial);
     }
 
     private static async Task<TenantId?> ResolveTenantIdAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
