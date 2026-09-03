@@ -119,7 +119,8 @@
                 s.EndUtc,
                 s.StudioTenantId is { } stid ? _studioNames.GetValueOrDefault(stid, string.Empty) : string.Empty,
                 InstructorDisplayName: string.Empty,
-                CapacityTotal: s.Capacity))
+                CapacityTotal: s.Capacity,
+                CapacityBooked: s.Capacity > 0 ? s.BookedCount : null))
             .ToList();
     }
 

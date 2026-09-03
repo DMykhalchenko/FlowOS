@@ -46,7 +46,11 @@ public sealed record PractitionerCalendarSlotDto(
     int Capacity,
     string Status,
     // #4952 — nullable: a venue-less slot has no studio tenant.
-    Guid? StudioTenantId)
+    Guid? StudioTenantId,
+    // Scheduling has no reference to Booking, so this stays 0 here and is filled in by the Web-layer
+    // caller (PractitionerScheduleClient) via a batch count, same pattern as DefaultActiveFeedStore's
+    // feed enrichment (#3191) — reported live: a booked class kept showing full availability (#5018).
+    int BookedCount = 0)
 {
     public static PractitionerCalendarSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
