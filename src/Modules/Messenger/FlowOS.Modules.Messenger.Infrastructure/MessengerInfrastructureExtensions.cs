@@ -35,15 +35,12 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<IMessengerIdentityBindingRepository, MessengerIdentityBindingRepository>();
         services.AddScoped<IMessengerPageConnectionRepository, MessengerPageConnectionRepository>();
         services.AddScoped<IMessengerLinkCodeRepository, MessengerLinkCodeRepository>();
-        // #3854 — kept registered though its OAuth-based caller (CompleteMessengerPersonConnectHandler)
-        // was removed: the domain method it wraps is still correct (create/reconnect an Active binding
-        // given a REAL page-scoped id), only the retired caller supplied a non-PSID value. The follow-up
-        // Feature issue's inbound-webhook handler is the intended next caller. See
-        // OrphanedHandlerGuardTests.KnownOrphans and docs/architecture/messenger-identity-binding.md.
-        services.AddScoped<CreateActiveMessengerIdentityBindingHandler>();
         services.AddScoped<RevokeMessengerIdentityBindingHandler>();
         // CompleteMessengerPersonConnectHandler is deliberately absent: #3854 retired that flow, and
-        // #3858's link-code + inbound webhook replaces it. Only the studio page-connect half survives.
+        // #3858's link-code + inbound webhook (BindMessengerIdentityHandler) replaces it — including the
+        // create/reconnect job CreateActiveMessengerIdentityBindingHandler used to do, which is why #4902
+        // deleted that handler outright rather than redirecting its KnownOrphans entry to a new issue: it
+        // has no gap left to fill, its replacement already ships. Only the studio page-connect half survives.
         services.AddScoped<CompleteMessengerPageConnectHandler>();
         services.AddScoped<ConnectMessengerPageHandler>();
         services.AddScoped<DisconnectMessengerPageHandler>();

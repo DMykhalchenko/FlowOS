@@ -92,20 +92,28 @@ public sealed class OrphanedHandlerGuardTests
         // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler
         // came off too (#2570) — «Відключити» in notification settings reaches it, and that is a privacy
         // control, not a convenience. The list shrinking with each fix is the only thing keeping it honest.
+        // #4902 (2026-09-03): #4921 and #4952 both CLOSED. #4952 shipped the actual fix this entry was
+        // waiting for — ScheduleSlot.Create's TenantId/HallId are now nullable (PR #4959) — so the
+        // structural blocker is gone, but nothing yet wires this handler into the now-possible no-venue
+        // flow. Redirected to the new issue that names that gap, rather than left pointing at two closed
+        // ones that read as "still blocked" when the blocker itself no longer exists.
         ["AddEventParticipantToClientBaseHandler"] =
-            "#4921 (blocked by #4952) — INV-REL-002/DEC-032's no-studio ClientBase path, still no caller. "
-            + "The owner ruling is in: DEC-107 keeps the venue-less event as a product goal but NOT as a "
-            + "separate tenantless flow, so what blocks this is two mandatory arguments on the spine — "
-            + "ScheduleSlot.Create requires a TenantId and a HallId — not a bounded context nobody has "
-            + "designed. It is no longer the intended writer for the trio below: DEC-107 point 4 split "
-            + "those out (#4953), and DEC-097 ruling 5 forbids an automatic edge on participation on "
-            + "CONSENT grounds, which dropping the tenant does not supply",
-        ["EnrolStudentHandler"] = "#2559 — LearningPaths is unreachable entirely",
-        ["WithdrawEnrollmentHandler"] = "#2559 — LearningPaths is unreachable entirely",
-        ["MarkStepCompleteHandler"] = "#2559 — LearningPaths is unreachable entirely",
-        ["GetEnrollmentProgressQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
-        ["GetPublishedLearningPathQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
-        ["GetStudentEnrollmentsQueryHandler"] = "#2559 — LearningPaths is unreachable entirely",
+            "#5022 — INV-REL-002/DEC-032's no-studio ClientBase path. DEC-107 keeps the venue-less event as "
+            + "a product goal but NOT as a separate tenantless flow; #4952 removed the two-mandatory-"
+            + "argument blocker this entry used to cite (ScheduleSlot.Create's TenantId?/HallId?), so what "
+            + "remains is a caller/surface design, not a domain gap. Not the same scope as the trio below: "
+            + "DEC-107 point 4 split those into #4953, and DEC-097 ruling 5 forbids an automatic edge on "
+            + "participation on CONSENT grounds, which dropping the tenant does not supply",
+        // #4902: #2559 CLOSED. Successor #4900 (open Epic, M5) was filed specifically for this gap — its
+        // own body names 5 of these 6 handlers (missing GetPublishedLearningPathQueryHandler), but its
+        // planned-children scope is "remove LearningPaths from KnownOrphans" wholesale, so all six point
+        // here; #4900 should still be corrected to list the sixth explicitly.
+        ["EnrolStudentHandler"] = "#4900 — LearningPaths is unreachable entirely",
+        ["WithdrawEnrollmentHandler"] = "#4900 — LearningPaths is unreachable entirely",
+        ["MarkStepCompleteHandler"] = "#4900 — LearningPaths is unreachable entirely",
+        ["GetEnrollmentProgressQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
+        ["GetPublishedLearningPathQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
+        ["GetStudentEnrollmentsQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
         ["EstablishTeacherEdgeHandler"] =
             "#4953 — the channel-right SURVIVES DEC-097's owner ruling Q5 (confirmed on #4908, not a "
             + "deliberately-separate-forever surface as this entry once read against closed #2559). This "
@@ -120,22 +128,24 @@ public sealed class OrphanedHandlerGuardTests
             + "which reads the same table with a Take limit and IS wired into NewStudentsFeedSource — that one "
             + "isn't in this list because it has a caller; the cell it feeds just isn't resolved for any "
             + "teacher today (#4908 stopped FeedGroupPolicy.Resolve from offering it as an always-empty tab)",
-        ["RevokeRelationshipChannelHandler"] = "#2559 — no caller since it was written",
-        ["GetCollaborationHandler"] = "#2559 — no caller since it was written",
-        ["SetSlugHandler"] = "#2559 — no caller since it was written",
-        ["GetPaymentProviderConnectionQueryHandler"] = "#2559 — no caller since it was written",
+        // #4902: #2559 CLOSED, and unlike the LearningPaths six above, nothing ever named a successor for
+        // these four — an investigation, not a design, so batched into one issue rather than four guesses.
+        ["RevokeRelationshipChannelHandler"] = "#5023 — no caller since it was written",
+        ["GetCollaborationHandler"] = "#5023 — no caller since it was written",
+        ["SetSlugHandler"] = "#5023 — no caller since it was written",
+        ["GetPaymentProviderConnectionQueryHandler"] = "#5023 — no caller since it was written",
 
         // ── Messenger module foundation (#3706): domain+application scaffold, deliberately stopping short
         // of UI/OAuth wiring (owner decision, #3680's decomposition). ConnectMessengerPageHandler and
         // DisconnectMessengerPageHandler came off this list in #3709, and RevokeMessengerIdentityBinding-
         // Handler is wired via MessengerConnectClient.DisconnectAsync.
-        ["CreateActiveMessengerIdentityBindingHandler"] =
-            "#3854 — its sole caller was removed with the OAuth flow that could never produce a real "
-            + "Send-API PSID (Meta requires the person to message the Page first; see "
-            + "docs/architecture/messenger-identity-binding.md). The follow-up Feature's inbound-webhook "
-            + "handler is the intended next caller",
-        ["MarkMessengerPageDegradedHandler"] = "#3707 — its adapter decides a connection is degraded",
-        ["MarkMessengerPageHealthyHandler"] = "#3707 — its adapter decides a connection is healthy",
+        // #4902 (2026-09-03): CreateActiveMessengerIdentityBindingHandler is REMOVED from this list, not
+        // redirected — #3854's "follow-up Feature" (#3858) shipped, and its real inbound-webhook handler
+        // (BindMessengerIdentityHandler) does the create/reconnect job this handler used to do, as part of
+        // resolving a Pending binding. The old handler had no gap left to fill, so it and its dead command
+        // were deleted outright (docs/architecture/messenger-identity-binding.md updated to match).
+        ["MarkMessengerPageDegradedHandler"] = "#5024 — its adapter decides a connection is degraded",
+        ["MarkMessengerPageHealthyHandler"] = "#5024 — its adapter decides a connection is healthy",
 
         // ── Newly visible once the enumeration stopped starting from the registration (#3664) ──────────
         // These thirteen were invisible to the old guard PRECISELY BECAUSE they are unregistered. Nine of
@@ -159,8 +169,11 @@ public sealed class OrphanedHandlerGuardTests
         // TRC-ICAL-FEED-001 (#4398) — the public iCal feed epic is four vertical Tasks: Scheduling flag +
         // query (#4403), token issuance (#4404), the Web .ics endpoint (#4405, shipped —
         // GetPublishedSessionsForFeedHandler's caller is FlowOS.Web.Integrations.IcalFeedEndpoints), and
-        // the Settings UI (#4406, in progress) — SetSlotIncludeInPublicFeedHandler's intended caller.
-        ["SetSlotIncludeInPublicFeedHandler"] = "#4406 — Settings UI per-session toggle, in progress",
+        // the Settings UI (#4406) — SetSlotIncludeInPublicFeedHandler's intended caller.
+        // #4902 (2026-09-03): #4406 CLOSED without delivering this toggle — its DoD covered only the
+        // feed-level enable/disable/regenerate section (IssueFeedToken/RegenerateFeedToken/
+        // DisableFeedToken), never a per-session include/exclude control. Redirected to #5025.
+        ["SetSlotIncludeInPublicFeedHandler"] = "#5025 — Settings UI per-session toggle, not yet built",
 
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4397) — the Studio shared Google Calendar sync Feature's
         // command layer (#4411), landed ahead of the Settings UI toggle that will call it — same shape as
