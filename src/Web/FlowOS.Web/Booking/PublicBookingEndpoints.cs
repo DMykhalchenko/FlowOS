@@ -11,6 +11,11 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Booking;
@@ -104,6 +109,9 @@ internal static class PublicBookingEndpoints
             UsableMembershipLookup usableMembership,
             ActorEmailConfirmationLookup emailConfirmation,
             ActorPhoneConfirmationLookup phoneConfirmation,
+            IStudentClient studentClient,
+            IPractitionerClient practitionerClient,
+            UserManager<FlowOSUser> userManager,
             CancellationToken ct) =>
         {
             var actorIdRaw = user.FindFirstValue("platform_actor_id");
@@ -133,11 +141,20 @@ internal static class PublicBookingEndpoints
             {
                 // DEC-032: resolve or create a CRM Client linked to this platform actor.
                 // The booking action itself constitutes consent to the tenant link.
+                // #5017 — a brand-new client is named from the actor's own profile, not the email, when
+                // one is on file (see LinkedClientIdentityResolver).
+                var actorId = new PlatformActorId(actorGuid);
+                var actorUser = await userManager.FindByIdAsync(actorGuid.ToString()).ConfigureAwait(false);
+                var (displayName, phone) = await LinkedClientIdentityResolver.ResolveAsync(
+                    studentClient, practitionerClient, actorUser, actorId, ct).ConfigureAwait(false);
+
                 var crmClientId = await resolveClient.HandleAsync(
                     new ResolveOrCreateLinkedClientCommand(
                         tenant.Id,
-                        new PlatformActorId(actorGuid),
-                        email),
+                        actorId,
+                        email,
+                        displayName,
+                        phone),
                     ct).ConfigureAwait(false);
 
                 // #3096 — null means pay-per-class, not a failure.

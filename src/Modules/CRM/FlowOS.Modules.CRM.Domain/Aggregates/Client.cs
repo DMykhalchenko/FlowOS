@@ -168,22 +168,42 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     }
 
     // DEC-032: creates a minimal client for a platform actor's own booking action.
-    // The booking = consent; name is derived from the email local part (updateable later by studio).
-    // gdprConsentGiven is set to true because the authenticated action constitutes consent.
-    public static Client CreateLinked(TenantId tenantId, PlatformActorId actorId, string email)
+    // The booking = consent; gdprConsentGiven is set to true because the authenticated action
+    // constitutes consent.
+    //
+    // `displayName` is the actor's own StudentProfile/PractitionerProfile.DisplayName, resolved by the
+    // caller (a Web-layer composition-root concern — CRM does not reach into Relationships, see
+    // FollowClient.ResolveDisplayNameAsync for the same read). Only when the actor has set NEITHER
+    // profile's name does this fall back to the email local part — a name derived from an address is
+    // better than none, but it was, until #5017, the ONLY name this constructor ever produced, so a
+    // roster with a real display name on file still showed an email fragment.
+    public static Client CreateLinked(TenantId tenantId, PlatformActorId actorId, string email, string? displayName = null, string? phone = null)
     {
         if (!ContactEmail.TryCreate(email, out var parsedEmail))
             throw new InvalidOperationException("crm.client_email_invalid");
 
-        var localPart = parsedEmail.Value.Split('@')[0];
+        string firstName;
+        string lastName;
+        if (!string.IsNullOrWhiteSpace(displayName))
+        {
+            var trimmed = displayName.Trim();
+            var spaceIndex = trimmed.IndexOf(' ');
+            firstName = spaceIndex < 0 ? trimmed : trimmed[..spaceIndex];
+            lastName = spaceIndex < 0 ? string.Empty : trimmed[(spaceIndex + 1)..].Trim();
+        }
+        else
+        {
+            firstName = parsedEmail.Value.Split('@')[0];
+            lastName = string.Empty;
+        }
 
         var client = new Client(
             ClientId.New(),
             tenantId,
-            localPart,
-            string.Empty,
+            firstName,
+            lastName,
             parsedEmail.Value,
-            null)
+            NormalizePhone(phone))
         {
             GdprConsentGiven = true,
             GdprConsentAt = DateTimeOffset.UtcNow,
