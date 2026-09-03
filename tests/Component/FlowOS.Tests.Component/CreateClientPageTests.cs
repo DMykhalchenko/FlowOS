@@ -16,8 +16,8 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // «Тип» toggle (§4a batch-2 sibling forms, #1414): «Без акаунту» creates a plain no-account CRM Client
-// exactly as before; «Запросити як учня» is the deferred invite flow (#2168) — rendered locked, never
-// selectable, and it does not alter the create call.
+// exactly as before; «Запросити як учня» creates the client and immediately invites it as a student
+// (#4762 — the #2168 lock shipped and was lifted), landing on the inline invite-link state.
 public sealed class CreateClientPageTests : FlowOSTestContext
 {
     private readonly FakeCrmAdminClient _crmClient = new();
@@ -68,10 +68,9 @@ public sealed class CreateClientPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void InviteOption_IsPresentButLocked_AndDoesNotChangeCreateCall()
+    public void TypeToggle_IsUnlocked_AndCanonLabelStructureHolds()
     {
-        var tenantId = Guid.NewGuid();
-        var cut = RenderCreateClientPage(tenantId);
+        var cut = RenderCreateClientPage(Guid.NewGuid());
 
         var options = cut.FindAll(".seg-item");
         Assert.Equal(2, options.Count);
@@ -81,16 +80,21 @@ public sealed class CreateClientPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cc-seg-label"));
         Assert.Contains(cut.FindAll(".seg-label"), l => l.TextContent.Trim().Length > 0);
 
-        var invite = options[1];
-        Assert.Contains("seg-locked", invite.ClassList);
-        Assert.True(invite.HasAttribute("disabled"));
-        Assert.NotEmpty(cut.FindAll(".seg-soon"));           // "coming soon" affordance is shown
+        // #4762 — the #2168 lock shipped; neither option is disabled or carries the "coming soon" badge.
+        Assert.All(options, o => Assert.False(o.HasAttribute("disabled")));
+        Assert.Empty(cut.FindAll(".seg-soon"));
 
-        // Clicking the locked invite option keeps selection on «Без акаунту» and the create call is unchanged.
-        invite.Click();
-        Assert.Contains("seg-on", cut.FindAll(".seg-item")[0].ClassList);
-        Assert.DoesNotContain("seg-on", cut.FindAll(".seg-item")[1].ClassList);
+        options[1].Click();
+        Assert.Contains("seg-on", cut.FindAll(".seg-item")[1].ClassList);
+    }
 
+    [Fact]
+    public void InviteType_CreatesThenInvites_AndShowsTheInviteLinkInline()
+    {
+        var tenantId = Guid.NewGuid();
+        var cut = RenderCreateClientPage(tenantId);
+
+        cut.FindAll(".seg-item")[1].Click();
         cut.Find("input[name=first-name]").Change("Andrii");
         cut.Find("input[name=last-name]").Change("Shevchenko");
         cut.Find("input[name=email]").Change("andrii@example.com");
@@ -99,7 +103,17 @@ public sealed class CreateClientPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(1, _crmClient.CreateCount);
-            Assert.Equal("andrii@example.com", _crmClient.LastEmail);
+            Assert.Equal(1, _crmClient.InviteCount);
+            Assert.Equal(tenantId, _crmClient.LastInvitedTenantId?.Value);
+            Assert.Equal(_crmClient.LastCreatedClientId, _crmClient.LastInvitedClientId);
+
+            var link = cut.Find("input.cc-invite-link");
+            Assert.Contains($"/invite/{FakeCrmAdminClient.InviteToken}", link.GetAttribute("value"));
+            Assert.Contains("Andrii", cut.Markup);
+
+            // Confirm key relabels to "Done" and no longer runs the create form.
+            var dockKeys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+            Assert.Contains(dockKeys, k => k.Kind == DockKeyKind.Primary);
         });
     }
 
@@ -120,12 +134,19 @@ public sealed class CreateClientPageTests : FlowOSTestContext
 
     private sealed class FakeCrmAdminClient : ICrmAdminClient
     {
+        public const string InviteToken = "11111111-1111-1111-1111-111111111111";
+
         public int CreateCount { get; private set; }
         public Guid? LastTenantId { get; private set; }
         public string? LastFirstName { get; private set; }
         public string? LastLastName { get; private set; }
         public string? LastEmail { get; private set; }
         public string? LastPhone { get; private set; }
+        public Guid? LastCreatedClientId { get; private set; }
+
+        public int InviteCount { get; private set; }
+        public TenantId? LastInvitedTenantId { get; private set; }
+        public Guid? LastInvitedClientId { get; private set; }
 
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
         {
@@ -135,8 +156,9 @@ public sealed class CreateClientPageTests : FlowOSTestContext
             LastLastName = lastName;
             LastEmail = email;
             LastPhone = phone;
+            LastCreatedClientId = Guid.NewGuid();
             return Task.FromResult(new ClientDto(
-                Guid.NewGuid(), firstName, lastName, email, phone, "Active",
+                LastCreatedClientId.Value, firstName, lastName, email, phone, "Active",
                 GdprConsentGiven: true, IsErased: false));
         }
 
@@ -162,7 +184,12 @@ public sealed class CreateClientPageTests : FlowOSTestContext
             => throw new NotSupportedException("Note mutation is not used by this test.");
 
         public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            InviteCount++;
+            LastInvitedTenantId = tenantId;
+            LastInvitedClientId = clientId;
+            return Task.FromResult(InviteToken);
+        }
 
         public Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult<ClientDto?>(null);

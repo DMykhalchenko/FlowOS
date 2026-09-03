@@ -418,6 +418,12 @@
   <data name="CreateClient.InviteSoon" xml:space="preserve">
     <value>незабаром</value>
   </data>
+  <data name="CreateClient.CreatedInvited" xml:space="preserve">
+    <value>Клієнта {0} {1} створено — надішліть це посилання-запрошення:</value>
+  </data>
+  <data name="CreateClient.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
   <data name="BookingList.PageTitle" xml:space="preserve">
     <value>Бронювання</value>
   </data>
