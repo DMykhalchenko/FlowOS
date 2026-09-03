@@ -92,6 +92,18 @@ public sealed class ResumeLiqPayCheckoutHandler
         if (attempt is null || attempt.Status is not PaymentStatus.Pending)
             return null;
 
+        // #5047 — this handler re-signs a LiqPay payload; a Pending attempt minted by
+        // GenerateOnlineCheckoutHandler through monobank instead carries no LiqPay-shaped data to re-sign,
+        // and resolving a LiqPay credential for it would either throw `payment.provider_not_connected`
+        // (the exact refusal #5047 reports, on this second path) or — worse, if the payee also has LiqPay
+        // connected — hand back a checkout for the wrong rail entirely. monobank has no stored page URL to
+        // hand back verbatim (unlike LiqPay's payload, which is re-derived from the row, a monobank
+        // invoice's hosted URL exists only in the MonobankInvoiceCreated event this repository does not
+        // replay), so resuming one is a distinct, not-yet-built capability — null here, same as "nothing to
+        // resume", rather than a wrong or broken checkout.
+        if (attempt.Provider is not (null or PaymentProvider.LiqPay))
+            return null;
+
         // #4544 — the order's own payee (DEC-094 rule 1), which is what makes this the SAME charge rather
         // than a second one: a resumed checkout re-signed with a different party's key would be a payload
         // LiqPay cannot match to the attempt it already holds.

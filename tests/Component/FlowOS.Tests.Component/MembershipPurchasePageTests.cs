@@ -677,16 +677,16 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
             return Task.FromResult(ResumeResult);
         }
 
-        public Task<LiqPayCheckoutResult> StartCheckoutAsync(
+        public Task<OnlineCheckoutResult> StartCheckoutAsync(
             TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
-            string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+            string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken)
         {
             if (StartThrows is not null)
                 throw StartThrows;
 
             StartedOrderId = orderId;
             StartedAmountKopecks = amountKopecks;
-            return Task.FromResult(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid()));
+            return Task.FromResult(OnlineCheckoutResult.FromLiqPay(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid())));
         }
     }
 }

@@ -1054,9 +1054,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(false);
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
             => Task.FromResult<BookingPaymentState?>(null);
-        public Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
-            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken ct)
-            => Task.FromResult<LiqPayCheckoutResult?>(null);
+        public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+            string returnUrl, CancellationToken ct)
+            => Task.FromResult<OnlineCheckoutResult?>(null);
         public Task<bool> HasCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
             => Task.FromResult(false);
     }
@@ -1095,7 +1096,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public bool Registered { get; private set; }
         // #3402
         public BookingPaymentState? PaymentState { get; set; }
-        public LiqPayCheckoutResult? Checkout { get; set; }
+        public OnlineCheckoutResult? Checkout { get; set; }
         public bool PaymentInitiated { get; private set; }
         // #3408 — the studio's provider credential can refuse at the moment the key is pressed, which no
         // dock-key gate can predict from the aggregate.
@@ -1127,8 +1128,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(_hasMembership);
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
             => Task.FromResult(PaymentState);
-        public Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
-            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken ct)
+        public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+            string returnUrl, CancellationToken ct)
         {
             PaymentInitiated = true;
             if (CheckoutRefusal is not null)
@@ -1952,7 +1954,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             myBooking: bookingId)
         {
             PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanPay: true, HasOutstandingDebt: true),
-            Checkout = new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId),
+            Checkout = FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult.FromLiqPay(
+                new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId)),
         };
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());

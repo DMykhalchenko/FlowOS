@@ -56,6 +56,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<OrderProvisioner>();
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
+        services.AddScoped<GenerateOnlineCheckoutHandler>();
         services.AddScoped<ProcessLiqPayCallbackHandler>();
         services.AddScoped<GetTenantPaymentsQueryHandler>();
         services.AddScoped<GetTenantPaymentsInWindowQueryHandler>();

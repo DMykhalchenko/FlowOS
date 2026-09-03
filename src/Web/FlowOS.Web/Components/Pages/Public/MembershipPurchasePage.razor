@@ -54,14 +54,22 @@
         else if (_state == PurchaseState.PayRedirect && _checkout is not null && _plan is not null)
         {
             @OfferCard(_plan)
-            @* Scriptless native form POST to the provider's hosted checkout — CSP stays at
-               script-src 'self' and no third-party origin is admitted (#2950/#2951's mechanism, not a
-               second one). On a resumed attempt this posts the SAME order reference, never a fresh one. *@
-            <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
-                <input type="hidden" name="data" value="@_checkout.Data" />
-                <input type="hidden" name="signature" value="@_checkout.Signature" />
-                <button type="submit" class="mp-buy">@Localizer["Purchase.PayNow", PlanPriceDisplay]</button>
-            </form>
+            @* Scriptless affordance to the provider's hosted checkout — CSP stays at script-src 'self' and
+               no third-party origin is admitted (#2950/#2951's mechanism, not a second one). On a resumed
+               attempt this posts/links the SAME order reference, never a fresh one. Which provider is
+               decided server-side (#5047 — never assumed to be LiqPay). *@
+            @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
+            {
+                <a class="mp-buy" href="@_checkout.MonobankRedirectUrl">@Localizer["Purchase.PayNow", PlanPriceDisplay]</a>
+            }
+            else
+            {
+                <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+                    <input type="hidden" name="data" value="@_checkout.LiqPayData" />
+                    <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
+                    <button type="submit" class="mp-buy">@Localizer["Purchase.PayNow", PlanPriceDisplay]</button>
+                </form>
+            }
         }
         else if (_state == PurchaseState.Returned && _purchase is not null)
         {
@@ -150,7 +158,7 @@
     private StorefrontPurchaseContext? _context;
     private MembershipPlanDto? _plan;
     private MembershipPurchaseDto? _purchase;
-    private LiqPayCheckoutResult? _checkout;
+    private OnlineCheckoutResult? _checkout;
     private DateTimeOffset? _activeUntil;
     private MembershipDto? _acquired;
     private bool _isSubmitting;
@@ -414,12 +422,16 @@
             // The SAME attempt, re-derived from the order already correlated by MembershipPurchaseOrderId —
             // ResumeLiqPayCheckoutQuery resolves it by subject ref and prices it off the existing row, so a
             // plan re-priced after the request cannot silently restate what the client owes.
-            _checkout = await Purchases.ResumeCheckoutAsync(
+            var resumed = await Purchases.ResumeCheckoutAsync(
                 _context.TenantId,
                 MembershipPurchaseOrderId.For(latest.Id),
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_context.TenantId.Value}",
                 returnUrl: $"{baseUrl}/s/{Slug}/buy/{PlanId}?purchase={latest.Id}",
                 CancellationToken.None);
+            // #5047 — ResumeCheckoutAsync stays LiqPay-only (see ResumeLiqPayCheckoutHandler's own note on
+            // why a monobank attempt cannot be resumed the same way); wrapped here so the page has one
+            // checkout type regardless of which path produced it.
+            _checkout = resumed is null ? null : OnlineCheckoutResult.FromLiqPay(resumed);
         }
         catch (InvalidOperationException ex)
         {
@@ -481,6 +493,7 @@
                 purchase.PriceKopecks,
                 purchase.PlanName,
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_context.TenantId.Value}",
+                monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 returnUrl: $"{baseUrl}/s/{Slug}/buy/{PlanId}?purchase={purchase.Id}",
                 CancellationToken.None);
 
