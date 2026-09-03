@@ -15,8 +15,8 @@
 <FlowCreatePanel Title="@Localizer["CreateClient.Title"]"
                  ParentLabel="@Shared["Nav.Crm"]"
                  ParentHref="/admin/crm"
-                 OnSave="SaveFromDock"
-                 SaveLabel="@Localizer["CreateClient.CreateClient"]"
+                 OnSave="@(State == CreateClientState.Invited ? DoneAsync : SaveFromDock)"
+                 SaveLabel="@(State == CreateClientState.Invited ? Localizer["CreateClient.Done"] : Localizer["CreateClient.CreateClient"])"
                  CanSave="@(!_isLoading)">
 
     @if (State == CreateClientState.Forbidden)
@@ -24,6 +24,17 @@
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["CreateClient.ForbiddenBody"]</p>
+        </section>
+    }
+    else if (State == CreateClientState.Invited)
+    {
+        @* Mirrors ClientDetail's own post-invite section (#2168) — a link, not a copy button (no email
+           channel exists, #1967), shown selectable so the practitioner sends it through whatever they
+           already use to reach this person. *@
+        <section class="cc-invite" aria-label="@Localizer["ClientDetail.Invite"]">
+            <p class="cc-invite-title">@Localizer["CreateClient.CreatedInvited", _createdFirstName!, _createdLastName!]</p>
+            <p class="cc-invite-hint">@Localizer["ClientDetail.InviteHint"]</p>
+            <input class="cc-invite-link" type="text" readonly value="@_inviteLink" />
         </section>
     }
     else
@@ -37,17 +48,15 @@
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
-                    @* «Запросити як учня» (invite → register → link) is a deferred feature gated on #2168;
-                       it renders locked so «Без акаунту» — a plain no-account CRM Client — stays the only
-                       creatable type. The create call below is unchanged regardless. *@
+                    @* «Запросити як учня» creates the client and immediately issues its invitation
+                       (InviteClientAsStudentHandler, #2168) — the same handler ClientDetail's dock already
+                       calls for an existing client. The stale lock citing #2168 (shipped) was removed in #4762. *@
                     @* #2832 — canon §4a structure: FlowSegmented carries its OWN eyebrow label (like the
                        FlowLineFields below), not a per-page .cc-seg-label wrapper. Same wording, canon shape
                        — matches CreateMembership/CreateProduct/CreateSlot. *@
                     <FlowSegmented Label="@Localizer["CreateClient.Type"]"
                                    Items="@TypeLabels"
-                                   ActiveIndex="0"
-                                   LockedIndex="1"
-                                   LockedHint="@Localizer["CreateClient.InviteSoon"]"
+                                   @bind-ActiveIndex="_typeIndex"
                                    Filled="true" />
                     <div class="flow-field-row">
                         <FlowLineField Label="@Localizer["CreateClient.FirstName"]"
@@ -82,6 +91,10 @@
     private string? _message;
     private bool _isSuccess;
     private bool _isLoading;
+    private int _typeIndex;
+    private string? _inviteLink;
+    private string? _createdFirstName;
+    private string? _createdLastName;
 
     private readonly CreateClientModel _model = new();
     private EditContext _editContext = default!;
@@ -106,6 +119,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        if (State == CreateClientState.Invited) return;
+
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateClientState.Forbidden : CreateClientState.Ready;
     }
@@ -124,7 +139,21 @@
                 string.IsNullOrWhiteSpace(_model.Phone) ? null : _model.Phone,
                 CancellationToken.None);
 
-            Navigation.NavigateTo("/admin/crm");
+            if (_typeIndex == 1)
+            {
+                var token = await CrmClient.InviteClientAsStudentAsync(_tenantId.Value, client.Id, CancellationToken.None);
+                _inviteLink = Navigation.ToAbsoluteUri($"/invite/{token}").ToString();
+                _createdFirstName = client.FirstName;
+                _createdLastName = client.LastName;
+                State = CreateClientState.Invited;
+                // Dock keys fire OUTSIDE this component's event context (same as ClientDetail's dock
+                // actions, #2529) — nothing re-renders the switch to the Invited view without this.
+                StateHasChanged();
+            }
+            else
+            {
+                Navigation.NavigateTo("/admin/crm");
+            }
         }
         catch (InvalidOperationException ex)
         {
@@ -143,6 +172,12 @@
         }
     }
 
+    private Task DoneAsync()
+    {
+        Navigation.NavigateTo("/admin/crm");
+        return Task.CompletedTask;
+    }
+
     private async Task<TenantId?> ResolveTenantAsync()
     {
         if (AuthenticationStateTask is null) return null;
@@ -152,7 +187,7 @@
             : null;
     }
 
-    private enum CreateClientState { Ready, Forbidden }
+    private enum CreateClientState { Ready, Forbidden, Invited }
 
     private sealed class CreateClientModel
     {

@@ -6,3 +6,31 @@
     margin: 6px 0 0;
     font-size: var(--text-xs, 11px);
 }
+
+/* Invited state (#4762) — mirrors ClientDetail's own post-invite section (.cd-invite). */
+.cc-invite {
+    border-top: 1px solid var(--line-1);
+    padding-top: 12px;
+}
+
+.cc-invite-title {
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi);
+    margin: 0 0 6px;
+}
+
+.cc-invite-hint {
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-2);
+    margin: 0 0 8px;
+}
+
+.cc-invite-link {
+    width: 100%;
+    padding: 8px 10px;
+    font: var(--text-sm)/1.4 var(--font-family-mono);
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: 6px;
+}

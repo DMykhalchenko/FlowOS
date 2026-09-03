@@ -418,6 +418,12 @@
   <data name="CreateClient.InviteSoon" xml:space="preserve">
     <value>coming soon</value>
   </data>
+  <data name="CreateClient.CreatedInvited" xml:space="preserve">
+    <value>Client {0} {1} created — send them this invite link:</value>
+  </data>
+  <data name="CreateClient.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
   <data name="BookingList.PageTitle" xml:space="preserve">
     <value>Bookings</value>
   </data>
