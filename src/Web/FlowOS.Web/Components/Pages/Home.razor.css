@@ -353,7 +353,18 @@ p { margin: 0; }
     justify-content: space-between;
 }
 .lp-footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+/* #5021 — LiqPay's own brand mark, its own line above the copyright row (docs/ui/pages/home/spec.md).
+   The source asset is a full-color mark, not a theme-swappable one, so it renders identically in both
+   themes — LiqPay's brand book recommends (not requires) a monochrome variant for dark backgrounds;
+   revisit if that ever becomes a legibility problem in practice. */
+.lp-footer-marks { display: flex; align-items: center; gap: 12px; width: 100%; }
+.lp-mark { display: inline-flex; align-items: center; opacity: 0.9; }
+.lp-mark:focus-visible { opacity: 1; }
 .lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
+
+@media (hover: hover) {
+    .lp-mark:hover { opacity: 1; }
+}
 
 /* ── Responsive ── */
 @media (min-width: 880px) {

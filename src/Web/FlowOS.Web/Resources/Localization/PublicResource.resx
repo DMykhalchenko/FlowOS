@@ -457,6 +457,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Practitioner-first by design</value>
   </data>
+  <data name="Home.PaymentPartnerLiqPayAlt" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
   <data name="Home.HeroPromise" xml:space="preserve">
     <value>One platform. Every role.</value>
   </data>

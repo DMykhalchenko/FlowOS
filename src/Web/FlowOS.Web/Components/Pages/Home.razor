@@ -299,6 +299,15 @@
                binds [data-cc-open] via a delegated listener, no inline handler. *@
             <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
         </nav>
+        @* #5021 — LiqPay merchant requirement #9: their own brand mark on any site that processes
+           payments through them. Scope is exactly the providers IBillingProvider integrates (LiqPay
+           only today), not every rail PaymentProviderRail classifies as online — see
+           docs/ui/pages/home/spec.md's Payment-provider trust marks section. *@
+        <div class="lp-footer-marks">
+            <a href="https://www.liqpay.ua" target="_blank" rel="noopener noreferrer" class="lp-mark">
+                <img src="/partners/liqpay-logo.svg" alt="@Localizer["Home.PaymentPartnerLiqPayAlt"]" height="20" />
+            </a>
+        </div>
         <p class="lp-copy">@Localizer["Home.Copyright", CurrentYear]</p>
     </div>
 </footer>

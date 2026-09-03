@@ -457,6 +457,9 @@
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Створено насамперед для практиків</value>
   </data>
+  <data name="Home.PaymentPartnerLiqPayAlt" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
   <data name="Home.HeroPromise" xml:space="preserve">
     <value>Одна платформа. Три ролі.</value>
   </data>
