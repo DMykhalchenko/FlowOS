@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -15,13 +16,16 @@ public sealed class ReconcileStuckRefundsHandler
 {
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
-    private readonly IRefundProvider _refundProvider;
+    private readonly IRefundProviderRegistry _refundProviders;
+    private readonly ILogger<ReconcileStuckRefundsHandler> _logger;
 
-    public ReconcileStuckRefundsHandler(IPaymentRepository payments, IOrderRepository orders, IRefundProvider refundProvider)
+    public ReconcileStuckRefundsHandler(IPaymentRepository payments, IOrderRepository orders,
+        IRefundProviderRegistry refundProviders, ILogger<ReconcileStuckRefundsHandler> logger)
     {
         _payments = payments;
         _orders = orders;
-        _refundProvider = refundProvider;
+        _refundProviders = refundProviders;
+        _logger = logger;
     }
 
     public async Task<int> HandleAsync(ReconcileStuckRefundsCommand command, CancellationToken cancellationToken)
@@ -53,7 +57,30 @@ public sealed class ReconcileStuckRefundsHandler
             if (order is null)
                 continue;
 
-            var result = await _refundProvider
+            // #5054 — asked of the rail that took the money, read off the ATTEMPT rather than the original:
+            // CreateRefundAttempt copies the charge's Provider onto the refund row, so this is answerable
+            // even on the path above where the original could not be loaded. Asking the wrong provider
+            // returns "no such transaction", which is indistinguishable from a genuinely rejected refund —
+            // so a rail with no implementation is SKIPPED, never guessed at. Skipped rather than thrown:
+            // this is a batch, and throwing would abandon every remaining row behind one unsupported one.
+            //
+            // LOGGED at Warning, and the level is the point. "Skipped" does not mean "waits patiently for
+            // an implementation": GetStalePendingAsync filters on Status and CreatedAt with NO Kind
+            // filter, so PaymentExpiryWorker reaps this very row to Expired inside its 24h TTL, and the
+            // sweep never sees it again. Until then it also holds the order's single
+            // uq_payments_pending_refund slot, so every retry answers payment.refund_already_pending.
+            // A silent skip would make a client's un-refunded money look like nothing happening at all.
+            var refundProvider = _refundProviders.For(attempt.Provider);
+            if (refundProvider is null)
+            {
+                _logger.LogWarning(
+                    "Refund attempt {PaymentId} (order {OrderId}, rail {Rail}) has no refund provider — "
+                    + "left unresolved; it will be expired by the stale-pending sweep and must be refunded out of band.",
+                    attempt.Id, attempt.OrderId, attempt.Provider);
+                continue;
+            }
+
+            var result = await refundProvider
                 .CheckStatusAsync(order.Payee, original?.ProviderOrderRef ?? attempt.ProviderOrderRef, cancellationToken)
                 .ConfigureAwait(false);
 

@@ -66,8 +66,22 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
-        // DEC-069-A (#3419) — LiqPay-only v1 behind the IRefundProvider seam (ruling #3).
-        services.AddHttpClient<IRefundProvider, LiqPayRefundProvider>();
+        // DEC-069-A (#3419) — LiqPay-only v1 behind the IRefundProvider seam (ruling #3). #5054 made the
+        // seam per-RAIL rather than per-process: the registry keys these by IRefundProvider.Provider and
+        // SettleRefundHandler resolves the one that took the money (DEC-094 rule 1). A rail with no entry
+        // is refused explicitly; it is never quietly sent to whichever implementation happens to exist.
+        //
+        // Registered as the CONCRETE type and then mapped to the interface, rather than
+        // AddHttpClient<IRefundProvider, LiqPayRefundProvider>(). A typed client takes its name from
+        // TClient, so the interface form names every rail's client "IRefundProvider" — and a second rail
+        // added the obvious way would then share one HttpClient configuration with this one, silently
+        // applying monobank's BaseAddress and handler chain to LiqPay. Adding a rail is therefore these
+        // two lines, not one, and each rail keeps its own client.
+        services.AddHttpClient<LiqPayRefundProvider>();
+        services.AddTransient<IRefundProvider>(sp => sp.GetRequiredService<LiqPayRefundProvider>());
+
+        services.AddScoped<IRefundProviderRegistry>(sp =>
+            new RefundProviderRegistry(sp.GetServices<IRefundProvider>()));
         services.AddScoped<SettleRefundHandler>();
         // Ruling #6 — resolves an ambiguous provider outcome that SettleRefundHandler deliberately left
         // Pending, the same "handler + its only caller registered together" shape as ExpireStalePaymentsHandler.

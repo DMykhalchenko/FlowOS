@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
@@ -20,13 +21,13 @@ public sealed class SettleRefundHandler
 {
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
-    private readonly IRefundProvider _refundProvider;
+    private readonly IRefundProviderRegistry _refundProviders;
 
-    public SettleRefundHandler(IPaymentRepository payments, IOrderRepository orders, IRefundProvider refundProvider)
+    public SettleRefundHandler(IPaymentRepository payments, IOrderRepository orders, IRefundProviderRegistry refundProviders)
     {
         _payments = payments;
         _orders = orders;
-        _refundProvider = refundProvider;
+        _refundProviders = refundProviders;
     }
 
     public async Task<Payment> HandleAsync(SettleRefundCommand command, CancellationToken cancellationToken)
@@ -53,6 +54,20 @@ public sealed class SettleRefundHandler
         if (amount <= 0 || amount > remaining)
             throw new InvalidOperationException("payment.refund_amount_invalid");
 
+        // #5054 — the rail is decided by the charge being reversed, and it is decided HERE, before any row
+        // is written. DEC-094 rule 1: a refund goes back through the connection that took the money, and
+        // Payment.Provider is where that is recorded ("refund dispatch must read THIS field"). Until this
+        // check existed, the single registered implementation was used for every rail, so a monobank
+        // charge was refunded through LiqPay carrying a monobank invoice reference.
+        //
+        // Before the Pending attempt is saved, deliberately. A row written first and refused afterwards
+        // would be a Pending refund nothing can ever settle — it holds the uq_payments_pending_refund
+        // slot against a later, working attempt, and a Pending payment blocks credential rotation
+        // tenant-wide (INV-PAY-012). Refusing early costs the caller an error and costs the ledger
+        // nothing.
+        var refundProvider = _refundProviders.For(original.Provider)
+            ?? throw new InvalidOperationException(DomainErrorCodes.Payment.RefundProviderUnsupported);
+
         var now = DateTimeOffset.UtcNow;
         var providerOrderRef = $"{original.ProviderOrderRef}:refund:{Guid.NewGuid():N}";
         var attempt = Payment.CreateRefundAttempt(command.TenantId, original.OrderId, original, amount,
@@ -70,7 +85,7 @@ public sealed class SettleRefundHandler
         var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.order_not_found");
 
-        var result = await _refundProvider.RefundAsync(order.Payee, original.ProviderOrderRef, amount, cancellationToken)
+        var result = await refundProvider.RefundAsync(order.Payee, original.ProviderOrderRef, amount, cancellationToken)
             .ConfigureAwait(false);
 
         switch (result.Outcome)
