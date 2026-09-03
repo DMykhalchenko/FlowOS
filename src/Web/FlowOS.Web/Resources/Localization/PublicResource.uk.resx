@@ -3006,13 +3006,13 @@
     <value>Не вдалося завантажити студії.</value>
   </data>
   <data name="Directory.Count.One" xml:space="preserve">
-    <value>{0} практик</value>
+    <value>{0} викладач</value>
   </data>
   <data name="Directory.Count.Few" xml:space="preserve">
-    <value>{0} практики</value>
+    <value>{0} викладачі</value>
   </data>
   <data name="Directory.Count.Many" xml:space="preserve">
-    <value>{0} практиків</value>
+    <value>{0} викладачів</value>
   </data>
   <data name="Directory.CountAtLeast.One" xml:space="preserve">
     <value>{0}+ викладач</value>

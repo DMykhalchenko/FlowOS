@@ -271,7 +271,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
         // Exact — the loaded count IS the true total for this filter, not a guess.
-        Assert.Equal("2 practitioners", cut.Find(".pd-count").TextContent);
+        Assert.Equal("2 instructors", cut.Find(".pd-count").TextContent);
     }
 
     // No total-count read exists behind this page (spec.md → Result count) — an overfull window states
@@ -285,7 +285,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-more")));
         // "24+", never "25" — the 25th row was the probe, not content (see ShowMore_AppearsOnlyWhenTheWindowIsOverfull).
-        Assert.Equal("24+ practitioners", cut.Find(".pd-count").TextContent);
+        Assert.Equal("24+ instructors", cut.Find(".pd-count").TextContent);
     }
 
     // Singular is a distinct form, not "1 practitioners" — the naive-N bug the DoD calls out by name.
@@ -297,11 +297,11 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         var cut = Render<PractitionerDirectoryPage>();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
-        Assert.Equal("1 practitioner", cut.Find(".pd-count").TextContent);
+        Assert.Equal("1 instructor", cut.Find(".pd-count").TextContent);
     }
 
     // Ukrainian's Slavic three-form rule (1 / 2-4 / 5+) is a different split than en's one/other — the
-    // naive "N практики" the DoD calls out by name is wrong for most N. Reuses the same helper the
+    // naive "N викладачі" the DoD calls out by name is wrong for most N. Reuses the same helper the
     // Profile hero already ships (ProfileMetaFormatter), so this only proves the wiring, not the rule.
     [Fact]
     public void ResultCount_IsPluralCorrect_ForUkrainian()
@@ -319,7 +319,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             var cut = Render<PractitionerDirectoryPage>();
 
             cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
-            Assert.Equal("2 практики", cut.Find(".pd-count").TextContent);
+            Assert.Equal("2 викладачі", cut.Find(".pd-count").TextContent);
         }
         finally
         {
