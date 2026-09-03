@@ -249,8 +249,11 @@
   <data name="VerifyEmail.Failed" xml:space="preserve">
     <value>Не вдалося підтвердити. Можливо, посилання прострочене.</value>
   </data>
-  <data name="VerifyEmail.RequestNewLink" xml:space="preserve">
-    <value>Запросити нове посилання</value>
+  <data name="VerifyEmail.ResendLink" xml:space="preserve">
+    <value>Надіслати ще раз</value>
+  </data>
+  <data name="VerifyEmail.SignInToResend" xml:space="preserve">
+    <value>Увійти, щоб отримати нове посилання</value>
   </data>
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Перевірте вхідні: знайдіть лист для підтвердження та натисніть посилання всередині.</value>
@@ -2671,6 +2674,45 @@
   </data>
   <data name="SecuritySettings.SocialMediaLink" xml:space="preserve">
     <value>Посилання на соцмережу</value>
+  </data>
+  <data name="SecuritySettings.Email" xml:space="preserve">
+    <value>Електронна пошта</value>
+  </data>
+  <data name="SecuritySettings.ChangeEmail" xml:space="preserve">
+    <value>Змінити пошту</value>
+  </data>
+  <data name="SecuritySettings.EmailNotConfirmed" xml:space="preserve">
+    <value>Цю адресу ще не підтверджено.</value>
+  </data>
+  <data name="SecuritySettings.EmailConfirmed" xml:space="preserve">
+    <value>Адресу підтверджено.</value>
+  </data>
+  <data name="SecuritySettings.ResendConfirmation" xml:space="preserve">
+    <value>Надіслати лист ще раз</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailChanged" xml:space="preserve">
+    <value>Пошту оновлено. Ми надіслали лист із підтвердженням на нову адресу — поки ви його не відкриєте, запис лишається закритим.</value>
+  </data>
+  <data name="SecuritySettings.Status.ConfirmationSent" xml:space="preserve">
+    <value>Лист із підтвердженням надіслано. Перевірте вхідні та теку «Спам».</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailRequired" xml:space="preserve">
+    <value>Введіть адресу пошти.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailInvalid" xml:space="preserve">
+    <value>Це не схоже на дійсну адресу пошти.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailTaken" xml:space="preserve">
+    <value>Цю адресу вже використовує інший акаунт.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailUnchanged" xml:space="preserve">
+    <value>Це вже ваша адреса — нічого не змінено.</value>
+  </data>
+  <data name="SecuritySettings.Status.ConfirmationSendFailed" xml:space="preserve">
+    <value>Зараз не вдалося надіслати лист. Спробуйте ще раз за кілька хвилин.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailAlreadyConfirmed" xml:space="preserve">
+    <value>Цю адресу вже підтверджено.</value>
   </data>
   <data name="SecuritySettings.SaveError" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>

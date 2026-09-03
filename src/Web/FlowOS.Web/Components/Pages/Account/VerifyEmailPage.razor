@@ -24,17 +24,46 @@
         <p class="verify-hint">@Localizer["VerifyEmail.Hint"]</p>
     }
 
+    @* The form lives OUTSIDE the dock and the key inside it references this id — the pattern every other
+       auth page already uses (`form="af"` on SignInPage, `form="fpf"` on ForgotPasswordPage). A <form>
+       element nested in the dock would become a flex item of its own and break the key's spacing and its
+       `.adk + .adk` divider. *@
+    @if (Failed)
+    {
+        <form id="rcf" method="post" action="/account/resend-confirmation" hidden></form>
+    }
+
     <div class="auth-util">
         <AuthLangTheme />
     </div>
 
     <AuthDock AriaLabel="@Localizer["VerifyEmail.Title"]">
+        @* #5015 — this key used to point at /account/forgot-password: a password reset, to fix an address.
+           The mismatch was flagged in this page's own spec from the day it was written, and it worked only
+           by accident (the reset letter goes to the same unverified address).
+
+           The replacement is not one action, because the two people who reach this state are not in the
+           same position. Whoever registered is still SIGNED IN in this browser — HandleRegister signs them
+           in the moment the account exists — so their resend needs no address and no input, which is
+           exactly what lets /account/resend-confirmation stay authenticated instead of becoming an
+           account-enumeration oracle. Someone arriving anonymously (another device, a cleared session) is
+           sent to sign in first, where the same action waits for them in Security settings. *@
         @if (Failed)
         {
-            <a href="/account/forgot-password" class="adk">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                <span>@Localizer["VerifyEmail.RequestNewLink"]</span>
-            </a>
+            <AuthorizeView>
+                <Authorized>
+                    <button type="submit" form="rcf" class="adk">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                        <span>@Localizer["VerifyEmail.ResendLink"]</span>
+                    </button>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="/account/sign-in" class="adk">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                        <span>@Localizer["VerifyEmail.SignInToResend"]</span>
+                    </a>
+                </NotAuthorized>
+            </AuthorizeView>
         }
         <a href="/account/sign-in" class="adk @(Success ? "adk-confirm" : "")">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>

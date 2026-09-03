@@ -149,8 +149,69 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             Assert.Single(cut.FindAll("input[name='PhoneNumber']"));
         });
 
-        // Password is the one row this issue keeps native-POST, for a stated reason — still present.
+        // The rows that stay native-POST, each for the SAME stated reason rather than by analogy: the write
+        // bumps the Identity SecurityStamp, so RefreshSignInAsync must re-issue the auth cookie, which a
+        // circuit cannot do past the handshake. Password since #4718, Email since #5015.
         Assert.Single(cut.FindAll("form[action='/account/change-password']"));
+        Assert.Single(cut.FindAll("form[action='/account/change-email']"));
+    }
+
+    // #5015 — the row that did not exist. A host registered with a mistyped address and neither she nor
+    // anyone else could correct it; the letter went, correctly, to an address she does not read.
+    [Fact]
+    public void EmailRow_RendersTheAccountsAddress_AsANativePostRow()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var field = cut.Find("form[action='/account/change-email'] input[name='Email']");
+            Assert.Equal("someone@studio.test", field.GetAttribute("value"));
+            // A row you cannot submit is the defect this issue is about, one layer up.
+            Assert.Single(cut.FindAll("form[action='/account/change-email'] button[type='submit']"));
+        });
+    }
+
+    // The resend is the only way back through the #4787 booking gate once EmailConfirmed is false, so its
+    // presence is the load-bearing half — a row that reports the state and offers no remedy is what the
+    // verify-email page already had, and what this issue was filed to fix.
+    [Fact]
+    public void UnconfirmedEmail_SaysSo_AndOffersTheResend()
+    {
+        var user = FlowOSUser.CreatePlatformUser("unconfirmed@studio.test");
+        user.EmailConfirmed = false;
+        WireUp(user, []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("sec-email-confirmed", cut.Markup);
+            // The form is a sibling of the note, not its parent (a <form> inside a <p> is auto-closed by
+            // the parser), so the two halves are asserted separately — and the button's form="…" must name
+            // the form that exists, or the key submits nothing and looks exactly like a working one.
+            var form = cut.Find("form[action='/account/resend-confirmation']");
+            var button = cut.Find(".sec-email-verify button[type='submit']");
+            Assert.Equal(form.GetAttribute("id"), button.GetAttribute("form"));
+        });
+    }
+
+    [Fact]
+    public void ConfirmedEmail_ShowsTheQuietLine_AndNoResend()
+    {
+        var user = FlowOSUser.CreatePlatformUser("confirmed@studio.test");
+        user.EmailConfirmed = true;
+        WireUp(user, []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("sec-email-confirmed", cut.Markup);
+            Assert.Empty(cut.FindAll("form[action='/account/resend-confirmation']"));
+        });
     }
 
     [Fact]

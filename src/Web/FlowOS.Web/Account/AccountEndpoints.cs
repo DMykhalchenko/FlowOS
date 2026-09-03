@@ -81,6 +81,20 @@ public static class AccountEndpoints
            .RequireAuthorization()
            .DisableAntiforgery();
 
+        // #5015 — native POST for the same reason /account/change-password is one: the write bumps the
+        // security stamp, so the auth cookie must be re-issued in the response.
+        app.MapPost("/account/change-email", HandleChangeEmail)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
+        // #5015 — the dedicated resend the verify-email page never had. Rate-limited per ACCOUNT, not per
+        // IP: the endpoint is authenticated, so the account is the thing to cap, and a shared IP (a studio,
+        // a phone network) must not spend someone else's allowance.
+        app.MapPost("/account/resend-confirmation", HandleResendConfirmation)
+           .RequireAuthorization()
+           .RequireRateLimiting("resend-confirmation")
+           .DisableAntiforgery();
+
         // Processing handler lives at a distinct path from the Blazor @page "/account/verify-email"
         // status page; sharing the path raises AmbiguousMatchException on GET (HTTP 500 — see #790).
         // The email confirmation link must point here; the handler redirects back to the page with
@@ -546,6 +560,135 @@ public static class AccountEndpoints
 
         return Results.Redirect($"{Back}&ok=password");
     }
+
+    // #5015 — a live support case: a host registered with a mistyped address, the confirmation letter was
+    // delivered correctly to an address she does not read, and there was no way for her or for anyone to
+    // correct it. Brevo's log proved the send worked; the missing thing was this door.
+    //
+    // Native POST, not an instant-apply row like display name and phone, and for exactly Password's reason
+    // rather than by analogy: SetEmailAsync bumps the SecurityStamp, so RefreshSignInAsync is required to
+    // keep THIS session alive, and re-issuing the auth cookie is a Set-Cookie write a Blazor circuit cannot
+    // reliably perform past the handshake.
+    private static async Task<IResult> HandleChangeEmail(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
+        ILoggerFactory loggerFactory,
+        [Microsoft.AspNetCore.Mvc.FromForm] ChangeEmailRequest request,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Back = "/me/settings?active=security";
+
+        var email = request.Email?.Trim();
+        if (string.IsNullOrWhiteSpace(email))
+            return Results.Redirect($"{Back}&error=email_required");
+
+        // Not a no-op worth hiding: submitting the address you already have would otherwise clear
+        // EmailConfirmed and put the person back behind the #4787 booking gate for pressing Save.
+        if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
+            return Results.Redirect($"{Back}&error=email_unchanged");
+
+        // UserName MOVES WITH Email. HandleLogin above calls PasswordSignInAsync(request.Email, …), which
+        // resolves the account by USER NAME (FindByNameAsync), and CreatePlatformUser sets UserName = email
+        // at registration. Writing Email alone would leave the person signing in with the address they just
+        // replaced — and nothing would say so, because this screen would have already reported success.
+        //
+        // Both fields plus the confirmed flag are set on the instance and committed by ONE UpdateAsync,
+        // rather than SetUserNameAsync followed by SetEmailAsync: those are two validated writes, and a
+        // failure between them leaves the account with a new user name and its old address — an account
+        // whose owner can no longer sign in by either. UpdateAsync runs the same UserValidator (unique user
+        // name always, unique email because RequireUniqueEmail is set in PlatformInfrastructureExtensions)
+        // and normalizes both fields, so nothing is lost by doing it in one.
+        var previousEmail = user.Email;
+        var previousUserName = user.UserName;
+
+        user.UserName = email;
+        user.Email = email;
+
+        // Mirrors SetEmailAsync's own clear, and the phone row's clear-on-edit (#4788): an address the
+        // person merely typed has not been proven, and must not inherit the standing of the one it replaced.
+        user.EmailConfirmed = false;
+
+        var result = await userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            // Restore the instance: it is tracked by the circuit's DbContext, and leaving the rejected
+            // values on it would let an unrelated later save commit them.
+            user.UserName = previousUserName;
+            user.Email = previousEmail;
+
+            return Results.Redirect($"{Back}&error={ClassifyEmailFailure(result)}");
+        }
+
+        // UpdateAsync does NOT bump the stamp — only the Set*Async helpers do. Bumping it here is what
+        // signs out every OTHER session holding a cookie minted for the old address.
+        await userManager.UpdateSecurityStampAsync(user);
+        await signInManager.RefreshSignInAsync(user);
+
+        // Best-effort, exactly as at registration: the address is already changed and the account is real,
+        // so an unconfigured or refused send must not fail the change. EmailConfirmationMailer logs at
+        // Error on both paths, so an operator sees it even though the person is told the change succeeded.
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        var sent = await confirmationMailer.SendAsync(
+            email, user.Id.ToString(), token, ResolveAccountBaseUrl(ctx.Request, configuration), ct);
+
+        if (!sent)
+        {
+            loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogError(
+                "Account {UserId} changed its email to {Email}, but the confirmation letter could not be " +
+                "sent. The address IS changed and the account is signed in; the person is now behind the " +
+                "#4787 booking gate with no letter to escape it — they can resend from Security settings.",
+                user.Id, email);
+        }
+
+        return Results.Redirect($"{Back}&ok=email");
+    }
+
+    // #5015 — the dedicated resend the verify-email page's own spec had flagged as missing since it was
+    // written: its Failed state sent people to /account/forgot-password, which resets a password nobody
+    // asked to reset and works only by accident (the reset letter goes to the same unverified address).
+    //
+    // AUTHENTICATED on purpose. An anonymous resend must take an address as input, which makes it an
+    // account-enumeration oracle and a way to send mail to a stranger from FlowOS's own domain. The
+    // ordinary case does not need it: HandleRegister signs the person in the moment the account exists, so
+    // whoever clicked an expired link is still authenticated in that browser.
+    private static async Task<IResult> HandleResendConfirmation(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Back = "/me/settings?active=security";
+
+        if (user.EmailConfirmed)
+            return Results.Redirect($"{Back}&info=already_confirmed");
+
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        var sent = await confirmationMailer.SendAsync(
+            user.Email!, user.Id.ToString(), token, ResolveAccountBaseUrl(ctx.Request, configuration), ct);
+
+        // Unlike the change above, sending IS the whole act here — there is nothing else this request did,
+        // so a failed send is reported as a failure rather than swallowed behind a success message.
+        return Results.Redirect(sent ? $"{Back}&ok=confirmation_sent" : $"{Back}&error=confirmation_send_failed");
+    }
+
+    // Identity's error codes, not its English prose: the person can act on "this address is taken" and on
+    // "this address is malformed", and on nothing else the validator might say.
+    private static string ClassifyEmailFailure(IdentityResult result) =>
+        result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName")
+            ? "email_taken"
+            : "email_invalid";
 
     // #3887 — a person is (usually) BOTH facets' name at once: PractitionerProfile.DisplayName and
     // StudentProfile.DisplayName are separate aggregates (#2666's avatar lesson applies again — a name set
@@ -1392,6 +1535,8 @@ public static class AccountEndpoints
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
 internal sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
+
+internal sealed record ChangeEmailRequest(string? Email);
 internal sealed record UpdateDisplayNameRequest(string? DisplayName);
 internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
 

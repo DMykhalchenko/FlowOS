@@ -249,8 +249,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="VerifyEmail.Failed" xml:space="preserve">
     <value>Verification failed. The link may have expired.</value>
   </data>
-  <data name="VerifyEmail.RequestNewLink" xml:space="preserve">
-    <value>Request a new link</value>
+  <data name="VerifyEmail.ResendLink" xml:space="preserve">
+    <value>Send it again</value>
+  </data>
+  <data name="VerifyEmail.SignInToResend" xml:space="preserve">
+    <value>Sign in to get a new link</value>
   </data>
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Check your inbox for a verification email and click the link inside.</value>
@@ -2671,6 +2674,45 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.SocialMediaLink" xml:space="preserve">
     <value>Social media link</value>
+  </data>
+  <data name="SecuritySettings.Email" xml:space="preserve">
+    <value>Email address</value>
+  </data>
+  <data name="SecuritySettings.ChangeEmail" xml:space="preserve">
+    <value>Change email</value>
+  </data>
+  <data name="SecuritySettings.EmailNotConfirmed" xml:space="preserve">
+    <value>This address is not confirmed yet.</value>
+  </data>
+  <data name="SecuritySettings.EmailConfirmed" xml:space="preserve">
+    <value>Address confirmed.</value>
+  </data>
+  <data name="SecuritySettings.ResendConfirmation" xml:space="preserve">
+    <value>Send the letter again</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailChanged" xml:space="preserve">
+    <value>Email updated. We sent a confirmation letter to the new address — until you open it, booking stays closed.</value>
+  </data>
+  <data name="SecuritySettings.Status.ConfirmationSent" xml:space="preserve">
+    <value>Confirmation letter sent. Check your inbox, and your spam folder.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailRequired" xml:space="preserve">
+    <value>Enter an email address.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailInvalid" xml:space="preserve">
+    <value>That doesn't look like a valid email address.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailTaken" xml:space="preserve">
+    <value>Another account already uses this address.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailUnchanged" xml:space="preserve">
+    <value>That is already your address — nothing was changed.</value>
+  </data>
+  <data name="SecuritySettings.Status.ConfirmationSendFailed" xml:space="preserve">
+    <value>The letter could not be sent right now. Please try again in a few minutes.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailAlreadyConfirmed" xml:space="preserve">
+    <value>This address is already confirmed.</value>
   </data>
   <data name="SecuritySettings.SaveError" xml:space="preserve">
     <value>Something went wrong. Please try again.</value>
