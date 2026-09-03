@@ -1687,6 +1687,24 @@
   <data name="EditContent.OgImagePlaceholder" xml:space="preserve">
     <value>https://...</value>
   </data>
+  <data name="OgImagePicker.ExistingLabel" xml:space="preserve">
+    <value>Images already on this page</value>
+  </data>
+  <data name="OgImagePicker.PickAria" xml:space="preserve">
+    <value>Use this image as the OG image</value>
+  </data>
+  <data name="OgImagePicker.UploadNew" xml:space="preserve">
+    <value>Upload new</value>
+  </data>
+  <data name="OgImagePicker.Uploading" xml:space="preserve">
+    <value>Uploading...</value>
+  </data>
+  <data name="OgImagePicker.TooLarge" xml:space="preserve">
+    <value>Image must be under 5 MB.</value>
+  </data>
+  <data name="OgImagePicker.InvalidType" xml:space="preserve">
+    <value>Only JPEG, PNG, and WebP images are allowed.</value>
+  </data>
   <data name="EditContent.SeoPreviewSearchLabel" xml:space="preserve">
     <value>Search result</value>
   </data>

@@ -87,6 +87,15 @@ else
             <FlowLineField Label="@Localizer["EditContent.MetaTitle"]" Name="page-meta-title" Hint="@Localizer["EditContent.MetaTitlePlaceholder"]" MaxLength="300" CounterThreshold="SeoMetadata.TitleExcerptMaxLength" @bind-Value="_model.MetaTitle" />
             <FlowLineField Label="@Localizer["EditContent.MetaDescription"]" Name="page-meta-description" Hint="@Localizer["EditContent.MetaDescriptionPlaceholder"]" MaxLength="500" CounterThreshold="SeoMetadata.DescriptionExcerptMaxLength" @bind-Value="_model.MetaDescription" />
             <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]" Name="page-og-image" Hint="@Localizer["EditContent.OgImagePlaceholder"]" MaxLength="1000" CounterThreshold="1000" @bind-Value="_model.OgImageUrl" />
+            <OgImagePicker SelectedValue="@_model.OgImageUrl"
+                           ExistingRefs="@PageImageRefs"
+                           OnPick="@(r => _model.OgImageUrl = r)"
+                           OnUpload="UploadOgImageAsync"
+                           Uploading="@_uploadingOgImage"
+                           Error="@_ogImageError"
+                           OnTooLarge="@(_ => _ogImageError = Localizer["OgImagePicker.TooLarge"])"
+                           OnUnsupported="@(() => _ogImageError = Localizer["OgImagePicker.InvalidType"])"
+                           Disabled="@_isMutating" />
             <SeoPreviewCard Title="@(_model.Title ?? string.Empty)"
                             MetaTitle="@_model.MetaTitle"
                             MetaDescription="@_model.MetaDescription"
@@ -169,6 +178,8 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    private const long MaxOgImageBytes = 5 * 1024 * 1024;
+
     private ContentPageDto? _page;
     private PlatformActorId? _actorId;
     private string? _actorSlug;
@@ -179,12 +190,31 @@ else
     private bool _forbidden;
     private bool _slugChanged;
     private bool _slugChangeAcknowledged;
+    private bool _uploadingOgImage;
+    private string? _ogImageError;
     private PendingAction? _pendingAction;
 
     private readonly List<ContentBlockEditorItem> _blocks = [];
     private readonly EditModel _model = new();
 
     private bool CanSave => !_slugChanged || _slugChangeAcknowledged;
+
+    // #4846 — same shape as EditContentPage.razor's PageImageRefs.
+    private IReadOnlyList<string> PageImageRefs => _blocks
+        .SelectMany(BlockImageRefs)
+        .Where(r => r.StartsWith("/media/", StringComparison.Ordinal))
+        .Distinct()
+        .ToList();
+
+    private static IEnumerable<string> BlockImageRefs(ContentBlockEditorItem block)
+    {
+        if (block.BlockType == "Image" && !string.IsNullOrEmpty(block.ImageMediaRef))
+            yield return block.ImageMediaRef;
+
+        if (block.BlockType == "Gallery")
+            foreach (var item in block.GalleryItems.Where(g => !string.IsNullOrEmpty(g.MediaRef)))
+                yield return item.MediaRef;
+    }
 
     // SeoPreviewCard's search-result/share-card host strip (#4848, mirrors EditContentPage.razor).
     private string _host => new Uri(Navigation.BaseUri).Host;
@@ -307,6 +337,34 @@ else
         finally
         {
             _isMutating = false;
+        }
+    }
+
+    private async Task UploadOgImageAsync(InputFileChangeEventArgs e)
+    {
+        if (_actorId is null || _uploadingOgImage) return;
+
+        _uploadingOgImage = true;
+        _ogImageError = null;
+
+        try
+        {
+            using var stream = e.File.OpenReadStream(maxAllowedSize: MaxOgImageBytes);
+            _model.OgImageUrl = await ContentClient.UploadOgImageAsync(
+                _actorId.Value, e.File.ContentType, stream, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _ogImageError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "OG image upload failed for platform content page {ContentId}", Id);
+            _ogImageError = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _uploadingOgImage = false;
         }
     }
 

@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.ogp-root {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 18px;
+}
+
+.ogp-existing {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ogp-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    padding: 0;
+    cursor: pointer;
+    background: var(--paper-2, #f3ecdd);
+}
+
+.ogp-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ogp-thumb--selected {
+    border-color: var(--take, #5e7a3f);
+}
+
+.ogp-thumb:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.ogp-thumb:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+.ogp-uploading {
+    font-size: .75rem;
+    color: var(--sumi-3, #897e6c);
+}
+
+.ogp-error {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+    font-size: .75rem;
+    color: var(--rose, #a8472f);
+}

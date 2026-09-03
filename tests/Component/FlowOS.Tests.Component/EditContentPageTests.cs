@@ -10,6 +10,7 @@ using FlowOS.Web.Components.Pages.Admin.Content;
 using FlowOS.Web.ContentHub;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -151,6 +152,56 @@ public sealed class EditContentPageTests : FlowOSTestContext
         });
     }
 
+    // #4846 — the OG image field keeps its manual-URL fallback: typing directly into it still ends up
+    // in the model that Save reads, with no picker interaction at all.
+    [Fact]
+    public void OgImageUrl_ManualEntry_StillWorks()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        cut.Find("input[name='content-og-image']").Change("https://example.test/hand-typed.png");
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("https://example.test/hand-typed.png", cut.Find("input[name='content-og-image']").GetAttribute("value")));
+    }
+
+    // #4846 — picking a thumbnail from the page's own Image block writes that ref straight into the
+    // OgImageUrl field, no round trip.
+    [Fact]
+    public void OgImagePicker_PickingExistingBlockImage_SetsOgImageUrlField()
+    {
+        _client.Page = MakePageWithImageBlock(_pageId, "about", "About Us", "/media/t.aaa111.bbb222");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ogp-thumb")));
+        cut.Find(".ogp-thumb").Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("/media/t.aaa111.bbb222", cut.Find("input[name='content-og-image']").GetAttribute("value")));
+    }
+
+    // #4846 — uploading writes the client's returned URL into the same field.
+    [Fact]
+    public void OgImagePicker_Upload_SetsOgImageUrlField()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+        _client.UploadedOgImageUrl = "/media/t.freshupload.xyz";
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        cut.FindComponent<InputFile>()
+            .UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "og.jpg", contentType: "image/jpeg"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.UploadOgImageCalled);
+            Assert.Equal("/media/t.freshupload.xyz", cut.Find("input[name='content-og-image']").GetAttribute("value"));
+        });
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -168,6 +219,15 @@ public sealed class EditContentPageTests : FlowOSTestContext
 
     private static ContentPageDto MakePage(Guid id, string slug, string title, string status) => new(
         id, slug, title, [], null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+
+    private static ContentPageDto MakePageWithImageBlock(Guid id, string slug, string title, string imageMediaRef)
+    {
+        var block = new ContentBlockDto(
+            Guid.NewGuid(), 1, "Image", null, null, null, null, null, null, null, null,
+            imageMediaRef, "alt", null, null);
+        return new ContentPageDto(
+            id, slug, title, [block], null, null, null, "Draft", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+    }
 
     private sealed class FakeContentAdminClient : IContentAdminClient
     {
@@ -196,8 +256,17 @@ public sealed class EditContentPageTests : FlowOSTestContext
 
         public Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken ct)
         {
-            Page = Page! with { Title = title };
+            Page = Page! with { Title = title, OgImageUrl = ogImageUrl };
             return Task.FromResult(Page);
+        }
+
+        public string UploadedOgImageUrl { get; set; } = "/media/t.uploaded.ref";
+        public bool UploadOgImageCalled { get; private set; }
+
+        public Task<string> UploadOgImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken ct)
+        {
+            UploadOgImageCalled = true;
+            return Task.FromResult(UploadedOgImageUrl);
         }
 
         public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken ct)

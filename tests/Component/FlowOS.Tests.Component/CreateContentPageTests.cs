@@ -131,6 +131,9 @@ public sealed class CreateContentPageTests : FlowOSTestContext
         public Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<string> UploadOgImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

@@ -116,6 +116,7 @@ public sealed class ContentPagesFeedSourceTests
         public Task<ContentPageDto> CreatePageWithBlocksAsync(TenantId tenantId, string slug, string title, IReadOnlyList<ContentBlockRequest> blocks, CancellationToken ct) => throw new NotSupportedException();
         public Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken ct) => throw new NotSupportedException();
         public Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string> UploadOgImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken ct) => throw new NotSupportedException();
         public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken ct) => throw new NotSupportedException();
         public Task<ContentPageDto> PublishAsync(TenantId tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();
         public Task<ContentPageDto> UnpublishAsync(TenantId tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();

@@ -155,6 +155,7 @@ silently mean "disabled forever" — a bool cannot be handed a field name and st
 | `VenuesPage` | hall photo | 5 MB | jpeg · png · webp | `Wide` |
 | `CreateProductPage` | product image | 5 MB | jpeg · png · webp | `Wide` |
 | `CreateSlotPage` | class cover (#2095) | 5 MB | jpeg · png · webp | — (not yet migrated) |
+| `OgImagePicker` (#4846) | content-page OG/share image | 5 MB | jpeg · png · webp | — (aspect varies by the reading platform; not a fixed frame) |
 
 Any surface that needs different limits states them here rather than styling its own control.
 
