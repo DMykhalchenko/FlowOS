@@ -155,7 +155,10 @@
 }
 
 .fr-active-label {
-    font: 600 14px/1 var(--sans);
+    /* line-height 1.2, not 1 (#4769): a tight line box leaves no room below the baseline for a
+       Cyrillic descender (у, р, ...), and this label's own ancestor .fr is overflow:hidden, so a
+       descender past the line box was clipped rather than merely tight. */
+    font: 600 14px/1.2 var(--sans);
     color: var(--take-ink);
     white-space: nowrap;
     text-shadow: 0 0 8px var(--take-glow);
@@ -262,7 +265,9 @@
    the resting state. */
 /* stylelint-disable-next-line no-descending-specificity */
 .fr-peek-label {
-    font: 600 14px/1 var(--sans);
+    /* line-height 1.2, not 1 — see .fr-active-label above (#4769); this label is ALSO overflow:hidden
+       on itself (for the ellipsis), so the clipping was strictly worse here. */
+    font: 600 14px/1.2 var(--sans);
     color: var(--sumi-3);   /* the muted rung — recedes from the active take-ink, still clears AA (#3571) */
     white-space: nowrap;
     overflow: hidden;
