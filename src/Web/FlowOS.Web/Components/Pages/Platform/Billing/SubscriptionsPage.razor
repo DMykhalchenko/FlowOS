@@ -505,11 +505,16 @@
         if (when is not { } moment)
             return string.Empty;
 
-        var date = StudioTime.ToDisplay(moment).ToString("d MMMM", CultureInfo.CurrentCulture);
+        var date = FormatDate(moment);
         return row.State == SubscriptionViewState.Cancelled
             ? date
             : string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.Until"], date);
     }
+
+    // Shared by WhenText and TermsMetaText — both render a studio-local calendar date, and a change to
+    // that rendering (format, culture, a StudioTime fix) must not need to land in two places.
+    private string FormatDate(DateTimeOffset moment) =>
+        StudioTime.ToDisplay(moment).ToString("d MMMM", CultureInfo.CurrentCulture);
 
     private string DiscountText(SubscriptionLedgerRow row)
     {
@@ -535,9 +540,7 @@
 
     private string TermsMetaText(SubscriptionLedgerRow row)
     {
-        var date = row.TermsAcceptedAt is { } accepted
-            ? StudioTime.ToDisplay(accepted).ToString("d MMMM", CultureInfo.CurrentCulture)
-            : string.Empty;
+        var date = row.TermsAcceptedAt is { } accepted ? FormatDate(accepted) : string.Empty;
         return string.Format(
             CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.TermsMeta"], date, row.TermsAcceptanceOrderId);
     }
