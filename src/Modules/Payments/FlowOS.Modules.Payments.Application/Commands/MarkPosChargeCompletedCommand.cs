@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -49,9 +50,31 @@ public sealed class MarkPosChargeCompletedHandler
         // works, the same reading ProcessLiqPayCallbackCommand takes.
         payment.MarkPosChargeCompleted(command.BankReference, now);
 
-        if (connection is { Status: PaymentProviderConnectionStatus.Connected })
-            connection.MarkVerified(now);
+        // #5064 — Payment now carries an xmin concurrency token: PaymentExpiryWorker (or another
+        // authoritative writer) can settle this exact row between our read above and this write.
+        // MarkPosChargeCompleted is already idempotent (a repeat check.php result on an already-settled
+        // charge is a no-op), so a lost race reloads and reapplies once.
+        if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+        {
+            var reloaded = await _payments.FindAsync(command.PaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("payment.not_found");
 
-        await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            reloaded.MarkPosChargeCompleted(command.BankReference, now);
+
+            if (!await _payments.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+        }
+
+        // #5064 — committed on its OWN, after the payment side is known-settled, rather than bundled into
+        // the same save as before. Two reasons: it preserves the ORIGINAL "after the transition, not
+        // before" ordering (a throw from MarkPosChargeCompleted must not leave a stray verified stamp for
+        // whatever commits on this scope next), and it avoids DomainEventOutboxInterceptor draining-and-
+        // clearing this stamp's PaymentProviderVerified event during a failed first payment-save attempt
+        // that then never actually persists it (same bug class ProcessLiqPayCallbackCommand had).
+        if (connection is { Status: PaymentProviderConnectionStatus.Connected })
+        {
+            connection.MarkVerified(now);
+            await _connections.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 }

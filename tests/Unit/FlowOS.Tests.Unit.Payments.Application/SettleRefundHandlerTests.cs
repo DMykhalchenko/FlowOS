@@ -16,8 +16,18 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>([]);
 
     private readonly List<Payment> _store = [];
+
+    // #5064 — see the identical comment on the sibling fake in PaymentApplicationTests.cs: a mutation
+    // test proved a final-status-only assertion is vacuous here too, since FindAsync returns the SAME
+    // shared instance a first attempt already mutated. The call-count delta is what actually proves a
+    // retry's reload ran.
+    public int FindCallCount { get; private set; }
+
     public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    {
+        FindCallCount++;
+        return Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    }
     public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef));
     public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct)
@@ -57,6 +67,21 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // not here; a fake that could return false on demand would only ever prove the handler reads
     // the bool it was handed.
     public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
+    public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct) => TrySaveConcurrentlyAsync([payment], ct);
+
+    // #5064 — one-shot, like a real race: the SECOND attempt on the same rows is not itself racing anyone.
+    public bool NextSaveLosesTheConcurrencyRace { get; set; }
+
+    public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct)
+    {
+        if (NextSaveLosesTheConcurrencyRace)
+        {
+            NextSaveLosesTheConcurrencyRace = false;
+            return Task.FromResult(false);
+        }
+
+        return Task.FromResult(true);
+    }
 }
 
 // DEC-069-A (#3419) — SettleRefundHandler is the host-facing entry point that calls the real
@@ -113,6 +138,58 @@ public sealed class SettleRefundHandlerTests
         Assert.Equal(SettlementKind.Refund, attempt.Kind);
         Assert.Equal(original.Id, attempt.RefundOfPaymentId);
         Assert.Equal(PaymentStatus.Refunded, original.Status);
+    }
+
+    // #5064 — the provider's RefundAsync call already happened and moved real money by the time the
+    // final save runs; a lost race there must reload BOTH rows (the attempt and the original it reverses)
+    // and reapply the SAME already-known result once, never re-decide anything or re-call the provider.
+    //
+    // WHAT THIS CAN AND CANNOT PROVE, stated honestly after a mutation test found the first version
+    // vacuous: this fake shares the SAME Payment instance across "reload" calls (no real rollback), so by
+    // the time the simulated retry runs, `attempt` is already the FIRST attempt's in-memory mutation
+    // (Completed) — the exact shape SettleRefundHandler's IsSettleable guard treats as "already resolved,
+    // skip reapplying" rather than "genuinely reset, reapply". This test therefore exercises that skip
+    // branch, not a from-scratch reapply against a truly rolled-back row — proving the handler does not
+    // crash on a lost race and does not re-call the provider, which the call-count and provider-call
+    // assertions below genuinely establish. Proving the from-clean-state reapply branch needs a real
+    // database rollback, the same reason PaymentConcurrencyRaceTests exists for the repository primitive —
+    // no equivalent exists yet at the SettleRefundHandler level.
+    [Fact]
+    public async Task ConfirmedSuccess_LosesConcurrencyRaceOnce_RetriesAndStillSettles()
+    {
+        var payments = new FakePaymentRepository();
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var original = Payment.Create(Tenant, order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога",
+            provider: PaymentProvider.LiqPay);
+        original.MarkCompleted("callback", Now);
+        original.MarkRefundOwed("booking.cancelled", Now);
+        await payments.AddAsync(original, CancellationToken.None);
+
+        var provider = Substitute.For<IRefundProvider>();
+        provider.RefundAsync(
+            Arg.Is<RefundReference>(r => r.Payee == ConnectionOwner.Studio(Tenant) && r.ChargeOrderRef == original.ProviderOrderRef),
+            10000, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
+
+        payments.NextSaveLosesTheConcurrencyRace = true;
+        var findsBefore = payments.FindCallCount;
+
+        var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
+        var attempt = await handler.HandleAsync(
+            new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+
+        // #5064 — a mutation test proved the two status assertions alone are vacuous: the fake's FindAsync
+        // returns the SAME instances the first attempt already mutated, so they read right even with the
+        // whole retry block deleted. The call-count delta is what actually proves the reload ran: this
+        // handler calls FindAsync once for `original` up front, then TWICE more on retry (reloadedAttempt
+        // + reloadedOriginal) — deleting the retry block drops this from 3 to 1.
+        Assert.Equal(3, payments.FindCallCount - findsBefore);
+
+        Assert.Equal(PaymentStatus.Completed, attempt.Status);
+        Assert.Equal(PaymentStatus.Refunded, original.Status);
+        // The provider is dispatched to EXACTLY once — a retry re-persists the already-known result, it
+        // never re-calls the provider (which would risk a duplicate refund attempt at the bank).
+        await provider.Received(1).RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

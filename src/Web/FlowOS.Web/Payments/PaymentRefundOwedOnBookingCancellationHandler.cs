@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Payments;
 
@@ -20,11 +21,14 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
 {
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
+    private readonly ILogger<PaymentRefundOwedOnBookingCancellationHandler> _logger;
 
-    public PaymentRefundOwedOnBookingCancellationHandler(IPaymentRepository payments, IOrderRepository orders)
+    public PaymentRefundOwedOnBookingCancellationHandler(
+        IPaymentRepository payments, IOrderRepository orders, ILogger<PaymentRefundOwedOnBookingCancellationHandler> logger)
     {
         _payments = payments;
         _orders = orders;
+        _logger = logger;
     }
 
     public string EventType => typeof(FlowOS.Modules.Booking.Domain.Events.BookingCancelled).FullName!;
@@ -86,10 +90,20 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         if (owed.Count == 0)
             return;
 
+        // #5064 — COMMITTED PER ROW, not once for the whole loop, for the same reason
+        // PaymentRefundOwedOnOrderVoidedHandler is: a concurrency conflict on one row must not roll back
+        // every other row this cancellation legitimately marked RefundOwed. Idempotent outbox redelivery
+        // is this handler's own retry mechanism, so a lost race is logged and skipped rather than reloaded
+        // inline.
         foreach (var payment in owed)
+        {
             payment.MarkRefundOwed(RefundOwedReason.BookingCancelled, now);
 
-        await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+                _logger.LogInformation(
+                    "Payment {PaymentId} was settled by another writer while marking it RefundOwed after booking {BookingId} cancelled; left as that writer settled it.",
+                    payment.Id, payload.BookingId.Value);
+        }
     }
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.

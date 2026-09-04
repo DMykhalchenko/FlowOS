@@ -166,6 +166,10 @@ public static class DomainErrorCodes
         public const string StoredMethodTokenRequired = "payment.stored_method_token_required";
         public const string StoredMethodTokenHashRequired = "payment.stored_method_token_hash_required";
         public const string StoredMethodNotFound = "payment.stored_method_not_found";
+        // #5064 — the host's manual Accept lost a race against another writer (a webhook, the expiry
+        // sweep) that changed this exact row between the host's read and their click. User-facing: the
+        // host must be told to refresh and look again, not shown a raw key or a generic 500.
+        public const string ConcurrentModification = "payment.concurrent_modification";
     }
 
     public static class Integration

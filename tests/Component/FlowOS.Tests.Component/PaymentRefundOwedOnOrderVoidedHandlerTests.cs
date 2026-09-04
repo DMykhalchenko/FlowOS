@@ -5,6 +5,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Payments;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace FlowOS.Tests.Component;
@@ -28,11 +29,11 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
         var payment = CompletedPayment();
         var payments = RepositoryReturning(payment);
 
-        await new PaymentRefundOwedOnOrderVoidedHandler(payments)
+        await new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
             .HandleAsync(VoidedMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
-        await payments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await payments.Received(1).TrySaveConcurrentlyAsync(payment, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -42,7 +43,7 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
         payment.Accept("cash", DateTimeOffset.UtcNow);
         var payments = RepositoryReturning(payment);
 
-        await new PaymentRefundOwedOnOrderVoidedHandler(payments)
+        await new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
             .HandleAsync(VoidedMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
@@ -57,11 +58,11 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
         comp.Accept("comp", DateTimeOffset.UtcNow);
         var payments = RepositoryReturning(comp);
 
-        await new PaymentRefundOwedOnOrderVoidedHandler(payments)
+        await new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
             .HandleAsync(VoidedMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Accepted, comp.Status);
-        await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
     // No settled row on the order (the ordinary #3684 void case, nothing ever collected) — nothing to do.
@@ -70,10 +71,10 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
     {
         var payments = RepositoryReturning();
 
-        await new PaymentRefundOwedOnOrderVoidedHandler(payments)
+        await new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
             .HandleAsync(VoidedMessage(), CancellationToken.None);
 
-        await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
     // Delivery is at-least-once: a replay must not throw on an already RefundOwed payment.
@@ -84,7 +85,7 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
         payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, DateTimeOffset.UtcNow);
         var payments = RepositoryReturning(payment);
 
-        await new PaymentRefundOwedOnOrderVoidedHandler(payments)
+        await new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
             .HandleAsync(VoidedMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);

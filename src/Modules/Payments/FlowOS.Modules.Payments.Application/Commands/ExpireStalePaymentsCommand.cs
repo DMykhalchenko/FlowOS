@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Payments.Application.Queries;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -16,9 +17,20 @@ public sealed record ExpireStalePaymentsCommand(DateTimeOffset Now, TimeSpan Ttl
 public sealed class ExpireStalePaymentsHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly ILogger<ExpireStalePaymentsHandler> _logger;
 
-    public ExpireStalePaymentsHandler(IPaymentRepository payments) => _payments = payments;
+    public ExpireStalePaymentsHandler(IPaymentRepository payments, ILogger<ExpireStalePaymentsHandler> logger)
+    {
+        _payments = payments;
+        _logger = logger;
+    }
 
+    // #5064 — COMMITTED PER ROW, not once for the whole batch. This sweep is a PRESUMPTION checker
+    // ("nobody has settled this in 24h"), never an authority, so a lost race here means an authoritative
+    // path (a webhook, the host's manual Accept, the reconcile sweep) genuinely settled the row in the
+    // same instant — not an error, and not something to retry within this tick. A single trailing
+    // SaveChangesAsync would have rolled back every OTHER legitimately-stale row in the batch along with
+    // the one that lost its race; per-row commits confine that to the one row that actually raced.
     public async Task<int> HandleAsync(ExpireStalePaymentsCommand command, CancellationToken cancellationToken)
     {
         var stale = await _payments
@@ -28,11 +40,28 @@ public sealed class ExpireStalePaymentsHandler
         if (stale.Count == 0)
             return 0;
 
+        var expired = 0;
+
         foreach (var payment in stale)
+        {
             payment.Expire(command.Now);
 
-        await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+            {
+                expired++;
+            }
+            else
+            {
+                // The xmin token didn't match — an authoritative path settled this row between our read
+                // and our write. This IS the fix working, not a fault: reloading and expiring again would
+                // either no-op (already Expired) or be flatly wrong (now Completed/Failed). Left for the
+                // next tick to re-query, which will simply not find it Pending any more.
+                _logger.LogInformation(
+                    "Payment {PaymentId} was settled by another writer while the expiry sweep held it stale; left as settled.",
+                    payment.Id);
+            }
+        }
 
-        return stale.Count;
+        return expired;
     }
 }

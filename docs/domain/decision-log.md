@@ -5000,3 +5000,115 @@ broken one (#4788).
   and no automatic path recording the money owed back — S2 in the source issue, prod-reachable.
 - Next Action: file the LiqPay/POS follow-up bug (scope boundary above) as a fast follow, not blocking
   #5060.
+
+## DEC-113
+- Title: `Payment` gets an `xmin` optimistic-concurrency token; the conflict response differs by the
+  writer's role — a presumption-checking sweep skips, an authoritative webhook reloads and retries once,
+  the host's manual Accept surfaces the conflict
+- Status: Decided
+- Priority: P2
+- Owner: flowos-domain-designer (design), recorded by Zenbook implementing #5064
+- Supersedes: nothing. Closes a gap pre-existing since #3417 (`Payment.Expire` was introduced with no
+  concurrency guard against an authoritative settlement racing it).
+- Related: #5064 (Bug, this decision's predicate), #5060/DEC-112 (the sequential webhook-then-webhook
+  half of the same failure shape — this issue is the CONCURRENT half, a genuinely simultaneous write from
+  two DbContext scopes), #2591 (the `xmin`-shadow-property precedent on `TelegramLinkCode`), INV-PAY-016
+  (`docs/domain/invariants.md` — expiry-vs-settlement authority, unchanged by this decision), `Payment.cs`
+  (no changes — this is deliberately an infrastructure-layer fix, not a domain-layer one),
+  `PaymentsDbContext.cs`, `IPaymentRepository.TrySaveConcurrentlyAsync`,
+  `ExpireStalePaymentsCommand.cs`/`ReconcileMonobankInvoicesCommand.cs`/`ProcessMonobankCallbackCommand.cs`/
+  `ProcessLiqPayCallbackCommand.cs`/`AcceptPaymentCommand.cs`/`RefundPaymentCommand.cs`/
+  `SettleRefundCommand.cs`/`MarkPosChargeCompletedCommand.cs`/`MarkPosChargeFailedCommand.cs`/
+  `ReconcileStuckRefundsCommand.cs` (all ten Payment-mutating call sites — code review on this same PR
+  found that the token is global to every `Payment` row, not opt-in per call site, so the first five
+  changed the other five's plain `SaveChangesAsync` from a silent overwrite into an unhandled
+  `DbUpdateConcurrencyException`; all ten needed the same role-based treatment or the fix would have
+  made half the module worse)
+- Context: `Payment` carried no EF concurrency token. `PaymentExpiryWorker` (`GetStalePendingAsync`,
+  filtered on `Status`/`CreatedAt` only — every rail, not just Monobank) and any authoritative settlement
+  path (a webhook, the reconcile sweep, the host's manual Accept) could each load the SAME row `Pending`
+  in separate `DbContext` scopes and both commit. Last write won the `Status` column, and — the expensive
+  part — BOTH sets of domain events reached the outbox, because `DomainEventOutboxInterceptor` drains
+  whatever each `DbContext` is tracking at ITS OWN `SaveChanges`. `PaymentExpired` and
+  `MonobankPaymentCompleted` (or `PaymentCompleted`/`PaymentAccepted`) could both publish for one row —
+  `ReleaseSeatOnPaymentExpiryHandler` and `MembershipPurchaseOnPaymentExpiredHandler` would then release
+  the seat / cancel the membership for a payment that was ACTUALLY CHARGED, the #3830 failure shape
+  reached by a different road. The aggregate's own guards (`IsSettleable`, `Expire`'s `Status != Pending`
+  check) do not close this: both writers evaluate them against their own stale in-memory instance before
+  either one commits — a test running two handlers sequentially against one shared `DbContext` proves
+  nothing here; it takes two genuinely separate scopes (see `PaymentConcurrencyRaceTests`).
+- Decision:
+  - **`Payment` gets a shadow `uint Version` property mapped to PostgreSQL's own `xmin` system column**
+    (`.HasColumnName("xmin").IsRowVersion()`), the same shape already used for `TelegramLinkCode` (#2591).
+    No real column is created; the migration (`AddPaymentConcurrencyToken`) exists only to move the EF
+    model snapshot forward, with deliberately empty `Up`/`Down` bodies. `Payment.cs` itself is untouched —
+    this is an infrastructure-layer fix, not a domain-layer one; the aggregate's transition methods
+    (`Expire`, `MarkCompleted`, `MarkCompletedByMonobank`, …) were never wrong, only their target row
+    could go stale underneath them.
+  - **New repository method `IPaymentRepository.TrySaveConcurrentlyAsync`**, distinct from the existing
+    `TrySaveChangesAsync` (which exists for a duplicate-order-id INSERT race and whose contract requires
+    ABANDONING the whole scope on failure, because that race can strand a SIBLING aggregate's event in
+    the outbox). `TrySaveConcurrentlyAsync` is for an UPDATE race on `Payment` alone: on
+    `DbUpdateConcurrencyException` it detaches only the payment (and any outbox row its OWN events
+    produced this attempt), which is safe to continue the SAME scope with — a batch loop processing
+    distinct payments (the two sweeps) can move on to the next row without abandoning anything.
+  - **The response to a lost race differs by the writer's role, not by the mechanism**:
+    - `ExpireStalePaymentsHandler` / `ReconcileMonobankInvoicesHandler` (presumption-checking sweeps) —
+      log at `Information` and skip the row; the sweep's own next tick is the retry. Reloading and
+      re-applying `Expire()` would be pointless (idempotent if already `Expired`) or flatly wrong (the
+      row may now be `Completed`/`Failed`). `ExpireStalePaymentsHandler` also moved from one trailing
+      `SaveChangesAsync` for its whole batch to a per-row commit, so one row's conflict no longer rolls
+      back every other legitimately-stale row behind it.
+    - `ProcessMonobankCallbackHandler` / `ProcessLiqPayCallbackHandler` / `MarkPosChargeCompletedHandler` /
+      `MarkPosChargeFailedHandler` (authoritative settlement sources — a webhook or a terminal
+      confirmation) — reload the row fresh and re-apply the SAME status transition ONCE.
+      `Payment.IsSettleable` already accepts a re-application against whatever the winner left behind
+      (`Pending` or `Expired`), so replaying the transition is safe and idempotent; the transition itself
+      was never wrong, only its target went stale. A wallet/stored-payment-method save that already ran
+      once in the same tracked `DbContext` is NOT re-run on retry (it rides along into the retry's commit
+      unchanged). A `connection.MarkVerified` stamp is a DIFFERENT case, and was a live bug caught in
+      review: bundled into the same save as the payment's retry, `DomainEventOutboxInterceptor` drains a
+      tracked aggregate's events on EVERY `SaveChanges` call, success or not — a failed first attempt
+      would clear the connection's `PaymentProviderVerified` event, and a bare retry would then commit
+      the stamp with no event left to show for it. Fixed by decoupling the stamp into its OWN independent
+      commit (`ProcessLiqPayCallbackCommand`, `MarkPosChargeCompletedCommand`), never bundled with the
+      payment's retry cycle. Bounded to one retry: a second conflict is left to the provider's own
+      delivery-retry policy (Monobank) or reported as the payment's current post-race state (LiqPay/POS,
+      which have no comparable guarantee) rather than retried again.
+    - `AcceptPaymentHandler` / `RefundPaymentHandler` (a host's manual action) — surfaces the conflict as
+      a new user-facing error, `DomainErrorCodes.Payment.ConcurrentModification`
+      (`payment.concurrent_modification`, HTTP 409), rather than silently replaying the host's assertion
+      against a row that changed for a reason they have not seen. A human's explicit "I am marking this
+      settled/refunded now" is not safe to silently retry the way an idempotent webhook transition is.
+    - `SettleRefundHandler` (authoritative — the provider's refund call already happened and moved real
+      money by the time the final save runs) — reload BOTH rows it may mutate (the refund attempt and the
+      original charge it reverses) and reapply the SAME already-known provider result once; never
+      re-decides anything or re-calls the provider (which would risk a duplicate refund attempt at the
+      bank). `IPaymentRepository.TrySaveConcurrentlyAsync` gained a collection overload for this: a bare
+      `DbUpdateConcurrencyException` does not cheaply say which of the two rows lost, so a conflict
+      detaches BOTH rather than leaving one dirty for whatever commits on the scope next. If the retry's
+      re-application throws (the row moved to a state that outcome can no longer apply to, e.g. another
+      attempt already fully refunded the original), that is treated as a legitimate fact change, not a
+      bug — the attempt is reported as it now stands.
+    - `ReconcileStuckRefundsHandler` (a sweep, same role as the two presumption-checkers above) — moved
+      from one trailing `SaveChangesAsync` for its whole batch to a per-row `TrySaveConcurrentlyAsync`,
+      matching `ReconcileMonobankInvoicesHandler`'s existing per-row shape; a lost race logs and skips,
+      the next tick re-queries.
+  - **Recorded as a decision-log entry, not a new ADR** — same reasoning as DEC-112: a bounded extension
+    of the persistence layer with no change to `Payment`'s own domain rules.
+  - **Scope boundary — LiqPay/POS structurally share this exact race shape with Monobank and are now
+    covered by the SAME fix**, unlike DEC-112 which was Monobank-only by its own lineage. What remains
+    explicitly OUT of scope: the reconcile sweep's poison-row bound (a row failing every tick occupies a
+    batch slot indefinitely, currently backstopped only by `PaymentExpiryWorker.Ttl` reaping it after
+    24h — a cross-file dependency with no code pointing at it) is deferred to its own follow-up Task
+    rather than bundled here, since it is a distinct failure mode (a persistently-failing row) from the
+    race this decision closes.
+- Impacted Docs: none beyond this entry — INV-PAY-016 is unchanged (this decision does not alter the
+  expiry-vs-settlement authority rule, only how a conflicting commit is detected and handled).
+- Risks if Delayed: a client can be charged (or correctly refused) while the aggregate's own record
+  silently reflects the OTHER outcome, with both sets of consequences (seat release, membership
+  cancellation, or their absence) firing for the same payment — S3 in the source issue, present on every
+  stand since #3417.
+- Next Action: file the reconcile-sweep poison-row follow-up (scope boundary above) as its own Task,
+  naming the cross-file `PaymentExpiryWorker.Ttl` / `ReconcileMonobankInvoicesCommand` dependency
+  explicitly so it stops being tribal knowledge.

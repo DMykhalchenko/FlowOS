@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Payments.Application.Queries;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -17,9 +18,20 @@ public sealed record LapseFailedPaymentsCommand(DateTimeOffset Now, TimeSpan Gra
 public sealed class LapseFailedPaymentsHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly ILogger<LapseFailedPaymentsHandler> _logger;
 
-    public LapseFailedPaymentsHandler(IPaymentRepository payments) => _payments = payments;
+    public LapseFailedPaymentsHandler(IPaymentRepository payments, ILogger<LapseFailedPaymentsHandler> logger)
+    {
+        _payments = payments;
+        _logger = logger;
+    }
 
+    // #5064 — COMMITTED PER ROW, not once for the whole batch, for the same reason
+    // ExpireStalePaymentsHandler is: this sweep is a presumption ("no retry arrived in the grace
+    // window"), never an authority, so a lost race here means an authoritative path genuinely settled the
+    // row in the same instant — e.g. a late Monobank success superseding this same Failed row (#5060). A
+    // single trailing SaveChangesAsync would have rolled back every OTHER legitimately-lapsed row in the
+    // batch along with the one that lost its race.
     public async Task<int> HandleAsync(LapseFailedPaymentsCommand command, CancellationToken cancellationToken)
     {
         var lapsed = await _payments
@@ -29,11 +41,27 @@ public sealed class LapseFailedPaymentsHandler
         if (lapsed.Count == 0)
             return 0;
 
+        var count = 0;
+
         foreach (var payment in lapsed)
+        {
             payment.LapseAfterFailure(command.Now);
 
-        await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+            {
+                count++;
+            }
+            else
+            {
+                // The xmin token didn't match — an authoritative path (a late success, a host action)
+                // moved this row past Failed between our read and our write. Not an error: left as that
+                // writer settled it.
+                _logger.LogInformation(
+                    "Payment {PaymentId} moved past Failed by another writer while the lapse sweep held it stale; left as settled.",
+                    payment.Id);
+            }
+        }
 
-        return lapsed.Count;
+        return count;
     }
 }

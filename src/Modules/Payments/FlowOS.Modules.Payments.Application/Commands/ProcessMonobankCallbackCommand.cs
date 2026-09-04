@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 
@@ -99,35 +100,15 @@ public sealed class ProcessMonobankCallbackHandler
 
         var now = DateTimeOffset.UtcNow;
 
-        // A saveCardData invoice's tokenization webhook can arrive with no payment status of its own —
-        // only run the payment state transition when one is actually present, so a wallet-only ping
-        // never wrongly marks a still-pending payment as failed.
-        var hasPaymentStatus = !string.IsNullOrEmpty(command.Status);
-        if (hasPaymentStatus)
-        {
-            // #5053 — the status vocabulary itself lives in MonobankInvoiceStatus, because the webhook
-            // is no longer its only reader: `expired` is the one word monobank never delivers here, so
-            // the status re-query learns it instead and both must read the same whitelist.
-            var outcome = MonobankInvoiceStatus.Apply(
-                payment, command.Status, command.FailureCode, command.RawBody, now);
-
-            if (outcome is MonobankStatusOutcome.NonTerminal)
-                _logger.LogInformation(
-                    "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",
-                    command.InvoiceId, command.Status);
-            else if (outcome is MonobankStatusOutcome.SettledAfterFailure)
-                // Anomaly, not routine: a client was charged after already being told the payment failed,
-                // and the seat/membership it funded may already be gone. Logged loud so it does not sit
-                // unnoticed in a passive money feed (#5060).
-                _logger.LogWarning(
-                    "Monobank invoice {InvoiceId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
-                    command.InvoiceId, payment.Id);
-            else if (outcome is MonobankStatusOutcome.Unrecognised)
-                _logger.LogWarning(
-                    "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",
-                    command.InvoiceId, command.Status);
-        }
-
+        // #5064 — the wallet-creation side effect runs BEFORE the payment transition below, not after:
+        // SaveStoredPaymentMethodHandler.HandleAsync (via StoredPaymentMethodRepository.TryAddAsync) calls
+        // its OWN immediate SaveChangesAsync on this SAME shared DbContext. If `payment` were already
+        // dirty at that point (ApplyPaymentStatus already ran), that unrelated save would ALSO flush
+        // payment's pending update — and if a concurrent writer had already settled the row, this early,
+        // unplanned save would throw DbUpdateConcurrencyException with nothing here to catch it, crashing
+        // the handler before it ever reaches the retry logic below. Running this first, while `payment` is
+        // still Unchanged, means that save can only ever fail for ITS OWN reason (the unique-token
+        // violation TryAddAsync already handles), never for payment's.
         var isWalletCreation = command.WalletStatus == "created" && !string.IsNullOrWhiteSpace(command.WalletCardToken);
         if (isWalletCreation)
         {
@@ -139,6 +120,9 @@ public sealed class ProcessMonobankCallbackHandler
                 cancellationToken).ConfigureAwait(false);
         }
 
+        var hasPaymentStatus = !string.IsNullOrEmpty(command.Status);
+        ApplyPaymentStatus(payment, command, hasPaymentStatus, now);
+
         // An empty Status is legitimate only for a wallet-creation ping. A callback that carries neither
         // a payment status nor a wallet-created event is genuinely unexpected — a malformed payload or a
         // garbled status field — and would otherwise leave the payment silently Pending forever with no
@@ -148,7 +132,64 @@ public sealed class ProcessMonobankCallbackHandler
                 "Monobank callback for invoice {InvoiceId} carried neither a payment status nor a wallet-created event (WalletStatus={WalletStatus}); payment left unchanged.",
                 command.InvoiceId, command.WalletStatus);
 
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // #5064 — Payment now carries an xmin concurrency token: PaymentExpiryWorker (or another
+        // authoritative writer) can settle this exact row between our read above and this write. Reload
+        // and reapply ONCE — Payment.IsSettleable already accepts a re-application against whatever the
+        // winner left behind (Pending or Expired), so replaying the SAME status transition is safe and
+        // idempotent. The wallet-creation side effect above is NOT re-run on retry: it already succeeded
+        // against this same tracked DbContext and rides along into the retry's commit unchanged: running
+        // it a second time would risk a duplicate write against a row that never actually rolled back.
+        if (!await _repository.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+        {
+            var reloaded = await _repository
+                .FindByMonobankInvoiceIdAsync(new MonobankInvoiceId(command.InvoiceId), cancellationToken)
+                .ConfigureAwait(false);
+
+            if (reloaded is null)
+                return; // gone by the time we retried — nothing left to apply the transition to.
+
+            ApplyPaymentStatus(reloaded, command, hasPaymentStatus, now);
+
+            if (!await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
+                // Bounded to one retry. A third writer squeezing into this exact window is left to
+                // monobank's own delivery-retry policy (up to three attempts) or the reconcile sweep
+                // (#5053) rather than retried again here — a 500 here risks ADR-0009's IP-ban caveat, so
+                // this returns normally (200) either way.
+                _logger.LogWarning(
+                    "Monobank callback for invoice {InvoiceId} lost the concurrency race twice; left for monobank's own retry delivery or the reconcile sweep.",
+                    command.InvoiceId);
+        }
+    }
+
+    // #5053 — the status vocabulary itself lives in MonobankInvoiceStatus, because the webhook is no
+    // longer its only reader: `expired` is the one word monobank never delivers here, so the status
+    // re-query learns it instead and both must read the same whitelist. A saveCardData invoice's
+    // tokenization webhook can arrive with no payment status of its own — only run the payment state
+    // transition when one is actually present, so a wallet-only ping never wrongly marks a still-pending
+    // payment as failed.
+    private void ApplyPaymentStatus(Payment payment, ProcessMonobankCallbackCommand command, bool hasPaymentStatus, DateTimeOffset now)
+    {
+        if (!hasPaymentStatus)
+            return;
+
+        var outcome = MonobankInvoiceStatus.Apply(
+            payment, command.Status, command.FailureCode, command.RawBody, now);
+
+        if (outcome is MonobankStatusOutcome.NonTerminal)
+            _logger.LogInformation(
+                "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",
+                command.InvoiceId, command.Status);
+        else if (outcome is MonobankStatusOutcome.SettledAfterFailure)
+            // Anomaly, not routine: a client was charged after already being told the payment failed,
+            // and the seat/membership it funded may already be gone. Logged loud so it does not sit
+            // unnoticed in a passive money feed (#5060).
+            _logger.LogWarning(
+                "Monobank invoice {InvoiceId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
+                command.InvoiceId, payment.Id);
+        else if (outcome is MonobankStatusOutcome.Unrecognised)
+            _logger.LogWarning(
+                "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",
+                command.InvoiceId, command.Status);
     }
 
     // maskedPan format "444403******1902" — brand from the BIN (shared CardBrand.FromBin), last4 from the

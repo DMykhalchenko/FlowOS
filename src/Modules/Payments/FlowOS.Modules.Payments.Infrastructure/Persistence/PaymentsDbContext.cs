@@ -140,6 +140,18 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.RefundProviderTransactionReference).HasColumnName("refund_provider_transaction_reference").HasMaxLength(256);
             b.Ignore(p => p.DomainEvents);
 
+            // #5064 — xmin-backed optimistic concurrency, same contract as TelegramLinkCode (#2591):
+            // PaymentExpiryWorker and any authoritative settlement path (a webhook, the reconcile sweep,
+            // the host's manual Accept) can each load the SAME row Pending in separate DbContext scopes
+            // and both commit. Payment.IsSettleable/Expire's own guards do not close this — both writers
+            // evaluate them against their own stale in-memory instance before either one commits. This
+            // shadow property redirects EF's row-version tracking to Postgres's own `xmin` system column
+            // (no real column is created), so the SECOND writer's SaveChangesAsync throws
+            // DbUpdateConcurrencyException instead of silently overwriting the first — and because
+            // DomainEventOutboxInterceptor drains into the outbox inside the SAME transaction, the
+            // loser's domain events never reach the outbox either.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
             b.HasIndex(nameof(Payment.TenantId)).HasDatabaseName("ix_payments_tenant_id");
             // #3417 — the expiry sweep's query, and the only one that reads across tenants: status first
             // (it is the selective term — Pending is a small minority of a mature table), created_at second

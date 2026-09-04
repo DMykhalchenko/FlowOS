@@ -151,7 +151,7 @@ public sealed class MembershipPurchaseCancellationHandlerTests
 
         Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
         Assert.Equal(RefundOwedReason.SettledAfterOrderVoided, charge.RefundReason);
-        await settled.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await settled.Received(1).TrySaveConcurrentlyAsync(charge, Arg.Any<CancellationToken>());
     }
 
     // The control for the assertion above: a row that moved NO money is not owed back. A comp settles the
