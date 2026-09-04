@@ -44,7 +44,7 @@ public sealed class PaymentsFunnelDimensionExtractorTests
     [InlineData(PaymentProvider.PrivatBankTerminal, "POS")]
     public void PaymentExpired_IsCountedAgainstTheRailThatTookTheMoney(PaymentProvider provider, string expected)
     {
-        var message = MessageFor(new PaymentExpired(Tenant, PaymentId.New(), "order-1", Now, provider));
+        var message = MessageFor(new PaymentExpired(Tenant, PaymentId.New(), "order-1", Now, provider, SettlementKind.Charge));
 
         Assert.Equal((expected, "Expired"), Extract(message));
     }
@@ -158,6 +158,43 @@ public sealed class PaymentsFunnelDimensionExtractorTests
         Assert.Equal(("Unknown", "Created"), Extract(MessageFor(comp.DomainEvents.OfType<PaymentCreated>().Single())));
     }
 
+    // #5081 — the bucket #5077 deliberately left dirty. A refund attempt is Pending like any checkout, and
+    // GetStalePendingAsync filters on Status/CreatedAt with no Kind filter, so PaymentExpiryWorker reaps it
+    // and its expiry was counted as a checkout abandonment on the rail the refund was REVERSING. Both
+    // events come out of the real aggregate, and the charge case is the control: a fix that turned every
+    // expiry into RefundExpired would fail it.
+    [Theory]
+    [InlineData(PaymentProvider.LiqPay, "LiqPay")]
+    [InlineData(PaymentProvider.Monobank, "Monobank")]
+    [InlineData(PaymentProvider.PrivatBankTerminal, "POS")]
+    public void ALapsedRefundAttempt_IsNotCountedAsCheckoutAbandonment(PaymentProvider provider, string expected)
+    {
+        var charge = Payment.Create(Tenant, OrderId.New(), PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            $"order-{Guid.NewGuid():N}", 10000, "Class", provider: provider);
+        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
+            $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
+
+        charge.Expire(Now);
+        refund.Expire(Now);
+
+        Assert.Equal((expected, "Expired"), Extract(MessageFor(charge.DomainEvents.OfType<PaymentExpired>().Single())));
+        Assert.Equal((expected, "RefundExpired"), Extract(MessageFor(refund.DomainEvents.OfType<PaymentExpired>().Single())));
+    }
+
+    // A PaymentExpired row written before #5081 has no Kind property and must keep counting as Expired,
+    // which is where it has always been counted — the same contract #5077 gave Created.
+    [Fact]
+    public void ALegacyPaymentExpiredWithoutTheKindProperty_StaysExpired()
+    {
+        var message = OutboxMessage.For(
+            Tenant,
+            "FlowOS.Modules.Payments.Domain.Events.PaymentExpired",
+            """{"TenantId":{"Value":"00000000-0000-0000-0000-000000000001"},"OrderId":"order-1","Provider":1}""",
+            Now);
+
+        Assert.Equal(("Monobank", "Expired"), Extract(message));
+    }
+
     // A PaymentCreated row written before #5077 has no Kind property at all. It must keep counting as
     // Created — which is what it has always been counted as — rather than falling into a third bucket or
     // being declined outright.
@@ -171,6 +208,32 @@ public sealed class PaymentsFunnelDimensionExtractorTests
             Now);
 
         Assert.Equal(("Monobank", "Created"), Extract(message));
+    }
+
+    // #5082 — one checkout, one Created. CreateMonobankInvoiceCommand raises PaymentCreated AND
+    // MonobankInvoiceCreated from a single SaveChanges, and while both mapped to Created the Monobank rail
+    // counted every checkout twice, halving its apparent conversion rate.
+    //
+    // POS is the control and the precedent in one: InitiatePosChargeCommand has the identical two-event
+    // shape and has always produced Created + Initiated. If this fix had been made by dropping the
+    // monobank event instead, the Monobank row below would be missing an outcome POS still has.
+    [Fact]
+    public void AProviderSideOpeningStep_IsInitiated_NotASecondCreated()
+    {
+        var monobankCreated = MessageFor(new PaymentCreated(
+            Tenant, PaymentId.New(), "order-1", PaymentClientId.ForCrmClient(Guid.NewGuid()), 10000, "Class", Now,
+            PaymentProvider.Monobank, SettlementKind.Charge));
+        var invoice = MessageFor(new MonobankInvoiceCreated(
+            Tenant, PaymentId.New(), "order-1", new MonobankInvoiceId("inv-1"), "https://pay", Now));
+        var posCreated = MessageFor(new PaymentCreated(
+            Tenant, PaymentId.New(), "order-2", PaymentClientId.ForCrmClient(Guid.NewGuid()), 10000, "Class", Now,
+            PaymentProvider.PrivatBankTerminal, SettlementKind.Charge));
+        var posInitiated = MessageFor(new PosChargeInitiated(Tenant, PaymentId.New(), "order-2", Now));
+
+        Assert.Equal(("Monobank", "Created"), Extract(monobankCreated));
+        Assert.Equal(("Monobank", "Initiated"), Extract(invoice));
+        Assert.Equal(("POS", "Created"), Extract(posCreated));
+        Assert.Equal(("POS", "Initiated"), Extract(posInitiated));
     }
 
     [Fact]

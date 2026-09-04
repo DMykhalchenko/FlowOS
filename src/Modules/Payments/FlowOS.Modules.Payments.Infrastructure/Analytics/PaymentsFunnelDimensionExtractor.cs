@@ -45,6 +45,36 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
     private const string Unknown = "Unknown";
     private const string Created = "Created";
     private const string RefundCreated = "RefundCreated";
+    private const string Expired = "Expired";
+    private const string RefundExpired = "RefundExpired";
+
+    // #5077/#5081 — the outcomes a REFUND ATTEMPT reaches through an event a checkout also raises, and
+    // the outcome it gets instead. A refund attempt is opened by Payment.CreateRefundAttempt through the
+    // same PaymentCreated a checkout raises, and it is reaped to Expired by the same sweep that reaps a
+    // stale checkout (GetStalePendingAsync filters on Status/CreatedAt with no Kind filter), so without
+    // this split a studio's Created and Expired both counted refunds as checkout activity on the rail the
+    // refund was reversing — inflating Created and inflating abandonment at the same time.
+    //
+    // Two entries, and the boundary is what a SWEEP can reach, not every outcome a refund row can.
+    //
+    // PaymentAbandonmentLapsed is deliberately absent: it comes from GetLapsedFailuresAsync, which filters
+    // `Status == Failed`, while a rejected refund lands in `RefundFailed` (MarkRefundRejected) — a status
+    // that sweep never matches. #5081's own body claimed otherwise; asserting it would have fixed a defect
+    // that does not exist.
+    //
+    // `Accepted` is absent for a different and weaker reason, so do not read this table as exhaustive.
+    // Payment.Accept gates on IsSettleable alone with no Kind guard, and a refund attempt is Pending by
+    // construction — so a host confirming a pending row by hand raises PaymentAccepted and the funnel
+    // counts it as a checkout on the rail the refund was reversing. It is not covered here because the
+    // fix is not this table: PaymentAccepted carries no Kind, and whether a refund row should be
+    // acceptable AT ALL is a domain question, not a reporting one. Splitting the outcome first would make
+    // the funnel read correctly about a transition that should probably not exist. Tracked as #5084.
+    private static readonly IReadOnlyDictionary<string, string> RefundOutcomes =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [Created] = RefundCreated,
+            [Expired] = RefundExpired,
+        };
 
     // A null Provider means "the type does not name it — read the payload". It is NOT the same as the
     // literal "Unknown" below, which is a decided answer: Order-level lifecycle
@@ -62,9 +92,35 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
             [nameof(PaymentAccepted)] = (null, "Accepted"),
             [nameof(PaymentCompleted)] = ("LiqPay", "Completed"),
             [nameof(PaymentFailed)] = ("LiqPay", "Failed"),
-            [nameof(PaymentExpired)] = (null, "Expired"),
+            [nameof(PaymentExpired)] = (null, Expired),
             [nameof(PaymentAbandonmentLapsed)] = (null, "AbandonmentLapsed"),
-            [nameof(MonobankInvoiceCreated)] = ("Monobank", Created),
+            // #5082 — "Initiated", NOT Created, and this is the POS shape rather than a new one.
+            // CreateMonobankInvoiceCommand calls Payment.Create(provider: Monobank) and then
+            // AttachMonobankInvoice on the same aggregate in ONE SaveChanges, so a single monobank
+            // checkout raises PaymentCreated (Created, via its Monobank payload since #5065) AND this
+            // event. While both mapped to Created the Monobank rail counted every checkout twice, and any
+            // Created-to-Completed conversion for Monobank read about HALF its true value — uniformly,
+            // which is why it never looked like an error.
+            //
+            // InitiatePosChargeCommand has the identical two-event shape (Payment.Create then
+            // InitiatePosCharge) and PosChargeInitiated has always been "Initiated", so POS never
+            // double-counted. Monobank was the outlier; this makes the three rails symmetric — one
+            // Created per checkout everywhere, and the provider-side "the charge was opened at the
+            // provider" step under its own outcome on the two rails that have one.
+            //
+            // A REBUILD REPAIRS HISTORY HERE, and it is the #5077/#5081 splits that it cannot repair —
+            // the reverse of what it looks like. AnalyticsProjector keeps its own cursor and its header
+            // states the contract: "reset the cursor to zero, delete the rollups, run again, and the
+            // numbers must come back identical, because the projection is a pure function of (log
+            // contents, cursor position) and nothing else." So replaying the log sends every historical
+            // MonobankInvoiceCreated through this table and reclassifies it. The Kind splits get no such
+            // second chance: a payload written before Kind existed does not grow one on replay.
+            //
+            // The cost of that, which belongs next to the rule rather than in an incident: for rows
+            // predating this change a rebuild NO LONGER reproduces the same numbers, so the projector's
+            // exactness invariant is broken across this commit by design. Standing rollups keep the
+            // doubled Monobank Created they were written with until someone rebuilds.
+            [nameof(MonobankInvoiceCreated)] = ("Monobank", "Initiated"),
             [nameof(MonobankPaymentCompleted)] = ("Monobank", "Completed"),
             [nameof(MonobankPaymentFailed)] = ("Monobank", "Failed"),
             [nameof(MonobankPaymentSettledAfterFailure)] = ("Monobank", "SettledAfterFailure"),
@@ -110,13 +166,13 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
     // A row written before this shipped has no Kind property, deserializes as null and stays in Created —
     // which is what it has always been counted as, so no historical count silently changes shape.
     //
-    // Scoped to Created deliberately, and the funnel is NOT clean after it: a refund attempt that never
-    // resolves is reaped to Expired by the same sweep that reaps a stale checkout (GetStalePendingAsync
-    // filters on Status/CreatedAt with no Kind), so it is still counted as abandonment on its rail —
-    // this same defect, one bucket over, and the Kind below is what will fix it (#5081). A monobank
-    // checkout separately raises two rows that both land in Created (#5082). Neither is introduced here.
+    // #5077 scoped this to Created and named the bucket it left dirty; #5081 is that bucket, closed the
+    // same way and by the same field, which is why the pair lives in one table above rather than as two
+    // special cases that could drift apart.
     private static string OutcomeFrom(string catalogued, PayloadDimensions? carrier) =>
-        catalogued == Created && carrier?.Kind is SettlementKind.Refund ? RefundCreated : catalogued;
+        carrier?.Kind is SettlementKind.Refund && RefundOutcomes.TryGetValue(catalogued, out var refundOutcome)
+            ? refundOutcome
+            : catalogued;
 
     // Deliberately does NOT throw on a payload it cannot read, even though the extractor contract
     // permits it: the caller treats a throw as a declined row, which would drop the OUTCOME too — and the

@@ -230,7 +230,7 @@ public sealed class MembershipPurchaseCancellationHandlerTests
             ? OutboxMessage.For(
                 _tenant,
                 "FlowOS.Modules.Payments.Domain.Events.PaymentExpired",
-                JsonSerializer.Serialize(new PaymentExpired(_tenant, PaymentId.New(), orderId, DateTimeOffset.UtcNow, PaymentProvider.LiqPay)),
+                JsonSerializer.Serialize(new PaymentExpired(_tenant, PaymentId.New(), orderId, DateTimeOffset.UtcNow, PaymentProvider.LiqPay, SettlementKind.Charge)),
                 DateTimeOffset.UtcNow)
             : OutboxMessage.For(
                 _tenant,
