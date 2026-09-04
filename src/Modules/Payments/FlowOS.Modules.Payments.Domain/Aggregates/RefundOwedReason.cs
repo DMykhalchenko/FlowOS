@@ -23,5 +23,12 @@ public static class RefundOwedReason
     // being honoured; the client never cancelled anything.
     public const string SettledAfterOrderVoided = "payment.settled_after_order_voided";
 
-    public static readonly IReadOnlyCollection<string> All = [BookingCancelled, SettledAfterOrderVoided];
+    // #5060 — a Monobank callback proved the charge succeeded AFTER the payment had already been marked
+    // Failed and its consumers (seat release, membership-purchase cancellation) had already acted. The
+    // money is real; the seat/membership slot may already be gone, so the fix is compensating the money
+    // back, never reversing the Failed status. Written only by Payment.MarkCompletedByMonobankAfterFailure.
+    public const string LateSettlementAfterFailure = "payment.late_settlement_after_failure";
+
+    public static readonly IReadOnlyCollection<string> All =
+        [BookingCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure];
 }

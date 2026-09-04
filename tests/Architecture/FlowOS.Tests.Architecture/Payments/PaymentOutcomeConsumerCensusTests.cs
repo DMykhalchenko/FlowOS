@@ -41,6 +41,7 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// PaymentRefundedManually  — (read direct)  — (read direct)      #3911
 /// PaymentRefundConfirmed   — (not a fund)   — (not a fund)       #3911
 /// PaymentRefundRejected    — (read direct)  — (read direct)      #3911
+/// MonobankPaymentSettledAfterFailure — (read direct, #5060) — (read direct, #5060) #3911
 /// </code>
 ///
 /// <para>This issue is the census only — it does not add missing consumers. #3910 (booking/order guard) and
@@ -149,6 +150,14 @@ public sealed class PaymentOutcomeConsumerCensusTests
         // resolved synchronously (host settle) or by ReconcileStuckRefundsCommand's background sweep.
         [("PaymentRefundRejected", Booking)] = "#3913 — charge row stays RefundOwed, same read path re-surfaces it",
         [("PaymentRefundRejected", Membership)] = "#3913 — charge row stays RefundOwed, same read path re-surfaces it",
+
+        // #5060 — a late Monobank success superseding an earlier Failed callback lands the row RefundOwed,
+        // same as any other settled-but-owed row: read directly off Payment (PaymentDetail.razor), same
+        // path as PaymentRefundOwed above. The seat/membership-purchase compensation already fired on the
+        // Failed callback's own consumer and is not this event's to re-take.
+        [("MonobankPaymentSettledAfterFailure", Booking)] = "#5060 — read directly off Payment, same RefundOwed read path",
+        [("MonobankPaymentSettledAfterFailure", Membership)] = "#5060 — read directly off Payment, same RefundOwed read path",
+        [("MonobankPaymentSettledAfterFailure", Shop)] = "#3911 — Shop not wired to Payments",
     };
 
     /// <summary>
@@ -295,7 +304,7 @@ public sealed class PaymentOutcomeConsumerCensusTests
     {
         var events = TerminalOutcomeEvents();
 
-        Assert.Equal(14, events.Count);
+        Assert.Equal(15, events.Count);
         Assert.Contains(EventsNamespace + "PaymentCompleted", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentFailed", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentExpired", events.Keys);

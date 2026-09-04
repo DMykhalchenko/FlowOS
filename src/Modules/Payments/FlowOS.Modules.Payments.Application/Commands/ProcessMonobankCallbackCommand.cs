@@ -115,6 +115,13 @@ public sealed class ProcessMonobankCallbackHandler
                 _logger.LogInformation(
                     "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",
                     command.InvoiceId, command.Status);
+            else if (outcome is MonobankStatusOutcome.SettledAfterFailure)
+                // Anomaly, not routine: a client was charged after already being told the payment failed,
+                // and the seat/membership it funded may already be gone. Logged loud so it does not sit
+                // unnoticed in a passive money feed (#5060).
+                _logger.LogWarning(
+                    "Monobank invoice {InvoiceId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
+                    command.InvoiceId, payment.Id);
             else if (outcome is MonobankStatusOutcome.Unrecognised)
                 _logger.LogWarning(
                     "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",
