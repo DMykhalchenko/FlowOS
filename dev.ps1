@@ -73,7 +73,10 @@ function Invoke-DotNetCaptured {
     )
 
     $captured = $null
-    & dotnet @Arguments 2>&1 | Tee-Object -Variable captured
+    # Tee-Object still passes each line on to the pipeline; without an explicit sink that output
+    # is an unreceived statement inside this function, so PowerShell folds it into the function's
+    # own return value instead of the host — silently corrupting `return` below (#5086).
+    & dotnet @Arguments 2>&1 | Tee-Object -Variable captured | Out-Host
     $exitCode = $LASTEXITCODE
 
     return [pscustomobject]@{
