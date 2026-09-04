@@ -166,6 +166,22 @@ public sealed class ReconcileMonobankInvoicesHandler
                     invoiceId.Value, result.Status);
                 return 1;
 
+            case MonobankStatusOutcome.SettledAfterFailure:
+                // #5060 — NOT currently reachable through this handler: `GetStuckMonobankInvoicesAsync`
+                // filters `Status == Pending`, so a row already Failed is never loaded into `stuck` in the
+                // first place, and nothing in this method's own path sets `payment.Status` to Failed before
+                // this switch runs. Named explicitly anyway, rather than left to fall into `default` below,
+                // for the same reason `case "created" or "processing" or "hold"` is spelled out instead of
+                // reaching the unrecognised-word branch: a KNOWN outcome must never be reported (or
+                // silently dropped — `default` never calls SaveChangesAsync) as an unrecognised one if a
+                // future change to the stuck-query filter ever makes this reachable. Persisted and counted
+                // the same as the three cases above if it ever does fire.
+                await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                _logger.LogWarning(
+                    "Monobank invoice {InvoiceId} was re-queried and found completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
+                    invoiceId.Value, payment.Id);
+                return 1;
+
             case MonobankStatusOutcome.AlreadySettled:
                 // Another path settled this row between the batch read and now. Not an error, and not a
                 // settlement THIS sweep made, so it is not counted.

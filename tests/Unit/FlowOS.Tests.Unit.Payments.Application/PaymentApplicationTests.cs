@@ -2003,6 +2003,14 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Completed, payment.Status);
     }
 
+    // #5060 — checked and found NOT reachable through this handler, not merely untested:
+    // GetStuckMonobankInvoicesAsync filters `Status == Pending`, so a row already Failed is never loaded
+    // into `stuck` in the first place. MonobankStatusOutcome.SettledAfterFailure is still named explicitly
+    // in ReconcileMonobankInvoicesHandler's switch (rather than left to `default`) purely so a future
+    // change to that filter cannot make it silently misreport as "unrecognised" — see the comment there.
+    // The webhook path (ProcessMonobankCallback_SuccessAfterFailure_MovesPaymentToRefundOwedInsteadOfSwallowingIt,
+    // above) is where this outcome is actually reachable and is covered there.
+
     // The control that matters most, because its failure mode is invisible: a status query that did not
     // reach monobank says NOTHING about the invoice. Settling on it — in either direction — is the one
     // answer that cannot be walked back, and the row must simply be asked again next sweep.
