@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Payments.Application.Queries;
+using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -13,6 +15,7 @@ namespace FlowOS.Modules.Payments.Infrastructure.Monobank;
 public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
 {
     private readonly HttpClient _http;
+    private readonly ILogger<MonobankPublicKeyCache> _logger;
 
     // One entry per merchant token, because the token is what authorizes the fetch (#5051) and tokens are
     // per-tenant — correct whether or not monobank returns the same key to every merchant, which this code
@@ -31,9 +34,11 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
     // StudioTime, CreateBookingHandler). This is a typed HttpClient, and the typed-client factory needs a
     // constructor taking HttpClient that it can pick unambiguously; a second overload made it refuse to
     // locate one at all, which ProductionServiceGraphTests caught and a filtered local run did not.
-    public MonobankPublicKeyCache(HttpClient http, TimeProvider? clock = null)
+    public MonobankPublicKeyCache(
+        HttpClient http, ILogger<MonobankPublicKeyCache> logger, TimeProvider? clock = null)
     {
         _http = http;
+        _logger = logger;
         _clock = clock ?? TimeProvider.System;
     }
 
@@ -75,7 +80,10 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
 
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
+        {
+            LogFetchRejection(response.StatusCode);
             throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankNotConfigured);
+        }
 
         PubKeyResponse? payload;
         try
@@ -104,6 +112,37 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
         {
             throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankNotConfigured);
         }
+    }
+
+    // Every non-2xx from this endpoint threw — and printed — as monobank_not_configured, but the two
+    // classes the doc distinguishes call for OPPOSITE responses: 400 "Токен відсутній" / 403 "Токен
+    // невалідний" is a credential somebody has to fix, while 429 is monobank throttling us, which
+    // resolves on its own and which reacting to by rotating a credential would make worse. Nothing
+    // branches on this — the callback is dropped-with-200 either way (#5050) — so it is the operator's
+    // reading at 3am that the level and the status serve, and it matters more since the #5055 refetch
+    // cooldown, whose whole purpose is to keep us off that rate limit: if it ever fails to hold, 429 is
+    // the symptom.
+    //
+    // The THROWN message stays exactly the error code, deliberately, against #5056's own suggestion of a
+    // status suffix: DomainErrorLocalizer looks the code up by exact match and its IsDomainErrorCode
+    // rejects any message containing a space, so a suffix would drop this out of every caller's catch
+    // filter and surface an anonymous-endpoint failure as an unclassified 500.
+    private void LogFetchRejection(HttpStatusCode status)
+    {
+        var (level, reading) = status switch
+        {
+            HttpStatusCode.BadRequest or HttpStatusCode.Forbidden =>
+                (LogLevel.Error, "the stored merchant token is missing or invalid, and stays broken until somebody fixes it"),
+            HttpStatusCode.TooManyRequests =>
+                (LogLevel.Warning, "monobank is throttling us; this clears on its own and rotating the credential would be wrong"),
+            _ => (LogLevel.Error, "an unexpected response from the pubkey endpoint"),
+        };
+
+        _logger.Log(
+            level,
+            "monobank pubkey fetch failed with HTTP {Status} — {Reading}. The callback is dropped as unverified.",
+            (int)status,
+            reading);
     }
 
     private sealed record PubKeyResponse([property: JsonPropertyName("key")] string? Key);

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using FlowOS.Modules.Payments.Infrastructure.Monobank;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Payments.Application;
@@ -23,7 +24,7 @@ public sealed class MonobankPublicKeyCacheTests
     [Fact]
     public async Task SendsTheMerchantTokenAsXToken()
     {
-        var (cache, handler, _) = Cache();
+        var (cache, handler, _, _) = Cache();
 
         await cache.GetPublicKeyAsync("merchant-token-1", CancellationToken.None);
 
@@ -35,7 +36,7 @@ public sealed class MonobankPublicKeyCacheTests
     [Fact]
     public async Task DecodesTheBase64Response_IntoAnImportablePemBlock()
     {
-        var (cache, _, _) = Cache();
+        var (cache, _, _, _) = Cache();
 
         var pem = await cache.GetPublicKeyAsync("tok", CancellationToken.None);
 
@@ -47,7 +48,7 @@ public sealed class MonobankPublicKeyCacheTests
     [Fact]
     public async Task SecondReadIsServedFromCache()
     {
-        var (cache, handler, _) = Cache();
+        var (cache, handler, _, _) = Cache();
 
         await cache.GetPublicKeyAsync("tok", CancellationToken.None);
         await cache.GetPublicKeyAsync("tok", CancellationToken.None);
@@ -60,7 +61,7 @@ public sealed class MonobankPublicKeyCacheTests
     [Fact]
     public async Task InvalidateWithinTheCooldown_IsRefused_AndKeepsTheKey()
     {
-        var (cache, handler, _) = Cache();
+        var (cache, handler, _, _) = Cache();
         await cache.GetPublicKeyAsync("tok", CancellationToken.None);
 
         Assert.False(cache.Invalidate("tok"));
@@ -73,7 +74,7 @@ public sealed class MonobankPublicKeyCacheTests
     [Fact]
     public async Task InvalidateAfterTheCooldown_DropsTheKey_AndTheNextReadRefetches()
     {
-        var (cache, handler, clock) = Cache();
+        var (cache, handler, clock, _) = Cache();
         await cache.GetPublicKeyAsync("tok", CancellationToken.None);
 
         clock.Advance(TimeSpan.FromMinutes(5));
@@ -86,22 +87,74 @@ public sealed class MonobankPublicKeyCacheTests
     [Fact]
     public void InvalidateAnUnknownToken_IsRefused()
     {
-        var (cache, _, _) = Cache();
+        var (cache, _, _, _) = Cache();
 
         Assert.False(cache.Invalidate("never-fetched"));
     }
 
+    // #5056 — the THROWN code stays one code for every non-2xx, and must: DomainErrorLocalizer resolves it
+    // by exact match, so a status suffix on the message would drop the callback out of every caller's
+    // catch filter. The status belongs in the log instead, asserted separately below.
     [Theory]
     [InlineData(HttpStatusCode.BadRequest)]   // "Токен відсутній" — what this client used to provoke
     [InlineData(HttpStatusCode.Forbidden)]    // invalid token
     [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
     public async Task ANonSuccessResponse_IsReportedAsNotConfigured(HttpStatusCode status)
     {
-        var (cache, _, _) = Cache(status: status);
+        var (cache, _, _, _) = Cache(status: status);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => cache.GetPublicKeyAsync("tok", CancellationToken.None));
         Assert.Equal("payment.monobank_not_configured", error.Message);
+    }
+
+    // #5056 — what an operator reads at 3am. 400/403 and 429 call for OPPOSITE responses (fix a
+    // credential vs. touch nothing), and every one of them used to print as "not configured".
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, LogLevel.Error, "400")]
+    [InlineData(HttpStatusCode.Forbidden, LogLevel.Error, "403")]
+    [InlineData(HttpStatusCode.TooManyRequests, LogLevel.Warning, "429")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, LogLevel.Error, "503")]
+    public async Task ANonSuccessResponse_LogsItsStatus_AtALevelThatMatchesWhoHasToAct(
+        HttpStatusCode status, LogLevel expectedLevel, string expectedStatusText)
+    {
+        var (cache, _, _, log) = Cache(status: status);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => cache.GetPublicKeyAsync("tok", CancellationToken.None));
+
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(expectedLevel, entry.Level);
+        Assert.Contains(expectedStatusText, entry.Message, StringComparison.Ordinal);
+        // The reading, not only the number: a 429 must not tell anybody to go fix a credential.
+        Assert.DoesNotContain("monobank_not_configured", entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ThrottlingIsNotReportedAsABrokenCredential()
+    {
+        var (cache, _, _, log) = Cache(status: HttpStatusCode.TooManyRequests);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => cache.GetPublicKeyAsync("tok", CancellationToken.None));
+
+        var message = Assert.Single(log.Entries).Message;
+        Assert.Contains("throttling", message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("invalid", message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The control the theory above needs to be evidence: a fetch that SUCCEEDS logs nothing, so a
+    // passing assertion on Entries is measuring the failure path and not a logger that records
+    // everything indiscriminately.
+    [Fact]
+    public async Task ASuccessfulFetch_LogsNothing()
+    {
+        var (cache, _, _, log) = Cache();
+
+        await cache.GetPublicKeyAsync("tok", CancellationToken.None);
+
+        Assert.Empty(log.Entries);
     }
 
     // A 200 carrying something that is not JSON — a proxy or WAF interstitial. Must land in the same
@@ -110,19 +163,34 @@ public sealed class MonobankPublicKeyCacheTests
     [Fact]
     public async Task ANonJsonBody_IsReportedAsNotConfigured()
     {
-        var (cache, _, _) = Cache(body: "<html>blocked</html>", contentType: "text/html");
+        var (cache, _, _, _) = Cache(body: "<html>blocked</html>", contentType: "text/html");
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => cache.GetPublicKeyAsync("tok", CancellationToken.None));
         Assert.Equal("payment.monobank_not_configured", error.Message);
     }
 
-    private static (MonobankPublicKeyCache Cache, RecordingHandler Handler, AdvanceableClock Clock) Cache(
+    private static (MonobankPublicKeyCache Cache, RecordingHandler Handler, AdvanceableClock Clock, CapturingLogger Log) Cache(
         HttpStatusCode status = HttpStatusCode.OK, string? body = null, string contentType = "application/json")
     {
         var handler = new RecordingHandler(status, body ?? $$"""{"key":"{{KeyAsTheApiReturnsIt}}"}""", contentType);
         var clock = new AdvanceableClock(Now);
-        return (new MonobankPublicKeyCache(new HttpClient(handler), clock), handler, clock);
+        var log = new CapturingLogger();
+        return (new MonobankPublicKeyCache(new HttpClient(handler), log, clock), handler, clock, log);
+    }
+
+    private sealed class CapturingLogger : ILogger<MonobankPublicKeyCache>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
     }
 
     private sealed class RecordingHandler(HttpStatusCode status, string body, string contentType) : HttpMessageHandler
