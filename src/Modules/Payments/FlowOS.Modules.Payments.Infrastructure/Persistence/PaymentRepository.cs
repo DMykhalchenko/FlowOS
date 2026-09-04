@@ -172,8 +172,12 @@ public sealed class PaymentRepository : IPaymentRepository
         }
     }
 
-    /// <summary>See <see cref="IPaymentRepository.TrySaveConcurrentlyAsync"/> for the contract.</summary>
-    public async Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken cancellationToken)
+    /// <summary>See <see cref="IPaymentRepository.TrySaveConcurrentlyAsync(Payment, CancellationToken)"/> for the contract.</summary>
+    public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken cancellationToken)
+        => TrySaveConcurrentlyAsync([payment], cancellationToken);
+
+    /// <summary>See <see cref="IPaymentRepository.TrySaveConcurrentlyAsync(IReadOnlyCollection{Payment}, CancellationToken)"/> for the contract.</summary>
+    public async Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken cancellationToken)
     {
         var before = new HashSet<object>(
             _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity),
@@ -187,7 +191,7 @@ public sealed class PaymentRepository : IPaymentRepository
         catch (DbUpdateConcurrencyException)
         {
             // Same detach discipline as TrySaveChangesAsync's duplicate-order-id catch: drop only what
-            // THIS attempt added (the payment's own outbox rows), never every Added entry — a scope may
+            // THIS attempt added (the payments' own outbox rows), never every Added entry — a scope may
             // be holding another caller's pending work (e.g. LiqPay's connection.MarkVerified stamp,
             // which is untouched by Payment's concurrency token and stays tracked for a caller's retry).
             foreach (var added in _db.ChangeTracker.Entries()
@@ -195,7 +199,12 @@ public sealed class PaymentRepository : IPaymentRepository
                          .ToList())
                 added.State = EntityState.Detached;
 
-            _db.Entry(payment).State = EntityState.Detached;
+            // EVERY payment in this unit of work is detached, not only whichever one's xmin actually
+            // conflicted — DbUpdateConcurrencyException does not cheaply say which entry lost, and leaving
+            // the others tracked as Modified would poison whatever commits on this scope next.
+            foreach (var payment in payments)
+                _db.Entry(payment).State = EntityState.Detached;
+
             return false;
         }
     }

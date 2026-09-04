@@ -98,6 +98,45 @@ public sealed class SettleRefundHandler
         var result = await refundProvider.RefundAsync(reference, amount, cancellationToken)
             .ConfigureAwait(false);
 
+        ApplyRefundOutcome(attempt, original, alreadyRefunded, amount, result, command.Reason, now);
+
+        // #5064 — Payment now carries an xmin concurrency token: PaymentExpiryWorker or another
+        // authoritative writer can settle `original` between our read above and this write. The provider
+        // call already happened and cannot be safely repeated, so a lost race here reloads BOTH rows and
+        // reapplies the SAME already-known result once — never re-decides anything, only re-persists a
+        // fact this handler already has. `attempt` itself is a freshly-minted row nobody else knows the
+        // ref of, so in practice only `original` ever actually races.
+        if (!await _payments.TrySaveConcurrentlyAsync([attempt, original], cancellationToken).ConfigureAwait(false))
+        {
+            var reloadedAttempt = await _payments.FindAsync(attempt.Id, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("payment.not_found");
+            var reloadedOriginal = await _payments.FindAsync(original.Id, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("payment.not_found");
+
+            try
+            {
+                ApplyRefundOutcome(reloadedAttempt, reloadedOriginal, alreadyRefunded, amount, result, command.Reason, now);
+            }
+            catch (InvalidOperationException)
+            {
+                // The row moved to a state this outcome can no longer be applied to (e.g. another attempt
+                // already fully refunded `original`) — a legitimate fact change, not a bug. Report the
+                // attempt as it now stands rather than crashing on a re-application that is no longer valid.
+                return reloadedAttempt;
+            }
+
+            if (!await _payments.TrySaveConcurrentlyAsync([reloadedAttempt, reloadedOriginal], cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+
+            return reloadedAttempt;
+        }
+
+        return attempt;
+    }
+
+    private static void ApplyRefundOutcome(
+        Payment attempt, Payment original, long alreadyRefunded, long amount, RefundResult result, string reason, DateTimeOffset now)
+    {
         switch (result.Outcome)
         {
             case RefundOutcome.ConfirmedSuccess:
@@ -105,7 +144,7 @@ public sealed class SettleRefundHandler
                 // No PartiallyRefunded status (ruling #1): the original row stays RefundOwed until the
                 // ledger, recomputed with THIS attempt's confirmed amount included, shows nothing left.
                 if (alreadyRefunded + amount >= original.AmountKopecks)
-                    original.MarkRefunded(command.Reason, now);
+                    original.MarkRefunded(reason, now);
                 break;
             case RefundOutcome.ConfirmedRejected:
                 attempt.MarkRefundRejected(result.FailureCode ?? "provider_rejected", now);
@@ -115,8 +154,5 @@ public sealed class SettleRefundHandler
                 // for RefundReconciliationWorker to resolve via CheckStatusAsync.
                 break;
         }
-
-        await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return attempt;
     }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
@@ -120,6 +121,8 @@ public sealed class ReconcileStuckRefundsHandler
                 continue;
             }
 
+            var touched = new List<Payment> { attempt };
+
             switch (result.Outcome)
             {
                 case RefundOutcome.ConfirmedSuccess:
@@ -132,21 +135,39 @@ public sealed class ReconcileStuckRefundsHandler
                         var settlements = await _payments
                             .GetByOrderAsync(attempt.OrderId, attempt.TenantId, cancellationToken).ConfigureAwait(false);
                         if (RefundLedger.IsFullyRefunded(original, settlements))
+                        {
                             original.MarkRefunded(attempt.Description, command.Now);
+                            touched.Add(original);
+                        }
                     }
-                    resolved++;
                     break;
                 case RefundOutcome.ConfirmedRejected:
                     attempt.MarkRefundRejected(result.FailureCode ?? "provider_rejected", command.Now);
-                    resolved++;
                     break;
                 case RefundOutcome.Unknown:
-                    // Still unresolved — the next sweep tries again. Not counted as resolved.
-                    break;
+                    // Still unresolved — the next sweep tries again. Not counted as resolved, and nothing
+                    // was mutated, so no save needed for this row at all.
+                    continue;
+            }
+
+            // #5064 — COMMITTED PER ROW, not once at the end of the batch: a single trailing SaveChanges
+            // would roll back every OTHER row this tick resolved along with the one that lost its race.
+            // Payment now carries an xmin concurrency token, so PaymentExpiryWorker (or another
+            // authoritative writer) settling `original` between our read and this write is caught cleanly
+            // instead of silently overwritten. A presumption-checking sweep, like ReconcileMonobankInvoicesHandler:
+            // skip and log, never reload-and-retry — the next tick re-queries this row's true state.
+            if (await _payments.TrySaveConcurrentlyAsync(touched, cancellationToken).ConfigureAwait(false))
+            {
+                resolved++;
+            }
+            else
+            {
+                _logger.LogInformation(
+                    "Refund attempt {PaymentId} was re-queried as {Outcome}, but another writer settled a row in the same commit first; left as that writer settled it.",
+                    attempt.Id, result.Outcome);
             }
         }
 
-        await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return resolved;
     }
 }

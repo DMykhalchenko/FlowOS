@@ -180,4 +180,14 @@ public interface IPaymentRepository
     /// of silently replaying a human's explicit assertion against state they have not seen.</para>
     /// </remarks>
     Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Same contract as <see cref="TrySaveConcurrentlyAsync(Payment, CancellationToken)"/>, for a caller
+    /// that mutates MORE THAN ONE <c>Payment</c> row in a single unit of work (<c>SettleRefundHandler</c>
+    /// updates the refund attempt AND, sometimes, the original charge it reverses). A conflict on EITHER
+    /// row rolls back and detaches BOTH — EF's <c>DbUpdateConcurrencyException</c> does not cheaply say
+    /// which entry lost, and a caller that only detached the row it happened to pass to the single-payment
+    /// overload would leave the other one dirty for whatever commits on this scope next.
+    /// </summary>
+    Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken cancellationToken);
 }

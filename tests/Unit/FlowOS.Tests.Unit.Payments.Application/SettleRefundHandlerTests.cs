@@ -57,7 +57,21 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // not here; a fake that could return false on demand would only ever prove the handler reads
     // the bool it was handed.
     public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
-    public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
+    public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct) => TrySaveConcurrentlyAsync([payment], ct);
+
+    // #5064 — one-shot, like a real race: the SECOND attempt on the same rows is not itself racing anyone.
+    public bool NextSaveLosesTheConcurrencyRace { get; set; }
+
+    public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct)
+    {
+        if (NextSaveLosesTheConcurrencyRace)
+        {
+            NextSaveLosesTheConcurrencyRace = false;
+            return Task.FromResult(false);
+        }
+
+        return Task.FromResult(true);
+    }
 }
 
 // DEC-069-A (#3419) — SettleRefundHandler is the host-facing entry point that calls the real
@@ -114,6 +128,37 @@ public sealed class SettleRefundHandlerTests
         Assert.Equal(SettlementKind.Refund, attempt.Kind);
         Assert.Equal(original.Id, attempt.RefundOfPaymentId);
         Assert.Equal(PaymentStatus.Refunded, original.Status);
+    }
+
+    // #5064 — the provider's RefundAsync call already happened and moved real money by the time the
+    // final save runs; a lost race there must reload BOTH rows (the attempt and the original it reverses)
+    // and reapply the SAME already-known result once, never re-decide anything or re-call the provider.
+    [Fact]
+    public async Task ConfirmedSuccess_LosesConcurrencyRaceOnce_RetriesAndStillSettles()
+    {
+        var payments = new FakePaymentRepository();
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var original = Payment.Create(Tenant, order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога",
+            provider: PaymentProvider.LiqPay);
+        original.MarkCompleted("callback", Now);
+        original.MarkRefundOwed("booking.cancelled", Now);
+        await payments.AddAsync(original, CancellationToken.None);
+
+        var provider = Substitute.For<IRefundProvider>();
+        provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
+
+        payments.NextSaveLosesTheConcurrencyRace = true;
+
+        var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
+        var attempt = await handler.HandleAsync(
+            new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, attempt.Status);
+        Assert.Equal(PaymentStatus.Refunded, original.Status);
+        // The provider is dispatched to EXACTLY once — a retry re-persists the already-known result, it
+        // never re-calls the provider (which would risk a duplicate refund attempt at the bank).
+        await provider.Received(1).RefundAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

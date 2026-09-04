@@ -513,6 +513,7 @@ public sealed class RescheduleClientTests
         // the bool it was handed.
         public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
         public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct) => Task.FromResult(true);
     }
 
     private sealed class ThrowingInstructors : IStudioInstructorRepository

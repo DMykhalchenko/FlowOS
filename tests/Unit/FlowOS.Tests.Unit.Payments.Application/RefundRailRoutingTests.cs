@@ -51,6 +51,7 @@ file sealed class StuckAwarePaymentRepository : IPaymentRepository
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
     public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
+    public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct) => Task.FromResult(true);
 }
 
 // #5054 — a refund goes back through the rail that took the money (DEC-094 rule 1). Payment.Provider has

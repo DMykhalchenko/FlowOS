@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -24,6 +25,11 @@ public sealed class RefundPaymentHandler
             ?? throw new InvalidOperationException("payment.not_found");
 
         payment.MarkRefundedManually(command.Reason, command.ActorId, command.ProviderTransactionReference, DateTimeOffset.UtcNow);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #5064 — a host attesting a refund is a human assertion about a row they are looking at RIGHT
+        // NOW, same reasoning as AcceptPaymentHandler: a lost race against another writer surfaces rather
+        // than silently replaying the attestation against state they have not seen.
+        if (!await _repository.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
     }
 }
