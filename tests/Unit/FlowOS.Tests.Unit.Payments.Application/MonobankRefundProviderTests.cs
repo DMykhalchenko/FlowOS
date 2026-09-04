@@ -69,8 +69,12 @@ public sealed class MonobankRefundProviderTests
         return (new MonobankRefundProvider(api, credentials), api);
     }
 
+    // #5070's IsSoleRefundOfEntireCharge is false here on purpose: this rail must never consult it. It
+    // correlates by extRef out of cancelList, so its answers below are reached without any help from a
+    // ledger inference — a monobank case that only passed with the flag set would be reading the wrong
+    // field.
     private static RefundReference Reference(string? providerReference = InvoiceId)
-        => new(Payee, ChargeOrderRef, providerReference, AttemptRef);
+        => new(Payee, ChargeOrderRef, providerReference, AttemptRef, IsSoleRefundOfEntireCharge: false);
 
     [Fact]
     public void ItClaimsTheMonobankRail()
