@@ -37,6 +37,12 @@ pwsh ./dev.ps1 integration
 # Install or update the flowos CLI (global dotnet tool: FlowOS.Ops.CLI)
 # Set FLOWOS_CLI_SOURCE to the private NuGet feed if needed:
 # $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/DMykhalchenko/index.json"
+# Both paths go through scripts/tooling/flowos-cli-tool.ps1, which exists because two things about
+# this install are counter-intuitive and each made it fail silently (FlowOS#5088): every build of the
+# CLI is a PRERELEASE (0.3.74-1012+<sha>), so a `dotnet tool` command without --prerelease reports
+# "not found in NuGet feeds" naming the feed the package is in; and dev.ps1 redirects DOTNET_CLI_HOME
+# into .flowos-tooling/, which is also where `--global` would install — beside the gates, not on PATH.
+# The run prints the store it wrote to; check that line rather than the success line.
 pwsh ./dev.ps1 tools
 . ./scripts/tooling/activate.ps1   # adds ~/.dotnet/tools to PATH for the session
 
@@ -71,7 +77,7 @@ export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE="/run/user/$(id -u)/podman/podman.s
 export TESTCONTAINERS_RYUK_DISABLED=true   # the reaper cannot bind-mount the API socket rootless
 ```
 
-Detection logic is covered by `pwsh tests/Scripts/Test-ContainerRuntimeDetection.ps1`, which drives the real resolver with injected probes.
+Detection logic is covered by `pwsh tests/Scripts/Test-ContainerRuntimeDetection.ps1`, which drives the real resolver with injected probes. CLI provisioning is covered the same way by `pwsh tests/Scripts/Test-CliToolProvisioning.ps1` (injected runner — starts no `dotnet` and installs nothing).
 
 ## Build-stamp cache — avoiding duplicate runs
 
