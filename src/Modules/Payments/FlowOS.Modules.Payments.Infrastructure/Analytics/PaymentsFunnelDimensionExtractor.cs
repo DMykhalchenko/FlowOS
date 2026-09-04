@@ -45,6 +45,27 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
     private const string Unknown = "Unknown";
     private const string Created = "Created";
     private const string RefundCreated = "RefundCreated";
+    private const string Expired = "Expired";
+    private const string RefundExpired = "RefundExpired";
+
+    // #5077/#5081 — the outcomes a REFUND ATTEMPT reaches through an event a checkout also raises, and
+    // the outcome it gets instead. A refund attempt is opened by Payment.CreateRefundAttempt through the
+    // same PaymentCreated a checkout raises, and it is reaped to Expired by the same sweep that reaps a
+    // stale checkout (GetStalePendingAsync filters on Status/CreatedAt with no Kind filter), so without
+    // this split a studio's Created and Expired both counted refunds as checkout activity on the rail the
+    // refund was reversing — inflating Created and inflating abandonment at the same time.
+    //
+    // Deliberately only these two. PaymentAbandonmentLapsed is NOT here: it is raised from
+    // GetLapsedFailuresAsync, which filters `Status == Failed`, and a rejected refund lands in
+    // `RefundFailed` (MarkRefundRejected) — a different status that sweep never matches. #5081's own body
+    // claimed that path was affected too; it is not, and asserting it would have been a fix for a defect
+    // that does not exist.
+    private static readonly IReadOnlyDictionary<string, string> RefundOutcomes =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [Created] = RefundCreated,
+            [Expired] = RefundExpired,
+        };
 
     // A null Provider means "the type does not name it — read the payload". It is NOT the same as the
     // literal "Unknown" below, which is a decided answer: Order-level lifecycle
@@ -62,7 +83,7 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
             [nameof(PaymentAccepted)] = (null, "Accepted"),
             [nameof(PaymentCompleted)] = ("LiqPay", "Completed"),
             [nameof(PaymentFailed)] = ("LiqPay", "Failed"),
-            [nameof(PaymentExpired)] = (null, "Expired"),
+            [nameof(PaymentExpired)] = (null, Expired),
             [nameof(PaymentAbandonmentLapsed)] = (null, "AbandonmentLapsed"),
             [nameof(MonobankInvoiceCreated)] = ("Monobank", Created),
             [nameof(MonobankPaymentCompleted)] = ("Monobank", "Completed"),
@@ -110,13 +131,13 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
     // A row written before this shipped has no Kind property, deserializes as null and stays in Created —
     // which is what it has always been counted as, so no historical count silently changes shape.
     //
-    // Scoped to Created deliberately, and the funnel is NOT clean after it: a refund attempt that never
-    // resolves is reaped to Expired by the same sweep that reaps a stale checkout (GetStalePendingAsync
-    // filters on Status/CreatedAt with no Kind), so it is still counted as abandonment on its rail —
-    // this same defect, one bucket over, and the Kind below is what will fix it (#5081). A monobank
-    // checkout separately raises two rows that both land in Created (#5082). Neither is introduced here.
+    // #5077 scoped this to Created and named the bucket it left dirty; #5081 is that bucket, closed the
+    // same way and by the same field, which is why the pair lives in one table above rather than as two
+    // special cases that could drift apart.
     private static string OutcomeFrom(string catalogued, PayloadDimensions? carrier) =>
-        catalogued == Created && carrier?.Kind is SettlementKind.Refund ? RefundCreated : catalogued;
+        carrier?.Kind is SettlementKind.Refund && RefundOutcomes.TryGetValue(catalogued, out var refundOutcome)
+            ? refundOutcome
+            : catalogued;
 
     // Deliberately does NOT throw on a payload it cannot read, even though the extractor contract
     // permits it: the caller treats a throw as a declined row, which would drop the OUTCOME too — and the

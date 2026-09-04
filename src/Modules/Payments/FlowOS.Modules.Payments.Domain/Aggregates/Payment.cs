@@ -176,7 +176,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
         Status = PaymentStatus.Expired;
         ExpiredAt = now;
-        _events.Add(new PaymentExpired(TenantId, Id, ProviderOrderRef, now, Provider));
+        _events.Add(new PaymentExpired(TenantId, Id, ProviderOrderRef, now, Provider, Kind));
     }
 
     // #3832 / owner ruling on #3845 — the grace window after a REFUSAL has run out.

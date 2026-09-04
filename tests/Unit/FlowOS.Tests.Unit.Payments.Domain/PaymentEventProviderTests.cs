@@ -117,6 +117,23 @@ public sealed class PaymentEventProviderTests
         Assert.Equal(payment.Kind, payment.DomainEvents.OfType<PaymentCreated>().Single().Kind);
     }
 
+    // #5081 — the same fact on the expiry event, and for the same reason: the expiry sweep has no Kind
+    // filter, so a stuck refund attempt is reaped exactly like a stale checkout and nothing downstream
+    // could tell the two apart once the aggregate was gone.
+    [Fact]
+    public void Expire_CarriesTheRowsKind_SoALapsedRefundIsDistinguishable()
+    {
+        var charge = Pending(PaymentProvider.Monobank);
+        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
+            $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
+
+        charge.Expire(Now);
+        refund.Expire(Now);
+
+        Assert.Equal(SettlementKind.Charge, charge.DomainEvents.OfType<PaymentExpired>().Single().Kind);
+        Assert.Equal(SettlementKind.Refund, refund.DomainEvents.OfType<PaymentExpired>().Single().Kind);
+    }
+
     [Fact]
     public void ARefundAttempt_CarriesTheRefundKind_NotTheChargesKind()
     {

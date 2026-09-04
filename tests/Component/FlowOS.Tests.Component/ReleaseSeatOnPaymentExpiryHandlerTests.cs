@@ -300,7 +300,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
             "FlowOS.Modules.Payments.Domain.Events.PaymentExpired",
             JsonSerializer.Serialize(new PaymentExpired(
                 _tenant, PaymentId.New(), orderId ?? BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow,
-                PaymentProvider.LiqPay)),
+                PaymentProvider.LiqPay, SettlementKind.Charge)),
             DateTimeOffset.UtcNow);
 
     private Booking ConfirmedBooking()
