@@ -24,6 +24,44 @@ public sealed class PaymentRefundAttemptTests
         return payment;
     }
 
+    // #5084 — a refund attempt is Pending by construction (it is saved before the provider call), and
+    // Accept gated on IsSettleable alone, which Pending satisfies. So a host could accept a refund: the
+    // ledger would record money RECEIVED on the row that exists to send money OUT, and the order's
+    // outstanding arithmetic would read it as an inbound settlement.
+    [Fact]
+    public void Accept_OnARefundAttempt_IsRefused()
+    {
+        var attempt = Payment.CreateRefundAttempt(Tenant, Order, RefundOwedCharge(), 10000, "refund-1", "host_settled", Now);
+
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => attempt.Accept("cash", Now));
+
+        Assert.Equal("payment.refund_not_acceptable", ex.Message);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+        Assert.Null(attempt.AcceptedAt);
+        Assert.Empty(attempt.DomainEvents.OfType<PaymentAccepted>());
+    }
+
+    // The control, and it is what stops the guard above from being "Accept never works". Every kind that
+    // legitimately reaches Accept does so from its own creating command — Cash from RecordOfflinePayment,
+    // Comp from RecordComp, CreditOwed from RepointOrderSubject — so refusing one of THOSE would break a
+    // real flow. Checked one by one rather than assumed exhaustive.
+    [Theory]
+    [InlineData(SettlementKind.Charge)]
+    [InlineData(SettlementKind.Cash)]
+    [InlineData(SettlementKind.Comp)]
+    [InlineData(SettlementKind.CreditOwed)]
+    public void Accept_OnEveryOtherKind_StillWorks(SettlementKind kind)
+    {
+        var payment = Payment.Create(Tenant, Order, Client, $"order-{Guid.NewGuid():N}", 10000, "Test payment", kind);
+
+        payment.Accept("cash", Now);
+
+        Assert.Equal(PaymentStatus.Accepted, payment.Status);
+        Assert.Single(payment.DomainEvents.OfType<PaymentAccepted>());
+    }
+
     [Fact]
     public void CreateRefundAttempt_FromChargeWithProvider_CarriesProviderAndBackReference()
     {
