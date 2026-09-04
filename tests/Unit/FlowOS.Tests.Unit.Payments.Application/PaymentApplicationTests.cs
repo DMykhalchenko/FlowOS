@@ -124,6 +124,16 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
+    // #5053 — cross-tenant like the three sweeps above, and narrowed exactly the way the real query is:
+    // a fake that dropped the Kind/Provider/invoice-id filters would answer for rows production never
+    // hands the reconciler, which is the substitution those filters exist to prevent.
+    public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store
+            .Where(p => p.Kind == SettlementKind.Charge && p.Status == PaymentStatus.Pending
+                     && p.Provider == PaymentProvider.Monobank && p.MonobankInvoiceId is not null
+                     && p.CreatedAt < createdBefore)
+            .OrderBy(p => p.CreatedAt).Take(take).ToList());
+
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
 
     // Both aggregates ride the same PaymentsDbContext, so this one commit is what persists the #3388
@@ -193,6 +203,32 @@ file sealed class FakeMonobankApiClient : IMonobankApiClient
         Calls++;
         CancelWhenCalled?.Cancel();
         return Throws is null ? Task.FromResult((InvoiceId, PageUrl)) : Task.FromException<(string, string)>(Throws);
+    }
+
+    // #5053 — the status re-query. `null` is the INCONCLUSIVE answer the real client gives for a
+    // transport error or an unparseable body, and is the default here deliberately: a fake that answered
+    // some status by default would let a test pass without ever saying what monobank said.
+    public MonobankInvoiceStatusResult? StatusResult { get; set; }
+    public string? LastStatusInvoiceId { get; private set; }
+    public string? LastStatusToken { get; private set; }
+    public int StatusCalls { get; private set; }
+
+    // #5053 — a row that blows up rather than answering. The real client swallows transport failures, so
+    // this stands in for what it CANNOT swallow: a defect, a mapping error, anything unforeseen. The
+    // property under test is that one such row does not become a permanent head-of-batch blocker.
+    public Exception? ThrowsOnFirstStatusCall { get; set; }
+
+    public Task<MonobankInvoiceStatusResult?> GetInvoiceStatusAsync(
+        string invoiceId, string merchantToken, CancellationToken ct)
+    {
+        StatusCalls++;
+        LastStatusInvoiceId = invoiceId;
+        LastStatusToken = merchantToken;
+
+        if (StatusCalls == 1 && ThrowsOnFirstStatusCall is { } boom)
+            return Task.FromException<MonobankInvoiceStatusResult?>(boom);
+
+        return Task.FromResult(StatusResult);
     }
 }
 
@@ -1386,8 +1422,14 @@ public sealed class PaymentApplicationTests
 
     // The other half of the whitelist: a genuine terminal refusal must still fail the payment, or the
     // guard above would have been "stop failing anything" rather than "stop guessing".
+    //
+    // `expired` LEFT this theory in #5053 and now has its own test below. It was here because the branch
+    // grouped it with the refusals, and that grouping was invisible while the branch was unreachable —
+    // monobank's webhook never delivers `expired` (Acquiring doc), so this case only ever passed on a
+    // synthetic callback. Making it reachable made the classification real, and an expiry is not a
+    // decline: owner ruling on #5053.
     [Theory]
-    [InlineData("expired")]
+    [InlineData("failure")]
     [InlineData("reversed")]
     public async Task ProcessMonobankCallback_TerminalRefusalStatus_MarksPaymentFailed(string status)
     {
@@ -1406,6 +1448,32 @@ public sealed class PaymentApplicationTests
 
         var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_term"), CancellationToken.None);
         Assert.Equal(PaymentStatus.Failed, payment!.Status);
+    }
+
+    // #5053 — `expired` expires rather than fails, on BOTH paths. Kept as a callback test even though
+    // monobank never sends this word by webhook: the whitelist is shared, so this is what pins the two
+    // paths to one answer, and a synthetic callback is the cheapest way to ask the shared code the
+    // question. The re-query test above is the one that covers the path this word actually arrives on.
+    [Fact]
+    public async Task ProcessMonobankCallback_ExpiredStatus_ExpiresRatherThanFails()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_exp" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-exp", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), new FakeMonobankSignatureService(), saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_exp", "expired", "decline", "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_exp"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Expired, payment!.Status);
+        // The FailureCode the callback carried is NOT adopted — nothing was refused.
+        Assert.Null(payment.FailureCode);
+        Assert.Contains(payment.DomainEvents, e => e is FlowOS.Modules.Payments.Domain.Events.PaymentExpired);
     }
 
     [Fact]
@@ -1810,4 +1878,313 @@ public sealed class PaymentApplicationTests
         var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-late-callback", CancellationToken.None);
         Assert.Equal(PaymentStatus.Completed, payment!.Status);
     }
+
+    // ── Monobank invoice reconciliation (#5053) ───────────────────────────
+    //
+    // Written as the two holes the issue names, not as "the handler sets a status". `expired` is the ONE
+    // word monobank's webhook never delivers (the Acquiring doc says the callback fires on every status
+    // change «окрім статусу expired»), so before this sweep existed the callback handler's expired branch
+    // was unreachable and the only thing that ever noticed was PaymentExpiryWorker's LOCAL 24h clock —
+    // 23 hours after the invoice was already dead at the provider, with INV-PAY-012 holding credential
+    // rotation shut for the whole of that window. The lost-callback case is worse: a payment that
+    // SUCCEEDED was presumed abandoned.
+
+    // The clock is moved by the COMMAND, for the same reason SweepTwoDaysFromNow does it: CreatedAt is
+    // stamped by Payment.Create from UtcNow and nothing may overwrite it.
+    private static ReconcileMonobankInvoicesCommand SweepPastValidity() =>
+        new(DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(70));
+
+    private static ReconcileMonobankInvoicesHandler Reconcile(
+        IPaymentRepository payments, IOrderRepository orders, IMonobankApiClient api,
+        IPaymentProviderCredentialResolver? resolver = null) =>
+        new(payments, orders, api, resolver ?? new FakePaymentProviderCredentialResolver(),
+            NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
+
+    private static async Task<Payment> APendingMonobankInvoiceAsync(
+        IPaymentRepository repo, IOrderRepository orders, string orderRef)
+    {
+        await new CreateMonobankInvoiceHandler(
+                repo, new OrderProvisioner(orders), new FakeMonobankApiClient { InvoiceId = "inv_" + orderRef },
+                new FakePaymentProviderCredentialResolver(), Connections())
+            .HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, orderRef, 10000, "Membership", "https://wh", "https://ret"),
+                CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, orderRef, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status);
+        return payment;
+    }
+
+    // THE BUG. An expired invoice is never announced by webhook, so this re-query is the only thing that
+    // can ever learn it — and before it existed the branch that handles the word was dead code.
+    //
+    // EXPIRED, not Failed (owner ruling on #5053). Nobody's card was refused; the invoice's hour ran out.
+    // The dead branch grouped `expired` with `failure`, which was harmless only while it was unreachable
+    // — making it reachable under that mapping would have counted every abandoned monobank checkout as a
+    // decline in the funnel and shown the host a FailureCode for a card never presented.
+    [Fact]
+    public async Task ExpiredInvoice_IsLearnedByReQuery_AndExpiresThePayment()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-expired");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("expired", "mono.expired", "{\"status\":\"expired\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(1, settled);
+        Assert.Equal(PaymentStatus.Expired, payment.Status);
+        Assert.Null(payment.FailureCode);
+        // Asked BY the invoice id, which is the only thing the status endpoint accepts — a sweep that
+        // queried by order ref would get "no such invoice" and read it as a refusal.
+        Assert.Equal("inv_mono-expired", api.LastStatusInvoiceId);
+    }
+
+    // The second hole, and the one that costs a client money: monobank makes at most three delivery
+    // attempts, after which a SUCCESS callback is simply gone. The local clock's answer to that row is
+    // "presumed abandoned", which is wrong and silent.
+    [Fact]
+    public async Task LostSuccessCallback_IsRecoveredByReQuery_AndCompletesThePayment()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-lost-success");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("success", null, "{\"status\":\"success\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(1, settled);
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+    }
+
+    // The control that matters most, because its failure mode is invisible: a status query that did not
+    // reach monobank says NOTHING about the invoice. Settling on it — in either direction — is the one
+    // answer that cannot be walked back, and the row must simply be asked again next sweep.
+    [Fact]
+    public async Task InconclusiveStatusQuery_LeavesThePaymentPending()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-unreachable");
+        var api = new FakeMonobankApiClient { StatusResult = null };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(0, settled);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+        Assert.Equal(1, api.StatusCalls);
+    }
+
+    // #5052's trap, asked of the re-query path: monobank may still say `processing` past the validity
+    // window, and that is not a settlement. Settling it would hand the client a seat before the money is
+    // confirmed, and a later failure could not walk it back.
+    [Fact]
+    public async Task NonTerminalStatusPastValidity_LeavesThePaymentPending()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-processing");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("processing", null, "{\"status\":\"processing\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(0, settled);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+    }
+
+    // #3830's trap, asked of the re-query path: a word this vocabulary does not know is not a refusal.
+    [Fact]
+    public async Task UnrecognisedStatus_LeavesThePaymentUnchanged()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-unknown-word");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("quantum", null, "{\"status\":\"quantum\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(0, settled);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+    }
+
+    // A row still inside the provider's own validity window is a client on the payment page, not a stuck
+    // invoice. The control that would catch a grace applied to the wrong field, or a sweep that queries
+    // everything it finds.
+    [Fact]
+    public async Task InvoiceInsideItsValidityWindow_IsNotQueriedAtAll()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-in-flight");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("expired", null, "{\"status\":\"expired\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(
+            new ReconcileMonobankInvoicesCommand(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(70)), CancellationToken.None);
+
+        Assert.Equal(0, settled);
+        Assert.Equal(0, api.StatusCalls);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+    }
+
+    // DEC-094 rule 1 — the status must be asked of the connection that MINTED the invoice, which is the
+    // ORDER's payee. Asking the wrong merchant account answers "no such invoice", which is
+    // indistinguishable from an invoice that genuinely failed; without this assertion the fake answers
+    // identically for every owner and a handler that asked about the tenant would pass just as well.
+    [Fact]
+    public async Task StatusIsQueriedAgainstTheOrdersPayee()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        await APendingMonobankInvoiceAsync(repo, orders, "mono-payee");
+        var resolver = new FakePaymentProviderCredentialResolver { Credential = "payee-token" };
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("success", null, "{\"status\":\"success\"}")
+        };
+
+        await Reconcile(repo, orders, api, resolver).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        var order = await orders.FindBySubjectRefAsync(Tenant, "mono-payee", CancellationToken.None);
+        Assert.Equal(order!.Payee, resolver.LastOwner);
+        Assert.Equal("payee-token", api.LastStatusToken);
+    }
+
+    // A studio may legally disconnect its provider, and this sweep runs long after the checkout it asks
+    // about — so a refusal here is ordinary, not an error, and must not abandon the rest of the batch.
+    // The row that CAN be resolved still is; PaymentExpiryWorker's TTL still bounds the other.
+    [Fact]
+    public async Task ARefusedCredential_IsSkipped_AndTheRestOfTheBatchStillSettles()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var first = await APendingMonobankInvoiceAsync(repo, orders, "mono-batch-a");
+        var second = await APendingMonobankInvoiceAsync(repo, orders, "mono-batch-b");
+
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("expired", null, "{\"status\":\"expired\"}")
+        };
+
+        // Both rows share a payee here (one studio, one rail), so the seam has to be the CALL, not the
+        // owner: refuse the first and resolve the rest. A resolver that refused every call could not tell
+        // "the batch survived one refusal" from "the batch did nothing".
+        var settled = await new ReconcileMonobankInvoicesHandler(
+                repo, orders, api, new RefusesTheFirstCallResolver(),
+                NullLogger<ReconcileMonobankInvoicesHandler>.Instance)
+            .HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(1, settled);
+        // The sweep orders by CreatedAt, so the refused one is the first invoice created.
+        Assert.Equal(PaymentStatus.Pending, first.Status);
+        Assert.Equal(PaymentStatus.Expired, second.Status);
+    }
+
+    // A Refund-kind row is swept by GetStuckRefundsAsync against the REFUND status endpoint. Asking the
+    // INVOICE endpoint about one returns the ORIGINAL CHARGE's status — a `success` that would settle the
+    // refund row as a completed charge, which is money reported as returned that never moved.
+    //
+    // What actually keeps it out is that CreateRefundAttempt stamps no MonobankInvoiceId, so the query's
+    // invoice-id clause excludes it — NOT the `Kind == Charge` clause, which a mutation run showed kills
+    // no test. The distinction is recorded rather than smoothed over because this assertion would read as
+    // covering the Kind filter otherwise, and it does not.
+    [Fact]
+    public async Task RefundAttempts_AreNotSweptByTheInvoiceReconciler()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var charge = await APendingMonobankInvoiceAsync(repo, orders, "mono-refund-source");
+        charge.MarkCompletedByMonobank("{}", DateTimeOffset.UtcNow);
+
+        var refund = Payment.CreateRefundAttempt(
+            Tenant, charge.OrderId, charge, 10000, "refund-mono-refund-source", "client_request", DateTimeOffset.UtcNow);
+        await repo.AddAsync(refund, CancellationToken.None);
+
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("success", null, "{\"status\":\"success\"}")
+        };
+
+        await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(0, api.StatusCalls);
+        Assert.Equal(PaymentStatus.Pending, refund.Status);
+        Assert.Null(refund.MonobankInvoiceId);
+    }
+
+    // Found in review of #5053. The batch is OrderBy(CreatedAt).Take(N), so an unhandled throw does not
+    // merely lose one tick: the offending row stays the HEAD of the batch on every tick after, and every
+    // younger row behind it is never re-queried again — the exact bug this handler exists to fix, returned
+    // for everyone else. Asserting only "the sweep does not crash" would miss that; what matters is that
+    // the row AFTER it still settles.
+    [Fact]
+    public async Task AThrowingRow_DoesNotBlockTheRowsBehindIt()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var first = await APendingMonobankInvoiceAsync(repo, orders, "mono-poison");
+        var second = await APendingMonobankInvoiceAsync(repo, orders, "mono-behind-poison");
+
+        var api = new FakeMonobankApiClient
+        {
+            ThrowsOnFirstStatusCall = new InvalidOperationException("boom"),
+            StatusResult = new MonobankInvoiceStatusResult("expired", null, "{\"status\":\"expired\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(1, settled);
+        Assert.Equal(PaymentStatus.Pending, first.Status);
+        Assert.Equal(PaymentStatus.Expired, second.Status);
+    }
+
+    // Found in review of #5053. `errCode: ""` is not null, and MarkFailedByMonobank opens with
+    // ArgumentException.ThrowIfNullOrWhiteSpace — so a `?? "monobank.provider_failed"` guard lets the
+    // empty string straight through into a throw. On the webhook that is a 500 monobank retries against a
+    // condition no retry can fix; here it was an aborted row. Both readers of the field produce "" rather
+    // than null, so this is the ordinary shape, not an exotic one.
+    [Fact]
+    public async Task AnEmptyFailureCode_FallsBackInsteadOfThrowing()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-blank-errcode");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("failure", "  ", "{\"status\":\"failure\",\"errCode\":\"\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(1, settled);
+        Assert.Equal(PaymentStatus.Failed, payment.Status);
+        Assert.Equal("monobank.provider_failed", payment.FailureCode);
+    }
+}
+
+// #5053 — refuses the FIRST resolve and answers every later one, standing in for a batch that contains
+// one row whose payee has since disconnected. The property under test is that the batch carries on.
+file sealed class RefusesTheFirstCallResolver : IPaymentProviderCredentialResolver
+{
+    private int _calls;
+
+    public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken ct)
+        => _calls++ == 0
+            ? Task.FromException<ResolvedProviderCredential>(
+                new InvalidOperationException("payment.provider_not_connected"))
+            : Task.FromResult(new ResolvedProviderCredential("token", IsPlatformFallback: false, PublicKey: "key"));
 }

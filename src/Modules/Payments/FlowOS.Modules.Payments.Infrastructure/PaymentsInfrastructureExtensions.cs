@@ -88,6 +88,13 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<ReconcileStuckRefundsHandler>();
         services.AddHeartbeatWorker<RefundReconciliationWorker>(
             "payments-refund-reconciliation", RefundReconciliationWorker.SweepInterval);
+        // #5053 — the charge-side sibling of the pair above: an `expired` invoice is never delivered by
+        // webhook at all (Acquiring doc), so without this sweep the callback handler's expired branch is
+        // unreachable and a lost callback waits out the full 24h TTL. Same "handler + its only caller
+        // registered together" shape.
+        services.AddScoped<ReconcileMonobankInvoicesHandler>();
+        services.AddHeartbeatWorker<MonobankInvoiceReconciliationWorker>(
+            "payments-monobank-invoice-reconciliation", MonobankInvoiceReconciliationWorker.SweepInterval);
         services.AddScoped<RecordOfflinePaymentHandler>();
         services.AddScoped<RecordCompHandler>();
         // #3443 — resolved by RescheduleClient, which moves the order onto the new booking instead of
