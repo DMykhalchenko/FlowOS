@@ -121,6 +121,28 @@ public sealed class MonobankSignatureServiceTests
         Assert.False(await service.VerifySignatureAsync(Body, "MEUCIQCAAAAA", "tok", CancellationToken.None));
     }
 
+    // The uncached-fetch twin of the test above (#5092): when a merchant key was never cached, the
+    // FIRST call into VerifyOnceAsync is the one that fails — it must answer "unverified" the same way,
+    // not escape uncaught. It used to: only the re-fetch call was wrapped in a try/catch.
+    [Fact]
+    public async Task WhenTheFirstUncachedFetchFails_TheCallbackIsUnverified_NotAnException()
+    {
+        var cache = new ThrowingKeyCache();
+        var service = new MonobankSignatureService(cache, NullLogger<MonobankSignatureService>.Instance);
+
+        Assert.False(await service.VerifySignatureAsync(Body, XSign, "tok", CancellationToken.None));
+    }
+
+    // Never serves a key — models a merchant token whose stored credential is no longer valid, throwing
+    // the way the real cache does when the pubkey fetch fails.
+    private sealed class ThrowingKeyCache : IMonobankPublicKeyCache
+    {
+        public Task<string> GetPublicKeyAsync(string merchantToken, CancellationToken cancellationToken)
+            => Task.FromException<string>(new InvalidOperationException("payment.monobank_not_configured"));
+
+        public bool Invalidate(string merchantToken) => false;
+    }
+
     // Serves a key once, then throws the way the real cache does when the pubkey fetch fails.
     private sealed class ThrowingOnRefetchCache(string pem) : IMonobankPublicKeyCache
     {

@@ -123,12 +123,10 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
     // "not configured".
     //
     // Nothing branches on the status, and this deliberately does not claim what the CALLBACK then
-    // answers, because that differs by path and neither path is the 200 #5056's own text assumed: on the
-    // re-fetch after a failed verification MonobankSignatureService catches this and refuses the callback,
-    // while on an UNCACHED first fetch it escapes VerifySignatureAsync — which wraps only its second call
-    // — through ProcessMonobankCallbackHandler and the anonymous endpoint into DomainProblemDetailsMiddleware,
-    // which answers 422, so monobank retries. That escape is a pre-existing defect of its own (#5092),
-    // filed rather than widened into this change.
+    // answers, because that differs by path and neither path is the 200 #5056's own text assumed: on
+    // both the first, uncached fetch and the re-fetch after a failed verification, MonobankSignatureService
+    // catches this and refuses the callback the same way (#5092 closed that gap — the first call used to
+    // escape uncaught).
     //
     // The THROWN message stays exactly the error code, deliberately, against #5056's own suggestion of a
     // status suffix: DomainErrorLocalizer looks the code up by exact match and its IsDomainErrorCode
