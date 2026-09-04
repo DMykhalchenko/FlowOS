@@ -423,7 +423,8 @@
             }
             else if (_active?.Role == FeedRole.Content)
             {
-                @* «Сторінки» (#2510, epic #2473) — the folded /admin/content index. Unlike «Досягнення»,
+                @* «Сторінки» (#2510, epic #2473) — the folded content index; whose pages, and whose editor,
+                   follows the worn facet (#5013 — see ContentEditorBase). Unlike «Досягнення»,
                    this row DOES open something, so it keeps its chevron and its click — but it NAVIGATES
                    to the block editor rather than opening a detail sheet: the editor is a create/edit
                    surface and page-canon §6 keeps those as forms. A sheet here would only repeat the row
@@ -434,8 +435,8 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.ContentCreate"]"
-                               Detail="@Localizer["Feed.ContentCreateHint"]"
-                               Href="/admin/content/new" />
+                               Detail="@Localizer[ContentCreateHintKey]"
+                               Href="@($"{ContentEditorBase}/new")" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -1780,7 +1781,31 @@
     // #2510 — Сторінки rows NAVIGATE to the block editor rather than opening a detail sheet: the editor is
     // a create/edit surface, and page-canon §6 keeps those as forms. A sheet would only repeat the row and
     // offer a button to leave it.
-    private void OpenContentPage(ContentPageFeedItem item) => Nav.NavigateTo($"/admin/content/{item.Page.Id}");
+    // #5013 — WHOSE editor the «Сторінки» cell leads to follows the worn facet, exactly as the cell's own
+    // content does (DefaultActiveFeedStore's FeedRole.Content branches). Host edits the studio's tenant
+    // pages at /admin/content; Teacher edits the actor's own pages at /practitioner/content — the
+    // Practitioner Content Hub, which had no entry point at all until this.
+    //
+    // ONE property, read by both the create link and the row: two hardcoded paths would be a working
+    // list whose rows open somebody else's editor, and that failure looks like a permissions bug rather
+    // than a routing one.
+    //
+    // Keyed on TEACHER, not on "not Host": those differ for any third facet, and the difference is a row
+    // that opens somebody else's editor. Only the teacher facet edits actor-owned pages; everything else
+    // that can hold this cell is editing the studio's.
+    private string ContentEditorBase =>
+        _actualFacet == FeedRole.Teacher ? "/practitioner/content" : "/admin/content";
+
+    // #5013 — the hint has to follow the facet for the same reason the route does. It reads "…сторінку
+    // студії" / "on your studio site", which is a false statement to a teacher: wearing Teacher this
+    // trigger files the page in the practitioner's OWN hub, published at /p/{slug}/pages/{slug}. The
+    // route was made facet-aware and the copy was not, so the cell said one thing and did another —
+    // caught by reading the rendered screenshot, not by a test, because both strings render fine.
+    private string ContentCreateHintKey =>
+        _actualFacet == FeedRole.Teacher ? "Feed.ContentCreateHintOwn" : "Feed.ContentCreateHint";
+
+    private void OpenContentPage(ContentPageFeedItem item) =>
+        Nav.NavigateTo($"{ContentEditorBase}/{item.Page.Id}");
 
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");

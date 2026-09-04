@@ -26,6 +26,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly PaymentsFeedSource _payments;
     private readonly AchievementsFeedSource _achievements;
     private readonly ContentPagesFeedSource _contentPages;
+    private readonly PlatformContentPagesFeedSource _platformContentPages;
     private readonly ProductsFeedSource _products;
     private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
@@ -65,6 +66,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         PaymentsFeedSource payments,
         AchievementsFeedSource achievements,
         ContentPagesFeedSource contentPages,
+        PlatformContentPagesFeedSource platformContentPages,
         ProductsFeedSource products,
         NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
@@ -97,6 +99,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _payments = payments;
         _achievements = achievements;
         _contentPages = contentPages;
+        _platformContentPages = platformContentPages;
         _products = products;
         _notifications = notifications;
         _waitlist = waitlist;
@@ -275,9 +278,34 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("achievements", () => _achievements.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
                 // Window params unused — a content page is a document, not an event, so this cell is bound
-                // by the tenant's (small) page set rather than by a date range (#2510, page-canon §6).
-                case FeedRole.Content when tenantId.HasValue:
+                // by the (small) page set rather than by a date range (#2510, page-canon §6).
+                //
+                // #5013 — WHOSE pages is the ACTIVE FACET's question, not the tenant's. Host wears the
+                // studio: the tenant's ContentPages, as before. Teacher wears the person: the actor's own
+                // PlatformContentPages, which is the Practitioner Content Hub — a destination that had NO
+                // entry point at all until this line, because the gear item the canon named was removed by
+                // #2132 and page-canon §5a forbids putting it back (a content destination is not a
+                // setting). A dependent teacher and an independent practitioner used to get no cell here
+                // whatsoever: the guard was `tenantId.HasValue` and they have no tenant.
+                //
+                // `actualFacet` IS the worn facet, not a precedence over everything the person holds:
+                // `ActiveFacetRoles.EffectiveRolesAsync` (injected as `FacetRoles`) yields Student + AT MOST
+                // ONE creator facet — it asks IsActiveAsync, not what the person holds — so a host
+                // who also teaches arrives here as Teacher while wearing Teacher and reaches their own
+                // pages — which is the whole point of keying on the facet rather than on the tenant.
+                //
+                // The tenant guard stays beside it although ResolveActualFacet only returns Host when a
+                // tenant exists: `tenantId.Value` is dereferenced below, and a guard that documents its
+                // own precondition costs nothing next to one that relies on a caller two methods away.
+                case FeedRole.Content when actualFacet == FeedRole.Host && tenantId.HasValue:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("content", () => _contentPages.GetAsync(tenantId.Value, CancellationToken.None))));
+                    break;
+                // TEACHER, explicitly — not "anything that is not Host". The two differ for any third
+                // facet, and the difference would be a cell showing one person's pages under another's
+                // name. An unmatched facet gets no bound group and the cell simply does not appear, the
+                // same silent drop the tenant-guarded cases above already make (#2506).
+                case FeedRole.Content when actualFacet == FeedRole.Teacher:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("content", () => _platformContentPages.GetAsync(actorId, CancellationToken.None))));
                     break;
                 // Window params unused — a product has no time at all, so the catalogue itself bounds this
                 // cell rather than a date range (#2512, page-canon §6).

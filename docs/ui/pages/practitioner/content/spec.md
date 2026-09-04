@@ -13,7 +13,38 @@
 
 ## Purpose
 
-The practitioner's own list of portable content pages (`/p/{ActorSlug}/pages/{PageSlug}`), reached via the gear → «Контент-хаб». It is a **thin index**: pick a page and go straight into its block editor. It is a composition surface, **not a feed** and **not an admin console** — the canon (page-canon §7) is a quiet, flat, divided list, not a master/inspector with lifecycle buttons.
+The practitioner's own list of portable content pages (`/p/{ActorSlug}/pages/{PageSlug}`). It is a **thin index**: pick a page and go straight into its block editor. It is a composition surface, **not a feed** and **not an admin console** — the canon (page-canon §7) is a quiet, flat, divided list, not a master/inspector with lifecycle buttons.
+
+> **How it is reached: the «Сторінки» feed cell, wearing the Teacher facet (FlowOS#5013).** Nothing
+> reached it before that. This spec said "reached via the gear → «Контент-хаб»" from the day it was written, and that entry point was removed by the ratified #2132
+> settings-ring redesign — `SettingsPage.razor`'s ring comment ends "(Контент-хаб removed.)", and
+> page-canon §5a states the rule: *«Контент-хаб is removed from settings — it's a content destination
+> (its own feed-pattern page), not a setting.»* Nothing replaced it. `grep -rn '/practitioner/content'`
+> over `src/Web` matches only the three ContentHub pages themselves, so a practitioner can hold a
+> populated, publicly-live page and have no in-product way to open it.
+>
+> The routes work when typed. A settings-ring entry is the one resolution §5a already rules out.
+>
+> **RESOLVED (#5013): the existing «Сторінки» feed cell is the entry point, and its SUBJECT is the
+> ACTIVE FACET.** Wearing **Host** the cell lists the studio's tenant `ContentPage`s — today's
+> behaviour, unchanged. Wearing **Teacher** it lists the actor's own `PlatformContentPage`s, i.e. this
+> hub. Both rows lead to the same block editor; only the owner of the page set differs. This is an
+> extension of §6 and of the #2311/#2315 orphan-resolution table, not a new pattern: «Сторінки» already
+> exists, already routes to an editor form rather than the CreateMenu, and already carries
+> `AllowsCreate: false` for that reason.
+>
+> **Why the facet rule cannot orphan anyone — measured, not assumed.** The open question was whether an
+> independent practitioner holds the Host facet; if they held only Teacher, a facet-keyed cell would
+> hide their *tenant* pages and reproduce this very bug mirrored. It cannot: `Host` is granted in
+> exactly one place, `AccountEndpoints.cs:394`, immediately after a tenant is provisioned — *"Provisioning
+> a studio is choosing to be its host (#2777)… Both doors into the Host facet come through here"*. So
+> **Host ⟺ has a tenant**, an independent practitioner has no tenant and therefore no tenant pages to
+> orphan, and a person holding both facets reaches either set by switching the one they wear.
+>
+> The cell's binding guard was `tenantId.HasValue`, which is why a dependent teacher and an independent
+> practitioner got no cell at all; #5013 replaced it with one case per facet (`actualFacet == Host &&
+> tenantId.HasValue` / `actualFacet == Teacher`), each naming its own facet rather than "not the other
+> one".
 
 ## Component inventory
 
