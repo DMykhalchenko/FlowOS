@@ -2509,7 +2509,10 @@ code-anchor) and are removed from that file as they are formalized.
 - Next Action: `IPlatformGlobal` + `PlatformGlobalScopeTests` shipped with #3554; `LegalDocument`'s
   "tracked as a follow-up" comment now names this entry. #3553's authoring surface needs an
   AUTHORIZATION answer this decision does not give — a scope is not a permission — and no platform-admin
-  role exists in the product today.
+  role exists in the product today. **Deadline met 2026-09-05 (#5104/DEC-115):** `ConversionLead` and
+  `FeedbackSubmission` — which stated this scope in a comment and predated the marker — adopted
+  `IPlatformGlobal` in the same change that closed the accidental-omission case left open above, by
+  defining "aggregate" as a domain type raising domain events.
 
 ---
 
@@ -5209,3 +5212,79 @@ broken one (#4788).
   so) is the owner's call, filed as #5104. It is not resolved by appending two more names to it.
   Measured 2026-09-05; note that citing a type here changes its own count, so the claim above is
   about a ratifying ENTRY, not about the string appearing in this file.
+
+---
+
+## DEC-115
+- Title: AGENTS.md's `ITenantOwned` exception register names the MARKER-LESS aggregates, not every
+  platform-scoped type — and a guard now decides membership instead of memory
+- Status: Decided
+- Priority: P2
+- Owner: Delivery Owner (governance), recorded by Zenbook implementing #5104
+- Supersedes: nothing. Fixes the READING of the list DEC-011/DEC-095/DEC-101/DEC-114 have each
+  appended to, which was never stated and had drifted into two incompatible ones.
+- Related: #5104 (this task), #5034/DEC-114 (where the contradiction was surfaced rather than papered
+  over by appending two more names), DEC-011 (`PractitionerProfile` — the decision that a platform
+  actor has no tenant), DEC-095/ADR-0019 (`PaymentProviderConnection`, and where `Subscription`'s
+  shape was recorded as the precedent), DEC-109 (`INullableTenantOwned`), #3540/#3554
+  (`IPlatformGlobal` and `PlatformGlobalScopeTests`), AGENTS.md → *Development Rules*
+- Context: AGENTS.md states the `ITenantOwned` hard invariant, enumerates exceptions after the word
+  "Today:", and closes "a new exception needs a DEC entry naming it, and gets added to this list in
+  the same change". Measured on `main` 2026-09-05: **22** domain types implement `IPlatformOwned`
+  while the list named four written ones, so by the rule's own words the list was 18 short. #5034
+  filed that as an open question (#5104) rather than appending to a list whose completeness was
+  unestablished.
+- What the measurement settled before any judgement was needed: the exhaustive reading — "the list is
+  every `IPlatformOwned` type" — is refuted by the list's own membership. **Two of the types it has
+  always named, `Platform…Subscriptions.Subscription` and `Payments…PaymentProviderConnection`, do not
+  implement `IPlatformOwned` at all**; both are marker-less and carry a discriminated subject value
+  object (`SubscriptionSubject`, `ConnectionOwner`). A list that cannot contain two of its own members
+  under a criterion is not that criterion's list. So the choice the task framed as the owner's turned
+  out to be one measurement, not a preference (AGENTS.md → *Evidence*).
+- Decision: the register names the aggregates that declare **no scope marker at all**. Implementing
+  one of the four markers is itself the ratification and needs no row:
+  - `IPlatformOwned` **is** DEC-011 expressed as a type — its contract is "carries a `PlatformActorId`,
+    never a `TenantId`", which is precisely "a platform actor has no tenant". `PlatformScopeInvariantTests`
+    scans every implementation. All 22 are therefore ratified and guarded the day they are written.
+  - `IPlatformGlobal` (DEC-075/#3554) and `INullableTenantOwned` (DEC-109) are the same bargain.
+  - The marker-less shape is the only one with no compiler and no scan behind it. An aggregate that
+    renounced tenancy deliberately is structurally identical to one that forgot it — which is exactly
+    how `Subscription` was an unrecorded exception for months.
+- What this changes in the code, rather than only in the wording:
+  - `PlatformScopeRatificationGuardTests` (`tests/Architecture/`) fails the build when a marker-less
+    aggregate root is missing from the register, when a row names a type that no longer exists or has
+    since adopted a marker, or when a row cites a DEC with no entry in this log. It scans by TYPE
+    (`IHasDomainEvents` implementations, minus the four markers) and asserts it found a non-empty set,
+    per #2387.
+  - `ConversionLead` and `FeedbackSubmission` adopt `IPlatformGlobal`. Both said "platform-scoped but
+    ACTOR-LESS, deliberately not `IPlatformOwned`, carries no `TenantId`" **in a comment**, which is
+    the exact sentence `IPlatformGlobal` exists to make checkable; they predate the marker and never
+    adopted it. Two of the six marker-less aggregate roots therefore stop being marker-less, and the
+    register is four rows rather than six.
+  - `Platform…Tenants.Tenant` is ratified here as marker-less. It was already a declared exception in
+    `TenantOwnershipCoverageTests`, which is a test and not a decision; the register now names it too,
+    so the reason it declares no scope — it *defines* a tenant — is recorded where a reader looks.
+  - `Platform…Subscriptions.BillingPaymentMethod` is ratified here as marker-less. It is `Subscription`'s
+    sibling, keyed by the same `SubscriptionSubject` (#3180b), and was in no list and no DEC.
+- What this settles about DEC-075, which this change would otherwise consume silently: that entry's
+  deadline is "before a second platform-global aggregate exists, because the convention is only cheap to
+  establish while there is exactly one instance to migrate" — and this change adds the second and third
+  (`ConversionLead`, `FeedbackSubmission`), so the deadline is met by the same commit that reaches it
+  rather than passed. DEC-075 also names its own open case: the guard "does not and cannot force a new
+  aggregate to declare a scope at all — that would need a test asserting every aggregate implements one
+  of the three, over a definition of 'aggregate' this repo does not have". `PlatformScopeRatificationGuardTests`
+  supplies that definition — a domain type raising domain events (`IHasDomainEvents`) — and so closes
+  the accidental-omission case DEC-075 left open, which is the same defect this entry is about
+  approached from the other end. DEC-075 stays "open to owner override in review of #3554"; nothing here
+  reopens the choice of marker, only what enforces its use.
+- The alternative that was rejected: naming all 22 `IPlatformOwned` types in AGENTS.md with a DEC each.
+  It doubles the register's length with rows that assert nothing a scan does not already enforce, and
+  a list that long stops being read — which is the decay this entry is answering, arrived at the other
+  way round.
+- What it does not decide: whether any particular one of the 22 is *correctly* platform-scoped. This
+  entry settles what the register enumerates and what enforces it, not the scope of individual
+  aggregates — a wrong scope choice is a domain question and belongs in its own DEC.
+- Impacted Docs: AGENTS.md → *Development Rules* (rewritten in this change: the four-scope table and
+  the marker-less register replace the "Today:" enumeration).
+- Risks if Delayed: none remaining — decided and enforced in the same change.
+- Next Action: none.

@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Modules.Platform.Domain.Feedback;
 
@@ -10,9 +11,10 @@ namespace FlowOS.Modules.Platform.Domain.Feedback;
 // reply, so there is no dedupe rule: two genuine messages are two rows, not a collision.
 //
 // Platform-scoped but ACTOR-LESS: deliberately NOT IPlatformOwned (no PlatformActorId — the visitor
-// has no account) and carries no TenantId (the message is not addressed to any studio). Same
-// marker-less shape as ConversionLead and Tenant in this module.
-public sealed class FeedbackSubmission : IHasDomainEvents
+// has no account) and carries no TenantId (the message is not addressed to any studio). Same shape as
+// ConversionLead, and declared the same way since #5104: IPlatformGlobal (#3540/#3554) is the marker for
+// belonging to the platform itself, and PlatformGlobalScopeTests then holds this aggregate to it.
+public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
 {
     // Column caps, enforced here AND used by the EF mapping so the two never drift — see ConversionLead
     // for why a domain guard beats letting an over-length value surface only as a DbUpdateException.
