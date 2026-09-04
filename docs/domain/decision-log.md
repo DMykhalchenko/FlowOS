@@ -5139,3 +5139,73 @@ broken one (#4788).
 - Next Action: file the reconcile-sweep poison-row follow-up (scope boundary above) as its own Task,
   naming the cross-file `PaymentExpiryWorker.Ttl` / `ReconcileMonobankInvoicesCommand` dependency
   explicitly so it stops being tribal knowledge.
+
+## DEC-114
+- Title: `DeveloperAccount` and `AppRegistration` are `IPlatformOwned` — a developer and a published
+  app are platform actors, not tenant property; ratified BEFORE the module is written
+- Status: Decided
+- Priority: P2
+- Owner: flowos-domain-designer (design), recorded by Tesseract implementing #5034
+- Supersedes: nothing. Extends DEC-011's platform-actor reasoning to the `DeveloperPlatform` module.
+- Related: #5034 (this task), #5032 (parent epic — the `DeveloperPlatform` module and its four
+  aggregates), DEC-011 (`PractitionerProfile`, the original exception and the reasoning this reuses),
+  DEC-095/ADR-0019 (`PaymentProviderConnection`), DEC-101/ADR-0005 (`PlatformTelegramBinding`),
+  DEC-093 (merchant-of-record posture — why no payment scope reaches a third-party app),
+  `PlatformScopeInvariantTests` / `TenantOwnershipCoverageTests` (`tests/Architecture/`), AGENTS.md →
+  *Development Rules* (the exception list, updated in this same change)
+- Context: `ITenantOwned` is a hard invariant with a stated exception class — an aggregate whose
+  subject may be a person *rather than* a studio cannot be tenant-owned, because a platform actor has
+  no tenant. #5032 designs `DeveloperPlatform` with four aggregates, and two of them are that shape.
+
+  **This entry deliberately runs ahead of the code, and that is the point.** Neither type exists in
+  `src/` today (verified 2026-09-05: zero declarations, zero mentions, no module under `src/Modules`;
+  the grep was controlled against `PractitionerProfile`, which matches 126 files, so the zero is
+  real). The standing rule — *a new exception needs a DEC entry naming it, and gets added to that list
+  in the same change* — reads naturally as something done alongside the implementing slice. For a
+  module that does not exist yet, that ordering fails in one direction only: `ITenantOwned` is the
+  default AND the architecture tests enforce it, so an author writing `DeveloperAccount` without this
+  entry reaches for the default, passes CI, and the wrong answer is the one that looks correct. The
+  cheap moment to decide tenancy is before the file exists.
+- Decision:
+  - **`DeveloperAccount` is `IPlatformOwned`.** A developer is a person or company that exists before
+    any studio installs anything, may never be associated with a studio at all, and must outlive every
+    tenant uninstalling their apps. Tenant-scoping it would produce one developer identity per studio —
+    the same multi-tenant duplication DEC-011 rejected for practitioners, wearing a new costume — and
+    would make "suspend this developer" a per-tenant operation, which is precisely the two-tier
+    suspension the epic requires be platform-wide.
+  - **`AppRegistration` is `IPlatformOwned`.** One published app serves many tenants; its identity,
+    version history and listing visibility are properties of the app, not of any installing studio. A
+    tenant-scoped `AppRegistration` would mean N rows for one app and no coherent answer to "which
+    version is published", which the epic's scope-widening rule (a new app version + explicit
+    re-consent) depends on having.
+  - **A private/studio-only app is not a counterexample.** Visibility is an attribute ON the
+    platform-owned registration, not a change of owner. Reading "only one studio can see it" as "it
+    belongs to that studio" is the mistake this bullet exists to pre-empt.
+  - **`TenantAppInstallation` and `WebhookDelivery` stay `ITenantOwned`.** The install — its consent,
+    its scope grants, its per-(tenant,app) derived signing secret — and each delivery attempt exist
+    only in the relation between one studio and one app. They are named here rather than left
+    unmentioned because **the boundary is the decision**: ratifying two types without saying where the
+    line falls leaves the other two to whoever writes them first, which is the failure mode this entry
+    is trying to prevent one paragraph up.
+  - **Neither platform-owned type may carry a `TenantId`** — `IPlatformOwned`'s contract, enforced by
+    `PlatformScopeInvariantTests`, which scans every implementation rather than an enumerated list and
+    asserts it found a non-empty set (#2387). Both types are therefore covered automatically the day
+    they are written; **no per-type test is added by this change, and none can be** — a test naming a
+    type that does not exist would not compile, and a scan-shaped one is already here. Stated rather
+    than silently skipped, because #5034's own DoD asks for a test extension and the honest answer is
+    that the guard's design already made it unnecessary.
+- Impacted Docs: AGENTS.md → *Development Rules* exception list, updated in this change.
+  `docs/architecture/domain/developer-platform-blueprint.md` (epic child #3, not yet written) should
+  cite this entry rather than restate it.
+- Risks if Delayed: the first slice to write `DeveloperAccount` decides tenancy by default, and the
+  default is wrong here. Because `ITenantOwned` is what the architecture tests enforce, that wrong
+  answer ships green — the exact shape AGENTS.md means by "a hard invariant with undocumented
+  exceptions is not an invariant, it is a habit".
+- Next Action: AGENTS.md's exception list names four written types while **22** domain types implement
+  `IPlatformOwned` today, and several of them — `MasteryOccurrenceCredit` and
+  `PractitionerCalendarBusyBlock` among them — have no entry in this registry ratifying them as
+  exceptions, which is what the rule in AGENTS.md asks for by its own terms. Whether that list is
+  meant to be exhaustive (in which case it has decayed) or illustrative (in which case it should say
+  so) is the owner's call, filed as #5104. It is not resolved by appending two more names to it.
+  Measured 2026-09-05; note that citing a type here changes its own count, so the claim above is
+  about a ratifying ENTRY, not about the string appearing in this file.
