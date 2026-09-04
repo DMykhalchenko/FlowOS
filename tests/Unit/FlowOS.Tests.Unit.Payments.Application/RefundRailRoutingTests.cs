@@ -201,6 +201,59 @@ public sealed class RefundRailRoutingTests
         await env.Monobank.Received(1).CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>());
     }
 
+    // #5070 — the sweep's half of the LiqPay status defect. LiqPay's status endpoint answers about the
+    // CHARGE, so its one refund-shaped answer (`reversed`) names this attempt only when nothing else
+    // could account for it. That is a question about our ledger, and the sweep is the only place that
+    // holds it — which is why the flag is computed HERE and asserted here rather than in the provider.
+    [Fact]
+    public async Task TheReconciliationSweep_TellsTheRail_WhenThisAttemptIsTheOnlyRefundOnTheCharge()
+    {
+        var env = await EnvAsync(PaymentProvider.LiqPay);
+        var attempt = Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 10000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        await env.Payments.AddAsync(attempt, CancellationToken.None);
+        env.Stuck.Add(attempt);
+
+        env.LiqPay.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.Unknown)));
+
+        await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now, TimeSpan.FromMinutes(30)), CancellationToken.None);
+
+        await env.LiqPay.Received(1).CheckStatusAsync(
+            Arg.Is<RefundReference>(r => r.IsSoleRefundOfEntireCharge), Arg.Any<CancellationToken>());
+    }
+
+    // The case that makes the flag worth computing rather than assuming: a refund has already settled
+    // against this charge, so a charge-level reversal may be THAT one. The sweep says so, and the rail
+    // then leaves the row unresolved instead of confirming a refund on its sibling's evidence.
+    [Fact]
+    public async Task TheReconciliationSweep_WithdrawsThatClaim_WhenAnEarlierRefundAlreadySettled()
+    {
+        var env = await EnvAsync(PaymentProvider.LiqPay);
+
+        var earlier = Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 4000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        earlier.MarkRefundConfirmed(Now);
+        await env.Payments.AddAsync(earlier, CancellationToken.None);
+
+        var attempt = Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 6000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        await env.Payments.AddAsync(attempt, CancellationToken.None);
+        env.Stuck.Add(attempt);
+
+        env.LiqPay.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.Unknown)));
+
+        await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now, TimeSpan.FromMinutes(30)), CancellationToken.None);
+
+        await env.LiqPay.Received(1).CheckStatusAsync(
+            Arg.Is<RefundReference>(r => !r.IsSoleRefundOfEntireCharge), Arg.Any<CancellationToken>());
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+    }
+
+
     // ...and a stuck row on an unsupported rail is SKIPPED rather than thrown on: this is a batch, and a
     // throw would abandon every remaining row behind the first unsupported one.
     [Fact]

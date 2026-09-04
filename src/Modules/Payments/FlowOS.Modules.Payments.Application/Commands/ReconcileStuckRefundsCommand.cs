@@ -81,6 +81,31 @@ public sealed class ReconcileStuckRefundsHandler
                 continue;
             }
 
+            // #5070 — read BEFORE the provider call now, not only inside the confirmation branch, because
+            // one rail's answer cannot be interpreted without it. LiqPay's status endpoint answers about
+            // the CHARGE (it publishes no per-refund record at all), so its `reversed` names this attempt
+            // only when nothing else on the charge could account for it. That is a ledger question, and
+            // this is where the ledger is.
+            //
+            // For the attribution ONLY, and deliberately not shared with the IsFullyRefunded check in
+            // ApplyRefundResultAsync: that one runs again on a #5064 concurrency retry, against rows
+            // reloaded after another writer won, so it must read its own list rather than a snapshot taken
+            // before the provider call.
+            //
+            // Skipped entirely when the charge row could not be loaded, which is also the only case where
+            // the read would be wasted: `AlreadyRefunded` needs `original`, so with none there is nothing
+            // to compute and no query to justify.
+            IReadOnlyList<Payment> settlements = original is null
+                ? []
+                : await _payments.GetByOrderAsync(attempt.OrderId, attempt.TenantId, cancellationToken).ConfigureAwait(false);
+
+            // False whenever the charge row could not be loaded: an attribution that cannot be computed is
+            // not an attribution, and the rail that reads this leaves the row Unknown for the next sweep
+            // rather than confirming a refund on a charge it knows nothing about.
+            var isSoleRefundOfEntireCharge = original is not null
+                && RefundLedger.AlreadyRefunded(original, settlements) == 0
+                && attempt.AmountKopecks >= original.AmountKopecks;
+
             // #5057 — ASKED ABOUT THE ATTEMPT, not about the charge. This used to pass the original's
             // reference, which names the invoice: monobank returns every cancellation of an invoice in one
             // cancelList, so with two refunds outstanding the answer was whichever entry came first. The
@@ -94,7 +119,8 @@ public sealed class ReconcileStuckRefundsHandler
                 order.Payee,
                 original?.ProviderOrderRef ?? attempt.ProviderOrderRef,
                 original?.MonobankInvoiceId?.Value,
-                attempt.ProviderOrderRef);
+                attempt.ProviderOrderRef,
+                isSoleRefundOfEntireCharge);
 
             // GUARDED for the same reason the no-provider branch above is, and it was not: the handler's
             // own rule is that one bad row must not abandon the rest of the batch, but the provider call
@@ -127,9 +153,26 @@ public sealed class ReconcileStuckRefundsHandler
             }
 
             if (result.Outcome is RefundOutcome.Unknown)
+            {
                 // Still unresolved — the next sweep tries again. Not counted as resolved, and nothing was
                 // mutated, so no save needed for this row at all.
+                //
+                // #5070 — BUT SAID OUT LOUD, at the same level and for the same reason the no-provider
+                // branch above is. Unknown used to be the rare answer; on the LiqPay rail it is now the
+                // usual one, because a status endpoint that answers about the charge can confirm only a
+                // sole full reversal and can never reject anything. So a client's un-refunded money now
+                // sits here — holding the order's single uq_payments_pending_refund slot, so every retry
+                // answers payment.refund_already_pending — until PaymentExpiryWorker reaps the row to
+                // Expired inside its 24h TTL. That is the "reaped and refunded out of band with a warning
+                // a human can act on" the issue asks for, and without this line it was the reaping without
+                // the warning: silence that looks exactly like nothing happening.
+                _logger.LogWarning(
+                    "Refund attempt {PaymentId} (order {OrderId}, rail {Rail}) came back unresolved — "
+                    + "the provider cannot confirm it; it will be retried by the next sweep, then expired by the "
+                    + "stale-pending sweep and must be refunded out of band.",
+                    attempt.Id, attempt.OrderId, attempt.Provider);
                 continue;
+            }
 
             if (await CommitRefundOutcomeAsync(attempt, original, result, command.Now, cancellationToken).ConfigureAwait(false))
                 resolved++;

@@ -2143,6 +2143,33 @@ code-anchor) and are removed from that file as they are formalized.
      `Unknown` (`RequiresVerification`). A timeout is never treated as failure and never blindly
      retried. Policy is query-before-retry (LiqPay `action=status` by order_id), then decide. A
      reconciliation job drains stuck `Unknown` rows.
+
+     **That parenthetical is the defect, and #5070 is it.** `action=status` by `order_id` asks about the
+     **charge**, and the charge succeeded — that is why there is money to refund. LiqPay's status doc
+     (read 2026-09-04) publishes one transaction's fields and **no per-refund record of any kind**: no
+     refund list, no reversal id, nothing a rail could correlate to an attempt the way monobank's
+     `cancelList` is correlated by `extRef`. So the re-query answered `success` for a refund that had
+     never left the process, the shared response mapping read that as `ConfirmedSuccess`, and the sweep
+     marked both the attempt and the charge terminal — ruling #6's own "never guessed into a status",
+     violated by the mechanism ruling #6 prescribed. Ruling #6 stands; the sentence naming *how* to
+     query does not, and a rail whose status endpoint answers about the charge now says so:
+     `LiqPayRefundProvider` maps the charge's `success` to `Unknown`, keeps `reversed`
+     ("Payment refunded") as the one confirming answer, and confirms on it **only** when nothing else on
+     the charge could account for it — no other refund settled and this attempt covers the full amount,
+     a ledger question the sweep answers (`RefundReference.IsSoleRefundOfEntireCharge`). Everything else
+     stays `Unknown` and is swept again or reaped by the stale-pending sweep for an out-of-band refund —
+     **`error` and `failure` included**, which is the half found in review: LiqPay's Errors doc gives the
+     API-refusal envelope as `{"status":"error","err_code":"err_auth",…}` and states it is sent "when
+     status of a request is failure or error", so `payment_not_found`, `invalid_signature` and a
+     disconnected merchant all arrive wearing the word a declined payment wears. Rejecting on it settles a
+     refund that may already have landed and frees the order's pending-refund slot while the charge stays
+     `RefundOwed` — a second payout. So **the status re-query can confirm a refund on this rail and can
+     never reject one**; the refund call still rejects on those words, where both readings agree that no
+     money moved. Because `Unknown` is now the usual LiqPay answer rather than the rare one,
+     `ReconcileStuckRefundsHandler` logs a `Warning` on it: the reaping without the warning is silence
+     that looks like nothing happening. The general rule this leaves behind, since a third rail will meet
+     it too: **a status endpoint that names the charge cannot settle a refund by itself**, and the
+     attribution belongs to the ledger, never to the provider's vocabulary.
 - Constitutional alignment: same as DEC-069 — no automatic money movement without an explicit,
   auditable action; an ambiguous provider outcome is recorded as ambiguous, never guessed into a
   false success or a false failure that risks a double refund.

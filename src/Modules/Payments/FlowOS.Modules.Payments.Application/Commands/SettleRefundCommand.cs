@@ -92,8 +92,12 @@ public sealed class SettleRefundHandler
         // sharing an invoice id would break FindByMonobankInvoiceIdAsync, which the callback path uses to
         // find the payment an invoice belongs to), and the attempt's own reference goes out as monobank's
         // extRef so the status sweep can find this cancellation and not a sibling's.
+        //
+        // #5070 — the last field is for the STATUS re-query and is passed here for completeness: nothing
+        // on the refund path reads it, because a refund request's own answer needs no attribution.
         var reference = new RefundReference(
-            order.Payee, original.ProviderOrderRef, original.MonobankInvoiceId?.Value, attempt.ProviderOrderRef);
+            order.Payee, original.ProviderOrderRef, original.MonobankInvoiceId?.Value, attempt.ProviderOrderRef,
+            IsSoleRefundOfEntireCharge: alreadyRefunded == 0 && amount >= original.AmountKopecks);
 
         var result = await refundProvider.RefundAsync(reference, amount, cancellationToken)
             .ConfigureAwait(false);

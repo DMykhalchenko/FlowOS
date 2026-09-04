@@ -68,8 +68,20 @@ public interface IRefundProvider
 /// This attempt's own unique reference (<c>{charge}:refund:{guid}</c>), already unique per attempt —
 /// sent as monobank's <c>extRef</c> and matched back out of <c>cancelList</c>.
 /// </param>
+/// <param name="IsSoleRefundOfEntireCharge">
+/// #5070 — ledger knowledge a rail cannot derive, and only a rail whose status endpoint answers about the
+/// CHARGE needs it. LiqPay publishes no per-refund record at all: <c>action=status</c> takes the charge's
+/// <c>order_id</c> and its whole response names one transaction, so the only refund-shaped answer it can
+/// give is the charge-level <c>reversed</c> ("Payment refunded", read off LiqPay's own status doc,
+/// 2026-09-04). Whether that reversal is THIS attempt is a question about our ledger, not about LiqPay:
+/// it is, and only is, when nothing else could account for it — no other refund has settled against the
+/// charge and this attempt covers its full amount. True says so; false leaves the answer
+/// <see cref="RefundOutcome.Unknown"/> rather than attributing one refund's outcome to another (ruling #6).
+/// Monobank ignores it — it correlates by <paramref name="AttemptRef"/> and needs no such inference.
+/// </param>
 public sealed record RefundReference(
     ConnectionOwner Payee,
     string ChargeOrderRef,
     string? ChargeProviderReference,
-    string AttemptRef);
+    string AttemptRef,
+    bool IsSoleRefundOfEntireCharge);
