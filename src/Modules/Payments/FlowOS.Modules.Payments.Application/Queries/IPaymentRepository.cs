@@ -100,8 +100,15 @@ public interface IPaymentRepository
     // file, so a later refund path that did stamp an invoice id cannot quietly walk into the trap above.
     // Said out loud because a mutation test proved the point — dropping this clause kills no test, and a
     // comment claiming it is the guard would have read as evidence that it is.
+    //
+    // A WINDOW, not just a floor (#5073). `createdNotBefore` is the older edge, and it exists because the
+    // batch is OrderBy(CreatedAt).Take(N): a row that fails on every tick — a permanently-revoked
+    // credential, say — stays at the HEAD of that ordering and occupies a slot on every tick after,
+    // ahead of every younger row. What used to end that was PaymentExpiryWorker's Ttl reaping the row out
+    // of Pending, which is a constant in a different worker in a different file that nothing here points
+    // at; this bound belongs to the caller that owns this sweep.
     Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(
-        DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+        DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken);
 
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);

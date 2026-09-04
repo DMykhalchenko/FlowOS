@@ -31,6 +31,32 @@ internal sealed class MonobankInvoiceReconciliationWorker : PeriodicWorker
     // too LATE leaves a settled payment looking abandoned and holds INV-PAY-012's credential block shut.
     private static readonly TimeSpan Grace = TimeSpan.FromMinutes(70);
 
+    // #5073 — the OTHER edge of the same window: how old a Pending charge may get before this sweep stops
+    // asking about it at all. It exists because every row here costs an outbound call and the batch is
+    // OrderBy(CreatedAt).Take(50), so a row whose call fails on every tick keeps its slot forever and
+    // queues younger rows behind it.
+    //
+    // Named coupling, deliberately, and the residual dependency DoD item 2 asks for: what USED to end
+    // such a row was PaymentExpiryWorker's Ttl (24h) flipping it out of Pending and thus out of this
+    // sweep's filter. This is set DELIBERATELY LONGER than that Ttl, not equal to it. Equal was the first
+    // attempt and it was wrong: the two workers run on independent, unsynchronised 15-minute timers, so a
+    // row reaching 24h leaves THIS sweep at once while the expiry worker only reaps it on its own next
+    // tick — and in that gap a row that used to get one more status query no longer gets it. That is not
+    // hypothetical damage: the row this sweep exists for is a paid invoice whose callback was lost, and
+    // losing its last query settles it Expired with the client's money taken. The margin is two of that
+    // worker's sweep intervals — 30 minutes — so what actually removes a row here is the reaper having
+    // done its job, never this bound racing it. Written as a literal rather than as
+    // `2 * PaymentExpiryWorker.SweepInterval`: that would be a second compiled coupling to the very file
+    // this issue is decoupling from, and as a `static readonly` referring to a field declared BELOW it,
+    // the first draft of this line silently evaluated the interval as TimeSpan.Zero.
+    //
+    // Still this worker's OWN constant rather than a reference to PaymentExpiryWorker.Ttl, which is the
+    // point of #5073: changing that Ttl for its own unrelated reasons alters when a row is presumed
+    // abandoned without silently also deciding how long this sweep chases it. The relationship is stated
+    // in both files instead of compiled in — if the two are ever meant to diverge, that is a decision to
+    // take in both, not a side effect in neither.
+    private static readonly TimeSpan MaxAge = TimeSpan.FromHours(24) + TimeSpan.FromMinutes(30);
+
     internal static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(15);
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -55,7 +81,7 @@ internal sealed class MonobankInvoiceReconciliationWorker : PeriodicWorker
         var handler = scope.ServiceProvider.GetRequiredService<ReconcileMonobankInvoicesHandler>();
 
         var settled = await handler
-            .HandleAsync(new ReconcileMonobankInvoicesCommand(DateTimeOffset.UtcNow, Grace), cancellationToken)
+            .HandleAsync(new ReconcileMonobankInvoicesCommand(DateTimeOffset.UtcNow, Grace, MaxAge), cancellationToken)
             .ConfigureAwait(false);
 
         if (settled > 0)

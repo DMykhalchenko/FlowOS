@@ -30,6 +30,12 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
     // Getting this wrong is cheap in one direction only, which is why it is set generously: expiring too
     // EARLY is recoverable (a late callback still settles the row — Payment.IsSettleable), expiring too
     // late merely prolongs the block this worker exists to end.
+    //
+    // #5073 — MonobankInvoiceReconciliationWorker.MaxAge is set equal to this, and says so. It used to
+    // DEPEND on it silently: that sweep had no older edge of its own, so a monobank row left this Ttl and
+    // Pending together, and shortening this constant would have shortened how long that sweep chased a
+    // failing row without anything saying so. It now carries its own bound; changing this value no longer
+    // reaches into that worker, and making the two diverge is a decision to take in both files.
     private static readonly TimeSpan Ttl = TimeSpan.FromHours(24);
 
     // Frequent relative to nothing in particular — the TTL does the deciding, this only bounds how long a

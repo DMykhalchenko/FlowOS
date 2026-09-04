@@ -1450,6 +1450,9 @@
   <data name="Feed.ContentCreateHint" xml:space="preserve">
     <value>Опублікувати нову сторінку студії</value>
   </data>
+  <data name="Feed.ContentCreateHintOwn" xml:space="preserve">
+    <value>Опублікувати нову власну сторінку</value>
+  </data>
   <data name="ContentPage.Draft" xml:space="preserve">
     <value>Чернетка</value>
   </data>

@@ -21,6 +21,8 @@ $ProgressPreference = "SilentlyContinue"
 $packageId = "FlowOS.Ops.CLI"
 $repoRoot  = Split-Path $PSScriptRoot -Parent | Split-Path -Parent
 
+. (Join-Path $PSScriptRoot "flowos-cli-tool.ps1")
+
 $opsPath = if ($env:FLOWOS_OPS_PATH) {
     $env:FLOWOS_OPS_PATH
 } else {
@@ -28,7 +30,7 @@ $opsPath = if ($env:FLOWOS_OPS_PATH) {
 }
 $opsPath = if (Test-Path $opsPath) { (Resolve-Path $opsPath).Path } else { $null }
 
-$installed = dotnet tool list --global 2>$null | Where-Object { $_ -match "flowos\.ops\.cli" }
+$installed = Test-FlowOSCliToolInstalled -PackageId $packageId
 
 if ($opsPath) {
     $nugetOut = Join-Path $repoRoot ".tools/nuget"
@@ -42,28 +44,19 @@ if ($opsPath) {
         if ($LASTEXITCODE -ne 0) { throw "Pack failed." }
     }
 
-    if ($installed) {
-        & dotnet tool update --global $packageId --add-source $nugetOut
-        if ($LASTEXITCODE -ne 0) { throw "dotnet tool update failed." }
-    } else {
-        & dotnet tool install --global $packageId --add-source $nugetOut
-        if ($LASTEXITCODE -ne 0) { throw "dotnet tool install failed." }
-    }
+    $source = $nugetOut
 } elseif ($env:FLOWOS_CLI_SOURCE) {
-    $source = @("--add-source", $env:FLOWOS_CLI_SOURCE)
-    if ($installed) {
-        & dotnet tool update --global $packageId @source
-        if ($LASTEXITCODE -ne 0) { throw "dotnet tool update failed." }
-    } else {
-        & dotnet tool install --global $packageId @source
-        if ($LASTEXITCODE -ne 0) { throw "dotnet tool install failed." }
-    }
+    $source = $env:FLOWOS_CLI_SOURCE
 } else {
     throw "flowos-ops source not found. Set FLOWOS_OPS_PATH or FLOWOS_CLI_SOURCE."
 }
 
+$operation = if ($installed) { "update" } else { "install" }
+Invoke-FlowOSGlobalTool -Arguments (Get-FlowOSCliToolCommand -Operation $operation -PackageId $packageId -Source $source)
+if ($LASTEXITCODE -ne 0) { throw "dotnet tool $operation failed." }
+
 # Ensure the global tool path is on PATH.
-$toolPath = Join-Path ([System.Environment]::GetFolderPath("UserProfile")) ".dotnet" "tools"
+$toolPath = Get-FlowOSGlobalToolPath
 $pathEntries = $env:PATH -split [System.IO.Path]::PathSeparator
 if ($pathEntries -notcontains $toolPath) {
     $env:PATH = "$toolPath$([System.IO.Path]::PathSeparator)$env:PATH"

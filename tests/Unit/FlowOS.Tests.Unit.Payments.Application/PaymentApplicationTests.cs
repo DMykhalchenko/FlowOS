@@ -146,12 +146,14 @@ file sealed class FakePaymentRepository : IPaymentRepository
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
     // #5053 — cross-tenant like the three sweeps above, and narrowed exactly the way the real query is:
     // a fake that dropped the Kind/Provider/invoice-id filters would answer for rows production never
-    // hands the reconciler, which is the substitution those filters exist to prevent.
-    public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+    // hands the reconciler, which is the substitution those filters exist to prevent. #5073 adds the
+    // older edge for the same reason: without it this fake would keep answering for a row the real query
+    // has aged out, and the bound would be untestable here.
+    public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Kind == SettlementKind.Charge && p.Status == PaymentStatus.Pending
                      && p.Provider == PaymentProvider.Monobank && p.MonobankInvoiceId is not null
-                     && p.CreatedAt < createdBefore)
+                     && p.CreatedAt < createdBefore && p.CreatedAt >= createdNotBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
 
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
@@ -2121,7 +2123,11 @@ public sealed class PaymentApplicationTests
     // The clock is moved by the COMMAND, for the same reason SweepTwoDaysFromNow does it: CreatedAt is
     // stamped by Payment.Create from UtcNow and nothing may overwrite it.
     private static ReconcileMonobankInvoicesCommand SweepPastValidity() =>
-        new(DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(70));
+        new(DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(70), MaxAge);
+
+    // The window's older edge, mirroring MonobankInvoiceReconciliationWorker.MaxAge (#5073) — the
+    // expiry TTL plus two of that reaper's sweep intervals, so this bound never fires ahead of it.
+    private static readonly TimeSpan MaxAge = TimeSpan.FromHours(24) + TimeSpan.FromMinutes(30);
 
     private static ReconcileMonobankInvoicesHandler Reconcile(
         IPaymentRepository payments, IOrderRepository orders, IMonobankApiClient api,
@@ -2256,6 +2262,66 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, payment.Status);
     }
 
+    // #5073 — Grace and MaxAge are adjacent TimeSpans and a swapped call site compiles. The window would
+    // inverted, the query would match nothing, and the sweep would settle zero rows forever while looking
+    // exactly like a quiet system. Refused at construction instead.
+    [Fact]
+    public void ACommandWhoseWindowIsInverted_IsRefused()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ReconcileMonobankInvoicesCommand(DateTimeOffset.UtcNow, MaxAge, TimeSpan.FromMinutes(70)));
+    }
+
+    // #5073 — the window's OTHER edge. Every row in this batch costs an outbound call and the batch is
+    // OrderBy(CreatedAt).Take(50), so a row whose call fails on every tick would hold its slot forever
+    // and queue younger rows behind it. What used to end that was PaymentExpiryWorker's Ttl reaping the
+    // row out of Pending — a private constant in another worker in another file. This asserts the bound
+    // is now the sweep's own.
+    [Fact]
+    public async Task ARowOlderThanTheSweepsMaxAge_IsNotQueriedAtAll()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-aged-out");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("expired", null, "{\"status\":\"expired\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(
+            new ReconcileMonobankInvoicesCommand(
+                DateTimeOffset.UtcNow + MaxAge + TimeSpan.FromHours(6), TimeSpan.FromMinutes(70), MaxAge),
+            CancellationToken.None);
+
+        Assert.Equal(0, settled);
+        Assert.Equal(0, api.StatusCalls);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+    }
+
+    // The control that makes the assertion above evidence rather than a setup that queries nothing: the
+    // SAME row, inside MaxAge, IS queried. Without this a broken fake or a mis-seeded row would produce
+    // the zero above for reasons that have nothing to do with the bound.
+    [Fact]
+    public async Task ARowInsideTheSweepsMaxAge_IsStillQueried()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-inside-maxage");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("expired", null, "{\"status\":\"expired\"}")
+        };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(
+            new ReconcileMonobankInvoicesCommand(
+                DateTimeOffset.UtcNow + MaxAge - TimeSpan.FromHours(6), TimeSpan.FromMinutes(70), MaxAge),
+            CancellationToken.None);
+
+        Assert.Equal(1, api.StatusCalls);
+        Assert.Equal(1, settled);
+        Assert.Equal(PaymentStatus.Expired, payment.Status);
+    }
+
     // A row still inside the provider's own validity window is a client on the payment page, not a stuck
     // invoice. The control that would catch a grace applied to the wrong field, or a sweep that queries
     // everything it finds.
@@ -2271,7 +2337,7 @@ public sealed class PaymentApplicationTests
         };
 
         var settled = await Reconcile(repo, orders, api).HandleAsync(
-            new ReconcileMonobankInvoicesCommand(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(70)), CancellationToken.None);
+            new ReconcileMonobankInvoicesCommand(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(70), MaxAge), CancellationToken.None);
 
         Assert.Equal(0, settled);
         Assert.Equal(0, api.StatusCalls);
