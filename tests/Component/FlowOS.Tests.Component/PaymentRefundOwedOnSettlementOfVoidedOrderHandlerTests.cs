@@ -94,7 +94,7 @@ public sealed class PaymentRefundOwedOnSettlementOfVoidedOrderHandlerTests
 
         var message = OutboxMessage.For(
             _tenant, eventType,
-            JsonSerializer.Serialize(new PaymentAccepted(_tenant, payment.Id, payment.ProviderOrderRef, "cash", DateTimeOffset.UtcNow)),
+            JsonSerializer.Serialize(new PaymentAccepted(_tenant, payment.Id, payment.ProviderOrderRef, "cash", DateTimeOffset.UtcNow, Provider: null)),
             DateTimeOffset.UtcNow);
 
         await HandlerFor(eventType, order, payment).HandleAsync(message, CancellationToken.None);

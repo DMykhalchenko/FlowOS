@@ -4,5 +4,9 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Domain.Events;
 
+// Provider is nullable with Payment.Provider's meaning: null is a rail that never reached a provider
+// (Cash/Comp/WriteOff), not an unknown one. Carried because Payment.Accept is provider-agnostic —
+// RecordOfflinePaymentCommand, RecordCompCommand and RepointOrderSubjectCommand all reach it (#5065).
 public sealed record PaymentAccepted(
-    TenantId TenantId, PaymentId PaymentId, string OrderId, string Method, DateTimeOffset OccurredAt);
+    TenantId TenantId, PaymentId PaymentId, string OrderId, string Method, DateTimeOffset OccurredAt,
+    PaymentProvider? Provider);

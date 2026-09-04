@@ -109,7 +109,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         var now = DateTimeOffset.UtcNow;
         var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, kind, clientId,
             amountKopecks, description, clientDisplayName, provider, refundOfPaymentId: null, now);
-        payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, clientId, amountKopecks, description, now));
+        payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, clientId, amountKopecks, description, now, provider));
         return payment;
     }
 
@@ -136,7 +136,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             originalPayment.ClientId, amountKopecks, reason, originalPayment.ClientDisplayName,
             originalPayment.Provider, originalPayment.Id, now);
         payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, payment.ClientId,
-            amountKopecks, reason, now));
+            amountKopecks, reason, now, payment.Provider));
         return payment;
     }
 
@@ -176,7 +176,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
         Status = PaymentStatus.Expired;
         ExpiredAt = now;
-        _events.Add(new PaymentExpired(TenantId, Id, ProviderOrderRef, now));
+        _events.Add(new PaymentExpired(TenantId, Id, ProviderOrderRef, now, Provider));
     }
 
     // #3832 / owner ruling on #3845 — the grace window after a REFUSAL has run out.
@@ -207,7 +207,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.invalid_transition");
 
         FailureLapsedAt = now;
-        _events.Add(new PaymentAbandonmentLapsed(TenantId, Id, ProviderOrderRef, now));
+        _events.Add(new PaymentAbandonmentLapsed(TenantId, Id, ProviderOrderRef, now, Provider));
     }
 
     public void Accept(string method, DateTimeOffset now)
@@ -220,7 +220,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Accepted;
         AcceptedAt = now;
         AcceptedMethod = method;
-        _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now));
+        _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now, Provider));
     }
 
     public void MarkCompleted(string callbackData, DateTimeOffset now)

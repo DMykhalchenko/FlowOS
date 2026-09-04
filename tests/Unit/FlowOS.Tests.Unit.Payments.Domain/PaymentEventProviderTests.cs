@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Payments.Domain;
+
+// #5065 — the three PaymentX events raised by provider-AGNOSTIC transitions must carry the rail they
+// happened on, because nothing downstream can recover it: their type name says "PaymentX", which the
+// analytics funnel read as LiqPay for every rail. Create is the one factory monobank, POS, LiqPay,
+// comp and cash all go through; Accept is reached by the offline/comp/reschedule-credit commands; and
+// the expiry sweep filters on Status and CreatedAt with no Provider filter at all.
+public sealed class PaymentEventProviderTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    private static Payment Pending(PaymentProvider? provider) =>
+        Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 10000, "Test payment",
+            provider: provider);
+
+    [Theory]
+    [InlineData(PaymentProvider.Monobank)]
+    [InlineData(PaymentProvider.LiqPay)]
+    [InlineData(PaymentProvider.PrivatBankTerminal)]
+    public void Expire_CarriesTheRowsOwnProvider(PaymentProvider provider)
+    {
+        var payment = Pending(provider);
+
+        payment.Expire(Now);
+
+        Assert.Equal(provider, payment.DomainEvents.OfType<PaymentExpired>().Single().Provider);
+    }
+
+    [Theory]
+    [InlineData(PaymentProvider.Monobank)]
+    [InlineData(PaymentProvider.PrivatBankTerminal)]
+    public void Create_CarriesTheRowsOwnProvider(PaymentProvider provider)
+    {
+        var payment = Pending(provider);
+
+        Assert.Equal(provider, payment.DomainEvents.OfType<PaymentCreated>().Single().Provider);
+    }
+
+    [Fact]
+    public void Accept_CarriesTheRowsOwnProvider()
+    {
+        var payment = Pending(PaymentProvider.Monobank);
+
+        payment.Accept("card", Now);
+
+        Assert.Equal(PaymentProvider.Monobank, payment.DomainEvents.OfType<PaymentAccepted>().Single().Provider);
+    }
+
+    // The fourth provider-agnostic transition, and the one #5065's review caught: a refusal is set by the
+    // monobank and POS paths as readily as the LiqPay one, and GetLapsedFailuresAsync sweeps by
+    // Status/FailedAt with no Provider filter — so a monobank refusal that runs out its grace window is a
+    // monobank abandonment, not an unattributed one.
+    [Fact]
+    public void LapseAfterFailure_CarriesTheRowsOwnProvider()
+    {
+        var payment = Pending(PaymentProvider.Monobank);
+        payment.MarkFailed("declined", "{}", Now);
+
+        payment.LapseAfterFailure(Now.AddMinutes(30));
+
+        Assert.Equal(
+            PaymentProvider.Monobank,
+            payment.DomainEvents.OfType<PaymentAbandonmentLapsed>().Single().Provider);
+    }
+
+    // A settlement that never reached a real-money provider says so, rather than being counted against
+    // whichever rail the event type happens to be named after. Cash and comp are the ordinary case here,
+    // not an edge one — RecordOfflinePaymentCommand and RecordCompCommand both land in Accept.
+    [Fact]
+    public void ARailWithNoProvider_LeavesTheEventsProviderNull()
+    {
+        var payment = Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 10000,
+            "Cash at the door", SettlementKind.Cash);
+
+        payment.Accept("cash", Now);
+
+        Assert.Null(payment.DomainEvents.OfType<PaymentCreated>().Single().Provider);
+        Assert.Null(payment.DomainEvents.OfType<PaymentAccepted>().Single().Provider);
+    }
+
+    // A refund attempt is dispatched to the charge's provider (CreateRefundAttempt refuses a charge with
+    // none), so its own PaymentCreated must name that provider and not fall back to null.
+    [Fact]
+    public void ARefundAttempt_CarriesTheChargesProvider()
+    {
+        var charge = Pending(PaymentProvider.Monobank);
+
+        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
+            $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
+
+        Assert.Equal(PaymentProvider.Monobank, refund.DomainEvents.OfType<PaymentCreated>().Single().Provider);
+    }
+}
