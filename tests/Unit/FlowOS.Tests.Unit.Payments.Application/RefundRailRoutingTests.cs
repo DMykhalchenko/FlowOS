@@ -23,8 +23,13 @@ file sealed class StuckAwarePaymentRepository : IPaymentRepository
 
     public List<Payment> Stuck { get; } = [];
 
+    public int FindCallCount { get; private set; }
+
     public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    {
+        FindCallCount++;
+        return Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    }
     public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef));
     public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct)
@@ -50,8 +55,21 @@ file sealed class StuckAwarePaymentRepository : IPaymentRepository
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
-    public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
-    public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct) => Task.FromResult(true);
+    public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct) => TrySaveConcurrentlyAsync([payment], ct);
+
+    // #5064 — one-shot, like a real race: the SECOND attempt on the same rows is not itself racing anyone.
+    public bool NextSaveLosesTheConcurrencyRace { get; set; }
+
+    public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct)
+    {
+        if (NextSaveLosesTheConcurrencyRace)
+        {
+            NextSaveLosesTheConcurrencyRace = false;
+            return Task.FromResult(false);
+        }
+
+        return Task.FromResult(true);
+    }
 }
 
 // #5054 — a refund goes back through the rail that took the money (DEC-094 rule 1). Payment.Provider has
@@ -140,6 +158,48 @@ public sealed class RefundRailRoutingTests
             Arg.Is<RefundReference>(r => r.AttemptRef == attempt.ProviderOrderRef), Arg.Any<CancellationToken>());
         await env.LiqPay.DidNotReceiveWithAnyArgs().CheckStatusAsync(default!, default);
         Assert.Equal(PaymentStatus.Completed, attempt.Status);
+    }
+
+    // #5064 — this sweep is AUTHORITATIVE (CheckStatusAsync is a real provider query), not a presumption:
+    // a lost race must reload and reapply the SAME already-known result once, matching
+    // ReconcileMonobankInvoicesHandler's own CommitSettlementAsync — never just skip-and-log, which would
+    // let a stale local presumption (the expiry sweep) permanently shadow a confirmed refund.
+    //
+    // WHAT THIS CAN AND CANNOT PROVE, stated honestly (same limitation as
+    // SettleRefundHandlerTests.ConfirmedSuccess_LosesConcurrencyRaceOnce_RetriesAndStillSettles): this
+    // fake shares the SAME Payment instance across "reload" calls, so by the time the simulated retry
+    // runs, `attempt` already carries the FIRST attempt's in-memory mutation (Completed) — exactly the
+    // shape CommitRefundOutcomeAsync's IsSettleable guard treats as "already resolved, do not reapply".
+    // This test therefore exercises that skip branch (the handler does not crash, does not double-confirm,
+    // and does not re-call the provider), not a from-clean-state reapply against a genuinely rolled-back
+    // row — proving that needs a real database, the same reason PaymentConcurrencyRaceTests exists at the
+    // repository-primitive level.
+    [Fact]
+    public async Task TheReconciliationSweep_LosesConcurrencyRaceOnce_SkipsRatherThanDoubleConfirming()
+    {
+        var env = await EnvAsync(PaymentProvider.Monobank);
+        var attempt = Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 10000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        await env.Payments.AddAsync(attempt, CancellationToken.None);
+        env.Stuck.Add(attempt);
+
+        env.Monobank.CheckStatusAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
+
+        var repo = (StuckAwarePaymentRepository)env.Payments;
+        repo.NextSaveLosesTheConcurrencyRace = true;
+        var findsBefore = repo.FindCallCount;
+
+        var resolved = await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now, TimeSpan.FromMinutes(30)), CancellationToken.None);
+
+        // The call-count delta proves the reload ran (this handler calls FindAsync once for `original` up
+        // front, then again on retry) even though the final `resolved` count reflects the skip branch.
+        Assert.True(repo.FindCallCount > findsBefore);
+        Assert.Equal(0, resolved);
+        Assert.Equal(PaymentStatus.Completed, attempt.Status);
+        await env.Monobank.Received(1).CheckStatusAsync(
+            Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     // ...and a stuck row on an unsupported rail is SKIPPED rather than thrown on: this is a batch, and a

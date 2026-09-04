@@ -121,53 +121,101 @@ public sealed class ReconcileStuckRefundsHandler
                 continue;
             }
 
-            var touched = new List<Payment> { attempt };
+            if (result.Outcome is RefundOutcome.Unknown)
+                // Still unresolved — the next sweep tries again. Not counted as resolved, and nothing was
+                // mutated, so no save needed for this row at all.
+                continue;
 
-            switch (result.Outcome)
-            {
-                case RefundOutcome.ConfirmedSuccess:
-                    attempt.MarkRefundConfirmed(command.Now);
-                    if (original is not null)
-                    {
-                        // `attempt` already transitioned to Completed above, and EF's change tracker
-                        // returns the same tracked instance for it here (one DbContext, one unit of work),
-                        // so RefundLedger sees the just-confirmed amount without a fresh read.
-                        var settlements = await _payments
-                            .GetByOrderAsync(attempt.OrderId, attempt.TenantId, cancellationToken).ConfigureAwait(false);
-                        if (RefundLedger.IsFullyRefunded(original, settlements))
-                        {
-                            original.MarkRefunded(attempt.Description, command.Now);
-                            touched.Add(original);
-                        }
-                    }
-                    break;
-                case RefundOutcome.ConfirmedRejected:
-                    attempt.MarkRefundRejected(result.FailureCode ?? "provider_rejected", command.Now);
-                    break;
-                case RefundOutcome.Unknown:
-                    // Still unresolved — the next sweep tries again. Not counted as resolved, and nothing
-                    // was mutated, so no save needed for this row at all.
-                    continue;
-            }
-
-            // #5064 — COMMITTED PER ROW, not once at the end of the batch: a single trailing SaveChanges
-            // would roll back every OTHER row this tick resolved along with the one that lost its race.
-            // Payment now carries an xmin concurrency token, so PaymentExpiryWorker (or another
-            // authoritative writer) settling `original` between our read and this write is caught cleanly
-            // instead of silently overwritten. A presumption-checking sweep, like ReconcileMonobankInvoicesHandler:
-            // skip and log, never reload-and-retry — the next tick re-queries this row's true state.
-            if (await _payments.TrySaveConcurrentlyAsync(touched, cancellationToken).ConfigureAwait(false))
-            {
+            if (await CommitRefundOutcomeAsync(attempt, original, result, command.Now, cancellationToken).ConfigureAwait(false))
                 resolved++;
-            }
-            else
-            {
-                _logger.LogInformation(
-                    "Refund attempt {PaymentId} was re-queried as {Outcome}, but another writer settled a row in the same commit first; left as that writer settled it.",
-                    attempt.Id, result.Outcome);
-            }
         }
 
         return resolved;
+    }
+
+    /// <returns>true when this call (first attempt or one retry) committed the outcome.</returns>
+    private async Task<bool> CommitRefundOutcomeAsync(
+        Payment attempt, Payment? original, RefundResult result, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var touched = await ApplyRefundResultAsync(attempt, original, result, now, cancellationToken).ConfigureAwait(false);
+
+        if (await _payments.TrySaveConcurrentlyAsync(touched, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogInformation(
+                "Refund attempt {PaymentId} was re-queried and resolved as {Outcome}.", attempt.Id, result.Outcome);
+            return true;
+        }
+
+        // #5064 — this sweep is AUTHORITATIVE, not a presumption: `result` came from a REAL provider
+        // status query, the same kind of fact a webhook carries — the same reasoning
+        // ReconcileMonobankInvoicesHandler's CommitSettlementAsync already uses. A lost race must
+        // therefore reload and reapply the SAME already-known result once, never just skip-and-log —
+        // skipping would let a local PRESUMPTION (PaymentExpiryWorker reaping this row to Expired; its
+        // own GetStalePendingAsync carries no Kind filter, so a stuck refund attempt is fair game for it)
+        // permanently shadow a confirmed refund. And "permanently" is not hyperbole: GetStuckRefundsAsync
+        // filters `Status == Pending`, so once this row is no longer Pending it drops out of this sweep's
+        // own query and is never re-queried again.
+        var reloadedAttempt = await _payments.FindAsync(attempt.Id, attempt.TenantId, cancellationToken).ConfigureAwait(false);
+        if (reloadedAttempt is null || !reloadedAttempt.IsSettleable)
+            return false; // gone, or already resolved by another writer — nothing left to reapply.
+
+        var reloadedOriginal = original is null
+            ? null
+            : await _payments.FindAsync(original.Id, original.TenantId, cancellationToken).ConfigureAwait(false);
+
+        var retryTouched = await ApplyRefundResultAsync(reloadedAttempt, reloadedOriginal, result, now, cancellationToken).ConfigureAwait(false);
+
+        if (!await _payments.TrySaveConcurrentlyAsync(retryTouched, cancellationToken).ConfigureAwait(false))
+        {
+            // Bounded to one retry. A third writer squeezing into this exact window is left to the NEXT
+            // sweep tick — this row is still whatever the second winner left it as, and the sweep itself
+            // is the retry mechanism at that point.
+            _logger.LogWarning(
+                "Refund attempt {PaymentId} lost the concurrency race twice while being resolved as {Outcome}; left for the next sweep tick.",
+                attempt.Id, result.Outcome);
+            return false;
+        }
+
+        _logger.LogInformation(
+            "Refund attempt {PaymentId} was re-queried and resolved as {Outcome} (after one concurrency retry).",
+            attempt.Id, result.Outcome);
+        return true;
+    }
+
+    private async Task<List<Payment>> ApplyRefundResultAsync(
+        Payment attempt, Payment? original, RefundResult result, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var touched = new List<Payment> { attempt };
+
+        switch (result.Outcome)
+        {
+            case RefundOutcome.ConfirmedSuccess:
+                attempt.MarkRefundConfirmed(now);
+                if (original is not null)
+                {
+                    // `attempt` already transitioned to Completed above, and EF's change tracker returns
+                    // the same tracked instance for it here (one DbContext, one unit of work), so
+                    // RefundLedger sees the just-confirmed amount without a fresh read.
+                    var settlements = await _payments
+                        .GetByOrderAsync(attempt.OrderId, attempt.TenantId, cancellationToken).ConfigureAwait(false);
+                    // Guarded against `original` already being Refunded (another attempt fully refunded
+                    // it between this handler's read and a retry re-application) — same reasoning as
+                    // SettleRefundCommand's own guard: MarkRefunded throws on a row that isn't
+                    // Completed/Accepted/RefundOwed, and a retry must not let attempt's OWN valid
+                    // confirmation above go unsaved because a companion mutation it no longer needs is
+                    // redundant.
+                    if (RefundLedger.IsFullyRefunded(original, settlements) && original.Status is not PaymentStatus.Refunded)
+                    {
+                        original.MarkRefunded(attempt.Description, now);
+                        touched.Add(original);
+                    }
+                }
+                break;
+            case RefundOutcome.ConfirmedRejected:
+                attempt.MarkRefundRejected(result.FailureCode ?? "provider_rejected", now);
+                break;
+        }
+
+        return touched;
     }
 }
