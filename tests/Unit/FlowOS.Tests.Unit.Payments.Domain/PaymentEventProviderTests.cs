@@ -99,4 +99,33 @@ public sealed class PaymentEventProviderTests
 
         Assert.Equal(PaymentProvider.Monobank, refund.DomainEvents.OfType<PaymentCreated>().Single().Provider);
     }
+
+    // #5077 — the SettlementKind is the second fact that is not recoverable downstream: the analytics
+    // projector reads a durable outbox row long after the aggregate is gone, and both a checkout and a
+    // refund attempt raise PaymentCreated. The event must therefore say which row it describes, and say the
+    // SAME thing the row says — an event that could disagree with its own aggregate is the defect.
+    [Theory]
+    [InlineData(SettlementKind.Charge)]
+    [InlineData(SettlementKind.Cash)]
+    [InlineData(SettlementKind.Comp)]
+    public void PaymentCreated_CarriesTheKindOfTheRowItDescribes(SettlementKind kind)
+    {
+        var payment = Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 10000,
+            "Class", kind);
+
+        Assert.Equal(kind, payment.DomainEvents.OfType<PaymentCreated>().Single().Kind);
+        Assert.Equal(payment.Kind, payment.DomainEvents.OfType<PaymentCreated>().Single().Kind);
+    }
+
+    [Fact]
+    public void ARefundAttempt_CarriesTheRefundKind_NotTheChargesKind()
+    {
+        var charge = Pending(PaymentProvider.Monobank);
+
+        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
+            $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
+
+        Assert.Equal(SettlementKind.Charge, charge.DomainEvents.OfType<PaymentCreated>().Single().Kind);
+        Assert.Equal(SettlementKind.Refund, refund.DomainEvents.OfType<PaymentCreated>().Single().Kind);
+    }
 }

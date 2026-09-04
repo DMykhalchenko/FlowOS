@@ -109,7 +109,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         var now = DateTimeOffset.UtcNow;
         var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, kind, clientId,
             amountKopecks, description, clientDisplayName, provider, refundOfPaymentId: null, now);
-        payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, clientId, amountKopecks, description, now, provider));
+        payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, clientId, amountKopecks, description, now, provider, payment.Kind));
         return payment;
     }
 
@@ -136,7 +136,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             originalPayment.ClientId, amountKopecks, reason, originalPayment.ClientDisplayName,
             originalPayment.Provider, originalPayment.Id, now);
         payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, payment.ClientId,
-            amountKopecks, reason, now, payment.Provider));
+            amountKopecks, reason, now, payment.Provider, payment.Kind));
         return payment;
     }
 

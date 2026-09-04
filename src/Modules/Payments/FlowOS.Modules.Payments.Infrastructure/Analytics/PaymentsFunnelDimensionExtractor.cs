@@ -3,15 +3,17 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Infrastructure.Analytics;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Infrastructure.Analytics;
 
 // Provider and funnel outcome for the payments events named in #4149. The OUTCOME is read off the
-// event's own type name; the PROVIDER is read off the type name only where the type genuinely names it
-// (MonobankPaymentX = Monobank, PosChargeX = the in-person terminal), and off the payload everywhere
-// else.
+// event's own type name, except where one type carries two different facts — PaymentCreated is raised
+// both by a checkout and by a refund attempt, and only the payload separates them (#5077, below). The
+// PROVIDER is read off the type name only where the type genuinely names it (MonobankPaymentX = Monobank,
+// PosChargeX = the in-person terminal), and off the payload everywhere else.
 //
 // That split is the #5065 fix. The original premise here was that the type always names the provider,
 // "PaymentX = LiqPay" included — and for the PaymentX family that was never true: Payment.Create is
@@ -41,6 +43,8 @@ namespace FlowOS.Modules.Payments.Infrastructure.Analytics;
 public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtractor
 {
     private const string Unknown = "Unknown";
+    private const string Created = "Created";
+    private const string RefundCreated = "RefundCreated";
 
     // A null Provider means "the type does not name it — read the payload". It is NOT the same as the
     // literal "Unknown" below, which is a decided answer: Order-level lifecycle
@@ -54,13 +58,13 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
             [nameof(OrderCreated)] = (Unknown, "OrderCreated"),
             [nameof(OrderVoided)] = (Unknown, "Voided"),
             [nameof(OrderAbandonedWithoutAttempt)] = (Unknown, "Abandoned"),
-            [nameof(PaymentCreated)] = (null, "Created"),
+            [nameof(PaymentCreated)] = (null, Created),
             [nameof(PaymentAccepted)] = (null, "Accepted"),
             [nameof(PaymentCompleted)] = ("LiqPay", "Completed"),
             [nameof(PaymentFailed)] = ("LiqPay", "Failed"),
             [nameof(PaymentExpired)] = (null, "Expired"),
             [nameof(PaymentAbandonmentLapsed)] = (null, "AbandonmentLapsed"),
-            [nameof(MonobankInvoiceCreated)] = ("Monobank", "Created"),
+            [nameof(MonobankInvoiceCreated)] = ("Monobank", Created),
             [nameof(MonobankPaymentCompleted)] = ("Monobank", "Completed"),
             [nameof(MonobankPaymentFailed)] = ("Monobank", "Failed"),
             [nameof(MonobankPaymentSettledAfterFailure)] = ("Monobank", "SettledAfterFailure"),
@@ -78,8 +82,12 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
     {
         if (Catalog.TryGetValue(ShortTypeName(message.EventType), out var dimensions))
         {
-            provider = dimensions.Provider ?? ProviderFromPayload(message.Payload);
-            outcome = dimensions.Outcome;
+            // Read once, because both dimensions can need it: PaymentCreated is the only entry whose
+            // provider AND outcome are both payload-decided, and it is also the only one that can be a
+            // refund attempt.
+            var carrier = dimensions.Provider is null ? PayloadCarrier(message.Payload) : null;
+            provider = dimensions.Provider ?? ProviderFrom(carrier);
+            outcome = OutcomeFrom(dimensions.Outcome, carrier);
             return true;
         }
 
@@ -88,24 +96,48 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
         return false;
     }
 
-    // Deliberately does NOT throw on a payload it cannot read, even though the extractor contract
-    // permits it: the caller treats a throw as a declined row, which would drop the OUTCOME too — and
-    // the outcome is known from the type alone, so a bad payload has no business costing it. A row
-    // written before the provider was on these events has no such property and lands here as well, so
-    // "Unknown" also means "the log predates #5065", which is honest: it was a LiqPay guess before.
-    private static string ProviderFromPayload(string payload)
-    {
-        ProviderCarrier? carrier;
+    // #5077 — a refund ATTEMPT is not a checkout. Payment.CreateRefundAttempt opens its refund row through
+    // the same PaymentCreated the LiqPay/monobank/POS checkout raises, so until the event carried Kind the
+    // type could not tell the two apart and Created counted charges plus refunds: a studio with 100 charges
+    // and 20 refunds read 120 Created on that rail, and every Created-to-Completed conversion (and
+    // Created-minus-Completed abandonment) derived from it was inflated by the refund count.
+    //
+    // It keeps its NAMED provider rather than joining the Unknown refund family: a refund attempt really is
+    // a call to that rail (SettleRefundCommand dispatches on Payment.Provider, DEC-094 rule 1), unlike
+    // PaymentRefunded/RefundConfirmed/RefundRejected/RefundOwed, which record the outcome of it and are
+    // Payments-module facts. Splitting it out by OUTCOME rather than by provider is what keeps both true.
+    //
+    // A row written before this shipped has no Kind property, deserializes as null and stays in Created —
+    // which is what it has always been counted as, so no historical count silently changes shape.
+    //
+    // Scoped to Created deliberately, and the funnel is NOT clean after it: a refund attempt that never
+    // resolves is reaped to Expired by the same sweep that reaps a stale checkout (GetStalePendingAsync
+    // filters on Status/CreatedAt with no Kind), so it is still counted as abandonment on its rail —
+    // this same defect, one bucket over, and the Kind below is what will fix it (#5081). A monobank
+    // checkout separately raises two rows that both land in Created (#5082). Neither is introduced here.
+    private static string OutcomeFrom(string catalogued, PayloadDimensions? carrier) =>
+        catalogued == Created && carrier?.Kind is SettlementKind.Refund ? RefundCreated : catalogued;
 
+    // Deliberately does NOT throw on a payload it cannot read, even though the extractor contract
+    // permits it: the caller treats a throw as a declined row, which would drop the OUTCOME too — and the
+    // outcome is still known from the type alone for every row a refund attempt is not, so a bad payload
+    // has no business costing it. A row written before the provider was on these events has no such
+    // property and lands here as well, so "Unknown" also means "the log predates #5065", which is honest:
+    // it was a LiqPay guess before.
+    private static PayloadDimensions? PayloadCarrier(string payload)
+    {
         try
         {
-            carrier = JsonSerializer.Deserialize<ProviderCarrier>(payload);
+            return JsonSerializer.Deserialize<PayloadDimensions>(payload);
         }
         catch (JsonException)
         {
-            return Unknown;
+            return null;
         }
+    }
 
+    private static string ProviderFrom(PayloadDimensions? carrier)
+    {
         return carrier?.Provider switch
         {
             PaymentProvider.LiqPay => "LiqPay",
@@ -118,9 +150,13 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
         };
     }
 
-    // Reads ONE property out of the durable payload and ignores the rest, so it does not have to track
-    // the shape of three different events — nor break when one of them gains a field.
-    private sealed record ProviderCarrier([property: JsonPropertyName("Provider")] PaymentProvider? Provider);
+    // Reads only the properties the two dimensions need out of the durable payload and ignores the rest, so
+    // it does not have to track the shape of several different events — nor break when one of them gains a
+    // field. Both are nullable because most of those events carry neither: an absent property is not a
+    // wrong value, it is a different event or an older row.
+    private sealed record PayloadDimensions(
+        [property: JsonPropertyName("Provider")] PaymentProvider? Provider,
+        [property: JsonPropertyName("Kind")] SettlementKind? Kind);
 
     private static string ShortTypeName(string fullTypeName)
     {
