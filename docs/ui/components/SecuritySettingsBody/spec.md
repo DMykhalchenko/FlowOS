@@ -81,7 +81,23 @@ note below.
   `<FlowLineField Name="Email" Type="email">` pre-filled with the current address and a
   `.sec-edit` submit — the same shape the Password block below already uses inside this component.
 
-  Three things happen on one successful write, and none of them is optional:
+  **The row asks for the current password, and this is the strictest gate in the section.** It is not
+  symmetry with Password below — it is stricter than it looks, because this write moves the **login
+  identifier**. Without it, a session an attacker merely holds is a complete and irreversible takeover
+  with no knowledge of the password at all: POST the attacker's address → `UserName` moves with it →
+  `UpdateSecurityStampAsync` signs the **owner** out of every other session while `RefreshSignInAsync`
+  keeps the attacker in → the owner can no longer sign in, because the address they know is no longer the
+  user name → password reset now delivers to the attacker. Every step but the first already existed; the
+  first is the one this row would otherwise have added. Found in review of FlowOS#5015, before merge — the
+  first draft asked only for an active session while `change-password` demanded `CurrentPassword`, an
+  asymmetry that was **inverted**: the weaker gate sat in front of the stronger capability.
+
+  An account with **no** password is asked for none — the same split `HandleChangePassword` makes between
+  `ChangePasswordAsync` and `AddPasswordAsync`. A social-signup user has nothing to prove, the provider and
+  the session *are* the credential, and demanding a password would lock them out of their own address
+  permanently — which is the exact shape of defect this issue exists to fix.
+
+  Three things then happen on one successful write, and none of them is optional:
 
   - **`UserName` moves with `Email`.** `HandleLogin` calls `SignInManager.PasswordSignInAsync(request.Email, …)`,
     which resolves the account by **user name** (`FindByNameAsync`), and `FlowOSUser.CreatePlatformUser`
@@ -187,6 +203,7 @@ banner at all** — a silent success or a silent failure.
 | `error` | `email_invalid` | Identity refused the address as malformed (#5015) |
 | `error` | `email_taken` | another account already holds it — `DuplicateEmail`/`DuplicateUserName` (#5015) |
 | `error` | `email_unchanged` | submitted the address it already has; nothing was written and no letter sent (#5015) |
+| `error` | `password_incorrect` | re-authentication failed — asked only of an account that has a password (#5015) |
 | `error` | `confirmation_send_failed` | the address was **not** changed — the send is only reported this way for a *resend*, where sending is the entire act (#5015) |
 
 The `linked`/`link_failed` pair arrived with #3349, which is also when linking first worked: the callback

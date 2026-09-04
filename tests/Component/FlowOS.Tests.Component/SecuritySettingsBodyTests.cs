@@ -174,6 +174,27 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // The visible half of the re-authentication gate found in review. The endpoint refuses without it
+    // regardless, but a form that does not ASK for the password turns that refusal into a dead button —
+    // the person presses «Змінити пошту» and is told their password is wrong, having been asked for none.
+    [Fact]
+    public void EmailRow_AsksForTheCurrentPassword_WhenTheAccountHasOne()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [],
+            userStore: new PhoneCapableUserStore());
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(
+                "form[action='/account/change-email'] input[name='CurrentPassword']"));
+            // The positive half in the same run: the row it guards is present, so a passing assertion
+            // above cannot be a selector that matched nothing in a form that never rendered.
+            Assert.Single(cut.FindAll("form[action='/account/change-email'] input[name='Email']"));
+        });
+    }
+
     // The resend is the only way back through the #4787 booking gate once EmailConfirmed is false, so its
     // presence is the load-bearing half — a row that reports the state and offers no remedy is what the
     // verify-email page already had, and what this issue was filed to fix.

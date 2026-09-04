@@ -104,6 +104,12 @@
     margin: -4px 0 12px;
 }
 
+/* The reason line belongs to the address row above it, so it sits tight under that row rather than
+   floating between two fields as an equal third thing. */
+.sec-email-why {
+    margin: -6px 0 10px;
+}
+
 .sec-email-verify {
     display: flex;
     align-items: center;

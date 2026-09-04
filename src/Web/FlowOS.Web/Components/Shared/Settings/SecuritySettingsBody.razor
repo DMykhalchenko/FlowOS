@@ -84,6 +84,27 @@
         <FlowLineField Label="@Localizer["SecuritySettings.Email"]"
                        Name="Email" Type="email" Autocomplete="email" Required="true"
                        Value="@_email" />
+
+        @* Re-authentication, and the reason it is stricter here than it looks: this write moves the LOGIN
+           IDENTIFIER (UserName follows Email), so without a password a merely-borrowed session is a
+           complete, irreversible takeover — the owner is signed out of every other session and can no
+           longer sign in under the address they know. Found in review of #5015, before merge.
+           Asked only of an account that HAS a password: a social-signup user has none, and demanding one
+           would lock them out of their own address permanently — the same shape of defect this issue
+           exists to fix. Same split Password above makes between ChangePassword and AddPassword.
+
+           Its own label and its own reason line, NOT the Password section's «Поточний пароль» borrowed one
+           row up: a 390px shot of the first version showed the two rows reading as one ambiguous pair with
+           nothing on screen saying why an address needs a password. A person not told why a control
+           appeared assumes it is a mistake — and this control is the difference between a correction and a
+           takeover. *@
+        @if (_hasPassword)
+        {
+            <p class="flow-muted sec-email-why">@Localizer["SecuritySettings.ChangeEmailNeedsPassword"]</p>
+            <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
+                           Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+        }
+
         <button type="submit" class="sec-edit">@Localizer["SecuritySettings.ChangeEmail"]</button>
     </form>
 
@@ -288,6 +309,7 @@
                 "email_invalid"             => Localizer["SecuritySettings.Status.EmailInvalid"].Value,
                 "email_taken"               => Localizer["SecuritySettings.Status.EmailTaken"].Value,
                 "email_unchanged"           => Localizer["SecuritySettings.Status.EmailUnchanged"].Value,
+                "password_incorrect"        => Localizer["SecuritySettings.Status.PasswordIncorrect"].Value,
                 "confirmation_send_failed"  => Localizer["SecuritySettings.Status.ConfirmationSendFailed"].Value,
                 _ => Info switch
                 {

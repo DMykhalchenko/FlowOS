@@ -2678,6 +2678,12 @@
   <data name="SecuritySettings.Email" xml:space="preserve">
     <value>Електронна пошта</value>
   </data>
+  <data name="SecuritySettings.ChangeEmailNeedsPassword" xml:space="preserve">
+    <value>Поштою ви входите в акаунт, тому для її зміни потрібен пароль.</value>
+  </data>
+  <data name="SecuritySettings.ConfirmWithPassword" xml:space="preserve">
+    <value>Пароль, щоб підтвердити</value>
+  </data>
   <data name="SecuritySettings.ChangeEmail" xml:space="preserve">
     <value>Змінити пошту</value>
   </data>
@@ -2707,6 +2713,9 @@
   </data>
   <data name="SecuritySettings.Status.EmailUnchanged" xml:space="preserve">
     <value>Це вже ваша адреса — нічого не змінено.</value>
+  </data>
+  <data name="SecuritySettings.Status.PasswordIncorrect" xml:space="preserve">
+    <value>Пароль неправильний. Для зміни пошти він потрібен, бо саме поштою ви входите.</value>
   </data>
   <data name="SecuritySettings.Status.ConfirmationSendFailed" xml:space="preserve">
     <value>Зараз не вдалося надіслати лист. Спробуйте ще раз за кілька хвилин.</value>

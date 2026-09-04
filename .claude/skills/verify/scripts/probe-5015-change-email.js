@@ -44,18 +44,36 @@ const SETTINGS = '/me/settings?active=security';
   await nav(cdp, `${base}${SETTINGS}`);
   await sleep(1200);
 
-  await evaluate(cdp, `
+  const fill = async (pwd) => await evaluate(cdp, `
     (() => {
-      const f = document.querySelector('form[action="/account/change-email"] input[name="Email"]');
-      f.value = ${JSON.stringify(newEmail)};
-      f.dispatchEvent(new Event('input', { bubbles: true }));
-      f.dispatchEvent(new Event('change', { bubbles: true }));
-      return f.value;
+      const set = (sel, v) => {
+        const f = document.querySelector(sel);
+        if (!f) return false;
+        f.value = v;
+        f.dispatchEvent(new Event('input', { bubbles: true }));
+        f.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      };
+      set('form[action="/account/change-email"] input[name="Email"]', ${JSON.stringify(newEmail)});
+      return set('form[action="/account/change-email"] input[name="CurrentPassword"]', ${JSON.stringify(pwd)});
     })()`);
 
-  await evaluate(cdp,
-    `document.querySelector('form[action="/account/change-email"] button[type="submit"]').click()`);
-  await sleep(2500);
+  const submit = async () => {
+    await evaluate(cdp,
+      `document.querySelector('form[action="/account/change-email"] button[type="submit"]').click()`);
+    await sleep(2500);
+  };
+
+  // The gate first, WITH a wrong password — an "it worked" that was never made to fail is not evidence
+  // that the check exists.
+  await fill('definitely-not-the-password');
+  await submit();
+  console.log(`wrong password → url: ${await evaluate(cdp, 'location.search')}`);
+
+  await nav(cdp, `${base}${SETTINGS}`);
+  await sleep(1200);
+  await fill(password);
+  await submit();
 
   console.log(`after change, url: ${await evaluate(cdp, 'location.search')}`);
   console.log(`banner: ${await evaluate(cdp, `(document.querySelector('.flow-inline-message,[role="status"]')||{}).textContent||''`)}`);

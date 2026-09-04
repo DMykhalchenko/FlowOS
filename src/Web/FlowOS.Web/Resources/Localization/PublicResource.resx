@@ -2678,6 +2678,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.Email" xml:space="preserve">
     <value>Email address</value>
   </data>
+  <data name="SecuritySettings.ChangeEmailNeedsPassword" xml:space="preserve">
+    <value>Your email is how you sign in, so changing it needs your password.</value>
+  </data>
+  <data name="SecuritySettings.ConfirmWithPassword" xml:space="preserve">
+    <value>Password, to confirm</value>
+  </data>
   <data name="SecuritySettings.ChangeEmail" xml:space="preserve">
     <value>Change email</value>
   </data>
@@ -2707,6 +2713,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.Status.EmailUnchanged" xml:space="preserve">
     <value>That is already your address — nothing was changed.</value>
+  </data>
+  <data name="SecuritySettings.Status.PasswordIncorrect" xml:space="preserve">
+    <value>That password is not right. Changing your email needs it, because your email is how you sign in.</value>
   </data>
   <data name="SecuritySettings.Status.ConfirmationSendFailed" xml:space="preserve">
     <value>The letter could not be sent right now. Please try again in a few minutes.</value>

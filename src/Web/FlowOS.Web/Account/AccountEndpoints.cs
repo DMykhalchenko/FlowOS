@@ -83,8 +83,14 @@ public static class AccountEndpoints
 
         // #5015 — native POST for the same reason /account/change-password is one: the write bumps the
         // security stamp, so the auth cookie must be re-issued in the response.
+        //
+        // Both of these sit behind ONE per-account allowance, deliberately (review finding, #5015): they
+        // spend the same finite resource — outbound mail to a person-supplied address, paid for in this
+        // domain's sending reputation. Capping only the resend would leave the cheaper flood open, since
+        // change-email sends to an ARBITRARY address rather than to the account's own.
         app.MapPost("/account/change-email", HandleChangeEmail)
            .RequireAuthorization()
+           .RequireRateLimiting("account-email")
            .DisableAntiforgery();
 
         // #5015 — the dedicated resend the verify-email page never had. Rate-limited per ACCOUNT, not per
@@ -92,7 +98,7 @@ public static class AccountEndpoints
         // a phone network) must not spend someone else's allowance.
         app.MapPost("/account/resend-confirmation", HandleResendConfirmation)
            .RequireAuthorization()
-           .RequireRateLimiting("resend-confirmation")
+           .RequireRateLimiting("account-email")
            .DisableAntiforgery();
 
         // Processing handler lives at a distinct path from the Blazor @page "/account/verify-email"
@@ -594,6 +600,36 @@ public static class AccountEndpoints
         if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
             return Results.Redirect($"{Back}&error=email_unchanged");
 
+        // RE-AUTHENTICATION, and it is not optional here (found in review of #5015, before merge).
+        //
+        // The first draft of this handler asked only for an active session, while HandleChangePassword
+        // above demands CurrentPassword — an inverted asymmetry, because by the design below THIS write is
+        // the one that rewrites the LOGIN IDENTIFIER. Without the check, a session an attacker holds and no
+        // password at all is a complete, irreversible account takeover: POST here with their own address →
+        // UserName moves with it → UpdateSecurityStampAsync signs the OWNER out of every other session
+        // while RefreshSignInAsync keeps the attacker in → the owner can no longer sign in, because the
+        // address they know is no longer the user name → password reset now delivers to the attacker. Every
+        // step after the first already existed; the first is the one this feature would have added.
+        //
+        // A person with NO password is the same case HandleChangePassword answers with AddPasswordAsync:
+        // there is nothing to prove, because the password is not what secures the account — the social
+        // provider and this session are. Demanding one would lock every social-signup user out of their own
+        // address permanently, which is the shape of defect this whole issue is about.
+        // Read straight from the form rather than as a record parameter, for the reason #2168 records at
+        // HandleRegister above: the form mapper does not honour a C# optional-parameter default, so a
+        // nullable positional on the request record makes the field MANDATORY — and the account that omits
+        // it is precisely the passwordless one this check is meant to wave through. It answered with a bare
+        // 400 error page, not with a message about a password.
+        var currentPassword = ctx.Request.HasFormContentType
+            ? ctx.Request.Form["CurrentPassword"].ToString()
+            : string.Empty;
+
+        if (await userManager.HasPasswordAsync(user) &&
+            !await userManager.CheckPasswordAsync(user, currentPassword))
+        {
+            return Results.Redirect($"{Back}&error=password_incorrect");
+        }
+
         // UserName MOVES WITH Email. HandleLogin above calls PasswordSignInAsync(request.Email, …), which
         // resolves the account by USER NAME (FindByNameAsync), and CreatePlatformUser sets UserName = email
         // at registration. Writing Email alone would leave the person signing in with the address they just
@@ -618,8 +654,9 @@ public static class AccountEndpoints
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
-            // Restore the instance: it is tracked by the circuit's DbContext, and leaving the rejected
-            // values on it would let an unrelated later save commit them.
+            // Restore the instance before returning. It is tracked by the request-scoped DbContext this
+            // endpoint resolved the user from — not a circuit's, this is a minimal-API handler — so the
+            // rejected values would otherwise sit on a tracked entity for the rest of the request.
             user.UserName = previousUserName;
             user.Email = previousEmail;
 

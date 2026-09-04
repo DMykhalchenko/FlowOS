@@ -112,10 +112,10 @@ internal static class SecurityExtensions
         var feedbackWindowMinutes = feedbackSection.GetValue("WindowMinutes", 10);
 
         // #5015 — same config-driven, toggleable shape as Conversion/Feedback above.
-        var resendConfirmationSection = configuration.GetSection("RateLimiting:ResendConfirmation");
-        var resendConfirmationEnabled = resendConfirmationSection.GetValue("Enabled", true);
-        var resendConfirmationPermitLimit = resendConfirmationSection.GetValue("PermitLimit", 3);
-        var resendConfirmationWindowMinutes = resendConfirmationSection.GetValue("WindowMinutes", 10);
+        var accountEmailSection = configuration.GetSection("RateLimiting:AccountEmail");
+        var accountEmailEnabled = accountEmailSection.GetValue("Enabled", true);
+        var accountEmailPermitLimit = accountEmailSection.GetValue("PermitLimit", 3);
+        var accountEmailWindowMinutes = accountEmailSection.GetValue("WindowMinutes", 10);
 
         services.AddRateLimiter(options =>
         {
@@ -186,7 +186,9 @@ internal static class SecurityExtensions
                 });
             });
 
-            // #5015 — resending the email-confirmation letter. Partitioned per ACCOUNT rather than per IP:
+            // #5015 — the two account-email doors (change-email and resend-confirmation) share ONE
+            // allowance, because they spend one resource: outbound mail to a person-supplied address, paid
+            // for in this domain's sending reputation. Partitioned per ACCOUNT rather than per IP:
             // the endpoint is authenticated, so the account is the thing worth capping, and an IP partition
             // would let one person on a studio's wifi spend everyone else's allowance. Keyed on the user id
             // claim rather than on the name, because the sibling change-email write moves UserName — a name
@@ -195,19 +197,19 @@ internal static class SecurityExtensions
             // 3 per 10 minutes: a person who did not get the letter tries again, checks spam, tries once
             // more. Anything above that is a script or a mistake, and each permit spends real mail
             // reputation on a domain FlowOS shares with every other letter it sends.
-            options.AddPolicy("resend-confirmation", context =>
+            options.AddPolicy("account-email", context =>
             {
                 var key = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
                     ?? context.User.FindFirst("sub")?.Value
                     ?? ResolveClientIp(context);
 
-                if (!resendConfirmationEnabled)
+                if (!accountEmailEnabled)
                     return RateLimitPartition.GetNoLimiter(key);
 
                 return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = resendConfirmationPermitLimit,
-                    Window = TimeSpan.FromMinutes(resendConfirmationWindowMinutes),
+                    PermitLimit = accountEmailPermitLimit,
+                    Window = TimeSpan.FromMinutes(accountEmailWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

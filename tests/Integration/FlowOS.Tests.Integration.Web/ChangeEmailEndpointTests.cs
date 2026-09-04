@@ -25,6 +25,8 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class ChangeEmailEndpointTests : IDisposable
 {
+    private const string Pw = "Correct!Horse#2026";
+
     private readonly ChangeEmailWebFactory _factory = new();
 
     public void Dispose() => _factory.Dispose();
@@ -37,9 +39,10 @@ public sealed class ChangeEmailEndpointTests : IDisposable
     [Fact]
     public async Task ChangingEmail_MovesTheUserNameWithIt_SoSignInStillFindsTheAccount()
     {
-        var userId = await SeedUserAsync("old@flowos.local", confirmed: true);
+        var userId = await SeedUserAsync("old@flowos.local", confirmed: true, password: Pw);
 
-        var response = await PostAsync(userId, "/account/change-email", ("Email", "new@flowos.local"));
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "new@flowos.local"), ("CurrentPassword", Pw));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains("ok=email", response.Headers.Location?.OriginalString);
@@ -65,9 +68,10 @@ public sealed class ChangeEmailEndpointTests : IDisposable
     [Fact]
     public async Task ChangingEmail_ClearsTheConfirmedFlag_AndSendsAFreshLetterToTheNewAddress()
     {
-        var userId = await SeedUserAsync("confirmed@flowos.local", confirmed: true);
+        var userId = await SeedUserAsync("confirmed@flowos.local", confirmed: true, password: Pw);
 
-        await PostAsync(userId, "/account/change-email", ("Email", "moved@flowos.local"));
+        await PostAsync(userId, "/account/change-email",
+            ("Email", "moved@flowos.local"), ("CurrentPassword", Pw));
 
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -87,9 +91,10 @@ public sealed class ChangeEmailEndpointTests : IDisposable
     public async Task ChangingEmail_ToAnAddressAnotherAccountHolds_IsRefused_AndChangesNothing()
     {
         await SeedUserAsync("taken@flowos.local", confirmed: true);
-        var userId = await SeedUserAsync("mine@flowos.local", confirmed: true);
+        var userId = await SeedUserAsync("mine@flowos.local", confirmed: true, password: Pw);
 
-        var response = await PostAsync(userId, "/account/change-email", ("Email", "taken@flowos.local"));
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "taken@flowos.local"), ("CurrentPassword", Pw));
 
         Assert.Contains("error=email_taken", response.Headers.Location?.OriginalString);
 
@@ -110,9 +115,10 @@ public sealed class ChangeEmailEndpointTests : IDisposable
     [Fact]
     public async Task SubmittingTheSameAddress_ChangesNothing_AndKeepsTheConfirmedFlag()
     {
-        var userId = await SeedUserAsync("same@flowos.local", confirmed: true);
+        var userId = await SeedUserAsync("same@flowos.local", confirmed: true, password: Pw);
 
-        var response = await PostAsync(userId, "/account/change-email", ("Email", "SAME@flowos.local"));
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "SAME@flowos.local"), ("CurrentPassword", Pw));
 
         Assert.Contains("error=email_unchanged", response.Headers.Location?.OriginalString);
 
@@ -122,6 +128,59 @@ public sealed class ChangeEmailEndpointTests : IDisposable
 
         Assert.True(user!.EmailConfirmed);
         Assert.Null(_factory.Mailer.LastRecipient);
+    }
+
+    // Found in review, before merge. This write moves the LOGIN IDENTIFIER, so a session alone must not be
+    // enough: a borrowed session plus no password at all would otherwise be a complete, irreversible
+    // takeover — the owner signed out everywhere and unable to sign back in, because the address they know
+    // is no longer the user name, with password reset delivering to the attacker.
+    [Fact]
+    public async Task ChangingEmail_WithoutTheCurrentPassword_IsRefused_AndChangesNothing()
+    {
+        var userId = await SeedUserAsync("guarded@flowos.local", confirmed: true, password: Pw);
+
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "attacker@flowos.local"), ("CurrentPassword", "not-the-password"));
+
+        Assert.Contains("error=password_incorrect", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        Assert.Equal("guarded@flowos.local", user!.Email);
+        Assert.Equal("guarded@flowos.local", user.UserName);
+        Assert.True(user.EmailConfirmed);
+        Assert.Null(_factory.Mailer.LastRecipient);
+    }
+
+    [Fact]
+    public async Task ChangingEmail_WithTheCurrentPassword_Succeeds()
+    {
+        var userId = await SeedUserAsync("knows@flowos.local", confirmed: true, password: Pw);
+
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "knows-new@flowos.local"), ("CurrentPassword", Pw));
+
+        Assert.Contains("ok=email", response.Headers.Location?.OriginalString);
+    }
+
+    // The control the gate needs, and the reason it is conditional. A social-signup account has NO
+    // password — demanding one would lock every such person out of their own address permanently, which is
+    // the exact defect this issue exists to fix, reintroduced by its own security fix.
+    [Fact]
+    public async Task ChangingEmail_OnAnAccountWithNoPassword_IsNotBlockedByTheGate()
+    {
+        var userId = await SeedUserAsync("social@flowos.local", confirmed: true, password: null);
+
+        var response = await PostAsync(userId, "/account/change-email", ("Email", "social-new@flowos.local"));
+
+        Assert.Contains("ok=email", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        Assert.Equal("social-new@flowos.local", user!.UserName);
     }
 
     [Fact]
@@ -181,14 +240,17 @@ public sealed class ChangeEmailEndpointTests : IDisposable
         return await client.SendAsync(request);
     }
 
-    private async Task<Guid> SeedUserAsync(string email, bool confirmed)
+    // password: null seeds a social-signup shaped account — one that HasPasswordAsync answers false for.
+    private async Task<Guid> SeedUserAsync(string email, bool confirmed, string? password = null)
     {
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
         var user = FlowOSUser.CreatePlatformUser(email);
         user.EmailConfirmed = confirmed;
-        var created = await userManager.CreateAsync(user);
+        var created = password is null
+            ? await userManager.CreateAsync(user)
+            : await userManager.CreateAsync(user, password);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
 
         return user.Id;
