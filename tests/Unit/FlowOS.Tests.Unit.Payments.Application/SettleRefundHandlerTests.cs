@@ -166,7 +166,9 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
+        provider.RefundAsync(
+            Arg.Is<RefundReference>(r => r.Payee == ConnectionOwner.Studio(Tenant) && r.ChargeOrderRef == original.ProviderOrderRef),
+            10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         payments.NextSaveLosesTheConcurrencyRace = true;
@@ -187,7 +189,7 @@ public sealed class SettleRefundHandlerTests
         Assert.Equal(PaymentStatus.Refunded, original.Status);
         // The provider is dispatched to EXACTLY once — a retry re-persists the already-known result, it
         // never re-calls the provider (which would risk a duplicate refund attempt at the bank).
-        await provider.Received(1).RefundAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+        await provider.Received(1).RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

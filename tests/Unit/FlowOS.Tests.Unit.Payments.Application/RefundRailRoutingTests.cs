@@ -183,7 +183,7 @@ public sealed class RefundRailRoutingTests
         await env.Payments.AddAsync(attempt, CancellationToken.None);
         env.Stuck.Add(attempt);
 
-        env.Monobank.CheckStatusAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        env.Monobank.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         var repo = (StuckAwarePaymentRepository)env.Payments;
@@ -198,8 +198,7 @@ public sealed class RefundRailRoutingTests
         Assert.True(repo.FindCallCount > findsBefore);
         Assert.Equal(0, resolved);
         Assert.Equal(PaymentStatus.Completed, attempt.Status);
-        await env.Monobank.Received(1).CheckStatusAsync(
-            Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await env.Monobank.Received(1).CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>());
     }
 
     // ...and a stuck row on an unsupported rail is SKIPPED rather than thrown on: this is a batch, and a
