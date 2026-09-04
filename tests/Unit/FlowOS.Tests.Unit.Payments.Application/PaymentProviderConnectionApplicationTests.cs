@@ -75,6 +75,7 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // not here; a fake that could return false on demand would only ever prove the handler reads
     // the bool it was handed.
     public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
+    public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);
 }
 
 public sealed class PaymentProviderConnectionApplicationTests

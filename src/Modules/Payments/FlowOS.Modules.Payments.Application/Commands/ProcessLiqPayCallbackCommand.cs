@@ -99,6 +99,65 @@ public sealed class ProcessLiqPayCallbackHandler
             return PaymentDto.From(payment);
         }
 
+        await ApplyPaymentStatusAsync(payment, command, now, cancellationToken).ConfigureAwait(false);
+
+        if (command.Status is "success" or "sandbox" && !string.IsNullOrWhiteSpace(command.CardToken))
+        {
+            var display = ParseCardMask(command.CardMask, command.CardBrand);
+            await _saveStoredPaymentMethod.HandleAsync(
+                new SaveStoredPaymentMethodCommand(
+                    command.TenantId, payment.ClientId, PaymentProvider.LiqPay,
+                    new ProviderToken(command.CardToken), display),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        // #5064 — Payment now carries an xmin concurrency token: PaymentExpiryWorker (or another
+        // authoritative writer) can settle this exact row between our read above and this write. Reload
+        // and reapply ONCE — Payment.IsSettleable already accepts a re-application against whatever the
+        // winner left behind (Pending or Expired). The wallet/card-token side effect above is NOT re-run
+        // on retry: it already succeeded against this same tracked DbContext and rides along into the
+        // retry's commit unchanged (also true of connection.MarkVerified above, untouched by Payment's
+        // own concurrency token) — running it again would risk a duplicate write against a row that never
+        // actually rolled back.
+        if (!await _repository.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+        {
+            var reloaded = await _repository
+                .FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (reloaded is null)
+                return PaymentDto.From(payment); // gone by the time we retried — report what we last knew.
+
+            if (reloaded.IsSettleable)
+                await ApplyPaymentStatusAsync(reloaded, command, now, cancellationToken).ConfigureAwait(false);
+
+            if (!await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
+                // Bounded to one retry. LiqPay carries no delivery-retry guarantee as strong as monobank's,
+                // so silently dropping the client-visible result would be worse than reporting the current
+                // (post-race) truth — which is what the caller gets back either way.
+                _logger.LogWarning(
+                    "LiqPay callback for order {OrderId} lost the concurrency race twice; returning the payment's current state without a further retry.",
+                    command.OrderId);
+
+            return PaymentDto.From(reloaded);
+        }
+
+        return PaymentDto.From(payment);
+    }
+
+    // #3832 — the failure branch is a WHITELIST, not an else: LiqPay posts to this callback on
+    // intermediate statuses too (wait_secure, 3ds_verify, otp_verify, processing, try_again,
+    // hold_wait…), and none of those is a refusal. The catch-all marked such a payment Failed while its
+    // checkout was still live — already wrong, and merely invisible while nothing consumed
+    // PaymentFailed. It stops being invisible the moment a subscriber acts on the event:
+    // ReleaseSeatOnPaymentFailedHandler cancels the student's booking mid-3DS, the cancellation voids
+    // the order, and the genuine "success" that follows is then swallowed by the IsSettleable guard
+    // above — the bank has the money and FlowOS records neither the settlement nor the seat. An
+    // unrecognised status therefore leaves the payment UNCHANGED and says so: guessing "failed" from an
+    // unknown word is the one answer that cannot be walked back.
+    private async Task ApplyPaymentStatusAsync(
+        Payment payment, ProcessLiqPayCallbackCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         if (command.Status is "success" or "sandbox")
         {
             payment.MarkCompleted(command.Data, now);
@@ -112,35 +171,12 @@ public sealed class ProcessLiqPayCallbackHandler
             if (order is { IsVoided: true })
                 payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
         }
-        // #3832 — the failure branch is a WHITELIST, not an else, for the same reason #3830 made Monobank's
-        // one: LiqPay posts to this callback on intermediate statuses too (wait_secure, 3ds_verify,
-        // otp_verify, processing, try_again, hold_wait…), and none of those is a refusal. The catch-all
-        // marked such a payment Failed while its checkout was still live — already wrong, and merely
-        // invisible while nothing consumed PaymentFailed. It stops being invisible the moment a subscriber
-        // acts on the event: ReleaseSeatOnPaymentFailedHandler cancels the student's booking mid-3DS, the
-        // cancellation voids the order, and the genuine "success" that follows is then swallowed by the
-        // IsSettleable guard above — the bank has the money and FlowOS records neither the settlement nor
-        // the seat. An unrecognised status therefore leaves the payment UNCHANGED and says so: guessing
-        // "failed" from an unknown word is the one answer that cannot be walked back.
         else if (command.Status is "failure" or "error" or "reversed")
             payment.MarkFailed(command.FailureCode ?? "payment.provider_failed", command.Data, now);
         else
             _logger.LogWarning(
                 "LiqPay callback for order {OrderId} carried a non-terminal or unrecognised status {Status}; payment left unchanged.",
                 command.OrderId, command.Status);
-
-        if (command.Status is "success" or "sandbox" && !string.IsNullOrWhiteSpace(command.CardToken))
-        {
-            var display = ParseCardMask(command.CardMask, command.CardBrand);
-            await _saveStoredPaymentMethod.HandleAsync(
-                new SaveStoredPaymentMethodCommand(
-                    command.TenantId, payment.ClientId, PaymentProvider.LiqPay,
-                    new ProviderToken(command.CardToken), display),
-                cancellationToken).ConfigureAwait(false);
-        }
-
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return PaymentDto.From(payment);
     }
 
     // sender_card_mask2 format "473118*50" — brand comes from LiqPay's own sender_card_type field

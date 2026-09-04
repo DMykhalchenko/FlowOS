@@ -172,6 +172,34 @@ public sealed class PaymentRepository : IPaymentRepository
         }
     }
 
+    /// <summary>See <see cref="IPaymentRepository.TrySaveConcurrentlyAsync"/> for the contract.</summary>
+    public async Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken cancellationToken)
+    {
+        var before = new HashSet<object>(
+            _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity),
+            ReferenceEqualityComparer.Instance);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Same detach discipline as TrySaveChangesAsync's duplicate-order-id catch: drop only what
+            // THIS attempt added (the payment's own outbox rows), never every Added entry — a scope may
+            // be holding another caller's pending work (e.g. LiqPay's connection.MarkVerified stamp,
+            // which is untouched by Payment's concurrency token and stays tracked for a caller's retry).
+            foreach (var added in _db.ChangeTracker.Entries()
+                         .Where(e => e.State == EntityState.Added && !before.Contains(e.Entity))
+                         .ToList())
+                added.State = EntityState.Detached;
+
+            _db.Entry(payment).State = EntityState.Detached;
+            return false;
+        }
+    }
+
     // ONLY the order-id index answers false. This transaction carries the payment, the connection's
     // verification stamp and the outbox rows, so a blanket unique-violation catch would report
     // `payment.order_id_exists` for a collision that had nothing to do with the order id — a wrong answer

@@ -129,6 +129,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.StoredMethodTokenRequired] = "Токен збереженої картки є обов'язковим.",
         [DomainErrorCodes.Payment.StoredMethodTokenHashRequired] = "Хеш токена збереженої картки є обов'язковим.",
         [DomainErrorCodes.Payment.StoredMethodNotFound] = "Збережений спосіб оплати не знайдено.",
+        [DomainErrorCodes.Payment.ConcurrentModification] = "Цей платіж щойно змінився. Оновіть сторінку і перевірте його поточний стан.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Ім'я практика є обов'язковим.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Профіль практика не знайдено.",
@@ -301,6 +302,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.StoredMethodTokenRequired] = "A stored card token is required.",
         [DomainErrorCodes.Payment.StoredMethodTokenHashRequired] = "A stored card token hash is required.",
         [DomainErrorCodes.Payment.StoredMethodNotFound] = "Stored payment method not found.",
+        [DomainErrorCodes.Payment.ConcurrentModification] = "This payment just changed. Refresh the page and check its current status.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Practitioner display name is required.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Practitioner profile not found.",
@@ -408,6 +410,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Payment.InvalidSignature => 400,
         DomainErrorCodes.Payment.LiqPayNotConfigured => 503,
         DomainErrorCodes.Payment.StoredMethodNotFound => 404,
+        DomainErrorCodes.Payment.ConcurrentModification => 409,
         DomainErrorCodes.Booking.WaitlistEntryNotFound => 404,
         DomainErrorCodes.Practitioner.ProfileNotFound => 404,
         DomainErrorCodes.Practitioner.ProfileAlreadyDeleted => 404,

@@ -153,4 +153,31 @@ public interface IPaymentRepository
     /// The detaching below is defence against the likeliest slip, not a guarantee of a clean context.</para>
     /// </remarks>
     Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Commits <paramref name="payment"/>'s pending changes; <c>false</c> when a concurrent authoritative
+    /// write already changed this row underneath us (xmin mismatch, #5064) — <paramref name="payment"/> is
+    /// then DETACHED, so a fresh <c>FindAsync</c>/<c>FindByXAsync</c> on the same repository returns the
+    /// row's true current state rather than the identity map's stale tracked copy.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Unlike <see cref="TrySaveChangesAsync"/>, a <c>false</c> here does NOT require abandoning
+    /// the scope.</b> That method's contract exists because an INSERT race can leave a SIBLING aggregate's
+    /// event stranded in the outbox (the connection's own event, in that method's own case) — this method
+    /// is for an UPDATE race on <c>Payment</c> alone, where only the payment itself (and any outbox row its
+    /// OWN events produced this attempt) needs detaching. A caller processing a BATCH of distinct payments
+    /// in one scope (the expiry sweep, the reconcile sweep) can safely continue to the next row. This holds
+    /// only because none of this method's current callers mutate a SIBLING aggregate in the same unsaved
+    /// unit of work as the conflicting payment — a future caller that does must mirror
+    /// <see cref="TrySaveChangesAsync"/>'s scope-abandon contract instead, not assume this one's.</para>
+    ///
+    /// <para><b>What a caller does with <c>false</c> differs by role, not by this method</b> — a
+    /// presumption-checking sweep (expiry worker, reconcile sweep) simply skips the row and lets its next
+    /// tick re-query; a webhook (the authoritative source) reloads the row fresh and re-applies its SAME
+    /// transition, because <c>Payment.IsSettleable</c> already accepts a re-application against whatever
+    /// the winner left behind (<c>Pending</c> or <c>Expired</c>) — the transition itself was never wrong,
+    /// only its target row went stale underneath it. The host's manual Accept surfaces the conflict instead
+    /// of silently replaying a human's explicit assertion against state they have not seen.</para>
+    /// </remarks>
+    Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken cancellationToken);
 }

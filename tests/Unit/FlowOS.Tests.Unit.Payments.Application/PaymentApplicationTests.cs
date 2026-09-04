@@ -166,6 +166,25 @@ file sealed class FakePaymentRepository : IPaymentRepository
         SaveCount++;
         return Task.FromResult(true);
     }
+
+    // #5064 — whether the xmin token actually rejects a concurrent writer is a PostgreSQL fact, proved
+    // against a real database elsewhere. What this flag is for is the call-site behavior nothing else
+    // covers: that a lost race is turned into a reload-and-retry (webhooks) or a skip-and-log (sweeps),
+    // never propagated or silently overwritten. One-shot, like a real race: the SECOND attempt on the
+    // same row is not itself racing anyone.
+    public bool NextSaveLosesTheConcurrencyRace { get; set; }
+
+    public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct)
+    {
+        if (NextSaveLosesTheConcurrencyRace)
+        {
+            NextSaveLosesTheConcurrencyRace = false;
+            return Task.FromResult(false);
+        }
+
+        SaveCount++;
+        return Task.FromResult(true);
+    }
 }
 
 // #2872 — a seedable connection store so a handler test can exercise "connection Connected" vs "no
@@ -1365,6 +1384,32 @@ public sealed class PaymentApplicationTests
         Assert.NotNull(payment.RefundOwedAt);
     }
 
+    // #5064 — whether the xmin token itself rejects a concurrent writer is proved against a real database
+    // elsewhere (PaymentConcurrencyRaceTests). What this covers is the ONLY thing a fake can prove: that
+    // losing the race does not throw or silently drop the settlement — the handler reloads and reapplies
+    // the same transition, and the payment ends up Completed rather than stuck on whatever the loser saw.
+    [Fact]
+    public async Task ProcessMonobankCallback_LosesConcurrencyRaceOnce_RetriesAndStillCompletes()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_retry" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-retry", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        repo.NextSaveLosesTheConcurrencyRace = true;
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_retry", "success", null, "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_retry"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+    }
+
     // #3830 — an INTERMEDIATE status is not a refusal. Monobank's webhook fires on every status change,
     // and the failure branch used to be a bare else, so a hold placed on a live invoice marked the payment
     // Failed. That was invisible while nothing consumed MonobankPaymentFailed; once a subscriber cancels
@@ -1832,7 +1877,7 @@ public sealed class PaymentApplicationTests
                 new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-key"), CancellationToken.None));
         Assert.Equal("payment.provider_disconnect_blocked_pending_payments", blocked.Message);
 
-        var expired = await new ExpireStalePaymentsHandler(repo).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
+        var expired = await new ExpireStalePaymentsHandler(repo, NullLogger<ExpireStalePaymentsHandler>.Instance).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
         Assert.Equal(1, expired);
 
         // The guard is untouched — the row simply stopped being Pending, which is the whole shape of the
@@ -1841,6 +1886,27 @@ public sealed class PaymentApplicationTests
         // credential is proven and this row is its own payee's.)
         await Rotate(repo, connections).HandleAsync(
             new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, "new-key"), CancellationToken.None);
+    }
+
+    // #5064 — a lost race against an authoritative writer (a webhook, the host's manual Accept) must be
+    // skipped, not thrown, and must not stop the sweep from continuing with the REST of its batch. The
+    // real xmin-token race is proved against a real database elsewhere (PaymentConcurrencyRaceTests);
+    // this is the call-site behavior nothing else covers.
+    [Fact]
+    public async Task ExpireStalePayments_SkipsARowThatLostTheConcurrencyRace_AndStillExpiresTheRest()
+    {
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-raced");
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-not-raced");
+
+        repo.NextSaveLosesTheConcurrencyRace = true;
+
+        var expired = await new ExpireStalePaymentsHandler(repo, NullLogger<ExpireStalePaymentsHandler>.Instance)
+            .HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
+
+        // One row lost its race (not counted, not thrown); the sibling row in the same batch still
+        // settles — a single conflict must not poison the rest of the sweep.
+        Assert.Equal(1, expired);
     }
 
     // The control, and the one that would catch a TTL applied to the wrong field or a sweep that expires
@@ -1852,7 +1918,7 @@ public sealed class PaymentApplicationTests
         var connections = new FakeProviderConnectionRepository(ProvenConnectionTo(PaymentProvider.LiqPay));
         await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-in-flight");
 
-        var expired = await new ExpireStalePaymentsHandler(repo).HandleAsync(
+        var expired = await new ExpireStalePaymentsHandler(repo, NullLogger<ExpireStalePaymentsHandler>.Instance).HandleAsync(
             new ExpireStalePaymentsCommand(DateTimeOffset.UtcNow, TimeSpan.FromHours(24)), CancellationToken.None);
 
         Assert.Equal(0, expired);
@@ -1899,7 +1965,7 @@ public sealed class PaymentApplicationTests
         await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-in-flight");
         var before = repo.SaveCount;
 
-        await new ExpireStalePaymentsHandler(repo).HandleAsync(
+        await new ExpireStalePaymentsHandler(repo, NullLogger<ExpireStalePaymentsHandler>.Instance).HandleAsync(
             new ExpireStalePaymentsCommand(DateTimeOffset.UtcNow, TimeSpan.FromHours(24)), CancellationToken.None);
 
         Assert.Equal(before, repo.SaveCount);
@@ -1914,7 +1980,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
         await APendingLiqPayPaymentAsync(repo, sig, "order-late-callback");
-        await new ExpireStalePaymentsHandler(repo).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
+        await new ExpireStalePaymentsHandler(repo, NullLogger<ExpireStalePaymentsHandler>.Instance).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
 
         await LiqPayCallback(repo, sig, new FakeProviderConnectionRepository(ConnectedTo(PaymentProvider.LiqPay)))
             .HandleAsync(
@@ -1923,6 +1989,40 @@ public sealed class PaymentApplicationTests
 
         var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-late-callback", CancellationToken.None);
         Assert.Equal(PaymentStatus.Completed, payment!.Status);
+    }
+
+    // ── Host manual Accept (#5064) ─────────────────────────────────────────
+    [Fact]
+    public async Task AcceptPayment_HappyPath_MarksAccepted()
+    {
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-accept-happy");
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-accept-happy", CancellationToken.None);
+
+        await new AcceptPaymentHandler(repo).HandleAsync(
+            new AcceptPaymentCommand(Tenant, payment!.Id, "cash"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Accepted, payment.Status);
+    }
+
+    // A host clicking Accept is a human asserting something about a row they are looking at RIGHT NOW —
+    // unlike a background sweep or a webhook, a lost race here must surface rather than silently replay
+    // the host's assertion against state they have not seen (the row may have just been auto-settled by
+    // a webhook, or presumed abandoned by the expiry sweep).
+    [Fact]
+    public async Task AcceptPayment_LosesConcurrencyRace_ThrowsConcurrentModification()
+    {
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-accept-race");
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-accept-race", CancellationToken.None);
+
+        repo.NextSaveLosesTheConcurrencyRace = true;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new AcceptPaymentHandler(repo).HandleAsync(
+                new AcceptPaymentCommand(Tenant, payment!.Id, "cash"), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.ConcurrentModification, ex.Message);
     }
 
     // ── Monobank invoice reconciliation (#5053) ───────────────────────────
