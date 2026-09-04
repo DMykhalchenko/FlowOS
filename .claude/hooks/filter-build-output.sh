@@ -1,70 +1,24 @@
 #!/usr/bin/env bash
+# PreToolUse(Bash) hook — build-output filter.
+# Thin wrapper: the logic lives in filter-build-output.py (single source of truth, shlex-based
+# parsing). Forwards stdin to it. Fail-open if python3 is unavailable — this hook trims output and
+# must never wedge a build.
+#
+# It deliberately does NOT delegate to filter-build-output.ps1 when pwsh is present: this hook runs
+# for the BASH tool, so it must emit bash. `.claude/settings.json` wires the .ps1 under its own
+# `PowerShell` matcher. The old delegation fired on every Linux agent host (pwsh is installed there
+# for dev.ps1) and handed bash a PowerShell pipeline — flowos-ops#1594.
 
-# On Windows, delegate to the PowerShell implementation when pwsh is available.
-if command -v pwsh >/dev/null 2>&1; then
-  exec pwsh -NoProfile -NonInteractive -File "$(dirname -- "$0")/filter-build-output.ps1"
+dir="$(dirname -- "$0")"
+logic="$dir/filter-build-output.py"
+
+# Both conditions matter, and the FILE one is not paranoia: `python3 <missing-file>` exits 2, and a
+# PreToolUse hook exiting 2 BLOCKS the tool call. A renamed or unreadable logic file would turn a hook
+# whose whole contract is "never wedge a build" into a blanket block on every Bash command.
+if command -v python3 >/dev/null 2>&1 && [ -r "$logic" ]; then
+  exec python3 "$logic"
 fi
 
-# PreToolUse(Bash) hook: trims the bulk of MSBuild/dotnet build output before it
-# reaches the model's context. It rewrites a known-verbose build/test command to
-# pipe through a noise filter, dropping only the per-project "Project -> .../X.dll"
-# success lines (and restore chatter) while keeping every warning, error, test
-# result, and summary. The original exit code is preserved via PIPESTATUS, so a
-# failing build is never masked. Set FLOWOS_BUILD_FILTER=off to disable.
-
-set -euo pipefail
-
-payload="$(cat)"
-
-extract_command() {
-  if command -v jq >/dev/null 2>&1; then
-    printf '%s' "$payload" | jq -r '.tool_input.command // ""'
-  elif command -v python3 >/dev/null 2>&1; then
-    printf '%s' "$payload" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("command",""))'
-  else
-    printf '%s' "$payload" | grep -oP '"command"\s*:\s*"\K(\\.|[^"\\])*' | head -1 || true
-  fi
-}
-
-cmd="$(extract_command)"
-
-# Disabled by env override.
-if [ "${FLOWOS_BUILD_FILTER:-on}" = "off" ]; then
-  echo '{}'
-  exit 0
-fi
-
-# Only target known-verbose build/test commands.
-case "$cmd" in
-*"dotnet build"* | *"dotnet test"* | *"dev.ps1 fast"* | *"dev.ps1 ci"* | *"dev.ps1 coverage"* | *"dev.ps1 integration"*) ;;
-*)
-  echo '{}'
-  exit 0
-  ;;
-esac
-
-# Leave commands that already pipe, redirect, or chain alone — rewriting them is unsafe.
-case "$cmd" in
-*"|"* | *">"* | *"&&"* | *";"*)
-  echo '{}'
-  exit 0
-  ;;
-esac
-
-# Drop only provably-noise lines; keep warnings, errors, summaries, and everything else.
-noise='^[[:space:]]+[^[:space:]].*[[:space:]]->[[:space:]].*\.(dll|exe)$|^[[:space:]]+Determining projects to restore|^[[:space:]]+All projects are up-to-date for restore'
-filtered="{ ${cmd} ; } 2>&1 | grep -Ev '${noise}' ; exit \${PIPESTATUS[0]}"
-
-emit() {
-  if command -v jq >/dev/null 2>&1; then
-    jq -nc --arg c "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"allow",updatedInput:{command:$c}}}'
-  elif command -v python3 >/dev/null 2>&1; then
-    python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","updatedInput":{"command":sys.argv[1]}}}))' "$1"
-  else
-    # Cannot safely build JSON without a tool — run the command unmodified.
-    echo '{}'
-  fi
-}
-
-emit "$filtered"
+# Nothing to run: emit "no change" rather than failing. Losing the filter costs context, nothing more.
+echo '{}'
 exit 0
