@@ -494,7 +494,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         new FlowOS.Modules.Payments.Application.Queries.PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, amountKopecks,
             description, status, createdAt,
-            null, null, null, "Daria Koval", null, null, null, null, null));
+            null, null, null, "Daria Koval", null, null, null, null, null, "Charge"));
 
     // #3478 — the cell's two kinds (payments + debts) both arrive as IEventFeedItem, so the fake store
     // must carry the interface rather than the payment type: typing it to PaymentFeedItem would make a debt

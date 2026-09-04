@@ -187,14 +187,14 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
             "Vinyasa drop-in", "Pending", DateTimeOffset.UtcNow,
-            null, null, null, "Daria Koval", null, null, null, null, null));
+            null, null, null, "Daria Koval", null, null, null, null, null, "Charge"));
 
     // #3444 — the one settled state with a next move: the obligation still needs a human to settle it.
     private static PaymentFeedItem RefundOwedItem() => new(
         new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
             "Vinyasa drop-in", "RefundOwed", DateTimeOffset.UtcNow,
-            null, null, null, "Daria Koval", null, null, null, "booking.cancelled", DateTimeOffset.UtcNow));
+            null, null, null, "Daria Koval", null, null, null, "booking.cancelled", DateTimeOffset.UtcNow, "Charge"));
 
     private sealed class FakePaymentClient(
         Exception? acceptException = null, Exception? refundException = null,

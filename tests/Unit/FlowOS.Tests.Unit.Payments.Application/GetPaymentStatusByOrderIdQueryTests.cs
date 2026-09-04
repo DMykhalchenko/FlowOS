@@ -40,8 +40,10 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>(
             _store.Where(p => p.TenantId == tenantId && (status is null || p.Status == status))
                   .OrderBy(p => p.CreatedAt).Skip(skip).Take(take).ToList());
+    // #5098 — answered from the store, matching GetByTenantAsync's own filter: a fake total that is always
+    // 0 cannot fail a test asserting the paged total agrees with the rows GetByTenantAsync returns.
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
-        => Task.FromResult(0);
+        => Task.FromResult(_store.Count(p => p.TenantId == tenantId && (status is null || p.Status == status)));
     public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(0);
     // #4544 — answered from the store rather than a flat zero: a fake that always says "nothing is in

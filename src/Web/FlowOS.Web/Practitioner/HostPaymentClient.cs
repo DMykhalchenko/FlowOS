@@ -40,6 +40,9 @@ public sealed record HostCreditView(
     DateTimeOffset CreatedAt,
     string? ClientDisplayName);
 
+// #5098 — Kind carries the settlement's OWN kind (Charge/Refund/etc.), never to be confused with Status: a
+// Refund-kind row reads Status "Completed" once MarkRefundConfirmed runs, identically to an ordinary
+// completed charge, so Status alone cannot tell a payment received from money paid back.
 public sealed record HostPaymentView(
     Guid PaymentId,
     string OrderId,
@@ -52,7 +55,8 @@ public sealed record HostPaymentView(
     string? AcceptedMethod,
     DateTimeOffset? RefundedAt,
     string? RefundReason,
-    DateTimeOffset? RefundOwedAt);
+    DateTimeOffset? RefundOwedAt,
+    string Kind);
 
 public interface IHostPaymentClient
 {
@@ -235,5 +239,5 @@ public sealed class HostPaymentClient : IHostPaymentClient
     private static HostPaymentView ToView(PaymentDto dto) => new(
         dto.Id, dto.OrderId, dto.AmountKopecks, dto.Description, dto.Status,
         dto.ClientDisplayName, dto.CreatedAt, dto.AcceptedAt, dto.AcceptedMethod,
-        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt);
+        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind);
 }

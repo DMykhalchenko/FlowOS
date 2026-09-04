@@ -42,7 +42,7 @@ public sealed class FlowCardAccentLetterEntityLawTests : FlowOSTestContext
         var item = new PaymentFeedItem(new PaymentDto(
             Guid.NewGuid(), "order-1", Guid.NewGuid(), 100_00,
             "Оплата за абонемент", "Expired", DateTimeOffset.UtcNow,
-            null, null, null, null, null, null, null, null, null));
+            null, null, null, null, null, null, null, null, null, "Charge"));
 
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
 
