@@ -23,7 +23,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify every commit carries a Signed-off-by trailer
+      # --no-merges (FlowOS#5079): a merge commit introduces no content, so it certifies nothing and
+      # needs no sign-off — the standard DCO implementations (the DCO GitHub App / Probot, and kernel
+      # practice) skip them for that reason. Without it, bringing a branch up to date with
+      # `git merge main` — the documented recovery for a stale branch — reds this check even though
+      # every authored commit is signed, and an agent following AGENTS.md verbatim (`git commit -s`)
+      # cannot produce a signed merge commit at all. It reddened PR #5076 that way. Since
+      # `check-signoff` is not a required status check (DEC-104) the result was not a block but a
+      # standing false red, which is worse: a red everyone learns to ignore stops being a signal for
+      # the case this exists to catch.
+      - name: Verify every authored commit carries a Signed-off-by trailer
         run: |
           set -euo pipefail
           base="${{ github.event.pull_request.base.sha }}"
@@ -36,7 +45,7 @@ jobs:
               echo "::error::commit $sha (\"$subject\") has no Signed-off-by trailer — see DCO.md, run 'git commit -s'"
               missing=1
             fi
-          done < <(git rev-list "$base..$head")
+          done < <(git rev-list --no-merges "$base..$head")
           if [ "$missing" -ne 0 ]; then
             echo "One or more commits are missing a DCO sign-off. See DCO.md for how to sign off (git commit -s)."
             exit 1
