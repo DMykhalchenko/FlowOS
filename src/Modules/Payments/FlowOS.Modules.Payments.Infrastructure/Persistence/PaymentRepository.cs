@@ -113,13 +113,14 @@ public sealed class PaymentRepository : IPaymentRepository
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(
-        DateTimeOffset createdBefore, int take, CancellationToken cancellationToken)
+        DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken)
         => await _db.Payments
             .Where(p => p.Kind == SettlementKind.Charge
                      && p.Status == PaymentStatus.Pending
                      && p.Provider == PaymentProvider.Monobank
                      && p.MonobankInvoiceId != null
-                     && p.CreatedAt < createdBefore)
+                     && p.CreatedAt < createdBefore
+                     && p.CreatedAt >= createdNotBefore)
             .OrderBy(p => p.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
