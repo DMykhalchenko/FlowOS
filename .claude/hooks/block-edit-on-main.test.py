@@ -15,6 +15,19 @@ import subprocess
 import sys
 import tempfile
 
+# GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE and GIT_CONFIG_PARAMETERS are read from the
+# environment by every `git` subprocess below AND by guard.decide()'s own internal calls
+# (repo_root_for/current_branch/is_ignored) — decide() is invoked in-process here, so its
+# subprocess.run() calls inherit THIS process's os.environ, not some already-scrubbed one.
+# Anything the caller has set (e.g. `git -c core.hooksPath=... commit`, the normal way to
+# test a hook change) leaks into every throwaway repo this suite builds (flowos-ops#1679).
+# GIT_CONFIG_GLOBAL/SYSTEM pinned to /dev/null so the developer's own git config cannot
+# decide a result either. Mirrors flowos-edit-guard.test.py's `_staged_scan_cases()`.
+for _k in [k for k in os.environ if k.startswith("GIT_")]:
+    del os.environ[_k]
+os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
+os.environ["GIT_CONFIG_SYSTEM"] = os.devnull
+
 _spec = importlib.util.spec_from_file_location(
     "block_edit_on_main", pathlib.Path(__file__).with_name("block-edit-on-main.py")
 )
@@ -51,7 +64,33 @@ def make_repo(parent, name, branch):
     return root
 
 
+def run_control_case():
+    """A control proving this suite can still fail (flowos-ops#1679's second DoD item):
+    monkeypatch decide() to a stub that never blocks, and confirm the "blocked" case now
+    reports a mismatch instead of the env-scrubbing above having made every assertion
+    vacuously true regardless of the guard's actual logic.
+    """
+    real_decide = guard.decide
+    guard.decide = lambda path, cwd: (0, "broken stub: never blocks")
+    try:
+        with tempfile.TemporaryDirectory() as ctrl_tmp:
+            os.environ["GIT_CEILING_DIRECTORIES"] = os.path.dirname(ctrl_tmp)
+            repo = make_repo(ctrl_tmp, "control-repo", "main")
+            code, _ = guard.decide(os.path.join(repo, "file.txt"), repo)
+            return code != 2  # expected 2 (blocked); the broken stub returns 0
+    finally:
+        guard.decide = real_decide
+
+
 with tempfile.TemporaryDirectory() as tmp:
+    # A hook-invoked run may have TEMP/TMP redirected INSIDE this repo's working tree
+    # (scripts/tooling/flowos-local-env.ps1 does this under the pre-commit hook), which
+    # would make `tmp` resolve to THIS repo rather than "no repo" at all — pin the ceiling
+    # so an upward `git rev-parse --show-toplevel` walk from inside `tmp` cannot cross into
+    # whatever encloses it (flowos-ops#1679). The PARENT of `tmp`, not `tmp` itself — git
+    # still walks one level past the ceiling directory itself.
+    os.environ["GIT_CEILING_DIRECTORIES"] = os.path.dirname(tmp)
+
     session_repo = make_repo(tmp, "session-repo", "feature/work-1")
     other_repo = make_repo(tmp, "other-repo", "main")
     other_feature = make_repo(tmp, "other-feature", "fix/thing-2")
@@ -96,6 +135,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
     code, _ = guard.decide("", session_repo)
     check("no path decides nothing", code == 0)
+
+print("\ncontrol: a genuinely broken guard is still caught")
+check("a broken guard (never blocks) is detected by this suite", run_control_case())
 
 print()
 if FAILURES:

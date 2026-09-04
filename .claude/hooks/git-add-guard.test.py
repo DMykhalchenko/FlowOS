@@ -7,6 +7,7 @@ prove a bad pathspec among good ones no longer swallows the good ones.
 """
 
 import importlib.util
+import os
 import pathlib
 import subprocess
 import sys
@@ -17,6 +18,13 @@ _spec = importlib.util.spec_from_file_location(
 )
 guard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(guard)
+
+# GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE/GIT_CONFIG_PARAMETERS leak from the caller's
+# environment into the throwaway repo below unless scrubbed (flowos-ops#1679). Mirrors
+# flowos-edit-guard.test.py's `_staged_scan_cases()`.
+_GIT_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+_GIT_ENV["GIT_CONFIG_GLOBAL"] = os.devnull
+_GIT_ENV["GIT_CONFIG_SYSTEM"] = os.devnull
 
 
 def rewrites(command):
@@ -107,11 +115,16 @@ def run_multiline_cases():
 def run_functional_case():
     """A bad pathspec among good ones should still stage the good ones and exit non-zero."""
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
+        subprocess.run(["git", "init", "-q"], cwd=tmp, check=True, env=_GIT_ENV)
         subprocess.run(
-            ["git", "config", "user.email", "t@example.com"], cwd=tmp, check=True
+            ["git", "config", "user.email", "t@example.com"],
+            cwd=tmp,
+            check=True,
+            env=_GIT_ENV,
         )
-        subprocess.run(["git", "config", "user.name", "t"], cwd=tmp, check=True)
+        subprocess.run(
+            ["git", "config", "user.name", "t"], cwd=tmp, check=True, env=_GIT_ENV
+        )
         (pathlib.Path(tmp) / "good1.txt").write_text("1")
         (pathlib.Path(tmp) / "good2.txt").write_text("2")
         # missing.txt deliberately does not exist — the stale-pathspec case.
@@ -120,13 +133,18 @@ def run_functional_case():
         assert rewritten is not None, "expected a rewrite for this shape"
 
         result = subprocess.run(
-            ["bash", "-c", rewritten], cwd=tmp, capture_output=True, text=True
+            ["bash", "-c", rewritten],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
+            env=_GIT_ENV,
         )
         staged = subprocess.run(
             ["git", "diff", "--cached", "--name-only"],
             cwd=tmp,
             capture_output=True,
             text=True,
+            env=_GIT_ENV,
         ).stdout.split()
 
         ok = True
