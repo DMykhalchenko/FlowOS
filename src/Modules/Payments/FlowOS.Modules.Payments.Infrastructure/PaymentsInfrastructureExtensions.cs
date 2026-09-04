@@ -79,6 +79,10 @@ public static class PaymentsInfrastructureExtensions
         // two lines, not one, and each rail keeps its own client.
         services.AddHttpClient<LiqPayRefundProvider>();
         services.AddTransient<IRefundProvider>(sp => sp.GetRequiredService<LiqPayRefundProvider>());
+        // #5057 — the monobank rail. NO AddHttpClient here, and the difference from LiqPay above is not an
+        // oversight: this one talks through IMonobankApiClient, which is already a typed client of its own,
+        // so giving it a second HttpClient would hand it an unconfigured one it never uses.
+        services.AddTransient<IRefundProvider, MonobankRefundProvider>();
 
         services.AddScoped<IRefundProviderRegistry>(sp =>
             new RefundProviderRegistry(sp.GetServices<IRefundProvider>()));

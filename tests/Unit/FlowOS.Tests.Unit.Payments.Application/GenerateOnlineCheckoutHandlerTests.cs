@@ -76,6 +76,11 @@ internal sealed class FakeMonobankApiClient : IMonobankApiClient
     public Task<MonobankInvoiceStatusResult?> GetInvoiceStatusAsync(
         string invoiceId, string merchantToken, CancellationToken cancellationToken)
         => Task.FromResult<MonobankInvoiceStatusResult?>(null);
+
+    // #5057 — a checkout fake never refunds; this is the honest answer, not a silent success.
+    public Task<MonobankCancelResult?> CancelInvoiceAsync(
+        string invoiceId, string extRef, long amountKopecks, string merchantToken, CancellationToken cancellationToken)
+        => throw new NotSupportedException("This fake covers checkout, not refunds.");
 }
 
 // #5047 — GenerateOnlineCheckoutHandler is the fix for "the checkout always requests a LiqPay credential,

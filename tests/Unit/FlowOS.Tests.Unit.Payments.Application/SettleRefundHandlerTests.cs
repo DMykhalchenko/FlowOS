@@ -100,7 +100,9 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
+        provider.RefundAsync(
+            Arg.Is<RefundReference>(r => r.Payee == ConnectionOwner.Studio(Tenant) && r.ChargeOrderRef == original.ProviderOrderRef),
+            10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
@@ -125,7 +127,9 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
+        provider.RefundAsync(
+            Arg.Is<RefundReference>(r => r.Payee == ConnectionOwner.Studio(Tenant) && r.ChargeOrderRef == original.ProviderOrderRef),
+            10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedRejected, "insufficient_funds")));
 
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
@@ -149,7 +153,9 @@ public sealed class SettleRefundHandlerTests
         await payments.AddAsync(original, CancellationToken.None);
 
         var provider = Substitute.For<IRefundProvider>();
-        provider.RefundAsync(ConnectionOwner.Studio(Tenant), original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>())
+        provider.RefundAsync(
+            Arg.Is<RefundReference>(r => r.Payee == ConnectionOwner.Studio(Tenant) && r.ChargeOrderRef == original.ProviderOrderRef),
+            10000, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.Unknown)));
 
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));

@@ -30,11 +30,23 @@ public sealed class LiqPayRefundProvider : IRefundProvider
 
     public PaymentProvider Provider => PaymentProvider.LiqPay;
 
-    public Task<RefundResult> RefundAsync(ConnectionOwner payee, string providerOrderRef, long amountKopecks, CancellationToken cancellationToken)
-        => CallAsync(payee, providerOrderRef, "refund", amountKopecks, cancellationToken);
+    // #5057 — LiqPay reads ONE field off the reference and ignores the rest. Its v3 API keys a refund on
+    // `order_id`, our own reference for the charge: there is no separate provider-side handle to pass
+    // (ChargeProviderReference), and it accepts no per-attempt merchant reference of its own (AttemptRef).
+    // For the REFUND call that is a fair shape — the charge is what a reversal names.
+    public Task<RefundResult> RefundAsync(RefundReference reference, long amountKopecks, CancellationToken cancellationToken)
+        => CallAsync(reference.Payee, reference.ChargeOrderRef, "refund", amountKopecks, cancellationToken);
 
-    public Task<RefundResult> CheckStatusAsync(ConnectionOwner payee, string providerOrderRef, CancellationToken cancellationToken)
-        => CallAsync(payee, providerOrderRef, "status", amountKopecks: null, cancellationToken);
+    // FOR THE STATUS CALL IT IS NOT, and #5070 tracks it — do not read the line above as covering this one.
+    // Asking LiqPay about the charge's `order_id` gets an answer about THE CHARGE: a charge that succeeded
+    // and whose refund never left this process still answers `success`, which CallAsync maps to
+    // ConfirmedSuccess. The sweep then marks a refund confirmed that nobody was paid. It is the same class
+    // of defect the monobank rail avoids by correlating on the attempt's own extRef out of `cancelList`,
+    // and it is left alone HERE deliberately: fixing it needs the semantics of `action=status` after a
+    // reversal verified against LiqPay rather than inferred, which is DEC-069-A ruling #3's rule and a
+    // different rail from this issue's.
+    public Task<RefundResult> CheckStatusAsync(RefundReference reference, CancellationToken cancellationToken)
+        => CallAsync(reference.Payee, reference.ChargeOrderRef, "status", amountKopecks: null, cancellationToken);
 
     private async Task<RefundResult> CallAsync(
         ConnectionOwner payee, string providerOrderRef, string action, long? amountKopecks, CancellationToken cancellationToken)

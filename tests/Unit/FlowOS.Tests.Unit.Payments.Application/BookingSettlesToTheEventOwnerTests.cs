@@ -100,15 +100,17 @@ public sealed class BookingSettlesToTheEventOwnerTests
 
         var provider = Substitute.For<IRefundProvider>();
         provider.Provider.Returns(PaymentProvider.LiqPay); // #5054 — the registry resolves by rail
-        provider.RefundAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+        provider.RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         await new SettleRefundHandler(payments, orders, new RefundProviderRegistry([provider])).HandleAsync(
             new SettleRefundCommand(Venue, charge.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
-        await provider.Received(1).RefundAsync(practitioner, charge.ProviderOrderRef, 25_000, Arg.Any<CancellationToken>());
+        await provider.Received(1).RefundAsync(
+            Arg.Is<RefundReference>(r => r.Payee == practitioner && r.ChargeOrderRef == charge.ProviderOrderRef),
+            25_000, Arg.Any<CancellationToken>());
         await provider.DidNotReceive().RefundAsync(
-            ConnectionOwner.Studio(Venue), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+            Arg.Is<RefundReference>(r => r.Payee == ConnectionOwner.Studio(Venue)), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     private static GenerateLiqPayCheckoutHandler NewCheckoutHandler(SeededOrders orders, IPaymentProviderCredentialResolver resolver)
