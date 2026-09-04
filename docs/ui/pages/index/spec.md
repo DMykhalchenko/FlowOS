@@ -81,13 +81,61 @@ stated precedence, that document governs; vision.md now carries a note pointing 
    of distrust → becomes someone's Teacher); a three-item instrument row naming visibility /
    feedback / circulation as what Довіра implements. Two columns ≥880px, stacked on mobile — the
    same responsive rule `lp-b3`/`lp-roles` already uses.
-3. **Feed panel** (`lp-feed`, **replaces** the old `lp-b2` yoga-only 3D wheel, #3976) — a
-   lightweight abstraction of the real `/me/feed` shape (tabs + avatar-initial rows +
-   time/status), not a screenshot, so this section does not go stale when the real feed's UI
-   changes. Disciplines diversified: yoga, violin, language tutoring, pottery, therapy, martial
-   arts — deliberately not yoga-only, per target-audience.md's generalised "live transfer of
-   practical knowledge requiring presence." Avatar colour cycles through the existing element
-   palette (component-canon §2), not a new per-discipline colour system.
+3. **Scope field** (`lp-scope`, **replaces** the `lp-feed` imitation feed panel, #5096; which had
+   itself replaced the yoga-only 3D wheel in #3976) — the section's claim is *breadth*: "FlowOS
+   doesn't ask what you teach." It is carried by an eyebrow, the heading's rhetorical five, the
+   lede, and then a quiet full-measure **list of practices in running text** — no panel, no rows,
+   no tabs, no avatars, nothing that looks interactive. See *Scope field (#5096)* below for the
+   rule that governs what may illustrate this section.
+
+   **Why the feed panel was deleted rather than repaired (#5096, owner-directed).** It was
+   specified here as "a lightweight abstraction of the real `/me/feed` shape … so this section does
+   not go stale when the real feed's UI changes." Both halves failed. It named a vocabulary the
+   product does not have — `Home.FeedTabDiscover` rendered «Огляд» where the real Discover cell is
+   «Досліджуй», `Home.FeedTabLatest` rendered «Останні» where `docs/ui/pages/me/feed/spec.md` states
+   the scroll-back *is* «Історія» and "not a separate tab" — so a visitor met one vocabulary on the
+   landing and a different one on their first authenticated screen. And it went stale exactly as
+   predicted for a screenshot, because *abstracting* a UI is still imitating it: the real feed is a
+   ring of cells above a vertical drum, not a tab bar over a table. It was also the only element on
+   the page promising interactivity while giving none (three 11px words, no hover, the whole panel
+   `aria-hidden="true"`), a 44%-of-container island (`max-width: 30rem` against a 1080px container)
+   under a 40rem head, at `#f3ecdd` on `--paper` with a 0.67px border and no shadow.
+
+### Scope field (#5096)
+
+**The rule, and it is the point of this section: illustrate the section's claim with content the
+product treats as OPEN, never with structure the product defines.** Structure — tabs, cells, row
+anatomy, navigation — is the product's own vocabulary; a landing copy of it is wrong the day the
+product moves, and wrong silently, because nothing builds the landing from the product's source.
+An open field cannot go stale in that way, because the product never claimed the list was complete.
+
+A discipline list satisfies the rule where the tab labels did not, and the difference is
+structural, not stylistic: `DisciplineMastery` (`src/Modules/Practitioner/…/Mastery/DisciplineMastery.cs`)
+keys mastery by a **free-text `string disciplineName`** the practitioner declares. There is no
+discipline enum, no fixed vocabulary, and therefore nothing on the landing that can contradict the
+product. Naming practices is naming user content; naming tabs was naming product structure.
+
+- **Content.** ~23 practices spanning music, movement, martial arts, craft, intellectual and
+  somatic disciplines, per target-audience.md's generalised "live transfer of practical knowledge
+  requiring presence" — deliberately not yoga-only, and deliberately **not repeating the five the
+  heading already names** (йога / скрипка / мова / гончарство / крав-мага). The field reads as the
+  heading's sentence continuing past where the headline stopped, in a quieter register, and closes
+  on an explicit open end («…і те, чого ми ще не бачили») so the list reads as an invitation rather
+  than a menu. Two resx keys only — `Home.ScopeDisciplines` (a `|`-separated list, split at render)
+  and `Home.ScopeOpenEnd` — not one key per item: #5096 deleted 36 `Home.Feed*` keys that existed
+  because the previous block gave every fake row its own five, and per-item keys are how that
+  happens again.
+- **Structure.** A real `<ul>` — it *is* a list, so it announces as one — set inline
+  (`li { display: inline }`) so it wraps like text. Separators are decorative `::after` middots,
+  not content. No borders, no chips, no pills, no background: a bordered item reads as a tag
+  someone can filter by, which would re-introduce the false affordance this change removes.
+- **Measure.** The section now has **ONE** measure: `.lp-scope-head` and `.lp-scope-field` are both
+  `max-width: 40rem`, replacing the 40rem-head / 30rem-panel split. *Correction to the originating
+  review's finding 3, which reported "h2 full-width → lede 40rem → panel 30rem": the `h2` was never
+  full-width — it sits inside `.lp-feed-head`, which was already capped at 40rem. There were two
+  measures in that section, not three. The remedy is the same; the count was wrong.*
+- **No `aria-hidden`.** The old panel hid itself from assistive tech because it was decorative
+  fiction. The field is real, readable, indexable prose and is exposed normally.
 4. **Roles** (`lp-b3`) — Host / Practitioner / Student value columns. (This is the
    "value per role" block §3's old wheel-era mockup already drew.) **Host and Teacher gained a 4th
    bullet each (#4400, owner-approved)** — Host: "Клієнтська база"; Teacher: "Розклад по всіх
@@ -124,6 +172,41 @@ stated precedence, that document governs; vision.md now carries a note pointing 
    carrying the acquirer's own brand mark for whichever online payment rail(s) `IBillingProvider`
    actually integrates (today: LiqPay only); see §3.10 below.
 
+   **Grouped and ordered (#5096, owner-directed).** The row had grown to 15 links in one flat
+   `display: flex` nav measuring 1040×135px over two wrapped lines, with no grouping and no order —
+   account actions, marketing pages, legal documents and a cookie button interleaved by the
+   accident of which issue added them. It read unfinished. It is now **four labelled clusters** in a
+   grid, in this order:
+
+   | Cluster | Links, in order |
+   |---|---|
+   | **Продукт** | Створити свою практику · Увійти · Тарифи · Питання (`#lp-faq-title`) |
+   | **Спільнота** | Практики · Привести FlowOS у своє місто |
+   | **Правове** | Приватність · Умови · Оферта · Повернення коштів · Файли cookie |
+   | **Контакти** | Контакти · Зворотний зв'язок |
+
+   The cookie manager sits in **Правове** rather than with the contact links: it is a consent
+   control, and consent is the reason it exists (component-canon §12). *Контакти* is a two-item
+   cluster on purpose — it is what a visitor scans for when they want a human, and burying it as
+   items 6–7 of a seven-item legal list is the finding, not the fix.
+
+   **The two `data-coming-soon` placeholders are REMOVED, not regrouped (#5096).** "Наша теза" and
+   "Відкритий код" have had no destination since #3976. #4911 had already demoted them from `<a>` to
+   non-interactive `<span>` because a link that goes nowhere reads worse than a 404 to a visitor
+   checking whether the product is real — but that fix is not available twice. Inside a **labelled
+   cluster of destinations**, a non-destination is worse than it was in an undifferentiated row: the
+   label promises the cluster's members are places you can go. The footer now carries 13 links, all
+   live. The promises they made are not lost — the open-source licence is already answered in the
+   FAQ (item 7, Apache-2.0 per DEC-083), and both return as real links when their pages exist.
+
+   **Brand area (#5096).** The wordmark keeps its place as the footer's first block and gains no
+   tagline — the page above it has just made the argument, and a footer restating it is noise. The
+   **payment/acquirer marks are gated on the channel, and the gate is already correct**: the marks
+   row renders exactly the providers `IBillingProvider` integrates, which is LiqPay alone today, so
+   it is a one-mark row and not an empty slot waiting to be filled. When the **Monobank** channel
+   goes live its mark joins LiqPay's in that same `.lp-footer-marks` row, above the copyright line,
+   in integration order. Nothing ships ahead of the channel; no placeholder is added now.
+
 **CTA treatment** — already the canon-compliant take-ink text key (component-canon §3), not a
 filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here.
 
@@ -148,9 +231,11 @@ pair as two unexplained, equal-weight options ("не зрозуміла різн
    visual element §3 never forbade.
 
 **Localization** — all new copy goes through `PublicResource.resx` / `PublicResource.uk.resx`
-under new `Home.Barrier*` / `Home.Feed*` / `Home.Faq*` / footer-link keys. The removed wheel
-section's keys (`Home.B2Eyebrow`/`Home.B2Title`/`Home.B2Body`/`Home.B2Far1Ctx` …
-`Home.B2Far2Ess`, 14 keys total) are deleted from both files, not left orphaned.
+under new `Home.Barrier*` / `Home.Scope*` (`Home.Feed*` until #5096) / `Home.Faq*` / footer-link
+keys. The removed wheel section's keys (`Home.B2Eyebrow`/`Home.B2Title`/`Home.B2Body`/
+`Home.B2Far1Ctx` … `Home.B2Far2Ess`, 14 keys total) are deleted from both files, not left orphaned
+— and #5096 did the same for the 36 `Home.Feed*` keys plus `Home.OurThesis` / `Home.OpenSource` /
+`Home.ComingSoon` / `Home.FooterNavLabel`, which its own footer change stranded.
 
 ---
 
