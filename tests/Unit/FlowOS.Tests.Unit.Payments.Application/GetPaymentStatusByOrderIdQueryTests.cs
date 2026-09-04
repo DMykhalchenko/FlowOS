@@ -27,8 +27,12 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
     public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct)
         => Task.FromResult<Payment?>(null);
+    // #5084 — answered from the store: this is the «Оплати» cell's real source, so a fake that always
+    // returns empty cannot fail a filter test on the query that actually feeds the UI.
     public Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<Payment>>([]);
+        => Task.FromResult<IReadOnlyList<Payment>>(
+            _store.Where(p => p.TenantId == tenantId && p.CreatedAt >= from && p.CreatedAt <= to)
+                  .OrderBy(p => p.CreatedAt).ToList());
     // #5084 — answered from the store rather than a flat empty list, for the same reason
     // CountBlockingPendingForPayeeAsync below is: a fake that always says "nothing matches" cannot fail
     // a filter test, so the filter it is supposed to exercise would pass with the filter deleted.

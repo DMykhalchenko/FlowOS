@@ -46,11 +46,15 @@ public sealed class PaymentRefundAttemptTests
     // The control, and it is what stops the guard above from being "Accept never works". Every kind that
     // legitimately reaches Accept does so from its own creating command — Cash from RecordOfflinePayment,
     // Comp from RecordComp, CreditOwed from RepointOrderSubject — so refusing one of THOSE would break a
-    // real flow. Checked one by one rather than assumed exhaustive.
+    // real flow. WriteOff has no creating command today, so it reaches Accept from nowhere — it is in the
+    // theory anyway, because the claim is about the ENUM, and an enumeration that skips the one value
+    // nobody constructs is the same shortcut this bug's sibling (#5081/#5082) was filed for. All six
+    // kinds are now either refused by name or covered here.
     [Theory]
     [InlineData(SettlementKind.Charge)]
     [InlineData(SettlementKind.Cash)]
     [InlineData(SettlementKind.Comp)]
+    [InlineData(SettlementKind.WriteOff)]
     [InlineData(SettlementKind.CreditOwed)]
     public void Accept_OnEveryOtherKind_StillWorks(SettlementKind kind)
     {
