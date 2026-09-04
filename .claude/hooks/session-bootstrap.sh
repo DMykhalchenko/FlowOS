@@ -161,11 +161,19 @@ fi
 #
 #     Match is on the session's own display name, never a hardcoded one — the same rule the
 #     coordination watch follows.
+#
+#     The row is an ISSUE number, not a PR number — caught immediately after the first version of
+#     this line shipped, by trying to open the two it reported as PRs (`gh pr view 3940` → "Could not
+#     resolve to a PullRequest"). They are issues in review whose PR carries a different number, so
+#     the wording says so rather than sending the reader to a number that does not exist. The count
+#     can also lag: `flowos review list` hides rows whose issue is already closed, but a just-closed
+#     one can still appear as `pending` for a while. An over-count costs a glance; naming the wrong
+#     artifact costs a wrong search, which is the more expensive of the two.
 me="$(printf '%s' "$status" | grep -iE 'display name' | sed -E 's/[│]//g; s/^[[:space:]]*display name[[:space:]]*//I; s/[[:space:]]+$//')"
 if [ -n "$me" ]; then
   mine="$(timeout 8 flowos review list 2>/dev/null | grep -iF "$me" | grep -icE 'pending|in_review' || true)"
   if [ "${mine:-0}" -gt 0 ]; then
-    emit "  ⚠ ${mine} PR(s) awaiting YOUR review as '${me}' — 'flowos review list'. Someone is blocked on each one; a requested review is not background work."
+    emit "  ⚠ ${mine} issue(s) with a review assigned to YOU as '${me}' — 'flowos review list' (the row is the ISSUE; its PR is a different number). Someone is blocked on each; a requested review is not background work."
   fi
 fi
 
