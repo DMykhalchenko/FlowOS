@@ -4922,3 +4922,68 @@ broken one (#4788).
   required before visibility could flip.
 - Risks if Delayed: none — #4182 was the only thing blocked on this, and it is closed by this entry.
 - Next Action: close #4182, referencing this entry as its recorded decision.
+
+## DEC-112
+- Title: A late Monobank success superseding an earlier Failed callback moves the payment to
+  `RefundOwed`, never back to `Completed` — the money is real, the seat/membership it funded is not
+  reclaimed
+- Status: Decided
+- Priority: P2
+- Owner: flowos-domain-designer (design), recorded by Zenbook implementing #5060
+- Supersedes: nothing. Extends INV-PAY-016's existing authority principle ("a settlement is
+  authoritative; a presumption must never overwrite one") to a case that principle did not yet cover.
+- Related: #5060 (Bug, this decision's predicate), #5052/#5053 (the sibling half of the same bug —
+  `processing` is not a settlement — fixed first because it needed no compensation design),
+  INV-PAY-016 (`docs/domain/invariants.md`), ADR-0017 (order/settlement ledger — `RefundOwed` already
+  models "settled, but owed back"), `Payment.MarkCompletedByMonobankAfterFailure`,
+  `MonobankPaymentSettledAfterFailure`,
+  `MembershipPurchaseOnMonobankPaymentFailedHandler`/`SeatReleaseOnPaymentAbandonmentHandler` (the two
+  consumers whose compensation already ran by the time a late success can arrive)
+- Context: Monobank's webhook delivery is unordered, and monobank's own contract names `modifiedDate`
+  as the field that disambiguates two callbacks for one invoice — FlowOS reads neither. Whichever
+  terminal callback (`success`/`failure`) is *processed first* wins permanently: `MarkCompletedByMonobank`
+  and `MarkFailedByMonobank` both no-op once the row is already terminal (`IsSettleable` false). So a
+  stale `failure` delivered before a fresher `success` leaves the payment `Failed` and the genuine
+  `success` silently swallowed — the client is charged with nothing to show and no automatic refund.
+  This was deliberately split off #5052/#5053 because reversing `Failed`→`Completed` is not a status
+  flip: `MonobankPaymentFailed` already has two live consumers by the time a late success can land —
+  `SeatReleaseOnPaymentAbandonmentHandler` (cancels the booking, releasing the seat, per tenant policy)
+  and `MembershipPurchaseOnMonobankPaymentFailedHandler` (cancels the membership purchase, voids its
+  order) — and the seat/membership slot the payment funded may already be resold or reassigned by the
+  time the true outcome is known.
+- Decision:
+  - **Never flip a `Failed` payment back to `Completed`.** The compensations that already fired on the
+    `Failed` callback are not walked back by a later contradicting callback — doing so would tell the
+    studio a seat is filled that may already belong to someone else.
+  - **The money is still real and is tracked, not discarded.** A new aggregate method,
+    `Payment.MarkCompletedByMonobankAfterFailure`, moves a `Failed` row straight to `RefundOwed` —
+    reusing the existing status rather than adding a new one, since `RefundOwed` already models
+    exactly "settled, but the studio does not get to keep it" (`RefundOwedAt` already exists for this).
+    `RefundOwedReason.LateSettlementAfterFailure` names the specific cause for an auditor.
+  - **A dedicated domain event, `MonobankPaymentSettledAfterFailure`**, rather than reusing
+    `MonobankPaymentCompleted` (would mis-count this as an ordinary success in the funnel, the same
+    telemetry-accuracy reasoning INV-PAY-016's `expired`-is-not-`failure` split already used) or
+    `PaymentRefundOwed` (that event's raisers fire from an already-`Completed` row discovered unwanted;
+    this fires from a `Failed` row discovered paid — a materially different precondition worth naming).
+  - **No new consumer required.** The row is `RefundOwed`, and every existing thing that already reads
+    `RefundOwed` (the host money view, manual refund tooling, `RefundPaymentHandler`) knows what to do
+    with it — enforced by `PaymentOutcomeConsumerCensusTests`/`BookingPaymentOutcomeCoverageTests`,
+    which classify the new event the same way as `PaymentRefundOwed`.
+  - **`modifiedDate` is deliberately NOT tracked.** The ordering problem is fully solved by treating a
+    terminal callback that contradicts an already-terminal `Failed` row as its own explicit branch,
+    regardless of which one monobank's clock says came later — the compensation-safe answer
+    (never reverse `Failed`→`Completed`) is the same either way, so the extra field would add
+    persistence and no behavioural value.
+  - **Recorded as a decision-log entry, not a new ADR** — a bounded extension of INV-PAY-016's existing
+    authority principle, fitting inside ADR-0017's existing ledger model rather than introducing a new
+    one.
+  - **Scope boundary — LiqPay and POS are NOT covered by this decision.** `ProcessLiqPayCallbackHandler`
+    (`MarkCompleted`/`MarkFailed`) and the POS charge methods (`MarkPosChargeCompleted`/`MarkPosChargeFailed`)
+    guard on the same `IsSettleable` and are structurally exposed to the identical race. Left for a
+    follow-up bug rather than widening this fix, matching #5060's own Monobank-only lineage.
+- Impacted Docs: `docs/domain/invariants.md` (INV-PAY-016 note), `docs/domain/decision-log.md` (this
+  entry).
+- Risks if Delayed: a client can be charged by Monobank with the studio believing the payment failed
+  and no automatic path recording the money owed back — S2 in the source issue, prod-reachable.
+- Next Action: file the LiqPay/POS follow-up bug (scope boundary above) as a fast follow, not blocking
+  #5060.

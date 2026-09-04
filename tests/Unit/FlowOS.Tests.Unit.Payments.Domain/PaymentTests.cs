@@ -208,4 +208,50 @@ public sealed class PaymentTests
         Assert.Equal(PaymentStatus.Failed, p.Status);
         Assert.Single(p.DomainEvents.OfType<MonobankPaymentFailed>());
     }
+
+    // #5060 — a genuine settlement arriving after an earlier (stale) failure must never be discarded, but
+    // it also must not silently flip the row back to Completed: the Failed callback's consequences (seat
+    // release, membership cancellation) already fired and cannot be walked back from here.
+    [Fact]
+    public void MarkCompletedByMonobankAfterFailure_FromFailed_MovesToRefundOwedAndEmitsEvent()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_race"), "https://pay.monobank.ua/inv_race", Now);
+        p.MarkFailedByMonobank("mono.decline", "{}", Now);
+
+        p.MarkCompletedByMonobankAfterFailure("{}", Now);
+
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, p.RefundReason);
+        Assert.Equal(Now, p.CompletedAt);
+        Assert.Equal(Now, p.RefundOwedAt);
+        var raised = Assert.Single(p.DomainEvents.OfType<MonobankPaymentSettledAfterFailure>());
+        Assert.Equal("mono.decline", raised.SupersededFailureCode);
+    }
+
+    [Fact]
+    public void MarkCompletedByMonobankAfterFailure_FromPending_IsANoOp()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_pend"), "https://pay.monobank.ua/inv_pend", Now);
+
+        p.MarkCompletedByMonobankAfterFailure("{}", Now); // not Failed — nothing to supersede
+
+        Assert.Equal(PaymentStatus.Pending, p.Status);
+        Assert.Empty(p.DomainEvents.OfType<MonobankPaymentSettledAfterFailure>());
+    }
+
+    [Fact]
+    public void MarkCompletedByMonobankAfterFailure_IsIdempotentOnRepeat()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_rep"), "https://pay.monobank.ua/inv_rep", Now);
+        p.MarkFailedByMonobank("mono.decline", "{}", Now);
+
+        p.MarkCompletedByMonobankAfterFailure("{}", Now);
+        p.MarkCompletedByMonobankAfterFailure("{}", Now); // replay — already moved on, must not throw or double-raise
+
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<MonobankPaymentSettledAfterFailure>());
+    }
 }

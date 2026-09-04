@@ -41,6 +41,7 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
             [nameof(MonobankInvoiceCreated)] = ("Monobank", "Created"),
             [nameof(MonobankPaymentCompleted)] = ("Monobank", "Completed"),
             [nameof(MonobankPaymentFailed)] = ("Monobank", "Failed"),
+            [nameof(MonobankPaymentSettledAfterFailure)] = ("Monobank", "SettledAfterFailure"),
             [nameof(PosChargeInitiated)] = ("POS", "Initiated"),
             [nameof(PosChargeCompleted)] = ("POS", "Completed"),
             [nameof(PosChargeFailed)] = ("POS", "Failed"),

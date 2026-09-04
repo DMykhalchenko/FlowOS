@@ -31,6 +31,14 @@ public enum MonobankStatusOutcome
     /// — so nothing was done. An expiry must never overwrite a settlement (INV-PAY-016).
     /// </summary>
     AlreadySettled,
+
+    /// <summary>
+    /// A `success` callback arrived for a payment already marked <c>Failed</c> by an earlier (stale)
+    /// callback — monobank's webhook delivery is unordered. The consequences of the Failed callback
+    /// (seat release, membership-purchase cancellation) are not reversed; the payment moves straight to
+    /// <c>RefundOwed</c> instead (#5060).
+    /// </summary>
+    SettledAfterFailure,
 }
 
 // #5053 — the invoice-status vocabulary, in ONE place, because two paths now read it.
@@ -74,6 +82,18 @@ public static class MonobankInvoiceStatus
         switch (status)
         {
             case "success":
+                // #5060 — webhook delivery is unordered: a stale `failure` can arrive before this fresher
+                // `success` for the same invoice. IsSettleable is already false on a Failed row, so
+                // MarkCompletedByMonobank would silently no-op and swallow a genuine settlement — checked
+                // BEFORE calling it, not folded into that method, because a Failed row already has
+                // consequences (seat release, membership cancellation) that a plain Completed flip would
+                // contradict rather than compensate.
+                if (payment.Status is PaymentStatus.Failed)
+                {
+                    payment.MarkCompletedByMonobankAfterFailure(evidence, now);
+                    return MonobankStatusOutcome.SettledAfterFailure;
+                }
+
                 payment.MarkCompletedByMonobank(evidence, now);
                 return MonobankStatusOutcome.Completed;
 

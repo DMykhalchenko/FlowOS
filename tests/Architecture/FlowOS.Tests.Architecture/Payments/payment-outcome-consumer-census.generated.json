@@ -45,6 +45,24 @@
       "issue": "3911"
     },
     {
+      "event": "MonobankPaymentSettledAfterFailure",
+      "subject": "Booking",
+      "status": "justifiedAbsence",
+      "issue": "5060"
+    },
+    {
+      "event": "MonobankPaymentSettledAfterFailure",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence",
+      "issue": "5060"
+    },
+    {
+      "event": "MonobankPaymentSettledAfterFailure",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
       "event": "PaymentAbandonmentLapsed",
       "subject": "Booking",
       "status": "consumer",

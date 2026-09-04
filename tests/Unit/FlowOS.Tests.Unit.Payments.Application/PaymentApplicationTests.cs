@@ -1319,6 +1319,46 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Failed, payment!.Status);
     }
 
+    // #5060 — monobank's webhook delivery is unordered, so a stale `failure` can arrive before the fresher
+    // `success` for the same invoice. Before this fix, the second callback was silently swallowed
+    // (MarkCompletedByMonobank no-ops once the row is already terminal) and the client was charged with
+    // nothing to show. The fix does not flip the row back to Completed either — the Failed callback's own
+    // consequences (seat release, membership cancellation) already fired and are not reversed here — it
+    // moves straight to RefundOwed so the money is tracked as owed back.
+    [Fact]
+    public async Task ProcessMonobankCallback_SuccessAfterFailure_MovesPaymentToRefundOwedInsteadOfSwallowingIt()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_race" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-race", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance);
+
+        // The stale callback arrives first (delivery order, not modifiedDate order).
+        await handler.HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_race", "failure", "decline", "{}", "sig"),
+            CancellationToken.None);
+
+        var afterFailure = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_race"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, afterFailure!.Status);
+
+        // The genuine, fresher settlement arrives second.
+        await handler.HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_race", "success", null, "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_race"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, payment.RefundReason);
+        Assert.NotNull(payment.CompletedAt); // the charge genuinely completed — kept, not discarded
+        Assert.NotNull(payment.RefundOwedAt);
+    }
+
     // #3830 — an INTERMEDIATE status is not a refusal. Monobank's webhook fires on every status change,
     // and the failure branch used to be a bare else, so a hold placed on a live invoice marked the payment
     // Failed. That was invisible while nothing consumed MonobankPaymentFailed; once a subscriber cancels
@@ -1962,6 +2002,14 @@ public sealed class PaymentApplicationTests
         Assert.Equal(1, settled);
         Assert.Equal(PaymentStatus.Completed, payment.Status);
     }
+
+    // #5060 — checked and found NOT reachable through this handler, not merely untested:
+    // GetStuckMonobankInvoicesAsync filters `Status == Pending`, so a row already Failed is never loaded
+    // into `stuck` in the first place. MonobankStatusOutcome.SettledAfterFailure is still named explicitly
+    // in ReconcileMonobankInvoicesHandler's switch (rather than left to `default`) purely so a future
+    // change to that filter cannot make it silently misreport as "unrecognised" — see the comment there.
+    // The webhook path (ProcessMonobankCallback_SuccessAfterFailure_MovesPaymentToRefundOwedInsteadOfSwallowingIt,
+    // above) is where this outcome is actually reachable and is covered there.
 
     // The control that matters most, because its failure mode is invisible: a status query that did not
     // reach monobank says NOTHING about the invoice. Settling on it — in either direction — is the one

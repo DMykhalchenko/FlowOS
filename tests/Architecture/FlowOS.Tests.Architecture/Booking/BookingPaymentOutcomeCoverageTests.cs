@@ -60,6 +60,12 @@ public sealed class BookingPaymentOutcomeCoverageTests
         // A Refund-kind row completing is money leaving on a REVERSAL, not money funding the booking — the
         // subject-relevant fact is RefundOwed (classified above), not the reversal's own success.
         ["PaymentRefundConfirmed"] = "reversal of an earlier charge, not a subject-funding event",
+
+        // #5060 — a late Monobank success superseding an earlier Failed lands the row RefundOwed, same as
+        // any other settled-but-owed row: read directly off Payment (PaymentDetail.razor), same path as
+        // PaymentRefundOwed above. The seat was already released by the Failed callback's own consumer
+        // (SeatReleaseOnPaymentAbandonmentHandler) and is not this event's to re-take.
+        ["MonobankPaymentSettledAfterFailure"] = "#5060 — read directly off Payment, same RefundOwed read path",
     };
 
     /// <summary>
@@ -102,11 +108,11 @@ public sealed class BookingPaymentOutcomeCoverageTests
     // found no registrations) would let the assertion above pass vacuously and keep passing through the
     // very defect it exists for — same discipline as every sibling guard in this namespace.
     [Fact]
-    public void TheParse_FindsAllFourteenKnownTerminalTransitions()
+    public void TheParse_FindsAllFifteenKnownTerminalTransitions()
     {
         var events = TerminalOutcomeEvents();
 
-        Assert.Equal(14, events.Count);
+        Assert.Equal(15, events.Count);
         Assert.Contains(EventsNamespace + "PaymentExpired", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentAbandonmentLapsed", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentCompleted", events.Keys);
